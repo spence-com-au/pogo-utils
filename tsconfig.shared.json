@@ -29,7 +29,10 @@
 
     // Node runs `scripts/` by stripping types in place, and these files are read from there, so anything it cannot
     // erase — an `enum`, a `namespace`, a parameter property — has to be rejected here as well as next door.
-    "erasableSyntaxOnly": true
+    "erasableSyntaxOnly": true,
+
+    // Node reads these in place too, so a value import between them has to name the `.ts` file it resolves literally.
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src/coin-bag/release.ts",
@@ -38,8 +41,10 @@
     "src/event-feed.ts",
     "src/generated.ts",
     "src/gpx-dialect.ts",
+    "src/java-serialization.ts",
     "src/livepokemap/filter-format.ts",
     "src/page-table.ts",
+    "src/pgsharp/pgsdata-json.ts",
     "src/pgsharp/release.ts",
     "src/pokedex/icons.ts",
     "src/pokedex/types.ts",

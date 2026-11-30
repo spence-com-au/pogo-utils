@@ -443,6 +443,15 @@ Each waypoint also carries the IANA timezone its coordinates fall in (`Europe/Ma
 stand in for it. Routes have no timezone field, matching PGSharp. A waypoint outside ±90/±180, which `tz-lookup` will
 not name, is written without a timezone and the page says how many were left out; PGSharp accepts entries either way.
 
+`pnpm pgsdata` converts a `PGSData.dat` to JSON and back, to read, compare or edit one. A backup built here and
+converted each way unedited comes back byte for byte. [`src/pgsharp/pgsdata-json.ts`](src/pgsharp/pgsdata-json.ts) says
+how each Java value is written:
+
+```sh
+pnpm pgsdata to-json PGSData.dat > backup.json
+pnpm pgsdata to-dat backup.json > PGSData.dat
+```
+
 ## Import into Live PokeMap
 
 The third panel on the **Integrations** page writes a [Live PokeMap](https://livepokemap.com) _display filter_: an

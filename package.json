@@ -5,6 +5,7 @@
   "bin": {
     "battle": "scripts/battle.mts",
     "inventory": "scripts/inventory.mts",
+    "pgsdata": "scripts/pgsdata.mts",
     "phone": "scripts/phone.mts"
   },
   "scripts": {
