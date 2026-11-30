@@ -119,20 +119,23 @@ const COIN_BAG_BUILDS = {
 
 const PLATFORM_NAMES = { ios: 'iOS', android: 'Android' } as const;
 
-/** The tools, in tab order. PGSharp is first, being the one the most of this page is for. */
+/** The tools, in tab order, which is alphabetical by label. */
 const TOOLS = [
-  { id: 'pgsharp', label: 'PGSharp' },
-  { id: 'livepokemap', label: 'Live PokeMap' },
   { id: 'coin-bag', label: 'Coin Bag' },
+  { id: 'livepokemap', label: 'Live PokeMap' },
+  { id: 'pgsharp', label: 'PGSharp' },
 ] as const satisfies readonly Tab<string>[];
 
 type Tool = (typeof TOOLS)[number]['id'];
 
-/** The tool a query names, or the first when it names none or one that is not here. */
+/** The tool the bare link opens, being the one most of this page is for rather than the first in the row. */
+const DEFAULT_TOOL: Tool = 'pgsharp';
+
+/** The tool a query names, or the default when it names none or one that is not here. */
 function toolOf(query: string): Tool {
   const named = new URLSearchParams(query).get('tab');
 
-  return TOOLS.find((tool) => tool.id === named)?.id ?? TOOLS[0].id;
+  return TOOLS.find((tool) => tool.id === named)?.id ?? DEFAULT_TOOL;
 }
 
 export default function IntegrationsPage({ query }: { query: string }) {
@@ -211,7 +214,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
   /** `replaceQuery` rather than a link, so Back leaves the page rather than stepping back through the tabs. */
   function open(next: Tool) {
     setTool(next);
-    replaceQuery('integrations', next === TOOLS[0].id ? '' : `tab=${next}`);
+    replaceQuery('integrations', next === DEFAULT_TOOL ? '' : `tab=${next}`);
   }
 
   /** The tabpanel `Tabs` asks for. Hidden rather than unmounted, so a status line outlives a look at another tab. */
