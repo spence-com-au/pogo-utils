@@ -106,3 +106,58 @@ footer a {
 .sprite.missing {
   visibility: hidden;
 }
+
+/**
+ * The tabs `src/tabs.tsx` draws over the panes of one page: a segmented control rather than the underlined tabs
+ * `nav.css` draws across the top of every page. Those are destinations and these are views within one, so they are
+ * deliberately not the same control — underlined the same way, a reader would read *Builder* as another page and expect
+ * Back to leave the one they are on.
+ *
+ * An outlined track with the open tab filled inside it, and no wider than its words — a switch between a few things,
+ * not a banner across the page.
+ *
+ * The track takes no fill of its own: `--panel` on the pane below is what reads as raised, and both themes put the
+ * page itself at `--bg`, so a `--bg` track would be a declaration that paints nothing. The border is what says where
+ * the control ends.
+ *
+ * The accent is spent on the buttons in the panes, which are the things on a page that *do* something. An accent fill
+ * here put the loudest mark on the page on a control that only changes what is on show, and it read as an action beside
+ * the ones that are.
+ */
+
+.panes {
+  display: flex;
+  align-self: start;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.pane-tab {
+  padding: 7px 22px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pane-tab:hover:not([aria-selected='true']) {
+  color: var(--text);
+}
+
+.pane-tab[aria-selected='true'] {
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--accent);
+  cursor: default;
+}
+
+.pane-tab:focus-visible {
+  outline: 2px solid var(--track);
+  outline-offset: 1px;
+}
