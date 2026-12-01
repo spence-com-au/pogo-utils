@@ -1,31 +1,18 @@
 /**
- * The PGSData.dat a backup *is*: the favourite lists and whichever controls are ticked, composed into the serialized
- * `java.util.HashMap` PGSharp imports.
+ * The HLXBKUP backup a build amounts to: the two favourite lists and whichever controls are ticked, composed into the
+ * JSON payload PGSharp imports, gzipped and wrapped in the no-password HLXBKUP envelope `hlxbkup.mts` writes.
  *
- * `favourites.ts` says what each list holds and `java-serialization.ts` says how a map becomes bytes; this is the one
- * place that joins them, and the join is where the contract lives. Which key gets which encoder, whether the timezones
- * are filled in before or after the sort, and what order the control keys land in are all decisions neither of those
- * two modules can make — and each of them is a backup PGSharp reads wrongly rather than refuses, so none of them
- * surfaces as an error.
+ * `favourites.ts` says what each list holds and `hlxbkup.mts` says how a payload becomes bytes; this is the one place
+ * that joins them, and the join is where the contract lives. Which section gets which items, what the top-level fields
+ * are set to, and what order anything lands in are all decisions neither of those modules can make — and each of them
+ * is a backup PGSharp reads wrongly rather than refuses, so none of them surfaces as an error.
  *
  * Here rather than in the page's click handler, which is reachable only by opening the page: both halves could sit
  * fully tested while nothing checked that they were wired together the right way round.
  */
 
-import { said } from '../errors.js';
-import { JavaSer, type JavaValue } from '../java-serialization.js';
-import { CONTROL_RESETS } from './controls.js';
-import {
-  applyTimezones,
-  byName,
-  dedupeByName,
-  encodePoints,
-  encodeRoutes,
-  POINTS_KEY,
-  ROUTES_KEY,
-  type Point,
-  type Route,
-} from './favourites.js';
+import { plain, sectionHash } from '../core/hlxbkup.mts';
+import { applyTimezones, byName, dedupeByName, pointItems, routeItems, type Point, type Route } from './favourites.js';
 
 /**
  * The two lists as `gpxFavourites` builds them, before any duplicate has been dropped, ordered or timezoned, and how
@@ -50,19 +37,23 @@ export interface Backup {
 }
 
 /**
- * Synthesize a partial PGSData.dat from scratch — a HashMap holding only the keys we set. Nothing is read from an
- * existing backup, so importing this leaves the rest of the profile as PGSharp had it.
- *
- * One of the four steps is ordered and the other three are free. `encodePoints` has to run after `applyTimezones`, the
- * `tz` the one writes being a field the other emits — reversed, every favourite lands in PGSharp without a timezone,
- * which it accepts in silence. The dedupe looks as though it had to precede the sort, keeping the *first* of a
- * repeated name, but `byName` answers 0 for two identical names and `Array#sort` has been stable since ES2019.
- *
- * `ticked` is the ids of the controls rather than the controls themselves, so the page only reads a checkbox.
- * Iteration is over `CONTROL_RESETS` and not over `ticked`, which is what makes the key order the one PGSharp wrote
- * whatever order the reader clicked in.
+ * The version each section carries. Read from a real backup: both `points` and `routes` were version 1, which is what
+ * the app's import checks. Written as a constant rather than taken from the caller so a reader cannot pass a version
+ * the app refuses.
  */
-export function buildBackup(repo: RepoFavourites, ticked: ReadonlySet<string>): Backup {
+const SECTION_VERSION = 1;
+
+/**
+ * Synthesize a partial HLXBKUP from scratch, carrying only the favourite sections. Nothing is read from an existing
+ * backup, so importing this leaves the rest of the profile as PGSharp had it.
+ *
+ * Four of the steps are ordered. `pointItems` has to run after `applyTimezones`, the `tz` the one writes being a
+ * field the other emits — reversed, every favourite lands in PGSharp without a timezone, which it accepts in silence.
+ * The dedupe looks as though it had to precede the sort, keeping the *first* of a repeated name, but `byName` answers
+ * 0 for two identical names and `Array#sort` has been stable since ES2019. The two `sectionHash` calls have to come
+ * after the items are final, since the hash is over the items PGSharp will read back.
+ */
+export async function buildBackup(repo: RepoFavourites): Promise<Backup> {
   const notes: string[] = [];
 
   if (repo.hidden) {
@@ -71,8 +62,8 @@ export function buildBackup(repo: RepoFavourites, ticked: ReadonlySet<string>): 
 
   const p = dedupeByName(repo.points);
   const r = dedupeByName(repo.routes);
-  const points = p.out,
-    routes = r.out;
+  const points = p.out;
+  const routes = r.out;
 
   if (p.dropped) {
     notes.push(`${p.dropped} duplicate waypoint name(s) skipped`);
@@ -91,47 +82,32 @@ export function buildBackup(repo: RepoFavourites, ticked: ReadonlySet<string>): 
     notes.push(`${noTz} waypoint(s) without a timezone`);
   }
 
-  // Annotated rather than inferred: a bare `new Map()` is a `Map<any, any>` that `set` does not refine, which would
-  // leave every value put in it unchecked on the way to `dumps`.
-  const root = new Map<string, JavaValue>();
-  root.set(POINTS_KEY, encodePoints(points));
-  root.set(ROUTES_KEY, encodeRoutes(routes));
+  const pts = pointItems(points);
+  const rts = routeItems(routes);
+  const payload = {
+    scope: 'gameplay_and_app',
+    createdAt: Date.now(),
+    data: {},
+    personal: {
+      version: 1,
+      sections: {
+        points: {
+          version: SECTION_VERSION,
+          count: pts.length,
+          items: pts,
+          sha256: await sectionHash({ version: SECTION_VERSION, count: pts.length, items: pts }),
+        },
+        routes: {
+          version: SECTION_VERSION,
+          count: rts.length,
+          items: rts,
+          sha256: await sectionHash({ version: SECTION_VERSION, count: rts.length, items: rts }),
+        },
+      },
+    },
+  };
 
-  /**
-   * Include whichever controls are ticked, set to fixed values. A number is written as a Java Float; a string (a
-   * filter, the radar's or the feed list's) as-is.
-   */
-  let controls = 0;
-
-  for (const [id, keys] of Object.entries(CONTROL_RESETS)) {
-    if (!ticked.has(id)) {
-      continue;
-    }
-
-    for (const [k, v] of Object.entries(keys)) {
-      root.set(k, typeof v === 'string' ? v : JavaSer.box('F', v));
-    }
-
-    controls++;
-  }
-
-  if (controls) {
-    notes.push(`${controls} control(s)`);
-  }
-
-  const bytes = JavaSer.dumps(root);
-
-  /**
-   * Re-parse our own output before offering it, so a stream this codec cannot read back is a failed build rather than a
-   * file a reader imports and PGSharp rejects. It is the one check that reaches the handle table, back-references being
-   * positional: a value written at the wrong size shifts every handle after it and surfaces as some later object being
-   * read as the wrong one.
-   */
-  try {
-    JavaSer.loads(bytes);
-  } catch (e) {
-    throw new Error(`the backup this built cannot be read back: ${said(e)}`, { cause: e });
-  }
+  const bytes = plain(new TextEncoder().encode(JSON.stringify(payload)));
 
   return { bytes, points: points.length, routes: routes.length, notes };
 }

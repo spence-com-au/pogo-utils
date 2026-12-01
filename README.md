@@ -425,13 +425,14 @@ patterns being numbered where that table names them, and the build says so when 
 ## Import into PGSharp
 
 The **PGSharp** tab on the **Integrations** page (`#/integrations?tab=pgsharp`,
-[`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSData.dat` containing only every route
-and waypoint here — plus, if ticked, a fixed control layout (floating control, fast-snipe buttons, cooldown indicator,
-nearby radar) and the nearby feed's filter list (`Shiny Hunting`, `Shiny Hunting (Hisuian)`, `Regional Shiny Hunting`,
-`100%`, `XXL` and `XXS`, less any with no species left to watch). No existing backup is needed: click **Generate &
-download**, then import the file into PGSharp to add them as favourites. Because the file holds only those keys,
-importing it leaves the rest of your PGSharp profile as it was. Everything runs in the browser. The favourite encoding
-is a client-side port of [`pgsedit`](https://github.com/joshuaspence/pgsedit).
+[`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup.dat` containing only every
+route and waypoint here. No existing backup is needed: click **Generate & download**, then import the file into PGSharp
+to add them as favourites. Because the file holds only the two favourite sections, importing it leaves the rest of your
+PGSharp profile as it was. Everything runs in the browser.
+
+The file is PGSharp's `HLXBKUP` container, no-password variant: a 10-byte envelope and a gzip of the JSON payload.
+[`src/core/hlxbkup.mts`](src/core/hlxbkup.mts) says how each field is written, including the per-section SHA-256 the app
+recomputes on import.
 
 Every favourite is named with its country's flag in front — `🇳🇱 Amsterdam, Netherlands`, `🇯🇵 Ueno Park, Tokyo, Japan` —
 matching PGSharp's own hot places (`🇺🇸 Pier 39, California, USA`). The favourite format has no icon field, so the flag
@@ -442,15 +443,6 @@ Each waypoint also carries the IANA timezone its coordinates fall in (`Europe/Ma
 [`tz-lookup`](https://github.com/darkskyapp/tz-lookup) — a zone name belongs to a polygon, so no offset calculation can
 stand in for it. Routes have no timezone field, matching PGSharp. A waypoint outside ±90/±180, which `tz-lookup` will
 not name, is written without a timezone and the page says how many were left out; PGSharp accepts entries either way.
-
-`pnpm pgsdata` converts a `PGSData.dat` to JSON and back, to read, compare or edit one. A backup built here and
-converted each way unedited comes back byte for byte. [`src/pgsharp/pgsdata-json.ts`](src/pgsharp/pgsdata-json.ts) says
-how each Java value is written:
-
-```sh
-pnpm pgsdata to-json PGSData.dat > backup.json
-pnpm pgsdata to-dat backup.json > PGSData.dat
-```
 
 ## Import into Live PokeMap
 

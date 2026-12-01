@@ -3,18 +3,12 @@
  * The open tab is in the link, as `?tab=coin-bag`, so a link can hand a reader one tool rather than the page. The bare
  * link opens the tab last picked and names it, or none before the first pick.
  *
- * The PGSharp panel builds a backup from the repository's GPX files, ported from pgsedit. PGSData.dat is a serialized
- * `java.util.HashMap<String,Object>` whose two favourite keys hold JSON: `hlfavor` is Points, from `<wpt>`, and
- * `hlfavorRoute` is Routes, from `<trk>`. This synthesizes a partial backup from scratch, so importing it leaves the
- * rest of the profile be. The Live PokeMap panel writes a display filter off the shiny hunt list; `livepokemap/` says
- * why that is the only one of the four hunts worth sending. The Coin Bag panel hands nothing over at all — it only
- * links the app, versioned as the PGSharp download is — but this is the page for the third-party tools the game is
- * played beside, and it is one.
- *
- * The Java codec is nearly all of this chunk and nothing else uses it, which is why the page is reached through
- * `import()`. The display filter rides along rather than taking a chunk of its own: it is a kilobyte or so of JSON
- * beside a codec two orders of magnitude larger, and both panels are on this one page anyway, so whoever opens it loads
- * both however they are split. No byte count is quoted because nothing here would fail when one drifted.
+ * The PGSharp panel builds a backup from the repository's GPX files. The file is PGSharp's HLXBKUP format: a gzip of
+ * a JSON object inside an envelope, carrying the two favourite sections, `points` from `<wpt>` and `routes` from
+ * `<trk>`. This synthesizes a partial backup from scratch, so importing it leaves the rest of the profile be. The
+ * Live PokeMap panel writes a display filter off the shiny hunt list; `livepokemap/` says why that is the only one of
+ * the four hunts worth sending. The Coin Bag panel hands nothing over at all — it only links the app, versioned as
+ * the PGSharp download is — but this is the page for the third-party tools the game is played beside, and it is one.
  */
 
 import { useEffect, useState } from 'preact/hooks';
@@ -27,7 +21,6 @@ import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
 import { storeTool, toolOf, TOOLS, type Tool } from '../integration-tools.js';
 import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filter.js';
-import { CONTROLS, CONTROL_LABELS, CONTROL_RESETS, type Control } from '../pgsharp/controls.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
 import { backupSummary, buildBackup } from '../pgsharp/pgsdata.js';
 import { coinBagReleaseStore } from '../coin-bag/release-store.js';
@@ -92,13 +85,6 @@ async function buildRepoFavourites() {
   return { points, routes, hidden };
 }
 
-/**
- * The count is parsed back out of the value that will actually be written, so adding a filter to `filters.js` cannot
- * leave a stale number on the page. The five controls above this one nudge a button back to a known position; this is
- * the only entry that can lose the reader something they set up, which is why it is the only one that says so.
- */
-const FEED_COUNT = JSON.parse(CONTROL_RESETS.resetFeeds.hlfeeds).length;
-
 /** What the last press of the button came to, and whether it is a failure the status line should colour red. */
 interface Status {
   message: string;
@@ -123,7 +109,6 @@ const PLATFORM_NAMES = { ios: 'iOS', android: 'Android' } as const;
 
 export default function IntegrationsPage({ query }: { query: string }) {
   const [tool, setTool] = useState(() => toolOf(query));
-  const [ticked, setTicked] = useState<ReadonlySet<Control>>(() => new Set(CONTROLS));
   const [status, setStatus] = useState<Status | null>(null);
   const [running, setRunning] = useState(false);
   const [filterStatus, setFilterStatus] = useState<Status | null>(null);
@@ -158,8 +143,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
   /**
    * Put the display filter on the clipboard, which is where Live PokeMap's own filter import reads one from — it offers
    * no file picker for this format. Nothing is caught: `species` can throw on a list holding something `pokemon.js`
-   * does not define, but `pgsharp/controls.js` has already made the identical call at module scope, so that failure
-   * arrives as a failed chunk load rather than here. Only the clipboard can fail at this point.
+   * does not define, but no caller here reaches a bad species at this point. Only the clipboard can fail.
    *
    * The count comes off the list that was actually copied, as the backup's summary does.
    */
@@ -183,8 +167,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
   /**
    * Build the file and hand it over. Everything between the favourites and the bytes is `buildBackup`'s, so what is
-   * left here is the three things only a page can do: read which boxes are ticked, offer the result as a download, and
-   * say how it went.
+   * left here is the two things only a page can do: offer the result as a download, and say how it went.
    */
   async function run() {
     setRunning(true);
@@ -192,9 +175,9 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
     try {
       const repo = await buildRepoFavourites();
-      const backup = buildBackup(repo, ticked);
+      const backup = await buildBackup(repo);
 
-      download(backup.bytes, 'PGSData.dat', 'application/octet-stream');
+      download(backup.bytes, 'PGSBackup.dat', 'application/octet-stream');
       setStatus({ message: backupSummary(backup), kind: 'ok' });
     } catch (e) {
       setStatus({ message: `Could not build the backup: ${said(e)}`, kind: 'err' });
@@ -218,17 +201,6 @@ export default function IntegrationsPage({ query }: { query: string }) {
     'aria-labelledby': `pane-${id}`,
     'hidden': tool !== id,
   });
-
-  const toggle = (control: Control) =>
-    setTicked((was) => {
-      const next = new Set(was);
-
-      if (!next.delete(control)) {
-        next.add(control);
-      }
-
-      return next;
-    });
 
   return (
     <>
@@ -258,38 +230,10 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <h2>PGSharp backup</h2>
 
             <p>
-              Build a PGSharp backup holding this site’s routes and waypoints and the options ticked below. Importing it
-              replaces only those and leaves the rest of your PGSharp settings alone. Anything you hid on the Map page
-              is left out. Everything runs in your browser.
+              Build a PGSharp backup holding this site’s routes and waypoints. Importing it replaces only those and
+              leaves the rest of your PGSharp settings alone. Anything you hid on the Map page is left out. Everything
+              runs in your browser.
             </p>
-
-            <details class="subgroup" open>
-              {/*
-               * Say how many options the button will write, so collapsing the list leaves a number behind rather than a
-               * label that gives no sign anything under it is ticked.
-               */}
-              <summary>
-                Include controls &amp; filters
-                <span class={ticked.size > 0 ? 'tally' : 'tally off'}>
-                  {ticked.size > 0 ? `${ticked.size} of ${CONTROLS.length}` : 'none'}
-                </span>
-              </summary>
-
-              <div class="group">
-                {/*
-                 * The input sits inside its label, so neither needs an id — which is the whole of what the ids in the
-                 * hand-written markup were for, since the script found each checkbox by one to read its `checked`.
-                 */}
-                {CONTROLS.map((control) => (
-                  <label key={control} class="opt">
-                    <input type="checkbox" checked={ticked.has(control)} onChange={() => toggle(control)} />{' '}
-                    {CONTROL_LABELS[control]}
-                  </label>
-                ))}
-
-                <p class="note">Replaces every feed filter in your profile with these {FEED_COUNT}.</p>
-              </div>
-            </details>
 
             <button class="run" type="button" disabled={running} onClick={run}>
               Generate &amp; download
