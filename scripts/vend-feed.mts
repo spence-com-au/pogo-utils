@@ -18,6 +18,7 @@
  */
 
 import {
+  datesOf,
   LOCAL_EVENTS,
   stamp,
   stampsOf,
@@ -43,8 +44,13 @@ if (!res.ok) {
 
 // The previous copy's stamp wins, with a local entry's standing in for an ID that upstream has only now picked up: the
 // event was on the page already, so arriving in the feed does not make it new. A later entry in the `Map` wins, hence
-// the previous copy is spread last.
-const events = stamp(vendable(await res.json()), new Map([...stampsOf(local), ...stampsOf(previous)]), now);
+// the previous copy is spread last. Its `start` and `end` are carried into `vendable` for the same reason: upstream
+// blanks both once the event is over, where the previous copy held the dates it ran.
+const events = stamp(
+  vendable(await res.json(), datesOf(previous)),
+  new Map([...stampsOf(local), ...stampsOf(previous)]),
+  now,
+);
 
 // Two-space and newline-terminated because `prettier --check .` reads this file like any other, `data/` being no part
 // of `.prettierignore`. Written by hand rather than left to a formatter run so that the workflow commits what it
@@ -53,26 +59,21 @@ writeFileSync(VENDED_EVENTS, `${JSON.stringify(events, null, 2)}\n`);
 console.log(`${VENDED_EVENTS}: ${events.length} events`);
 
 /**
- * The feed events a GPX entry names that the feed has just dropped, or just dropped the end of, as the previous copy
- * had them. The feed drops an event once it is over, and sometimes before, as a rename does, and `validate-gpx.mts`
- * refuses a reference to an event neither list has, so leaving one behind would fail every deploy until the file was
- * edited by hand. Adopted into `data/events.json` instead, the event is the prune's like any other: gone once it is
- * over, and its references with it, a temporary entry whole.
- *
- * Adopted at the lost end too, because ScrapedDuck nulls an event's dates before it drops the event, and the prune
- * keeps an event with no end for good. Taken then, the copy still has the dates, and it overrides the feed's undated
- * one until the feed drops it.
+ * The feed events a GPX entry names that the feed has just dropped, as the previous copy had them. The feed drops an
+ * event once it is over, and sometimes before, as a rename does, and `validate-gpx.mts` refuses a reference to an
+ * event neither list has, so leaving one behind would fail every deploy until the file was edited by hand. Adopted
+ * into `data/events.json` instead, the event is the prune's like any other: gone once it is over, and its references
+ * with it, a temporary entry whole. The previous copy's dates are what `vendable` carries forward when upstream blanks
+ * them, so the adopted entry is taken with the dates it ran.
  */
 const vendedNow = new Map(events.map((event) => [event.eventID, event]));
 const localIds = new Set(local.map(({ eventID }) => eventID));
 const referenced = new Set(
   gpxSources().flatMap(({ contents }) => eventRefs(parseGpx(contents)).map((ref) => ref.eventID)),
 );
-const adopted = previous.filter(({ eventID, end }) => {
-  const current = vendedNow.get(eventID);
-
-  return referenced.has(eventID) && !localIds.has(eventID) && (!current || (end && !current.end));
-});
+const adopted = previous.filter(
+  ({ eventID }) => referenced.has(eventID) && !localIds.has(eventID) && !vendedNow.has(eventID),
+);
 
 // An override takes the stamp of the feed entry it replaces, for the same reason. Written only when something was
 // unstamped or adopted, so a run that does neither leaves a hand-kept file exactly as it was.

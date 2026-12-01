@@ -96,18 +96,41 @@ export function prunable(
  */
 export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** A previous vend's `start` and `end` for one event, as `datesOf` gathers them for `vendable` to carry forward. */
+export interface FeedDates {
+  start: string | null;
+  end: string | null;
+}
+
 /**
- * The feed as this repository keeps it: every event cut down to the fields it reads, ordered by `eventID`.
+ * The `start` and `end` each event in `events` carries, by `eventID`, for every event that had one or both. An event
+ * with both nulled is left out rather than mapped to a pair of nulls — it has nothing to carry forward, and keeping it
+ * out keeps `vendable`'s lookup a `has` as well as a `get`.
+ */
+export function datesOf(events: readonly Pick<FeedEvent, 'eventID' | 'start' | 'end'>[]) {
+  return new Map(
+    events.flatMap(({ eventID, start, end }) => (start || end ? [[eventID, { start, end }] as const] : [])),
+  );
+}
+
+/**
+ * The feed as this repository keeps it: every event cut down to the fields it reads, ordered by `eventID`, with any
+ * `start` or `end` the upstream has nulled since filled in from `previous` — keyed by `eventID`, as `datesOf` builds
+ * it from the committed copy.
  *
- * Both keep the committed copy quiet. ScrapedDuck re-scrapes every ten minutes, so a reworded `extraData` blurb or a
- * rehosted image would be a diff saying nothing.
+ * All three keep the committed copy quiet. ScrapedDuck re-scrapes every ten minutes, so a reworded `extraData` blurb
+ * or a rehosted image would be a diff saying nothing; and it blanks an event's dates to `null` somewhere between a few
+ * hours and a day after the event ends, so letting that overwrite the previous copy's dates would file the event under
+ * "Date unknown" on the Events page and withdraw it from `events.ics`, between it ending and the daily prune dropping
+ * it. The carry-forward handles each date independently, since upstream can reach either on its own, and leaves an
+ * event that was always undated alone — that is the shape of one announced before it has been scheduled.
  *
  * Throwing beats writing what it was given, on either count. An empty list is what a broken scrape looks like, and
  * writing one would empty the page and the calendar until the next good run; an event with no `eventID` has nothing
  * for either merge to key on, both `mergeEvents` and `build-ics.mts` keying a `Map` on it. The previous copy is
  * committed, so a refusal here leaves the pages serving what they already held.
  */
-export function vendable(raw: unknown): FeedEvent[] {
+export function vendable(raw: unknown, previous: ReadonlyMap<string, FeedDates> = new Map()): FeedEvent[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     throw new Error('not a non-empty list of events');
   }
@@ -116,6 +139,8 @@ export function vendable(raw: unknown): FeedEvent[] {
     if (typeof ev?.eventID !== 'string' || !ev.eventID) {
       throw new Error(`an event without an eventID: ${JSON.stringify(ev)}`);
     }
+
+    const held = previous.get(ev.eventID);
 
     /*
      * Written out key by key rather than picked through a list of names, so the return annotation is what requires all
@@ -128,8 +153,8 @@ export function vendable(raw: unknown): FeedEvent[] {
       heading: ev.heading,
       link: ev.link,
       image: ev.image,
-      start: ev.start,
-      end: ev.end,
+      start: ev.start ?? held?.start ?? null,
+      end: ev.end ?? held?.end ?? null,
     };
   });
 

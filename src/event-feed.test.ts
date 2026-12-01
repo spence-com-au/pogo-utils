@@ -10,7 +10,17 @@
 
 import { expect, test } from 'vitest';
 
-import { ended, HAS_ZONE, prunable, routeSummary, stamp, stampsOf, vendable, webLink } from './event-feed.js';
+import {
+  datesOf,
+  ended,
+  HAS_ZONE,
+  prunable,
+  routeSummary,
+  stamp,
+  stampsOf,
+  vendable,
+  webLink,
+} from './event-feed.js';
 import { testEveryZone } from './testing/zones.js';
 
 import type { FeedEvent } from './types.js';
@@ -114,6 +124,91 @@ test('each field is carried across by value, a null date included', () => {
       end: null,
     },
   ]);
+});
+
+test("a date upstream has just blanked is carried from the previous copy, whichever half it blanked", () => {
+  /*
+   * ScrapedDuck blanks an event's dates somewhere between a few hours and a day after it ends. Overwriting the
+   * previous copy's dates files the event under "Date unknown" on the Events page and withdraws it from `events.ics`
+   * between there and the daily prune dropping it; carried forward, it reads as ended with the dates it ran.
+   *
+   * Each half is carried independently, since upstream can reach either on its own.
+   */
+  const previous = datesOf([
+    { eventID: 'both-blanked', start: '2026-11-06T16:00:00.000Z', end: '2026-11-09T00:00:00.000Z' },
+    { eventID: 'end-blanked', start: '2026-11-06T16:00:00.000Z', end: '2026-11-09T00:00:00.000Z' },
+    { eventID: 'start-blanked', start: '2026-11-06T16:00:00.000Z', end: '2026-11-09T00:00:00.000Z' },
+  ]);
+
+  const vended = vendable(
+    [
+      upstream('both-blanked', { start: null, end: null }),
+      upstream('end-blanked', { start: '2026-11-06T16:00:00.000Z', end: null }),
+      upstream('start-blanked', { start: null, end: '2026-11-09T00:00:00.000Z' }),
+    ],
+    previous,
+  );
+
+  expect(vended.map(({ eventID, start, end }) => ({ eventID, start, end }))).toEqual([
+    { eventID: 'both-blanked', start: '2026-11-06T16:00:00.000Z', end: '2026-11-09T00:00:00.000Z' },
+    { eventID: 'end-blanked', start: '2026-11-06T16:00:00.000Z', end: '2026-11-09T00:00:00.000Z' },
+    { eventID: 'start-blanked', start: '2026-11-06T16:00:00.000Z', end: '2026-11-09T00:00:00.000Z' },
+  ]);
+});
+
+test('an event the previous copy had no dates for is still vended null when upstream has none either', () => {
+  // The announced-before-scheduled case still reaches `vendable` after a run that vended it dateless — carrying
+  // forward would make a `null` the previous also held stand in for itself. `datesOf` leaves it out rather than
+  // mapping it to a pair of nulls, so the lookup misses and `null` stays `null`.
+  const previous = datesOf([{ eventID: 'announced-2026', start: null, end: null }]);
+
+  expect(vendable([upstream('announced-2026', { start: null, end: null })], previous)).toEqual([
+    {
+      eventID: 'announced-2026',
+      name: 'Charmander Community Day',
+      eventType: 'community-day',
+      heading: 'Community Day',
+      link: 'https://leekduck.com/events/announced-2026/',
+      image: 'https://cdn.leekduck.com/assets/img/events/cday.jpg',
+      start: null,
+      end: null,
+    },
+  ]);
+});
+
+test('upstream dates win when both halves are given, carried only to fill a blanked one', () => {
+  // The carry is a fallback rather than a lock: if upstream reschedules an event, the new dates are what gets vended
+  // — a feed Rockruff-caliber move during an event still reaches the page without waiting for a hand edit.
+  const previous = datesOf([
+    { eventID: 'rescheduled', start: '2026-09-01T00:00:00.000Z', end: '2026-09-02T00:00:00.000Z' },
+  ]);
+
+  const [vended] = vendable(
+    [upstream('rescheduled', { start: '2026-10-01T00:00:00.000Z', end: '2026-10-02T00:00:00.000Z' })],
+    previous,
+  );
+
+  expect([vended?.start, vended?.end]).toEqual(['2026-10-01T00:00:00.000Z', '2026-10-02T00:00:00.000Z']);
+});
+
+test('datesOf leaves out an entry with no dates at all, which has nothing to carry forward', () => {
+  // Both halves null is the shape of an event announced before it is scheduled: it has no dates, so there is nothing
+  // for `vendable` to carry over a later `null` from it. Only one of the two is enough to warrant carrying, since
+  // upstream blanks each half on its own and a half-dated entry is a half worth keeping.
+  expect(
+    datesOf([
+      { eventID: 'unscheduled', start: null, end: null },
+      { eventID: 'open-ended', start: '2026-09-01T00:00:00.000Z', end: null },
+      { eventID: 'open-started', start: null, end: '2026-09-02T00:00:00.000Z' },
+      { eventID: 'full', start: '2026-09-01T00:00:00.000Z', end: '2026-09-02T00:00:00.000Z' },
+    ]),
+  ).toEqual(
+    new Map([
+      ['open-ended', { start: '2026-09-01T00:00:00.000Z', end: null }],
+      ['open-started', { start: null, end: '2026-09-02T00:00:00.000Z' }],
+      ['full', { start: '2026-09-01T00:00:00.000Z', end: '2026-09-02T00:00:00.000Z' }],
+    ]),
+  );
 });
 
 test('the list comes out ordered by eventID, whatever order upstream sent it in', () => {
