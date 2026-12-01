@@ -4,7 +4,7 @@
  */
 
 import { type GameData } from '../core/game-master.mts';
-import { all, any, assignments, holds, no, yes } from '../testing/search.js';
+import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
 import { fixture } from '../testing/fixture.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { added } from './cards.js';
@@ -68,7 +68,7 @@ function ask(query: string, row: Row): Verdict {
  * only types a query leaves the pills the boxes make unasked.
  */
 const boxed = (mark: string, typed: string): Node =>
-  marked(mark, typed).reduce((tree, part) => added(tree, 0, { kind: 'name', text: part, negated: false }), emptyTree());
+  marked(mark, typed).reduce((tree, part) => added(tree, 0, named(part)), emptyTree());
 
 test('a pill nothing here can judge is unsure, and turning it round leaves it unsure', () => {
   expect(ask('evolve', PIKACHU)).toBe('unsure');
@@ -337,7 +337,7 @@ test('a move the Move box names is asked of the slot its dropdown picks', () => 
   // Commas are alternatives on the one card, any of which will do, and turning the card's pill round turns it.
   expect(judge(boxed('@', 'hydro pump, disch'), PIKACHU)).toBe('yes');
   expect(judge(boxed('@', 'hydro pump, solar beam'), PIKACHU)).toBe('no');
-  expect(judge({ kind: 'name', text: '@1quick', negated: true }, PIKACHU)).toBe('no');
+  expect(judge(named('@1quick', true), PIKACHU)).toBe('no');
 
   // A slot holding a move the game data has no name for is unsure, and one beside it is not.
   expect(judge(boxed('@2', 'disch'), UNKNOWN)).toBe('unsure');
