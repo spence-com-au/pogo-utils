@@ -57,6 +57,13 @@ test('an exchange the game never finalizes is unconfirmed, with no final nonce w
   expect(game.writes.has('finalNonce')).toBe(false);
 });
 
+test('a finalize that echoes the wrong nonce throws, and the final nonce is not written', async () => {
+  const game = new FakeGame({ finalizeOn: 'data', badFinalize: true });
+
+  await expect(exchange(game, APPLICATION_ID, 1000)).rejects.toThrow(/different application id or nonce/);
+  expect(game.writes.has('finalNonce')).toBe(false);
+});
+
 test('an exchange writes the terminated initial nonce and the bare final nonce', async () => {
   const game = new FakeGame({ finalizeOn: 'data' });
 

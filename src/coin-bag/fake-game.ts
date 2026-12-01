@@ -83,6 +83,9 @@ export interface FakeGameOptions {
   pattern?: bigint;
   transactionId?: bigint;
   finalizeOn?: FinalizeOn;
+
+  /** Echo a nonce in the finalize that does not match the one the central sent, so `validateFinalize` rejects it. */
+  badFinalize?: boolean;
 }
 
 export class FakeGame implements Peripheral {
@@ -93,6 +96,7 @@ export class FakeGame implements Peripheral {
   readonly #pattern: bigint;
   readonly #transactionId: bigint;
   readonly #finalizeOn: FinalizeOn;
+  readonly #badFinalize: boolean;
   readonly #subscriptions = new Map<Characteristic, IndicationQueue>();
 
   #applicationId: string | undefined;
@@ -104,6 +108,7 @@ export class FakeGame implements Peripheral {
     this.#pattern = options.pattern ?? 7n;
     this.#transactionId = options.transactionId ?? 123456789012n;
     this.#finalizeOn = options.finalizeOn ?? 'data';
+    this.#badFinalize = options.badFinalize ?? false;
   }
 
   read(characteristic: Characteristic): Promise<Uint8Array> {
@@ -137,7 +142,8 @@ export class FakeGame implements Peripheral {
       const subscription = this.#subscriptions.get(this.#finalizeOn);
 
       if (subscription && this.#applicationId !== undefined && this.#nonce !== undefined) {
-        subscription.push(serverFinalizeBytes({ applicationId: this.#applicationId, nonce: this.#nonce }));
+        const nonce = this.#badFinalize ? `${this.#nonce}xx` : this.#nonce;
+        subscription.push(serverFinalizeBytes({ applicationId: this.#applicationId, nonce }));
       }
     }
 

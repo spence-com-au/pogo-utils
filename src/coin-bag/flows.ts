@@ -187,8 +187,10 @@ export async function exchange(
         return { confirmed: false };
       }
 
-      await peripheral.write('finalNonce', finalNonceValue(nonce), true);
+      // Check the echo before the closing write, as the send path checks before it signs: a finalize that decodes
+      // wrong or echoes a different id or nonce is not acknowledged.
       validateFinalize(decodeServerFinalize(finalize), applicationId, nonce);
+      await peripheral.write('finalNonce', finalNonceValue(nonce), true);
 
       return { confirmed: true, pattern: send.pattern };
     } finally {
