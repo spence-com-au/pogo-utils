@@ -3,13 +3,15 @@
  * reader types them and read through `parse.js` into the tree the page holds.
  */
 
-import { type GameData } from '../core/game-master.mts';
+import { type GameData, multiplierOf } from '../core/game-master.mts';
 import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
 import { fixture } from '../testing/fixture.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
+import { added } from './cards.js';
+import { marked } from './controls.js';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
-import { type Node } from './tree.js';
+import { emptyTree, type Leaf, type Node } from './tree.js';
 import { expect, test } from 'vitest';
 
 const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
@@ -36,6 +38,7 @@ const MAROWAK = byForm('MarowakAlola');
 const VENUSAUR = byForm('VenusaurNormal');
 const CHARMANDER = byForm('CharmanderNormal');
 const UNKNOWN = byForm('MysterymonNormal');
+const SYLVEON = byForm('Unset');
 
 /** A typed search's verdict on one Pokémon. */
 function ask(query: string, row: Row): Verdict {
@@ -47,6 +50,14 @@ function ask(query: string, row: Row): Verdict {
 
   return judge(tree, row);
 }
+
+/**
+ * The tree the Move or Tag box makes of what was typed into it, built as `takeMarked` in `pages/search.tsx` does: each
+ * part `marked` behind the mark, pushed onto the first card as a `name` pill. `read` never makes these, so a test that
+ * only types a query leaves the pills the boxes make unasked.
+ */
+const boxed = (mark: string, typed: string): Node =>
+  marked(mark, typed).reduce((tree, part) => added(tree, 0, named(part)), emptyTree());
 
 test('a pill nothing here can judge is unsure, and turning it round leaves it unsure', () => {
   expect(ask('evolve', PIKACHU)).toBe('unsure');
@@ -99,6 +110,111 @@ test('a Pokémon is judged on what the export says of it', () => {
   expect(ask('@1quick & !@2quick & @discharge & @3move', PIKACHU)).toBe('yes');
   expect(ask('traded, hatched, party, defender, background', PIKACHU)).toBe('no');
   expect(ask('char', PIKACHU)).toBe('no');
+});
+
+test('the appraisal’s stars begin at 23, 30, 37 and 45 points', () => {
+  // The last total under each rating and the first at it, ending on the ceiling.
+  const appraised: [attack: number, defense: number, stamina: number, stars: number][] = [
+    [0, 0, 0, 0],
+    [7, 7, 8, 0],
+    [7, 8, 8, 1],
+    [9, 10, 10, 1],
+    [10, 10, 10, 2],
+    [12, 12, 12, 2],
+    [12, 12, 13, 3],
+    [15, 15, 14, 3],
+    [15, 15, 15, 4],
+  ];
+
+  for (const [attack, defense, stamina, stars] of appraised) {
+    const row: Row = { ...PIKACHU, iv: { attack, defense, stamina } };
+
+    for (const star of [0, 1, 2, 3, 4]) {
+      expect(ask(`${star}*`, row), `${attack}/${defense}/${stamina} at ${star}*`).toBe(star === stars ? 'yes' : 'no');
+    }
+  }
+
+  expect(ask('0*', { ...PIKACHU, iv: null })).toBe('unsure');
+});
+
+test('shadow, purified and costume are the export’s own flags', () => {
+  expect(ask('shadow & !purified & !costume', CHARMANDER)).toBe('yes');
+  expect(ask('purified & !shadow & costume', SYLVEON)).toBe('yes');
+  expect(ask('shadow, purified, costume', PIKACHU)).toBe('no');
+
+  // The export names some costumes by their enum alone, which leaves nothing to list and is a costume all the same.
+  expect(ask('costume', { ...PIKACHU, costume: null })).toBe('yes');
+});
+
+test('powered past 40 is a multiplier above level 40’s, and level 40 itself is not', () => {
+  const at = (level: number): Row => ({
+    ...PIKACHU,
+    raw: { ...PIKACHU.raw, cpMultiplier: multiplierOf(DATA, level) ?? NaN },
+  });
+
+  expect(ask('candyxl', at(41))).toBe('yes');
+  expect(ask('candyxl', at(40))).toBe('no');
+  expect(ask('candyxl', PIKACHU)).toBe('no');
+});
+
+test('a size is the band its badge draws, and the ordinary size draws none', () => {
+  expect(ask('xxs & !xs & !xl', SYLVEON)).toBe('yes');
+  expect(ask('xl & !xxl & !xs', MAROWAK)).toBe('yes');
+  expect(ask('xxl & !xl', VENUSAUR)).toBe('yes');
+  expect(ask('xxs, xs, xl, xxl', PIKACHU)).toBe('no');
+
+  // A size that is not the ordinary one has a badge this has not read, so the band it draws is not known.
+  expect(ask('xs', { ...PIKACHU, size: null, raw: { ...PIKACHU.raw, size: 2 } })).toBe('unsure');
+});
+
+test('gender and tags are the export’s own', () => {
+  expect(ask('female & !male & !genderunknown', MAROWAK)).toBe('yes');
+  expect(ask('genderunknown & !female', byForm('UnownR'))).toBe('yes');
+  expect(ask('female, genderunknown', PIKACHU)).toBe('no');
+  expect(ask('male, female, genderunknown', { ...PIKACHU, gender: null })).toBe('unsure');
+
+  expect(ask('#', PIKACHU)).toBe('yes');
+  expect(ask('#', CHARMANDER)).toBe('no');
+});
+
+test('a generation is the dex numbers it spans, both ends in it', () => {
+  const as = (dex: number): Row => ({ ...PIKACHU, dex });
+
+  expect(judge(all(yes('gen1'), no('gen2')), as(1))).toBe('yes');
+  expect(judge(all(yes('gen1'), no('gen2')), as(151))).toBe('yes');
+  expect(judge(all(no('gen1'), yes('gen2')), as(152))).toBe('yes');
+  expect(judge(yes('gen1'), UNKNOWN)).toBe('unsure');
+});
+
+test('a span is read open at either end and the same whichever way round its ends are written', () => {
+  // Pikachu has 764 CP and 86 HP, and is dex number 25.
+  expect(ask('cp700-800 & hp80-90 & 24-26', PIKACHU)).toBe('yes');
+  expect(ask('cp-800 & hp-86 & 25', PIKACHU)).toBe('yes');
+  expect(ask('cp-700, hp-85, 26', PIKACHU)).toBe('no');
+  expect(ask('hp90-, !cp700-800', PIKACHU)).toBe('no');
+  expect(ask('hp80-90', { ...PIKACHU, hp: null })).toBe('unsure');
+  expect(ask('25', UNKNOWN)).toBe('unsure');
+
+  // The Builder's two boxes can hold the higher number first, which `tree.js` reads as the span it swaps them into.
+  const backwards: Leaf = { kind: 'range', id: 'cp', from: 800, to: 700, negated: false };
+
+  expect(judge(backwards, PIKACHU)).toBe('yes');
+});
+
+test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and unknown where it does not', () => {
+  for (const phrase of ['dynamax1-', 'maxmove1-', 'maxguard1-', 'maxspirit1-']) {
+    expect(ask(phrase, CHARMANDER), phrase).toBe('yes');
+    expect(ask(phrase, VENUSAUR), phrase).toBe('yes');
+    expect(ask(phrase, PIKACHU), phrase).toBe('unsure');
+  }
+
+  // Whether Charmander can Gigantamax is what the export does not say, and Venusaur's is.
+  expect(ask('gigantamax1-', VENUSAUR)).toBe('yes');
+  expect(ask('gigantamax1-', CHARMANDER)).toBe('unsure');
+  expect(ask('gigantamax1-', PIKACHU)).toBe('unsure');
+
+  // It holds somewhere between 1 and 3, which no narrower span settles.
+  expect(ask('maxmove2-', CHARMANDER)).toBe('unsure');
 });
 
 test('how it was got and what it shows are the export’s own fields', () => {
@@ -240,6 +356,37 @@ test('a move the game data does not number is unsure in its own slot and shifts 
 
   // `>type` counts the fast move and the first charged move, both unknown here, and not Discharge.
   expect(ask('>water', unnamed)).toBe('unsure');
+});
+
+test('a move the Move box names is asked of the slot its dropdown picks', () => {
+  // Pikachu has Quick Attack and Discharge, and Marowak a Focus Blast in the second charged slot besides.
+  expect(judge(boxed('@1', 'quick'), PIKACHU)).toBe('yes');
+  expect(judge(boxed('@1', 'disch'), PIKACHU)).toBe('no');
+  expect(judge(boxed('@2', 'disch'), PIKACHU)).toBe('yes');
+  expect(judge(boxed('@3', 'focus'), MAROWAK)).toBe('yes');
+  expect(judge(boxed('@3', 'focus'), PIKACHU)).toBe('no');
+  expect(judge(boxed('@', 'focus blast'), MAROWAK)).toBe('yes');
+  expect(judge(boxed('@', 'focus blast'), PIKACHU)).toBe('no');
+
+  // The dropdown replaces a slot pasted in, so this asks the fast move for Discharge and not the first charged.
+  expect(judge(boxed('@1', '@2discharge'), PIKACHU)).toBe('no');
+
+  // Commas are alternatives on the one card, any of which will do, and turning the card's pill round turns it.
+  expect(judge(boxed('@', 'hydro pump, disch'), PIKACHU)).toBe('yes');
+  expect(judge(boxed('@', 'hydro pump, solar beam'), PIKACHU)).toBe('no');
+  expect(judge(named('@1quick', true), PIKACHU)).toBe('no');
+
+  // A slot holding a move the game data has no name for is unsure, and one beside it is not.
+  expect(judge(boxed('@2', 'disch'), UNKNOWN)).toBe('unsure');
+  expect(judge(boxed('@1', 'disch'), UNKNOWN)).toBe('no');
+});
+
+test('a tag the Tag box names is one of the Pokémon’s own, whatever its case', () => {
+  expect(judge(boxed('#', 'keepers'), PIKACHU)).toBe('yes');
+  expect(judge(boxed('#', 'KEEPERS'), PIKACHU)).toBe('yes');
+  expect(judge(boxed('#', 'keepers'), MAROWAK)).toBe('no');
+  expect(judge(boxed('#', 'dupes, trade'), MAROWAK)).toBe('yes');
+  expect(judge(boxed('#', 'dupes, trade'), PIKACHU)).toBe('no');
 });
 
 test('a name pill whose text is a catalogue term reads as that term', () => {
