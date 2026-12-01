@@ -280,9 +280,9 @@ export class Device {
 export const KEY = { BACK: 4, ENTER: 66, DEL: 67, MOVE_END: 123 } as const;
 
 /**
- * How many backspaces clear the game's search box, storage's and the battle party's alike, and **the longest term
- * `unsearchable` will pass** — one number on purpose, the box having no length of its own: all 234 characters of a
- * patterned run landed with no sign of a cap, so what bounds it is what is typed into it.
+ * How many backspaces clear the game's battle-party search box — one number on purpose, the box having no length of
+ * its own: all 234 characters of a patterned run landed with no sign of a cap, so what bounds it is what is typed into
+ * it.
  *
  * Longer than any term typed into it, since a clear shorter than the term leaves its tail in the box and the next term
  * is typed onto the end of it. The failure is silent, which is what makes the bound worth enforcing: the field scrolls,
