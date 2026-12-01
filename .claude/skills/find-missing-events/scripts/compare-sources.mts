@@ -118,11 +118,12 @@ function parseNewsPage(html: string, url: string): Article[] {
   }
 
   return items
-    .toSorted((a, b) => a.position - b.position)
-    .map((item, i) => ({
+    .map((item, i) => ({ item, stamp: stamps[i] }))
+    .toSorted((a, b) => a.item.position - b.item.position)
+    .map(({ item, stamp }) => ({
       slug: slugOf(item.url),
       headline: item.name,
-      published: new Date(stamps[i] ?? NaN).toISOString().slice(0, 10),
+      published: new Date(stamp ?? NaN).toISOString().slice(0, 10),
     }));
 }
 
