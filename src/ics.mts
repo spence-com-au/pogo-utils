@@ -69,15 +69,15 @@ export function icsDate(raw: string | null): string | null {
     const h = Number(hour);
     const mi = Number(minute);
     const s = Number(second);
-    const at = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+    const probe = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
 
     if (
-      at.getUTCFullYear() !== y ||
-      at.getUTCMonth() !== mo - 1 ||
-      at.getUTCDate() !== d ||
-      at.getUTCHours() !== h ||
-      at.getUTCMinutes() !== mi ||
-      at.getUTCSeconds() !== s
+      probe.getUTCFullYear() !== y ||
+      probe.getUTCMonth() !== mo - 1 ||
+      probe.getUTCDate() !== d ||
+      probe.getUTCHours() !== h ||
+      probe.getUTCMinutes() !== mi ||
+      probe.getUTCSeconds() !== s
     ) {
       return null;
     }

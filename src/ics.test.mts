@@ -88,10 +88,13 @@ test('icsDate reads only a full date-time', () => {
 test.for([
   // April 31 rolls to May 1.
   '2026-04-31T23:59:59.000',
+
   // February 30 rolls to March 2.
   '2026-02-30T23:59:59.000',
+
   // `T24:00:00` rolls to the next midnight.
   '2026-07-18T24:00:00.000',
+
   // Hour 25 rolls past the clock.
   '2026-07-18T25:00:00',
 ])('icsDate refuses a zoneless datetime whose fields roll over (%s)', (raw) => {
