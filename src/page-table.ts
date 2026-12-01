@@ -16,8 +16,8 @@ export const PAGES = [
   { name: 'map', label: 'Map', icon: '🗺️', title: 'Routes' },
   { name: 'search', label: 'Search', icon: '🔎', title: 'Search Strings' },
   { name: 'pokedex', label: 'Pokédex', icon: '📖', title: 'Pokédex' },
-  { name: 'integrations', label: 'Integrations', icon: '🔌', title: 'Integrations' },
   { name: 'battle', label: 'Battle', icon: '⚔️', title: 'Battle' },
+  { name: 'integrations', label: 'Integrations', icon: '🔌', title: 'Integrations' },
 ] as const satisfies readonly { name: string; label: string; icon: string; title: string }[];
 
 export type Page = (typeof PAGES)[number]['name'];
