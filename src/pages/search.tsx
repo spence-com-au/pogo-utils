@@ -227,11 +227,19 @@ function withBound(node: Node, edge: Edge, bound: number | null): Node {
   return edge === 'from' ? { ...node, from: bound } : { ...node, to: bound };
 }
 
-/** The state a link describes, laid out as cards. */
+/**
+ * The state a link describes, laid out as cards.
+ *
+ * A tree spreading past what a card layout takes — the one shape a hand-made link can arrive in, the Advanced pane
+ * refusing to send one — is kept as it stands rather than lost to `cardsOf`'s empty-tree fallback, so the output
+ * card's error says why the cards are empty and the fragment stays in the address bar rather than being written back
+ * out as an empty query. The Advanced pane's `importTyped` guards the same case the same way.
+ */
 function arrived(fragment: string): State {
   const state = fromFragment(fragment);
+  const laid = asCards(state.tree);
 
-  return { ...state, tree: cardsOf(state.tree) };
+  return laid === null ? state : { ...state, tree: laid };
 }
 
 export default function SearchPage({ query: fragment }: { query: string }) {
