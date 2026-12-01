@@ -15,6 +15,7 @@
 
 import { fold, nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
+import { PUNCTUATION } from './parse.js';
 
 /** One species the list can offer: its name, and the folded form every keystroke is compared against. */
 interface Species {
@@ -23,23 +24,19 @@ interface Species {
 }
 
 /**
- * The game's operator punctuation: `&` and `|` are AND, `,`, `;` and `:` are OR, `!` is NOT and `(` and `)` are
- * refused. There is no quoting, so a name holding one of these would be split silently on the way out — a row writing
- * `type: null` goes to the game as `type` OR ` null`, and `parse.js` reads the same pasted string back as two pills.
- * `parse.js` owns the list and `writeable` reads it off the same characters.
- */
-const OPERATORS = /[&|,;:!()]/;
-
-/**
  * Whether a name goes to the game as the one term it looks like. Type: Null is the one species name that does not,
  * its colon being an OR; so a row is never offered for it, and the Pokédex's own *Search for it* and *Search its
  * family* links read the same check. Exported so the Pokédex can share it rather than copy the pattern.
+ *
+ * The list is `parse.js`'s own: `&` and `|` are AND, `,`, `;` and `:` are OR, `!` is NOT and `(` and `)` are refused.
+ * There is no quoting, so a name holding one of these would be split silently on the way out — a row writing
+ * `type: null` goes to the game as `type` OR ` null`, and `parse.js` reads the same pasted string back as two pills.
  *
  * It holds only while Type: Null is unreleased, and nothing can say yet how the game reads a species it does not
  * carry: `772` should find the species, but nothing shows `+772` finds its family. When the game ships it, the
  * canary in `species.test.ts` fires and the handling is settled against what the game actually does.
  */
-export const writeable = (name: string): boolean => !OPERATORS.test(name);
+export const writeable = (name: string): boolean => ![...name].some((c) => Object.hasOwn(PUNCTUATION, c));
 
 /**
  * Every species of a dex that can be in your boxes, in the dex's order, so the suggestions for `char` read as a family

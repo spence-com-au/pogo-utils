@@ -25,7 +25,7 @@ import { bounded, IDS_BY_TERM, RANGES, RANGES_BY_ID, SHORTCUTS, SPAN, type Range
 import { group, NESTING, type Junction, type Leaf, type Node } from './tree.js';
 
 /** The punctuation, and what each piece of it is. Everything else is part of a term. */
-const PUNCTUATION: Record<string, Token['kind']> = {
+export const PUNCTUATION: Record<string, Token['kind']> = {
   '&': 'all',
   '|': 'all',
   ',': 'any',
