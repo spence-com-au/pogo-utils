@@ -1,10 +1,11 @@
 /**
  * Which downloads carry `GITHUB_TOKEN`, with `fetch` stubbed to record what it was sent: the host is the point, and
- * the local server `progress.test.mts` answers from cannot be `api.github.com`. And what `loadGameData` makes of a
- * game master the cache is seeded with, the week's grace reading each file without a word.
+ * the local server `progress.test.mts` answers from cannot be `api.github.com`. And what `cached` does with no copy to
+ * fall back on, and what `loadGameData` makes of a game master the cache is seeded with, the week's grace reading each
+ * file without a word.
  */
 
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -48,6 +49,24 @@ test('sends nothing without GITHUB_TOKEN', async () => {
   vi.stubEnv('GITHUB_TOKEN', '');
 
   expect(await authorisation('https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master')).toBeNull();
+});
+
+/**
+ * `fetch` rejects with no network at all and answers with a status where the server is up, and either one with no copy
+ * on disk has nothing to fall back on.
+ */
+test.each([
+  ['the network is down', () => Promise.reject(new TypeError('fetch failed')), 'fetch failed'],
+  ['the server refuses', async () => new Response('', { status: 404, statusText: 'Not Found' }), '404 Not Found'],
+])('a failed download with no copy to fall back on throws, naming the URL, where %s', async (_, answer, reason) => {
+  const dir = mkdtempSync(join(tmpdir(), 'download-'));
+  const url = 'https://example.test/file';
+
+  vi.stubGlobal('fetch', vi.fn(answer));
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  await expect(cached(dir, 'file', url, false)).rejects.toThrow(`${url}: ${reason}`);
+  expect(readdirSync(dir)).toStrictEqual([]);
 });
 
 /** The power-up costs `loadGameData` requires, which nothing below reads. */
