@@ -80,9 +80,10 @@ const isContinuation = (byte: number | undefined) => byte !== undefined && (byte
 
 /**
  * Every control character RFC 5545 forbids a content line to carry. A CR or an LF *ends* the line, so text after one
- * in a feed-supplied value is read as a property of its own — a whole `BEGIN:VALARM`, say. `\p{Cc}` is that set.
+ * in a feed-supplied value is read as a property of its own — a whole `BEGIN:VALARM`, say. §3.1 names the set as
+ * `%x00-08 / %x0A-1F / %x7F`: `\p{Cc}` minus HTAB, which TEXT's `TSAFE-CHAR` allows via `WSP`.
  */
-const CONTROL = /\p{Cc}/gu;
+const CONTROL = /[\x00-\x08\x0A-\x1F\x7F]/g;
 
 /**
  * RFC 5545 caps a content line at 75 *octets*, continuing it with CRLF and a leading space. Octets, and these names
