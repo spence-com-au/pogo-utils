@@ -102,15 +102,9 @@ export interface FeedDates {
   end: string | null;
 }
 
-/**
- * The `start` and `end` each event in `events` carries, by `eventID`, for every event that had one or both. An event
- * with both nulled is left out rather than mapped to a pair of nulls — it has nothing to carry forward, and keeping it
- * out keeps `vendable`'s lookup a `has` as well as a `get`.
- */
+/** The `start` and `end` each event in `events` carries, by `eventID`. */
 export function datesOf(events: readonly Pick<FeedEvent, 'eventID' | 'start' | 'end'>[]) {
-  return new Map(
-    events.flatMap(({ eventID, start, end }) => (start || end ? [[eventID, { start, end }] as const] : [])),
-  );
+  return new Map(events.map(({ eventID, start, end }) => [eventID, { start, end }] as const));
 }
 
 /**
@@ -122,8 +116,9 @@ export function datesOf(events: readonly Pick<FeedEvent, 'eventID' | 'start' | '
  * or a rehosted image would be a diff saying nothing; and it blanks an event's dates to `null` somewhere between a few
  * hours and a day after the event ends, so letting that overwrite the previous copy's dates would file the event under
  * "Date unknown" on the Events page and withdraw it from `events.ics`, between it ending and the daily prune dropping
- * it. The carry-forward handles each date independently, since upstream can reach either on its own, and leaves an
- * event that was always undated alone — that is the shape of one announced before it has been scheduled.
+ * it. The carry-forward handles each date independently, since upstream can reach either on its own; an event that
+ * was always undated — one announced before it is scheduled — comes out dateless, since the previous copy's nulls
+ * are all it has to fall back on.
  *
  * Throwing beats writing what it was given, on either count. An empty list is what a broken scrape looks like, and
  * writing one would empty the page and the calendar until the next good run; an event with no `eventID` has nothing

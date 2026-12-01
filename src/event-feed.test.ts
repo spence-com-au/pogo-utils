@@ -10,17 +10,7 @@
 
 import { expect, test } from 'vitest';
 
-import {
-  datesOf,
-  ended,
-  HAS_ZONE,
-  prunable,
-  routeSummary,
-  stamp,
-  stampsOf,
-  vendable,
-  webLink,
-} from './event-feed.js';
+import { datesOf, ended, HAS_ZONE, prunable, routeSummary, stamp, stampsOf, vendable, webLink } from './event-feed.js';
 import { testEveryZone } from './testing/zones.js';
 
 import type { FeedEvent } from './types.js';
@@ -157,9 +147,8 @@ test('a date upstream has just blanked is carried from the previous copy, whiche
 });
 
 test('an event the previous copy had no dates for is still vended null when upstream has none either', () => {
-  // The announced-before-scheduled case still reaches `vendable` after a run that vended it dateless — carrying
-  // forward would make a `null` the previous also held stand in for itself. `datesOf` leaves it out rather than
-  // mapping it to a pair of nulls, so the lookup misses and `null` stays `null`.
+  // The announced-before-scheduled case still reaches `vendable` after a run that vended it dateless — upstream's
+  // nulls, the previous copy's nulls and the final fallback are all null, so the carry has nothing but null to carry.
   const previous = datesOf([{ eventID: 'announced-2026', start: null, end: null }]);
 
   expect(vendable([upstream('announced-2026', { start: null, end: null })], previous)).toEqual([
@@ -189,26 +178,6 @@ test('upstream dates win when both halves are given, carried only to fill a blan
   );
 
   expect([vended?.start, vended?.end]).toEqual(['2026-10-01T00:00:00.000Z', '2026-10-02T00:00:00.000Z']);
-});
-
-test('datesOf leaves out an entry with no dates at all, which has nothing to carry forward', () => {
-  // Both halves null is the shape of an event announced before it is scheduled: it has no dates, so there is nothing
-  // for `vendable` to carry over a later `null` from it. Only one of the two is enough to warrant carrying, since
-  // upstream blanks each half on its own and a half-dated entry is a half worth keeping.
-  expect(
-    datesOf([
-      { eventID: 'unscheduled', start: null, end: null },
-      { eventID: 'open-ended', start: '2026-09-01T00:00:00.000Z', end: null },
-      { eventID: 'open-started', start: null, end: '2026-09-02T00:00:00.000Z' },
-      { eventID: 'full', start: '2026-09-01T00:00:00.000Z', end: '2026-09-02T00:00:00.000Z' },
-    ]),
-  ).toEqual(
-    new Map([
-      ['open-ended', { start: '2026-09-01T00:00:00.000Z', end: null }],
-      ['open-started', { start: null, end: '2026-09-02T00:00:00.000Z' }],
-      ['full', { start: '2026-09-01T00:00:00.000Z', end: '2026-09-02T00:00:00.000Z' }],
-    ]),
-  );
 });
 
 test('the list comes out ordered by eventID, whatever order upstream sent it in', () => {
