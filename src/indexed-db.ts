@@ -16,16 +16,17 @@ const answered = <T>(request: IDBRequest<T>) =>
   });
 
 /**
- * Like `answered`, but for an `IDBOpenDBRequest` from `deleteDatabase` or a versioned `open`, which wait indefinitely
- * for every other connection to close rather than fail. Without this, an import run from one tab while another tab is
- * mid-request against the same database hangs silently. Surface the block as a rejection so the caller fails loudly
- * and can tell the user what to do about it.
+ * Like `answered`, but for an `IDBOpenDBRequest` from `deleteDatabase` or a versioned `open`, which waits for every
+ * other connection to close. The request keeps running once blocked and cannot be cancelled, so a rejection here would
+ * claim failure while the deletion runs on anyway once the other tab released it: keep waiting for `onsuccess`, and log
+ * the `blocked` event so the dev tools show why the import is sitting rather than finishing.
  */
-const unblocked = <T>(request: IDBOpenDBRequest) =>
+const unblocked = <T>(request: IDBOpenDBRequest, kind: string) =>
   new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result as T);
     request.onerror = () => reject(request.error ?? new Error('IndexedDB refused a request'));
-    request.onblocked = () => reject(new Error('IndexedDB cannot change this database while another tab has it open'));
+    request.onblocked = () =>
+      console.warn(`IndexedDB ${kind} is waiting for another tab holding the database to release it`);
   });
 
 /** Once `transaction` has committed. */
@@ -154,7 +155,7 @@ export async function readDatabase(name: string): Promise<Stores> {
  * version 1, the version `inStore` opens.
  */
 export async function replaceDatabase(name: string, stores: Stores | null): Promise<void> {
-  await unblocked(indexedDB.deleteDatabase(name));
+  await unblocked(indexedDB.deleteDatabase(name), `deleteDatabase("${name}")`);
 
   if (stores === null) {
     return;
@@ -168,7 +169,7 @@ export async function replaceDatabase(name: string, stores: Stores | null): Prom
     }
   };
 
-  const opened = await unblocked<IDBDatabase>(opening);
+  const opened = await unblocked<IDBDatabase>(opening, `open("${name}", 1)`);
 
   try {
     const names = Object.keys(stores);
