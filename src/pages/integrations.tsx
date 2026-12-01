@@ -1,6 +1,7 @@
 /**
  * The Integrations page: handing this collection's own data to the third-party tools that will take it, a tab each.
- * The open tab is in the link, as `?tab=livepokemap`, so a link can hand a reader one tool rather than the page.
+ * The open tab is in the link, as `?tab=livepokemap`, so a link can hand a reader one tool rather than the page. The
+ * bare link opens the tab last picked and names it, or none before the first pick.
  *
  * The PGSharp panel builds a backup from the repository's GPX files, ported from pgsedit. PGSData.dat is a serialized
  * `java.util.HashMap<String,Object>` whose two favourite keys hold JSON: `hlfavor` is Points, from `<wpt>`, and
@@ -22,6 +23,7 @@ import { fetchOk } from '../fetch-ok.js';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
+import { storeTool, toolOf, TOOLS, type Tool } from '../integration-tools.js';
 import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filter.js';
 import { CONTROLS, CONTROL_LABELS, CONTROL_RESETS, type Control } from '../pgsharp/controls.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
@@ -30,7 +32,7 @@ import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
 import { DOWNLOAD_URL } from '../pgsharp/release.js';
 import { useReleaseStore } from '../release-store.js';
 import { replaceQuery } from '../router.js';
-import { Tabs, type Tab } from '../tabs.js';
+import { Tabs } from '../tabs.js';
 
 /**
  * Build the favourite lists by re-parsing every GPX file, so the result is decided by each file's own elements and
@@ -101,24 +103,6 @@ interface Status {
 /** Said once because both panels have a status line, and a third would be a third copy of this expression. */
 const statusClass = (status: Status | null) => (status?.kind ? `status ${status.kind}` : 'status');
 
-/** The tools, in tab order, which is alphabetical by label. */
-const TOOLS = [
-  { id: 'livepokemap', label: 'Live PokeMap' },
-  { id: 'pgsharp', label: 'PGSharp' },
-] as const satisfies readonly Tab<string>[];
-
-type Tool = (typeof TOOLS)[number]['id'];
-
-/** The tool the bare link opens, being the one most of this page is for rather than the first in the row. */
-const DEFAULT_TOOL: Tool = 'pgsharp';
-
-/** The tool a query names, or the default when it names none or one that is not here. */
-function toolOf(query: string): Tool {
-  const named = new URLSearchParams(query).get('tab');
-
-  return TOOLS.find((tool) => tool.id === named)?.id ?? DEFAULT_TOOL;
-}
-
 export default function IntegrationsPage({ query }: { query: string }) {
   const [tool, setTool] = useState(() => toolOf(query));
   const [ticked, setTicked] = useState<ReadonlySet<Control>>(() => new Set(CONTROLS));
@@ -129,8 +113,17 @@ export default function IntegrationsPage({ query }: { query: string }) {
   // The top bar has usually asked for this already, in which case this is handed the same load.
   const { release } = useReleaseStore(pgsharpReleaseStore);
 
-  // A link followed while this page is open hands it a new query rather than building it again.
-  useEffect(() => setTool(toolOf(query)), [query]);
+  // A link followed while this page is open hands it a new query rather than building it again. The tab is written back
+  // to the address, which names none when the tab is the one last picked.
+  useEffect(() => {
+    const next = toolOf(query);
+
+    setTool(next);
+
+    if (next !== null) {
+      replaceQuery('integrations', `tab=${next}`);
+    }
+  }, [query]);
 
   useEffect(() => {
     void pgsharpReleaseStore.ensureLoaded();
@@ -187,7 +180,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
   /** `replaceQuery` rather than a link, so Back leaves the page rather than stepping back through the tabs. */
   function open(next: Tool) {
     setTool(next);
-    replaceQuery('integrations', next === DEFAULT_TOOL ? '' : `tab=${next}`);
+    storeTool(next);
+    replaceQuery('integrations', `tab=${next}`);
   }
 
   /** The tabpanel `Tabs` asks for. Hidden rather than unmounted, so a status line outlives a look at another tab. */
