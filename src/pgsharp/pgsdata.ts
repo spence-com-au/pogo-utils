@@ -1,6 +1,6 @@
 /**
- * The HLXBKUP backup a build amounts to: the two favourite lists and whichever controls are ticked, composed into the
- * JSON payload PGSharp imports, gzipped and wrapped in the no-password HLXBKUP envelope `hlxbkup.mts` writes.
+ * The HLXBKUP backup a build amounts to: the two favourite lists composed into the JSON payload PGSharp imports,
+ * gzipped and wrapped in the no-password HLXBKUP envelope `hlxbkup.mts` writes.
  *
  * `favourites.ts` says what each list holds and `hlxbkup.mts` says how a payload becomes bytes; this is the one place
  * that joins them, and the join is where the contract lives. Which section gets which items, what the top-level fields

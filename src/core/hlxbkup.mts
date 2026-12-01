@@ -64,9 +64,7 @@ export function plain(payload: Uint8Array): Uint8Array<ArrayBuffer> {
 /** Web Crypto reaches the subtle API only in a secure context, so a page outside one is told up front. */
 function subtle() {
   if (globalThis.crypto?.subtle === undefined) {
-    throw new Error(
-      'a password-protected PGSharp backup needs a secure context: open this page from localhost or the published site',
-    );
+    throw new Error('a PGSharp backup needs a secure context: open this page from localhost or the published site');
   }
 
   return globalThis.crypto.subtle;
