@@ -14,11 +14,11 @@ test('an obsolete key is removed and a current one is left alone', () => {
     storage.setItem(key, '"whatever"');
   }
 
-  storage.setItem('pogo-utils:coin-bag:application-id', '"kept+titan"');
+  storage.setItem('pogo-utils:pgsharp:acknowledged', '"1.272.2"');
 
   dropObsoleteStorage();
 
-  expect(Object.keys(storage.snapshot())).toEqual(['pogo-utils:coin-bag:application-id']);
+  expect(Object.keys(storage.snapshot())).toEqual(['pogo-utils:pgsharp:acknowledged']);
 });
 
 test('a storage that will not answer is survived', () => {

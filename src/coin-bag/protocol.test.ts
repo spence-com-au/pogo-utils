@@ -3,13 +3,13 @@ import { expect, test } from 'vitest';
 import { serverFinalizeBytes, serverSendBytes } from './fake-game.js';
 import { PLACEHOLDER_KEY_JWK } from './placeholder-key.js';
 import {
+  APPLICATION_ID,
   applicationIdValue,
   decodePlayerName,
   decodeServerFinalize,
   decodeServerSend,
   encodeComplete,
   finalNonceValue,
-  generateApplicationId,
   initialNonceValue,
   nonceFromSeed,
   randomNonce,
@@ -72,15 +72,13 @@ test('a random nonce is lowercase hex within 64 bits', () => {
   }
 });
 
-test('an application id fills the fixed field and is read back off the padding', () => {
-  const id = generateApplicationId();
+test('the application id fills the fixed field and is read back off the padding', () => {
+  expect(APPLICATION_ID).toMatch(/^[0-9a-f-]{36}\+titan$/);
 
-  expect(id).toMatch(/^[0-9a-f-]{36}\+titan$/);
-
-  const value = applicationIdValue(id);
+  const value = applicationIdValue(APPLICATION_ID);
 
   expect(value).toHaveLength(69);
-  expect(new TextDecoder().decode(value).replace(/\0+$/, '')).toBe(id);
+  expect(new TextDecoder().decode(value).replace(/\0+$/, '')).toBe(APPLICATION_ID);
 });
 
 test('an application id without the suffix, or too long for the field, is refused', () => {

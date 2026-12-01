@@ -236,13 +236,12 @@ export async function encodeComplete(transactionId: bigint, nonce: string): Prom
 }
 
 /**
- * A fresh application identifier: any valid UUID with `+titan` after it. The game checks neither the version nor the
- * origin of the UUID, so `randomUUID` stands in for the real device's derived one. The caller keeps it, since the same
- * identifier is meant to pair and then exchange.
+ * The application identifier presented to the game, a UUID with `+titan` after it. A constant, not one generated and
+ * kept per browser: the game accepts any valid UUID and ties nothing to it, and pairing and an exchange only have to
+ * present the same value — which one constant does, with no round-trip through storage. The real Switch derives its own
+ * per console; this one stands for the site.
  */
-export function generateApplicationId(): string {
-  return `${crypto.randomUUID()}${APPLICATION_ID_SUFFIX}`;
-}
+export const APPLICATION_ID = `5f3e9c2a-1b7d-4e6f-8a0c-2d4b6e8f1a3c${APPLICATION_ID_SUFFIX}`;
 
 /** The applicationId as the game reads it: UTF-8, zero-padded to the fixed field width. */
 export function applicationIdValue(applicationId: string): Uint8Array {
