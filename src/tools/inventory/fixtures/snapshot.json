@@ -47,7 +47,9 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
-      "buddyKmWalked": 0.0
+      "buddyKmWalked": 0.0,
+      "originDetail": { "originDetailCase": 1 },
+      "originEvents": ["gofest2026"]
     },
     {
       "id": "1000000000000000002",
@@ -88,7 +90,9 @@
       "hatchedFromEgg": false,
       "caughtInParty": true,
       "deployedFortId": "",
-      "buddyKmWalked": 4.2
+      "buddyKmWalked": 4.2,
+      "originDetail": { "originDetailCase": 3 },
+      "originEvents": []
     },
     {
       "id": "1000000000000000003",
@@ -150,7 +154,9 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0
-      }
+      },
+      "originDetail": { "originDetailCase": 5 },
+      "originEvents": []
     },
     {
       "id": "1000000000000000005",
@@ -181,7 +187,9 @@
         "shiny": false,
         "alignment": 1,
         "breadModeEnum": 1
-      }
+      },
+      "originDetail": { "originDetailCase": 6 },
+      "originEvents": []
     },
     {
       "id": "1000000000000000006",
@@ -222,7 +230,9 @@
       "hatchedFromEgg": true,
       "caughtInParty": false,
       "deployedFortId": "0f1e2d3c4b5a.16",
-      "buddyKmWalked": 0.0
+      "buddyKmWalked": 0.0,
+      "originDetail": { "originDetailCase": 2 },
+      "originEvents": []
     },
     {
       "id": "1000000000000000007",
@@ -253,7 +263,9 @@
         "shiny": false,
         "alignment": 2,
         "breadModeEnum": 0
-      }
+      },
+      "originDetail": { "originDetailCase": 6 },
+      "originEvents": []
     },
     {
       "id": "1000000000000000010",
@@ -284,7 +296,9 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0
-      }
+      },
+      "originDetail": { "originDetailCase": 7 },
+      "originEvents": ["safari_city_2026_brisbane_title"]
     },
     {
       "id": "1000000000000000011",
@@ -315,7 +329,9 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0
-      }
+      },
+      "originDetail": { "originDetailCase": 4 },
+      "originEvents": ["community_day_snivy_event_name"]
     },
     {
       "id": "1000000000000000012",
@@ -408,7 +424,9 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0
-      }
+      },
+      "originDetail": { "originDetailCase": 13 },
+      "originEvents": []
     },
     {
       "id": "1000000000000000009",

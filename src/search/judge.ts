@@ -36,6 +36,61 @@ type Answer = boolean | null;
 
 const verdict = (answer: Answer): Verdict => (answer === null ? 'unsure' : answer ? 'yes' : 'no');
 
+/**
+ * The origin cases this reader can place, mapping `originDetailCase` to one of the Search page's origin terms. See
+ * `snapshot.mts` `Raw` for how each one was established. Cases left out are the ones the user's export leaves
+ * ambiguous (0, 4, 10, 13, null): a Pokémon in one of them answers unsure for every origin term it could still be.
+ */
+const ORIGIN_TERM_BY_CASE: Record<number, 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 'postcard'> = {
+  1: 'wild',
+  2: 'hatched',
+  3: 'raid',
+  5: 'gbl',
+  6: 'rocket',
+  7: 'snapshot',
+  9: 'postcard',
+};
+
+const PLACED_CASES = new Set(Object.keys(ORIGIN_TERM_BY_CASE).map(Number));
+
+/**
+ * The answer an origin term reads off `originDetailCase`. `raid`, `rocket`, `gbl` and `snapshot` fall straight out of
+ * the mapping. The sub-raid terms (`remote`, `exraid`, `megaraid`, `primalraid`) stay unsure on a raid catch, since
+ * the case does not say which kind of raid, and read `no` where the Pokémon is not from a raid at all. `research`
+ * has no case established for it, so it answers `no` only for a Pokémon placed in another origin.
+ *
+ * The id for Remote raid is `remote` rather than `remoteraid`, which is the typed term the parser folds into it —
+ * `terms.ts` reads `id: 'remote', term: 'remoteraid'` for the pill.
+ */
+function originAnswer(
+  id: 'raid' | 'remote' | 'exraid' | 'megaraid' | 'primalraid' | 'research' | 'rocket' | 'gbl' | 'snapshot',
+  row: Row,
+): Answer {
+  const c = row.raw.originDetailCase;
+
+  if (c === null || !PLACED_CASES.has(c)) {
+    return null;
+  }
+
+  const term = ORIGIN_TERM_BY_CASE[c];
+  const isRaid = term === 'raid';
+
+  switch (id) {
+    case 'raid':
+    case 'rocket':
+    case 'gbl':
+    case 'snapshot':
+      return term === id;
+    case 'remote':
+    case 'exraid':
+    case 'megaraid':
+    case 'primalraid':
+      return isRaid ? null : false;
+    case 'research':
+      return false;
+  }
+}
+
 /** Each species by its dex number, for the categories the game data does not carry. */
 const SPECIES = new Map(Object.values(POKEMON).map((pokemon) => [pokemon.dex, pokemon]));
 
@@ -275,6 +330,16 @@ export function judging({ rows, data, now }: Collection) {
       case 'hisui':
       case 'paldea':
         return row.dex === null ? null : region === id || homeOf(row.dex, region) === id;
+      case 'raid':
+      case 'remote':
+      case 'exraid':
+      case 'megaraid':
+      case 'primalraid':
+      case 'research':
+      case 'rocket':
+      case 'gbl':
+      case 'snapshot':
+        return originAnswer(id, row);
       default:
         return null;
     }
