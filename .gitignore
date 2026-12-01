@@ -16,6 +16,11 @@
 /inventory*.jsonl
 /pokedex.jsonl
 
+# PGSharp backups and the pgsdata JSON payloads they decode to
+/*.dat
+/backup.json
+/PGS*.json
+
 # Generated files
 /data/entries-by-event.json
 /data/gpx-paths.json
