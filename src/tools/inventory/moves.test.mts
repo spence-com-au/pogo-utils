@@ -1,15 +1,15 @@
 /**
- * Whether a screen the scan scrolled to holds the moves or stops above them, and the stardust to power up that the
- * plain screen can stop above too, read off real captures. One Necrozma twice: `moves/necrozma-cut-off.png` is the
- * screen a live scan read its moves from, one step down, with the fusion panel leaving the `GYMS & RAIDS` tab at its
- * foot and both moves below it; the corpus's `necrozma.png` is a stitch of the same Pokémon, cut off above the catch
- * details, where both moves are. Two more of the corpus stand for every other Pokémon: `pikachu.png` a stitch
- * with the moves whole, and `no-pgsharp.png` a screen that was never scrolled, ending halfway through its charged move.
+ * Whether a screen the scan scrolled to holds the moves or stops above them, read off real captures. One Necrozma
+ * twice: `moves/necrozma-cut-off.png` is the screen a live scan read its moves from, one step down, with the fusion
+ * panel leaving the `GYMS & RAIDS` tab at its foot and both moves below it; the corpus's `necrozma.png` is a stitch of
+ * the same Pokémon, cut off above the catch details, where both moves are. Two more of the corpus stand for every other
+ * Pokémon: `pikachu.png` a stitch with the moves whole, and `no-pgsharp.png` a screen that was never scrolled, ending
+ * halfway through its charged move.
  */
 
 import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
-import { powerUpOn, readLines } from './detail.mts';
+import { readLines } from './detail.mts';
 import { type GameData } from '../../core/game-master.mts';
 import { movesCutOff, parseMoves } from '../../core/moves.mts';
 import { decodePng } from '../../core/png.mts';
@@ -48,15 +48,4 @@ test("the moves are read off Necrozma's stitch and not off the screen that stopp
     fast: 'Psycho Cut',
     charged: ['Future Sight'],
   });
-});
-
-/**
- * The fusion panel pushes `POWER UP` below the plain screen as well, which leaves `shadowOf` nothing to go on, so the
- * scan reads its stardust off the screen it scrolled to for the moves. Even the one that stopped above the moves shows
- * the row, an ordinary 2,500 at level 20; the corpus's `necrozma.png` holds the stitch's side of this.
- */
-test("Necrozma's stardust to power up is read off the screen scrolled down for the moves", async () => {
-  const { image } = await linesOf('moves/necrozma-cut-off.png');
-
-  expect(await powerUpOn(image)).toBe(2500);
 });

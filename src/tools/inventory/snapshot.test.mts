@@ -178,7 +178,16 @@ test('the raw game IDs are kept beside the row', () => {
     move3: 247,
     cpMultiplier: 0.667934,
     additionalCpMultiplier: 0,
+    originDetailCase: 3,
+    originEvents: [],
   });
+});
+
+test('origin fields read off the export, null and empty where an older export leaves them out', () => {
+  // Pikachu is case 1 with a GO Fest badge; MarowakAlola is case 3 (raid) with no event; UnownR has no originDetail.
+  expect(byDex(25)?.raw).toMatchObject({ originDetailCase: 1, originEvents: ['gofest2026'] });
+  expect(byDex(105)?.raw).toMatchObject({ originDetailCase: 3, originEvents: [] });
+  expect(byDex(201)?.raw).toMatchObject({ originDetailCase: null, originEvents: [] });
 });
 
 test('parseSnapshot keeps the ids as strings whatever their length and leaves other numbers alone', () => {

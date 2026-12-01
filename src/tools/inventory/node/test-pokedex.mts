@@ -12,7 +12,7 @@
 import { CATEGORIES, countsOn, listLines, regionIn, type Category } from '../pokedex.mts';
 import { TABS, type Entry } from '../pokedex-walk.mts';
 import { direction, heightOf, recording, widthOf } from './test-phone.mts';
-import { decodePng, type Image } from '../../../core/png.mts';
+import { decodePng, encodePng, type Image } from '../../../core/png.mts';
 import { LAST_DEX } from '../../../pokemon/generations.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,13 +48,49 @@ export const LISTS = [
 export const ENTRIES = ['bulbasaur', 'ivysaur', 'venusaur'].map((species) => [0, 1, 2].map((at) => `${species}-${at}`));
 
 /**
+ * `png` with everything `by` rows lower, the rows that leaves bare at the top drawn as its first is. The game stops an
+ * entry as far down as its CAUGHT tab lets it, so the Alolan and Galarian forms of Meowth, whose tabs are shorter, have
+ * their form row 60 rows lower on `meowth-alola-1.png` and `meowth-galar-1.png` than the plain form has it on
+ * `meowth-1.png`. Lowered by as much, that one has its form row where theirs is, which is where a tap on either tile
+ * has to be for the frame the game then draws to be on the tile tapped.
+ */
+function lowered(png: Uint8Array, by: number) {
+  const image = decodePng(png);
+  const stride = image.width * 4;
+  const data = new Uint8Array(image.data.length);
+
+  data.set(image.data.subarray(0, (image.height - by) * stride), by * stride);
+
+  for (let y = 0; y < by; y++) {
+    data.set(image.data.subarray(0, stride), y * stride);
+  }
+
+  return encodePng({ ...image, data });
+}
+
+/** Meowth's entry with its plain form showing, as `meowth-1.png` is once `lowered`, made when first asked for. */
+let meowthPlain: Uint8Array | undefined;
+
+/** The screenshot at `path` under `fixtures/`, but for Meowth's `meowth-plain.png`, which is not a file. */
+const capture = (path: string) =>
+  path === 'pokedex/meowth-plain.png'
+    ? (meowthPlain ??= lowered(recording('pokedex/meowth-1.png'), 60))
+    : recording(path);
+
+/**
  * The tiles of an entry the game selects at a tap, and the screenshot it shows then: Ekans's SHINY, which it draws as a
- * silhouette though the shiny is registered, and back from there the form's own. Each tile is its left, top, right and
- * bottom as fractions of the screen; a tap anywhere else on an entry selects nothing, as a tile not registered does.
+ * silhouette though the shiny is registered, and back from there the form's own; and Meowth's Alolan and Galarian
+ * forms, each drawn selected on a screenshot of its own, scrolled to the foot of its tab. Each tile is its left, top,
+ * right and bottom as fractions of the screen; a tap anywhere else on an entry selects nothing, as a tile not
+ * registered does.
  */
 const SELECTS: Readonly<Record<string, readonly (readonly [number, number, number, number, string])[]>> = {
   'ekans-0': [[0.28, 0.73, 0.49, 0.87, 'ekans-shiny-0']],
   'ekans-shiny-0': [[0.03, 0.73, 0.27, 0.87, 'ekans-0']],
+  'meowth-plain': [
+    [0.43, 0.2, 0.58, 0.27, 'meowth-alola-1'],
+    [0.6, 0.2, 0.76, 0.27, 'meowth-galar-1'],
+  ],
 };
 
 /**
@@ -65,9 +101,9 @@ const SELECTS: Readonly<Record<string, readonly (readonly [number, number, numbe
  * scrolls a list or an entry. Any pop-ups given are over the map at the start, each put off by a tap on its LATER and
  * by nothing else, and `menuTaps` says what the phone makes of the taps on the main menu's button before one opens it.
  *
- * The tab strip is the one thing modelled rather than recorded. The tab selected sits in the middle of it but at
- * either end, as the captures draw it — POKÉMON at a fifth of the width with SHINY in the middle, ★ 100% in the middle
- * with PURIFIED at a fifth — so a tap is the tab drawn nearest it.
+ * The tab strip is modelled rather than recorded. The tab selected sits in the middle of it but at either end, as the
+ * captures draw it — POKÉMON at a fifth of the width with SHINY in the middle, ★ 100% in the middle with PURIFIED at a
+ * fifth — so a tap is the tab drawn nearest it. So is Meowth's plain form, as `capture` makes it.
  */
 export class Pokedex {
   readonly calls: string[] = [];
@@ -84,6 +120,9 @@ export class Pokedex {
    * null for a tap it drops, leaving the map as it was, and a capture for one that opens that instead.
    */
   readonly menuTaps: (string | null)[] = [];
+
+  /** How many of the swipes on to the next entry carry the phone two entries on, as one made too hard can. */
+  skips = 0;
 
   /** The capture a tap on the main menu's button opened instead of it. */
   #other = '';
@@ -128,7 +167,7 @@ export class Pokedex {
     const [command, ...rest] = args;
 
     if (command === 'exec-out') {
-      return { status: 0, out: recording(this.#shown()) };
+      return { status: 0, out: capture(this.#shown()) };
     }
 
     this.calls.push(args.join(' '));
@@ -145,7 +184,7 @@ export class Pokedex {
       const [x = 0, y = 0, x2 = 0, y2 = 0] = rest.slice(2).map(Number);
 
       if (rest[1] === 'tap') {
-        const png = recording(this.#shown());
+        const png = capture(this.#shown());
 
         this.#tap(x / widthOf(png), y / heightOf(png));
       } else if (rest[1] === 'swipe') {
@@ -226,7 +265,12 @@ export class Pokedex {
     }
 
     if (this.screen === 'entry' && (way === 'left' || way === 'right')) {
-      const next = this.#entry + (way === 'left' ? 1 : -1);
+      const steps = way === 'left' && this.skips > 0 ? 2 : 1;
+      const next = this.#entry + (way === 'left' ? steps : -1);
+
+      if (steps > 1) {
+        this.skips--;
+      }
 
       if (next >= 0 && next < this.#entries.length) {
         [this.#entry, this.#frame] = [next, 0];

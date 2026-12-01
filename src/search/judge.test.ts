@@ -4,7 +4,7 @@
  */
 
 import { type GameData } from '../core/game-master.mts';
-import { all, any, assignments, holds, no, yes } from '../testing/search.js';
+import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
 import { fixture } from '../testing/fixture.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';
@@ -105,13 +105,39 @@ test('how it was got and what it shows are the export’s own fields', () => {
   expect(ask('traded & party & #trade', MAROWAK)).toBe('yes');
   expect(ask('hatched & defender', VENUSAUR)).toBe('yes');
 
-  // A background is one or the other, and the export does not say which.
+  // A background is one or the other, and the export does not say which — or whether it also shows on the profile.
   expect(ask('background', MAROWAK)).toBe('yes');
   expect(ask('locationbackground', MAROWAK)).toBe('unsure');
-  expect(ask('locationbackground, specialbackground', PIKACHU)).toBe('no');
+  expect(ask('profilebackground', MAROWAK)).toBe('unsure');
+  expect(ask('locationbackground, specialbackground, profilebackground', PIKACHU)).toBe('no');
+});
 
-  // The origins the export numbers without saying what each number is.
-  expect(ask('raid, research, rocket', MAROWAK)).toBe('unsure');
+test('the origin terms read off the export’s `originDetailCase`', () => {
+  // The user's own export settles case 1 as a wild catch, 2 hatched, 3 raid, 5 GBL, 6 Rocket shadow, 7 photobomb.
+  // The fixture mirrors that — Pikachu case 1, MarowakAlola case 3, DeoxysAttack case 5, Charmander (shadow) case 6,
+  // PikachuGofest2026CapRed case 7 — with Sinistea case 4 and Dragonite case 13 standing in for the unmapped cases.
+  const PIKACHU_COSTUME = byForm('PikachuGofest2026CapRed');
+  const DEOXYS = byForm('DeoxysAttack');
+  const SINISTEA = byForm('SinisteaAHalloween202601');
+  const DRAGONITE = byForm('DragoniteNormal');
+
+  // Each term holds where its case matches and reads `no` where the case is one of the other placed origins.
+  expect(ask('!raid & !research & !rocket & !gbl & !snapshot', PIKACHU)).toBe('yes');
+  expect(ask('raid & !rocket & !gbl & !snapshot & !research', MAROWAK)).toBe('yes');
+  expect(ask('gbl & !raid & !rocket & !snapshot & !research', DEOXYS)).toBe('yes');
+  expect(ask('rocket & !raid & !gbl & !snapshot & !research', CHARMANDER)).toBe('yes');
+  expect(ask('snapshot & !raid & !rocket & !gbl & !research', PIKACHU_COSTUME)).toBe('yes');
+
+  // A sub-raid term is `no` where the Pokémon is not from a raid at all, and `unsure` on a raid catch since the case
+  // does not say which kind of raid.
+  expect(ask('remoteraid, exraid, megaraid, primalraid', PIKACHU)).toBe('no');
+  expect(ask('remoteraid, exraid, megaraid, primalraid', MAROWAK)).toBe('unsure');
+
+  // An unmapped case (4 or 13) leaves every origin term `unsure`; the older export that leaves `originDetail` out —
+  // UnownR — does the same.
+  expect(ask('raid, research, rocket, gbl, snapshot', SINISTEA)).toBe('unsure');
+  expect(ask('raid, research, rocket, gbl, snapshot', DRAGONITE)).toBe('unsure');
+  expect(ask('raid, research, rocket, gbl, snapshot', byForm('UnownR'))).toBe('unsure');
 });
 
 test('the catch date is counted in days where the reader is, and in the year it fell in', () => {
@@ -136,6 +162,25 @@ test('a region is where a species comes from as well as its regional forms', () 
 
   // An Alola species keeps its region in a Hisuian form, which makes it the one Pokémon two regions find.
   expect(ask('alola & hisui', as(724, 'Hisuian'))).toBe('yes');
+});
+
+test('the five regions between Kanto and Alola leave out regional forms the same way', () => {
+  const as = (dex: number, form: string | null = null): Row => ({ ...PIKACHU, dex, form });
+
+  // A species takes its home region where no regional form takes it away.
+  expect(ask('johto', as(158))).toBe('yes');
+  expect(ask('hoenn', as(252))).toBe('yes');
+  expect(ask('sinnoh', as(387))).toBe('yes');
+  expect(ask('unova', as(495))).toBe('yes');
+  expect(ask('kalos', as(650))).toBe('yes');
+
+  // A regional form of an early-generation species is its region and no longer its home's: `johto` misses Hisuian
+  // Typhlosion the same way `kanto` misses Alolan Vulpix.
+  expect(ask('hisui & !johto', as(157, 'Hisuian'))).toBe('yes');
+
+  // Kalos is not in the community list's range — Kanto through Unova — but `homeOf`'s generation-7 cutoff drops
+  // regional forms from `kalos` by inference from the same rule: Hisuian Avalugg is Hisui's and not Kalos'.
+  expect(ask('hisui & !kalos', as(713, 'Hisuian'))).toBe('yes');
 });
 
 test('types, what hurts them and what the moves hit are read off the game data', () => {
@@ -195,4 +240,36 @@ test('a move the game data does not number is unsure in its own slot and shifts 
 
   // `>type` counts the fast move and the first charged move, both unknown here, and not Discharge.
   expect(ask('>water', unnamed)).toBe('unsure');
+});
+
+test('a name pill whose text is a catalogue term reads as that term', () => {
+  // `IDS_BY_TERM`'s doc comment has it: a name pill holding `dark` is the Dark type, and the Move box stores
+  // `@fire`, `@special`, `@weather` and `@3move` unchanged for the chip it builds. The grid reads each the way a
+  // typed query of it does — otherwise the grid disagrees with itself.
+  expect(judge(named('electric'), PIKACHU)).toBe('yes');
+  expect(judge(named('dark'), PIKACHU)).toBe('no');
+  expect(judge(named('@electric'), PIKACHU)).toBe('yes');
+  expect(judge(named('@fire'), PIKACHU)).toBe('no');
+  expect(judge(named('@special'), PIKACHU)).toBe('unsure');
+  expect(judge(named('@weather'), PIKACHU)).toBe('unsure');
+  expect(judge(named('@special', true), PIKACHU)).toBe('unsure');
+
+  // The slot wins over the move name where the rest is a type, per the Move panel's help: Pikachu's second
+  // charged move is Discharge, Electric. The fast move is Quick Attack, Normal, which is not Electric.
+  expect(judge(named('@2electric'), PIKACHU)).toBe('yes');
+  expect(judge(named('@1electric'), PIKACHU)).toBe('no');
+
+  // Slot 4 is the Mega extra move, which the export does not record: unsure rather than a definite no.
+  expect(judge(named('@4crunch'), PIKACHU)).toBe('unsure');
+
+  // Where the rest is not a type, the name match in the slot still applies.
+  expect(judge(named('@1quick'), PIKACHU)).toBe('yes');
+  expect(judge(named('@3move'), PIKACHU)).toBe('yes');
+});
+
+test('a tag pill the Tag box builds completes the name as the game does', () => {
+  // The Tag panel's help has the game completing a tag name, so `#keep` finds a tag called `keepers`.
+  expect(judge(named('#keep'), PIKACHU)).toBe('yes');
+  expect(judge(named('#keepers'), PIKACHU)).toBe('yes');
+  expect(judge(named('#other'), PIKACHU)).toBe('no');
 });
