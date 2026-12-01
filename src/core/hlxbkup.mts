@@ -187,7 +187,12 @@ export function canonicalize(value: unknown): string {
   return `{${keys.map((k) => `${quote(k)}:${canonicalize((value as Record<string, unknown>)[k])},`).join('')}}`;
 }
 
-/** `org.json`'s string quoting: the escapes it writes, with `/` always escaped and only sub-space characters as `\uXXXX`. */
+/**
+ * Android's `org.json` string quoting, which is what the app hashes over: `"`, `\` and `/` escaped, the five C0
+ * escapes, and `\uXXXX` only below the space. Every other character is written raw — accented letters, a curly
+ * apostrophe, an en dash, an emoji flag alike — unlike Crockford's Java `org.json`, which also escapes some higher
+ * ranges. A character in those ranges hashed differently would make a backup this built fail the app's integrity check.
+ */
 function quote(s: string): string {
   let out = '"';
 
@@ -197,7 +202,7 @@ function quote(s: string): string {
 
     if (simple !== undefined) {
       out += simple;
-    } else if (code < 0x20 || (code >= 0x80 && code < 0xa0) || (code >= 0x2000 && code < 0x2100)) {
+    } else if (code < 0x20) {
       out += '\\u' + code.toString(16).padStart(4, '0');
     } else {
       out += ch;

@@ -66,6 +66,12 @@ test('canonicalize sorts keys, quotes strings as org.json does, and trails every
   expect(canonicalize({ b: 1, a: [{ z: 2, y: 3 }] })).toBe('{"a":[{"y":3,"z":2,},],"b":1,}');
 });
 
+test('non-ASCII is written raw, as Android org.json does, even where Crockford would escape it', () => {
+  // A curly apostrophe (U+2019), an en dash (U+2013) and an accented letter: all above the space, so all raw. Were
+  // any of these escaped as \uXXXX, a backup's section hash would not match the one the app computes over the raw text.
+  expect(canonicalize('L’Arc – Café')).toBe('"L’Arc – Café"');
+});
+
 test('a section hash is the SHA-256 of the canonical section, matching a real backup', async () => {
   const section = {
     version: 1,
@@ -74,4 +80,10 @@ test('a section hash is the SHA-256 of the canonical section, matching a real ba
   };
 
   expect(await sectionHash(section)).toBe('6471117128eb5eef5696b7c09c21a9ffc3230751a6bf464b0c0713a7a467b6c6');
+});
+
+test('a section hash covers a name with a raw non-ASCII character', async () => {
+  const section = { version: 1, count: 1, items: [{ name: 'L’Arc', lat: 48.8738, lng: 2.295, tz: 'Europe/Paris' }] };
+
+  expect(await sectionHash(section)).toBe('4e5efa4372c3e0691ac7e39083dccd4df4d9e42a05d928bab6afd8649e7c27da');
 });
