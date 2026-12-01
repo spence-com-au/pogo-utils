@@ -19,7 +19,7 @@ import { expect, test } from 'vitest';
 
 import { type GameData } from '../core/game-master.mts';
 import { fixture } from '../testing/fixture.js';
-import { bounded, GROUPS, LEGACY_MOVES, RANGES, RANGES_BY_ID, SHORTCUTS, TERMS_BY_ID } from './terms.js';
+import { bounded, GROUPS, LEGACY_MOVES, RANGES, RANGES_BY_ID, SHORTCUTS, TERMS_BY_ID, wanted } from './terms.js';
 
 const DATA = JSON.parse(
   new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
@@ -154,4 +154,37 @@ test('every legacy move names a move and takes in no other its species learns', 
     faults,
     qualified: LEGACY_MOVES.some(([, term]) => /^@[123]/.test(term)),
   }).toEqual({ faults: [], qualified: true });
+});
+
+/**
+ * The Region chips once took the form adjectives as their labels, which is how someone looking for a regional form
+ * usually says the name — "Alolan Vulpix" rather than "Alola Vulpix". The labels moved to the region's own name, so
+ * the adjective lives in `aliases` now: the sheet's search box reads it, and typing `alolan` still finds the Alola
+ * chip. A reader going by the longer name would otherwise have the Region group fall out of the sheet.
+ */
+test('typing a region-form adjective still finds its Region chip', () => {
+  const region = GROUPS.find((category) => category.id === 'form');
+  const pairs: readonly (readonly [string, string])[] = [
+    ['kantonian', 'kanto'],
+    ['johtonian', 'johto'],
+    ['hoennian', 'hoenn'],
+    ['sinnohian', 'sinnoh'],
+    ['unovan', 'unova'],
+    ['kalosian', 'kalos'],
+    ['alolan', 'alola'],
+    ['galarian', 'galar'],
+    ['hisuian', 'hisui'],
+    ['paldean', 'paldea'],
+  ];
+
+  const found = pairs.map(([adjective, id]) => ({
+    adjective,
+    hit: (region?.terms ?? []).filter((term) => wanted(adjective, term)).map((term) => term.id),
+    expected: id,
+  }));
+
+  expect({ grouped: region !== undefined, found }).toEqual({
+    grouped: true,
+    found: pairs.map(([adjective, id]) => ({ adjective, hit: [id], expected: id })),
+  });
 });

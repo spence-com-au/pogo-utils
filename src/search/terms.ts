@@ -33,6 +33,14 @@ export interface Term {
   term: string;
   label: string;
   covers?: readonly string[];
+
+  /**
+   * Other words a reader may type to find the chip: a label this label succeeds, or a word that names the thing the
+   * label does. The Region chips carry the adjective, since someone looking for a regional form usually says
+   * "Alolan Vulpix" rather than "Alola Vulpix". The game reads `term` either way, so the chip and the query are
+   * unchanged — the alias only steers the sheet's search box.
+   */
+  aliases?: readonly string[];
 }
 
 export interface Group {
@@ -346,16 +354,16 @@ export const GROUPS: readonly Group[] = [
       'Vulpix and `kanto` does not. `johto` through `unova` work the same way.',
 
     terms: [
-      { id: 'kanto', term: 'kanto', label: 'Kantonian' },
-      { id: 'johto', term: 'johto', label: 'Johtonian' },
-      { id: 'hoenn', term: 'hoenn', label: 'Hoennian' },
-      { id: 'sinnoh', term: 'sinnoh', label: 'Sinnohian' },
-      { id: 'unova', term: 'unova', label: 'Unovan' },
-      { id: 'kalos', term: 'kalos', label: 'Kalosian' },
-      { id: 'alola', term: 'alola', label: 'Alolan' },
-      { id: 'galar', term: 'galar', label: 'Galarian' },
-      { id: 'hisui', term: 'hisui', label: 'Hisuian' },
-      { id: 'paldea', term: 'paldea', label: 'Paldean' },
+      { id: 'kanto', term: 'kanto', label: 'Kanto', aliases: ['Kantonian'] },
+      { id: 'johto', term: 'johto', label: 'Johto', aliases: ['Johtonian'] },
+      { id: 'hoenn', term: 'hoenn', label: 'Hoenn', aliases: ['Hoennian'] },
+      { id: 'sinnoh', term: 'sinnoh', label: 'Sinnoh', aliases: ['Sinnohian'] },
+      { id: 'unova', term: 'unova', label: 'Unova', aliases: ['Unovan'] },
+      { id: 'kalos', term: 'kalos', label: 'Kalos', aliases: ['Kalosian'] },
+      { id: 'alola', term: 'alola', label: 'Alola', aliases: ['Alolan'] },
+      { id: 'galar', term: 'galar', label: 'Galar', aliases: ['Galarian'] },
+      { id: 'hisui', term: 'hisui', label: 'Hisui', aliases: ['Hisuian'] },
+      { id: 'paldea', term: 'paldea', label: 'Paldea', aliases: ['Paldean'] },
     ],
   },
   {
@@ -557,6 +565,28 @@ export const SHORTCUTS: readonly { phrase: string; range: RangeId; from: number;
  * between them, which costs the square of its length on every render of a name pill read out of a shared link.
  */
 export const SPAN = /^(\d+)?(?:(-)(\d+)?)?$/;
+
+/**
+ * Whether a catalogue entry matches what is typed into the sheet's box, by its label, one of its aliases or the word
+ * the game reads. The aliases cover labels this one succeeds, so typing `alolan` still finds the `Alola` chip.
+ *
+ * The entry is passed as an object so a caller cannot forget the aliases: a Term always carries them, where a Range has
+ * none and the caller builds a bare `{ label, term }` for it.
+ */
+export const wanted = (
+  sought: string,
+  entry: { label: string; term: string; aliases?: readonly string[] },
+): boolean => {
+  const want = sought.trim().toLowerCase();
+
+  if (want === '') {
+    return true;
+  }
+
+  const inside = (text: string) => text.toLowerCase().includes(want);
+
+  return inside(entry.label) || inside(entry.term) || (entry.aliases ?? []).some(inside);
+};
 
 /**
  * A number inside a range's own limits, which is the whole of what `max` above bounds.
