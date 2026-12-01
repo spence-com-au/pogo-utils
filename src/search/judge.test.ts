@@ -109,9 +109,34 @@ test('how it was got and what it shows are the export’s own fields', () => {
   expect(ask('background', MAROWAK)).toBe('yes');
   expect(ask('locationbackground', MAROWAK)).toBe('unsure');
   expect(ask('locationbackground, specialbackground', PIKACHU)).toBe('no');
+});
 
-  // The origins the export numbers without saying what each number is.
-  expect(ask('raid, research, rocket', MAROWAK)).toBe('unsure');
+test('the origin terms read off the export’s `originDetailCase`', () => {
+  // The user's own export settles case 1 as a wild catch, 2 hatched, 3 raid, 5 GBL, 6 Rocket shadow, 7 photobomb.
+  // The fixture mirrors that — Pikachu case 1, MarowakAlola case 3, DeoxysAttack case 5, Charmander (shadow) case 6,
+  // PikachuGofest2026CapRed case 7 — with Sinistea case 4 and Dragonite case 13 standing in for the unmapped cases.
+  const PIKACHU_COSTUME = byForm('PikachuGofest2026CapRed');
+  const DEOXYS = byForm('DeoxysAttack');
+  const SINISTEA = byForm('SinisteaAHalloween202601');
+  const DRAGONITE = byForm('DragoniteNormal');
+
+  // Each term holds where its case matches and reads `no` where the case is one of the other placed origins.
+  expect(ask('!raid & !research & !rocket & !gbl & !snapshot', PIKACHU)).toBe('yes');
+  expect(ask('raid & !rocket & !gbl & !snapshot & !research', MAROWAK)).toBe('yes');
+  expect(ask('gbl & !raid & !rocket & !snapshot & !research', DEOXYS)).toBe('yes');
+  expect(ask('rocket & !raid & !gbl & !snapshot & !research', CHARMANDER)).toBe('yes');
+  expect(ask('snapshot & !raid & !rocket & !gbl & !research', PIKACHU_COSTUME)).toBe('yes');
+
+  // A sub-raid term is `no` where the Pokémon is not from a raid at all, and `unsure` on a raid catch since the case
+  // does not say which kind of raid.
+  expect(ask('remoteraid, exraid, megaraid, primalraid', PIKACHU)).toBe('no');
+  expect(ask('remoteraid, exraid, megaraid, primalraid', MAROWAK)).toBe('unsure');
+
+  // An unmapped case (4 or 13) leaves every origin term `unsure`; the older export that leaves `originDetail` out —
+  // UnownR — does the same.
+  expect(ask('raid, research, rocket, gbl, snapshot', SINISTEA)).toBe('unsure');
+  expect(ask('raid, research, rocket, gbl, snapshot', DRAGONITE)).toBe('unsure');
+  expect(ask('raid, research, rocket, gbl, snapshot', byForm('UnownR'))).toBe('unsure');
 });
 
 test('the catch date is counted in days where the reader is, and in the year it fell in', () => {
