@@ -285,8 +285,8 @@ export const KEY = { BACK: 4, ENTER: 66, DEL: 67, MOVE_END: 123 } as const;
  * it.
  *
  * Longer than any term typed into it, since a clear shorter than the term leaves its tail in the box and the next term
- * is typed onto the end of it. The failure is silent, which is what makes the bound worth enforcing: the field scrolls,
- * so a merged term looks exactly like a clean one and the only symptom is a result count quietly wrong.
+ * is typed onto the end of it. The failure is silent, which is why the bound is generous: the field scrolls, so a
+ * merged term looks exactly like a clean one and the only symptom is a result count quietly wrong.
  *
  * Generous because generosity is free — `device.key` sends every code in one `input keyevent`, and a backspace on an
  * empty field does nothing. A term typed into the box by hand can still exceed it; clear it by hand too.

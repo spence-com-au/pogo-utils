@@ -68,7 +68,7 @@ test('isDetail and dialogOpen read a detail screen, the map and storage for what
 
   try {
     expect(await shape('deoxys-attack.png')).toStrictEqual({ detail: true, dialog: false });
-    expect((await shape('overworld.png')).detail).toBe(false);
+    expect(await shape('overworld.png')).toStrictEqual({ detail: false, dialog: false });
     expect((await shape('storage/grid.png')).detail).toBe(false);
   } finally {
     await finished();
