@@ -4,7 +4,7 @@
  */
 
 import { type GameData } from '../core/game-master.mts';
-import { all, any, assignments, holds, no, yes } from '../testing/search.js';
+import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
 import { fixture } from '../testing/fixture.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';
@@ -220,4 +220,36 @@ test('a move the game data does not number is unsure in its own slot and shifts 
 
   // `>type` counts the fast move and the first charged move, both unknown here, and not Discharge.
   expect(ask('>water', unnamed)).toBe('unsure');
+});
+
+test('a name pill whose text is a catalogue term reads as that term', () => {
+  // `IDS_BY_TERM`'s doc comment has it: a name pill holding `dark` is the Dark type, and the Move box stores
+  // `@fire`, `@special`, `@weather` and `@3move` unchanged for the chip it builds. The grid reads each the way a
+  // typed query of it does — otherwise the grid disagrees with itself.
+  expect(judge(named('electric'), PIKACHU)).toBe('yes');
+  expect(judge(named('dark'), PIKACHU)).toBe('no');
+  expect(judge(named('@electric'), PIKACHU)).toBe('yes');
+  expect(judge(named('@fire'), PIKACHU)).toBe('no');
+  expect(judge(named('@special'), PIKACHU)).toBe('unsure');
+  expect(judge(named('@weather'), PIKACHU)).toBe('unsure');
+  expect(judge(named('@special', true), PIKACHU)).toBe('unsure');
+
+  // The slot wins over the move name where the rest is a type, per the Move panel's help: Pikachu's second
+  // charged move is Discharge, Electric. The fast move is Quick Attack, Normal, which is not Electric.
+  expect(judge(named('@2electric'), PIKACHU)).toBe('yes');
+  expect(judge(named('@1electric'), PIKACHU)).toBe('no');
+
+  // Slot 4 is the Mega extra move, which the export does not record: unsure rather than a definite no.
+  expect(judge(named('@4crunch'), PIKACHU)).toBe('unsure');
+
+  // Where the rest is not a type, the name match in the slot still applies.
+  expect(judge(named('@1quick'), PIKACHU)).toBe('yes');
+  expect(judge(named('@3move'), PIKACHU)).toBe('yes');
+});
+
+test('a tag pill the Tag box builds completes the name as the game does', () => {
+  // The Tag panel's help has the game completing a tag name, so `#keep` finds a tag called `keepers`.
+  expect(judge(named('#keep'), PIKACHU)).toBe('yes');
+  expect(judge(named('#keepers'), PIKACHU)).toBe('yes');
+  expect(judge(named('#other'), PIKACHU)).toBe('no');
 });
