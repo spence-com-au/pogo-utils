@@ -17,7 +17,7 @@
  * `help`, or `--help` beside any command, prints this.
  */
 
-import { encrypt, isBackup, plain, read } from '../src/core/hlxbkup.mts';
+import { encrypt, plain, read } from '../src/core/hlxbkup.mts';
 import { said } from '../src/errors.ts';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -62,17 +62,10 @@ async function run() {
   const input = readFileSync(file === '-' ? 0 : file);
 
   if (command === 'to-json') {
-    if (!isBackup(input)) {
-      throw new Error('not a PGSharp HLXBKUP backup');
-    }
-
-    const payload = await read(input, options.password);
-    process.stdout.write(payload);
+    process.stdout.write(await read(input, options.password));
     process.stdout.write('\n');
   } else {
-    const payload = new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
-    const bytes = options.password === undefined ? plain(payload) : await encrypt(payload, options.password);
-    process.stdout.write(bytes);
+    process.stdout.write(options.password === undefined ? plain(input) : await encrypt(input, options.password));
   }
 }
 
