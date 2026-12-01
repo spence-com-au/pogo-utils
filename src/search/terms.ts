@@ -567,6 +567,28 @@ export const SHORTCUTS: readonly { phrase: string; range: RangeId; from: number;
 export const SPAN = /^(\d+)?(?:(-)(\d+)?)?$/;
 
 /**
+ * Whether a catalogue entry matches what is typed into the sheet's box, by its label, one of its aliases or the word
+ * the game reads. The aliases cover labels this one succeeds, so typing `alolan` still finds the `Alola` chip.
+ *
+ * The entry is passed as an object so a caller cannot forget the aliases: a Term always carries them, where a Range has
+ * none and the caller builds a bare `{ label, term }` for it.
+ */
+export const wanted = (
+  sought: string,
+  entry: { label: string; term: string; aliases?: readonly string[] },
+): boolean => {
+  const want = sought.trim().toLowerCase();
+
+  if (want === '') {
+    return true;
+  }
+
+  const inside = (text: string) => text.toLowerCase().includes(want);
+
+  return inside(entry.label) || inside(entry.term) || (entry.aliases ?? []).some(inside);
+};
+
+/**
  * A number inside a range's own limits, which is the whole of what `max` above bounds.
  *
  * Four builders make a span pill — the number boxes, a fragment a stranger wrote, a typed query and a preset — and a

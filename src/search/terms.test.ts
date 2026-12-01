@@ -19,7 +19,7 @@ import { expect, test } from 'vitest';
 
 import { type GameData } from '../core/game-master.mts';
 import { fixture } from '../testing/fixture.js';
-import { bounded, GROUPS, LEGACY_MOVES, RANGES, RANGES_BY_ID, SHORTCUTS, TERMS_BY_ID } from './terms.js';
+import { bounded, GROUPS, LEGACY_MOVES, RANGES, RANGES_BY_ID, SHORTCUTS, TERMS_BY_ID, wanted } from './terms.js';
 
 const DATA = JSON.parse(
   new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
@@ -164,13 +164,6 @@ test('every legacy move names a move and takes in no other its species learns', 
  */
 test('typing a region-form adjective still finds its Region chip', () => {
   const region = GROUPS.find((category) => category.id === 'form');
-  const matches = (sought: string, term: { label: string; term: string; aliases?: readonly string[] }) => {
-    const want = sought.toLowerCase();
-    const inside = (text: string) => text.toLowerCase().includes(want);
-
-    return inside(term.label) || inside(term.term) || (term.aliases ?? []).some(inside);
-  };
-
   const pairs: readonly (readonly [string, string])[] = [
     ['kantonian', 'kanto'],
     ['johtonian', 'johto'],
@@ -186,7 +179,7 @@ test('typing a region-form adjective still finds its Region chip', () => {
 
   const found = pairs.map(([adjective, id]) => ({
     adjective,
-    hit: (region?.terms ?? []).filter((term) => matches(adjective, term)).map((term) => term.id),
+    hit: (region?.terms ?? []).filter((term) => wanted(adjective, term)).map((term) => term.id),
     expected: id,
   }));
 

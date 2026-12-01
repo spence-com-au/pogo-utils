@@ -42,7 +42,7 @@ import { read } from '../search/parse.js';
 import { replaceQuery } from '../router.js';
 import { ticked } from '../ticked.js';
 import { stepped, suggestions, written as speciesTerm, type Offer } from '../search/species.js';
-import { GROUPS, PRESETS, RANGES, RANGES_BY_ID, type Range } from '../search/terms.js';
+import { GROUPS, PRESETS, RANGES, RANGES_BY_ID, type Range, wanted } from '../search/terms.js';
 import {
   boxText,
   chipTitle,
@@ -446,17 +446,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const chipState = (leaf: Leaf) => (adding !== null && holds(root, adding, leaf) ? 'in' : 'off');
 
   /**
-   * Whether a catalogue entry matches what is typed into the sheet's box, by its label, one of its aliases or the word
-   * the game reads. The aliases cover labels this one succeeds, so typing `alolan` still finds the `Alola` chip.
-   */
-  const wanted = (label: string, term: string, aliases: readonly string[] = []) => {
-    const sought = typing.trim().toLowerCase();
-    const inside = (text: string) => text.toLowerCase().includes(sought);
-
-    return sought === '' || inside(label) || inside(term) || aliases.some(inside);
-  };
-
-  /**
    * Back to the blank page, which is every box on it rather than the cards alone: a typed query left behind would sit
    * full above an output box saying nothing was arranged, and the three text boxes are emptied for the same reason.
    *
@@ -773,9 +762,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** The catalogue as the sheet shows it: the entries matching what its box holds, in the categories with any. */
   const shelves = GROUPS.map((category) => ({
     ...category,
-    terms: category.terms.filter((term) => wanted(term.label, term.term, term.aliases)),
+    terms: category.terms.filter((term) => wanted(typing, term)),
   })).filter((category) => category.terms.length > 0);
-  const ranges = RANGES.filter((range) => wanted(range.label, spanned(range, '')));
+  const ranges = RANGES.filter((range) => wanted(typing, { label: range.label, term: spanned(range, '') }));
 
   return (
     <>
