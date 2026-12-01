@@ -12,9 +12,9 @@ test('an empty file is the defaults', () => {
 });
 
 test('one tap changed leaves the rest of the taps, and every other group, as they were', () => {
-  const config = configWith({ taps: { search: [0.5, 0.2] } });
+  const config = configWith({ taps: { closeDetail: [0.5, 0.2] } });
 
-  expect(config.taps).toStrictEqual({ ...DEFAULTS.taps, search: [0.5, 0.2] });
+  expect(config.taps).toStrictEqual({ ...DEFAULTS.taps, closeDetail: [0.5, 0.2] });
   expect({ ...config, taps: DEFAULTS.taps }).toEqual(DEFAULTS);
 });
 

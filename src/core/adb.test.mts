@@ -1,6 +1,6 @@
 /**
  * `Device` against a `Transport` standing in for the phone, recording what it is sent: the commands it composes, which
- * every tool goes through and which only the storage walk's tests reach incidentally.
+ * every tool goes through.
  */
 
 import { Device, type Transport } from './adb.mts';

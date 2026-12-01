@@ -1,27 +1,19 @@
 /**
- * The demo phone driven as the pages drive it — through a `Device`, and for a search through the very walk to storage
- * the Search page runs — over the recordings the site publishes for it and under real OCR, so what passes here is what
- * a reader with no phone sees: the one detail screen at every read, and a search that finds storage from it.
+ * The demo phone driven as the pages drive it — through a `Device`, over the recordings the site publishes for it
+ * and under real OCR — so what passes here is what a reader with no phone sees: the one detail screen at every read,
+ * and a made-up export the Pokédex marks owned species against.
  */
 
 import { DEMO_DETAIL, DEMO_STATS } from '../../generated.ts';
 import { Device } from '../../core/adb.mts';
-import { DEFAULTS, type Config } from './config.mts';
 import { demoTransport } from './demo.mts';
 import { readExport } from './pgstats.mts';
 import { decodePng, screenIn, type Image } from '../../core/png.mts';
-import { storage } from './storage.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
 import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
 
 const ROOT = new URL('../../../', import.meta.url);
-
-/** `DEFAULTS` with nothing waited for, there being no animation here to let settle. */
-const CONFIG: Config = {
-  ...DEFAULTS,
-  waits: { launch: 0, tap: 0, swipe: 0, scroll: 0, menu: 0, search: 0 },
-};
 
 const read = (path: string) => Promise.resolve(new Uint8Array(readFileSync(new URL(path, ROOT))));
 
@@ -46,19 +38,6 @@ test('every screenshot is the one detail screen, one screen rather than the stit
 
   expect(same(first, screenAt(DEMO_DETAIL))).toBe(true);
   expect(same(again, screenAt(DEMO_DETAIL))).toBe(true);
-});
-
-test('a search walks from a detail screen to storage, answers its count, and leaves a detail screen', async () => {
-  const device = new Device(demoTransport(read));
-  const said: string[] = [];
-  const { search, matches } = storage(device, CONFIG, await device.screenshot(), (message) => said.push(message));
-  const lines = await search('shiny');
-
-  expect(said).toStrictEqual(['Pokémon GO is already in front']);
-
-  // The counter `storage/searched.png` shows beside the magnifier.
-  expect(matches(lines)).toBe(3464);
-  expect(same(await device.screenshot(), screenAt(DEMO_DETAIL))).toBe(true);
 });
 
 test('asked what it is, it answers as the Pixel 8 Pro its recordings were taken on', async () => {

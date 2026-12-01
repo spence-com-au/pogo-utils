@@ -237,8 +237,8 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
     await (fronted ??= toFront(device, config, say));
 
     // Two taps from an entry, the furthest in a walk leaves it, and three more from the map: the menu opened and the
-    // Pokédex opened from it. Each tap is made only on a screen known to be what it is for, as `toStorage` makes its
-    // own: the main menu's Poké Ball is where a walking avatar can carry a stop, and where a dialog keeps its buttons.
+    // Pokédex opened from it. Each tap is made only on a screen known to be what it is for: the main menu's Poké Ball
+    // is where a walking avatar can carry a stop, and where a dialog keeps its buttons.
     for (let attempt = 0; attempt < 6; attempt++) {
       const image = await settled(device);
 
@@ -292,8 +292,8 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
       }
 
       // Tried again only where the button is drawn as it was, which is what a tap the phone dropped leaves (#1058).
-      // Thrown otherwise, for `toStorage`'s reason: a tap that opened something else leaves a screen nothing here
-      // knows the controls of, and every further tap there is a guess.
+      // Thrown otherwise: a tap that opened something else — the stop a walking avatar carried under the Poké Ball —
+      // leaves a screen nothing here knows the controls of, and every further tap there is a guess.
       if (!buttonKept(image, after, config.taps.mainMenu)) {
         throw new Error('the main menu did not open; open the Pokédex by hand and run again');
       }

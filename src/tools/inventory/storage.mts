@@ -1,13 +1,14 @@
 /**
- * The walk to Pokémon storage and the search typed into it, which `pnpm inventory` and the Search page share. It runs
- * in Node and in the browser alike, reaching the phone only through a `Device` and the screen only through whichever
- * OCR engine was installed.
+ * Shape reads and the launch-to-front helper the Pokédex walk shares: whether a dialog is open over the screen,
+ * whether the main menu is up, whether a tap on the menu's button left the map as it was, and bringing the game to the
+ * front where it is not already there. Runs in Node and in the browser alike, reaching the phone only through a
+ * `Device` and the screen only through whichever OCR engine was installed.
  */
 
-import { CLEAR_KEYS, Device, KEY, replaceSearch, typeable } from '../../core/adb.mts';
+import { Device } from '../../core/adb.mts';
 import { type Config, type Point } from './config.mts';
-import { CP_LABEL, isDetail, readLines, SKY } from './detail.mts';
-import { centre, findLine, fold, type Line } from '../../core/ocr.mts';
+import { SKY } from './detail.mts';
+import { findLine, fold, type Line } from '../../core/ocr.mts';
 import { crop, difference, luminance, median, rgb, type Image } from '../../core/png.mts';
 import { SCROLL_STRIP } from './scroll.mts';
 
@@ -15,8 +16,8 @@ import { SCROLL_STRIP } from './scroll.mts';
  * A button only a dialog over a detail screen carries: `CANCEL` on the power-up sheet, `YES` on the evolve prompt. The
  * detail screen itself prints neither as a line of its own, nor does storage.
  *
- * Taken only below `SKY`, which no dialog reaches with its buttons — the power-up sheet's `CANCEL` sits under
- * `taps.closeDetail`, at 0.93 of the height — and which `readLines` reads again inverted, where the map's rooftops can
+ * Taken only below `SKY`, which no dialog reaches with its buttons — the power-up sheet's `CANCEL` sits under the
+ * walk's close tap, at 0.93 of the height — and which `readLines` reads again inverted, where the map's rooftops can
  * come out as words: tesseract.js reads a `yes` at 697,242 of `overworld.png`, and a map taken for a dialog is pressed
  * Back on rather than walked from by the main menu (#935).
  */
@@ -64,41 +65,13 @@ const scrimmed = (image: Image) => margin(image, 0.4, 0.5) > PANEL_LIT && margin
  * it started over, or one the game raises on its own, such as `New Mega Level available!` — by its button or the
  * power-up sheet's title where either reads, and by its scrim where neither does. A dialog's own buttons sit where the
  * screen's do — the close button's tap lands on the power-up sheet's CANCEL, and the main menu's tap or a later stray
- * could land on its confirm — so it is asked before the taps at the foot of the screen: `toStorage`'s close and menu
- * taps, and `closeDetail`'s, a dialog hiding what it is drawn over however much of the screen above it read. It is not
- * asked before the swipes a walk makes, which do nothing over a dialog, nor before the search box's tap or a tile's,
- * which are made on storage, where no detail screen's control can be hit.
+ * could land on its confirm — so it is asked before the taps at the foot of the screen: the walk's close and menu
+ * taps, a dialog hiding what it is drawn over however much of the screen above it read. It is not asked before the
+ * swipes a walk makes, which do nothing over a dialog.
  */
 export const dialogOpen = (lines: readonly Line[], image: Image) =>
   lines.some((l) => l.top >= image.height * SKY && (DIALOG_BUTTON.test(fold(l.text)) || POWER_UP_TITLE.test(l.text))) ||
   scrimmed(image);
-
-/**
- * Why `term` cannot be typed into storage's search box, or null where it can: a character `type` would refuse, or more
- * characters than `CLEAR_KEYS` clears, which would leave the next search typed onto the end of this one.
- *
- * Asked before the phone is driven anywhere, since nothing it answers could change it, and against `typeable` rather
- * than a second copy of it: `type` refusing only once storage is open leaves it there with the keyboard up. The
- * characters are named, the term being one a reader composed rather than typed and so not one they can scan for them.
- */
-export function unsearchable(term: string): string | null {
-  if (!typeable(term)) {
-    const refused = [...new Set(term.replaceAll(' ', ''))].filter((character) => !typeable(character));
-
-    return `has characters the phone cannot be sent: ${refused.join(' ')}`;
-  }
-
-  if (term.length > CLEAR_KEYS) {
-    return `is ${term.length} characters, more than the ${CLEAR_KEYS} the box can be cleared of`;
-  }
-
-  return null;
-}
-
-/** Whether a screen is the storage grid, by the tab and the box only it has. */
-function isStorage(lines: readonly Line[]): boolean {
-  return findLine(lines, /\beggs?\b/) !== undefined || findLine(lines, /^search\b/) !== undefined;
-}
 
 /**
  * Whether the main menu is open, by the Pokémon button's label as a line of its own. Whole, because the map can say the
@@ -139,26 +112,19 @@ export function buttonKept(before: Image, after: Image, tap: Point): boolean {
   return difference(button(before), button(after), 0, 1, 32) < BUTTON_KEPT;
 }
 
-/**
- * Whether storage's suggestions panel is showing, by a heading only it has as a line of its own: `Recent`,
- * `Recommended` or the `See More` beside the first. Not the panel's only sign, since PGSharp's toolbar sits down the
- * left edge over the first letters of two of them and `Recent` reads as `serccemt` behind it, but `See More` sits at
- * the right, clear of it.
- */
-const isSuggestions = (lines: readonly Line[]) => findLine(lines, /^(recent|see more|recommended)$/) !== undefined;
-
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Launched where it is not already in front, which is the phone's answer to give rather than the user's: a game
  * running and a game showing are different states, and only the second is one a walk can start from. A game in the
  * background still needs the launch to bring it forward — skipping it there taps the launcher instead, three times
- * over, and reports that storage cannot be found. The wait goes with the launch, since thirty seconds is what a cold
- * start costs and a game already drawn is past it; measured, a resume takes the focus back in 676ms.
+ * over, and reports that the walk could not find what it was looking for. The wait goes with the launch, since thirty
+ * seconds is what a cold start costs and a game already drawn is past it; measured, a resume takes the focus back in
+ * 676ms.
  *
  * It belongs to the walks rather than to each caller because it is their own precondition, and a caller is free to
- * forget it: every path that drives storage or the Pokédex gets it from here whether its author thought of the
- * backgrounded phone or not.
+ * forget it: every path that drives the Pokédex gets it from here whether its author thought of the backgrounded phone
+ * or not.
  *
  * In front means the right copy in front, since a phone with a work profile holds two installs of one package. The
  * user is `config.user` where one was given, and otherwise the one the game in front runs as; only with neither is
@@ -207,191 +173,4 @@ async function onlyInstall(device: Device, config: Pick<Config, 'package'>) {
     `Pokémon GO is installed for Android users ${users.join(' and ')}, a copy in each profile: open the one this ` +
       'account plays so that it is in front, or name its user with --user, and run again',
   );
-}
-
-/**
- * Getting about storage on the phone: to the grid, a search typed into it, and where the first tile of what it left is.
- *
- * Shared by the Pokédex walk and the Search page rather than written once each, because they have to agree about what a
- * grid is and which tile is its first. A second copy would drift, and the way it would show is a capture pinned off the
- * *second* Pokémon the search matched — a screenshot of the wrong Pokémon looks just like one
- * of the right Pokémon.
- *
- * Taps are sized against a screenshot rather than `Config`, every position in it being a fraction of the screen so that
- * one configuration suits any phone of the same shape. `say` hears whether the game had to be launched, which the CLI
- * prints and the page shows.
- */
-export function storage(
-  device: Device,
-  config: Pick<Config, 'package' | 'user' | 'taps' | 'waits'>,
-  screen: Image,
-  say: (message: string) => void = console.error,
-) {
-  let searchBox: Point | null = null;
-  let fronted: Promise<void> | null = null;
-
-  const at = (p: Point): Point => [p[0] * screen.width, p[1] * screen.height];
-
-  const tap = async (p: Point, wait = config.waits.tap) => {
-    await device.tap(p);
-    await sleep(wait);
-  };
-
-  const swipe = async ([from, to]: [Point, Point], wait: number) => {
-    await device.swipe(at(from), at(to));
-    await sleep(wait);
-  };
-
-  /**
-   * Closes a dialog with Back, which every one of them takes as its cancel, rather than with a tap on a button that
-   * might be its confirm. Said, since a dialog open means a gesture went astray, and that is worth knowing about.
-   */
-  const dismiss = async () => {
-    say('  a dialog was open; closing it with Back');
-    await device.key(KEY.BACK);
-    await sleep(config.waits.tap);
-  };
-
-  /**
-   * Taps a detail screen's close button, having looked first: a dialog open over it is closed with Back instead, and a
-   * screen that is not a detail screen is left for `toStorage` to find its own way from rather than tapped blind.
-   */
-  const closeDetail = async () => {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const image = await device.screenshot();
-      const lines = await readLines(image);
-
-      if (dialogOpen(lines, image)) {
-        await dismiss();
-        continue;
-      }
-
-      if (isDetail(lines)) {
-        await tap(at(config.taps.closeDetail));
-      }
-
-      return;
-    }
-  };
-
-  /**
-   * The lines below the search box that read as `CP_LABEL`, which is how a grid is told from the suggestions panel
-   * drawn over it: the panel carries no `CP` but in a Recent search that begins with one, which is what `isSuggestions`
-   * is for (`storage/recent-cp.png`, #829). The `CP` alone tells them apart, not a bare number, since the panel has
-   * numbers too: a count under each Recommended chip, and `362`, `631`, `405` and `296` at one height
-   * (`storage/suggestions.png`, #816). Every grid committed has a `CP` that reads, the two whose first row misread
-   * among them.
-   */
-  const cpLabels = (lines: readonly Line[]) =>
-    lines.filter((l) => l.top > (searchBox?.[1] ?? 0) && fold(l.text).search(CP_LABEL) === 0);
-
-  /**
-   * How many Pokémon a search matched, off the game's own counter beside the magnifier in the POKEMON tab — `(1)`, or
-   * `(0)` where it found nothing — or null where the counter did not read.
-   *
-   * The counter is read where a label cannot say which happened: a grid whose first CP label misread and a search that
-   * matched nothing both leave no label, and the counter tells them apart. Measured on a shiny Ho-Oh the search found, the
-   * tile read as `2738,` with its `CP` lost entirely while the counter beside it read `(1)`. The label is small grey
-   * text over a pale tile where the counter is the header's own, which is why one reads and the other does not.
-   *
-   * Matched on the raw text rather than the folded, `fold` stripping the brackets that carry the meaning — `(1)` and
-   * `6/12` both fold to a bare number. Above the search box for the same reason: a tile's `96%` has no brackets, but a
-   * nickname could, where nothing above the box is a Pokémon at all.
-   */
-  const matches = (lines: readonly Line[]): number | null => {
-    for (const line of lines) {
-      const counted = /\((\d+)\)/.exec(line.text);
-
-      if (counted && line.top < (searchBox?.[1] ?? Infinity)) {
-        return Number(counted[1]);
-      }
-    }
-
-    return null;
-  };
-
-  /**
-   * Gets to the storage grid from wherever the game is: the map, a detail screen, or the grid already. Brought to the
-   * front once per run rather than before every search, the one `adb` call a run that searches more than once saves by
-   * doing it the once.
-   */
-  const toStorage = async () => {
-    await (fronted ??= toFront(device, config, say));
-
-    // Three from a dialog, the furthest a walk starts from: Back, then the close button or the menu and its Pokémon
-    // button, then storage. Two more for main menu taps the phone drops, each of which costs one.
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const image = await device.screenshot();
-      const lines = await readLines(image);
-
-      if (isStorage(lines)) {
-        return lines;
-      }
-
-      // Before either tap below, which are both at the foot of the screen where a dialog keeps its buttons.
-      if (dialogOpen(lines, image)) {
-        await dismiss();
-        continue;
-      }
-
-      if (isDetail(lines)) {
-        await tap(at(config.taps.closeDetail));
-        continue;
-      }
-
-      await tap(at(config.taps.mainMenu), config.waits.menu);
-      const after = await device.screenshot();
-
-      if (isMainMenu(await readLines(after))) {
-        await tap(at(config.taps.pokemonButton), config.waits.search);
-        continue;
-      }
-
-      // Tried again only where the button is drawn as it was, which is what a tap the phone dropped leaves (#1073).
-      // Thrown otherwise: a menu tap that opened something else — the stop a walking avatar carried under the Poké Ball
-      // — leaves a screen nothing here knows the controls of, and every further tap there is a guess.
-      if (!buttonKept(image, after, config.taps.mainMenu)) {
-        throw new Error('the main menu did not open; open Pokémon storage by hand and run again');
-      }
-
-      say('  the main menu did not open, the map left as it was; tapping it again');
-    }
-
-    // Opening it by hand is enough on its own: storage showing means the game is in front, so the next run reads that
-    // off the phone and neither relaunches it nor waits for a cold start it is not doing.
-    throw new Error('could not find Pokémon storage; open it by hand and run again');
-  };
-
-  /** Types a search into storage's search box, replacing whatever was there, and answers the grid it leaves. */
-  const search = async (term: string) => {
-    let lines = await toStorage();
-    const found = findLine(lines, /\bsearch\b/);
-    searchBox ??= found ? centre(found) : at(config.taps.search);
-    await tap(searchBox);
-    await replaceSearch(device, term);
-    await sleep(config.waits.search);
-    lines = await readLines(await device.screenshot());
-
-    // Tapping an empty box opens the Recent and Recommended suggestions, and Enter only takes the keyboard away; Back
-    // closes them and leaves the unfiltered grid behind. A box that held a term leaves that grid once cleared, with no
-    // panel over it. An empty search matches everything, so a screen with no `CP` on it is that panel and can be
-    // nothing else, and so is one whose headings read: a Recent search can begin with a `CP` of its own, as `cp-1500`
-    // does. Each covers the other's gap, the headings being the ones PGSharp's toolbar sits over. Getting this wrong is
-    // expensive rather than merely unhelpful: the panel's own counts would be read as the grid's, and the search would
-    // answer with a count that is not its own.
-    if (term === '' && (cpLabels(lines).length === 0 || isSuggestions(lines))) {
-      await device.key(KEY.BACK);
-      await sleep(config.waits.search);
-      lines = await readLines(await device.screenshot());
-
-      // A grid whose labels all misread is taken for the panel too, and Back closes storage itself from there.
-      if (!isStorage(lines)) {
-        lines = await toStorage();
-      }
-    }
-
-    return lines;
-  };
-
-  return { at, tap, swipe, dismiss, closeDetail, search, matches };
 }
