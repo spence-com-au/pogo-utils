@@ -4,7 +4,7 @@
  * loaded.
  */
 
-import { ended } from './event-feed.ts';
+import { ended, HAS_ZONE } from './event-feed.ts';
 import { icsDate } from './ics.mts';
 import type { FeedEvent } from './types.js';
 
@@ -20,8 +20,13 @@ import type { FeedEvent } from './types.js';
  *
  * Dates are held to the calendar's reading and the page's both, since neither is the stricter: `icsDate` refuses a
  * datetime with no seconds, which the page takes, and copies a zoneless one's digits out without checking their range,
- * so `"2026-07-18T25:00:00"` goes into the calendar while the page reads no date at all. An `end` is held to `ended`'s
- * reading as well, which refuses what `Date.parse` cannot take once it is read as UTC−12.
+ * so `"2026-07-18T25:00:00"` goes into the calendar while the page reads no date at all — and worse, a datetime whose
+ * digits are out of range by one the clock rolls over (`"2026-04-31T…"`, `"T24:00:00"`) is read as a real instant by
+ * the page while the calendar writes its original digits straight into `DTEND`. An `end` is held to `ended`'s reading
+ * as well, which refuses what `Date.parse` cannot take once it is read as UTC−12. A reversed pair — `start` after
+ * `end` — is refused too, since the calendar drops the VEVENT and the page draws a negative span. And `name` is held
+ * to a non-empty string, which `escape(ev.name)` in `build-ics` and `ev.name.toLowerCase()` in the page's search both
+ * take for granted.
  */
 export function eventProblems(events: readonly FeedEvent[]): string[] {
   const problems: string[] = [];
@@ -40,6 +45,10 @@ export function eventProblems(events: readonly FeedEvent[]): string[] {
     }
 
     seen.add(eventID);
+
+    if (typeof event.name !== 'string' || !event.name) {
+      problems.push(`${eventID}: no name — the calendar's SUMMARY and the page's search both read one`);
+    }
 
     for (const field of ['start', 'end'] as const) {
       const value = event[field];
@@ -60,16 +69,69 @@ export function eventProblems(events: readonly FeedEvent[]): string[] {
         problems.push(`${eventID}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
+
+    // DTEND before DTSTART makes the calendar refuse the VEVENT and the page draws it as a negative span, so a
+    // reversed pair is refused here rather than after the merge. Compared as instants when both ends carry a zone and
+    // when both float, since that is what `Date.parse` is on the same footing for; a pair that mixes the two is left
+    // alone, no shared offset placing them.
+    if (
+      event.start !== null &&
+      event.end !== null &&
+      readable(event.start) &&
+      readable(event.end) &&
+      HAS_ZONE.test(event.start) === HAS_ZONE.test(event.end) &&
+      Date.parse(event.start) > Date.parse(event.end)
+    ) {
+      problems.push(`${eventID}: start "${event.start}" is after end "${event.end}"`);
+    }
   }
 
   return problems;
 }
 
+/** A feed datetime's calendar fields, as `src/ics.mts`'s `PARTS` reads them: year, month, day, hour, minute, second. */
+const PARTS = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/;
+
 /**
  * Whether both the calendar and the page can read `value`. The page's reader is `parseDate` in
  * `src/event-schedule.ts`, a `new Date` that is the same parse as `Date.parse`; it is not imported because that module
  * names its own imports by `.js`, which Node does not resolve to the `.ts` beside it.
+ *
+ * `icsDate` copies a zoneless datetime's digits out without checking their range, while `Date.parse` silently rolls
+ * them over — `2026-04-31T...` for 1 May, `2026-02-30T...` for 2 March, `T24:00:00` for the next midnight — so a
+ * naive datetime is round-tripped through `new Date` and refused when any of its fields moves.
  */
-function readable(value: string) {
-  return icsDate(value) !== null && !Number.isNaN(Date.parse(value));
+function readable(value: string): boolean {
+  if (icsDate(value) === null || Number.isNaN(Date.parse(value))) {
+    return false;
+  }
+
+  if (HAS_ZONE.test(value)) {
+    return true;
+  }
+
+  const parts = PARTS.exec(value);
+
+  if (!parts) {
+    return false;
+  }
+
+  // `parts[1..6]` are typed `string | undefined` under `noUncheckedIndexedAccess`; a successful match has them all, and
+  // `Number(undefined)` is `NaN` for a strict-equality compare that rejects the value anyway.
+  const year = Number(parts[1]);
+  const month = Number(parts[2]);
+  const day = Number(parts[3]);
+  const hour = Number(parts[4]);
+  const minute = Number(parts[5]);
+  const second = Number(parts[6]);
+  const at = new Date(year, month - 1, day, hour, minute, second);
+
+  return (
+    at.getFullYear() === year &&
+    at.getMonth() === month - 1 &&
+    at.getDate() === day &&
+    at.getHours() === hour &&
+    at.getMinutes() === minute &&
+    at.getSeconds() === second
+  );
 }
