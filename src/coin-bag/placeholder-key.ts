@@ -10,31 +10,36 @@
  * with, and so the signing path is exercised rather than stubbed; it is useless for getting a postcard out of
  * Pokémon GO, which is the point.
  *
- * `publicExponent` is the usual 65537. It is here so a test can verify a signature this key produced without a second
- * copy of the number — `sig ** e mod n` recovers the padded digest — not because the exchange needs it: the game
- * verifies our signature, we never verify it ourselves.
+ * A full private JWK, including the CRT fields, so `crypto.subtle.importKey` takes it and `crypto.subtle.sign` does the
+ * RSASSA-PKCS1-v1_5 signing rather than this code reimplementing it. `src/coin-bag/protocol.ts` imports it once.
  */
 
-export interface RsaKey {
-  readonly modulus: bigint;
-  readonly privateExponent: bigint;
-  readonly publicExponent: bigint;
-}
-
-export const PLACEHOLDER_KEY: RsaKey = {
-  modulus: BigInt(
-    '0xa666716ad74a7cc30dbf412a31183a2d4666766f2eed221fd94406e8c6d16ee68b5b437759544cbce55ac8f6930aa5c3cc3b638b' +
-      '20f66bcfd0dadef797e16452f438d222b1d6262be0a7dac0ee76a0f41e78b77915eb4cb7bbc004a1fd92c5cd151e17bec1847925' +
-      '518cbd76830c62dba291695c2a3ac738d21b549c8454da6996bfc00457918572f53bf39c5c30e814abec776516c2c0533e04b352' +
-      '5790ecb85afda3fe6153878ba8aa5312c91b8f3634a6f28bf94a7242ebd7e92564e2e6af4d31412ed8a87669395db9a1421cb0be' +
-      'cb078e2c287b7d58758cd6ef078e8ddec11ea1fa33730308d901b8c462ad8021ae4408b65cfdf1743b12cc6f8feeb03b',
-  ),
-  privateExponent: BigInt(
-    '0x4765bd54727beb7c65f1a22c50546ce1f04b16962e346167f8f94f5da1b14b3c709f001bbda0862ca6dc854e07599236a8f2f28b' +
-      '47e173f0ff546a47224bfb97fc624507cdf66cfa76b28f12293f8d603192ea6672193c19b9dd721f6f860289347e6d01d456db04' +
-      '40317b39d69101f9eb8f28fdfac0adaa9bbc4e59ba0e0e887e4aaece2464c461f8ea60e5f0891f1649cb95e4faea79cdc0d47dce' +
-      '11907a0c08f2dc9e3ce343c77ddf514c1c80232736f51d7e50b2c3800edc4cd01721931fdccfbc055c2655fa8fad090a93b8dc9f' +
-      '886ca0441f64c4526a49e684acf1595f4d0a7156fc9802f010a2bd83878c95a0829f446a9d107f1f4a6dbe823a6932c1',
-  ),
-  publicExponent: 65537n,
+export const PLACEHOLDER_KEY_JWK: JsonWebKey = {
+  kty: 'RSA',
+  n:
+    'vmk00in22N1DiY227qWgP_VPG_1E0GQRPhyBoo_1d1NUITMjDDZUdZo1gzKdpWGhzL-C0wsXyjzxG8bo8Ie0l7w9upDlB3mazeksHfhkiJ4whe' +
+    'ezJXabNAXiEnIGrpjX28cmZW75ul37W-CXTmzS3NB6xzIiavs3DV01Y-fKKymoZVeLDb5x5MP3vaOS6y1kvTnKKxZfIDGyBC0VUrOidwXaCZ9a' +
+    '_-ZweIf4XeSwWjxZlE0JhmexZr8GqVaN7znV4ohMRoYDHljFOiyEWAXR41ukIAuA2M2xdeI-fWcLKIZ_rf44QRe5SzLeO1Hz46qPMMn_kocVHy' +
+    'QUpriXA1-9qw',
+  e: 'AQAB',
+  d:
+    'T1N3LQNMkoaDx3-hsYSQ4XRqU8fM7mByCoVHwJjm86JkjzxFoqXTw_bNym3A3ZByHuG-N_wMGjYPYLoae3Kd2wUSVnJc6CNSSeyVc5rzDzOQFY' +
+    'k0yivCdwboazTT8dM9QpOSPHniUjErMdi8UHDn3BSCwg_x5M3p3ohxYMDFKfuF3OeKIf2M72hheJzYKhOC5Sh1ndsLpWqxsXEe9HmZkL83P1F-' +
+    'i5Q-rSjcnpG95cg5_4tYa6YCqfqRaly_fi65Vxo2aZU2J93euhU3B4TT_RFgadztETMAhwJsLM6kv4EAa-xZ6z6Y_Us3-uQODgBv5f8e2cLoX2' +
+    'jUez8iPb36OQ',
+  p:
+    '4_2qYorWqIQuQnoqDiU3l0jPJixpRKtTv89-N9hzMdu6QXdMQ3aSja84g7vyV0_zn8xqWG1yAJY1CN_FGTrWWafeF-t6LaF2BZyffCPCzxrBqk' +
+    'csma72tuo5155qgDROlC1PdPU7TBXn6Y4hLIAV5aJ-J-L02sKQQ_cmaA004g0',
+  q:
+    '1c2mGPqzEIshnMNywq0UICp0DA8Y4PT7IiU0YR1YtvGuSmDBNT_F3H25KmWPZ7fuZZpXgGWzS2Hg1KBSC6wlFNRTwoxs1XMYwAwUK8e5ONRPGh' +
+    '40eKwkF3PS5xbXssE7kWgqdyCc5naFf6G0TNc7dSENpFB9I7cJo2XUknkWCJc',
+  dp:
+    'a8bttfnWMgGScMCZguhbGDxGGNCjzt-DDsjC7Rl4k1hA-1OvDLFP5ISxnazKijX0gFU87KKIYvifB5vo691hmS5_EiWyM0IBrfN1fVTWcds_NA' +
+    'TDc78_SAb_4wszY3nWr7uftTV8m6I7aLBUxFmkgFLJeoeSopuZYVfDoyqjFj0',
+  dq:
+    'WPrkdKLpoSn2TDK_cSvtI1HnyBkEZqMuXVCUkxJOmJzOx5-q6UloRFKCnJV18FmJOvnYDtTEoMvUcUlju_3h1OBlF6Ovq8nh9BNS1cGiYXdikG' +
+    'Efv1UNFEGc9ZX5ISjwbJyoh7mn8vZCqxKWYiB1W1LtRYRGAHYt6bX4mRkRxXM',
+  qi:
+    'p1feCkuMMqmo2MbUzUNQgf8hGzW71iTXfFNG-iYnYsBzmftlir75aJjUuLOlvidgmNEDheuoz5Kae7_91eu6P7THwBkSmLuiMXmww0GloOouCT' +
+    '2XqYn3wt9sBC69WxRzW3vQxyUv8KcauteW3QAuMkIHMmstKmrz8Gg854f9iAg',
 };

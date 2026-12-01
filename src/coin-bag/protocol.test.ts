@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 
 import { serverFinalizeBytes, serverSendBytes } from './fake-game.js';
-import { PLACEHOLDER_KEY } from './placeholder-key.js';
+import { PLACEHOLDER_KEY_JWK } from './placeholder-key.js';
 import {
   applicationIdValue,
   decodePlayerName,
@@ -18,23 +18,11 @@ import {
   validateSend,
 } from './protocol.js';
 
-const base64url = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-/** The placeholder key as a WebCrypto public key, so a signature can be verified the way the game would verify it. */
-async function placeholderPublicKey() {
-  const modulus = new Uint8Array(256);
-
-  for (let i = 255, n = PLACEHOLDER_KEY.modulus; i >= 0; i--, n >>= 8n) {
-    modulus[i] = Number(n & 0xffn);
-  }
-
+/** The placeholder key's public half, so a signature can be verified the way the game would verify it. */
+function placeholderPublicKey() {
   return crypto.subtle.importKey(
     'jwk',
-    { kty: 'RSA', n: base64url(modulus), e: 'AQAB' },
+    { kty: 'RSA', n: PLACEHOLDER_KEY_JWK.n, e: PLACEHOLDER_KEY_JWK.e },
     { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
     false,
     ['verify'],
@@ -113,8 +101,8 @@ test('a player name is 4 to 15 bytes', () => {
 
 test('a signature is deterministic and verifies against the key as the game would', async () => {
   const message = new TextEncoder().encode('transaction and nonce');
-  const signature = await rsaSign(message, PLACEHOLDER_KEY);
-  const again = await rsaSign(message, PLACEHOLDER_KEY);
+  const signature = await rsaSign(message);
+  const again = await rsaSign(message);
 
   expect(signature).toHaveLength(256);
   expect([...signature]).toEqual([...again]);
@@ -130,7 +118,7 @@ test('a signature is deterministic and verifies against the key as the game woul
 });
 
 test('the completion carries the signed share and the firmware signature is its first 16 bytes', async () => {
-  const complete = await encodeComplete(123456789012n, 'deadbeef', PLACEHOLDER_KEY);
+  const complete = await encodeComplete(123456789012n, 'deadbeef');
   const fields = topFields(complete);
 
   const share = fields.get(1) ?? new Uint8Array();

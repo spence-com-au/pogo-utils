@@ -2,7 +2,6 @@ import { expect, test } from 'vitest';
 
 import { FakeGame } from './fake-game.js';
 import { exchange, pair, readDevice, type Characteristic, type Peripheral } from './flows.js';
-import { PLACEHOLDER_KEY } from './placeholder-key.js';
 
 const APPLICATION_ID = '11111111-2222-3333-4444-555555555555+titan';
 
@@ -35,7 +34,7 @@ test('pairing writes the padded application id and nothing else', async () => {
 test('an exchange the game finalizes on DATA is confirmed with its pattern', async () => {
   const game = new FakeGame({ pattern: 15n, finalizeOn: 'data' });
 
-  const result = await exchange(game, APPLICATION_ID, PLACEHOLDER_KEY, 1000);
+  const result = await exchange(game, APPLICATION_ID, 1000);
 
   expect(result).toEqual({ confirmed: true, pattern: 15n });
   expect(game.writes.get('finalNonce')).toHaveLength(1);
@@ -44,7 +43,7 @@ test('an exchange the game finalizes on DATA is confirmed with its pattern', asy
 test('an exchange the game finalizes on STAGE is confirmed too', async () => {
   const game = new FakeGame({ pattern: 3n, finalizeOn: 'stage' });
 
-  const result = await exchange(game, APPLICATION_ID, PLACEHOLDER_KEY, 1000);
+  const result = await exchange(game, APPLICATION_ID, 1000);
 
   expect(result).toEqual({ confirmed: true, pattern: 3n });
 });
@@ -52,7 +51,7 @@ test('an exchange the game finalizes on STAGE is confirmed too', async () => {
 test('an exchange the game never finalizes is unconfirmed, with no final nonce written', async () => {
   const game = new FakeGame({ finalizeOn: 'none' });
 
-  const result = await exchange(game, APPLICATION_ID, PLACEHOLDER_KEY, 20);
+  const result = await exchange(game, APPLICATION_ID, 20);
 
   expect(result).toEqual({ confirmed: false });
   expect(game.writes.has('finalNonce')).toBe(false);
@@ -61,7 +60,7 @@ test('an exchange the game never finalizes is unconfirmed, with no final nonce w
 test('an exchange writes the terminated initial nonce and the bare final nonce', async () => {
   const game = new FakeGame({ finalizeOn: 'data' });
 
-  await exchange(game, APPLICATION_ID, PLACEHOLDER_KEY, 1000);
+  await exchange(game, APPLICATION_ID, 1000);
 
   const initialNonce = game.writes.get('initialNonce')?.[0] ?? new Uint8Array();
   const finalNonce = game.writes.get('finalNonce')?.[0] ?? new Uint8Array();

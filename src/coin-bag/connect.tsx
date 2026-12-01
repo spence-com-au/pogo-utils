@@ -17,7 +17,6 @@ import { said } from '../errors.js';
 import { bluetoothSupported, connect } from './bluetooth.js';
 import { applicationId } from './identity.js';
 import { exchange, MODE, pair, readDevice } from './flows.js';
-import { PLACEHOLDER_KEY } from './placeholder-key.js';
 
 /** Each wait for an indication, long enough for a slow phone and short enough not to hang on one that never answers. */
 const TIMEOUT_MS = 15_000;
@@ -47,7 +46,7 @@ export function CoinBagConnect() {
         await pair(connection.peripheral, id);
         setStatus({ message: `Paired with ${device.playerName}.`, kind: 'ok' });
       } else if (device.mode === MODE.exchange) {
-        const result = await exchange(connection.peripheral, id, PLACEHOLDER_KEY, TIMEOUT_MS);
+        const result = await exchange(connection.peripheral, id, TIMEOUT_MS);
         setStatus(
           result.confirmed
             ? { message: `Postcard received from ${device.playerName}.`, kind: 'ok' }

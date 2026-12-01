@@ -10,11 +10,11 @@
  * sends back.
  *
  * Pure and transport-free on purpose: `flows.ts` drives these over a `Peripheral`, which `bluetooth.ts` implements over
- * GATT, and the tests over a fake. The one effect is `crypto.subtle.digest`, present in the browser and in Node, which
- * `encodeComplete` awaits to hash before signing.
+ * GATT, and the tests over a fake. The one effect is `crypto.subtle`, present in the browser and in Node, which
+ * `encodeComplete` awaits to sign the transaction with the placeholder key.
  */
 
-import type { RsaKey } from './placeholder-key.js';
+import { PLACEHOLDER_KEY_JWK } from './placeholder-key.js';
 
 /**
  * The GATT identifiers the game publishes. `advertisement` is what it advertises and so what `requestDevice` filters
@@ -42,12 +42,6 @@ export const MODE = { pair: 0x00, exchange: 0x01 } as const;
 const APPLICATION_ID_SUFFIX = '+titan';
 const APPLICATION_ID_WIDTH = 69;
 
-/**
- * The ASN.1 DigestInfo prefix for SHA-256 (RFC 8017 §9.2), the bytes that sit before the hash inside a PKCS#1 v1.5
- * signature. A fixed constant for the algorithm, not anything device-specific.
- */
-const SHA256_DIGEST_INFO = hexToBytes('3031300d060960864801650304020105000420');
-
 const utf8 = new TextEncoder();
 
 /** `fatal` so a malformed echo throws here rather than yielding a replacement character that fails the check later. */
@@ -60,42 +54,6 @@ function concat(...parts: readonly Uint8Array[]): Uint8Array {
   for (const part of parts) {
     result.set(part, at);
     at += part.length;
-  }
-
-  return result;
-}
-
-function hexToBytes(hex: string): Uint8Array {
-  const result = new Uint8Array(hex.length / 2);
-
-  for (let i = 0; i < result.length; i++) {
-    result[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  }
-
-  return result;
-}
-
-function bytesToBigInt(bytes: Uint8Array): bigint {
-  let value = 0n;
-
-  for (const byte of bytes) {
-    value = (value << 8n) | BigInt(byte);
-  }
-
-  return value;
-}
-
-/** Big-endian into exactly `width` bytes, left-padded with zeros; throws rather than silently truncate. */
-function bigIntToBytes(value: bigint, width: number): Uint8Array {
-  const result = new Uint8Array(width);
-
-  for (let i = width - 1; i >= 0; i--) {
-    result[i] = Number(value & 0xffn);
-    value >>= 8n;
-  }
-
-  if (value !== 0n) {
-    throw new Error(`Integer does not fit in ${width} bytes`);
   }
 
   return result;
@@ -249,45 +207,20 @@ export function decodeServerFinalize(bytes: Uint8Array): ServerFinalize {
   };
 }
 
-function modPow(base: bigint, exponent: bigint, modulus: bigint): bigint {
-  let result = 1n;
-  let factor = base % modulus;
-  let power = exponent;
+const RSA = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' } as const;
 
-  while (power > 0n) {
-    if ((power & 1n) === 1n) {
-      result = (result * factor) % modulus;
-    }
-
-    power >>= 1n;
-    factor = (factor * factor) % modulus;
-  }
-
-  return result;
-}
+/** The placeholder key imported once, the handle `crypto.subtle.sign` wants rather than the JWK each time. */
+let signingKey: Promise<CryptoKey> | undefined;
 
 /**
- * An RSA PKCS#1 v1.5 signature over the SHA-256 of `message`, as a 256-byte big-endian integer. Hand-rolled because the
- * key is a raw modulus and exponent rather than anything `crypto.subtle` will import, and the padding is the fixed
- * `00 01 FF…FF 00` with the DigestInfo and hash that the scheme specifies.
+ * An RSASSA-PKCS1-v1_5/SHA-256 signature, from `crypto.subtle` rather than reimplemented: the key carries the CRT
+ * fields `importKey` needs, and the padding, hashing and modular exponentiation are the platform's. `src/coin-bag/`
+ * signs only with the one placeholder key, so it is imported here and reused.
  */
-export async function rsaSign(message: Uint8Array, key: RsaKey): Promise<Uint8Array> {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(message)));
-  const padding = 256 - 3 - SHA256_DIGEST_INFO.length - digest.length;
+export async function rsaSign(message: Uint8Array): Promise<Uint8Array> {
+  signingKey ??= crypto.subtle.importKey('jwk', PLACEHOLDER_KEY_JWK, RSA, false, ['sign']);
 
-  if (padding < 8) {
-    throw new Error('SHA-256 DigestInfo does not fit the RSA modulus');
-  }
-
-  const encoded = concat(
-    Uint8Array.of(0x00, 0x01),
-    new Uint8Array(padding).fill(0xff),
-    Uint8Array.of(0x00),
-    SHA256_DIGEST_INFO,
-    digest,
-  );
-
-  return bigIntToBytes(modPow(bytesToBigInt(encoded), key.privateExponent, key.modulus), 256);
+  return new Uint8Array(await crypto.subtle.sign(RSA.name, await signingKey, Uint8Array.from(message)));
 }
 
 /**
@@ -295,9 +228,9 @@ export async function rsaSign(message: Uint8Array, key: RsaKey): Promise<Uint8Ar
  * signature over it, and the first 16 bytes of that signature again as the firmware signature — one key signs both on
  * the real device, so the two are the same bytes and this is simply a prefix of them.
  */
-export async function encodeComplete(transactionId: bigint, nonce: string, key: RsaKey): Promise<Uint8Array> {
+export async function encodeComplete(transactionId: bigint, nonce: string): Promise<Uint8Array> {
   const share = concat(varintField(1, transactionId), stringField(2, nonce));
-  const signature = await rsaSign(share, key);
+  const signature = await rsaSign(share);
 
   return concat(bytesField(1, share), bytesField(2, signature), bytesField(3, signature.slice(0, 16)));
 }

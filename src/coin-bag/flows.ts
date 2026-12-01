@@ -8,7 +8,6 @@
  * an unconfirmed exchange is the expected end here, not an error. See `placeholder-key.ts`.
  */
 
-import type { RsaKey } from './placeholder-key.js';
 import {
   MODE,
   applicationIdValue,
@@ -161,7 +160,6 @@ export type ExchangeResult = { confirmed: true; pattern: bigint } | { confirmed:
 export async function exchange(
   peripheral: Peripheral,
   applicationId: string,
-  key: RsaKey,
   timeoutMs: number,
 ): Promise<ExchangeResult> {
   const nonce = randomNonce();
@@ -175,7 +173,7 @@ export async function exchange(
     const send = decodeServerSend(await data.next(timeoutMs));
     validateSend(send, applicationId, nonce);
 
-    const complete = await encodeComplete(send.transactionId, send.nonce, key);
+    const complete = await encodeComplete(send.transactionId, send.nonce);
     const stage = await peripheral.subscribe('stage');
 
     try {
