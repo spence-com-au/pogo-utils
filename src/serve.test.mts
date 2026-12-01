@@ -205,9 +205,28 @@ test('refuses a file it has no type for, and one that is not there', async () =>
 });
 
 test('refuses a path that climbs out of dist, and resolves one that does not', async () => {
-  const { port } = await serve(workspace());
+  const directory = workspace();
 
-  for (const path of ['/../package.json', '/%2e%2e/package.json', '/../../../../etc/passwd']) {
+  /*
+   * A servable file one level above `dist/`, which is what a climb has to find for the refusal to be the thing under
+   * test: with nothing there, every spelling below is a 404 whether or not the containment check exists.
+   */
+  writeFileSync(join(directory, 'secret.json'), '{ "secret": true }');
+
+  const { port } = await serve(directory);
+
+  /*
+   * Only an encoded slash gets a `..` past `new URL`, which collapses `/../` and `/%2e%2e/` before the check runs and
+   * leaves `/..%2fsecret.json` alone for `decodeURIComponent` to turn into a climb. The first two spellings are not
+   * climbs by the time the server sees them, and are here to pin that they stay 404.
+   */
+  for (const path of [
+    '/../secret.json',
+    '/%2e%2e/secret.json',
+    '/..%2fsecret.json',
+    '/..%2Fsecret.json',
+    '/%2e%2e%2fsecret.json',
+  ]) {
     expect(await raw(port, path), path).toBe(404);
   }
 
