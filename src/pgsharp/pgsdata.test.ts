@@ -11,7 +11,7 @@
 
 import { expect, test } from 'vitest';
 
-import { read } from '../core/hlxbkup.mts';
+import { read, sectionHash } from '../core/hlxbkup.mts';
 import { parseXml } from '../testing/xml.js';
 import { gpxFavourites } from './favourites.js';
 import { backupSummary, buildBackup, type RepoFavourites } from './pgsdata.js';
@@ -81,16 +81,19 @@ test('a file becomes the two favourite sections a backup carries', async () => {
   expect(backup).toMatchObject({ points: 1, routes: 1, notes: [] });
 });
 
-test('every section carries a version, a count and its own sha256 over the items', async () => {
+test("every section's sha256 is of its own body, so PGSharp finds the hash it recomputes", async () => {
+  // Over the same body, not a hand-written one — a hash and the body a reader saw must agree, or PGSharp refuses the
+  // import. The reread is what the app would walk: the section the file actually carries, parsed back from gzipped
+  // JSON, which is what this re-hashes.
   const backup = await buildBackup(favouritesFrom(MELBOURNE + trk('Tan Track')));
   const { points, routes } = (await reread(backup.bytes)).personal.sections;
 
+  expect(points.sha256).toBe(await sectionHash({ version: points.version, count: points.count, items: points.items }));
+  expect(routes.sha256).toBe(await sectionHash({ version: routes.version, count: routes.count, items: routes.items }));
   expect(points.version).toBe(1);
   expect(points.count).toBe(1);
-  expect(points.sha256).toMatch(/^[0-9a-f]{64}$/);
   expect(routes.version).toBe(1);
   expect(routes.count).toBe(1);
-  expect(routes.sha256).toMatch(/^[0-9a-f]{64}$/);
 });
 
 test('an empty backup still carries the two sections, each with zero items', async () => {

@@ -47,11 +47,11 @@ const SECTION_VERSION = 1;
  * Synthesize a partial HLXBKUP from scratch, carrying only the favourite sections. Nothing is read from an existing
  * backup, so importing this leaves the rest of the profile as PGSharp had it.
  *
- * Four of the steps are ordered. `pointItems` has to run after `applyTimezones`, the `tz` the one writes being a
+ * Three of the steps are ordered. `pointItems` has to run after `applyTimezones`, the `tz` the one writes being a
  * field the other emits — reversed, every favourite lands in PGSharp without a timezone, which it accepts in silence.
  * The dedupe looks as though it had to precede the sort, keeping the *first* of a repeated name, but `byName` answers
- * 0 for two identical names and `Array#sort` has been stable since ES2019. The two `sectionHash` calls have to come
- * after the items are final, since the hash is over the items PGSharp will read back.
+ * 0 for two identical names and `Array#sort` has been stable since ES2019. `section` builds the body and hashes it
+ * from the same object, so the `sha256` cannot drift from what it names.
  */
 export async function buildBackup(repo: RepoFavourites): Promise<Backup> {
   const notes: string[] = [];
@@ -82,8 +82,17 @@ export async function buildBackup(repo: RepoFavourites): Promise<Backup> {
     notes.push(`${noTz} waypoint(s) without a timezone`);
   }
 
-  const pts = pointItems(points);
-  const rts = routeItems(routes);
+  /**
+   * One object a section's `{version, count, items}` is pulled from, because the same three fields have to be the
+   * ones hashed: a drift between the written section and the hash would land as a backup PGSharp refuses on import,
+   * and nothing at the type level ties a separate hash to the section it names.
+   */
+  const section = async <T>(items: readonly T[]) => {
+    const body = { version: SECTION_VERSION, count: items.length, items };
+
+    return { ...body, sha256: await sectionHash(body) };
+  };
+
   const payload = {
     scope: 'gameplay_and_app',
     createdAt: Date.now(),
@@ -91,18 +100,8 @@ export async function buildBackup(repo: RepoFavourites): Promise<Backup> {
     personal: {
       version: 1,
       sections: {
-        points: {
-          version: SECTION_VERSION,
-          count: pts.length,
-          items: pts,
-          sha256: await sectionHash({ version: SECTION_VERSION, count: pts.length, items: pts }),
-        },
-        routes: {
-          version: SECTION_VERSION,
-          count: rts.length,
-          items: rts,
-          sha256: await sectionHash({ version: SECTION_VERSION, count: rts.length, items: rts }),
-        },
+        points: await section(pointItems(points)),
+        routes: await section(routeItems(routes)),
       },
     },
   };
