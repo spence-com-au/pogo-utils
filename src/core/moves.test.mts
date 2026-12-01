@@ -12,8 +12,8 @@ const rows = (...texts: string[]): Line[] =>
   texts.map((text, i) => ({ text, left: 0, top: i * 40, width: 300, height: 30 }));
 const image: Image = { width: 1, height: 1, data: new Uint8Array(4) };
 
-// An unidentified Pokémon's detail screen with Surf's row read twice: with no mega moves to match, as `parseMoves` asks
-// on the detail screen, the reading stops at two charged moves, and Surf's second row is never Surf+.
+// A panel with Surf's row read twice: with no mega moves to match, the reading stops at two charged moves rather than
+// taking Surf's second row as Surf+.
 test('reads two charged moves at most where no mega move is asked for', async () => {
   const read = rows('Water Gun 5', 'Hydro Pump 130', 'Surf 65', 'Surf 65');
   const surfPlus = DATA.moves.filter((move) => move.name === 'Surf+');
