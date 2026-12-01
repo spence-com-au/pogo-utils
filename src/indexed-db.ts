@@ -16,18 +16,12 @@ const answered = <T>(request: IDBRequest<T>) =>
   });
 
 /**
- * Like `answered`, but for an `IDBOpenDBRequest` from `deleteDatabase` or a versioned `open`, which waits for every
- * other connection to close. The request keeps running once blocked and cannot be cancelled, so a rejection here would
- * claim failure while the deletion runs on anyway once the other tab released it: keep waiting for `onsuccess`, and log
- * the `blocked` event so the dev tools show why the import is sitting rather than finishing.
+ * The handler for `onblocked` on an `IDBOpenDBRequest`: the request keeps running once blocked and cannot be cancelled,
+ * so a rejection here would claim failure while the operation runs on anyway once the other tab released it. Log the
+ * block so the dev tools name why `answered` is sitting on the request rather than resolving.
  */
-const unblocked = <T>(request: IDBOpenDBRequest, kind: string) =>
-  new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result as T);
-    request.onerror = () => reject(request.error ?? new Error('IndexedDB refused a request'));
-    request.onblocked = () =>
-      console.warn(`IndexedDB ${kind} is waiting for another tab holding the database to release it`);
-  });
+const logBlocked = (kind: string) => () =>
+  console.warn(`IndexedDB ${kind} is waiting for another tab holding the database to release it`);
 
 /** Once `transaction` has committed. */
 const committed = (transaction: IDBTransaction) =>
@@ -74,6 +68,7 @@ async function openedWith(database: string, store: string, create: boolean): Pro
 
   const upgrading = indexedDB.open(database, opened.version + 1);
   upgrading.onupgradeneeded = () => upgrading.result.createObjectStore(store);
+  upgrading.onblocked = logBlocked(`open("${database}", ${opened.version + 1})`);
 
   return answered(upgrading);
 }
@@ -155,7 +150,9 @@ export async function readDatabase(name: string): Promise<Stores> {
  * version 1, the version `inStore` opens.
  */
 export async function replaceDatabase(name: string, stores: Stores | null): Promise<void> {
-  await unblocked(indexedDB.deleteDatabase(name), `deleteDatabase("${name}")`);
+  const deleting = indexedDB.deleteDatabase(name);
+  deleting.onblocked = logBlocked(`deleteDatabase("${name}")`);
+  await answered(deleting);
 
   if (stores === null) {
     return;
@@ -169,7 +166,7 @@ export async function replaceDatabase(name: string, stores: Stores | null): Prom
     }
   };
 
-  const opened = await unblocked<IDBDatabase>(opening, `open("${name}", 1)`);
+  const opened = await answered(opening);
 
   try {
     const names = Object.keys(stores);
