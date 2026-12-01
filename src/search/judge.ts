@@ -285,24 +285,25 @@ export function judging({ rows, data, now }: Collection) {
       return null;
     }
 
+    /*
+     * `IDS_BY_TERM`'s doc comment has it: the game tells no chip from the same word typed, so a name pill holding
+     * `dark` is the Dark type, and `@fire`, `@special`, `@weather` and `@3move` are the chips the Move box stands
+     * in for. Read the pill the way `parse.ts`'s `pill` reads the same text — otherwise the grid disagrees with the
+     * typed query that writes it. The slotted `@3fire` form and `#tag` lookup are not in the catalogue, so they
+     * fall through to the `@` and `#` branches below.
+     */
+    const asTerm = IDS_BY_TERM.get(text.toLowerCase());
+
+    if (asTerm !== undefined) {
+      return term(asTerm, row);
+    }
+
     if (text.startsWith('#')) {
       // The game completes a tag name, per the Tag panel's help, so `#keep` finds a tag called `keepers`.
       return row.tags.some((tag) => starts(tag, text.slice(1)));
     }
 
     if (text.startsWith('@')) {
-      /*
-       * The Move box invites a type, `special` or `weather`, and `parse.ts` reads those as the matching catalogue
-       * term: `@fire` as `movefire`, `@special` as `special`, `@weather` as `weather`, `@3move` as `secondmove`. A
-       * name pill made by `takeMarked` holds the same text, so read it the same way — otherwise the grid
-       * disagrees with the typed query that writes the same string.
-       */
-      const asTerm = IDS_BY_TERM.get(text.toLowerCase());
-
-      if (asTerm !== undefined) {
-        return term(asTerm, row);
-      }
-
       const [, digit, rest = ''] = /^@([1-4])?(.*)$/s.exec(text) ?? [];
       const slot = digit === undefined ? null : Number(digit);
 

@@ -197,9 +197,12 @@ test('a move the game data does not number is unsure in its own slot and shifts 
   expect(ask('>water', unnamed)).toBe('unsure');
 });
 
-test('a name pill the Move box builds reads the text the way a typed query of it does', () => {
-  // The Move box takes a type, `special` or `weather`, and `parse.ts` reads each as its catalogue term. A name pill
-  // the box builds holds the same text and asks the same question — otherwise the grid disagrees with itself.
+test('a name pill whose text is a catalogue term reads as that term', () => {
+  // `IDS_BY_TERM`'s doc comment has it: a name pill holding `dark` is the Dark type, and the Move box stores
+  // `@fire`, `@special`, `@weather` and `@3move` unchanged for the chip it builds. The grid reads each the way a
+  // typed query of it does — otherwise the grid disagrees with itself.
+  expect(judge(named('electric'), PIKACHU)).toBe('yes');
+  expect(judge(named('dark'), PIKACHU)).toBe('no');
   expect(judge(named('@electric'), PIKACHU)).toBe('yes');
   expect(judge(named('@fire'), PIKACHU)).toBe('no');
   expect(judge(named('@special'), PIKACHU)).toBe('unsure');
