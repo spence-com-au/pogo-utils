@@ -1,0 +1,78 @@
+---
+name: 'Dependabot'
+
+# Dependabot's own weekly sweep bumps the direct dependencies in `package.json`, and its security-updates engine opens
+# a pull request when a vulnerability can be resolved by bumping one of those direct dependencies. A transitive
+# devDependency whose fix is only reachable by a lockfile refresh falls through both: version updates do not reach
+# it, and security updates will not write `pnpm.overrides` on their own. So this runs `pnpm update -r` once a week
+# and opens the pull request Dependabot would open if it could — same cadence, same review, same checks.
+on:
+  schedule:
+    # Mondays an hour after Dependabot's weekly direct-dep sweep (`18:00 UTC` in `.github/dependabot.yml`'s default
+    # schedule), so the transitive refresh goes out with the same batch rather than days later.
+    - cron: '0 19 * * 1'
+
+  workflow_dispatch: {}
+
+# `peter-evans/create-pull-request` pushes a branch and opens a pull request against it, and does neither with the
+# default `GITHUB_TOKEN` here: the app's installation token is what it uses, so the push raises the `pull_request`
+# event the repository's checks and Claude review run on.
+permissions: {}
+
+jobs:
+  pnpm:
+    name: 'pnpm'
+    runs-on: 'ubuntu-latest'
+    steps:
+      # As in `vend.yaml` and `prune.yaml`: the default `GITHUB_TOKEN`'s push raises no workflow events, so a branch
+      # it pushed would sit unreviewed with no checks ever running on it.
+      - name: 'Mint an installation token'
+        id: 'token'
+        uses: 'actions/create-github-app-token@v3.4.0'
+        with:
+          client-id: '${{ vars.APP_CLIENT_ID }}'
+          private-key: '${{ secrets.APP_PRIVATE_KEY }}'
+
+      - uses: 'actions/checkout@v7.0.1'
+        with:
+          # `create-pull-request` pushes with whatever credentials `checkout` persisted, which is what makes the
+          # commit and the pull request the app's rather than the default token's.
+          token: '${{ steps.token.outputs.token }}'
+
+      - uses: 'pnpm/setup@v3.2.0'
+        with:
+          cache: true
+
+      # `-r` to walk the workspace, `--no-save` to leave `package.json`'s ranges where Dependabot owns them: this run
+      # only refreshes `pnpm-lock.yaml` within every range already allows, so no major bump slips in through the back
+      # door. `--latest` is deliberately absent for the same reason.
+      - name: 'Refresh the lockfile'
+        run: 'pnpm update --recursive --no-save'
+
+      - name: 'Name the committer after the app'
+        id: 'committer'
+        uses: './.github/actions/committer'
+        with:
+          token: '${{ steps.token.outputs.token }}'
+          slug: '${{ steps.token.outputs.app-slug }}'
+
+      - name: 'Open a pull request'
+        uses: 'peter-evans/create-pull-request@v8.1.3'
+        with:
+          token: '${{ steps.token.outputs.token }}'
+          # Only the lockfile: `--no-save` keeps `package.json` untouched, but a stray `node_modules` state or a
+          # formatter running on install would still show up without this.
+          add-paths: 'pnpm-lock.yaml'
+          branch: 'dependabot/pnpm-lock'
+          # Idempotent on an open pull request: the action updates the existing branch rather than piling new ones
+          # up, so a week with nothing to refresh is a no-op rather than another PR to close.
+          delete-branch: true
+          commit-message: 'Refresh the pnpm lockfile'
+          author: '${{ steps.committer.outputs.author }}'
+          committer: '${{ steps.committer.outputs.author }}'
+          title: 'Refresh the pnpm lockfile'
+          body: |
+            `pnpm update --recursive --no-save`, run weekly to pick up transitive patch and security releases that
+            Dependabot's own sweeps leave behind: its version updates reach direct dependencies only, and its
+            security updates will not open a pull request for a transitive one unless a direct bump cascades the
+            fix. Every `package.json` range stays where Dependabot owns it.
