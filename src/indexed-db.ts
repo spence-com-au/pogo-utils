@@ -25,8 +25,7 @@ const unblocked = <T>(request: IDBOpenDBRequest) =>
   new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result as T);
     request.onerror = () => reject(request.error ?? new Error('IndexedDB refused a request'));
-    request.onblocked = () =>
-      reject(new Error('IndexedDB cannot change this database while another tab has it open'));
+    request.onblocked = () => reject(new Error('IndexedDB cannot change this database while another tab has it open'));
   });
 
 /** Once `transaction` has committed. */
