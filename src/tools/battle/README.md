@@ -161,12 +161,12 @@ for text and done every few seconds.
     its silhouette read and its card's CP, and then by the CP alone where that shows nothing, as a misread silhouette's
     species would. The Pokémon being swapped is the cell tinted pink; the rest of the party is green.
   - **Reading it:** the panel is screenshot mid-hold, found as the pure white over the screen dimmed behind it, and its
-    rows matched as `pnpm inventory` matches the detail screen's moves ([`../../core/moves.mts`](../../core/moves.mts)),
-    among the species' own moves first. One its dex number found is that species, its moves matched among its own
-    whatever types the panel reads, a type OCR missed leaving them to fit another. Otherwise its types and moves name
-    the species, which a nickname hides: the one species whose forms of those types hold every move read. Where they
-    name none, the silhouette's species stands, unless the search by its dex number took on a selection screen
-    recognised as such and showed no pink cell, which rules it out and leaves the card unnamed.
+    rows matched by `readMoves` ([`../../core/moves.mts`](../../core/moves.mts)), among the species' own moves first.
+    One its dex number found is that species, its moves matched among its own whatever types the panel reads, a type OCR
+    missed leaving them to fit another. Otherwise its types and moves name the species, which a nickname hides: the one
+    species whose forms of those types hold every move read. Where they name none, the silhouette's species stands,
+    unless the search by its dex number took on a selection screen recognised as such and showed no pink cell, which
+    rules it out and leaves the card unnamed.
   - **Leaving it as found:** the game keeps a search for the next opening, so one seen to take is cleared before CANCEL.
     One OCR did not see take is left, a pink cell being no sign of one: the party is often at the top of storage, in
     view unsearched, and ⊗ tapped with no search in force opens the keyboard over CANCEL. The next search typed clears

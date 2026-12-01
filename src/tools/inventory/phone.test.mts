@@ -3,10 +3,9 @@
  * `cli.test.mts` reaches the rest of the script, the refusals that come before any phone is opened, and this reaches
  * the row a scan writes off the export it pulls; the `phone-dex-*.test.mts` reach the walk a dex makes.
  *
- * The phone is `Phone`, three panels answering the taps, swipes and keys as the game does — a tap on storage opens the
- * first Pokémon, a swipe sideways moves to the next, a swipe up scrolls to the moves — over the captures committed
- * under `fixtures/`. Which panel answers what is all it models, and of where a tap lands no more than whether it is
- * below the box.
+ * The phone is `Phone`, two panels answering the taps, swipes and keys as the game does — a tap on storage opens the
+ * first Pokémon, a swipe sideways moves to the next — over the captures committed under `fixtures/`. Which panel
+ * answers what is all it models, and of where a tap lands no more than whether it is below the box.
  */
 
 import { direction, harness, heightOf, recording, SLOW } from './node/test-phone.mts';
@@ -20,16 +19,15 @@ import { describe, expect, test } from 'vitest';
 const GRID = 'storage/grid.png';
 const SEARCHED = 'storage/searched.png';
 
-/** A Pokémon as the phone shows it: its detail screen, and the one a swipe up from there scrolls to, with its moves. */
+/** A Pokémon as the phone shows it: its detail screen. */
 interface Pokemon {
   detail: string;
-  moves?: string;
 }
 
 /** What a tap on a tile opens where the game opens nothing readable: storage again, as a tap it dropped does. */
 const NOTHING: Pokemon = { detail: SEARCHED };
 
-type Panel = 'storage' | 'detail' | 'moves';
+type Panel = 'storage' | 'detail';
 
 /** Made by the first search that needs it, and kept. */
 let empty: Uint8Array | undefined;
@@ -56,9 +54,8 @@ function emptied(): Uint8Array {
 }
 
 /**
- * The game as far as a walk drives it: storage, a Pokémon's detail screen and the moves below it. `storage`
- * says which Pokémon a search holds, in the order the grid lists them, so that what a scan opens and what a swipe leads
- * to are the test's to give.
+ * The game as far as a walk drives it: storage and a Pokémon's detail screen. `storage` says which Pokémon a search
+ * holds, in the order the grid lists them, so that what a scan opens and what a swipe leads to are the test's to give.
  */
 class Phone {
   /** Every call the script made but a screenshot, as `adb` was given it. */
@@ -96,13 +93,8 @@ class Phone {
     }
 
     const pokemon = this.#storage(this.#term)[this.#open] ?? NOTHING;
-    const shown = this.panel === 'detail' ? pokemon.detail : pokemon.moves;
 
-    if (shown === undefined) {
-      throw new Error('the phone was scrolled to moves it has no recording of');
-    }
-
-    return recording(shown);
+    return recording(pokemon.detail);
   }
 
   /** What `adb` is answered with: a status, and its stdout where that is 0 and its stderr where not. */
@@ -177,10 +169,6 @@ class Phone {
 
       if (this.panel === 'detail' && (way === 'left' || way === 'right')) {
         this.#open = Math.min(Math.max(this.#open + (way === 'left' ? 1 : -1), 0), holds - 1);
-      } else if (this.panel === 'detail' && way === 'up') {
-        this.panel = 'moves';
-      } else if (this.panel === 'moves' && way === 'down') {
-        this.panel = 'detail';
       }
     }
   }
