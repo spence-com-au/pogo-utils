@@ -444,6 +444,16 @@ Each waypoint also carries the IANA timezone its coordinates fall in (`Europe/Ma
 stand in for it. Routes have no timezone field, matching PGSharp. A waypoint outside ±90/±180, which `tz-lookup` will
 not name, is written without a timezone and the page says how many were left out; PGSharp accepts entries either way.
 
+`pnpm pgsdata` converts a backup to the JSON payload inside and back, for reading or editing one off the phone. A
+no-password backup, as the page builds, takes no `--password`; a password-protected one needs the password it was
+written with.
+
+```sh
+pnpm pgsdata to-json PGSBackup.dat > backup.json                      # the site's no-password backups
+pnpm pgsdata to-json PGSBackup.dat --password hunter2 > backup.json   # a password-protected backup
+pnpm pgsdata to-dat backup.json > PGSBackup.dat                       # pack JSON back into a backup
+```
+
 ## Import into Live PokeMap
 
 The **Live PokeMap** tab on the **Integrations** page writes a [Live PokeMap](https://livepokemap.com) _display filter_:
