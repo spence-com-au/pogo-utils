@@ -70,6 +70,22 @@ export interface Form {
   evolveCandy: readonly number[];
 
   /**
+   * The family this form's species sits in, which every form and species in an evolutionary line shares: `FAMILY_EEVEE`
+   * for Eevee and every Eeveelution, every costume Eevee wears and every regional Jolteon. This is what the game's
+   * `+<name>` phrase picks out — `+eevee` finds nine species in all — so it is the id the game master gives and not
+   * the species' own.
+   */
+  family: string;
+
+  /**
+   * Every branch this form could evolve into, each with the target species and what settles the evolution: an item to
+   * use, a trade that costs nothing to evolve after, and a buddy task the game gates it behind. Empty for a form the
+   * game master records no branch for — a terminal evolution, as Vaporeon, and the costumed forms a species has no
+   * branch of its own for.
+   */
+  evolutions: readonly Evolution[];
+
+  /**
    * Whether the game hands this form out only as a shadow, which purifying one keeps: Lugia's and Ho-Oh's Apex forms,
    * `LUGIA_S` and `HO_OH_S`, from the Apex event. They share every number the ordinary form has, so a Pokémon that is
    * neither shadow nor purified is the one thing that can rule them out.
@@ -99,6 +115,25 @@ export interface Form {
 export interface Move {
   name: string;
   fast: boolean;
+}
+
+/**
+ * One branch a form could evolve into, named by the target species: Slowpoke's Slowbro or Slowking, Eevee's eight. The
+ * game master records the requirement the game puts between a Pokémon and the branch — an item, a trade or a buddy
+ * task — and these three carry it, each the one thing that answers an Evolution term.
+ */
+export interface Evolution {
+  /** The target species' name, as `Form.species` spells it: `Slowking`, `Gengar`, `Espeon`. */
+  species: string;
+
+  /** Whether an evolution item is needed, as Slowking needs a King's Rock. */
+  item: boolean;
+
+  /** Whether the game frees the evolution of its candy cost once the Pokémon has been traded, as Haunter to Gengar. */
+  trade: boolean;
+
+  /** Whether a buddy task gates the evolution, as Eevee's Espeon and Umbreon are. */
+  quest: boolean;
 }
 
 /**
