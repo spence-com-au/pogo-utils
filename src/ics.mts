@@ -81,9 +81,10 @@ const isContinuation = (byte: number | undefined) => byte !== undefined && (byte
 /**
  * Every control character RFC 5545 forbids a content line to carry. A CR or an LF *ends* the line, so text after one
  * in a feed-supplied value is read as a property of its own — a whole `BEGIN:VALARM`, say. §3.1 names the set as
- * `%x00-08 / %x0A-1F / %x7F`: `\p{Cc}` minus HTAB, which TEXT's `TSAFE-CHAR` allows via `WSP`.
+ * `%x00-08 / %x0A-1F / %x7F`: `\p{Cc}` minus HTAB, which TEXT's `TSAFE-CHAR` allows via `WSP`. Spelled out per code
+ * point rather than as a character class, which `no-control-regex` refuses to read.
  */
-const CONTROL = /[\x00-\x08\x0A-\x1F\x7F]/g;
+const isControl = (code: number): boolean => code <= 8 || (code >= 10 && code <= 31) || code === 127;
 
 /**
  * RFC 5545 caps a content line at 75 *octets*, continuing it with CRLF and a leading space. Octets, and these names
@@ -95,7 +96,7 @@ const CONTROL = /[\x00-\x08\x0A-\x1F\x7F]/g;
  * is somebody else's file the deploy publishes unread.
  */
 export function fold(raw: string): string {
-  const line = raw.replace(CONTROL, '');
+  const line = [...raw].filter((character) => !isControl(character.codePointAt(0) ?? 0)).join('');
   const bytes = Buffer.from(line, 'utf8');
 
   if (bytes.length <= 75) {
