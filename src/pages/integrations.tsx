@@ -1,5 +1,6 @@
 /**
- * The Integrations page: handing this collection's own data to the third-party tools that will take it, a panel each.
+ * The Integrations page: handing this collection's own data to the third-party tools that will take it, a tab each.
+ * The open tab is in the link, as `?tab=coin-bag`, so a link can hand a reader one tool rather than the page.
  *
  * The PGSharp panel builds a backup from the repository's GPX files, ported from pgsedit. PGSData.dat is a serialized
  * `java.util.HashMap<String,Object>` whose two favourite keys hold JSON: `hlfavor` is Points, from `<wpt>`, and
@@ -33,6 +34,8 @@ import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
 import { DOWNLOAD_URL } from '../pgsharp/release.js';
 import { currentPlatform } from '../platform.js';
 import { useReleaseStore } from '../release-store.js';
+import { replaceQuery } from '../router.js';
+import { Tabs, type Tab } from '../tabs.js';
 
 /**
  * Build the favourite lists by re-parsing every GPX file, so the result is decided by each file's own elements and
@@ -116,7 +119,27 @@ const COIN_BAG_BUILDS = {
 
 const PLATFORM_NAMES = { ios: 'iOS', android: 'Android' } as const;
 
-export default function IntegrationsPage() {
+/** The tools, in tab order, which is alphabetical by label. */
+const TOOLS = [
+  { id: 'coin-bag', label: 'Coin Bag' },
+  { id: 'livepokemap', label: 'Live PokeMap' },
+  { id: 'pgsharp', label: 'PGSharp' },
+] as const satisfies readonly Tab<string>[];
+
+type Tool = (typeof TOOLS)[number]['id'];
+
+/** The tool the bare link opens, being the one most of this page is for rather than the first in the row. */
+const DEFAULT_TOOL: Tool = 'pgsharp';
+
+/** The tool a query names, or the default when it names none or one that is not here. */
+function toolOf(query: string): Tool {
+  const named = new URLSearchParams(query).get('tab');
+
+  return TOOLS.find((tool) => tool.id === named)?.id ?? DEFAULT_TOOL;
+}
+
+export default function IntegrationsPage({ query }: { query: string }) {
+  const [tool, setTool] = useState(() => toolOf(query));
   const [ticked, setTicked] = useState<ReadonlySet<Control>>(() => new Set(CONTROLS));
   const [status, setStatus] = useState<Status | null>(null);
   const [running, setRunning] = useState(false);
@@ -131,6 +154,9 @@ export default function IntegrationsPage() {
   // The top bar has usually asked for both already, in which case this is handed the same loads.
   const { release } = useReleaseStore(pgsharpReleaseStore);
   const { release: coinBag } = useReleaseStore(coinBagReleaseStore);
+
+  // A link followed while this page is open hands it a new query rather than building it again.
+  useEffect(() => setTool(toolOf(query)), [query]);
 
   useEffect(() => {
     void pgsharpReleaseStore.ensureLoaded();
@@ -185,6 +211,21 @@ export default function IntegrationsPage() {
     }
   }
 
+  /** `replaceQuery` rather than a link, so Back leaves the page rather than stepping back through the tabs. */
+  function open(next: Tool) {
+    setTool(next);
+    replaceQuery('integrations', next === DEFAULT_TOOL ? '' : `tab=${next}`);
+  }
+
+  /** The tabpanel `Tabs` asks for. Hidden rather than unmounted, so a status line outlives a look at another tab. */
+  const pane = (id: Tool) => ({
+    'class': 'pane',
+    'role': 'tabpanel' as const,
+    'id': `panel-${id}`,
+    'aria-labelledby': `pane-${id}`,
+    'hidden': tool !== id,
+  });
+
   const toggle = (control: Control) =>
     setTicked((was) => {
       const next = new Set(was);
@@ -203,137 +244,157 @@ export default function IntegrationsPage() {
       </header>
 
       <main class="backup">
-        {/*
-         * A panel of its own rather than a button in the backup's, since getting the app is not part of building a
-         * backup. First, so a reader who has yet to install PGSharp meets it before the panel that assumes they have.
-         */}
-        <div class="body">
-          <h2>PGSharp</h2>
+        <Tabs tabs={TOOLS} open={tool} onOpen={open} label="Tools" />
 
-          <p>PGSharp is not in any app store. Open this page on your phone and download the APK there.</p>
+        <div {...pane('pgsharp')}>
+          {/*
+           * A panel of its own rather than a button in the backup's, since getting the app is not part of building a
+           * backup. First, so a reader who has yet to install PGSharp meets it before the panel that assumes they have.
+           */}
+          <div class="body">
+            <h2>PGSharp</h2>
 
-          <a class="run" href={release?.url ?? DOWNLOAD_URL} target="_blank" rel="noopener">
-            {release ? `Download PGSharp ${release.version}` : 'Download PGSharp'}
-          </a>
-        </div>
+            <p>PGSharp is not in any app store. Open this page on your phone and download the APK there.</p>
 
-        <div class="body">
-          <h2>PGSharp backup</h2>
-
-          <p>
-            Build a PGSharp backup holding this site’s routes and waypoints and the options ticked below. Importing it
-            replaces only those and leaves the rest of your PGSharp settings alone. Anything you hid on the Map page is
-            left out. Everything runs in your browser.
-          </p>
-
-          <details class="subgroup" open>
-            {/*
-             * Say how many options the button will write, so collapsing the list leaves a number behind rather than a
-             * label that gives no sign anything under it is ticked.
-             */}
-            <summary>
-              Include controls &amp; filters
-              <span class={ticked.size > 0 ? 'tally' : 'tally off'}>
-                {ticked.size > 0 ? `${ticked.size} of ${CONTROLS.length}` : 'none'}
-              </span>
-            </summary>
-
-            <div class="group">
-              {/*
-               * The input sits inside its label, so neither needs an id — which is the whole of what the ids in the
-               * hand-written markup were for, since the script found each checkbox by one to read its `checked`.
-               */}
-              {CONTROLS.map((control) => (
-                <label key={control} class="opt">
-                  <input type="checkbox" checked={ticked.has(control)} onChange={() => toggle(control)} />{' '}
-                  {CONTROL_LABELS[control]}
-                </label>
-              ))}
-
-              <p class="note">Replaces every feed filter in your profile with these {FEED_COUNT}.</p>
-            </div>
-          </details>
-
-          <button class="run" type="button" disabled={running} onClick={run}>
-            Generate &amp; download
-          </button>
-
-          <div class={statusClass(status)}>{status?.message ?? ''}</div>
-        </div>
-
-        <div class="body">
-          <h2>Live PokeMap display filters</h2>
-
-          <p>
-            Copy a{' '}
-            <a href="https://livepokemap.com" target="_blank" rel="noopener">
-              Live PokeMap
-            </a>{' '}
-            display filter for every wild species the shiny hunt still wants, the same list the backup above gives
-            PGSharp. XXL, XXS and 100% need no list, as Live PokeMap shows them for every species.
-          </p>
-
-          <p class="note">
-            After copying, press <strong>Import</strong> under Live PokeMap&apos;s display filters, which reads the
-            clipboard itself. This replaces all your display filters and resets anything not set here, including IV and
-            level bounds.
-          </p>
-
-          <button class="run" type="button" onClick={() => void runFilter()}>
-            Copy to clipboard
-          </button>
-
-          <div class={statusClass(filterStatus)}>{filterStatus?.message ?? ''}</div>
-        </div>
-
-        {/*
-         * Last, being the one panel that hands this collection nothing. Without a vended release the two builds fall
-         * back to GitHub's latest release page, which lists both, rather than to a download URL guessed at. Only what
-         * installs on the reader's phone is offered, as `COIN_BAG_BUILDS` sets out.
-         */}
-        <div class="body">
-          <h2>Pokémon GO Coin Bag</h2>
-
-          <p>
-            The{' '}
-            <a href={REPO_URL} target="_blank" rel="noopener">
-              Coin Bag
-            </a>{' '}
-            pretends to be a Nintendo Switch over Bluetooth, so Pokémon GO pairs with it and sends it postcards without
-            a Switch. The web app runs in Chrome or Edge; the Android and iOS apps keep scanning and connect on their
-            own.
-          </p>
-
-          {builds.ipa && <p class="note">The iOS build is unsigned: sideload it with AltStore or TrollStore.</p>}
-
-          <div class="actions">
-            {builds.web && (
-              <a class="run" href={WEB_APP_URL} target="_blank" rel="noopener">
-                Open the web app
-              </a>
-            )}
-            {builds.apk && (
-              <a class="run" href={coinBag ? assetUrl(coinBag, APK_ASSET) : LATEST_URL} target="_blank" rel="noopener">
-                {coinBag ? `Download APK ${coinBag.version}` : 'Download APK'}
-              </a>
-            )}
-            {builds.ipa && (
-              <a class="run" href={coinBag ? assetUrl(coinBag, IPA_ASSET) : LATEST_URL} target="_blank" rel="noopener">
-                {coinBag ? `Download IPA ${coinBag.version}` : 'Download IPA'}
-              </a>
-            )}
+            <a class="run" href={release?.url ?? DOWNLOAD_URL} target="_blank" rel="noopener">
+              {release ? `Download PGSharp ${release.version}` : 'Download PGSharp'}
+            </a>
           </div>
 
-          {/* The guess can be wrong, and a phone can be fetching a build for another one, so nothing is out of reach. */}
-          {platform !== 'other' && !allBuilds && (
-            <p class="note">
-              Showing builds for {PLATFORM_NAMES[platform]}
-              {platform === 'ios' ? ', since no iOS browser has the Bluetooth the web app needs' : ''}.{' '}
-              <button type="button" class="more" onClick={() => setAllBuilds(true)}>
-                Show every build
-              </button>
+          <div class="body">
+            <h2>PGSharp backup</h2>
+
+            <p>
+              Build a PGSharp backup holding this site’s routes and waypoints and the options ticked below. Importing it
+              replaces only those and leaves the rest of your PGSharp settings alone. Anything you hid on the Map page
+              is left out. Everything runs in your browser.
             </p>
-          )}
+
+            <details class="subgroup" open>
+              {/*
+               * Say how many options the button will write, so collapsing the list leaves a number behind rather than a
+               * label that gives no sign anything under it is ticked.
+               */}
+              <summary>
+                Include controls &amp; filters
+                <span class={ticked.size > 0 ? 'tally' : 'tally off'}>
+                  {ticked.size > 0 ? `${ticked.size} of ${CONTROLS.length}` : 'none'}
+                </span>
+              </summary>
+
+              <div class="group">
+                {/*
+                 * The input sits inside its label, so neither needs an id — which is the whole of what the ids in the
+                 * hand-written markup were for, since the script found each checkbox by one to read its `checked`.
+                 */}
+                {CONTROLS.map((control) => (
+                  <label key={control} class="opt">
+                    <input type="checkbox" checked={ticked.has(control)} onChange={() => toggle(control)} />{' '}
+                    {CONTROL_LABELS[control]}
+                  </label>
+                ))}
+
+                <p class="note">Replaces every feed filter in your profile with these {FEED_COUNT}.</p>
+              </div>
+            </details>
+
+            <button class="run" type="button" disabled={running} onClick={run}>
+              Generate &amp; download
+            </button>
+
+            <div class={statusClass(status)}>{status?.message ?? ''}</div>
+          </div>
+        </div>
+
+        <div {...pane('livepokemap')}>
+          <div class="body">
+            <h2>Live PokeMap display filters</h2>
+
+            <p>
+              Copy a{' '}
+              <a href="https://livepokemap.com" target="_blank" rel="noopener">
+                Live PokeMap
+              </a>{' '}
+              display filter for every wild species the shiny hunt still wants, the same list the PGSharp backup uses.
+              XXL, XXS and 100% need no list, as Live PokeMap shows them for every species.
+            </p>
+
+            <p class="note">
+              After copying, press <strong>Import</strong> under Live PokeMap&apos;s display filters, which reads the
+              clipboard itself. This replaces all your display filters and resets anything not set here, including IV
+              and level bounds.
+            </p>
+
+            <button class="run" type="button" onClick={() => void runFilter()}>
+              Copy to clipboard
+            </button>
+
+            <div class={statusClass(filterStatus)}>{filterStatus?.message ?? ''}</div>
+          </div>
+        </div>
+
+        {/*
+         * Without a vended release the two builds fall back to GitHub's latest release page, which lists both, rather
+         * than to a download URL guessed at. Only what installs on the reader's phone is offered, as `COIN_BAG_BUILDS`
+         * sets out.
+         */}
+        <div {...pane('coin-bag')}>
+          <div class="body">
+            <h2>Pokémon GO Coin Bag</h2>
+
+            <p>
+              The{' '}
+              <a href={REPO_URL} target="_blank" rel="noopener">
+                Coin Bag
+              </a>{' '}
+              pretends to be a Nintendo Switch over Bluetooth, so Pokémon GO pairs with it and sends it postcards
+              without a Switch. The web app runs in Chrome or Edge; the Android and iOS apps keep scanning and connect
+              on their own.
+            </p>
+
+            {builds.ipa && <p class="note">The iOS build is unsigned: sideload it with AltStore or TrollStore.</p>}
+
+            <div class="actions">
+              {builds.web && (
+                <a class="run" href={WEB_APP_URL} target="_blank" rel="noopener">
+                  Open the web app
+                </a>
+              )}
+              {builds.apk && (
+                <a
+                  class="run"
+                  href={coinBag ? assetUrl(coinBag, APK_ASSET) : LATEST_URL}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {coinBag ? `Download APK ${coinBag.version}` : 'Download APK'}
+                </a>
+              )}
+              {builds.ipa && (
+                <a
+                  class="run"
+                  href={coinBag ? assetUrl(coinBag, IPA_ASSET) : LATEST_URL}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {coinBag ? `Download IPA ${coinBag.version}` : 'Download IPA'}
+                </a>
+              )}
+            </div>
+
+            {/*
+             * The guess can be wrong, and a phone can be fetching a build for another one, so nothing is out of reach.
+             */}
+            {platform !== 'other' && !allBuilds && (
+              <p class="note">
+                Showing builds for {PLATFORM_NAMES[platform]}
+                {platform === 'ios' ? ', since no iOS browser has the Bluetooth the web app needs' : ''}.{' '}
+                <button type="button" class="more" onClick={() => setAllBuilds(true)}>
+                  Show every build
+                </button>
+              </p>
+            )}
+          </div>
         </div>
       </main>
     </>

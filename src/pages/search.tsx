@@ -56,6 +56,7 @@ import {
 import { added, afterPress, asCards, cardsOf, holds, pillsOf } from '../search/cards.js';
 import { clausesOf } from '../search/clauses.js';
 import { Results } from './search-results.js';
+import { Tabs, type Tab } from '../tabs.js';
 import {
   isGroup,
   leafLabel,
@@ -183,7 +184,7 @@ type Pane = 'builder' | 'advanced';
  * Not *raw* either, which would point the word at the wrong half: what goes in that box is the *richer* of the two
  * strings, and the raw one is the output above it.
  */
-const PANES: readonly { id: Pane; label: string; said: string }[] = [
+const PANES: readonly Tab<Pane>[] = [
   { id: 'builder', label: 'Builder', said: 'Pick filters from a list' },
   { id: 'advanced', label: 'Advanced', said: 'Type the search yourself, brackets included' },
 ];
@@ -494,38 +495,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
     return () => clearTimeout(restore);
   }, [copyLabel]);
-
-  /**
-   * The arrow keys a tablist promises: left and right step between the tabs, wrapping, and the tab stepped onto is
-   * both focused and opened. `Home` and `End` are left out — with two tabs they would be the arrows under other
-   * names.
-   *
-   * **The step counts from the tab the key was pressed on, not from the open one.** Keeping both tabs in the tab
-   * order is what lets focus sit on a tab that is not selected, and read off the selection the arrows there did the
-   * wrong thing twice over: with two panes, `at + 1` and `at - 1` are the same index, so both keys selected the
-   * focused tab and neither moved focus. A roving `tabindex` is what ordinarily keeps the two from diverging, so the
-   * reading that gets away with the selection is the one this tablist is not.
-   *
-   * Focus is then moved by hand, since pressing an arrow has to land on the other button for the next press to come
-   * back.
-   */
-  function onPaneKeyDown(event: KeyboardEvent, from: Pane) {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-
-    if (step === 0) {
-      return;
-    }
-
-    event.preventDefault();
-
-    const at = PANES.findIndex((one) => one.id === from);
-    const next = PANES[(at + step + PANES.length) % PANES.length];
-
-    if (next) {
-      setPane(next.id);
-      document.getElementById(`pane-${next.id}`)?.focus();
-    }
-  }
 
   /**
    * A typed query put on the cards in place of whatever was there, once the reader stops typing or leaves the box.
@@ -894,32 +863,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         {/*
          * The two ways to write the query. Ordinary buttons rather than links, the choice being a view of one state and
          * not a place: a link would put the pane in history beside the arrangements, so Back would step through panes.
-         *
-         * `role="tablist"` is announced as a tablist — *Builder, tab, selected, 1 of 2* — and that announcement is a
-         * promise about the arrow keys whatever the `tabindex` says, which is why `onPaneKeyDown` is here. Selection
-         * follows focus, the panes being a show-and-hide rather than anything to fetch.
-         *
-         * Both tabs keep their place in the tab order rather than taking a roving `tabindex`. With two of them it costs
-         * a reader nothing to Tab past one, and it leaves the arrows as a second way across rather than the only one.
          */}
-        <div class="panes" role="tablist" aria-label="How to write the query">
-          {PANES.map(({ id, label, said: summary }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`pane-${id}`}
-              class="pane-tab"
-              title={summary}
-              aria-selected={pane === id}
-              aria-controls={`panel-${id}`}
-              onClick={() => setPane(id)}
-              onKeyDown={(event) => onPaneKeyDown(event, id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Tabs tabs={PANES} open={pane} onOpen={setPane} label="How to write the query" />
 
         {/*
          * Hidden rather than unmounted, so the cards a reader comes back to are the ones they left — a pane switch is a

@@ -36,6 +36,28 @@ body[data-page='integrations'] {
     font-size: 13px;
   }
 
+  /* Three names are wider than a phone at the tabs' own padding, and would each wrap onto a second line. */
+
+  @media (width <= 560px) {
+    .backup .pane-tab {
+      padding-inline: 8px;
+    }
+  }
+
+  /* A tool's panels, spaced as the column spaces the tabs from them. */
+
+  .backup .pane {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Paired with the `display` above, which would otherwise beat the browser's own rule for `hidden`. */
+
+  .backup .pane[hidden] {
+    display: none !important;
+  }
+
   /**
    * The form is one object, so it reads as one surface on the page rather than as text floating on the background — the
    * same panel, border and resting elevation the cards and calendar cells carry on the events page. The gutter stays on

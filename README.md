@@ -454,11 +454,11 @@ pnpm pgsdata to-dat backup.json > PGSData.dat
 
 ## Import into Live PokeMap
 
-The third panel on the **Integrations** page writes a [Live PokeMap](https://livepokemap.com) _display filter_: an
-allowlist of every species still wanted for a shiny, as the dex numbers its filter stores. Click **Copy to clipboard**,
-then press **Import** under Live PokeMap's own display filters. A copy rather than a download because its importer takes
-neither a file nor a pasted field — it calls `navigator.clipboard.readText()` and reads whatever is on the clipboard, so
-a downloaded file would only have to be opened and copied out by hand first.
+The **Live PokeMap** tab on the **Integrations** page writes a [Live PokeMap](https://livepokemap.com) _display filter_:
+an allowlist of every species still wanted for a shiny, as the dex numbers its filter stores. Click **Copy to
+clipboard**, then press **Import** under Live PokeMap's own display filters. A copy rather than a download because its
+importer takes neither a file nor a pasted field — it calls `navigator.clipboard.readText()` and reads whatever is on
+the clipboard, so a downloaded file would only have to be opened and copied out by hand first.
 
 It is the shiny list alone. XXL, XXS and 100% are thresholds rather than lists — `filterXXL`, `filterXXS` and `minIV`
 say them without naming a species, and Live PokeMap surfaces all three unprompted, its `alwaysShowSize` and

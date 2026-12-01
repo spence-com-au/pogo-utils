@@ -421,65 +421,6 @@ body[data-page='search'] {
   }
 
   /**
-   * The pane switch: a segmented pair rather than the underlined tabs `nav.css` draws across the top of every page.
-   * Those are destinations and these are two views of one query, so they are deliberately not the same control —
-   * underlined the same way, a reader would read *Builder* as a sixth page and expect Back to leave the Search page.
-   *
-   * It sits below the sticky card rather than inside it: the string is the page's answer whichever pane composed it,
-   * and a switch that scrolled away with the panes would still be the switch for the card above.
-   */
-
-  /**
-   * An outlined track with the open pane filled inside it, and no more than its two words wide — a switch between two
-   * things, not a banner across the page.
-   *
-   * The track takes no fill of its own: `--panel` on the pane below is what reads as raised, and both themes put the
-   * page itself at `--bg`, so a `--bg` track would be a declaration that paints nothing. The border is what says
-   * where the control ends.
-   *
-   * The accent is spent on the buttons beside the string, which are the things on this page that *do* something. An
-   * accent fill here put the loudest mark on the page on a control that only changes what is on show, and it read as
-   * an action beside the ones that are.
-   */
-
-  .panes {
-    display: flex;
-    align-self: start;
-    gap: 4px;
-    padding: 4px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-  }
-
-  .pane-tab {
-    padding: 7px 22px;
-    border: none;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--muted);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .pane-tab:hover:not([aria-selected='true']) {
-    color: var(--text);
-  }
-
-  .pane-tab[aria-selected='true'] {
-    background: var(--panel);
-    box-shadow: var(--shadow);
-    color: var(--accent);
-    cursor: default;
-  }
-
-  .pane-tab:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
-  }
-
-  /**
    * A pane carries the column's own gap, the panels inside it having been direct children of `.builder` before there
    * were panes to put them in. Without this they would stack flush against each other.
    */
