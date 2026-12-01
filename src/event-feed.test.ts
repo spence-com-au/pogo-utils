@@ -126,7 +126,7 @@ test('each field is carried across by value, a null date included', () => {
   ]);
 });
 
-test("a date upstream has just blanked is carried from the previous copy, whichever half it blanked", () => {
+test('a date upstream has just blanked is carried from the previous copy, whichever half it blanked', () => {
   /*
    * ScrapedDuck blanks an event's dates somewhere between a few hours and a day after it ends. Overwriting the
    * previous copy's dates files the event under "Date unknown" on the Events page and withdraws it from `events.ics`
@@ -177,8 +177,8 @@ test('an event the previous copy had no dates for is still vended null when upst
 });
 
 test('upstream dates win when both halves are given, carried only to fill a blanked one', () => {
-  // The carry is a fallback rather than a lock: if upstream reschedules an event, the new dates are what gets vended
-  // — a feed Rockruff-caliber move during an event still reaches the page without waiting for a hand edit.
+  // The carry is a fallback rather than a lock: if upstream reschedules an event, the new dates are what gets vended,
+  // so the change reaches the page without a hand edit.
   const previous = datesOf([
     { eventID: 'rescheduled', start: '2026-09-01T00:00:00.000Z', end: '2026-09-02T00:00:00.000Z' },
   ]);
