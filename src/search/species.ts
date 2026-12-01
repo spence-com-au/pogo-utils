@@ -23,8 +23,31 @@ interface Species {
 }
 
 /**
+ * The game's operator punctuation: `&` and `|` are AND, `,`, `;` and `:` are OR, `!` is NOT and `(` and `)` are
+ * refused. There is no quoting, so a name holding one of these would be split silently on the way out — a row writing
+ * `type: null` goes to the game as `type` OR ` null`, and `parse.js` reads the same pasted string back as two pills.
+ * `parse.js` owns the list and `writeable` reads it off the same characters.
+ */
+const OPERATORS = /[&|,;:!()]/;
+
+/**
+ * Whether a name goes to the game as the one term it looks like. Type: Null is the one species name that does not,
+ * its colon being an OR; so a row is never offered for it, and the Pokédex's own *Search for it* and *Search its
+ * family* links read the same check. Exported so the Pokédex can share it rather than copy the pattern.
+ *
+ * It holds only while Type: Null is unreleased, and nothing can say yet how the game reads a species it does not
+ * carry: `772` should find the species, but nothing shows `+772` finds its family. When the game ships it, the
+ * canary in `species.test.ts` fires and the handling is settled against what the game actually does.
+ */
+export const writeable = (name: string): boolean => !OPERATORS.test(name);
+
+/**
  * Every species of a dex that can be in your boxes, in the dex's order, so the suggestions for `char` read as a family
  * rather than alphabetically. The folded form is kept beside the name, being what every keystroke is compared against.
+ *
+ * A name holding a game operator is left out: there is no spelling of it the game reads as the one term the row
+ * stands for, so a row offering it would hand back a pill the string disagrees with (`writeable`). Only Type: Null
+ * fits, and it is unreleased.
  *
  * Takes the dex as an argument so a test can offer from one made for the case, rather than from the game's, whose
  * releases are Niantic's to make.
@@ -33,6 +56,7 @@ export const offerable = (dex: Record<string, { released: boolean }>): Species[]
   Object.entries(dex)
     .filter(([, species]) => species.released)
     .map(([constant]) => nameOf(constant))
+    .filter(writeable)
     .map((name) => ({ name, folded: fold(name) }));
 
 const SPECIES = offerable(POKEMON);

@@ -36,6 +36,7 @@ import { useInventory } from '../inventory-store.js';
 import { openPhonePanel } from '../phone.js';
 import { Sprite } from '../sprite.js';
 import { nameFragment } from '../search/query.js';
+import { writeable } from '../search/species.js';
 
 const HUNT_LABELS = new Map<string, string>(HUNTS.map(({ id, label }) => [id, label]));
 const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
@@ -300,11 +301,13 @@ function Detail({
         </dl>
 
         {/*
-         * A species not in the game cannot be in the storage a search string is typed into, so it gets no search. The
-         * links are keyed by their words rather than their term, which changes with every species: a link rebuilt on
-         * each step would take the focus with it.
+         * A species not in the game cannot be in the storage a search string is typed into, so it gets no search. A
+         * name holding a game operator has no spelling the game reads as one term either — Type: Null's colon is an
+         * OR, so a link to `type: null` would ask for `type` or ` null` — so `writeable` filters those too, the same
+         * check the search page's own suggestion list reads. The links are keyed by their words rather than their
+         * term, which changes with every species: a link rebuilt on each step would take the focus with it.
          */}
-        {entry.released && (
+        {entry.released && writeable(entry.name) && (
           <p class="links">
             {[
               { text: 'Search for it', term: name },
