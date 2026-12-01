@@ -304,22 +304,38 @@ test('vend stamps a data/events.json entry with the feed’s stamp for its ID, e
   expect(stdout).toContain('stamped known, new-to-feed, local-only');
 });
 
-test('vend adopts a GPX entry’s feed event, dates and all, once the feed drops it or its end', async () => {
-  // `dropped` is gone from the feed and `undated` has lost its dates there, so both are taken as the previous copy had
-  // them. `unnamed` has no waypoint, `kept` keeps its dates and `local` is already in `data/events.json`, so none of
-  // those needs adopting.
+test('vend adopts a GPX entry’s feed event, dates and all, once the feed drops it', async () => {
+  // `dropped` is gone from the feed, so it is taken as the previous copy had it. `unnamed` has no waypoint, `kept`
+  // keeps its dates and `local` is already in `data/events.json`, so none of those needs adopting.
   const dropped = event('dropped', { added: '2026-01-01T00:00:00.000Z' });
-  const undated = event('undated', { added: '2026-01-01T00:00:00.000Z' });
   const local = event('local', { added: '2026-02-02T00:00:00.000Z' });
   const { directory, stdout } = await vend(
     {
-      'data/events-feed.json': json([dropped, event('kept'), undated, event('unnamed')]),
+      'data/events-feed.json': json([dropped, event('kept'), event('unnamed')]),
       'data/events.json': json([local]),
-      'data/one.gpx': waypoint('dropped', 'kept', 'local', 'undated'),
+      'data/one.gpx': waypoint('dropped', 'kept', 'local'),
     },
-    [event('kept'), event('undated', { start: null, end: null })],
+    [event('kept')],
   );
 
-  expect(read(directory, 'data/events.json')).toBe(json([local, dropped, undated]));
-  expect(stdout).toContain('adopted dropped, undated from the previous feed');
+  expect(read(directory, 'data/events.json')).toBe(json([local, dropped]));
+  expect(stdout).toContain('adopted dropped from the previous feed');
+});
+
+test('vend carries the previous copy’s dates into an event upstream has just blanked', async () => {
+  // ScrapedDuck blanks an event's dates between a few hours and a day after it ends, well before dropping it. Writing
+  // the blanks would file the event under "Date unknown" on the page and withdraw it from the calendar during that
+  // window; carried forward, the event reads as ended with the dates it ran until upstream drops it altogether.
+  const dated = event('dated', {
+    added: '2026-01-01T00:00:00.000Z',
+    start: '2026-11-06T16:00:00.000Z',
+    end: '2026-11-09T00:00:00.000Z',
+  });
+  const { directory } = await vend({ 'data/events-feed.json': json([dated]) }, [
+    event('dated', { start: null, end: null }),
+  ]);
+
+  const [vended] = events(directory, 'data/events-feed.json');
+
+  expect([vended?.start, vended?.end]).toEqual(['2026-11-06T16:00:00.000Z', '2026-11-09T00:00:00.000Z']);
 });
