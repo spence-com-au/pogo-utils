@@ -3,7 +3,7 @@
  * reader types them and read through `parse.js` into the tree the page holds.
  */
 
-import { type GameData } from '../core/game-master.mts';
+import { type GameData, multiplierOf } from '../core/game-master.mts';
 import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
 import { fixture } from '../testing/fixture.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
@@ -39,17 +39,6 @@ const VENUSAUR = byForm('VenusaurNormal');
 const CHARMANDER = byForm('CharmanderNormal');
 const UNKNOWN = byForm('MysterymonNormal');
 const SYLVEON = byForm('Unset');
-
-/** The multiplier the export carries for a Pokémon at a level, which is how it says what level that is. */
-function multiplier(level: number) {
-  const found = DATA.cpm.find(([one]) => one === level);
-
-  if (!found) {
-    throw new Error(`the game data has no multiplier for level ${level}`);
-  }
-
-  return found[1];
-}
 
 /** A typed search's verdict on one Pokémon. */
 function ask(query: string, row: Row): Verdict {
@@ -158,7 +147,7 @@ test('shadow, purified and costume are the export’s own flags', () => {
 });
 
 test('powered past 40 is a multiplier above level 40’s, and level 40 itself is not', () => {
-  const at = (level: number): Row => ({ ...PIKACHU, raw: { ...PIKACHU.raw, cpMultiplier: multiplier(level) } });
+  const at = (level: number): Row => ({ ...PIKACHU, raw: { ...PIKACHU.raw, cpMultiplier: multiplierOf(DATA, level) ?? NaN } });
 
   expect(ask('candyxl', at(41))).toBe('yes');
   expect(ask('candyxl', at(40))).toBe('no');
