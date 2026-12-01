@@ -1,13 +1,13 @@
 /**
- * Shape reads and `toFront` out of `storage.mts`: whether a dialog is open over the screen, whether a capture is a
- * detail screen, the map or storage, and the launch logic that brings the right copy of the game forward. Driven over
- * hand-built lines for the quick dialog cases, real captures for the ones the scrim reads, and a fake `Transport` that
- * answers `dumpsys window` and `dumpsys package` for the launch tests.
+ * `dialogOpen` out of `storage.mts` and `toFront`'s launch logic: whether a dialog is open over the screen, and the
+ * launch that brings the right copy of the game forward. Driven over hand-built lines for the quick dialog cases, real
+ * captures for the ones the scrim reads, and a fake `Transport` that answers `dumpsys window` and `dumpsys package`
+ * for the launch tests.
  */
 
 import { Device, type Transport } from '../../core/adb.mts';
 import { DEFAULTS, type Config } from './config.mts';
-import { isDetail, readLines } from './detail.mts';
+import { readLines } from './detail.mts';
 import { decodePng, type Image } from '../../core/png.mts';
 import { dialogOpen, toFront } from './storage.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
@@ -51,25 +51,26 @@ test('a scrolled detail screen and storage read as having no dialog over them', 
 });
 
 /**
- * The two screen-shape reads the walk turns on, over real captures rather than hand-built lines: `isDetail`, which
- * closes a Pokémon the walk opened by mistake, and `dialogOpen`, which closes a sheet over one. The demo phone's
- * `deoxys-attack.png` is a detail screen with nothing over it; the map and a storage grid are neither. Read whatever
- * `INVENTORY_OCR` asks for, since the page must read each the same under both engines.
+ * `dialogOpen` over real captures rather than hand-built lines. The demo phone's `deoxys-attack.png` is a detail
+ * screen with nothing over it; the map and a storage grid are neither; `dialog/persian-power-up.png` is the #967
+ * power-up sheet, which `POWER_UP_TITLE` spots under both engines when its CANCEL does not read. Read whatever
+ * `INVENTORY_OCR` asks for, since `pokedex-walk.mts` must read each the same under both.
  */
-test('isDetail and dialogOpen read a detail screen, the map and storage for what they are', async () => {
+test('dialogOpen reads a detail screen, the map, storage and a power-up sheet for what they are', async () => {
   const finished = useTestEngine();
 
   const shape = async (file: string) => {
     const image = capture(file);
     const lines = await readLines(image);
 
-    return { detail: isDetail(lines), dialog: dialogOpen(lines, image) };
+    return dialogOpen(lines, image);
   };
 
   try {
-    expect(await shape('deoxys-attack.png')).toStrictEqual({ detail: true, dialog: false });
-    expect(await shape('overworld.png')).toStrictEqual({ detail: false, dialog: false });
-    expect((await shape('storage/grid.png')).detail).toBe(false);
+    expect(await shape('deoxys-attack.png')).toBe(false);
+    expect(await shape('overworld.png')).toBe(false);
+    expect(await shape('storage/grid.png')).toBe(false);
+    expect(await shape('dialog/persian-power-up.png')).toBe(true);
   } finally {
     await finished();
   }
