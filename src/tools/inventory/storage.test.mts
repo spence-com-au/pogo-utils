@@ -152,11 +152,7 @@ test('a game not in front is launched for the one user it is installed for, and 
   await toFront(device, config(), (message) => said.push(message));
 
   expect(said).toStrictEqual(['Launching Pokémon GO']);
-  expect(sent).toStrictEqual([
-    ['dumpsys', 'window', 'displays'],
-    ['dumpsys', 'package', DEFAULTS.package],
-    LAUNCH(0),
-  ]);
+  expect(sent).toStrictEqual([['dumpsys', 'window', 'displays'], ['dumpsys', 'package', DEFAULTS.package], LAUNCH(0)]);
 });
 
 test('a game installed only in a work profile is launched there', async () => {
@@ -193,7 +189,9 @@ test("the user named is launched, even over the other profile's copy in front", 
 test('a game not installed at all is said to be, rather than launched', async () => {
   const { device } = phone('NotificationShade', { installs: [] });
 
-  await expect(toFront(device, config(), () => {})).rejects.toThrow(`${DEFAULTS.package} is not installed on the phone`);
+  await expect(toFront(device, config(), () => {})).rejects.toThrow(
+    `${DEFAULTS.package} is not installed on the phone`,
+  );
 });
 
 test('a package that is not an Android package name never reaches the shell', async () => {
