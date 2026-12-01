@@ -1,14 +1,8 @@
 /**
- * The filters PGSharp saves for the nearby feed — which spawns it is looking for. Unlike a control's position,
- * which is a Java Float, each of these is stored as one JSON string; they are kept as objects here so every field
- * reads and diffs on its own, and JSON.stringify re-emits the compact string PGSharp wrote where they are put in the
- * backup.
- *
- * That re-emission goes field by field in source order, and spreading `baseFilter` pins each field where `baseFilter`
- * puts it — overriding one sets its value, not its position — so `baseFilter` decides the order every filter is
- * written in. Reordering it reorders all of them, which is why a field belongs there even where every filter but one
- * leaves it alone: `onlyShiny` is declared false there so the shiny feeds reading true keep its place rather than
- * appending it.
+ * The filters PGSharp saves for the nearby feed — which spawns it is looking for. The old PGSData.dat backup wrote
+ * these verbatim into `hlfeeds`; the new HLXBKUP format carries feeds in a different shape, so nothing here is written
+ * out any more. The list stays because `src/pokedex/entries.test.ts` checks each hunt against the filter named for it,
+ * and because #1198 will build the new feed sections from this same data.
  */
 
 import { filterRegion, filterRegional, species, WILD_SPAWN_FILTERS, SHINY_HUNTING_FILTERS } from '../filters/narrow.js';

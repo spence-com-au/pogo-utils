@@ -354,7 +354,7 @@ body[data-page='events'] {
     border-radius: 4px;
   }
 
-  /* The same triangles the Integrations page's `details.subgroup` folds with, turned by the state the button reports. */
+  /* The caret turns on the button's reported expanded state: open folds the triangle down, closed points it right. */
 
   h2.group button::before,
   .agenda-all button::before {

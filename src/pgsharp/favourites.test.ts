@@ -5,9 +5,9 @@ import {
   applyTimezones,
   byName,
   dedupeByName,
-  encodePoints,
-  encodeRoutes,
   gpxFavourites,
+  pointItems,
+  routeItems,
   type Point,
 } from './favourites.js';
 
@@ -129,38 +129,33 @@ test.for([
 });
 
 /**
- * "hlfavor" is Gson's spelling of the Points list: no spaces, forward slashes escaped and every non-ASCII character as
- * `\uXXXX`. The fields are pinned by position as well as by value, because what makes this right is that it matches
- * PGSharp's own output byte for byte rather than that it parses back.
+ * `pointItems` returns the item objects a backup's `points` section holds. A Point with a `tz` carries the field; one
+ * without is written with no `tz` at all, which the app accepts, rather than a null one.
  */
-test('encodePoints escapes non-ASCII and slashes', () => {
-  expect(encodePoints([{ name: 'Praça/São', lat: 1.5, lng: -2.25, tz: 'America/Sao_Paulo' }])).toBe(
-    '[{"name":"Pra\\u00e7a\\/S\\u00e3o","lat":1.5,"lng":-2.25,"tz":"America\\/Sao_Paulo"}]',
-  );
+test('pointItems carries a timezone when there is one', () => {
+  expect(pointItems([{ name: 'Praça', lat: 1.5, lng: -2.25, tz: 'America/Sao_Paulo' }])).toEqual([
+    { name: 'Praça', lat: 1.5, lng: -2.25, tz: 'America/Sao_Paulo' },
+  ]);
 });
 
-/** A flag is escaped per UTF-16 code unit, which is a surrogate pair each — what PGSharp's hot places carry. */
-test('encodePoints escapes a flag as its surrogates', () => {
-  expect(encodePoints([{ name: '🇦🇺 Zoo', lat: 0, lng: 0 }])).toBe(
-    '[{"name":"\\ud83c\\udde6\\ud83c\\uddfa Zoo","lat":0,"lng":0}]',
-  );
-});
-
-/** A point with no zone is written without the field rather than with a null one, which PGSharp accepts. */
-test('encodePoints omits an absent timezone', () => {
-  expect(encodePoints([{ name: 'A', lat: 0, lng: 0 }])).toBe('[{"name":"A","lat":0,"lng":0}]');
+test('pointItems omits an absent timezone rather than writing null', () => {
+  expect(pointItems([{ name: 'A', lat: 0, lng: 0 }])).toEqual([{ name: 'A', lat: 0, lng: 0 }]);
 });
 
 /**
- * "hlfavorRoute" differs from "hlfavor" in exactly one way — it writes non-ASCII literally — which is why the two keys
- * do not share an encoder. The slash escaping is common to both.
+ * `routeItems` adds the `mode` and neutral `state` PGSharp keeps beside every route — the same for all of them —
+ * around the triples the GPX gave. The route point is a fixed `[lat, lng, flag]` triple, where the third element is
+ * PGSharp's own flag.
  */
-test('encodeRoutes leaves non-ASCII literal and still escapes slashes', () => {
-  expect(encodeRoutes([{ name: 'São/Paulo', points: [[1, 2, 65536]] }])).toBe(
-    '[{"points":[[1,2,65536]],"mode":2,' +
-      '"state":{"direction":1,"nextNodePos":0,"preNodePos":-1,"loopcount":0,"lat":0,"lng":0},' +
-      '"name":"São\\/Paulo"}]',
-  );
+test('routeItems wraps the GPX triples with mode and the neutral state', () => {
+  expect(routeItems([{ name: 'São', points: [[1, 2, 65536]] }])).toEqual([
+    {
+      points: [[1, 2, 65536]],
+      mode: 2,
+      state: { direction: 1, nextNodePos: 0, preNodePos: -1, loopcount: 0, lat: 0, lng: 0 },
+      name: 'São',
+    },
+  ]);
 });
 
 test('dedupeByName keeps the first of a repeated name and counts the rest', () => {

@@ -818,9 +818,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           of it is out (its shiny, in the Shiny dex) and off that hunt's list.
         </p>
         <p>
-          Built from the same lists as the PGSharp backup, so the two always agree. Pictures are the game's own, from
-          PokeMiners, or PokeAPI's sprite where the game has none. The link updates as you filter, so you can share or
-          bookmark a view.
+          Pictures are the game's own, from PokeMiners, or PokeAPI's sprite where the game has none. The link updates as
+          you filter, so you can share or bookmark a view.
         </p>
         <p>This site is unofficial.</p>
       </footer>

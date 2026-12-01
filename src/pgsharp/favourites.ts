@@ -12,10 +12,6 @@ import COUNTRIES from '../countries.js';
 import { eachTrack, entryCoords, entryCountry, entryName } from '../gpx.js';
 import { NOTHING_HIDDEN, type Hidden } from '../hidden-entries.js';
 
-/** The two favourite keys in PGSData.dat: one coordinate each, and whole paths. */
-export const POINTS_KEY = 'hlfavor';
-export const ROUTES_KEY = 'hlfavorRoute';
-
 /**
  * Third element of every stored route point, and the neutral playback state of a route that has not been walked — both
  * copied from PGSharp's own output.
@@ -32,51 +28,31 @@ const newRouteState = () => ({
 });
 
 /**
- * The two favourite schemas, one per key. Here rather than in `src/types.d.ts` because these have an owner: nothing
- * outside the PGSharp page reads or writes either.
+ * The two favourite schemas, one per section. Here rather than in `src/types.d.ts` because these have an owner:
+ * nothing outside the PGSharp page reads or writes either.
  *
  * `tz` is optional because `applyTimezones` writes it after the fact. A Route holds only what the GPX says: the `mode`
- * and `state` PGSharp wants beside every route are the same for all of them, so `encodeRoutes` writes them. A route
- * point is a fixed triple rather than a list of numbers, which is what `encodeRoutes` re-emits positionally.
+ * and `state` PGSharp wants beside every route are the same for all of them, so `routeItems` writes them. A route
+ * point is a fixed triple rather than a list of numbers.
  */
 type RoutePoint = [number, number, number];
 export type Point = { name: string; lat: number; lng: number; tz?: string };
 export type Route = { name: string; points: RoutePoint[] };
 
 /**
- * Gson's JSON spelling: no spaces, forward slashes escaped. Points escape non-ASCII as \uXXXX (what "hlfavor"
- * contains); Routes write it literally ("São Paulo") — the two keys differ, so they don't share an encoder. A flag is
- * escaped per UTF-16 code unit either way, matching hot places for Points and leaving the Route stream to write the
- * surrogates as Java's modified UTF-8 does.
+ * The items a backup's `points` and `routes` sections hold, as objects rather than text: the serializer writes the
+ * JSON and the section hash walks these same objects, so neither wants a pre-spelled string. A Point carries only a
+ * `tz` it has; a Route carries the `mode` and neutral `state` PGSharp keeps beside every path, the same for all of
+ * them, so written here rather than read from the GPX.
  */
 
-const escSlashes = (s: string) => s.replace(/\//g, '\\/');
+export const pointItems = (entries: readonly Point[]): Point[] =>
+  entries.map((e) =>
+    e.tz ? { name: e.name, lat: e.lat, lng: e.lng, tz: e.tz } : { name: e.name, lat: e.lat, lng: e.lng },
+  );
 
-const asciiEscape = (s: string) =>
-  s.replace(/[\u0080-\uFFFF]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-
-export function encodePoints(entries: readonly Point[]) {
-  const arr = entries.map((e) => {
-    const o: Point = { name: e.name, lat: e.lat, lng: e.lng };
-
-    if (e.tz) {
-      o.tz = e.tz;
-    }
-
-    return o;
-  });
-  return escSlashes(asciiEscape(JSON.stringify(arr)));
-}
-
-export function encodeRoutes(entries: readonly Route[]) {
-  const arr = entries.map((e) => ({
-    points: e.points,
-    mode: ROUTE_MODE,
-    state: newRouteState(),
-    name: e.name,
-  }));
-  return escSlashes(JSON.stringify(arr));
-}
+export const routeItems = (entries: readonly Route[]) =>
+  entries.map((e) => ({ points: e.points, mode: ROUTE_MODE, state: newRouteState(), name: e.name }));
 
 /**
  * A subdivision flag is a black flag, the region and subdivision letters as tag characters (ASCII shifted into the tag
