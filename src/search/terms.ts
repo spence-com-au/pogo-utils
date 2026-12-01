@@ -263,16 +263,19 @@ export const GROUPS: readonly Group[] = [
     id: 'background',
     label: 'Background',
     hue: 220,
-    help: '`Any Background` matches either kind.',
+    help: '`Any Background` matches either kind. `Profile` is the subset also visible on the trainer profile.',
     terms: [
       { id: 'locationbackground', term: 'locationbackground', label: 'Location' },
       { id: 'specialbackground', term: 'specialbackground', label: 'Event' },
+      { id: 'profilebackground', term: 'profilebackground', label: 'Profile' },
 
       /**
-       * `background` is the union of the two above, so as an inclusion it says nothing picking both does not. It earns
-       * its chip on the other side: ruling it out is one clause where refusing both is two, and a search string has a
-       * reader typing it on a phone. `covers` is that union said to `optimise.js`, which writes this in place of both
-       * on whichever side they were picked — so the chip saves those characters for the reader who did click twice.
+       * `background` is the union of the two kinds above, so as an inclusion it says nothing picking both does not. It
+       * earns its chip on the other side: ruling it out is one clause where refusing both is two, and a search string
+       * has a reader typing it on a phone. `covers` is that union said to `optimise.js`, which writes this in place of
+       * both on whichever side they were picked — so the chip saves those characters for the reader who did click
+       * twice. `profilebackground` is a subset of `background` rather than a third kind beside Location and Event — a
+       * Profile backdrop is already one of those two — so it is not in `covers`, which names the exact partition.
        */
       {
         id: 'background',
@@ -325,22 +328,30 @@ export const GROUPS: readonly Group[] = [
   },
   {
     id: 'form',
-    label: 'Regional forms',
+    label: 'Region',
     hue: 320,
 
     /*
-     * No `exclusive`, though five regions read as though nothing could be two of them. The community phrase list
-     * names the exception outright — the early generations "permanently exclude regional forms", which "also makes
-     * Hisuian Decidueye the only pokemon which can be found by searching for two regions together", Decidueye being
-     * an Alola species. So `alola&hisui` matches one Pokémon, and declaring the fact would license `optimise.js` to
-     * write `alola&!hisui` as `alola` — dropping exactly that one, quietly.
+     * No `exclusive`, though ten regions read as though nothing could be two of them. The community phrase list
+     * names the exception outright — Kanto through Unova "permanently exclude regional forms", which "also makes
+     * Hisuian Decidueye the only pokemon which can be found by searching for two regions together", Decidueye
+     * being an Alola species. So `alola&hisui` matches one Pokémon, and declaring the fact would license
+     * `optimise.js` to write `alola&!hisui` as `alola` — dropping exactly that one, quietly. Kalos is unchecked
+     * against regional forms: `homeOf`'s generation-7 cutoff drops them from `kalos` as well, by inference from
+     * the same rule rather than the source. The four confirmed pairings and `kalos&hisui` all keep empty either
+     * way: `johto&hisui` misses Hisuian Typhlosion because `johto` already does.
      */
     help:
-      '`kanto` leaves out regional variants, so it is narrower than the Gen 1 chip: `1-151` matches an Alolan Vulpix ' +
-      'and `kanto` does not.',
+      '`kanto` leaves out regional variants, so it is narrower than the Gen 1 chip: `1-151` matches an Alolan ' +
+      'Vulpix and `kanto` does not. `johto` through `unova` work the same way.',
 
     terms: [
       { id: 'kanto', term: 'kanto', label: 'Kantonian' },
+      { id: 'johto', term: 'johto', label: 'Johtonian' },
+      { id: 'hoenn', term: 'hoenn', label: 'Hoennian' },
+      { id: 'sinnoh', term: 'sinnoh', label: 'Sinnohian' },
+      { id: 'unova', term: 'unova', label: 'Unovan' },
+      { id: 'kalos', term: 'kalos', label: 'Kalosian' },
       { id: 'alola', term: 'alola', label: 'Alolan' },
       { id: 'galar', term: 'galar', label: 'Galarian' },
       { id: 'hisui', term: 'hisui', label: 'Hisuian' },

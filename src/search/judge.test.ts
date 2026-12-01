@@ -4,7 +4,7 @@
  */
 
 import { type GameData } from '../core/game-master.mts';
-import { all, any, assignments, holds, no, yes } from '../testing/search.js';
+import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
 import { fixture } from '../testing/fixture.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';
@@ -105,10 +105,11 @@ test('how it was got and what it shows are the export’s own fields', () => {
   expect(ask('traded & party & #trade', MAROWAK)).toBe('yes');
   expect(ask('hatched & defender', VENUSAUR)).toBe('yes');
 
-  // A background is one or the other, and the export does not say which.
+  // A background is one or the other, and the export does not say which — or whether it also shows on the profile.
   expect(ask('background', MAROWAK)).toBe('yes');
   expect(ask('locationbackground', MAROWAK)).toBe('unsure');
-  expect(ask('locationbackground, specialbackground', PIKACHU)).toBe('no');
+  expect(ask('profilebackground', MAROWAK)).toBe('unsure');
+  expect(ask('locationbackground, specialbackground, profilebackground', PIKACHU)).toBe('no');
 });
 
 test('the origin terms read off the export’s `originDetailCase`', () => {
@@ -161,6 +162,25 @@ test('a region is where a species comes from as well as its regional forms', () 
 
   // An Alola species keeps its region in a Hisuian form, which makes it the one Pokémon two regions find.
   expect(ask('alola & hisui', as(724, 'Hisuian'))).toBe('yes');
+});
+
+test('the five regions between Kanto and Alola leave out regional forms the same way', () => {
+  const as = (dex: number, form: string | null = null): Row => ({ ...PIKACHU, dex, form });
+
+  // A species takes its home region where no regional form takes it away.
+  expect(ask('johto', as(158))).toBe('yes');
+  expect(ask('hoenn', as(252))).toBe('yes');
+  expect(ask('sinnoh', as(387))).toBe('yes');
+  expect(ask('unova', as(495))).toBe('yes');
+  expect(ask('kalos', as(650))).toBe('yes');
+
+  // A regional form of an early-generation species is its region and no longer its home's: `johto` misses Hisuian
+  // Typhlosion the same way `kanto` misses Alolan Vulpix.
+  expect(ask('hisui & !johto', as(157, 'Hisuian'))).toBe('yes');
+
+  // Kalos is not in the community list's range — Kanto through Unova — but `homeOf`'s generation-7 cutoff drops
+  // regional forms from `kalos` by inference from the same rule: Hisuian Avalugg is Hisui's and not Kalos'.
+  expect(ask('hisui & !kalos', as(713, 'Hisuian'))).toBe('yes');
 });
 
 test('types, what hurts them and what the moves hit are read off the game data', () => {
@@ -220,4 +240,36 @@ test('a move the game data does not number is unsure in its own slot and shifts 
 
   // `>type` counts the fast move and the first charged move, both unknown here, and not Discharge.
   expect(ask('>water', unnamed)).toBe('unsure');
+});
+
+test('a name pill whose text is a catalogue term reads as that term', () => {
+  // `IDS_BY_TERM`'s doc comment has it: a name pill holding `dark` is the Dark type, and the Move box stores
+  // `@fire`, `@special`, `@weather` and `@3move` unchanged for the chip it builds. The grid reads each the way a
+  // typed query of it does — otherwise the grid disagrees with itself.
+  expect(judge(named('electric'), PIKACHU)).toBe('yes');
+  expect(judge(named('dark'), PIKACHU)).toBe('no');
+  expect(judge(named('@electric'), PIKACHU)).toBe('yes');
+  expect(judge(named('@fire'), PIKACHU)).toBe('no');
+  expect(judge(named('@special'), PIKACHU)).toBe('unsure');
+  expect(judge(named('@weather'), PIKACHU)).toBe('unsure');
+  expect(judge(named('@special', true), PIKACHU)).toBe('unsure');
+
+  // The slot wins over the move name where the rest is a type, per the Move panel's help: Pikachu's second
+  // charged move is Discharge, Electric. The fast move is Quick Attack, Normal, which is not Electric.
+  expect(judge(named('@2electric'), PIKACHU)).toBe('yes');
+  expect(judge(named('@1electric'), PIKACHU)).toBe('no');
+
+  // Slot 4 is the Mega extra move, which the export does not record: unsure rather than a definite no.
+  expect(judge(named('@4crunch'), PIKACHU)).toBe('unsure');
+
+  // Where the rest is not a type, the name match in the slot still applies.
+  expect(judge(named('@1quick'), PIKACHU)).toBe('yes');
+  expect(judge(named('@3move'), PIKACHU)).toBe('yes');
+});
+
+test('a tag pill the Tag box builds completes the name as the game does', () => {
+  // The Tag panel's help has the game completing a tag name, so `#keep` finds a tag called `keepers`.
+  expect(judge(named('#keep'), PIKACHU)).toBe('yes');
+  expect(judge(named('#keepers'), PIKACHU)).toBe('yes');
+  expect(judge(named('#other'), PIKACHU)).toBe('no');
 });
