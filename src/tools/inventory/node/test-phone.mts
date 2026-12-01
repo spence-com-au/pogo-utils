@@ -114,6 +114,26 @@ afterAll(() => rmSync(bin, { recursive: true }));
 function seed(cwd: string, species: readonly string[], icons: readonly string[] = []) {
   const cache = join(cwd, '.cache', 'inventory');
   const forms = DATA.forms.filter((form) => species.includes(form.species));
+
+  // A form's template is named for it after its species, `MEOWTH_ALOLA`, as the download names them: the ordinary form
+  // `_NORMAL` where the species has others. A costume's is its species' own, costumes being read off the artwork's
+  // listing instead.
+  const varied = new Set(forms.filter((form) => !form.costume && form.form !== null).map((form) => form.dex));
+
+  const suffix = (form: (typeof forms)[number]) => {
+    if (form.costume) {
+      return '';
+    }
+
+    if (form.form !== null) {
+      return `_${form.form.toUpperCase().replaceAll(' ', '_')}`;
+    }
+
+    return varied.has(form.dex) ? '_NORMAL' : '';
+  };
+
+  const formName = (form: (typeof forms)[number]) => form.species.toUpperCase() + suffix(form);
+  const key = (form: (typeof forms)[number]) => `V${String(form.dex).padStart(4, '0')}_POKEMON_${formName(form)}`;
   const id = (move: { name: string; fast: boolean }) =>
     move.name.toUpperCase().replaceAll(' ', '_') + (move.fast ? '_FAST' : '');
   const moves = [...new Set(forms.flatMap((form) => form.moves.map(id)))];
@@ -145,10 +165,11 @@ function seed(cwd: string, species: readonly string[], icons: readonly string[] 
       },
       ...moves.map((move, at) => ({ templateId: `V${1000 + at}_MOVE_${move}`, data: { moveSettings: {} } })),
       ...forms.map((form) => ({
-        templateId: `V${String(form.dex).padStart(4, '0')}_POKEMON_${form.species.toUpperCase()}`,
+        templateId: key(form),
         data: {
           pokemonSettings: {
             pokemonId: form.species.toUpperCase(),
+            ...(suffix(form) && { form: formName(form) }),
             type: type(form.types[0] ?? ''),
             ...(form.types[1] && { type2: type(form.types[1]) }),
             stats: { baseAttack: form.attack, baseDefense: form.defense, baseStamina: form.stamina },
@@ -161,7 +182,7 @@ function seed(cwd: string, species: readonly string[], icons: readonly string[] 
       ...forms
         .filter((form) => form.genderless)
         .map((form) => ({
-          templateId: `SPAWN_V${String(form.dex).padStart(4, '0')}_POKEMON_${form.species.toUpperCase()}`,
+          templateId: `SPAWN_${key(form)}`,
           data: { genderSettings: { gender: { genderlessPercent: 1 } } },
         })),
     ]),
