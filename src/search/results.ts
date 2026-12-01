@@ -10,6 +10,7 @@
 import type { GameData } from '../core/game-master.mts';
 import { ICON_BASE, spriteOf } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
+import { loadChoice, storeChoice } from '../stored-choice.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import type { Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
@@ -31,28 +32,11 @@ export const SORT_KEY = `${KEY_PREFIX}search:sort`;
 
 const isSort = (value: unknown): value is Sort => SORTS.some(({ id }) => id === value);
 
-/**
- * The order last picked, or Recent, the game's own default, where storage holds none or will not answer. Kept as JSON,
- * as every value under `KEY_PREFIX` is, since `src/backup.ts` parses each one it carries and skips what does not parse.
- */
-export function loadSort(): Sort {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(SORT_KEY) ?? 'null');
+/** The order last picked, or Recent, the game's own default, where storage holds none or will not answer. */
+export const loadSort = (): Sort => loadChoice(SORT_KEY, isSort) ?? 'recent';
 
-    return isSort(stored) ? stored : 'recent';
-  } catch {
-    return 'recent';
-  }
-}
-
-/** Keeps the order for the next visit. A refusal costs only that, so it is not reported. */
-export function storeSort(sort: Sort): void {
-  try {
-    localStorage.setItem(SORT_KEY, JSON.stringify(sort));
-  } catch {
-    // Nothing to tell: the page sorts by it either way, and only the next visit goes back to Recent.
-  }
-}
+/** Keeps the order for the next visit. */
+export const storeSort = (sort: Sort) => storeChoice(SORT_KEY, sort);
 
 /** The name the game shows on a Pokémon: its nickname, else its species. */
 export const shownName = (row: Row) => row.nickname ?? row.species ?? 'Unknown';
