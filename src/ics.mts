@@ -42,6 +42,14 @@ export const FEED = {
  */
 const PARTS = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/;
 
+/**
+ * A feed datetime, written as iCalendar's date-time, or `null` when `raw` is nothing of the kind: not a string, too
+ * few digits, no seconds, or — when it is zoneless — fields that would roll over. `Date.UTC(...)` silently normalises
+ * April 31 to May 1, `T24:00:00` to the next midnight and so on, where the calendar would otherwise write the
+ * original invalid digits into a floating time and the page's `new Date(...)` read a real instant on the next day.
+ * Round-tripped through UTC so the check does not turn on the machine's local time zone — a daylight-saving
+ * spring-forward gap moves a valid time forward an hour under `new Date(...)`, where CI in UTC would pass it.
+ */
 export function icsDate(raw: string | null): string | null {
   if (typeof raw !== 'string') {
     return null;
@@ -55,6 +63,25 @@ export function icsDate(raw: string | null): string | null {
 
   if (!HAS_ZONE.test(raw)) {
     const [, year, month, day, hour, minute, second] = parts;
+    const y = Number(year);
+    const mo = Number(month);
+    const d = Number(day);
+    const h = Number(hour);
+    const mi = Number(minute);
+    const s = Number(second);
+    const at = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+
+    if (
+      at.getUTCFullYear() !== y ||
+      at.getUTCMonth() !== mo - 1 ||
+      at.getUTCDate() !== d ||
+      at.getUTCHours() !== h ||
+      at.getUTCMinutes() !== mi ||
+      at.getUTCSeconds() !== s
+    ) {
+      return null;
+    }
+
     return `${year}${month}${day}T${hour}${minute}${second}`;
   }
 
