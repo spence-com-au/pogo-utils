@@ -445,11 +445,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** What a chip in the sheet wears, read off the card being filled. */
   const chipState = (leaf: Leaf) => (adding !== null && holds(root, adding, leaf) ? 'in' : 'off');
 
-  /** Whether a catalogue entry matches what is typed into the sheet's box, by its label or the word the game reads. */
-  const wanted = (label: string, term: string) => {
+  /**
+   * Whether a catalogue entry matches what is typed into the sheet's box, by its label, one of its aliases or the word
+   * the game reads. The aliases cover labels this one succeeds, so typing `alolan` still finds the `Alola` chip.
+   */
+  const wanted = (label: string, term: string, aliases: readonly string[] = []) => {
     const sought = typing.trim().toLowerCase();
+    const inside = (text: string) => text.toLowerCase().includes(sought);
 
-    return sought === '' || label.toLowerCase().includes(sought) || term.toLowerCase().includes(sought);
+    return sought === '' || inside(label) || inside(term) || aliases.some(inside);
   };
 
   /**
@@ -769,7 +773,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** The catalogue as the sheet shows it: the entries matching what its box holds, in the categories with any. */
   const shelves = GROUPS.map((category) => ({
     ...category,
-    terms: category.terms.filter((term) => wanted(term.label, term.term)),
+    terms: category.terms.filter((term) => wanted(term.label, term.term, term.aliases)),
   })).filter((category) => category.terms.length > 0);
   const ranges = RANGES.filter((range) => wanted(range.label, spanned(range, '')));
 

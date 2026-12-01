@@ -155,3 +155,43 @@ test('every legacy move names a move and takes in no other its species learns', 
     qualified: LEGACY_MOVES.some(([, term]) => /^@[123]/.test(term)),
   }).toEqual({ faults: [], qualified: true });
 });
+
+/**
+ * The Region chips once took the form adjectives as their labels, which is how someone looking for a regional form
+ * usually says the name — "Alolan Vulpix" rather than "Alola Vulpix". The labels moved to the region's own name, so
+ * the adjective lives in `aliases` now: the sheet's search box reads it, and typing `alolan` still finds the Alola
+ * chip. A reader going by the longer name would otherwise have the Region group fall out of the sheet.
+ */
+test('typing a region-form adjective still finds its Region chip', () => {
+  const region = GROUPS.find((category) => category.id === 'form');
+  const matches = (sought: string, term: { label: string; term: string; aliases?: readonly string[] }) => {
+    const want = sought.toLowerCase();
+    const inside = (text: string) => text.toLowerCase().includes(want);
+
+    return inside(term.label) || inside(term.term) || (term.aliases ?? []).some(inside);
+  };
+
+  const pairs: readonly (readonly [string, string])[] = [
+    ['kantonian', 'kanto'],
+    ['johtonian', 'johto'],
+    ['hoennian', 'hoenn'],
+    ['sinnohian', 'sinnoh'],
+    ['unovan', 'unova'],
+    ['kalosian', 'kalos'],
+    ['alolan', 'alola'],
+    ['galarian', 'galar'],
+    ['hisuian', 'hisui'],
+    ['paldean', 'paldea'],
+  ];
+
+  const found = pairs.map(([adjective, id]) => ({
+    adjective,
+    hit: (region?.terms ?? []).filter((term) => matches(adjective, term)).map((term) => term.id),
+    expected: id,
+  }));
+
+  expect({ grouped: region !== undefined, found }).toEqual({
+    grouped: true,
+    found: pairs.map(([adjective, id]) => ({ adjective, hit: [id], expected: id })),
+  });
+});

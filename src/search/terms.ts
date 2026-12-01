@@ -33,6 +33,14 @@ export interface Term {
   term: string;
   label: string;
   covers?: readonly string[];
+
+  /**
+   * Other words a reader may type to find the chip: a label this label succeeds, or a word that names the thing the
+   * label does. The Region chips carry the adjective, since someone looking for a regional form usually says
+   * "Alolan Vulpix" rather than "Alola Vulpix". The game reads `term` either way, so the chip and the query are
+   * unchanged — the alias only steers the sheet's search box.
+   */
+  aliases?: readonly string[];
 }
 
 export interface Group {
@@ -346,16 +354,16 @@ export const GROUPS: readonly Group[] = [
       'Vulpix and `kanto` does not. `johto` through `unova` work the same way.',
 
     terms: [
-      { id: 'kanto', term: 'kanto', label: 'Kanto' },
-      { id: 'johto', term: 'johto', label: 'Johto' },
-      { id: 'hoenn', term: 'hoenn', label: 'Hoenn' },
-      { id: 'sinnoh', term: 'sinnoh', label: 'Sinnoh' },
-      { id: 'unova', term: 'unova', label: 'Unova' },
-      { id: 'kalos', term: 'kalos', label: 'Kalos' },
-      { id: 'alola', term: 'alola', label: 'Alola' },
-      { id: 'galar', term: 'galar', label: 'Galar' },
-      { id: 'hisui', term: 'hisui', label: 'Hisui' },
-      { id: 'paldea', term: 'paldea', label: 'Paldea' },
+      { id: 'kanto', term: 'kanto', label: 'Kanto', aliases: ['Kantonian'] },
+      { id: 'johto', term: 'johto', label: 'Johto', aliases: ['Johtonian'] },
+      { id: 'hoenn', term: 'hoenn', label: 'Hoenn', aliases: ['Hoennian'] },
+      { id: 'sinnoh', term: 'sinnoh', label: 'Sinnoh', aliases: ['Sinnohian'] },
+      { id: 'unova', term: 'unova', label: 'Unova', aliases: ['Unovan'] },
+      { id: 'kalos', term: 'kalos', label: 'Kalos', aliases: ['Kalosian'] },
+      { id: 'alola', term: 'alola', label: 'Alola', aliases: ['Alolan'] },
+      { id: 'galar', term: 'galar', label: 'Galar', aliases: ['Galarian'] },
+      { id: 'hisui', term: 'hisui', label: 'Hisui', aliases: ['Hisuian'] },
+      { id: 'paldea', term: 'paldea', label: 'Paldea', aliases: ['Paldean'] },
     ],
   },
   {
