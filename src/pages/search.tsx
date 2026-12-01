@@ -233,7 +233,8 @@ function withBound(node: Node, edge: Edge, bound: number | null): Node {
  * A tree spreading past what a card layout takes — the one shape a hand-made link can arrive in, the Advanced pane
  * refusing to send one — is kept as it stands rather than lost to `cardsOf`'s empty-tree fallback, so the output
  * card's error says why the cards are empty and the fragment stays in the address bar rather than being written back
- * out as an empty query. The Advanced pane's `importTyped` guards the same case the same way.
+ * out as an empty query. The Advanced pane's `importTyped` likewise refuses to swap an over-cap tree for empty cards,
+ * though it keeps the cards it had rather than the tree.
  */
 function arrived(fragment: string): State {
   const state = fromFragment(fragment);
