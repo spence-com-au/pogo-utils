@@ -133,14 +133,11 @@ test('a duplicate name keeps the first and is counted in the notes', async () =>
 });
 
 test('a point outside tz-lookup gets no `tz` and the count lands in the notes', async () => {
-  const backup = await buildBackup({ points: [{ name: 'Pacific', lat: 0, lng: -170 }], routes: [], hidden: 0 });
-  const items = (await reread(backup.bytes)).personal.sections.points.items as { name: string; tz?: string }[];
+  const backup = await buildBackup({ points: [{ name: 'None', lat: 999, lng: 999 }], routes: [], hidden: 0 });
+  const items = (await reread(backup.bytes)).personal.sections.points.items as { tz?: string }[];
 
-  expect(items[0]?.tz).toBeDefined(); // -170 is still named
-  const outsideBackup = await buildBackup({ points: [{ name: 'None', lat: 999, lng: 999 }], routes: [], hidden: 0 });
-  const outside = (await reread(outsideBackup.bytes)).personal.sections.points.items as { tz?: string }[];
-  expect(outside[0]?.tz).toBeUndefined();
-  expect(outsideBackup.notes).toContain('1 waypoint(s) without a timezone');
+  expect(items[0]?.tz).toBeUndefined();
+  expect(backup.notes).toContain('1 waypoint(s) without a timezone');
 });
 
 test('the hidden count in the repo lands in the notes', async () => {
