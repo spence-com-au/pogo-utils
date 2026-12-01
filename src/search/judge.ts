@@ -309,6 +309,7 @@ export function judging({ rows, data, now }: Collection) {
         return row.background;
       case 'locationbackground':
       case 'specialbackground':
+      case 'profilebackground':
         return row.background === false ? false : null;
       case 'favorite':
         return row.favourite;

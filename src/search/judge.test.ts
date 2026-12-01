@@ -105,10 +105,11 @@ test('how it was got and what it shows are the export’s own fields', () => {
   expect(ask('traded & party & #trade', MAROWAK)).toBe('yes');
   expect(ask('hatched & defender', VENUSAUR)).toBe('yes');
 
-  // A background is one or the other, and the export does not say which.
+  // A background is one or the other, and the export does not say which — or whether it also shows on the profile.
   expect(ask('background', MAROWAK)).toBe('yes');
   expect(ask('locationbackground', MAROWAK)).toBe('unsure');
-  expect(ask('locationbackground, specialbackground', PIKACHU)).toBe('no');
+  expect(ask('profilebackground', MAROWAK)).toBe('unsure');
+  expect(ask('locationbackground, specialbackground, profilebackground', PIKACHU)).toBe('no');
 });
 
 test('the origin terms read off the export’s `originDetailCase`', () => {

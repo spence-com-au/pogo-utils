@@ -263,16 +263,19 @@ export const GROUPS: readonly Group[] = [
     id: 'background',
     label: 'Background',
     hue: 220,
-    help: '`Any background` matches either kind.',
+    help: '`Any background` matches either kind. `Profile` is the subset also visible on the trainer profile.',
     terms: [
       { id: 'locationbackground', term: 'locationbackground', label: 'Location' },
       { id: 'specialbackground', term: 'specialbackground', label: 'Event' },
+      { id: 'profilebackground', term: 'profilebackground', label: 'Profile' },
 
       /**
-       * `background` is the union of the two above, so as an inclusion it says nothing picking both does not. It earns
-       * its chip on the other side: ruling it out is one clause where refusing both is two, and a search string has a
-       * reader typing it on a phone. `covers` is that union said to `optimise.js`, which writes this in place of both
-       * on whichever side they were picked — so the chip saves those characters for the reader who did click twice.
+       * `background` is the union of the two kinds above, so as an inclusion it says nothing picking both does not. It
+       * earns its chip on the other side: ruling it out is one clause where refusing both is two, and a search string
+       * has a reader typing it on a phone. `covers` is that union said to `optimise.js`, which writes this in place of
+       * both on whichever side they were picked — so the chip saves those characters for the reader who did click
+       * twice. `profilebackground` is a subset of `background` rather than a third kind beside Location and Event — a
+       * Profile backdrop is already one of those two — so it is not in `covers`, which names the exact partition.
        */
       {
         id: 'background',
