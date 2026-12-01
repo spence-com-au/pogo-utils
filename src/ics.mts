@@ -106,10 +106,13 @@ export const escape = (text: string) => text.replace(/([\\;,])/g, '\\$1').replac
 const isContinuation = (byte: number | undefined) => byte !== undefined && (byte & 0xc0) === 0x80;
 
 /**
- * Every control character RFC 5545 forbids a content line to carry. A CR or an LF *ends* the line, so text after one
- * in a feed-supplied value is read as a property of its own — a whole `BEGIN:VALARM`, say. `\p{Cc}` is that set.
+ * Every `Cc` character except HTAB. A CR or an LF *ends* a content line, so text after one in a feed-supplied value
+ * would be read as a property of its own — a whole `BEGIN:VALARM`, say. RFC 5545 §3.1 forbids
+ * `%x00-08 / %x0A-1F / %x7F`; TEXT's `TSAFE-CHAR` allows HTAB via `WSP`, so a tab is kept. `no-control-regex` would
+ * refuse a control character written literally or as a `\x`/`\u` escape, but `\t` and the negated `\P{Cc}` property
+ * pass it.
  */
-const CONTROL = /\p{Cc}/gu;
+const CONTROL = /[^\P{Cc}\t]/gu;
 
 /**
  * RFC 5545 caps a content line at 75 *octets*, continuing it with CRLF and a leading space. Octets, and these names

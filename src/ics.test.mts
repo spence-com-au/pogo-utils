@@ -145,6 +145,11 @@ test('a control character is stripped from the line, so a feed value cannot star
   expect(fold('URL:https://example.com/\r\nBEGIN:VALARM')).toBe('URL:https://example.com/BEGIN:VALARM');
 });
 
+test('a tab in a TEXT value is kept, since RFC 5545 §3.1 excludes HTAB from CONTROL', () => {
+  // `\p{Cc}` would drop it; TSAFE-CHAR's `WSP` allows it, so a feed value with a tab is passed through.
+  expect(fold('SUMMARY:a\tb')).toBe('SUMMARY:a\tb');
+});
+
 test('a long line folds at 75 octets, never inside a multi-byte character', () => {
   const line = `SUMMARY:${'é'.repeat(80)}`;
   const pieces = fold(line).split('\r\n');
