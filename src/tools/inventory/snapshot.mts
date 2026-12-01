@@ -15,8 +15,6 @@
  * strings, and taking them as strings is this function's contract.
  */
 
-import { type Gender } from './badges.mts';
-import { type Max } from './detail.mts';
 import { BANDS, type Form, type GameData, type IVs, type Size } from '../../core/game-master.mts';
 import { type Moves } from '../../core/moves.mts';
 import { fold } from '../../core/ocr.mts';
@@ -106,6 +104,21 @@ export interface Mon {
   deployedFortId?: string;
 
   buddyKmWalked?: number;
+
+  /**
+   * How this Pokémon came into the account. `originDetailCase` is an enum the game stamps on every new catch, its inner
+   * `originDetail` always null on the exports seen so far; `Raw` documents the values this reader could place and
+   * `judge.ts` answers the Search page's origin terms off it.
+   */
+  originDetail?: { originDetailCase: number; originDetail?: unknown };
+
+  /**
+   * The event badges a Pokémon was caught during, named by the game's own id — `community_day_snivy_event_name`,
+   * `gofest2026`, `safari_city_2026_brisbane_title`. Empty for a Pokémon caught outside any event, and sits beside
+   * `originDetailCase` rather than inside it: 2217 of the user's 13337 Pokémon carry an event here on top of whichever
+   * case they are, a wild catch during GO Fest as much as a Community Day research reward.
+   */
+  originEvents?: readonly string[];
 }
 
 /** A tag the account named, which a Pokémon points at by `id`. */
@@ -120,7 +133,28 @@ export interface Snapshot {
   tags: Tag[];
 }
 
-/** The raw game IDs a row was derived from, kept beside it so a resolution gone wrong is visible. */
+/**
+ * The raw game IDs a row was derived from, kept beside it so a resolution gone wrong is visible.
+ *
+ * `originDetailCase` is the game's enum for how the Pokémon was caught. Its values are not documented, so what each
+ * one means has been read off the user's own export of 13337 Pokémon — every case against the other fields that
+ * narrow it down, `hatchedFromEgg`, `pokemonDisplay.alignment` and the species the game only hands out through one
+ * path — and left unplaced otherwise, so the terms a case cannot speak for are answered unsure.
+ *
+ * | Case | Count | Meaning                                        | Established by                                                                 |
+ * | ---- | ----- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
+ * |    1 |  5353 | Wild encounter (grass, lure, fromFort)         | Biggest bucket, every row unaligned, no hatched, no raid-only species          |
+ * |    2 |   714 | Hatched from an egg                            | Every one of the 714 has `hatchedFromEgg: true`                                |
+ * |    3 |  1806 | Raid boss catch (incl. Mega, Remote, Shadow)   | Dominated by raid-only legendaries; the 71 shadows are Shadow Raid bosses     |
+ * |    5 |    83 | GO Battle League encounter reward              | Pikachu VS 2019 + GBL Rank 24 encounters (Scraggy, Mienfoo, Frillish, Kyurem) |
+ * |    6 |   112 | Team GO Rocket catch                           | Alignment is 1 or 2 on 112/112 (Shadow or Purified)                            |
+ * |    7 |    44 | Photobomb (snapshot)                           | Smeargle is 14/16 in this case, and no other case holds Smeargle               |
+ * |    9 |    61 | Vivillon postcard unlock                       | Only Scatterbug, Spewpa and Vivillon; nothing else lands here                  |
+ *
+ * Cases 0, 4, 10 and 13, and the null case the older exports leave, were not settled — the species in them overlap
+ * with event wild spawns, Community Day research rewards, Mega raids and Masterwork research without one case holding
+ * either kind alone — so the Search terms a case 4/10/13/null Pokémon could answer stay `unsure`.
+ */
 export interface Raw {
   id: string;
   pokemonId: number;
@@ -136,7 +170,21 @@ export interface Raw {
   move3: number;
   cpMultiplier: number;
   additionalCpMultiplier: number;
+
+  /** The game's `originDetail.originDetailCase`, null for an export that leaves it out. */
+  originDetailCase: number | null;
+
+  /** The event badges `originEvents` gave, the empty list for a Pokémon caught outside any event. */
+  originEvents: readonly string[];
 }
+
+/**
+ * A Pokémon's gender in the game's own search terms: `genderunknown` is what the game calls a species with no gender,
+ * so each value is the search that finds the Pokémon it describes.
+ */
+export type Gender = 'male' | 'female' | 'genderunknown';
+
+export type Max = 'dynamax' | 'gigantamax';
 
 /** The row for one stored Pokémon, the schema `pnpm inventory scan` has always written, with `raw` added. */
 export interface Row {
@@ -415,6 +463,8 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       move3: mon.move3,
       cpMultiplier: mon.cpMultiplier,
       additionalCpMultiplier: mon.additionalCpMultiplier,
+      originDetailCase: mon.originDetail?.originDetailCase ?? null,
+      originEvents: mon.originEvents ?? [],
     },
   };
 }

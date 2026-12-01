@@ -47,9 +47,9 @@ export const CLAUSES = 1000;
 
 /**
  * The four spellings of a level, as a pattern taken from the range's own bounds rather than transcribed from them. A
- * `[0-3]` written here beside a `max: 3` in `terms.js` is the copy of a bound that fails quietly: a `megalevel` raised
- * the day Super Max is confirmed would drop every `mega4` string out of the note below, with nothing failing in a
- * string this page says is worth a sentence because it ends up in a mass transfer.
+ * `[0-4]` written here beside a `max: 4` in `terms.js` is the copy of a bound that fails quietly: the raise from 3 to 4
+ * for Super Max would have dropped every `mega4` string out of the note below if the pattern carried its own copy, with
+ * nothing failing in a string this page says is worth a sentence because it ends up in a mass transfer.
  *
  * The levels are an alternation rather than a character class, so a ceiling that ever reaches double digits still means
  * the number it says where `[0-10]` would mean nought, one and nought. `bare` is the prefix on its own, which the

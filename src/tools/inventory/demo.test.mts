@@ -9,7 +9,6 @@ import { Device } from '../../core/adb.mts';
 import { DEFAULTS, type Config } from './config.mts';
 import { demoTransport } from './demo.mts';
 import { readExport } from './pgstats.mts';
-import { type GameData } from '../../core/game-master.mts';
 import { decodePng, screenIn, type Image } from '../../core/png.mts';
 import { storage } from './storage.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
@@ -17,7 +16,6 @@ import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
 
 const ROOT = new URL('../../../', import.meta.url);
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
 
 /** `DEFAULTS` with nothing waited for, there being no animation here to let settle. */
 const CONFIG: Config = {
@@ -53,7 +51,7 @@ test('every screenshot is the one detail screen, one screen rather than the stit
 test('a search walks from a detail screen to storage, answers its count, and leaves a detail screen', async () => {
   const device = new Device(demoTransport(read));
   const said: string[] = [];
-  const { search, matches } = storage(device, CONFIG, DATA, await device.screenshot(), (message) => said.push(message));
+  const { search, matches } = storage(device, CONFIG, await device.screenshot(), (message) => said.push(message));
   const lines = await search('shiny');
 
   expect(said).toStrictEqual(['Pokémon GO is already in front']);

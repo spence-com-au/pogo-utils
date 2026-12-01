@@ -67,11 +67,13 @@ const answer = (response: ServerResponse, status: number, message: string) => {
  * `throwIfNoEntry: false` turning only `ENOENT` and `ENOTDIR` into `undefined` and nothing else. Answering all of them
  * with a value is what keeps a bad request from being a dead server.
  *
- * `new URL` drops a query string but leaves the path percent-encoded, which is what `decodeURIComponent` is for;
- * `resolve` then collapses the `..` segments a path can carry. The result is checked back against the root rather than
- * trusted — a `relative` that climbs is how `/../package.json` and its `%2e%2e` spelling are both refused, while a
- * `..` that stays inside still resolves — and that check comes before the stat, so a path outside `dist/` is never
- * touched rather than being stat'd and then rejected.
+ * `new URL` drops a query string and collapses `/../` and `/%2e%2e/` segments itself, so `/../package.json` arrives
+ * here as `/package.json` and never climbs. It leaves any other escape alone, which is what `decodeURIComponent` is
+ * for, and that is where a climb comes back: `/..%2fpackage.json` decodes to `/../package.json`. `resolve` then
+ * collapses the `..` segments the decoded path carries. The result is checked back against the root rather than
+ * trusted — a `relative` that climbs is how that encoded-slash spelling is refused, while a `..` that stays inside
+ * still resolves — and that check comes before the stat, so a path outside `dist/` is never touched rather than being
+ * stat'd and then rejected.
  */
 const locate = (url: string): { file: string; type: string } | undefined => {
   try {

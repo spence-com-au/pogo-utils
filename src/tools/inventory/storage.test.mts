@@ -6,8 +6,7 @@
 
 import { CLEAR_KEYS, Device, KEY, type Transport } from '../../core/adb.mts';
 import { DEFAULTS, type Config } from './config.mts';
-import { isDetail, parseDetail, readLines } from './detail.mts';
-import { type GameData } from '../../core/game-master.mts';
+import { isDetail, readLines } from './detail.mts';
 import { useEngine } from '../../core/ocr.mts';
 import { decodePng, encodePng, type Image } from '../../core/png.mts';
 import { dialogOpen, storage, unsearchable } from './storage.mts';
@@ -16,8 +15,6 @@ import { useTestEngine } from '../../core/node/test-engine.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, test } from 'vitest';
-
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
 
 /** `DEFAULTS` with nothing waited for, there being no animation here to let settle. */
 const CONFIG: Config = {
@@ -89,8 +86,7 @@ const DIALOG = [word(1, 'POWER UP: GEODUDE', 10, 60, 80, 10), word(2, 'CANCEL', 
 
 /**
  * OCR answering each screenshot in `sent` with the next of `screens`, and the last of them from then on. Counted by
- * screenshot rather than by read, a screen taking as many reads as what is asked of it: `readLines` reads the whole of
- * it and its top again, and `parseDetail` crops three more out of one that is not a detail screen.
+ * screenshot rather than by read, `readLines` reading the whole of a screen and its top again.
  */
 const reads = (sent: readonly string[][], ...screens: string[]) => {
   const shot = () => sent.filter(([command]) => command === 'screencap').length - 1;
@@ -107,7 +103,7 @@ useEngine({ tsv: () => Promise.resolve(STORAGE) });
 test('a search taps the box OCR found, clears it, types the term and answers the count the game shows', async () => {
   const { sent, device } = phone(DEFAULTS.package);
   const said: string[] = [];
-  const { search, matches } = storage(device, CONFIG, DATA, SCREEN, (message) => said.push(message));
+  const { search, matches } = storage(device, CONFIG, SCREEN, (message) => said.push(message));
 
   expect(matches(await search('shiny&4*'))).toBe(12);
   expect(said).toStrictEqual(['Pokémon GO is already in front']);
@@ -140,7 +136,7 @@ const LAUNCH = (user: number) => [
 test('a game not in front is launched for the one user it is installed for, and the launch said', async () => {
   const { sent, device } = phone('NotificationShade');
   const said: string[] = [];
-  const { search } = storage(device, CONFIG, DATA, SCREEN, (message) => said.push(message));
+  const { search } = storage(device, CONFIG, SCREEN, (message) => said.push(message));
 
   await search('shiny');
 
@@ -155,7 +151,7 @@ test('a game not in front is launched for the one user it is installed for, and 
 test('a game installed only in a work profile is launched there', async () => {
   const { sent, device } = phone('NotificationShade', { installs: [10] });
   const said: string[] = [];
-  const { search } = storage(device, CONFIG, DATA, SCREEN, (message) => said.push(message));
+  const { search } = storage(device, CONFIG, SCREEN, (message) => said.push(message));
 
   await search('shiny');
 
@@ -166,7 +162,7 @@ test('a game installed only in a work profile is launched there', async () => {
 /** #594: `monkey` launched user 0's copy, signed in to another trainer than the work profile's the scan was run for. */
 test('a game installed in two profiles with neither in front is refused rather than guessed at', async () => {
   const { sent, device } = phone('NotificationShade', { installs: [0, 10] });
-  const { search } = storage(device, CONFIG, DATA, SCREEN, () => {});
+  const { search } = storage(device, CONFIG, SCREEN, () => {});
 
   await expect(search('shiny')).rejects.toThrow('installed for Android users 0 and 10');
   expect(sent).toStrictEqual([
@@ -178,7 +174,7 @@ test('a game installed in two profiles with neither in front is refused rather t
 test('a game in front in a work profile is driven there, without asking where it is installed', async () => {
   const { sent, device } = phone(DEFAULTS.package, { user: 10, installs: [0, 10] });
   const said: string[] = [];
-  const { search } = storage(device, CONFIG, DATA, SCREEN, (message) => said.push(message));
+  const { search } = storage(device, CONFIG, SCREEN, (message) => said.push(message));
 
   await search('shiny');
 
@@ -189,7 +185,7 @@ test('a game in front in a work profile is driven there, without asking where it
 test("the user named is launched, even over the other profile's copy in front", async () => {
   const { sent, device } = phone(DEFAULTS.package, { user: 0, installs: [0, 10] });
   const said: string[] = [];
-  const { search } = storage(device, { ...CONFIG, user: 10 }, DATA, SCREEN, (message) => said.push(message));
+  const { search } = storage(device, { ...CONFIG, user: 10 }, SCREEN, (message) => said.push(message));
 
   await search('shiny');
 
@@ -199,14 +195,14 @@ test("the user named is launched, even over the other profile's copy in front", 
 
 test('a game not installed at all is said to be, rather than launched', async () => {
   const { device } = phone('NotificationShade', { installs: [] });
-  const { search } = storage(device, CONFIG, DATA, SCREEN, () => {});
+  const { search } = storage(device, CONFIG, SCREEN, () => {});
 
   await expect(search('shiny')).rejects.toThrow(`${DEFAULTS.package} is not installed on the phone`);
 });
 
 test('a package that is not an Android package name never reaches the shell', async () => {
   const { sent, device } = phone('NotificationShade');
-  const { search } = storage(device, { ...CONFIG, package: 'x; reboot' }, DATA, SCREEN, () => {});
+  const { search } = storage(device, { ...CONFIG, package: 'x; reboot' }, SCREEN, () => {});
 
   await expect(search('shiny')).rejects.toThrow('only an Android package name');
   expect(sent).toStrictEqual([['dumpsys', 'window', 'displays']]);
@@ -214,7 +210,7 @@ test('a package that is not an Android package name never reaches the shell', as
 
 test('nor does it reach the shell through a launch for a user that was named', async () => {
   const { sent, device } = phone('NotificationShade');
-  const { search } = storage(device, { ...CONFIG, package: 'x; reboot', user: 10 }, DATA, SCREEN, () => {});
+  const { search } = storage(device, { ...CONFIG, package: 'x; reboot', user: 10 }, SCREEN, () => {});
 
   await expect(search('shiny')).rejects.toThrow('only an Android package name');
   expect(sent).toStrictEqual([['dumpsys', 'window', 'displays']]);
@@ -265,7 +261,7 @@ test.for([
   const finished = use();
   const image = capture('dialog/persian-power-up.png');
   const { sent, device } = phone(DEFAULTS.package, { screens: [image] });
-  const { search } = storage(device, CONFIG, DATA, image, () => {});
+  const { search } = storage(device, CONFIG, image, () => {});
 
   await expect(search('shiny').finally(finished)).rejects.toThrow('could not find Pokémon storage');
   expect(tapped(sent)).toStrictEqual([]);
@@ -298,7 +294,7 @@ test('isDetail and dialogOpen read a detail screen, the map and storage for what
     const image = capture(file);
     const lines = await readLines(image);
 
-    return { detail: isDetail(await parseDetail(lines, DATA, image)), dialog: dialogOpen(lines, image) };
+    return { detail: isDetail(lines), dialog: dialogOpen(lines, image) };
   };
 
   try {
@@ -314,7 +310,7 @@ test('a dialog open over the screen is closed with Back before the walk to stora
   const { sent, device } = phone(DEFAULTS.package);
   reads(sent, DIALOG, STORAGE);
   const said: string[] = [];
-  const { search } = storage(device, CONFIG, DATA, SCREEN, (message) => said.push(message));
+  const { search } = storage(device, CONFIG, SCREEN, (message) => said.push(message));
 
   await search('shiny');
 
@@ -334,7 +330,7 @@ test('a dialog open over the screen is closed with Back before the walk to stora
 test('the close button is not tapped while a dialog is open, nor on a screen that is not a detail screen', async () => {
   const { sent, device } = phone(DEFAULTS.package);
   reads(sent, DIALOG, '');
-  const { closeDetail } = storage(device, CONFIG, DATA, SCREEN, () => {});
+  const { closeDetail } = storage(device, CONFIG, SCREEN, () => {});
 
   await closeDetail();
 
@@ -345,7 +341,7 @@ test('a dialog that Back does not close is given up on after three tries, with n
   const { sent, device } = phone(DEFAULTS.package);
   reads(sent, DIALOG);
   const said: string[] = [];
-  const { closeDetail } = storage(device, CONFIG, DATA, SCREEN, (message) => said.push(message));
+  const { closeDetail } = storage(device, CONFIG, SCREEN, (message) => said.push(message));
 
   await expect(closeDetail()).resolves.toBeUndefined();
 
@@ -357,13 +353,13 @@ test('a dialog that Back does not close is given up on after three tries, with n
   );
 });
 
-/** A detail screen as OCR reads it: the HP line `parseDetail` takes as the mark of one. */
+/** A detail screen as OCR reads it: the HP line `isDetail` takes as the mark of one. */
 const DETAIL = word(1, '80 / 80 HP', 30, 100, 40, 8);
 
 test('the close button is tapped on a detail screen', async () => {
   const { sent, device } = phone(DEFAULTS.package);
   reads(sent, DETAIL);
-  const { at, closeDetail } = storage(device, CONFIG, DATA, SCREEN, () => {});
+  const { at, closeDetail } = storage(device, CONFIG, SCREEN, () => {});
 
   await closeDetail();
 
@@ -376,7 +372,7 @@ const GRID = [STORAGE, word(3, 'CP415', 10, 50, 20, 8)].join('\n');
 test('clearing the box over the suggestions panel closes it with Back, which leaves the grid', async () => {
   const { sent, device } = phone(DEFAULTS.package);
   reads(sent, STORAGE, STORAGE, GRID);
-  const { search } = storage(device, CONFIG, DATA, SCREEN, () => {});
+  const { search } = storage(device, CONFIG, SCREEN, () => {});
 
   await search('');
   expect(sent.slice(-3)).toStrictEqual([['screencap'], ['input', 'keyevent', String(KEY.BACK)], ['screencap']]);
@@ -386,7 +382,7 @@ test('clearing the box over the suggestions panel closes it with Back, which lea
 test('a screen Back leaves that is not storage is walked back to storage from', async () => {
   const { sent, device } = phone(DEFAULTS.package);
   reads(sent, STORAGE, STORAGE, '', STORAGE);
-  const { search } = storage(device, CONFIG, DATA, SCREEN, () => {});
+  const { search } = storage(device, CONFIG, SCREEN, () => {});
 
   await search('');
 
@@ -420,7 +416,7 @@ test.for([
     const finished = useTestEngine();
     const image = capture(`storage/${name}.png`);
     const { sent, device } = phone(DEFAULTS.package, { screens: [image] });
-    const { search } = storage(device, CONFIG, DATA, image, () => {});
+    const { search } = storage(device, CONFIG, image, () => {});
 
     await search('').finally(finished);
 
@@ -437,7 +433,7 @@ const MENU = word(1, 'POKÉMON', 15, 150, 20, 8);
 test('the map is walked to storage by the main menu, and the Pokémon button tapped once the menu shows', async () => {
   const { sent, device } = phone(DEFAULTS.package);
   reads(sent, MAP, MENU, STORAGE);
-  const { search } = storage(device, CONFIG, DATA, SCREEN, () => {});
+  const { search } = storage(device, CONFIG, SCREEN, () => {});
 
   await search('shiny');
 
@@ -458,7 +454,7 @@ test('the map is walked from by the main menu under tesseract.js, whatever its s
   const finished = useWasmEngine();
   const image = capture('overworld.png');
   const { sent, device } = phone(DEFAULTS.package, { screens: [image] });
-  const { search, at } = storage(device, CONFIG, DATA, image, () => {});
+  const { search, at } = storage(device, CONFIG, image, () => {});
 
   await expect(search('shiny').finally(finished)).rejects.toThrow('could not find Pokémon storage');
   expect(sent).not.toContainEqual(['input', 'keyevent', String(KEY.BACK)]);
@@ -475,7 +471,7 @@ test('menu taps the phone dropped are made again, two of them after a dialog, an
   const { sent, device } = phone(DEFAULTS.package);
   reads(sent, DIALOG, MAP, MAP, MAP, MAP, MAP, MENU, STORAGE);
   const said: string[] = [];
-  const { search } = storage(device, CONFIG, DATA, SCREEN, (message) => said.push(message));
+  const { search } = storage(device, CONFIG, SCREEN, (message) => said.push(message));
 
   await search('shiny');
 
@@ -501,7 +497,7 @@ test('a menu tap that opened anything but the menu stops the walk, without tappi
   const image = capture('pokedex/map.png');
   const { sent, device } = phone(DEFAULTS.package, { screens: [image, capture('dialog/persian-power-up.png')] });
   reads(sent, MAP);
-  const { search, at } = storage(device, CONFIG, DATA, image, () => {});
+  const { search, at } = storage(device, CONFIG, image, () => {});
 
   await expect(search('shiny')).rejects.toThrow('the main menu did not open');
   expect(tapped(sent)).toStrictEqual([
@@ -512,7 +508,7 @@ test('a menu tap that opened anything but the menu stops the walk, without tappi
 test('a detail screen the close button never closes stops the walk after five taps', async () => {
   const { sent, device } = phone(DEFAULTS.package);
   reads(sent, DETAIL);
-  const { search, at } = storage(device, CONFIG, DATA, SCREEN, () => {});
+  const { search, at } = storage(device, CONFIG, SCREEN, () => {});
 
   await expect(search('shiny')).rejects.toThrow('could not find Pokémon storage; open it by hand and run again');
   expect(tapped(sent)).toStrictEqual(Array(5).fill(['input', 'tap', ...at(DEFAULTS.taps.closeDetail).map(String)]));
@@ -521,7 +517,7 @@ test('a detail screen the close button never closes stops the walk after five ta
 test('a map the main menu is walked from five times without reaching storage stops the walk', async () => {
   const { sent, device } = phone(DEFAULTS.package);
   reads(sent, ...Array<string[]>(5).fill([MAP, MENU]).flat());
-  const { search } = storage(device, CONFIG, DATA, SCREEN, () => {});
+  const { search } = storage(device, CONFIG, SCREEN, () => {});
 
   await expect(search('shiny')).rejects.toThrow('could not find Pokémon storage; open it by hand and run again');
   expect(tapped(sent)).toStrictEqual(

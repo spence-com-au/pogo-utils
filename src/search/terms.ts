@@ -251,6 +251,7 @@ export const GROUPS: readonly Group[] = [
       { id: 'megaraid', term: 'megaraid', label: 'Mega raid' },
       { id: 'primalraid', term: 'primalraid', label: 'Primal raid' },
       { id: 'research', term: 'research', label: 'Research' },
+      { id: 'languagetag', term: 'languagetag', label: 'Language tag' },
       { id: 'party', term: 'party', label: 'Party Play' },
       { id: 'rocket', term: 'rocket', label: 'From Team GO Rocket' },
       { id: 'gbl', term: 'gbl', label: 'GO Battle League' },
@@ -262,16 +263,19 @@ export const GROUPS: readonly Group[] = [
     id: 'background',
     label: 'Background',
     hue: 220,
-    help: '`Any background` matches either kind.',
+    help: '`Any background` matches either kind. `Profile` is the subset also visible on the trainer profile.',
     terms: [
       { id: 'locationbackground', term: 'locationbackground', label: 'Location' },
       { id: 'specialbackground', term: 'specialbackground', label: 'Event' },
+      { id: 'profilebackground', term: 'profilebackground', label: 'Profile' },
 
       /**
-       * `background` is the union of the two above, so as an inclusion it says nothing picking both does not. It earns
-       * its chip on the other side: ruling it out is one clause where refusing both is two, and a search string has a
-       * reader typing it on a phone. `covers` is that union said to `optimise.js`, which writes this in place of both
-       * on whichever side they were picked — so the chip saves those characters for the reader who did click twice.
+       * `background` is the union of the two kinds above, so as an inclusion it says nothing picking both does not. It
+       * earns its chip on the other side: ruling it out is one clause where refusing both is two, and a search string
+       * has a reader typing it on a phone. `covers` is that union said to `optimise.js`, which writes this in place of
+       * both on whichever side they were picked — so the chip saves those characters for the reader who did click
+       * twice. `profilebackground` is a subset of `background` rather than a third kind beside Location and Event — a
+       * Profile backdrop is already one of those two — so it is not in `covers`, which names the exact partition.
        */
       {
         id: 'background',
@@ -324,22 +328,30 @@ export const GROUPS: readonly Group[] = [
   },
   {
     id: 'form',
-    label: 'Regional forms',
+    label: 'Region',
     hue: 320,
 
     /*
-     * No `exclusive`, though five regions read as though nothing could be two of them. The community phrase list
-     * names the exception outright — the early generations "permanently exclude regional forms", which "also makes
-     * Hisuian Decidueye the only pokemon which can be found by searching for two regions together", Decidueye being
-     * an Alola species. So `alola&hisui` matches one Pokémon, and declaring the fact would license `optimise.js` to
-     * write `alola&!hisui` as `alola` — dropping exactly that one, quietly.
+     * No `exclusive`, though ten regions read as though nothing could be two of them. The community phrase list
+     * names the exception outright — Kanto through Unova "permanently exclude regional forms", which "also makes
+     * Hisuian Decidueye the only pokemon which can be found by searching for two regions together", Decidueye
+     * being an Alola species. So `alola&hisui` matches one Pokémon, and declaring the fact would license
+     * `optimise.js` to write `alola&!hisui` as `alola` — dropping exactly that one, quietly. Kalos is unchecked
+     * against regional forms: `homeOf`'s generation-7 cutoff drops them from `kalos` as well, by inference from
+     * the same rule rather than the source. The four confirmed pairings and `kalos&hisui` all keep empty either
+     * way: `johto&hisui` misses Hisuian Typhlosion because `johto` already does.
      */
     help:
-      '`kanto` leaves out regional variants, so it is narrower than the Gen 1 chip: `1-151` matches an Alolan Vulpix ' +
-      'and `kanto` does not.',
+      '`kanto` leaves out regional variants, so it is narrower than the Gen 1 chip: `1-151` matches an Alolan ' +
+      'Vulpix and `kanto` does not. `johto` through `unova` work the same way.',
 
     terms: [
       { id: 'kanto', term: 'kanto', label: 'Kantonian' },
+      { id: 'johto', term: 'johto', label: 'Johtonian' },
+      { id: 'hoenn', term: 'hoenn', label: 'Hoennian' },
+      { id: 'sinnoh', term: 'sinnoh', label: 'Sinnohian' },
+      { id: 'unova', term: 'unova', label: 'Unovan' },
+      { id: 'kalos', term: 'kalos', label: 'Kalosian' },
       { id: 'alola', term: 'alola', label: 'Alolan' },
       { id: 'galar', term: 'galar', label: 'Galarian' },
       { id: 'hisui', term: 'hisui', label: 'Hisuian' },
@@ -434,11 +446,13 @@ const BUDDY_LEVELS: readonly string[] = [
  * a search for younger ones as well. So does CP, which looks like it has a ceiling and does not: a perfect Crowned
  * Zacian at level 50 is 5629 CP by the game master's own stats, and a Mega Mewtwo Y is past 7000.
  *
- * `megalevel` is the one ceiling that is a judgement. Bulbapedia lists a fourth mega level, Super Max, and the
- * community phrase list gives "1/2/3/4 = Base/High/Max/Super Max" — but carries `// Super Max not personally confirmed
- * yet.` in its own source beside that row. So `max: 3` holds the level both sources stand behind and no more, and the
- * cost is that `mega4` pasted into the Advanced pane composes `mega3` rather than being refused. `buddylevel`'s 5
- * needs no such sentence: both sources give it outright.
+ * `megalevel`'s ceiling of 4 is Super Max, the fourth and highest level, which the game added on 2026-02-20 and
+ * Niantic's own [FAQ 3331] documents outright: "Super Max Level can only be unlocked by using the Pokémon's Mega
+ * Energy". Bulbapedia had listed it before, with the community phrase list's `1/2/3/4 = Base/High/Max/Super Max`
+ * row carrying `// Super Max not personally confirmed yet.` in its own source beside it. Unchecked is whether the
+ * game's storage search reads `mega4` as Super Max rather than refusing it.
+ *
+ * [FAQ 3331]: https://niantic.helpshift.com/hc/en/6-pokemon-go/faq/3331-how-can-i-increase-a-pokemon-s-mega-level/
  *
  * Buddy and Mega level belong here rather than among the terms above: they are levels, so a reader wants a span of them
  * — `Good Buddy or better` is `buddy2-`, the lower end picked and the upper left open — which is how the references
@@ -451,6 +465,13 @@ const BUDDY_LEVELS: readonly string[] = [
  * and not one carries a flag for the buddy you have out, so there is no bare `buddy` among the terms above — the game
  * would read one as a nickname.
  *
+ * `candykm` sits beside it as the other reading of the buddy. Its ceiling of 20 is what the community phrase list
+ * documents outright — "Currently used km distances: 1, 3, 5, 20" — and the widest walk the game asks for a candy,
+ * which Legendaries, Mythicals and Ultra Beasts share. The row is not `sparse`: every species has a value, and a span
+ * of the whole asks for all of storage — `candykm1-20` is one the writer drops. The valid distances leave gaps a number
+ * box does not refuse, so a `candykm2` composes and matches nothing; naming the four would mean indexing names by the
+ * value, 21 slots with only four filled, where the number boxes cost nothing to type a span into.
+ *
  * A prefix that is the start of another prefix needs no ordering, `pill` in `parse.js` requiring the *tail* to be a
  * span: `countcandy248-` is not a `count` search, because `candy248-` is not a number.
  */
@@ -462,7 +483,8 @@ const RANGE_TABLE = [
   { id: 'ivdefense', prefix: '', suffix: 'defense', label: 'Defence IV', max: 4 },
   { id: 'ivhp', prefix: '', suffix: 'hp', label: 'HP IV', max: 4 },
   { id: 'buddylevel', prefix: 'buddy', label: 'Buddy level', max: 5, levels: BUDDY_LEVELS },
-  { id: 'megalevel', prefix: 'mega', label: 'Mega level', max: 3, sparse: true },
+  { id: 'candykm', prefix: 'candykm', label: 'Buddy candy distance', min: 1, max: 20 },
+  { id: 'megalevel', prefix: 'mega', label: 'Mega level', max: 4, sparse: true },
   { id: 'dynamaxmoves', prefix: 'dynamax', label: 'Dynamax moves', min: 1, max: 3, sparse: true },
   { id: 'gigantamaxmoves', prefix: 'gigantamax', label: 'Gigantamax moves', min: 1, max: 3, sparse: true },
   { id: 'maxmove', prefix: 'maxmove', label: 'Max Attack level', min: 1, max: 3, sparse: true },
