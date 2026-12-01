@@ -33,6 +33,9 @@ import './switch-link.css';
 import './battle.css';
 
 import { byId } from './dom.js';
+import { dropObsoleteStorage } from './obsolete-storage.js';
 import { Shell } from './shell.js';
+
+dropObsoleteStorage();
 
 render(<Shell />, byId('root'));

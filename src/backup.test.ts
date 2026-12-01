@@ -333,7 +333,7 @@ test('storage that will not answer is reported rather than silently empty', asyn
  * and `scripts/prune-events.mts` already writes `data/events.json` the same way.
  */
 test('the file is indented JSON a reader can open', async () => {
-  storage.setItem('pogo-utils:coin-bag:acknowledged', '"r9"');
+  storage.setItem('pogo-utils:coin-bag:application-id', '"demo+titan"');
   persist({ ...emptyPrefs(), dismissed: new Set(['event-a']) }, 'dismissed');
   persist({ ...emptyPrefs(), seen: SOME_SEEN() }, 'seen');
 
@@ -342,7 +342,7 @@ test('the file is indented JSON a reader can open', async () => {
   "namespace": "pogo-utils",
   "keys": {
     "coin-bag": {
-      "acknowledged": "r9"
+      "application-id": "demo+titan"
     },
     "events": {
       "dismissed": [
