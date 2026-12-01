@@ -19,7 +19,7 @@ import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { RANGES_BY_ID } from './terms.js';
+import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
 export type Verdict = 'yes' | 'no' | 'unsure';
@@ -35,6 +35,61 @@ export interface Collection {
 type Answer = boolean | null;
 
 const verdict = (answer: Answer): Verdict => (answer === null ? 'unsure' : answer ? 'yes' : 'no');
+
+/**
+ * The origin cases this reader can place, mapping `originDetailCase` to one of the Search page's origin terms. See
+ * `snapshot.mts` `Raw` for how each one was established. Cases left out are the ones the user's export leaves
+ * ambiguous (0, 4, 10, 13, null): a Pokémon in one of them answers unsure for every origin term it could still be.
+ */
+const ORIGIN_TERM_BY_CASE: Record<number, 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 'postcard'> = {
+  1: 'wild',
+  2: 'hatched',
+  3: 'raid',
+  5: 'gbl',
+  6: 'rocket',
+  7: 'snapshot',
+  9: 'postcard',
+};
+
+const PLACED_CASES = new Set(Object.keys(ORIGIN_TERM_BY_CASE).map(Number));
+
+/**
+ * The answer an origin term reads off `originDetailCase`. `raid`, `rocket`, `gbl` and `snapshot` fall straight out of
+ * the mapping. The sub-raid terms (`remote`, `exraid`, `megaraid`, `primalraid`) stay unsure on a raid catch, since
+ * the case does not say which kind of raid, and read `no` where the Pokémon is not from a raid at all. `research`
+ * has no case established for it, so it answers `no` only for a Pokémon placed in another origin.
+ *
+ * The id for Remote raid is `remote` rather than `remoteraid`, which is the typed term the parser folds into it —
+ * `terms.ts` reads `id: 'remote', term: 'remoteraid'` for the pill.
+ */
+function originAnswer(
+  id: 'raid' | 'remote' | 'exraid' | 'megaraid' | 'primalraid' | 'research' | 'rocket' | 'gbl' | 'snapshot',
+  row: Row,
+): Answer {
+  const c = row.raw.originDetailCase;
+
+  if (c === null || !PLACED_CASES.has(c)) {
+    return null;
+  }
+
+  const term = ORIGIN_TERM_BY_CASE[c];
+  const isRaid = term === 'raid';
+
+  switch (id) {
+    case 'raid':
+    case 'rocket':
+    case 'gbl':
+    case 'snapshot':
+      return term === id;
+    case 'remote':
+    case 'exraid':
+    case 'megaraid':
+    case 'primalraid':
+      return isRaid ? null : false;
+    case 'research':
+      return false;
+  }
+}
 
 /** Each species by its dex number, for the categories the game data does not carry. */
 const SPECIES = new Map(Object.values(POKEMON).map((pokemon) => [pokemon.dex, pokemon]));
@@ -254,6 +309,7 @@ export function judging({ rows, data, now }: Collection) {
         return row.background;
       case 'locationbackground':
       case 'specialbackground':
+      case 'profilebackground':
         return row.background === false ? false : null;
       case 'favorite':
         return row.favourite;
@@ -270,11 +326,26 @@ export function judging({ rows, data, now }: Collection) {
         // A size of 3 is the ordinary one, which has no badge and so no band.
         return row.size !== null ? row.size === id.toUpperCase() : row.raw.size === 3 ? false : null;
       case 'kanto':
+      case 'johto':
+      case 'hoenn':
+      case 'sinnoh':
+      case 'unova':
+      case 'kalos':
       case 'alola':
       case 'galar':
       case 'hisui':
       case 'paldea':
         return row.dex === null ? null : region === id || homeOf(row.dex, region) === id;
+      case 'raid':
+      case 'remote':
+      case 'exraid':
+      case 'megaraid':
+      case 'primalraid':
+      case 'research':
+      case 'rocket':
+      case 'gbl':
+      case 'snapshot':
+        return originAnswer(id, row);
       default:
         return null;
     }
@@ -285,14 +356,56 @@ export function judging({ rows, data, now }: Collection) {
       return null;
     }
 
+    /*
+     * `IDS_BY_TERM`'s doc comment has it: the game tells no chip from the same word typed, so a name pill holding
+     * `dark` is the Dark type, and `@fire`, `@special`, `@weather` and `@3move` are the chips the Move box stands
+     * in for. Read the pill the way `parse.ts`'s `pill` reads the same text — otherwise the grid disagrees with the
+     * typed query that writes it. The slotted `@3fire` form and `#tag` lookup are not in the catalogue, so they
+     * fall through to the `@` and `#` branches below.
+     */
+    const asTerm = IDS_BY_TERM.get(text.toLowerCase());
+
+    if (asTerm !== undefined) {
+      return term(asTerm, row);
+    }
+
     if (text.startsWith('#')) {
-      return row.tags.some((tag) => starts(tag, text.slice(1), true));
+      // The game completes a tag name, per the Tag panel's help, so `#keep` finds a tag called `keepers`.
+      return row.tags.some((tag) => starts(tag, text.slice(1)));
     }
 
     if (text.startsWith('@')) {
-      const [, slot, rest = ''] = /^@([123])?(.*)$/s.exec(text) ?? [];
+      const [, digit, rest = ''] = /^@([1-4])?(.*)$/s.exec(text) ?? [];
+      const slot = digit === undefined ? null : Number(digit);
+
+      /*
+       * Slot 4 is the Mega extra move, which the export does not carry: no slot in `slotsOf` corresponds to it,
+       * and the Move panel's help has it taking only a move name. So the verdict is unsure rather than a definite
+       * no on a text the data cannot answer.
+       */
+      if (slot === 4) {
+        return null;
+      }
+
+      /*
+       * A type, `special` or `weather` wins over a move of the same name, per the Move panel's help: `@3fire`
+       * asks for a Fire-type move in slot 3, not a move whose name starts with Fire. For a type (id `move<type>`),
+       * narrow to the picked slot; `special` and `weather` are not slot-based, so delegate to the term either way.
+       */
+      const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
+
+      if (typeTerm !== undefined) {
+        if (slot === null || !typeTerm.startsWith('move')) {
+          return term(typeTerm, row);
+        }
+
+        const type = titleise(typeTerm.slice('move'.length));
+
+        return anyMove(data, [slotsOf(data, row)[slot - 1]], (m) => m === type);
+      }
+
       const slots = slotsOf(data, row);
-      const asked = slot === undefined ? slots : [slots[Number(slot) - 1]];
+      const asked = slot === null ? slots : [slots[slot - 1]];
 
       return asked.some((move) => move != null && starts(move, rest)) || (asked.includes(undefined) ? null : false);
     }

@@ -444,8 +444,7 @@ export function crop(image: Image, left: number, top: number, width: number, hei
  *
  * Not a perfect substitute: the crop's last rows come from the *final* frame where a screen's come from the first.
  * Nothing reads there, so no region moves — what moves is Tesseract's page segmentation, which takes the whole image.
- * On two captures that costs the CP its *label* line, so `wholeCp` cannot anchor and the number arrives as a `cps`
- * candidate. Identical pixels, a different answer, because the page they sit on differs elsewhere.
+ * Identical pixels, a different answer, because the page they sit on differs elsewhere.
  */
 export const screenIn = (image: Image): Image => {
   // Matched whole rather than split and converted, `Number('')` being 0 and not `NaN`: a `Viewport` of `4x` reads as a

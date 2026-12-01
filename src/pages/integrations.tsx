@@ -251,8 +251,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
               <a href="https://livepokemap.com" target="_blank" rel="noopener">
                 Live PokeMap
               </a>{' '}
-              display filter for every wild species the shiny hunt still wants, the same list the PGSharp backup uses.
-              XXL, XXS and 100% need no list, as Live PokeMap shows them for every species.
+              display filter for every wild species the shiny hunt still wants. XXL, XXS and 100% need no list, as Live
+              PokeMap shows them for every species.
             </p>
 
             <p class="note">
