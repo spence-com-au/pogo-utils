@@ -73,33 +73,13 @@
     "jsxImportSource": "preact"
   },
 
-  // Everything in `src/` except what the shared project owns, reached through its declarations instead. Excluding those
-  // by name rather than by directory because they sit among the files that import them: they are shared by what reads
-  // them, not by where they live.
+  // Everything in `src/`, what the shared project owns included: the reference below has the compiler read that
+  // project's declarations in place of its sources, so `tsconfig.shared.json`'s `include` is the one list of them.
   //
   // And by directory, the `.mts` modules a page runs as well as Node: `src/core/` and the battle and inventory tools.
   // Each keeps its Node-only modules apart in a `node/` beneath it, and its tests, Node's as well, are excluded below.
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/core/*.mts", "src/tools/battle/*.mts", "src/tools/inventory/*.mts"],
-  "exclude": [
-    "src/coin-bag/release.ts",
-    "src/countries.ts",
-    "src/errors.ts",
-    "src/event-feed.ts",
-    "src/generated.ts",
-    "src/gpx-dialect.ts",
-    "src/java-serialization.ts",
-    "src/livepokemap/filter-format.ts",
-    "src/page-table.ts",
-    "src/pgsharp/pgsdata-json.ts",
-    "src/pgsharp/release.ts",
-    "src/pokedex/icons.ts",
-    "src/pokedex/types.ts",
-    "src/pokemon/names.ts",
-    "src/recurring-types.ts",
-    "src/release.ts",
-    "src/types.d.ts",
-    "src/**/*.test.mts"
-  ],
+  "exclude": ["src/**/*.test.mts"],
 
   "references": [{ "path": "tsconfig.shared.json" }]
 }
