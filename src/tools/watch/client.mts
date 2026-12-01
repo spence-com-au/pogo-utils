@@ -116,7 +116,10 @@ export class LivePokeMap {
     try {
       answer = (await this.#send('POST', '/api/auth/login', this.#credentials, false, signal)) as { token?: unknown };
     } catch (error) {
-      if (error instanceof ApiError && [400, 401, 403].includes(error.status)) {
+      // A refusal the server explained — a 400/401/403 whose JSON envelope carried a `code` — is never retried: the
+      // same credentials sent again would get the same answer. A bare status with no envelope (a Cloudflare challenge
+      // or block page comes back as 403 HTML) is a transient edge failure to wait out like any other, not a refusal.
+      if (error instanceof ApiError && error.code !== undefined && [400, 401, 403].includes(error.status)) {
         throw new LoginRefused(error);
       }
 

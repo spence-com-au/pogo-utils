@@ -433,6 +433,58 @@ test('a login the server refuses is not retried', async () => {
 });
 
 /**
+ * A 400/401/403 without a JSON envelope explaining the refusal — a Cloudflare challenge or edge block comes back as a
+ * 403 whose body is HTML, not an API envelope — is no refusal either: nothing says the credentials are wrong. It is a
+ * transient edge failure to wait out so the watcher is still up when the block lifts, not a reason to stop for good.
+ */
+test.each([
+  [400, '<html>Bad Request</html>'],
+  [401, '<html>Unauthorized</html>'],
+  [403, '<html>Just a moment...</html>'],
+])('a login answered %i with no JSON envelope is waited out, not a refusal', async (status, html) => {
+  let logins = 0;
+
+  const map = await standIn((request, response) => {
+    if (request.path === '/api/auth/login' && ++logins === 1) {
+      response.writeHead(status, { 'Content-Type': 'text/html' });
+
+      return response.end(html);
+    }
+
+    return request.path === '/api/auth/login'
+      ? json(response, 200, { token: 't' })
+      : json(response, 200, { span_tier: 'perfect', pokemon: [], my_shiny_pokemon: [] });
+  });
+
+  const controller = new AbortController();
+  const lines: string[] = [];
+  let waits = 0;
+
+  try {
+    await watch({
+      client: new LivePokeMap(map.url, { username: 'u', password: 'p' }),
+      ntfy: { server: 'http://127.0.0.1:9', topic: 't' },
+      queries: [parseQuery('shiny-hunt.json', fixture('shiny-hunt.json'))],
+      signal: controller.signal,
+      log: (line) => lines.push(line),
+      random: () => 0.5,
+      sleep: async () => {
+        if (++waits === 2) {
+          controller.abort();
+        }
+      },
+    });
+  } finally {
+    await map.close();
+  }
+
+  expect(logins).toBe(2);
+  expect(lines.some((line) => line.includes(`log in: POST /api/auth/login: ${status}`) && line.includes('trying'))).toBe(
+    true,
+  );
+});
+
+/**
  * A login answered 200 without a token it can use is no refusal: nothing says the credentials are wrong, so it is an
  * `ApiError` carrying the 200 rather than a `LoginRefused`, and the watcher waits it out instead of stopping for good.
  * Three shapes, being three different ways upstream could change under it.
