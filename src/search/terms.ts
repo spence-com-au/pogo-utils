@@ -454,6 +454,13 @@ const BUDDY_LEVELS: readonly string[] = [
  * and not one carries a flag for the buddy you have out, so there is no bare `buddy` among the terms above — the game
  * would read one as a nickname.
  *
+ * `candykm` sits beside it as the other reading of the buddy. Its ceiling of 20 is what the community phrase list
+ * documents outright — "Currently used km distances: 1, 3, 5, 20" — and the widest walk the game asks for a candy,
+ * which Legendaries, Mythicals and Ultra Beasts share. The row is not `sparse`: every species has a value, and a span
+ * of the whole asks for all of storage — `candykm1-20` is one the writer drops. The valid distances leave gaps a number
+ * box does not refuse, so a `candykm2` composes and matches nothing; naming the four would mean indexing names by the
+ * value, 21 slots with only four filled, where the number boxes cost nothing to type a span into.
+ *
  * A prefix that is the start of another prefix needs no ordering, `pill` in `parse.js` requiring the *tail* to be a
  * span: `countcandy248-` is not a `count` search, because `candy248-` is not a number.
  */
@@ -465,6 +472,7 @@ const RANGE_TABLE = [
   { id: 'ivdefense', prefix: '', suffix: 'defense', label: 'Defence IV', max: 4 },
   { id: 'ivhp', prefix: '', suffix: 'hp', label: 'HP IV', max: 4 },
   { id: 'buddylevel', prefix: 'buddy', label: 'Buddy Level', max: 5, levels: BUDDY_LEVELS },
+  { id: 'candykm', prefix: 'candykm', label: 'Buddy Candy Distance', min: 1, max: 20 },
   { id: 'megalevel', prefix: 'mega', label: 'Mega Level', max: 4, sparse: true },
   { id: 'dynamaxmoves', prefix: 'dynamax', label: 'Dynamax Moves', min: 1, max: 3, sparse: true },
   { id: 'gigantamaxmoves', prefix: 'gigantamax', label: 'Gigantamax Moves', min: 1, max: 3, sparse: true },
