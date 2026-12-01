@@ -325,7 +325,7 @@ export const GROUPS: readonly Group[] = [
   },
   {
     id: 'form',
-    label: 'Regional forms',
+    label: 'Region',
     hue: 320,
 
     /*
