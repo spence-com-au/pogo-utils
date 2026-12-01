@@ -151,15 +151,19 @@ const everything = (spans: readonly Span[]) =>
  * those quotations would trade every shortened name for a search that finds nothing.
  */
 function dexOf(fragment: string): number[] | null {
+  // Folded for the game's own reading, so a pill the reader pasted as `Pikachu` or inherited from a shared URL still
+  // reaches what it names: `SPECIES.name` is kept lower case, and the catalogue terms all are too.
+  const folded = fragment.toLowerCase();
+
   // A catalogue term is no name to the game. `dark` is the Dark type, where read as a name it reaches Darkrai alone: the
   // pill `dark` would be written `491`, a ruled-out `!dark` letting every other Dark type through, and `+darkrai` would
   // be cut to `+dark`, the type's text behind a `+`, which nothing says the game reads as a family.
-  if (IDS_BY_TERM.has(fragment)) {
+  if (IDS_BY_TERM.has(folded)) {
     return null;
   }
 
-  const contains = SPECIES.filter((species) => species.name.includes(fragment));
-  const begins = SPECIES.filter((species) => species.name.startsWith(fragment));
+  const contains = SPECIES.filter((species) => species.name.includes(folded));
+  const begins = SPECIES.filter((species) => species.name.startsWith(folded));
 
   // Anything beginning with the fragment contains it, so one set is inside the other and equal sizes are equal sets.
   if (contains.length === 0 || contains.length !== begins.length) {
