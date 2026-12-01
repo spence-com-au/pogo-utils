@@ -19,7 +19,7 @@ import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { RANGES_BY_ID } from './terms.js';
+import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
 export type Verdict = 'yes' | 'no' | 'unsure';
@@ -286,13 +286,55 @@ export function judging({ rows, data, now }: Collection) {
     }
 
     if (text.startsWith('#')) {
-      return row.tags.some((tag) => starts(tag, text.slice(1), true));
+      // The game completes a tag name, per the Tag panel's help, so `#keep` finds a tag called `keepers`.
+      return row.tags.some((tag) => starts(tag, text.slice(1)));
     }
 
     if (text.startsWith('@')) {
-      const [, slot, rest = ''] = /^@([123])?(.*)$/s.exec(text) ?? [];
+      /*
+       * The Move box invites a type, `special` or `weather`, and `parse.ts` reads those as the matching catalogue
+       * term: `@fire` as `movefire`, `@special` as `special`, `@weather` as `weather`, `@3move` as `secondmove`. A
+       * name pill made by `takeMarked` holds the same text, so read it the same way — otherwise the grid
+       * disagrees with the typed query that writes the same string.
+       */
+      const asTerm = IDS_BY_TERM.get(text.toLowerCase());
+
+      if (asTerm !== undefined) {
+        return term(asTerm, row);
+      }
+
+      const [, digit, rest = ''] = /^@([1-4])?(.*)$/s.exec(text) ?? [];
+      const slot = digit === undefined ? null : Number(digit);
+
+      /*
+       * Slot 4 is the Mega extra move, which the export does not carry: no slot in `slotsOf` corresponds to it,
+       * and the Move panel's help has it taking only a move name. So the verdict is unsure rather than a definite
+       * no on a text the data cannot answer.
+       */
+      if (slot === 4) {
+        return null;
+      }
+
+      /*
+       * A type, `special` or `weather` wins over a move of the same name, per the Move panel's help: `@3fire`
+       * asks for a Fire-type move in slot 3, not a move whose name starts with Fire. For a type (id `move<type>`),
+       * narrow to the picked slot; `special` and `weather` are not slot-based, so delegate to the term either way.
+       */
+      const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
+
+      if (typeTerm !== undefined) {
+        if (slot === null || !typeTerm.startsWith('move')) {
+          return term(typeTerm, row);
+        }
+
+        const type = titleise(typeTerm.slice('move'.length));
+        const move = slotsOf(data, row)[slot - 1];
+
+        return move === null ? false : move === undefined ? null : data.combat[move]?.type === type;
+      }
+
       const slots = slotsOf(data, row);
-      const asked = slot === undefined ? slots : [slots[Number(slot) - 1]];
+      const asked = slot === null ? slots : [slots[slot - 1]];
 
       return asked.some((move) => move != null && starts(move, rest)) || (asked.includes(undefined) ? null : false);
     }
