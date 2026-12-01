@@ -12,8 +12,8 @@ application and reached from a shared top tab bar:
   want it.
 - **Integrations** (`#/integrations`) — a PGSharp backup builder that loads those routes in as favourites, and a Live
   PokeMap display filter built from the shiny hunt list.
-- **Switch Link** (`#/switch-link`) — pair the game with the browser as a Nintendo Switch over Bluetooth, to receive its
-  postcards without a Switch. Pairing runs in Chrome or Edge, on desktop or Android.
+- **Switch Link** (`#/switch-link`) — pair the game with the browser as a Nintendo Switch over Bluetooth, without a
+  Switch. Pairing runs in Chrome or Edge, on desktop or Android.
 - **Battle** (`#/battle`) — Team Leader training or GO Battle League battles played on a phone connected with 📱 in the
   top bar, as [`pnpm battle run`](#trainer-battles) plays them, with its panel and the phone's screen beside it.
 

@@ -19,8 +19,8 @@ export default function SwitchLinkPage() {
           <h2>Nintendo Switch Link</h2>
 
           <p>
-            Pair with Pokémon GO as a Nintendo Switch, over Bluetooth, to receive its postcards — no Switch needed.
-            Everything runs in your browser.
+            Pair with Pokémon GO as a Nintendo Switch, over Bluetooth, without a real Switch. Everything runs in your
+            browser.
           </p>
 
           <CoinBagConnect />
