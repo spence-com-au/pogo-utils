@@ -270,6 +270,29 @@ test('a shortcut phrase arrives as the span the game reads it as', () => {
   expect(shape(treeFor('!COUNT'))).toEqual({ all: ['!count2-'] });
 });
 
+test('a buddy candy distance arrives as the `candykm` pill it is, in each of the four shapes', () => {
+  /*
+   * The community phrase list's own examples are `candykm1` and `candykm3-5`, with "Currently used km distances: 1, 3,
+   * 5, 20" as the row. The four shapes are here for the reason the IVs' four were, that each reaches `pill` separately
+   * — a reader pasting one gets the span it spelled, and the number boxes compose what they were handed.
+   */
+  const pills = Object.fromEntries(
+    ['candykm5', 'candykm3-5', 'candykm3-', 'candykm-20'].map((text) => [text, onlyPill(text)]),
+  );
+
+  expect(pills).toEqual({
+    'candykm5': { kind: 'range', id: 'candykm', from: 5, to: 5, negated: false },
+    'candykm3-5': { kind: 'range', id: 'candykm', from: 3, to: 5, negated: false },
+    'candykm3-': { kind: 'range', id: 'candykm', from: 3, to: null, negated: false },
+    'candykm-20': { kind: 'range', id: 'candykm', from: null, to: 20, negated: false },
+  });
+
+  // Both halves of the round trip: each composes back the string it was read from.
+  for (const text of Object.keys(pills)) {
+    expect({ text, written: stringFor(text) }).toEqual({ text, written: text });
+  }
+});
+
 test('a bare span that a generation chip already spells arrives as that chip', () => {
   // `1-151` is both the Gen 1 term and a dex span, and the two write the same string — so the pill that says *Gen 1*
   // is the better of the two to draw. Anything the table does not spell falls through to the dex range.

@@ -7,15 +7,12 @@
 
 import { Device, type Transport } from '../../core/adb.mts';
 import { DEFAULTS, type Config } from './config.mts';
-import { isDetail, parseDetail, readLines } from './detail.mts';
-import { type GameData } from '../../core/game-master.mts';
+import { isDetail, readLines } from './detail.mts';
 import { decodePng, type Image } from '../../core/png.mts';
 import { dialogOpen, toFront } from './storage.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
 
 const SCREEN: Image = { width: 100, height: 200, data: new Uint8Array(100 * 200 * 4) };
 
@@ -66,7 +63,7 @@ test('isDetail and dialogOpen read a detail screen, the map and storage for what
     const image = capture(file);
     const lines = await readLines(image);
 
-    return { detail: isDetail(await parseDetail(lines, DATA, image)), dialog: dialogOpen(lines, image) };
+    return { detail: isDetail(lines), dialog: dialogOpen(lines, image) };
   };
 
   try {
