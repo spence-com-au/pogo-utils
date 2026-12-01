@@ -1,13 +1,16 @@
 /**
- * Shape reads out of `storage.mts`: whether a dialog is open over the screen and whether a capture is a detail
- * screen, the map or storage. Driven over hand-built lines for the quick cases and real captures for the ones the
- * scrim reads.
+ * Shape reads and `toFront` out of `storage.mts`: whether a dialog is open over the screen, whether a capture is a
+ * detail screen, the map or storage, and the launch logic that brings the right copy of the game forward. Driven over
+ * hand-built lines for the quick dialog cases, real captures for the ones the scrim reads, and a fake `Transport` that
+ * answers `dumpsys window` and `dumpsys package` for the launch tests.
  */
 
+import { Device, type Transport } from '../../core/adb.mts';
+import { DEFAULTS, type Config } from './config.mts';
 import { isDetail, parseDetail, readLines } from './detail.mts';
 import { type GameData } from '../../core/game-master.mts';
 import { decodePng, type Image } from '../../core/png.mts';
-import { dialogOpen } from './storage.mts';
+import { dialogOpen, toFront } from './storage.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -73,4 +76,143 @@ test('isDetail and dialogOpen read a detail screen, the map and storage for what
   } finally {
     await finished();
   }
+});
+
+/** `DEFAULTS.waits` with nothing waited for, there being no animation here to let settle. */
+const WAITS: Config['waits'] = { launch: 0, tap: 0, swipe: 0, scroll: 0, menu: 0, search: 0 };
+
+/**
+ * A phone that records every shell command and answers `dumpsys window displays` with `focus` as Android user `user`
+ * in front, and `dumpsys package` with the package installed for each of `installs` in the form a Pixel 4 XL on
+ * Android 13 writes it, with a user it was uninstalled for alongside so that the field is what is read.
+ */
+function phone(focus: string, { user = 0, installs = [0] }: { user?: number; installs?: readonly number[] } = {}) {
+  const sent: string[][] = [];
+  const transport: Transport = {
+    state: () => Promise.resolve('device'),
+    shell: (args) => {
+      sent.push([...args]);
+
+      if (args[0] === 'dumpsys' && args[1] === 'package') {
+        const line = (u: number, installed: boolean) =>
+          `    User ${u}: ceDataInode=8192 installed=${installed} hidden=false suspended=false stopped=false`;
+
+        return Promise.resolve(
+          new TextEncoder().encode(
+            [
+              `Packages:`,
+              `  Package [${args[2]}] (5a1b2c3):`,
+              ...installs.map((u) => line(u, true)),
+              line(11, false),
+            ].join('\n'),
+          ),
+        );
+      }
+
+      return Promise.resolve(new TextEncoder().encode(`mCurrentFocus=Window{81ff99a u${user} ${focus}/.Main}`));
+    },
+    screencap: () => Promise.reject(new Error('toFront takes no screenshot')),
+  };
+
+  return { sent, device: new Device(transport) };
+}
+
+/** What `launch` sends to start the game for Android user `user`. */
+const LAUNCH = (user: number) => [
+  'am',
+  'start',
+  '--user',
+  String(user),
+  '-a',
+  'android.intent.action.MAIN',
+  '-c',
+  'android.intent.category.LAUNCHER',
+  '-f',
+  '0x10200000',
+  DEFAULTS.package,
+];
+
+const config = (over: Partial<Pick<Config, 'package' | 'user'>> = {}): Pick<Config, 'package' | 'user' | 'waits'> => ({
+  package: DEFAULTS.package,
+  waits: WAITS,
+  ...over,
+});
+
+test('a game already in front is said to be, with only the focus read and no launch', async () => {
+  const { sent, device } = phone(DEFAULTS.package);
+  const said: string[] = [];
+
+  await toFront(device, config(), (message) => said.push(message));
+
+  expect(said).toStrictEqual(['Pokémon GO is already in front']);
+  expect(sent).toStrictEqual([['dumpsys', 'window', 'displays']]);
+});
+
+test('a game not in front is launched for the one user it is installed for, and the launch said', async () => {
+  const { sent, device } = phone('NotificationShade');
+  const said: string[] = [];
+
+  await toFront(device, config(), (message) => said.push(message));
+
+  expect(said).toStrictEqual(['Launching Pokémon GO']);
+  expect(sent).toStrictEqual([
+    ['dumpsys', 'window', 'displays'],
+    ['dumpsys', 'package', DEFAULTS.package],
+    LAUNCH(0),
+  ]);
+});
+
+test('a game installed only in a work profile is launched there', async () => {
+  const { sent, device } = phone('NotificationShade', { installs: [10] });
+  const said: string[] = [];
+
+  await toFront(device, config(), (message) => said.push(message));
+
+  expect(said).toStrictEqual(['Launching Pokémon GO for Android user 10']);
+  expect(sent[2]).toStrictEqual(LAUNCH(10));
+});
+
+/** #594: `monkey` launched user 0's copy, signed in to another trainer than the work profile's the scan was run for. */
+test('a game installed in two profiles with neither in front is refused rather than guessed at', async () => {
+  const { sent, device } = phone('NotificationShade', { installs: [0, 10] });
+
+  await expect(toFront(device, config(), () => {})).rejects.toThrow('installed for Android users 0 and 10');
+  expect(sent).toStrictEqual([
+    ['dumpsys', 'window', 'displays'],
+    ['dumpsys', 'package', DEFAULTS.package],
+  ]);
+});
+
+test("the user named is launched, even over the other profile's copy in front", async () => {
+  const { sent, device } = phone(DEFAULTS.package, { user: 0, installs: [0, 10] });
+  const said: string[] = [];
+
+  await toFront(device, config({ user: 10 }), (message) => said.push(message));
+
+  expect(said).toStrictEqual(['Launching Pokémon GO for Android user 10']);
+  expect(sent).toStrictEqual([['dumpsys', 'window', 'displays'], LAUNCH(10)]);
+});
+
+test('a game not installed at all is said to be, rather than launched', async () => {
+  const { device } = phone('NotificationShade', { installs: [] });
+
+  await expect(toFront(device, config(), () => {})).rejects.toThrow(`${DEFAULTS.package} is not installed on the phone`);
+});
+
+test('a package that is not an Android package name never reaches the shell', async () => {
+  const { sent, device } = phone('NotificationShade');
+
+  await expect(toFront(device, config({ package: 'x; reboot' }), () => {})).rejects.toThrow(
+    'only an Android package name',
+  );
+  expect(sent).toStrictEqual([['dumpsys', 'window', 'displays']]);
+});
+
+test('nor does it reach the shell through a launch for a user that was named', async () => {
+  const { sent, device } = phone('NotificationShade');
+
+  await expect(toFront(device, config({ package: 'x; reboot', user: 10 }), () => {})).rejects.toThrow(
+    'only an Android package name',
+  );
+  expect(sent).toStrictEqual([['dumpsys', 'window', 'displays']]);
 });

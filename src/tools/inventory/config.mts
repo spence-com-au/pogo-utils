@@ -1,6 +1,6 @@
 /**
- * Where the phone is tapped and swiped, and how long each animation is given, for everything that drives storage:
- * `pnpm inventory`, which takes a `--config` file over `DEFAULTS`, and the Search page, which has no file to take.
+ * Where the phone is tapped and swiped, and how long each animation is given, for the Pokédex walk `pnpm inventory`
+ * drives, which takes a `--config` file over `DEFAULTS`.
  */
 
 import { launchable } from '../../core/adb.mts';
@@ -26,19 +26,13 @@ export interface Config {
     /** The Poké Ball on the map that opens the main menu. */
     mainMenu: Point;
 
-    /**
-     * The Pokémon button in that menu. Tapped blind rather than found by its label, because that label sits above the
-     * icon rather than inside it and tapping it dismisses the menu.
-     */
-    pokemonButton: Point;
-
-    /** The search box at the top of storage. */
-    search: Point;
-
     /** The close button at the foot of the detail screen, which a Pokédex entry and its grid have in the same place. */
     closeDetail: Point;
 
-    /** The Pokédex button in the main menu, tapped blind for the reason the Pokémon button is. */
+    /**
+     * The Pokédex button in the main menu. Tapped blind rather than found by its label, because that label sits above
+     * the icon rather than inside it and tapping it dismisses the menu.
+     */
     pokedexButton: Point;
   };
 
@@ -57,8 +51,6 @@ export const DEFAULTS: Config = {
   package: 'com.nianticlabs.pokemongo',
   taps: {
     mainMenu: [0.5, 0.91],
-    pokemonButton: [0.25, 0.82],
-    search: [0.5, 0.155],
     closeDetail: [0.5, 0.93],
     pokedexButton: [0.25, 0.6],
   },
