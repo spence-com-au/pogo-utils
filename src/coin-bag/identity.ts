@@ -1,21 +1,20 @@
 /**
- * The application identifier the in-browser Coin Bag pairs and exchanges under. The same one is meant to be used
- * forever — pairing registers it, and an exchange has to present the one that was paired — so it is kept in
- * `localStorage`, under the `pogo-utils:` namespace, which is also what carries it into and out of a backup.
+ * The application identifier the in-browser pairing works under. The same one is meant to be used forever — pairing
+ * registers it, and an exchange has to present the one that was paired — so it is kept in `localStorage` through
+ * `stored-choice.ts`, under the `pogo-utils:` namespace, which is also what carries it into and out of a backup.
  *
- * It survives a storage that refuses, as a browser in private mode does: the generated id is cached in the module so
- * the pair and the exchange of one page load share it even when nothing can be written, and only its reuse across loads
- * is lost. The id is a random UUID with nothing of the reader in it, so there is no reason to hold it back from a
- * backup.
- *
- * Stored as JSON — a quoted string — rather than the bare UUID, because `src/backup.ts` carries only values that parse
- * as JSON and drops the rest, so a bare string would never reach a backup.
+ * The generated id is cached in the module so the pair and the exchange of one page load share it even when storage
+ * cannot be written, as in private mode; only its reuse across loads is lost then. The id is a random UUID with nothing
+ * of the reader in it, so there is no reason to hold it back from a backup.
  */
 
 import { KEY_PREFIX } from '../storage-namespace.js';
+import { loadChoice, storeChoice } from '../stored-choice.js';
 import { generateApplicationId } from './protocol.js';
 
 const KEY = `${KEY_PREFIX}coin-bag:application-id`;
+
+const isString = (value: unknown): value is string => typeof value === 'string';
 
 let cached: string | undefined;
 
@@ -24,30 +23,14 @@ export function applicationId(): string {
     return cached;
   }
 
-  try {
-    const stored = localStorage.getItem(KEY);
+  const stored = loadChoice(KEY, isString);
 
-    if (stored !== null) {
-      const parsed: unknown = JSON.parse(stored);
-
-      if (typeof parsed === 'string') {
-        cached = parsed;
-
-        return parsed;
-      }
-    }
-  } catch {
-    // A storage that cannot be read, or a value that is not a stored id, is treated as empty; the generated id below
-    // still serves this page load.
+  if (stored !== null) {
+    return (cached = stored);
   }
 
   cached = generateApplicationId();
-
-  try {
-    localStorage.setItem(KEY, JSON.stringify(cached));
-  } catch {
-    // Unwritten, so the next load generates another — the cost of private mode, not an error worth surfacing.
-  }
+  storeChoice(KEY, cached);
 
   return cached;
 }
