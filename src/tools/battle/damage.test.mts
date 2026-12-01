@@ -303,40 +303,40 @@ const staged = (their: Partial<Stages>, own: Partial<Stages> = {}) => ({
   their: { ...NO_STAGES, ...their },
 });
 
-test.each<[string, number, ReturnType<typeof staged>, boolean, string, number]>([
+test.each<[string, number, boolean, ReturnType<typeof staged>, string, number]>([
   [
     'Magmar a stage up on attack',
     0.6,
-    staged({ attack: 1 }),
     true,
+    staged({ attack: 1 }),
     'Fire Blast would take ~59%, with 60% left (their attack +1)',
     88,
   ],
   [
     'our defense down two after our Close Combat',
     0.75,
-    staged({}, { defense: -2 }),
     true,
+    staged({}, { defense: -2 }),
     'Fire Blast would take ~71%, with 75% left (our defense -2)',
     106,
   ],
   [
     'Magmar a stage down on attack after our Icy Wind',
     0.5,
-    staged({ attack: -1 }),
     false,
+    staged({ attack: -1 }),
     'Fire Blast would take ~38%, with 50% left (their attack -1)',
     57,
   ],
   [
     'our attack and their defense, which do not move its hit',
     0.6,
-    staged({ defense: -2 }, { attack: 2 }),
     false,
+    staged({ defense: -2 }, { attack: 2 }),
     'Fire Blast would take ~48%, with 60% left',
     71,
   ],
-])('with %s, at %s HP a CP 2495 Charizard would faint: %s', (_, hp, stages, faints, why, taken) => {
+])('with %s, at %s HP a CP 2495 Charizard would faint: %s', (_, hp, faints, stages, why, taken) => {
   expect(wouldFaint(DATA, CHARIZARD, MAGMAR, hp, ULTRA, { stages })).toEqual({
     faints,
     why,

@@ -238,9 +238,9 @@ test('takes a read naming a fainted species once the HUD has had time to change'
  * a tap at a prompt with nothing behind it. Latias leads with both shields up, and again with both painted spent.
  */
 test.each([
-  ['both up', () => fixture('battle-latias'), ['prompt']],
-  ['both spent', shieldsSpent, []],
-])('with our shields %s, the shield prompt is tapped in %j', async (_, fight, tapped) => {
+  ['both up', ['prompt'], () => fixture('battle-latias')],
+  ['both spent', [], shieldsSpent],
+])('with our shields %s, the shield prompt is tapped in %j', async (_, tapped, fight) => {
   const { phone, clock, taps } = scripted(
     {
       ...battleAndBack(),
