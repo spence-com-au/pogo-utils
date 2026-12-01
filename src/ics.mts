@@ -79,12 +79,13 @@ export const escape = (text: string) => text.replace(/([\\;,])/g, '\\$1').replac
 const isContinuation = (byte: number | undefined) => byte !== undefined && (byte & 0xc0) === 0x80;
 
 /**
- * Every control character RFC 5545 forbids a content line to carry. A CR or an LF *ends* the line, so text after one
- * in a feed-supplied value is read as a property of its own — a whole `BEGIN:VALARM`, say. §3.1 names the set as
- * `%x00-08 / %x0A-1F / %x7F`: `\p{Cc}` minus HTAB, which TEXT's `TSAFE-CHAR` allows via `WSP`. Spelled out per code
- * point rather than as a character class, which `no-control-regex` refuses to read.
+ * Every `Cc` character except HTAB. A CR or an LF *ends* a content line, so text after one in a feed-supplied value
+ * would be read as a property of its own — a whole `BEGIN:VALARM`, say. RFC 5545 §3.1 forbids
+ * `%x00-08 / %x0A-1F / %x7F`; TEXT's `TSAFE-CHAR` allows HTAB via `WSP`, so a tab is kept. `no-control-regex` would
+ * refuse a control character written literally or as a `\x`/`\u` escape, but `\t` and the negated `\P{Cc}` property
+ * pass it.
  */
-const isControl = (code: number): boolean => code <= 8 || (code >= 10 && code <= 31) || code === 127;
+const CONTROL = /[^\P{Cc}\t]/gu;
 
 /**
  * RFC 5545 caps a content line at 75 *octets*, continuing it with CRLF and a leading space. Octets, and these names
@@ -96,7 +97,7 @@ const isControl = (code: number): boolean => code <= 8 || (code >= 10 && code <=
  * is somebody else's file the deploy publishes unread.
  */
 export function fold(raw: string): string {
-  const line = [...raw].filter((character) => !isControl(character.codePointAt(0) ?? 0)).join('');
+  const line = raw.replace(CONTROL, '');
   const bytes = Buffer.from(line, 'utf8');
 
   if (bytes.length <= 75) {
