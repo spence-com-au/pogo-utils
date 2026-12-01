@@ -424,14 +424,14 @@ patterns being numbered where that table names them, and the build says so when 
 
 ## Import into PGSharp
 
-The **Integrations** page ([`src/pages/integrations.tsx`](src/pages/integrations.tsx), reached from the top tab bar)
-builds a _partial_ `PGSData.dat` containing only every route and waypoint here — plus, if ticked, a fixed control layout
-(floating control, fast-snipe buttons, cooldown indicator, nearby radar) and the nearby feed's filter list
-(`Shiny Hunting`, `Shiny Hunting (Hisuian)`, `Regional Shiny Hunting`, `100%`, `XXL` and `XXS`, less any with no species
-left to watch). No existing backup is needed: click **Generate & download**, then import the file into PGSharp to add
-them as favourites. Because the file holds only those keys, importing it leaves the rest of your PGSharp profile as it
-was. Everything runs in the browser. The favourite encoding is a client-side port of
-[`pgsedit`](https://github.com/joshuaspence/pgsedit).
+The **PGSharp** tab on the **Integrations** page (`#/integrations?tab=pgsharp`,
+[`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSData.dat` containing only every route
+and waypoint here — plus, if ticked, a fixed control layout (floating control, fast-snipe buttons, cooldown indicator,
+nearby radar) and the nearby feed's filter list (`Shiny Hunting`, `Shiny Hunting (Hisuian)`, `Regional Shiny Hunting`,
+`100%`, `XXL` and `XXS`, less any with no species left to watch). No existing backup is needed: click **Generate &
+download**, then import the file into PGSharp to add them as favourites. Because the file holds only those keys,
+importing it leaves the rest of your PGSharp profile as it was. Everything runs in the browser. The favourite encoding
+is a client-side port of [`pgsedit`](https://github.com/joshuaspence/pgsedit).
 
 Every favourite is named with its country's flag in front — `🇳🇱 Amsterdam, Netherlands`, `🇯🇵 Ueno Park, Tokyo, Japan` —
 matching PGSharp's own hot places (`🇺🇸 Pier 39, California, USA`). The favourite format has no icon field, so the flag

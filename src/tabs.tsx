@@ -1,7 +1,8 @@
 /**
  * A row of tabs over panes on one page: a segmented control rather than the underlined tabs `nav.css` draws across the
  * top of every page, since those are destinations and these are views within one of them. The caller draws each pane
- * as a `role="tabpanel"` with the id `panel-<id>`, labelled by `pane-<id>`, and hides the ones not open.
+ * as a `role="tabpanel"` with the id `panel-<id>`, labelled by `pane-<id>`, and hides the ones not open. `open` is null
+ * when none of them is.
  *
  * `role="tablist"` is announced as a tablist — *Builder, tab, selected, 1 of 2* — and that announcement is a promise
  * about the arrow keys whatever the `tabindex` says. Selection follows focus, the panes being a show-and-hide rather
@@ -45,7 +46,7 @@ export function Tabs<T extends string>({
   label,
 }: {
   tabs: readonly Tab<T>[];
-  open: T;
+  open: T | null;
   onOpen: (id: T) => void;
   label: string;
 }) {
