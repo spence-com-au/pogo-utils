@@ -218,7 +218,7 @@ export class Bench {
 
     const was = party[switching.from]?.species;
     const byName = own !== null && was !== switching.to && (own === was || own === switching.to);
-    const stayed = byName ? own === was : ownCp === null ? undefined : ownCp === switching.cp;
+    const stayed = byName ? own === was : ownCp === null || switching.cp === null ? undefined : ownCp === switching.cp;
 
     if (stayed === undefined) {
       return undefined;

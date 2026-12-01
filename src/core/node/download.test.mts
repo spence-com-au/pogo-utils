@@ -1,16 +1,21 @@
 /**
  * Which downloads carry `GITHUB_TOKEN`, with `fetch` stubbed to record what it was sent: the host is the point, and
- * the local server `progress.test.mts` answers from cannot be `api.github.com`. And what `loadGameData` makes of a
- * game master the cache is seeded with, the week's grace reading each file without a word.
+ * the local server `progress.test.mts` answers from cannot be `api.github.com`. When the cache answers from disk and
+ * when it downloads again or falls back on the copy it has, and what `cachedAs` does with a copy that will not decode.
+ * And what `loadGameData` makes of a game master the cache is seeded with, the week's grace reading each file without a
+ * word.
  */
 
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
-import { cached, GAME_MASTER_CACHE, ICON_CACHE, loadGameData } from './download.mts';
+import { ICON_BASE } from '../../pokedex/icons.ts';
+import { encodePng } from '../png.mts';
+import { cached, cachedAs, cachedIcon, GAME_MASTER_CACHE, ICON_CACHE, loadGameData } from './download.mts';
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -48,6 +53,161 @@ test('sends nothing without GITHUB_TOKEN', async () => {
   vi.stubEnv('GITHUB_TOKEN', '');
 
   expect(await authorisation('https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master')).toBeNull();
+});
+
+const FILE_URL = 'https://example.com/file';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** A decode that refuses an error page, as the two downloads of JSON do. */
+const json = (bytes: Buffer) => JSON.parse(String(bytes)) as unknown;
+
+/** A directory of its own, so a test's files are the only ones in it. */
+const scratch = () => mkdtempSync(join(tmpdir(), 'download-'));
+
+/** `file` in `dir` holding `text`, as it would be where it was last written `days` ago. */
+function aged(dir: string, file: string, text: string, days: number) {
+  const path = join(dir, file);
+  const when = new Date(Date.now() - days * DAY);
+
+  writeFileSync(path, text);
+  utimesSync(path, when, when);
+}
+
+/** `fetch` stubbed to answer with whatever `respond` makes, and what the cache says on stderr kept off the terminal. */
+function network(respond: () => Promise<Response>) {
+  const fetch = vi.fn(respond);
+
+  vi.stubGlobal('fetch', fetch);
+
+  return { fetch, error: vi.spyOn(console, 'error').mockImplementation(() => {}) };
+}
+
+/** Each way a download fails, and what the failure reads as: the network down, a refusal and a body cut off. */
+const FAILURES: [string, () => Promise<Response>, string][] = [
+  [
+    'a network that is down',
+    async () => {
+      throw new TypeError('fetch failed');
+    },
+    'fetch failed',
+  ],
+  [
+    'a status that is not OK',
+    async () => new Response('', { status: 503, statusText: 'Service Unavailable' }),
+    '503 Service Unavailable',
+  ],
+  [
+    'a body cut off part-way',
+    async () =>
+      new Response(
+        new ReadableStream({
+          start: (controller) => controller.error(new Error('terminated')),
+        }),
+      ),
+    'terminated',
+  ],
+];
+
+test('a copy under a week old answers from disk, and a refresh downloads it again regardless', async () => {
+  const { fetch, error } = network(async () => new Response('new'));
+  const dir = scratch();
+
+  aged(dir, 'file', 'old', 6);
+
+  expect(String(await cached(dir, 'file', FILE_URL, false))).toBe('old');
+  expect(fetch).not.toHaveBeenCalled();
+  expect(error).not.toHaveBeenCalled();
+
+  expect(String(await cached(dir, 'file', FILE_URL, true))).toBe('new');
+  expect(fetch).toHaveBeenCalledOnce();
+});
+
+test('a copy over a week old is downloaded again, and written whole with nothing left beside it', async () => {
+  const { fetch } = network(async () => new Response('new'));
+  const dir = scratch();
+
+  aged(dir, 'file', 'old', 8);
+
+  expect(String(await cached(dir, 'file', FILE_URL, false))).toBe('new');
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(readFileSync(join(dir, 'file'), 'utf8')).toBe('new');
+  expect(readdirSync(dir)).toStrictEqual(['file']);
+});
+
+test('a directory that does not exist yet is made for the download', async () => {
+  network(async () => new Response('new'));
+  const dir = join(scratch(), 'not', 'yet');
+
+  await cached(dir, 'file', FILE_URL, false);
+
+  expect(readFileSync(join(dir, 'file'), 'utf8')).toBe('new');
+});
+
+test.each(FAILURES)('%s leaves the copy from before in use, and says so', async (_, respond) => {
+  const { error } = network(respond);
+  const dir = scratch();
+
+  aged(dir, 'file', 'old', 8);
+
+  expect(String(await cached(dir, 'file', FILE_URL, false))).toBe('old');
+  expect(error).toHaveBeenCalledWith(expect.stringContaining(`${FILE_URL}: `));
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('using the copy from before'));
+  expect(readFileSync(join(dir, 'file'), 'utf8')).toBe('old');
+});
+
+test.each(FAILURES)(
+  '%s with no copy from before is refused by its URL, and writes nothing',
+  async (_, respond, reason) => {
+    network(respond);
+    const dir = scratch();
+
+    await expect(cached(dir, 'file', FILE_URL, false)).rejects.toThrow(`${FILE_URL}: ${reason}`);
+    expect(readdirSync(dir)).toStrictEqual([]);
+  },
+);
+
+test('a download that will not decode is refused by its URL and dropped, so the next run downloads again', async () => {
+  const { fetch } = network(async () => new Response('<html>Service unavailable</html>'));
+  const dir = scratch();
+
+  await expect(cachedAs(dir, 'file', FILE_URL, false, json)).rejects.toThrow(`${FILE_URL}: Unexpected token`);
+  expect(existsSync(join(dir, 'file'))).toBe(false);
+
+  await expect(cachedAs(dir, 'file', FILE_URL, false, json)).rejects.toThrow(FILE_URL);
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test('a copy on disk that will not decode is dropped too, without a download', async () => {
+  const { fetch } = network(async () => new Response('{}'));
+  const dir = scratch();
+
+  aged(dir, 'file', '<html>Service unavailable</html>', 1);
+
+  await expect(cachedAs(dir, 'file', FILE_URL, false, json)).rejects.toThrow(`${FILE_URL}: `);
+  expect(existsSync(join(dir, 'file'))).toBe(false);
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+test('an icon is downloaded into the icons directory once, and read back from it', async () => {
+  const image = { width: 1, height: 1, data: Uint8Array.of(255, 0, 0, 255) };
+  const { fetch } = network(async () => new Response(encodePng(image)));
+  const dir = scratch();
+  const icon = cachedIcon(dir);
+
+  expect(await icon('pm1.icon.png')).toMatchObject(image);
+  expect(await icon('pm1.icon.png')).toMatchObject(image);
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(fetch).toHaveBeenCalledWith(`${ICON_BASE}pm1.icon.png`, expect.anything());
+  expect(readdirSync(join(dir, 'icons'))).toStrictEqual(['pm1.icon.png']);
+});
+
+test('an icon that is not a PNG is refused by its URL and dropped', async () => {
+  network(async () => new Response('<html>Not found</html>'));
+  const dir = scratch();
+
+  await expect(cachedIcon(dir)('pm1.icon.png')).rejects.toThrow(`${ICON_BASE}pm1.icon.png: `);
+  expect(readdirSync(join(dir, 'icons'))).toStrictEqual([]);
 });
 
 /** The power-up costs `loadGameData` requires, which nothing below reads. */
