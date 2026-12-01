@@ -790,11 +790,16 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
             return (
               <div key={continent} class={classes.join(' ')}>
-                <div class="continent" onClick={() => toggle(continent)}>
+                <button
+                  type="button"
+                  class="continent"
+                  aria-expanded={open.has(continent)}
+                  onClick={() => toggle(continent)}
+                >
                   <span class="chev">▾</span>
                   <span>{continent}</span>
                   <span class="gcount">{shownHere}</span>
-                </div>
+                </button>
 
                 <div class="continent-items">
                   {countries.sort(byKey).map(([country, held]) => {
@@ -812,11 +817,17 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
                     return (
                       <div key={country} class={inner.join(' ')}>
-                        <div class="country" data-country={country} onClick={() => toggle(key)}>
+                        <button
+                          type="button"
+                          class="country"
+                          data-country={country}
+                          aria-expanded={open.has(key)}
+                          onClick={() => toggle(key)}
+                        >
                           <span class="chev">▾</span>
                           <span>{country}</span>
                           <span class="gcount">{shown}</span>
-                        </div>
+                        </button>
 
                         <div class="country-items">
                           {held.map((row) => {
@@ -860,7 +871,14 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                 }}
                                 onClick={() => select([row.id])}
                               >
-                                <span class="name">{row.name}</span>
+                                {/*
+                                 * The row is not a button itself, as it holds the Copy and eye buttons and a link, so
+                                 * the name is the one control a keyboard reaches. It takes no handler of its own: its
+                                 * click, from a pointer or Enter or Space, bubbles to the row's.
+                                 */}
+                                <button type="button" class="name">
+                                  {row.name}
+                                </button>
                                 <span class="end">
                                   {!place && <span class="meta">{fmtDist(row.dist)}</span>}
                                   <CopyButton
