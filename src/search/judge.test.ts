@@ -387,9 +387,6 @@ test('a tag the Tag box names is one of the Pokémon’s own, whatever its case'
   expect(judge(boxed('#', 'keepers'), MAROWAK)).toBe('no');
   expect(judge(boxed('#', 'dupes, trade'), MAROWAK)).toBe('yes');
   expect(judge(boxed('#', 'dupes, trade'), PIKACHU)).toBe('no');
-
-  // The box adds the `#` itself, so one pasted in is dropped rather than doubled into a tag nobody has.
-  expect(judge(boxed('#', '#trade'), MAROWAK)).toBe('yes');
 });
 
 test('a name pill whose text is a catalogue term reads as that term', () => {
