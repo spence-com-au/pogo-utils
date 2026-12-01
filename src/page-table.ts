@@ -17,6 +17,7 @@ export const PAGES = [
   { name: 'search', label: 'Search', icon: '🔎', title: 'Search Strings' },
   { name: 'pokedex', label: 'Pokédex', icon: '📖', title: 'Pokédex' },
   { name: 'integrations', label: 'Integrations', icon: '🔌', title: 'Integrations' },
+  { name: 'switch-link', label: 'Switch Link', icon: '🎮', title: 'Nintendo Switch Link' },
   { name: 'battle', label: 'Battle', icon: '⚔️', title: 'Battle' },
 ] as const satisfies readonly { name: string; label: string; icon: string; title: string }[];
 

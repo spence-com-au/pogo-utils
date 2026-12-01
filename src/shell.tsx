@@ -23,12 +23,13 @@ export type PageComponent = FunctionComponent<{ query: string }>;
  * fail, and either way the six names would no longer be checked against anything.
  */
 const PAGES: Record<Page, () => Promise<{ default: PageComponent }>> = {
-  events: () => loadChunk(() => import('./pages/events.js')),
-  map: () => loadChunk(() => import('./pages/map.js')),
-  search: () => loadChunk(() => import('./pages/search.js')),
-  pokedex: () => loadChunk(() => import('./pages/pokedex.js')),
-  integrations: () => loadChunk(() => import('./pages/integrations.js')),
-  battle: () => loadChunk(() => import('./pages/battle.js')),
+  'events': () => loadChunk(() => import('./pages/events.js')),
+  'map': () => loadChunk(() => import('./pages/map.js')),
+  'search': () => loadChunk(() => import('./pages/search.js')),
+  'pokedex': () => loadChunk(() => import('./pages/pokedex.js')),
+  'integrations': () => loadChunk(() => import('./pages/integrations.js')),
+  'switch-link': () => loadChunk(() => import('./pages/switch-link.js')),
+  'battle': () => loadChunk(() => import('./pages/battle.js')),
 };
 
 /**

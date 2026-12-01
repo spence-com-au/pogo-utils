@@ -29,6 +29,7 @@ import './map.css';
 import './search.css';
 import './pokedex.css';
 import './integrations.css';
+import './switch-link.css';
 import './battle.css';
 
 import { byId } from './dom.js';

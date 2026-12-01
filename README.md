@@ -10,9 +10,10 @@ application and reached from a shared top tab bar:
   of yours a search finds, read from PGSharp's export.
 - **Pokédex** (`#/pokedex`) — every species and its forms: what is in the game, which have a shiny and which hunts still
   want it.
-- **Integrations** (`#/integrations`) — a PGSharp backup builder that loads those routes in as favourites, a Live
-  PokeMap display filter built from the shiny hunt list, and a Nintendo Switch Link that pairs the game with the browser
-  as a Switch over Bluetooth.
+- **Integrations** (`#/integrations`) — a PGSharp backup builder that loads those routes in as favourites, and a Live
+  PokeMap display filter built from the shiny hunt list.
+- **Switch Link** (`#/switch-link`) — pair the game with the browser as a Nintendo Switch over Bluetooth, to receive its
+  postcards without a Switch. Pairing runs in Chrome or Edge, on desktop or Android.
 - **Battle** (`#/battle`) — Team Leader training or GO Battle League battles played on a phone connected with 📱 in the
   top bar, as [`pnpm battle run`](#trainer-battles) plays them, with its panel and the phone's screen beside it.
 

@@ -1,14 +1,12 @@
 /**
  * The Integrations page: handing this collection's own data to the third-party tools that will take it, a tab each.
- * The open tab is in the link, as `?tab=coin-bag`, so a link can hand a reader one tool rather than the page.
+ * The open tab is in the link, as `?tab=livepokemap`, so a link can hand a reader one tool rather than the page.
  *
  * The PGSharp panel builds a backup from the repository's GPX files, ported from pgsedit. PGSData.dat is a serialized
  * `java.util.HashMap<String,Object>` whose two favourite keys hold JSON: `hlfavor` is Points, from `<wpt>`, and
  * `hlfavorRoute` is Routes, from `<trk>`. This synthesizes a partial backup from scratch, so importing it leaves the
  * rest of the profile be. The Live PokeMap panel writes a display filter off the shiny hunt list; `livepokemap/` says
- * why that is the only one of the four hunts worth sending. The Nintendo Switch Link panel is the odd one out — it
- * sends this collection's data nowhere, pairing the reader's game with the browser as a Switch over Bluetooth (see
- * `coin-bag/`) — but this is the page for the tools the game is played beside, and it is one.
+ * why that is the only one of the four hunts worth sending.
  *
  * The Java codec is nearly all of this chunk and nothing else uses it, which is why the page is reached through
  * `import()`. The display filter rides along rather than taking a chunk of its own: it is a kilobyte or so of JSON
@@ -28,7 +26,6 @@ import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filte
 import { CONTROLS, CONTROL_LABELS, CONTROL_RESETS, type Control } from '../pgsharp/controls.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
 import { backupSummary, buildBackup } from '../pgsharp/pgsdata.js';
-import { CoinBagConnect } from '../coin-bag/connect.js';
 import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
 import { DOWNLOAD_URL } from '../pgsharp/release.js';
 import { useReleaseStore } from '../release-store.js';
@@ -104,10 +101,9 @@ interface Status {
 /** Said once because both panels have a status line, and a third would be a third copy of this expression. */
 const statusClass = (status: Status | null) => (status?.kind ? `status ${status.kind}` : 'status');
 
-/** The tools, in tab order, which is alphabetical by label. The ids are internal; `coin-bag` keeps its `?tab=` link. */
+/** The tools, in tab order, which is alphabetical by label. */
 const TOOLS = [
   { id: 'livepokemap', label: 'Live PokeMap' },
-  { id: 'coin-bag', label: 'Nintendo Switch Link' },
   { id: 'pgsharp', label: 'PGSharp' },
 ] as const satisfies readonly Tab<string>[];
 
@@ -307,24 +303,6 @@ export default function IntegrationsPage({ query }: { query: string }) {
             </button>
 
             <div class={statusClass(filterStatus)}>{filterStatus?.message ?? ''}</div>
-          </div>
-        </div>
-
-        {/*
-         * Without a vended release the two builds fall back to GitHub's latest release page, which lists both, rather
-         * than to a download URL guessed at. Only what installs on the reader's phone is offered, as `COIN_BAG_BUILDS`
-         * sets out.
-         */}
-        <div {...pane('coin-bag')}>
-          <div class="body">
-            <h2>Nintendo Switch Link</h2>
-
-            <p>
-              Pair with Pokémon GO as a Nintendo Switch, over Bluetooth, to receive its postcards — no Switch needed.
-              Everything runs in your browser.
-            </p>
-
-            <CoinBagConnect />
           </div>
         </div>
       </main>

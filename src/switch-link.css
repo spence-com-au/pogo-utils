@@ -1,0 +1,68 @@
+/**
+ * The Nintendo Switch Link page. Shares the colour tokens in theme.css, the tab bar in nav.css and the heading block
+ * in chrome.css with the other pages; the one panel here pairs with the game over Bluetooth entirely in the browser.
+ *
+ * Scoped to the open page, as every page's sheet is: one document loads all of them, and `.body`, `.note` and the rest
+ * mean something of their own on each. `data-page` is set on the body by the shell, from the table the router validates
+ * a fragment against.
+ */
+
+body[data-page='switch-link'] {
+  /* The header and the panel share one column, so the title sits over the thing it heads. */
+  --content-w: 640px;
+
+  .switch-link {
+    max-width: var(--content-w);
+    margin: 0 auto;
+    padding: 8px 22px 40px;
+    font-size: 13px;
+  }
+
+  /* The panel is one surface, the same border and elevation the other pages' cards carry. */
+
+  .switch-link .body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    color: var(--text);
+  }
+
+  .switch-link h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .switch-link p {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* The button sits in a row of its own, for the gap the column keeps between it and the lines around it. */
+
+  .switch-link .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* A warning straight in the panel, which the column already spaces; `.status`'s plain form is chrome.css's. */
+
+  .switch-link .note {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  /* The one place a status here reads as success: a pairing that took. */
+
+  .switch-link .status.ok {
+    color: var(--start);
+  }
+}
