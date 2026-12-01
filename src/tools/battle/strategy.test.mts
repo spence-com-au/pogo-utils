@@ -668,32 +668,32 @@ const CHARIZARD_RUN = metaOf('Charizard', ['Blast Burn', 'Dragon Claw']);
  * benched card resisting Blast Burn that Dragon Claw does not hit super effectively either. The banner's two moves
  * stand for PvPoke's, and in Training, PvPoke's meta not loaded, only a move the banner named is feared.
  */
-test.each<[(string | null)[], number[], string | null, string[], Meta | null, number | undefined, string]>([
-  [['Venusaur', 'Azumarill'], [], 'Charizard', [], CHARIZARD_RUN, 1, 'Azumarill resists Blast Burn'],
-  [['Venusaur', 'Dragonite'], [], 'Charizard', [], CHARIZARD_RUN, undefined, 'Dragon Claw hits Dragonite'],
-  [['Venusaur', 'Mewtwo'], [], 'Charizard', [], CHARIZARD_RUN, undefined, 'Mewtwo takes Blast Burn neutral'],
+test.each<[(string | null)[], number[], string | null, string[], number | undefined, string, Meta | null]>([
+  [['Venusaur', 'Azumarill'], [], 'Charizard', [], 1, 'Azumarill resists Blast Burn', CHARIZARD_RUN],
+  [['Venusaur', 'Dragonite'], [], 'Charizard', [], undefined, 'Dragon Claw hits Dragonite', CHARIZARD_RUN],
+  [['Venusaur', 'Mewtwo'], [], 'Charizard', [], undefined, 'Mewtwo takes Blast Burn neutral', CHARIZARD_RUN],
   [
     ['Venusaur', 'Dragonite'],
     [],
     'Charizard',
     ['Blast Burn', 'Overheat'],
-    CHARIZARD_RUN,
     1,
     'the banner named two moves, neither of them Dragon Claw',
+    CHARIZARD_RUN,
   ],
-  [['Venusaur', 'Azumarill', 'Tyranitar'], [], 'Charizard', [], CHARIZARD_RUN, 2, 'Stone Edge hits hardest'],
-  [['Venusaur', 'Azumarill', 'Azumarill'], [], 'Charizard', [], CHARIZARD_RUN, 1, 'the first of equals'],
-  [['Venusaur', 'Azumarill'], [1], 'Charizard', [], CHARIZARD_RUN, undefined, 'the resister fainted'],
-  [['Azumarill', 'Venusaur'], [], 'Charizard', [], CHARIZARD_RUN, undefined, 'Azumarill is not hit super effectively'],
-  [['Venusaur', 'Azumarill'], [], 'Charizard', [], null, undefined, 'nothing feared in Training before a banner'],
-  [['Venusaur', 'Azumarill'], [], 'Charizard', ['Blast Burn'], null, 1, 'the banner named Blast Burn'],
-  [[null, 'Azumarill'], [], 'Charizard', [], CHARIZARD_RUN, undefined, 'ours not read'],
-  [['Venusaur', 'Azumarill'], [], null, [], CHARIZARD_RUN, undefined, 'theirs not read'],
-  [['Venusaur', null], [], 'Charizard', [], CHARIZARD_RUN, undefined, 'an unread card is not known to resist'],
-  [['Venusaur', 'Missingno'], [], 'Charizard', [], CHARIZARD_RUN, undefined, 'nor is a card naming no form'],
+  [['Venusaur', 'Azumarill', 'Tyranitar'], [], 'Charizard', [], 2, 'Stone Edge hits hardest', CHARIZARD_RUN],
+  [['Venusaur', 'Azumarill', 'Azumarill'], [], 'Charizard', [], 1, 'the first of equals', CHARIZARD_RUN],
+  [['Venusaur', 'Azumarill'], [1], 'Charizard', [], undefined, 'the resister fainted', CHARIZARD_RUN],
+  [['Azumarill', 'Venusaur'], [], 'Charizard', [], undefined, 'Azumarill is not hit super effectively', CHARIZARD_RUN],
+  [['Venusaur', 'Azumarill'], [], 'Charizard', [], undefined, 'nothing feared in Training before a banner', null],
+  [['Venusaur', 'Azumarill'], [], 'Charizard', ['Blast Burn'], 1, 'the banner named Blast Burn', null],
+  [[null, 'Azumarill'], [], 'Charizard', [], undefined, 'ours not read', CHARIZARD_RUN],
+  [['Venusaur', 'Azumarill'], [], null, [], undefined, 'theirs not read', CHARIZARD_RUN],
+  [['Venusaur', null], [], 'Charizard', [], undefined, 'an unread card is not known to resist', CHARIZARD_RUN],
+  [['Venusaur', 'Missingno'], [], 'Charizard', [], undefined, 'nor is a card naming no form', CHARIZARD_RUN],
 ])(
   'our lead %o, less %o, against %s with %o named, switches ahead of the throw to slot %s: %s',
-  (party, fainted, opponent, seen, meta, slot) => {
+  (party, fainted, opponent, seen, slot, _, meta) => {
     expect(
       resisterOf(
         DATA,
