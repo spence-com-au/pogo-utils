@@ -1,6 +1,7 @@
 /**
- * One choice kept in `localStorage` for the next visit, such as the order a list was last sorted in. Kept as JSON, as
- * every value under `KEY_PREFIX` is, since `src/backup.ts` parses each one it carries and skips what does not parse.
+ * One choice kept in `localStorage` for the next visit, such as the order a list was last sorted in or the release
+ * last acknowledged. Kept as JSON, as every value under `KEY_PREFIX` is, since `src/backup.ts` parses each one it
+ * carries and skips what does not parse.
  */
 
 /** The choice as storage holds it, or null where it holds none `isChoice` takes or will not answer. */
@@ -19,6 +20,6 @@ export function storeChoice(key: string, choice: string): void {
   try {
     localStorage.setItem(key, JSON.stringify(choice));
   } catch {
-    // Nothing to tell: the page goes by the choice either way, and only the next visit forgets it.
+    // Nothing to tell: only the next visit goes without it.
   }
 }

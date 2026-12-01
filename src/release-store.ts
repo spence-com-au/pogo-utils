@@ -19,6 +19,7 @@ import { said } from './errors.js';
 import { fetchOk } from './fetch-ok.js';
 import type { Release, VendedRelease } from './release.js';
 import { Store, useStore } from './store.js';
+import { loadChoice, storeChoice } from './stored-choice.js';
 
 /**
  * The release a vend script last wrote to `path`, its URL put back through the same `check` the vend did, so whatever
@@ -114,14 +115,7 @@ export class ReleaseStore extends Store {
    * than cached, so an import that has just written the key is what the next render sees without being told.
    */
   #readAcknowledged(): string | null {
-    try {
-      const stored = localStorage.getItem(this.acknowledgedKey);
-      const value: unknown = stored === null ? null : JSON.parse(stored);
-
-      return typeof value === 'string' ? value : null;
-    } catch {
-      return null;
-    }
+    return loadChoice(this.acknowledgedKey, (value) => typeof value === 'string');
   }
 
   /**
@@ -129,11 +123,7 @@ export class ReleaseStore extends Store {
    * load, which is the cost of a store that cannot be written rather than something to fail the page over.
    */
   #writeAcknowledged(version: string) {
-    try {
-      localStorage.setItem(this.acknowledgedKey, JSON.stringify(version));
-    } catch {
-      // See above.
-    }
+    storeChoice(this.acknowledgedKey, version);
   }
 }
 
