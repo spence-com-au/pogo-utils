@@ -1,6 +1,7 @@
 /**
  * The Integrations page: handing this collection's own data to the third-party tools that will take it, a tab each.
- * The open tab is in the link, as `?tab=coin-bag`, so a link can hand a reader one tool rather than the page.
+ * The open tab is in the link, as `?tab=coin-bag`, so a link can hand a reader one tool rather than the page. The bare
+ * link opens none.
  *
  * The PGSharp panel builds a backup from the repository's GPX files, ported from pgsedit. PGSData.dat is a serialized
  * `java.util.HashMap<String,Object>` whose two favourite keys hold JSON: `hlfavor` is Points, from `<wpt>`, and
@@ -128,14 +129,11 @@ const TOOLS = [
 
 type Tool = (typeof TOOLS)[number]['id'];
 
-/** The tool the bare link opens, being the one most of this page is for rather than the first in the row. */
-const DEFAULT_TOOL: Tool = 'pgsharp';
-
-/** The tool a query names, or the default when it names none or one that is not here. */
-function toolOf(query: string): Tool {
+/** The tool a query names, or null, which opens no tab, when it names none or one that is not here. */
+function toolOf(query: string): Tool | null {
   const named = new URLSearchParams(query).get('tab');
 
-  return TOOLS.find((tool) => tool.id === named)?.id ?? DEFAULT_TOOL;
+  return TOOLS.find((tool) => tool.id === named)?.id ?? null;
 }
 
 export default function IntegrationsPage({ query }: { query: string }) {
@@ -214,7 +212,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
   /** `replaceQuery` rather than a link, so Back leaves the page rather than stepping back through the tabs. */
   function open(next: Tool) {
     setTool(next);
-    replaceQuery('integrations', next === DEFAULT_TOOL ? '' : `tab=${next}`);
+    replaceQuery('integrations', `tab=${next}`);
   }
 
   /** The tabpanel `Tabs` asks for. Hidden rather than unmounted, so a status line outlives a look at another tab. */
