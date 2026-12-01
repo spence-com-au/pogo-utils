@@ -811,7 +811,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class="save"
                 aria-label="Save"
                 title="Save this search as a favourite"
-                disabled={keeping === ''}
+                disabled={keeping === '' || error !== null}
                 onClick={openNaming}
               >
                 {icon(SAVE_ICON)}
