@@ -3,10 +3,9 @@
  * `cli.test.mts` reaches the rest of the script, the refusals that come before any phone is opened, and this reaches
  * the row a scan writes off the export it pulls; the `phone-dex-*.test.mts` reach the walk a dex makes.
  *
- * The phone is `Phone`, three panels answering the taps, swipes and keys as the game does — a tap on storage opens the
- * first Pokémon, a swipe sideways moves to the next, a swipe up scrolls to the moves — over the captures committed
- * under `fixtures/`. Which panel answers what is all it models, and of where a tap lands no more than whether it is
- * below the box.
+ * The phone is `Phone`, two panels answering the taps, swipes and keys as the game does — a tap on storage opens the
+ * first Pokémon, a swipe sideways moves to the next — over the captures committed under `fixtures/`. Which panel
+ * answers what is all it models, and of where a tap lands no more than whether it is below the box.
  */
 
 import { direction, harness, heightOf, recording, SLOW } from './node/test-phone.mts';
@@ -20,10 +19,9 @@ import { describe, expect, test } from 'vitest';
 const GRID = 'storage/grid.png';
 const SEARCHED = 'storage/searched.png';
 
-/** A Pokémon as the phone shows it: its detail screen, and the one a swipe up from there scrolls to, with its moves. */
+/** A Pokémon as the phone shows it: its detail screen. */
 interface Pokemon {
   detail: string;
-  moves?: string;
 }
 
 /** What a tap on a tile opens where the game opens nothing readable: storage again, as a tap it dropped does. */

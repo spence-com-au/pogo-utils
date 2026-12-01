@@ -296,23 +296,6 @@ function numberOn(line: Line | undefined, pattern: RegExp): number | null {
   return value === undefined ? null : Number(value.replace(',', '.'));
 }
 
-/**
- * The HP, weight and height `lines` read, spelled as a key spells them: `|` between, and blank where one did not read.
- * Off the lines alone, without `parseDetail`'s rescues, for a screen whose lines are in hand for something else — the
- * moves screen, scrolled one step down, still shows all three, and they say whose moves they are.
- */
-export function measuresIn(lines: readonly Line[]): string {
-  const hpLine = hpLineOf(lines);
-  const panel = panelOf(lines, hpLine);
-  const on = (pattern: RegExp) =>
-    numberOn(
-      panel.find((l) => pattern.test(l.text)),
-      pattern,
-    );
-
-  return [hpOn(hpLine), on(WEIGHT), on(HEIGHT)].join('|');
-}
-
 export async function parseDetail(lines: readonly Line[], data: GameData, image: Image): Promise<Detail> {
   const longest = cpDigits(data);
   const labelled = cpLabelOf(lines, image);
@@ -733,17 +716,6 @@ export async function buttonsOn(
   const [power] = labelled('POWER UP');
 
   return { evolveCandy, powerUp: power ? await figureOn(image, power, true) : null };
-}
-
-/**
- * The stardust the `POWER UP` row asks for, found anywhere on `image`: a screen scrolled down, or a whole stitch, for
- * the Pokémon whose plain screen ends above the row. Necrozma's fusion panel — artwork, a paragraph and two `FUSE` rows
- * — is one, leaving `POWER UP` some 700 pixels below the foot of a Pixel 4 XL's screen, so `buttonsOn` reads no figure
- * there and `shadowOf` cannot say it is neither shadow nor purified. Searched from the top rather than below the
- * measurement row, which a screen scrolled down no longer shows; each pill's label is what keeps the `FUSE` rows out.
- */
-export async function powerUpOn(image: Image): Promise<number | null> {
-  return (await buttonsOn(image, 0)).powerUp;
 }
 
 /** The figure `figureIn` finds in a row, read; null where none is found or what is read is no number. */
