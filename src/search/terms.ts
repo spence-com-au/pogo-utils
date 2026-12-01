@@ -147,7 +147,7 @@ export const GROUPS: readonly Group[] = [
       { id: 'shiny', term: 'shiny', label: 'Shiny' },
       { id: 'lucky', term: 'lucky', label: 'Lucky' },
       { id: 'costume', term: 'costume', label: 'Costume' },
-      { id: 'candyxl', term: 'candyxl', label: 'Powered past 40' },
+      { id: 'candyxl', term: 'candyxl', label: 'Powered Past 40' },
       { id: 'hypertraining', term: 'hypertraining', label: 'Hyper Training' },
     ],
   },
@@ -202,14 +202,14 @@ export const GROUPS: readonly Group[] = [
     id: 'evolution',
     label: 'Evolution',
     hue: 265,
-    help: '`New to the dex` evolves into a species you have not registered.',
+    help: '`New to the Dex` evolves into a species you have not registered.',
     terms: [
-      { id: 'evolve', term: 'evolve', label: 'Can evolve now' },
-      { id: 'evolvenew', term: 'evolvenew', label: 'New to the dex' },
-      { id: 'item', term: 'item', label: 'Needs an item' },
-      { id: 'tradeevolve', term: 'tradeevolve', label: 'Evolves free after trade' },
-      { id: 'evolvequest', term: 'evolvequest', label: 'Needs a buddy task' },
-      { id: 'fusion', term: 'fusion', label: 'Can fuse' },
+      { id: 'evolve', term: 'evolve', label: 'Can Evolve Now' },
+      { id: 'evolvenew', term: 'evolvenew', label: 'New to the Dex' },
+      { id: 'item', term: 'item', label: 'Needs an Item' },
+      { id: 'tradeevolve', term: 'tradeevolve', label: 'Evolves Free After Trade' },
+      { id: 'evolvequest', term: 'evolvequest', label: 'Needs a Buddy Task' },
+      { id: 'fusion', term: 'fusion', label: 'Can Fuse' },
       { id: 'eggsonly', term: 'eggsonly', label: 'Baby' },
     ],
   },
@@ -221,10 +221,10 @@ export const GROUPS: readonly Group[] = [
       'The game fills a locked second charged slot with a move named `move_name_0000`, which `@3move` matches. Rule ' +
       'it out to find Pokémon with a second move.',
     terms: [
-      { id: 'special', term: '@special', label: 'Exclusive move' },
+      { id: 'special', term: '@special', label: 'Exclusive Move' },
       { id: 'adventureeffect', term: 'adventureeffect', label: 'Adventure Effect' },
-      { id: 'weather', term: '@weather', label: 'Weather boosted' },
-      { id: 'secondmove', term: '@3move', label: 'No second charged move' },
+      { id: 'weather', term: '@weather', label: 'Weather Boosted' },
+      { id: 'secondmove', term: '@3move', label: 'No Second Charged Move' },
     ],
   },
   {
@@ -239,31 +239,31 @@ export const GROUPS: readonly Group[] = [
      * Niantic can fix out from under the sentence.
      */
     help:
-      'The community phrase list reports three that fail: `EX raid` finds nothing now, `Primal raid` is broken, and ' +
+      'The community phrase list reports three that fail: `EX Raid` finds nothing now, `Primal Raid` is broken, and ' +
       '`From Team GO Rocket` misses Shadows from raids or research, which `Shadow` or `Purified` finds.',
 
     terms: [
       { id: 'traded', term: 'traded', label: 'Traded' },
       { id: 'hatched', term: 'hatched', label: 'Hatched' },
       { id: 'raid', term: 'raid', label: 'Raid' },
-      { id: 'remote', term: 'remoteraid', label: 'Remote raid' },
-      { id: 'exraid', term: 'exraid', label: 'EX raid' },
-      { id: 'megaraid', term: 'megaraid', label: 'Mega raid' },
-      { id: 'primalraid', term: 'primalraid', label: 'Primal raid' },
+      { id: 'remote', term: 'remoteraid', label: 'Remote Raid' },
+      { id: 'exraid', term: 'exraid', label: 'EX Raid' },
+      { id: 'megaraid', term: 'megaraid', label: 'Mega Raid' },
+      { id: 'primalraid', term: 'primalraid', label: 'Primal Raid' },
       { id: 'research', term: 'research', label: 'Research' },
       { id: 'languagetag', term: 'languagetag', label: 'Language tag' },
       { id: 'party', term: 'party', label: 'Party Play' },
       { id: 'rocket', term: 'rocket', label: 'From Team GO Rocket' },
       { id: 'gbl', term: 'gbl', label: 'GO Battle League' },
       { id: 'snapshot', term: 'snapshot', label: 'Photobomb' },
-      { id: 'defender', term: 'defender', label: 'In a gym' },
+      { id: 'defender', term: 'defender', label: 'In a Gym' },
     ],
   },
   {
     id: 'background',
     label: 'Background',
     hue: 220,
-    help: '`Any background` matches either kind.',
+    help: '`Any Background` matches either kind.',
     terms: [
       { id: 'locationbackground', term: 'locationbackground', label: 'Location' },
       { id: 'specialbackground', term: 'specialbackground', label: 'Event' },
@@ -277,7 +277,7 @@ export const GROUPS: readonly Group[] = [
       {
         id: 'background',
         term: 'background',
-        label: 'Any background',
+        label: 'Any Background',
         covers: ['locationbackground', 'specialbackground'],
       },
     ],
