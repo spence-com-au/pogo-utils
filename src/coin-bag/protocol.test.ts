@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 
 import { serverFinalizeBytes, serverSendBytes } from './fake-game.js';
-import { PLACEHOLDER_KEY_JWK } from './placeholder-key.js';
+import { KEY } from './key.js';
 import {
   APPLICATION_ID,
   applicationIdValue,
@@ -18,11 +18,11 @@ import {
   validateSend,
 } from './protocol.js';
 
-/** The placeholder key's public half, so a signature can be verified the way the game would verify it. */
-function placeholderPublicKey() {
+/** The key's public half, so a signature can be verified the way the game would verify it. */
+function publicKey() {
   return crypto.subtle.importKey(
     'jwk',
-    { kty: 'RSA', n: PLACEHOLDER_KEY_JWK.n, e: PLACEHOLDER_KEY_JWK.e },
+    { kty: 'RSA', n: KEY.n, e: KEY.e },
     { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
     false,
     ['verify'],
@@ -107,7 +107,7 @@ test('a signature is deterministic and verifies against the key as the game woul
 
   const verified = await crypto.subtle.verify(
     'RSASSA-PKCS1-v1_5',
-    await placeholderPublicKey(),
+    await publicKey(),
     Uint8Array.from(signature),
     Uint8Array.from(message),
   );
@@ -128,7 +128,7 @@ test('the completion carries the signed share and the firmware signature is its 
 
   const verified = await crypto.subtle.verify(
     'RSASSA-PKCS1-v1_5',
-    await placeholderPublicKey(),
+    await publicKey(),
     Uint8Array.from(signature),
     Uint8Array.from(share),
   );

@@ -11,10 +11,10 @@
  *
  * Pure and transport-free on purpose: `flows.ts` drives these over a `Peripheral`, which `bluetooth.ts` implements over
  * GATT, and the tests over a fake. The one effect is `crypto.subtle`, present in the browser and in Node, which
- * `encodeComplete` awaits to sign the transaction with the placeholder key.
+ * `encodeComplete` awaits to sign the transaction with the JWK key.
  */
 
-import { PLACEHOLDER_KEY_JWK } from './placeholder-key.js';
+import { KEY } from './key.js';
 
 /**
  * The GATT identifiers the game publishes. `advertisement` is what it advertises and so what `requestDevice` filters
@@ -209,16 +209,15 @@ export function decodeServerFinalize(bytes: Uint8Array): ServerFinalize {
 
 const RSA = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' } as const;
 
-/** The placeholder key imported once, the handle `crypto.subtle.sign` wants rather than the JWK each time. */
+/** The key imported once, the handle `crypto.subtle.sign` wants rather than the JWK each time. */
 let signingKey: Promise<CryptoKey> | undefined;
 
 /**
  * An RSASSA-PKCS1-v1_5/SHA-256 signature, from `crypto.subtle` rather than reimplemented: the key carries the CRT
- * fields `importKey` needs, and the padding, hashing and modular exponentiation are the platform's. `src/coin-bag/`
- * signs only with the one placeholder key, so it is imported here and reused.
+ * fields `importKey` needs, and the padding, hashing and modular exponentiation are the platform's.
  */
 export async function rsaSign(message: Uint8Array): Promise<Uint8Array> {
-  signingKey ??= crypto.subtle.importKey('jwk', PLACEHOLDER_KEY_JWK, RSA, false, ['sign']);
+  signingKey ??= crypto.subtle.importKey('jwk', KEY, RSA, false, ['sign']);
 
   return new Uint8Array(await crypto.subtle.sign(RSA.name, await signingKey, Uint8Array.from(message)));
 }

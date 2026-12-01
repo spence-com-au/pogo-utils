@@ -3,10 +3,6 @@
  * the screen the player is on, so this reads it and pairs or receives a postcard to match — one button, because the
  * game decides which.
  *
- * Pairing works here. Receiving a postcard does not, with the key this build carries: the game verifies the signature
- * against the real Switch key, which the project does not ship, so an unconfirmed exchange reads as the expected end
- * rather than a fault, and the note says as much up front. See `placeholder-key.ts`.
- *
  * Where Web Bluetooth is absent — every iOS browser, desktop Safari — the button is replaced by a note naming what the
  * tool needs, since this panel offers nothing else.
  */

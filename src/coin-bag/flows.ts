@@ -3,9 +3,7 @@
  * reads, writes and indications is one testable thing and `bluetooth.ts` is left only the job of being a `Peripheral`.
  *
  * The game drives which of the two runs: it sets the mode byte for the screen the player is on, and `readDevice` reads
- * it. Pairing signs nothing and always works. Exchange signs the transaction, and with this project's placeholder key
- * the game rejects that signature — so `exchange` reports whether the game confirmed rather than assuming it did, and
- * an unconfirmed exchange is the expected end here, not an error. See `placeholder-key.ts`.
+ * it. Pairing signs nothing and always works. Exchange signs the transaction.
  */
 
 import {
@@ -144,15 +142,14 @@ export async function pair(peripheral: Peripheral, applicationId: string): Promi
   await peripheral.write('applicationId', applicationIdValue(applicationId), true);
 }
 
-/** Whether the game confirmed the postcard. Unconfirmed is the ordinary outcome with the placeholder key. */
+/** Whether the game confirmed the postcard. */
 export type ExchangeResult = { confirmed: true; pattern: bigint } | { confirmed: false };
 
 /**
  * One postcard exchange. Write the identifier and the initial nonce, subscribe to DATA and read the transaction off it,
  * sign it, write the completion, then wait for the finalize indication — which iOS sends on STAGE and Android on DATA,
  * so both are watched and the first to arrive wins. A finalize that never comes is reported as unconfirmed rather than
- * thrown: the game may have taken the completion and simply not acknowledged, and with the placeholder signature it
- * will not acknowledge at all.
+ * thrown: the game may have taken the completion and simply not acknowledged.
  *
  * `timeoutMs` bounds each wait for an indication. The nonce is generated here so a caller cannot reuse one across
  * exchanges.
