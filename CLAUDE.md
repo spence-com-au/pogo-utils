@@ -2,11 +2,14 @@
 
 - **Give every subtask its own worktree.** A subagent takes `isolation: "worktree"`; a session enters one with
   `EnterWorktree`. Two agents in one checkout collide — they edit the same file at the same time, and a `git add -A`
-  from either commits the other's half-finished work. Every worktree branches from `origin/master`, which is
-  `worktree.baseRef`'s default and why `.claude/settings.json` does not set it: work goes through pull requests, so a
-  branch wants the tip of what has already merged rather than whatever a local `master` happens to be at. Nothing to
-  fast-forward, and nothing carried in from a `master` somebody forgot to pull. The cost is that a worktree cannot build
-  on an unmerged branch, so stacked work waits for the branch beneath it to land.
+  from either commits the other's half-finished work. `/subtask` forks share the parent session's cwd, so each one's
+  `EnterWorktree` drags every sibling onto its worktree and a commit can land on the wrong branch — spawn fresh
+  subagents with `isolation: "worktree"` for parallel independent work, and reach for `/subtask` one at a time. Every
+  worktree branches from `origin/master`, which is `worktree.baseRef`'s default and why `.claude/settings.json` does not
+  set it: work goes through pull requests, so a branch wants the tip of what has already merged rather than whatever a
+  local `master` happens to be at. Nothing to fast-forward, and nothing carried in from a `master` somebody forgot to
+  pull. The cost is that a worktree cannot build on an unmerged branch, so stacked work waits for the branch beneath it
+  to land.
 - **An unresolved conversation can block the merge.** When the rulesets require review threads resolved, green checks
   are not enough, and clearing an open thread falls to the pull request's author: fix what it raises or reply with why
   not, then resolve it.
