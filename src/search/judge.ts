@@ -328,9 +328,8 @@ export function judging({ rows, data, now }: Collection) {
         }
 
         const type = titleise(typeTerm.slice('move'.length));
-        const move = slotsOf(data, row)[slot - 1];
 
-        return move === null ? false : move === undefined ? null : data.combat[move]?.type === type;
+        return anyMove(data, [slotsOf(data, row)[slot - 1]], (m) => m === type);
       }
 
       const slots = slotsOf(data, row);
