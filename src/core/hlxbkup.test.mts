@@ -52,7 +52,7 @@ test('tampering with a password backup fails the tag', async () => {
 test('canonicalize sorts keys, quotes strings as org.json does, and trails every comma', () => {
   expect(
     canonicalize({
-      name: '🇦🇺 Zoo/Park',
+      name: 'Zoo/Park',
       lat: -37.7841,
       lng: 144.9512,
       tz: 'Australia/Melbourne',
@@ -60,10 +60,22 @@ test('canonicalize sorts keys, quotes strings as org.json does, and trails every
       tags: ['a', 'b'],
     }),
   ).toBe(
-    '{"lat":-37.7841,"lng":144.9512,"name":"🇦🇺 Zoo\\/Park","open":true,"tags":["a","b",],"tz":"Australia\\/Melbourne",}',
+    '{"lat":-37.7841,"lng":144.9512,"name":"Zoo\\/Park","open":true,"tags":["a","b",],"tz":"Australia\\/Melbourne",}',
   );
   expect(canonicalize([])).toBe('[]');
   expect(canonicalize({ b: 1, a: [{ z: 2, y: 3 }] })).toBe('{"a":[{"y":3,"z":2,},],"b":1,}');
+});
+
+test('numbers print as Android Double.toString: scientific below 1e-3, plain within range, integers plainly', () => {
+  // The app hashes over String.valueOf of the parsed number. A non-integral double below 1e-3 goes to scientific
+  // notation there, which a plain String() would miss — so a coordinate near the equator or a meridian hashes wrong.
+  expect(canonicalize(-0.0005)).toBe('-5.0E-4');
+  expect(canonicalize(0.0001)).toBe('1.0E-4');
+  expect(canonicalize(1.5e-7)).toBe('1.5E-7');
+  expect(canonicalize(0.001)).toBe('0.001'); // the boundary stays plain
+  expect(canonicalize(-37.7841)).toBe('-37.7841');
+  expect(canonicalize(2)).toBe('2'); // an integer parses to a Long, so no trailing .0
+  expect(canonicalize(0)).toBe('0');
 });
 
 test('non-ASCII is written raw, as Android org.json does, even where Crockford would escape it', () => {
@@ -86,4 +98,14 @@ test('a section hash covers a name with a raw non-ASCII character', async () => 
   const section = { version: 1, count: 1, items: [{ name: 'L’Arc', lat: 48.8738, lng: 2.295, tz: 'Europe/Paris' }] };
 
   expect(await sectionHash(section)).toBe('4e5efa4372c3e0691ac7e39083dccd4df4d9e42a05d928bab6afd8649e7c27da');
+});
+
+test('a section hash covers a near-zero coordinate, which prints in scientific notation', async () => {
+  const section = {
+    version: 1,
+    count: 1,
+    items: [{ name: 'Greenwich', lat: 51.4779, lng: -0.0005, tz: 'Europe/London' }],
+  };
+
+  expect(await sectionHash(section)).toBe('bcc86bf537e945722ff38b762d11fa723801ac0b6cd64ac1d1e290017c60c702');
 });

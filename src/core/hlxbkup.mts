@@ -8,9 +8,9 @@
  * in the envelope fails the tag. These parameters were read from the app and checked against a real password backup —
  * the tag authenticates and the payload gunzips.
  *
- * It runs in a browser as well as under Node, so the crypto is [Web Crypto](https://developer.mozilla.org/docs/Web/API/Web_Crypto_API)'s
- * — which a browser offers only to a secure context — and the gzip is [fflate](https://github.com/101arrowz/fflate)'s
- * rather than `node:zlib`'s, as `png.mts` explains for the same reason. Bytes are a `Uint8Array`, never a `Buffer`.
+ * It runs in a browser as well as under Node, so the crypto is Web Crypto's — which a browser offers only to a secure
+ * context — and the gzip is [fflate](https://github.com/101arrowz/fflate)'s rather than `node:zlib`'s, as `png.mts`
+ * explains for the same reason. Bytes are a `Uint8Array`, never a `Buffer`.
  */
 
 import { gunzipSync, gzipSync } from 'fflate';
@@ -162,8 +162,8 @@ export async function read(bytes: Uint8Array, password?: string): Promise<Uint8A
 
 /**
  * The canonical text the app hashes a backup section over: JSON with object keys sorted, strings quoted the way
- * `org.json` quotes them (with `/` escaped), a trailing comma inside every array and object, and numbers and booleans
- * written as themselves. Matched byte-for-byte against the hashes a real backup carries.
+ * `org.json` quotes them (with `/` escaped), a trailing comma inside every array and object, a boolean as itself, and
+ * a number as Android's `org.json` writes it back. Matched byte-for-byte against the hashes a real backup carries.
  */
 export function canonicalize(value: unknown): string {
   if (value === null || value === undefined) {
@@ -174,8 +174,12 @@ export function canonicalize(value: unknown): string {
     return quote(value);
   }
 
-  if (typeof value === 'number' || typeof value === 'boolean') {
+  if (typeof value === 'boolean') {
     return String(value);
+  }
+
+  if (typeof value === 'number') {
+    return javaNumber(value);
   }
 
   if (Array.isArray(value)) {
@@ -185,6 +189,30 @@ export function canonicalize(value: unknown): string {
   const keys = Object.keys(value as Record<string, unknown>).sort();
 
   return `{${keys.map((k) => `${quote(k)}:${canonicalize((value as Record<string, unknown>)[k])},`).join('')}}`;
+}
+
+/**
+ * A number as Android's `org.json` writes it back for the hash. A whole number prints plainly, since the app parses a
+ * JSON integer to a `Long` and a `String.valueOf` of that is the digits. A number with a fraction is a `Double`, and
+ * `Double.toString` keeps the plain form only for `[1e-3, 1e7)` and switches to `d.dddE<exp>` (always a digit after the
+ * point, no `+`, no leading zero) outside it — so a coordinate within ~110 m of the equator or a meridian prints in
+ * scientific notation there, where a plain `String()` would not. `toExponential()` gives the same shortest digits a
+ * modern `Double.toString` does, which is what the plain decimal range already relies on, checked on a real backup.
+ */
+function javaNumber(n: number): string {
+  if (Number.isInteger(n) && Math.abs(n) < 1e21) {
+    return String(n);
+  }
+
+  if (Math.abs(n) >= 1e-3 && Math.abs(n) < 1e7) {
+    return String(n);
+  }
+
+  const exponential = n.toExponential();
+  const at = exponential.indexOf('e');
+  const mantissa = exponential.slice(0, at);
+
+  return `${mantissa.includes('.') ? mantissa : `${mantissa}.0`}E${Number(exponential.slice(at + 1))}`;
 }
 
 /**
