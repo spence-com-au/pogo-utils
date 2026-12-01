@@ -17,7 +17,7 @@
  * `help`, or `--help` beside any command, prints this.
  */
 
-import { encrypt, plain, read } from '../src/core/hlxbkup.mts';
+import { encrypt, plain, read, sectionHash } from '../src/core/hlxbkup.mts';
 import { said } from '../src/errors.ts';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -65,8 +65,45 @@ async function run() {
     process.stdout.write(await read(input, options.password));
     process.stdout.write('\n');
   } else {
-    process.stdout.write(options.password === undefined ? plain(input) : await encrypt(input, options.password));
+    const payload = new TextEncoder().encode(JSON.stringify(await rehash(JSON.parse(new TextDecoder().decode(input)))));
+    process.stdout.write(options.password === undefined ? plain(payload) : await encrypt(payload, options.password));
   }
+}
+
+/**
+ * Walk every section under `personal.sections` and set its `count` and `sha256` to what the items now are. Half of
+ * what `to-dat` is for is packing a hand-edited JSON back as a backup, but a section's `sha256` is over the items the
+ * file carries, and PGSharp refuses an import whose stored hash does not match — so an edited `backup.json` with the
+ * old hash left in place writes a backup PGSharp reads wrongly rather than reads at all. A section the file hands
+ * through that is not of that shape (missing `items`, a hash the reader has already overwritten, or an entry someone
+ * added to the top level) is passed on unchanged, so the common `sections: {}` on an empty profile does not throw.
+ */
+async function rehash(payload: unknown): Promise<unknown> {
+  if (!payload || typeof payload !== 'object') {
+    return payload;
+  }
+
+  const sections = (payload as { personal?: { sections?: Record<string, unknown> } }).personal?.sections;
+
+  if (!sections || typeof sections !== 'object') {
+    return payload;
+  }
+
+  for (const [name, section] of Object.entries(sections)) {
+    if (section && typeof section === 'object' && !Array.isArray(section)) {
+      const s = section as { version?: unknown; items?: unknown; count?: number; sha256?: string };
+
+      if (typeof s.version === 'number' && Array.isArray(s.items)) {
+        sections[name] = {
+          ...s,
+          count: s.items.length,
+          sha256: await sectionHash({ version: s.version, count: s.items.length, items: s.items }),
+        };
+      }
+    }
+  }
+
+  return payload;
 }
 
 try {

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, onTestFinished, test } from 'vitest';
 
-import { encrypt, plain } from '../core/hlxbkup.mts';
+import { encrypt, plain, sectionHash } from '../core/hlxbkup.mts';
 
 const SCRIPT = fileURLToPath(new URL('../../scripts/pgsdata.mts', import.meta.url));
 
@@ -85,6 +85,47 @@ test('to-dat with --password seals a backup only that password reads back', asyn
   const back = pgsdata(['to-json', '-', '--password', 'horse'], bytes);
   expect(back.status).toBe(0);
   expect(back.stdout.toString().trimEnd()).toBe(PAYLOAD);
+});
+
+test('to-dat recomputes each section count and sha256, so a hand-edited backup is one the app will import', async () => {
+  // Pack a payload with a `points` section whose stored count and hash are plain wrong: the only way to tell `to-dat`
+  // is fixing them is if what comes back out agrees with the items that were actually written.
+  const edited = {
+    scope: 'gameplay_and_app',
+    personal: {
+      version: 1,
+      sections: {
+        points: { version: 1, count: 99, items: [{ name: 'Zoo', lat: 1, lng: 2 }], sha256: 'deadbeef' },
+      },
+    },
+  };
+  const dat = pgsdata(['to-dat', '-'], new TextEncoder().encode(JSON.stringify(edited)));
+  expect(dat.status).toBe(0);
+
+  const back = JSON.parse(pgsdata(['to-json', '-'], new Uint8Array(dat.stdout)).stdout.toString()) as {
+    personal: { sections: { points: { version: number; count: number; items: unknown[]; sha256: string } } };
+  };
+  const section = back.personal.sections.points;
+
+  expect(section.count).toBe(1);
+  expect(section.sha256).toBe(
+    await sectionHash({ version: section.version, count: section.count, items: section.items }),
+  );
+});
+
+test('to-dat passes through a section shape it does not recognise', async () => {
+  // An empty sections map, and one whose section is a bare array rather than a {version, count, items, sha256} object,
+  // both have to survive untouched: the rehash walks what it knows and hands the rest through.
+  for (const payload of [
+    { scope: 'gameplay_and_app', personal: { version: 1, sections: {} } },
+    { scope: 'gameplay_and_app', personal: { version: 1, sections: { points: [] } } },
+  ]) {
+    const dat = pgsdata(['to-dat', '-'], new TextEncoder().encode(JSON.stringify(payload)));
+    expect(dat.status, JSON.stringify(payload)).toBe(0);
+
+    const back = JSON.parse(pgsdata(['to-json', '-'], new Uint8Array(dat.stdout)).stdout.toString());
+    expect(back).toEqual(payload);
+  }
 });
 
 test('what is not a backup fails with the reason alone', () => {
