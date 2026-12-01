@@ -1,6 +1,6 @@
 /**
  * A vended release, held where every tab can reach it, and the one version this browser has acknowledged. One store per
- * app the site follows: `pgsharp/release-store.ts` and `coin-bag/release-store.ts` each make theirs from this.
+ * app the site follows: `pgsharp/release-store.ts` makes its one from this.
  *
  * Two things read a release: the Integrations page names it on its download button, and the top bar's notifications
  * report it when it is newer than what the reader last cleared. One load between them, so a reader opening Integrations

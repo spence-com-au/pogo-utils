@@ -6,9 +6,9 @@
  * `java.util.HashMap<String,Object>` whose two favourite keys hold JSON: `hlfavor` is Points, from `<wpt>`, and
  * `hlfavorRoute` is Routes, from `<trk>`. This synthesizes a partial backup from scratch, so importing it leaves the
  * rest of the profile be. The Live PokeMap panel writes a display filter off the shiny hunt list; `livepokemap/` says
- * why that is the only one of the four hunts worth sending. The Coin Bag panel hands nothing over at all — it only
- * links the app, versioned as the PGSharp download is — but this is the page for the third-party tools the game is
- * played beside, and it is one.
+ * why that is the only one of the four hunts worth sending. The Nintendo Switch Link panel is the odd one out — it
+ * sends this collection's data nowhere, pairing the reader's game with the browser as a Switch over Bluetooth (see
+ * `coin-bag/`) — but this is the page for the tools the game is played beside, and it is one.
  *
  * The Java codec is nearly all of this chunk and nothing else uses it, which is why the page is reached through
  * `import()`. The display filter rides along rather than taking a chunk of its own: it is a kilobyte or so of JSON
@@ -28,12 +28,9 @@ import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filte
 import { CONTROLS, CONTROL_LABELS, CONTROL_RESETS, type Control } from '../pgsharp/controls.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
 import { backupSummary, buildBackup } from '../pgsharp/pgsdata.js';
-import { coinBagReleaseStore } from '../coin-bag/release-store.js';
 import { CoinBagConnect } from '../coin-bag/connect.js';
-import { APK_ASSET, assetUrl, IPA_ASSET, LATEST_URL, REPO_URL, WEB_APP_URL } from '../coin-bag/release.js';
 import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
 import { DOWNLOAD_URL } from '../pgsharp/release.js';
-import { currentPlatform } from '../platform.js';
 import { useReleaseStore } from '../release-store.js';
 import { replaceQuery } from '../router.js';
 import { Tabs, type Tab } from '../tabs.js';
@@ -107,23 +104,10 @@ interface Status {
 /** Said once because both panels have a status line, and a third would be a third copy of this expression. */
 const statusClass = (status: Status | null) => (status?.kind ? `status ${status.kind}` : 'status');
 
-/**
- * Which of the Coin Bag's three ways in a platform is offered. iOS has no Web Bluetooth in any browser — every one of
- * them is WebKit underneath — so an iPhone gets the IPA alone. Android gets the web app and the APK. Anywhere else gets
- * all three, since a desktop is as likely to be fetching a build for a phone as running the web app itself.
- */
-const COIN_BAG_BUILDS = {
-  ios: { web: false, apk: false, ipa: true },
-  android: { web: true, apk: true, ipa: false },
-  other: { web: true, apk: true, ipa: true },
-} as const;
-
-const PLATFORM_NAMES = { ios: 'iOS', android: 'Android' } as const;
-
-/** The tools, in tab order, which is alphabetical by label. */
+/** The tools, in tab order, which is alphabetical by label. The ids are internal; `coin-bag` keeps its `?tab=` link. */
 const TOOLS = [
-  { id: 'coin-bag', label: 'Coin Bag' },
   { id: 'livepokemap', label: 'Live PokeMap' },
+  { id: 'coin-bag', label: 'Nintendo Switch Link' },
   { id: 'pgsharp', label: 'PGSharp' },
 ] as const satisfies readonly Tab<string>[];
 
@@ -146,22 +130,14 @@ export default function IntegrationsPage({ query }: { query: string }) {
   const [running, setRunning] = useState(false);
   const [filterStatus, setFilterStatus] = useState<Status | null>(null);
 
-  // Read once: a device does not change platform while the page is open.
-  const [platform] = useState(currentPlatform);
-
-  const [allBuilds, setAllBuilds] = useState(false);
-  const builds = COIN_BAG_BUILDS[allBuilds ? 'other' : platform];
-
-  // The top bar has usually asked for both already, in which case this is handed the same loads.
+  // The top bar has usually asked for this already, in which case this is handed the same load.
   const { release } = useReleaseStore(pgsharpReleaseStore);
-  const { release: coinBag } = useReleaseStore(coinBagReleaseStore);
 
   // A link followed while this page is open hands it a new query rather than building it again.
   useEffect(() => setTool(toolOf(query)), [query]);
 
   useEffect(() => {
     void pgsharpReleaseStore.ensureLoaded();
-    void coinBagReleaseStore.ensureLoaded();
   }, []);
 
   /**
@@ -341,62 +317,14 @@ export default function IntegrationsPage({ query }: { query: string }) {
          */}
         <div {...pane('coin-bag')}>
           <div class="body">
-            <h2>Pokémon GO Coin Bag</h2>
+            <h2>Nintendo Switch Link</h2>
 
             <p>
-              The{' '}
-              <a href={REPO_URL} target="_blank" rel="noopener">
-                Coin Bag
-              </a>{' '}
-              pretends to be a Nintendo Switch over Bluetooth, so Pokémon GO pairs with it and sends it postcards
-              without a Switch. The web app runs in Chrome or Edge; the Android and iOS apps keep scanning and connect
-              on their own.
+              Pair with Pokémon GO as a Nintendo Switch, over Bluetooth, to receive its postcards — no Switch needed.
+              Everything runs in your browser.
             </p>
 
             <CoinBagConnect />
-
-            {builds.ipa && <p class="note">The iOS build is unsigned: sideload it with AltStore or TrollStore.</p>}
-
-            <div class="actions">
-              {builds.web && (
-                <a class="run" href={WEB_APP_URL} target="_blank" rel="noopener">
-                  Open the web app
-                </a>
-              )}
-              {builds.apk && (
-                <a
-                  class="run"
-                  href={coinBag ? assetUrl(coinBag, APK_ASSET) : LATEST_URL}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  {coinBag ? `Download APK ${coinBag.version}` : 'Download APK'}
-                </a>
-              )}
-              {builds.ipa && (
-                <a
-                  class="run"
-                  href={coinBag ? assetUrl(coinBag, IPA_ASSET) : LATEST_URL}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  {coinBag ? `Download IPA ${coinBag.version}` : 'Download IPA'}
-                </a>
-              )}
-            </div>
-
-            {/*
-             * The guess can be wrong, and a phone can be fetching a build for another one, so nothing is out of reach.
-             */}
-            {platform !== 'other' && !allBuilds && (
-              <p class="note">
-                Showing builds for {PLATFORM_NAMES[platform]}
-                {platform === 'ios' ? ', since no iOS browser has the Bluetooth the web app needs' : ''}.{' '}
-                <button type="button" class="more" onClick={() => setAllBuilds(true)}>
-                  Show every build
-                </button>
-              </p>
-            )}
           </div>
         </div>
       </main>

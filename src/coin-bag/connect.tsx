@@ -1,14 +1,14 @@
 /**
- * The in-browser Coin Bag: one Connect button that does whatever the game is waiting for. The game sets a mode for the
- * screen the player is on, so this reads it and pairs or receives a postcard to match — the same one button the real
- * tool uses, for the same reason.
+ * The in-browser pairing tool: one Connect button that does whatever the game is waiting for. The game sets a mode for
+ * the screen the player is on, so this reads it and pairs or receives a postcard to match — one button, because the
+ * game decides which.
  *
  * Pairing works here. Receiving a postcard does not, with the key this build carries: the game verifies the signature
- * against the real Switch key, which the project does not ship, so the note says to use the app for that and an
- * unconfirmed exchange reads as the expected end rather than a fault. See `placeholder-key.ts`.
+ * against the real Switch key, which the project does not ship, so an unconfirmed exchange reads as the expected end
+ * rather than a fault, and the note says as much up front. See `placeholder-key.ts`.
  *
- * Nothing shows at all where Web Bluetooth is absent — every iOS browser, desktop Safari — leaving the download links
- * to carry the panel.
+ * Where Web Bluetooth is absent — every iOS browser, desktop Safari — the button is replaced by a note naming what the
+ * tool needs, since this panel offers nothing else.
  */
 
 import { useState } from 'preact/hooks';
@@ -55,7 +55,7 @@ export function CoinBagConnect() {
           result.confirmed
             ? { message: `Postcard received from ${device.playerName}.`, kind: 'ok' }
             : {
-                message: 'Sent, but the game did not confirm it. The browser cannot sign a postcard — use the app.',
+                message: 'Sent, but the game did not confirm it. Only a real Switch can sign a postcard it accepts.',
                 kind: 'err',
               },
         );
@@ -71,7 +71,7 @@ export function CoinBagConnect() {
   }
 
   if (!supported) {
-    return null;
+    return <p class="note">This needs Web Bluetooth: use Chrome or Edge on desktop or Android.</p>;
   }
 
   return (
@@ -82,7 +82,7 @@ export function CoinBagConnect() {
         </button>
       </div>
 
-      <p class="note">Connect pairs in your browser. Receiving a postcard needs one of the apps below.</p>
+      <p class="note">Pairing works here. Receiving a postcard needs a real Switch, so it will not go through.</p>
 
       {status && <div class={`status ${status.kind}`}>{status.message}</div>}
     </>

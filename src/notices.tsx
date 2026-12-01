@@ -3,14 +3,13 @@
  * them when opened.
  *
  * A notice is anything the reader has not acknowledged yet. The list is not a history — clearing one is acknowledging
- * it, and an acknowledged notice is gone rather than greyed. Three kinds so far: new events, and a new release of
- * PGSharp or of the Coin Bag. Another joins by adding a source to `SOURCES` that answers its own unacknowledged notices
- * and knows how to clear one or all of them.
+ * it, and an acknowledged notice is gone rather than greyed. Two kinds so far: new events, and a new release of
+ * PGSharp. Another joins by adding a source to `SOURCES` that answers its own unacknowledged notices and knows how to
+ * clear one or all of them.
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import { coinBagReleaseStore } from './coin-bag/release-store.js';
 import { relative, type ParsedEvent } from './event-schedule.js';
 import { eventStore, useEventStore } from './event-store.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
@@ -93,27 +92,6 @@ function pgsharpNotices(): Notice[] {
 }
 
 /**
- * The Coin Bag release, on the same terms as PGSharp's. Choosing it opens the release's page rather than downloading
- * either build, since the page is where a reader picks the APK or the IPA.
- */
-function coinBagNotices(): Notice[] {
-  const release = coinBagReleaseStore.unacknowledged();
-
-  return release === null
-    ? []
-    : [
-        {
-          key: `coin-bag:${release.version}`,
-          title: `Coin Bag ${release.version}`,
-          detail: ['Seen ', new Date(release.firstSeen), ' · See the release'],
-          href: release.url,
-          external: true,
-          clear: () => coinBagReleaseStore.acknowledge(),
-        },
-      ];
-}
-
-/**
  * One kind of notice: what of it is waiting, and how to clear all of that at once. The second is its own rather than a
  * loop over each notice's `clear`, which for events would write the seen set and redraw every reader once per event.
  */
@@ -125,7 +103,6 @@ interface Source {
 /** Every kind of notice, in the order the list shows them. */
 const SOURCES: readonly Source[] = [
   { notices: pgsharpNotices, clearAll: () => pgsharpReleaseStore.acknowledge() },
-  { notices: coinBagNotices, clearAll: () => coinBagReleaseStore.acknowledge() },
   { notices: eventNotices, clearAll: () => eventStore.acknowledge(eventStore.newlyVisible()) },
 ];
 
@@ -133,7 +110,6 @@ export function Notices() {
   // Each redraws this whenever its store changes; the stores themselves are read through `SOURCES`.
   useEventStore();
   useReleaseStore(pgsharpReleaseStore);
-  useReleaseStore(coinBagReleaseStore);
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -142,7 +118,6 @@ export function Notices() {
   useEffect(() => {
     void eventStore.ensureLoaded();
     void pgsharpReleaseStore.ensureLoaded();
-    void coinBagReleaseStore.ensureLoaded();
   }, []);
 
   useDismiss(open, () => setOpen(false), root);

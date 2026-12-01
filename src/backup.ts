@@ -43,7 +43,7 @@ const VERSION = 4;
  * Where a group in a version 3 or 4 file keeps the value stored at its own path. A value that is itself an object needs
  * it, since bare it would read as a group of keys — `events:seen` and `events:hidden-by-view` are both stored as
  * objects — and so does a path that holds a value and has keys below it too. Any other value stands bare under its
- * name, which is most of them and the point of nesting: `"acknowledged": "r9"` under `"coin-bag"`.
+ * name, which is most of them and the point of nesting: `"acknowledged": "1.272.2"` under `"pgsharp"`.
  *
  * Which makes it a name no key part can have, since it would be read as its group's own value. No key has one, and an
  * export leaves out a key that does, as it leaves out a value that is not JSON.

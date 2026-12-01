@@ -36,7 +36,6 @@
     "serve": "node scripts/serve.mts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "vend:coin-bag": "node scripts/vend-coin-bag.mts",
     "vend:events": "node scripts/vend-feed.mts",
     "vend:game-master": "node scripts/vend-game-master.mts",
     "vend:pgsharp": "node scripts/vend-pgsharp.mts",
