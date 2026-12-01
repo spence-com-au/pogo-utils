@@ -435,11 +435,13 @@ const BUDDY_LEVELS: readonly string[] = [
  * a search for younger ones as well. So does CP, which looks like it has a ceiling and does not: a perfect Crowned
  * Zacian at level 50 is 5629 CP by the game master's own stats, and a Mega Mewtwo Y is past 7000.
  *
- * `megalevel` is the one ceiling that is a judgement. Bulbapedia lists a fourth mega level, Super Max, and the
- * community phrase list gives "1/2/3/4 = Base/High/Max/Super Max" — but carries `// Super Max not personally confirmed
- * yet.` in its own source beside that row. So `max: 3` holds the level both sources stand behind and no more, and the
- * cost is that `mega4` pasted into the Advanced pane composes `mega3` rather than being refused. `buddylevel`'s 5
- * needs no such sentence: both sources give it outright.
+ * `megalevel`'s ceiling of 4 is Super Max, the fourth and highest level, which the game added on 2026-02-20 and
+ * Niantic's own [FAQ 3331] documents outright: "Super Max Level can only be unlocked by using the Pokémon's Mega
+ * Energy". Bulbapedia had listed it before, with the community phrase list's `1/2/3/4 = Base/High/Max/Super Max`
+ * row carrying `// Super Max not personally confirmed yet.` in its own source beside it. Unchecked is whether the
+ * game's storage search reads `mega4` as Super Max rather than refusing it.
+ *
+ * [FAQ 3331]: https://niantic.helpshift.com/hc/en/6-pokemon-go/faq/3331-how-can-i-increase-a-pokemon-s-mega-level/
  *
  * Buddy and Mega level belong here rather than among the terms above: they are levels, so a reader wants a span of them
  * — `Good Buddy or better` is `buddy2-`, the lower end picked and the upper left open — which is how the references
@@ -463,7 +465,7 @@ const RANGE_TABLE = [
   { id: 'ivdefense', prefix: '', suffix: 'defense', label: 'Defence IV', max: 4 },
   { id: 'ivhp', prefix: '', suffix: 'hp', label: 'HP IV', max: 4 },
   { id: 'buddylevel', prefix: 'buddy', label: 'Buddy level', max: 5, levels: BUDDY_LEVELS },
-  { id: 'megalevel', prefix: 'mega', label: 'Mega level', max: 3, sparse: true },
+  { id: 'megalevel', prefix: 'mega', label: 'Mega level', max: 4, sparse: true },
   { id: 'dynamaxmoves', prefix: 'dynamax', label: 'Dynamax moves', min: 1, max: 3, sparse: true },
   { id: 'gigantamaxmoves', prefix: 'gigantamax', label: 'Gigantamax moves', min: 1, max: 3, sparse: true },
   { id: 'maxmove', prefix: 'maxmove', label: 'Max Attack level', min: 1, max: 3, sparse: true },
