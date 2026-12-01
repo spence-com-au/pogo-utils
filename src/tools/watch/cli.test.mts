@@ -479,9 +479,9 @@ test.each([
   }
 
   expect(logins).toBe(2);
-  expect(lines.some((line) => line.includes(`log in: POST /api/auth/login: ${status}`) && line.includes('trying'))).toBe(
-    true,
-  );
+  expect(
+    lines.some((line) => line.includes(`log in: POST /api/auth/login: ${status}`) && line.includes('trying')),
+  ).toBe(true);
 });
 
 /**
