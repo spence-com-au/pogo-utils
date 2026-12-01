@@ -124,14 +124,17 @@ function readable(value: string): boolean {
   const hour = Number(parts[4]);
   const minute = Number(parts[5]);
   const second = Number(parts[6]);
-  const at = new Date(year, month - 1, day, hour, minute, second);
+  // Round-trip through UTC so the check does not depend on the machine's local time zone: a valid zoneless time inside
+  // a daylight-saving spring-forward gap would otherwise be moved forward an hour by `new Date(…)` and reported as not
+  // a datetime, where CI in UTC would pass it.
+  const at = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
 
   return (
-    at.getFullYear() === year &&
-    at.getMonth() === month - 1 &&
-    at.getDate() === day &&
-    at.getHours() === hour &&
-    at.getMinutes() === minute &&
-    at.getSeconds() === second
+    at.getUTCFullYear() === year &&
+    at.getUTCMonth() === month - 1 &&
+    at.getUTCDate() === day &&
+    at.getUTCHours() === hour &&
+    at.getUTCMinutes() === minute &&
+    at.getUTCSeconds() === second
   );
 }
