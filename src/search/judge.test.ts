@@ -147,7 +147,10 @@ test('shadow, purified and costume are the export’s own flags', () => {
 });
 
 test('powered past 40 is a multiplier above level 40’s, and level 40 itself is not', () => {
-  const at = (level: number): Row => ({ ...PIKACHU, raw: { ...PIKACHU.raw, cpMultiplier: multiplierOf(DATA, level) ?? NaN } });
+  const at = (level: number): Row => ({
+    ...PIKACHU,
+    raw: { ...PIKACHU.raw, cpMultiplier: multiplierOf(DATA, level) ?? NaN },
+  });
 
   expect(ask('candyxl', at(41))).toBe('yes');
   expect(ask('candyxl', at(40))).toBe('no');
