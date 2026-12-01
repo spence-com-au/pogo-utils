@@ -85,6 +85,30 @@ test('icsDate reads only a full date-time', () => {
   expect(icsDate(null)).toBeNull();
 });
 
+test.for([
+  // April 31 rolls to May 1.
+  '2026-04-31T23:59:59.000',
+
+  // February 30 rolls to March 2.
+  '2026-02-30T23:59:59.000',
+
+  // `T24:00:00` rolls to the next midnight.
+  '2026-07-18T24:00:00.000',
+
+  // Hour 25 rolls past the clock.
+  '2026-07-18T25:00:00',
+])('icsDate refuses a zoneless datetime whose fields roll over (%s)', (raw) => {
+  expect(icsDate(raw)).toBeNull();
+});
+
+test('icsDate takes a zoneless datetime inside a daylight-saving spring-forward gap', () => {
+  // `2026-10-04T02:30:00` in Sydney is a time that does not exist locally — the clock skips 02:00 to 03:00 — but the
+  // iCalendar floating time it writes is a wall-clock value with no zone attached, so the check does not depend on
+  // the machine's local time zone. Round-tripped through UTC, this stays true wherever the build runs.
+  expect(icsDate('2026-10-04T02:30:00')).toBe('20261004T023000');
+  expect(icsDate('2026-03-08T02:30:00')).toBe('20260308T023000');
+});
+
 test('the description links to the event on the map when there are routes for it', () => {
   const { DESCRIPTION } = props(event({ eventID: 'a b', link: 'https://example.com/e' }), {
     'a b': { routes: 2, waypoints: 0 },

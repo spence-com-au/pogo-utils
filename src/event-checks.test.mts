@@ -75,6 +75,47 @@ test('a start the calendar reads but the page cannot is named', () => {
   ]);
 });
 
+test('an end on a day of the month that does not exist is named', () => {
+  // `Date.parse` rolls 31 April over to 1 May, so the page shows the event ending on May 1 while the calendar writes
+  // `DTEND:20260431T235959` — invalid iCalendar that the SKILL's "last moment of the final day" phrasing sets up for.
+  expect(eventProblems([event({ end: '2026-04-31T23:59:59.000' })])).toEqual([
+    'an-event: end "2026-04-31T23:59:59.000" is not a datetime — expected one like "2026-12-31T23:59:59.000" or "…Z"',
+  ]);
+});
+
+test('a February 30 end is named rather than rolled over to March 2', () => {
+  expect(eventProblems([event({ start: '2026-02-01T00:00:00.000', end: '2026-02-30T23:59:59.000' })])).toEqual([
+    'an-event: end "2026-02-30T23:59:59.000" is not a datetime — expected one like "2026-12-31T23:59:59.000" or "…Z"',
+  ]);
+});
+
+test('a start at hour 24 is named rather than rolled over to the next midnight', () => {
+  // `Date.parse` takes `T24:00:00` for the next midnight, so the page reads a real instant while the calendar still
+  // writes `T240000`.
+  expect(eventProblems([event({ start: '2026-07-18T24:00:00.000' })])).toEqual([
+    'an-event: start "2026-07-18T24:00:00.000" is not a datetime — expected one like "2026-12-31T23:59:59.000" or "…Z"',
+  ]);
+});
+
+test('a start after its end is named, the calendar refusing the VEVENT', () => {
+  expect(eventProblems([event({ start: '2026-07-20T00:00:00.000', end: '2026-07-18T23:59:59.000' })])).toEqual([
+    'an-event: start "2026-07-20T00:00:00.000" is after end "2026-07-18T23:59:59.000"',
+  ]);
+});
+
+test('a start and an end that share an instant pass, the calendar drawing a point in time', () => {
+  expect(eventProblems([event({ start: '2026-07-18T18:00:00.000', end: '2026-07-18T18:00:00.000' })])).toEqual([]);
+});
+
+test('an event without a name is named, `escape(ev.name)` otherwise throwing a bare TypeError', () => {
+  expect(eventProblems([event({ name: '' })])).toEqual([
+    "an-event: no name — the calendar's SUMMARY and the page's search both read one",
+  ]);
+  expect(eventProblems([event({ name: undefined as unknown as string })])).toEqual([
+    "an-event: no name — the calendar's SUMMARY and the page's search both read one",
+  ]);
+});
+
 test('an eventID an earlier entry has is named, the later entry overriding it in both merges', () => {
   expect(eventProblems([event(), event({ name: 'The Same Event Again' })])).toEqual([
     'an-event: an earlier entry has this eventID, which this one would silently override',
