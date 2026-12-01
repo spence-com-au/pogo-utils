@@ -15,8 +15,6 @@
  * strings, and taking them as strings is this function's contract.
  */
 
-import { type Gender } from './badges.mts';
-import { type Max } from './detail.mts';
 import { BANDS, type Form, type GameData, type IVs, type Size } from '../../core/game-master.mts';
 import { type Moves } from '../../core/moves.mts';
 import { fold } from '../../core/ocr.mts';
@@ -179,6 +177,14 @@ export interface Raw {
   /** The event badges `originEvents` gave, the empty list for a Pokémon caught outside any event. */
   originEvents: readonly string[];
 }
+
+/**
+ * A Pokémon's gender in the game's own search terms: `genderunknown` is what the game calls a species with no gender,
+ * so each value is the search that finds the Pokémon it describes.
+ */
+export type Gender = 'male' | 'female' | 'genderunknown';
+
+export type Max = 'dynamax' | 'gigantamax';
 
 /** The row for one stored Pokémon, the schema `pnpm inventory scan` has always written, with `raw` added. */
 export interface Row {
