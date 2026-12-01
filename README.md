@@ -10,11 +10,11 @@ application and reached from a shared top tab bar:
   of yours a search finds, read from PGSharp's export.
 - **Pokédex** (`#/pokedex`) — every species and its forms: what is in the game, which have a shiny and which hunts still
   want it.
+- **Battle** (`#/battle`) — Team Leader training or GO Battle League battles played on a phone connected with 📱 in the
+  top bar, as [`pnpm battle run`](#trainer-battles) plays them, with its panel and the phone's screen beside it.
 - **Integrations** (`#/integrations`) — a PGSharp backup builder that loads those routes in as favourites, a Live
   PokeMap display filter built from the shiny hunt list, and links to the
   [Pokémon GO Coin Bag](https://github.com/na-ji/pokemon-go-coin-bag)'s builds.
-- **Battle** (`#/battle`) — Team Leader training or GO Battle League battles played on a phone connected with 📱 in the
-  top bar, as [`pnpm battle run`](#trainer-battles) plays them, with its panel and the phone's screen beside it.
 
 **➡️ [Open the site](https://spence.com.au/pogo-utils/)**
 
