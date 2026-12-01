@@ -1,8 +1,7 @@
 /**
- * What PGSharp's nearby feed is told to look for. Each object becomes one JSON string inside the backup, so the field
- * *order* is as much the contract as the values, `JSON.stringify` writing keys in insertion order. That makes the
- * spreads load-bearing, and nothing about getting it wrong surfaces as an error: the backup writes, the device reads
- * it, and a feed goes quiet.
+ * What PGSharp's nearby feed is told to look for. The backup no longer writes these out — see `filters.ts`'s header —
+ * but the data is kept against #1198, when the new HLXBKUP format's feed sections are reverse-engineered, and against
+ * the `entries.test.ts` cross-check that each hunt names one of the filters here.
  *
  * The species lists fail the same way round — a filter naming a species the wild never turns up is a feed that will
  * never alert, indistinguishable from one simply waiting. So these weigh every filter rather than sampling.

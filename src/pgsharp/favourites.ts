@@ -28,12 +28,12 @@ const newRouteState = () => ({
 });
 
 /**
- * The two favourite schemas, one per key. Here rather than in `src/types.d.ts` because these have an owner: nothing
- * outside the PGSharp page reads or writes either.
+ * The two favourite schemas, one per section. Here rather than in `src/types.d.ts` because these have an owner:
+ * nothing outside the PGSharp page reads or writes either.
  *
  * `tz` is optional because `applyTimezones` writes it after the fact. A Route holds only what the GPX says: the `mode`
- * and `state` PGSharp wants beside every route are the same for all of them, so `encodeRoutes` writes them. A route
- * point is a fixed triple rather than a list of numbers, which is what `encodeRoutes` re-emits positionally.
+ * and `state` PGSharp wants beside every route are the same for all of them, so `routeItems` writes them. A route
+ * point is a fixed triple rather than a list of numbers.
  */
 type RoutePoint = [number, number, number];
 export type Point = { name: string; lat: number; lng: number; tz?: string };

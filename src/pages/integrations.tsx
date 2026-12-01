@@ -142,27 +142,26 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
   /**
    * Put the display filter on the clipboard, which is where Live PokeMap's own filter import reads one from — it offers
-   * no file picker for this format. Nothing is caught: `species` can throw on a list holding something `pokemon.js`
-   * does not define, but no caller here reaches a bad species at this point. Only the clipboard can fail.
+   * no file picker for this format. `shinyHuntFilter` reads the shiny list, which `species` throws on if the list holds
+   * something `pokemon.js` does not define, and the clipboard can refuse on an insecure origin, so both show in the
+   * status line rather than reaching Chrome's console.
    *
    * The count comes off the list that was actually copied, as the backup's summary does.
    */
   async function runFilter() {
-    const filter = shinyHuntFilter();
-    const listed = filter.config.speciesFilterList.length;
-    const copied = await copyText(displayFilterText(filter));
+    try {
+      const filter = shinyHuntFilter();
+      const listed = filter.config.speciesFilterList.length;
+      const copied = await copyText(displayFilterText(filter));
 
-    setFilterStatus(
-      copied
-        ? {
-            message: `Copied ${listed} species. Press Import under Live PokeMap's display filters.`,
-            kind: 'ok',
-          }
-        : {
-            message: 'Could not copy. This page needs HTTPS, or a browser that allows copying.',
-            kind: 'err',
-          },
-    );
+      setFilterStatus(
+        copied
+          ? { message: `Copied ${listed} species. Press Import under Live PokeMap's display filters.`, kind: 'ok' }
+          : { message: 'Could not copy. This page needs HTTPS, or a browser that allows copying.', kind: 'err' },
+      );
+    } catch (e) {
+      setFilterStatus({ message: `Could not build the filter: ${said(e)}`, kind: 'err' });
+    }
   }
 
   /**

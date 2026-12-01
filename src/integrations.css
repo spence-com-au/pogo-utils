@@ -1,13 +1,13 @@
 /**
  * The Integrations page. Shares the colour tokens in theme.css, the tab bar in nav.css and the heading block in
- * chrome.css with the other pages; the panels here build a partial PGSData.dat and a Live PokeMap display filter
- * entirely in the browser, from the repository's GPX files and hunt lists, and link the apps they go with.
+ * chrome.css with the other pages; the panels here build a partial PGSharp HLXBKUP backup and a Live PokeMap display
+ * filter entirely in the browser, from the repository's GPX files and hunt lists, and link the apps they go with.
  */
 
 /**
  * Everything below is scoped to the open page.
  *
- * Each of these sheets was the only one in its document and could style `.body`, `.note` and `.group` as it liked. One
+ * Each of these sheets was the only one in its document and could style `.body` and `.note` as it liked. One
  * document loads every page's sheet, and between them class names — `.card`, `.chip`, `.grid`, `.name`, `.meta` among
  * them — mean something different per page. The wrapper is what keeps each sheet's meaning to its own page; `data-page`
  * is set on the body by the shell, from the same table the router validates a fragment against.
@@ -87,107 +87,17 @@ body[data-page='integrations'] {
     line-height: 1.5;
   }
 
-  .backup .group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
   /**
-   * A control, not a caption. `h2.group` on the events page is this same 700-weight uppercase muted label, so at
-   * `--muted` the one thing here that opens read as a section heading. Full contrast, an accent on hover and a focus
-   * ring mark it as something to press.
-   */
-
-  .backup details.subgroup > summary {
-    cursor: pointer;
-    user-select: none;
-    list-style: none;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text);
-  }
-
-  .backup details.subgroup > summary:hover {
-    color: var(--accent);
-  }
-
-  .backup details.subgroup > summary:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-
-  .backup details.subgroup > summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .backup details.subgroup > summary::before {
-    content: '▸';
-    font-size: 9px;
-  }
-
-  .backup details.subgroup[open] > summary::before {
-    content: '▾';
-  }
-
-  .backup details.subgroup[open] .group {
-    margin-top: 8px;
-  }
-
-  /**
-   * How many of the options below are ticked — the same pill the routes sidebar counts a collapsed group with, for the
-   * same reason: collapsing the list closes it over six boxes that are ticked, and the button writes every one of them.
-   */
-
-  .backup .tally {
-    padding: 1px 7px;
-    border: 1px solid currentcolor;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0;
-    opacity: 0.7;
-  }
-
-  /* Nothing ticked writes nothing, which is the one state worth saying in words rather than as a 0. */
-
-  .backup .tally.off {
-    color: var(--muted);
-  }
-
-  .backup label.opt {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    cursor: pointer;
-  }
-
-  /**
-   * A note inside the options group belongs to the option directly above it, so it is indented past that checkbox to
-   * sit under the label's text and pulled up out of the column's 6px gap — otherwise it floats between two options with
-   * nothing saying which one it qualifies.
+   * The nearby feed's notes (Live PokeMap's `After copying, press Import`, the Coin Bag's `Showing builds for`
+   * and the iOS sideload note) read as footnotes to the paragraph above. The panel's own column spaces them, so
+   * only the type matters.
    */
 
   .backup .note {
-    margin: -2px 0 0 24px;
+    margin: 0;
     font-size: 11px;
     line-height: 1.45;
     color: var(--muted);
-  }
-
-  /**
-   * A note straight in the panel heads no option, so neither the indent nor the pull-up means anything there: it would
-   * read as a footnote to the paragraph above rather than as the warning it is. The panel's own column spaces it.
-   */
-
-  .backup .body > .note {
-    margin: 0;
   }
 
   /**

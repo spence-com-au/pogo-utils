@@ -77,9 +77,9 @@ const inGame: Predicate = (pokemon) => pokemon.released;
  * The hunt lists, in the order the page shows them. A list names a species or one of its forms, so an entry is on a
  * hunt when anything it holds is a member.
  *
- * A list is a checklist of what is still wanted, where the feed PGSharp is handed is that list narrowed to what it can
- * alert on. `watched` is that narrowing, so the page can tell "wanted, and the feed is looking" from "wanted, but only
- * a raid or an egg will turn one up".
+ * A list is a checklist of what is still wanted, and `watched` is that list narrowed to what PGSharp's nearby feed can
+ * alert on — so the page can tell "wanted, and the feed is looking" from "wanted, but only a raid or an egg will turn
+ * one up".
  *
  * `fillable` is what a slot of the hunt's dex has to be before it can be filled at all: in the game, and for the shiny
  * hunt with its shiny out too, since a shiny nobody can catch is not one the dex is missing.
