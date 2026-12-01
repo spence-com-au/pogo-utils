@@ -138,6 +138,21 @@ test('a region is where a species comes from as well as its regional forms', () 
   expect(ask('alola & hisui', as(724, 'Hisuian'))).toBe('yes');
 });
 
+test('the five regions between Kanto and Alola leave out regional forms the same way', () => {
+  const as = (dex: number, form: string | null = null): Row => ({ ...PIKACHU, dex, form });
+
+  // A species takes its home region where no regional form takes it away.
+  expect(ask('johto', as(158))).toBe('yes');
+  expect(ask('hoenn', as(252))).toBe('yes');
+  expect(ask('sinnoh', as(387))).toBe('yes');
+  expect(ask('unova', as(495))).toBe('yes');
+  expect(ask('kalos', as(650))).toBe('yes');
+
+  // A regional form of an early-generation species is its region and no longer its home's: `johto` misses Hisuian
+  // Typhlosion the same way `kanto` misses Alolan Vulpix.
+  expect(ask('hisui & !johto', as(157, 'Hisuian'))).toBe('yes');
+});
+
 test('types, what hurts them and what the moves hit are read off the game data', () => {
   // Marowak's Alolan form is Fire and Ghost: Water hurts the Fire and leaves the Ghost alone, Fighting cannot touch it.
   expect(ask('fire & ghost & <water & !<fighting', MAROWAK)).toBe('yes');

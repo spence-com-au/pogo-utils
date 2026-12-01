@@ -328,18 +328,24 @@ export const GROUPS: readonly Group[] = [
     hue: 320,
 
     /*
-     * No `exclusive`, though five regions read as though nothing could be two of them. The community phrase list
-     * names the exception outright — the early generations "permanently exclude regional forms", which "also makes
-     * Hisuian Decidueye the only pokemon which can be found by searching for two regions together", Decidueye being
-     * an Alola species. So `alola&hisui` matches one Pokémon, and declaring the fact would license `optimise.js` to
-     * write `alola&!hisui` as `alola` — dropping exactly that one, quietly.
+     * No `exclusive`, though ten regions read as though nothing could be two of them. The community phrase list
+     * names the exception outright — the early generations (Kanto through Kalos) "permanently exclude regional
+     * forms", which "also makes Hisuian Decidueye the only pokemon which can be found by searching for two regions
+     * together", Decidueye being an Alola species. So `alola&hisui` matches one Pokémon, and declaring the fact
+     * would license `optimise.js` to write `alola&!hisui` as `alola` — dropping exactly that one, quietly. The same
+     * rule keeps the five new pairings empty: `johto&hisui` misses Hisuian Typhlosion because `johto` already does.
      */
     help:
-      '`kanto` leaves out regional variants, so it is narrower than the Gen 1 chip: `1-151` matches an Alolan Vulpix ' +
-      'and `kanto` does not.',
+      '`kanto` through `kalos` leave out regional variants, so they are narrower than the Generation chip: `152-251` ' +
+      'matches Hisuian Typhlosion and `johto` does not.',
 
     terms: [
       { id: 'kanto', term: 'kanto', label: 'Kantonian' },
+      { id: 'johto', term: 'johto', label: 'Johtonian' },
+      { id: 'hoenn', term: 'hoenn', label: 'Hoennian' },
+      { id: 'sinnoh', term: 'sinnoh', label: 'Sinnohian' },
+      { id: 'unova', term: 'unova', label: 'Unovan' },
+      { id: 'kalos', term: 'kalos', label: 'Kalosian' },
       { id: 'alola', term: 'alola', label: 'Alolan' },
       { id: 'galar', term: 'galar', label: 'Galarian' },
       { id: 'hisui', term: 'hisui', label: 'Hisuian' },
