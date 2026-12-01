@@ -8,8 +8,8 @@ name: 'Dependabot'
 # and opens the pull request Dependabot would open if it could — same cadence, same review, same checks.
 on:
   schedule:
-    # Mondays an hour after Dependabot's weekly direct-dep sweep (`18:00 UTC` in `.github/dependabot.yml`'s default
-    # schedule), so the transitive refresh goes out with the same batch rather than days later.
+    # Mondays, the same day as Dependabot's own weekly sweep (`interval: 'weekly'` in `.github/dependabot.yml`), so the
+    # transitive refresh goes out with the same batch rather than days later.
     - cron: '0 19 * * 1'
 
   workflow_dispatch: {}
@@ -63,9 +63,12 @@ jobs:
           # Only the lockfile: `--no-save` keeps `package.json` untouched, but a stray `node_modules` state or a
           # formatter running on install would still show up without this.
           add-paths: 'pnpm-lock.yaml'
+          # Fixed rather than generated, so a week that refreshes something updates the branch an open pull request
+          # already sits on rather than piling a second one up beside it.
           branch: 'dependabot/pnpm-lock'
-          # Idempotent on an open pull request: the action updates the existing branch rather than piling new ones
-          # up, so a week with nothing to refresh is a no-op rather than another PR to close.
+          # `create-pull-request`'s `action.yml`: "Delete the `branch` if it doesn't have an active pull request
+          # associated with it". A week with nothing to refresh deletes the branch and closes any open PR, rather
+          # than leaving it open with the previous week's diff still on it.
           delete-branch: true
           commit-message: 'Refresh the pnpm lockfile'
           author: '${{ steps.committer.outputs.author }}'
