@@ -251,6 +251,7 @@ export const GROUPS: readonly Group[] = [
       { id: 'megaraid', term: 'megaraid', label: 'Mega raid' },
       { id: 'primalraid', term: 'primalraid', label: 'Primal raid' },
       { id: 'research', term: 'research', label: 'Research' },
+      { id: 'languagetag', term: 'languagetag', label: 'Language tag' },
       { id: 'party', term: 'party', label: 'Party Play' },
       { id: 'rocket', term: 'rocket', label: 'From Team GO Rocket' },
       { id: 'gbl', term: 'gbl', label: 'GO Battle League' },
