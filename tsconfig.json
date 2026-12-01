@@ -43,9 +43,10 @@
     // `@types/leaflet` and `@types/tz-lookup` are unaffected, being found through their packages rather than as
     // globals.
     //
-    // WebUSB is the one exception, being a browser API `lib.dom` does not carry: the pages drive a phone over
-    // it, and Tango's declarations name `USBDevice` and the rest as the globals `@types/w3c-web-usb` declares.
-    "types": ["w3c-web-usb"],
+    // Two browser APIs `lib.dom` does not carry are the exception. The pages drive a phone over WebUSB, and Tango's
+    // declarations name `USBDevice` and the rest as the globals `@types/w3c-web-usb` declares. The Coin Bag speaks to
+    // the game over Web Bluetooth, whose `navigator.bluetooth` and `Bluetooth*` globals `@types/web-bluetooth` names.
+    "types": ["w3c-web-usb", "web-bluetooth"],
 
     // tesseract.js ships one declaration file for its Node and browser builds alike, which names Node's `Buffer` among
     // the images it takes, and `scripts/tsconfig.json` meets the same file missing the DOM. Declaration files are

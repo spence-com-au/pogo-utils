@@ -29,6 +29,7 @@ import { CONTROLS, CONTROL_LABELS, CONTROL_RESETS, type Control } from '../pgsha
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
 import { backupSummary, buildBackup } from '../pgsharp/pgsdata.js';
 import { coinBagReleaseStore } from '../coin-bag/release-store.js';
+import { CoinBagConnect } from '../coin-bag/connect.js';
 import { APK_ASSET, assetUrl, IPA_ASSET, LATEST_URL, REPO_URL, WEB_APP_URL } from '../coin-bag/release.js';
 import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
 import { DOWNLOAD_URL } from '../pgsharp/release.js';
@@ -351,6 +352,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
               without a Switch. The web app runs in Chrome or Edge; the Android and iOS apps keep scanning and connect
               on their own.
             </p>
+
+            <CoinBagConnect />
 
             {builds.ipa && <p class="note">The iOS build is unsigned: sideload it with AltStore or TrollStore.</p>}
 

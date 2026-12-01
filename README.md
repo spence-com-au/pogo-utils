@@ -11,8 +11,9 @@ application and reached from a shared top tab bar:
 - **Pokédex** (`#/pokedex`) — every species and its forms: what is in the game, which have a shiny and which hunts still
   want it.
 - **Integrations** (`#/integrations`) — a PGSharp backup builder that loads those routes in as favourites, a Live
-  PokeMap display filter built from the shiny hunt list, and links to the
-  [Pokémon GO Coin Bag](https://github.com/na-ji/pokemon-go-coin-bag)'s builds.
+  PokeMap display filter built from the shiny hunt list, and the
+  [Pokémon GO Coin Bag](https://github.com/na-ji/pokemon-go-coin-bag): links to its builds, and a button that pairs a
+  Switch with the game in the browser.
 - **Battle** (`#/battle`) — Team Leader training or GO Battle League battles played on a phone connected with 📱 in the
   top bar, as [`pnpm battle run`](#trainer-battles) plays them, with its panel and the phone's screen beside it.
 
