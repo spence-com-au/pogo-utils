@@ -35,7 +35,6 @@
     "allowImportingTsExtensions": true
   },
   "include": [
-    "src/coin-bag/release.ts",
     "src/countries.ts",
     "src/errors.ts",
     "src/event-feed.ts",

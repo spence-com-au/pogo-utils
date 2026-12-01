@@ -83,8 +83,18 @@ export async function connect(): Promise<Connection> {
   }
 
   const server = await gatt.connect();
-  const service = await server.getPrimaryService(UUIDS.service);
-  const discovered = new Map((await service.getCharacteristics()).map((one) => [one.uuid, one]));
+
+  // Discovery after connecting, so a failure here closes the link the connect opened rather than leaving it dangling.
+  let discovered: Map<string, BluetoothRemoteGATTCharacteristic>;
+
+  try {
+    const service = await server.getPrimaryService(UUIDS.service);
+    discovered = new Map((await service.getCharacteristics()).map((one) => [one.uuid, one]));
+  } catch (error) {
+    gatt.disconnect();
+
+    throw error;
+  }
 
   function characteristicFor(role: Characteristic): BluetoothRemoteGATTCharacteristic {
     const found = discovered.get(CHARACTERISTIC_UUID[role]);

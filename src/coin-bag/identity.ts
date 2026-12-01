@@ -7,6 +7,9 @@
  * the pair and the exchange of one page load share it even when nothing can be written, and only its reuse across loads
  * is lost. The id is a random UUID with nothing of the reader in it, so there is no reason to hold it back from a
  * backup.
+ *
+ * Stored as JSON — a quoted string — rather than the bare UUID, because `src/backup.ts` carries only values that parse
+ * as JSON and drops the rest, so a bare string would never reach a backup.
  */
 
 import { KEY_PREFIX } from '../storage-namespace.js';
@@ -25,18 +28,23 @@ export function applicationId(): string {
     const stored = localStorage.getItem(KEY);
 
     if (stored !== null) {
-      cached = stored;
+      const parsed: unknown = JSON.parse(stored);
 
-      return stored;
+      if (typeof parsed === 'string') {
+        cached = parsed;
+
+        return parsed;
+      }
     }
   } catch {
-    // A storage that cannot be read is treated as empty; the generated id below still serves this page load.
+    // A storage that cannot be read, or a value that is not a stored id, is treated as empty; the generated id below
+    // still serves this page load.
   }
 
   cached = generateApplicationId();
 
   try {
-    localStorage.setItem(KEY, cached);
+    localStorage.setItem(KEY, JSON.stringify(cached));
   } catch {
     // Unwritten, so the next load generates another — the cost of private mode, not an error worth surfacing.
   }

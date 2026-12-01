@@ -45,10 +45,7 @@ export function CoinBagConnect() {
 
       if (device.mode === MODE.pair) {
         await pair(connection.peripheral, id);
-        setStatus({
-          message: `Paired with ${device.playerName}. Send a postcard to Nintendo Switch in-game, then Connect again.`,
-          kind: 'ok',
-        });
+        setStatus({ message: `Paired with ${device.playerName}.`, kind: 'ok' });
       } else if (device.mode === MODE.exchange) {
         const result = await exchange(connection.peripheral, id, PLACEHOLDER_KEY, TIMEOUT_MS);
         setStatus(
