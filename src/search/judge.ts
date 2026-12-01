@@ -325,6 +325,11 @@ export function judging({ rows, data, now }: Collection) {
         // A size of 3 is the ordinary one, which has no badge and so no band.
         return row.size !== null ? row.size === id.toUpperCase() : row.raw.size === 3 ? false : null;
       case 'kanto':
+      case 'johto':
+      case 'hoenn':
+      case 'sinnoh':
+      case 'unova':
+      case 'kalos':
       case 'alola':
       case 'galar':
       case 'hisui':

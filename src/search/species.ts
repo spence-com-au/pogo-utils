@@ -7,7 +7,7 @@
  *
  * Forms and regional variants are left out. The game searches the name it shows, and that name is the species' —
  * `pokemon_name_0019` is `Rattata` for the Alolan one as much as the Kantonian — so `Alolan Rattata` answers to
- * nothing, and the Regional forms chips are how a reader asks for that.
+ * nothing, and the Region chips are how a reader asks for that.
  *
  * A family is written rather than expanded: `+charmander` goes to the game as it stands, since `pokedex.js` carries
  * forms, regions and rarity but no evolution links, and so cannot say which species a family holds.
