@@ -330,15 +330,17 @@ export const GROUPS: readonly Group[] = [
 
     /*
      * No `exclusive`, though ten regions read as though nothing could be two of them. The community phrase list
-     * names the exception outright — the early generations (Kanto through Kalos) "permanently exclude regional
-     * forms", which "also makes Hisuian Decidueye the only pokemon which can be found by searching for two regions
-     * together", Decidueye being an Alola species. So `alola&hisui` matches one Pokémon, and declaring the fact
-     * would license `optimise.js` to write `alola&!hisui` as `alola` — dropping exactly that one, quietly. The same
-     * rule keeps the five new pairings empty: `johto&hisui` misses Hisuian Typhlosion because `johto` already does.
+     * names the exception outright — Kanto through Unova "permanently exclude regional forms", which "also makes
+     * Hisuian Decidueye the only pokemon which can be found by searching for two regions together", Decidueye
+     * being an Alola species. So `alola&hisui` matches one Pokémon, and declaring the fact would license
+     * `optimise.js` to write `alola&!hisui` as `alola` — dropping exactly that one, quietly. Kalos is unchecked
+     * against regional forms: `homeOf`'s generation-7 cutoff drops them from `kalos` as well, by inference from
+     * the same rule rather than the source. The four confirmed pairings and `kalos&hisui` all keep empty either
+     * way: `johto&hisui` misses Hisuian Typhlosion because `johto` already does.
      */
     help:
-      '`kanto` through `kalos` leave out regional variants, so they are narrower than the Generation chip: `152-251` ' +
-      'matches Hisuian Typhlosion and `johto` does not.',
+      '`kanto` leaves out regional variants, so it is narrower than the Gen 1 chip: `1-151` matches an Alolan ' +
+      'Vulpix and `kanto` does not. `johto` through `unova` work the same way.',
 
     terms: [
       { id: 'kanto', term: 'kanto', label: 'Kantonian' },

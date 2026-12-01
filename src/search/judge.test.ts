@@ -176,6 +176,10 @@ test('the five regions between Kanto and Alola leave out regional forms the same
   // A regional form of an early-generation species is its region and no longer its home's: `johto` misses Hisuian
   // Typhlosion the same way `kanto` misses Alolan Vulpix.
   expect(ask('hisui & !johto', as(157, 'Hisuian'))).toBe('yes');
+
+  // Kalos is not in the community list's range — Kanto through Unova — but `homeOf`'s generation-7 cutoff drops
+  // regional forms from `kalos` by inference from the same rule: Hisuian Avalugg is Hisui's and not Kalos'.
+  expect(ask('hisui & !kalos', as(713, 'Hisuian'))).toBe('yes');
 });
 
 test('types, what hurts them and what the moves hit are read off the game data', () => {
