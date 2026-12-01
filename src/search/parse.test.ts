@@ -297,7 +297,7 @@ test('a typed span is bounded by the range, so it is a pill the number boxes cou
    * The last row is the one where the clamp changes what is asked rather than only how it is spelled. A six-digit CP
    * belongs to nothing, so `cp999999` and `cp99999` are the same search; an IV of 9 is not a bucket the game has, where
    * `4hp` is every perfect one. That is what the clamp has always done to a range whose ceiling is a count of options
-   * — `buddy9` is `buddy5` and `mega9` is `mega3` — and the reason it still wins is the one `bounded` gives: a pill the
+   * — `buddy9` is `buddy5` and `mega9` is `mega4` — and the reason it still wins is the one `bounded` gives: a pill the
    * boxes could not have made is one whose own link reads back as something else.
    */
   for (const [typed, written] of [
