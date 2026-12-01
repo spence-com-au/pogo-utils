@@ -27,7 +27,7 @@ interface Pokemon {
 /** What a tap on a tile opens where the game opens nothing readable: storage again, as a tap it dropped does. */
 const NOTHING: Pokemon = { detail: SEARCHED };
 
-type Panel = 'storage' | 'detail' | 'moves';
+type Panel = 'storage' | 'detail';
 
 /** Made by the first search that needs it, and kept. */
 let empty: Uint8Array | undefined;
@@ -54,9 +54,8 @@ function emptied(): Uint8Array {
 }
 
 /**
- * The game as far as a walk drives it: storage, a Pokémon's detail screen and the moves below it. `storage`
- * says which Pokémon a search holds, in the order the grid lists them, so that what a scan opens and what a swipe leads
- * to are the test's to give.
+ * The game as far as a walk drives it: storage and a Pokémon's detail screen. `storage` says which Pokémon a search
+ * holds, in the order the grid lists them, so that what a scan opens and what a swipe leads to are the test's to give.
  */
 class Phone {
   /** Every call the script made but a screenshot, as `adb` was given it. */
@@ -94,13 +93,8 @@ class Phone {
     }
 
     const pokemon = this.#storage(this.#term)[this.#open] ?? NOTHING;
-    const shown = this.panel === 'detail' ? pokemon.detail : pokemon.moves;
 
-    if (shown === undefined) {
-      throw new Error('the phone was scrolled to moves it has no recording of');
-    }
-
-    return recording(shown);
+    return recording(pokemon.detail);
   }
 
   /** What `adb` is answered with: a status, and its stdout where that is 0 and its stderr where not. */
@@ -175,10 +169,6 @@ class Phone {
 
       if (this.panel === 'detail' && (way === 'left' || way === 'right')) {
         this.#open = Math.min(Math.max(this.#open + (way === 'left' ? 1 : -1), 0), holds - 1);
-      } else if (this.panel === 'detail' && way === 'up') {
-        this.panel = 'moves';
-      } else if (this.panel === 'moves' && way === 'down') {
-        this.panel = 'detail';
       }
     }
   }
