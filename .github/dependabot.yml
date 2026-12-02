@@ -7,6 +7,13 @@ updates:
     schedule:
       interval: 'weekly'
 
+    # Without this the npm entry defaults to `dependency-type: 'direct'`, which `dependabot-core` reads in
+    # `updater/lib/dependabot/job.rb#allowed_update?` to drop indirect packages. `all` includes them, and from there
+    # the pnpm transitive updater runs `pnpm update <dep>@<ver> --lockfile-only --no-save -r` once a week against each
+    # out-of-date transitive, which closes alerts whose fix sits inside an ancestor's range without a top-level bump.
+    allow:
+      - dependency-type: 'all'
+
     groups:
       # `@vitest/coverage-v8` peer-depends on an exact `vitest` version, so the two cannot land separately.
       'vitest':
