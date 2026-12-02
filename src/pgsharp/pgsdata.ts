@@ -1,12 +1,13 @@
 /**
  * The HLXBKUP backup a build amounts to: the two favourite lists composed into the JSON payload PGSharp imports,
- * gzipped and sealed with AES-GCM under an empty password, in the password-flagged HLXBKUP envelope `hlxbkup.mts`
- * writes.
+ * gzipped and sealed with AES-GCM under a password the reader picks, in the password-flagged HLXBKUP envelope
+ * `hlxbkup.mts` writes.
  *
- * The password is the empty string on purpose. The app refuses a plain-flagged backup on import as "Wrong File
- * Format" — the two flavours it writes itself are a password-protected v2 (`02 01`) and a device-keyed v3 (`03 02`),
- * and the v2 importer only takes the first of those. An empty password is still a well-formed PBKDF2 input, so the
- * key derivation is deterministic and the reader can leave the password field empty on import.
+ * A password is mandatory because the app refuses the plain envelope on import as "Wrong File Format" — the two
+ * flavours it writes itself are a password-protected v2 (`02 01`) and a device-keyed v3 (`03 02`), and the v2
+ * importer only takes the first of those. It also refuses an empty one at the prompt, so the panel pre-fills
+ * `DEFAULT_BACKUP_PASSWORD` for the reader who wants to press through without picking their own; it is advertised
+ * rather than secret, since the backup is theirs to download and theirs to type back in on their phone.
  *
  * `favourites.ts` says what each list holds and `hlxbkup.mts` says how a payload becomes bytes; this is the one place
  * that joins them, and the join is where the contract lives. Which section gets which items, what the top-level fields
@@ -19,6 +20,8 @@
 
 import { encrypt, sectionHash } from '../core/hlxbkup.mts';
 import { applyTimezones, byName, dedupeByName, pointItems, routeItems, type Point, type Route } from './favourites.js';
+
+export { DEFAULT_BACKUP_PASSWORD } from './password.js';
 
 /**
  * The two lists as `gpxFavourites` builds them, before any duplicate has been dropped, ordered or timezoned, and how
@@ -59,7 +62,7 @@ const SECTION_VERSION = 1;
  * 0 for two identical names and `Array#sort` has been stable since ES2019. `section` builds the body and hashes it
  * from the same object, so the `sha256` cannot drift from what it names.
  */
-export async function buildBackup(repo: RepoFavourites): Promise<Backup> {
+export async function buildBackup(repo: RepoFavourites, password: string): Promise<Backup> {
   const notes: string[] = [];
 
   if (repo.hidden) {
@@ -112,7 +115,7 @@ export async function buildBackup(repo: RepoFavourites): Promise<Backup> {
     },
   };
 
-  const bytes = await encrypt(new TextEncoder().encode(JSON.stringify(payload)), '');
+  const bytes = await encrypt(new TextEncoder().encode(JSON.stringify(payload)), password);
 
   return { bytes, points: points.length, routes: routes.length, notes };
 }

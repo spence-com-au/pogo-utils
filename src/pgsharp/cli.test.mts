@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, onTestFinished, test } from 'vitest';
 
 import { encrypt, plain, sectionHash } from '../core/hlxbkup.mts';
+import { DEFAULT_BACKUP_PASSWORD } from './password.js';
 
 const SCRIPT = fileURLToPath(new URL('../../scripts/pgsdata.mts', import.meta.url));
 
@@ -39,11 +40,12 @@ test('to-json reads a plain backup and writes its JSON', async () => {
   expect(stdout.toString().trimEnd()).toBe(PAYLOAD);
 });
 
-test('to-json reads an empty-password backup with no --password, as the site writes', async () => {
-  // The site seals with the empty string, so `to-json` on one of its files has to decode with no --password.
+test("to-json reads a backup sealed with the site's default password and no --password", async () => {
+  // The page pre-fills DEFAULT_BACKUP_PASSWORD, so the common case — a backup the reader built without typing their
+  // own — has to open with no --password.
   const dir = fixture();
   const file = join(dir, 'PGSBackup.dat');
-  writeFileSync(file, await encrypt(new TextEncoder().encode(PAYLOAD), ''));
+  writeFileSync(file, await encrypt(new TextEncoder().encode(PAYLOAD), DEFAULT_BACKUP_PASSWORD));
 
   const { status, stdout, stderr } = pgsdata(['to-json', file]);
 
@@ -68,8 +70,9 @@ test('to-json reads a password backup given its password, and rejects the wrong 
 });
 
 test('to-json points the reader at --password when a backup needs one they did not give', async () => {
-  // A backup sealed under some non-empty password, which the default (empty) read cannot open. The reader is told the
-  // backup is password-protected rather than that the password is wrong — the password they did not give cannot be.
+  // A backup sealed under some password other than the default, which the default read cannot open. The reader is
+  // told the backup is password-protected rather than that the password is wrong — the password they did not give
+  // cannot be.
   const dir = fixture();
   const file = join(dir, 'PGSBackup.dat');
   writeFileSync(file, await encrypt(new TextEncoder().encode(PAYLOAD), 'horse'));

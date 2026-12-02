@@ -426,16 +426,17 @@ patterns being numbered where that table names them, and the build says so when 
 
 The **PGSharp** tab on the **Integrations** page (`#/integrations?tab=pgsharp`,
 [`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup.dat` containing only every
-route and waypoint here. No existing backup is needed: click **Generate & download**, then import the file into PGSharp
-to add them as favourites. Because the file holds only the two favourite sections, importing it leaves the rest of your
-PGSharp profile as it was. Everything runs in the browser.
+route and waypoint here. No existing backup is needed: the panel pre-fills the **Password** field with `pogo-utils` (or
+type your own), click **Generate & download**, then import the file into PGSharp and type the same password into its
+import prompt. Because the file holds only the two favourite sections, importing it leaves the rest of your PGSharp
+profile as it was. Everything runs in the browser.
 
-The file is PGSharp's `HLXBKUP` container, sealed with AES-256-GCM under an empty password: a 10-byte envelope, a
+The file is PGSharp's `HLXBKUP` container, sealed with AES-256-GCM under the typed password: a 10-byte envelope, a
 16-byte salt and a 12-byte nonce, then the gzipped JSON payload with its 16-byte tag. PGSharp refuses the plain envelope
-on import — the two flavours it writes itself are a password-protected v2 and a device-keyed v3, and its v2 importer
-only accepts the first — so the site seals with the empty string, which the reader leaves PGSharp's password field empty
-to open. [`src/core/hlxbkup.mts`](src/core/hlxbkup.mts) says how each field is written, including the per-section
-SHA-256 the app recomputes on import.
+on import (as "Wrong File Format") and the empty-password one at its import prompt — the two flavours it writes itself
+are a password-protected v2 and a device-keyed v3, and its v2 importer only takes a non-empty password — so the site
+picks one and hands it back to the reader to re-type. [`src/core/hlxbkup.mts`](src/core/hlxbkup.mts) says how each field
+is written, including the per-section SHA-256 the app recomputes on import.
 
 Every favourite is named with its country's flag in front — `🇳🇱 Amsterdam, Netherlands`, `🇯🇵 Ueno Park, Tokyo, Japan` —
 matching PGSharp's own hot places (`🇺🇸 Pier 39, California, USA`). The favourite format has no icon field, so the flag
@@ -448,12 +449,12 @@ stand in for it. Routes have no timezone field, matching PGSharp. A waypoint out
 not name, is written without a timezone and the page says how many were left out; PGSharp accepts entries either way.
 
 `pnpm pgsdata` converts a backup to the JSON payload inside and back, for reading or editing one off the phone. With no
-`--password` it reads and writes an empty-password backup, as the site does; a backup sealed with any other password
-needs that password named.
+`--password` it reads and writes a backup sealed under the site's default password (`pogo-utils`), so a backup built
+without typing a password opens with no `--password`; one sealed under anything else needs that password named.
 
 ```sh
-pnpm pgsdata to-json PGSBackup.dat > backup.json                      # the site's empty-password backups
-pnpm pgsdata to-json PGSBackup.dat --password hunter2 > backup.json   # one sealed with a password
+pnpm pgsdata to-json PGSBackup.dat > backup.json                      # a backup built with the default password
+pnpm pgsdata to-json PGSBackup.dat --password hunter2 > backup.json   # one sealed with a different password
 pnpm pgsdata to-dat backup.json > PGSBackup.dat                       # pack JSON back into a backup
 ```
 
