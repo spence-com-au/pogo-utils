@@ -22,10 +22,11 @@
   the stylesheets and `index.html`. A branch that changes `package.json` or `vitest.config.mjs` skips `--changed`, which
   runs every test file for those. Leave the rest to its checks rather than a local run of the full suite, in the
   foreground or the background: `gh pr checks`, then `gh run view <id> --log-failed` for what failed.
-- **Run `pnpm lint` before pushing.** CI's `Lint` check reads the same configs and turns red on the same violations, so
-  a rule the push ignored comes back as a red check minutes later and costs another push to clear. The whole lint takes
-  under a minute on this machine; `pnpm lint:fix` first handles what `prettier` and `eslint --fix` can rewrite on their
-  own, and the rest — `preserve-caught-error` wanting `{ cause }` on a wrapped throw, `html-validate` on a dropped
+- **Run `pnpm lint` before pushing.** CI's `Lint` runs the same `lint:*` scripts off the same configs plus `lint:dex`,
+  which `pnpm lint` skips because it wants a specific JDK release's `javac` CI sets up for it. So a rule `pnpm lint`
+  catches that the push ignored comes back as a red check minutes later and costs another push to clear. The whole lint
+  takes under a minute on this machine; `pnpm lint:fix` first handles what `prettier` and `eslint --fix` can rewrite on
+  their own, and the rest — `preserve-caught-error` wanting `{ cause }` on a wrapped throw, `html-validate` on a dropped
   attribute — want hand edits. Push green rather than push and chase.
 - **Light alone is enough for a pull request's screenshots.** Take a dark set as well only when dark draws the change
   meaningfully differently: a change that only follows the theme's colours gains nothing from a second set.
