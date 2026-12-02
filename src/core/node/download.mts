@@ -10,7 +10,15 @@
 import { said } from '../../errors.ts';
 import { ICON_BASE, ICON_DIR, shinyIcon } from '../../pokedex/icons.ts';
 import { titleise } from '../../pokemon/names.ts';
-import { MAX_LEVEL, type CombatMove, type Costume, type Form, type GameData, type Move } from '../game-master.mts';
+import {
+  MAX_LEVEL,
+  type CombatMove,
+  type Costume,
+  type Evolution,
+  type Form,
+  type GameData,
+  type Move,
+} from '../game-master.mts';
 import { decodePng, type Image } from '../png.mts';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -94,8 +102,24 @@ interface Template {
       nonTmCinematicMoves?: string[];
       shadow?: { shadowChargeMove?: string; purifiedChargeMove?: string };
 
-      /** Each evolution, with the candy it costs; a mega evolution is a branch too, costing energy and no candy. */
-      evolutionBranch?: { candyCost?: number }[];
+      /** The family the species sits in, which every form shares with every other form in the same evolution line. */
+      familyId?: string;
+
+      /**
+       * Each evolution: the candy it costs, the id of the target species, and what gates it where the game asks for
+       * more than candy. A mega evolution is a branch too, where the `temporaryEvolution` names the kind and no
+       * `evolution` the target.
+       */
+      evolutionBranch?: {
+        evolution?: string;
+        candyCost?: number;
+        evolutionItemRequirement?: string;
+        noCandyCostViaTrade?: boolean;
+        kmBuddyDistanceRequirement?: number;
+        mustBeBuddy?: boolean;
+        questDisplay?: { questRequirementTemplateId?: string }[];
+        temporaryEvolution?: string;
+      }[];
 
       /**
        * The form's name, or its number where it is too new for the names the dump was made with: `3362` for Zubat's
@@ -433,6 +457,19 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }),
   );
 
+  // The species name a `pokemonId` has, for naming the target of an evolution branch: the branches hold the id —
+  // `GENGAR`, `SLOWKING` — and the one with the display name is the species' own template.
+  const speciesName = new Map<string, string>();
+
+  for (const { templateId, data } of templates) {
+    const match = /^V(\d{4})_POKEMON_(.*)$/.exec(templateId);
+    const settings = data.pokemonSettings;
+
+    if (settings && match && !speciesName.has(settings.pokemonId)) {
+      speciesName.set(settings.pokemonId, strings.get(`pokemon_name_${match[1]}`) ?? titleise(settings.pokemonId));
+    }
+  }
+
   const forms: Form[] = [];
   const megas: Form[] = [];
   const bare = new Map<number, Form>();
@@ -492,6 +529,31 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
         ...new Set((settings.evolutionBranch ?? []).flatMap((b) => (b.candyCost === undefined ? [] : [b.candyCost]))),
       ],
 
+      // The game master gives every species template a `familyId`, so a form without one is a species the dump has
+      // dropped a field from. Keep the species' id as the fallback, since the form's own identity is more useful than
+      // the empty string a search `+<name>` would read as nothing.
+      family: settings.familyId ?? settings.pokemonId,
+      evolutions: (settings.evolutionBranch ?? []).flatMap((branch): Evolution[] => {
+        // A mega evolution lives in `evolutionBranch` too, with its `temporaryEvolution` kind and no `evolution`
+        // target. The real evolutions are the ones with a target, and `tempEvoOverrides` already carries the Mega.
+        if (branch.evolution === undefined) {
+          return [];
+        }
+
+        return [
+          {
+            species: speciesName.get(branch.evolution) ?? titleise(branch.evolution),
+            item: branch.evolutionItemRequirement !== undefined,
+            trade: branch.noCandyCostViaTrade === true,
+
+            // The game draws the branch with a buddy requirement — hearts, distance, time of day — as a task. The
+            // quest template id is the game's own marker for it (`ESPEON_EVOLUTION_QUEST`), and `mustBeBuddy` covers
+            // the branches that were quests before the template was given a name.
+            quest: branch.questDisplay !== undefined || branch.mustBeBuddy === true,
+          },
+        ];
+      }),
+
       // No field says a form exists only as a shadow. What says it is the move shadowing one teaches: Frustration on
       // every form that has a shadow at all but the two Apex forms, whose `shadowChargeMove` is their own Aeroblast+
       // and Sacred Fire+. `RAIKOU_S` and its kind keep Frustration, and nothing in the data says they are shadows.
@@ -529,6 +591,8 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
         heights: null,
         moves: megaMove ? [...form.moves, megaMove] : form.moves,
         evolveCandy: [],
+        family: form.family,
+        evolutions: [],
         shadowOnly: false,
         ...(megaMove && { megaMove: megaMove.name }),
       });

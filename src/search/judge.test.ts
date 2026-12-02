@@ -60,10 +60,49 @@ const boxed = (mark: string, typed: string): Node =>
   marked(mark, typed).reduce((tree, part) => added(tree, 0, named(part)), emptyTree());
 
 test('a pill nothing here can judge is unsure, and turning it round leaves it unsure', () => {
+  // `evolve` and `evolvenew` lean on candy counts and the reader's Pokédex, neither of which the export carries; a
+  // `+<family>` or Evolution term on a species the game master has no form of is unsure the same way.
   expect(ask('evolve', PIKACHU)).toBe('unsure');
   expect(ask('!evolve', PIKACHU)).toBe('unsure');
-  expect(ask('+pikachu', PIKACHU)).toBe('unsure');
-  expect(ask('item', PIKACHU)).toBe('unsure');
+  expect(ask('evolvenew', PIKACHU)).toBe('unsure');
+  expect(ask('+pikachu', UNKNOWN)).toBe('unsure');
+  expect(ask('item', UNKNOWN)).toBe('unsure');
+});
+
+test('a family picks out a Pokémon by the vended family id its species belongs to', () => {
+  // Pikachu is in `FAMILY_PIKACHU`, which Pichu and Raichu also are: `+pikachu` reads the family as `pikachu` picks the
+  // species, and a form in another family reads the same text as `no` rather than unsure.
+  expect(ask('+pikachu', PIKACHU)).toBe('yes');
+  expect(ask('+raichu', PIKACHU)).toBe('yes');
+  expect(ask('+charmander', PIKACHU)).toBe('no');
+
+  // A prefix — Charmander, Charmeleon, Charizard — picks the one family the three species share, which Charmander's
+  // form is in. A regional form (Alolan Marowak) stays in its species' family, Cubone's.
+  expect(ask('+char', CHARMANDER)).toBe('yes');
+  expect(ask('+marowak', MAROWAK)).toBe('yes');
+  expect(ask('+cubone', MAROWAK)).toBe('yes');
+  expect(ask('+char', MAROWAK)).toBe('no');
+
+  // A prefix matching no vended species is unsure: the game may still know an unreleased one that would answer it.
+  expect(ask('+zzz', PIKACHU)).toBe('unsure');
+});
+
+test('item, trade and buddy-task evolutions are read off the form’s branches', () => {
+  // Pikachu's one branch (Raichu) asks for candy alone; Marowak's Alolan form is terminal. Neither has an item, a
+  // trade or a buddy task.
+  expect(ask('item, tradeevolve, evolvequest', PIKACHU)).toBe('no');
+  expect(ask('item, tradeevolve, evolvequest', MAROWAK)).toBe('no');
+
+  // Haunter is the free-after-trade line, Slowpoke's Slowking branch asks for a King's Rock, and Eevee's Espeon,
+  // Umbreon and Sylveon branches are all behind buddy tasks. The form is picked by dex alone, since every one of the
+  // three lives in its species' ordinary form.
+  const haunter: Row = { ...PIKACHU, dex: 93, form: null };
+  const slowpoke: Row = { ...PIKACHU, dex: 79, form: null };
+  const eevee: Row = { ...PIKACHU, dex: 133, form: null };
+
+  expect(ask('tradeevolve & !item & !evolvequest', haunter)).toBe('yes');
+  expect(ask('item & !tradeevolve & !evolvequest', slowpoke)).toBe('yes');
+  expect(ask('evolvequest & !item & !tradeevolve', eevee)).toBe('yes');
 });
 
 test('a species’ category is the Pokédex’s', () => {
