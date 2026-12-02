@@ -27,7 +27,7 @@ function fixture() {
   return dir;
 }
 
-test('to-json reads a no-password backup and writes its JSON', async () => {
+test('to-json reads a plain backup and writes its JSON', async () => {
   const dir = fixture();
   const file = join(dir, 'PGSBackup.dat');
   writeFileSync(file, plain(new TextEncoder().encode(PAYLOAD)));
@@ -39,7 +39,20 @@ test('to-json reads a no-password backup and writes its JSON', async () => {
   expect(stdout.toString().trimEnd()).toBe(PAYLOAD);
 });
 
-test('to-json reads a password backup given its password, and refuses without one', async () => {
+test('to-json reads an empty-password backup with no --password, as the site writes', async () => {
+  // The site seals with the empty string, so `to-json` on one of its files has to decode with no --password.
+  const dir = fixture();
+  const file = join(dir, 'PGSBackup.dat');
+  writeFileSync(file, await encrypt(new TextEncoder().encode(PAYLOAD), ''));
+
+  const { status, stdout, stderr } = pgsdata(['to-json', file]);
+
+  expect(stderr.toString()).toBe('');
+  expect(status).toBe(0);
+  expect(stdout.toString().trimEnd()).toBe(PAYLOAD);
+});
+
+test('to-json reads a password backup given its password, and rejects the wrong one', async () => {
   const dir = fixture();
   const file = join(dir, 'PGSBackup.dat');
   writeFileSync(file, await encrypt(new TextEncoder().encode(PAYLOAD), 'horse'));
@@ -48,10 +61,6 @@ test('to-json reads a password backup given its password, and refuses without on
   expect(good.stderr.toString()).toBe('');
   expect(good.status).toBe(0);
   expect(good.stdout.toString().trimEnd()).toBe(PAYLOAD);
-
-  const missing = pgsdata(['to-json', file]);
-  expect(missing.status).toBe(1);
-  expect(missing.stderr.toString()).toMatch(/password-protected/);
 
   const wrong = pgsdata(['to-json', file, '--password', 'donkey']);
   expect(wrong.status).toBe(1);

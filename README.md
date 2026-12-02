@@ -430,9 +430,12 @@ route and waypoint here. No existing backup is needed: click **Generate & downlo
 to add them as favourites. Because the file holds only the two favourite sections, importing it leaves the rest of your
 PGSharp profile as it was. Everything runs in the browser.
 
-The file is PGSharp's `HLXBKUP` container, no-password variant: a 10-byte envelope and a gzip of the JSON payload.
-[`src/core/hlxbkup.mts`](src/core/hlxbkup.mts) says how each field is written, including the per-section SHA-256 the app
-recomputes on import.
+The file is PGSharp's `HLXBKUP` container, sealed with AES-256-GCM under an empty password: a 10-byte envelope, a 16-byte
+salt and a 12-byte nonce, then the gzipped JSON payload with its 16-byte tag. PGSharp refuses the plain envelope on
+import — the two flavours it writes itself are a password-protected v2 and a device-keyed v3, and its v2 importer only
+accepts the first — so the site seals with the empty string, which the reader leaves PGSharp's password field empty to
+open. [`src/core/hlxbkup.mts`](src/core/hlxbkup.mts) says how each field is written, including the per-section SHA-256
+the app recomputes on import.
 
 Every favourite is named with its country's flag in front — `🇳🇱 Amsterdam, Netherlands`, `🇯🇵 Ueno Park, Tokyo, Japan` —
 matching PGSharp's own hot places (`🇺🇸 Pier 39, California, USA`). The favourite format has no icon field, so the flag
@@ -444,13 +447,13 @@ Each waypoint also carries the IANA timezone its coordinates fall in (`Europe/Ma
 stand in for it. Routes have no timezone field, matching PGSharp. A waypoint outside ±90/±180, which `tz-lookup` will
 not name, is written without a timezone and the page says how many were left out; PGSharp accepts entries either way.
 
-`pnpm pgsdata` converts a backup to the JSON payload inside and back, for reading or editing one off the phone. A
-no-password backup, as the page builds, takes no `--password`; a password-protected one needs the password it was
-written with.
+`pnpm pgsdata` converts a backup to the JSON payload inside and back, for reading or editing one off the phone. With no
+`--password` it reads and writes an empty-password backup, as the site does; a backup sealed with any other password
+needs that password named.
 
 ```sh
-pnpm pgsdata to-json PGSBackup.dat > backup.json                      # the site's no-password backups
-pnpm pgsdata to-json PGSBackup.dat --password hunter2 > backup.json   # a password-protected backup
+pnpm pgsdata to-json PGSBackup.dat > backup.json                      # the site's empty-password backups
+pnpm pgsdata to-json PGSBackup.dat --password hunter2 > backup.json   # one sealed with a password
 pnpm pgsdata to-dat backup.json > PGSBackup.dat                       # pack JSON back into a backup
 ```
 
