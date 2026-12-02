@@ -42,7 +42,7 @@ import { read } from '../search/parse.js';
 import { replaceQuery } from '../router.js';
 import { ticked } from '../ticked.js';
 import { stepped, suggestions, written as speciesTerm, type Offer } from '../search/species.js';
-import { GROUPS, PRESETS, RANGES, RANGES_BY_ID, type Range, wanted } from '../search/terms.js';
+import { GROUPS, IDS_BY_TERM, PRESETS, RANGES, RANGES_BY_ID, type Range, wanted } from '../search/terms.js';
 import {
   boxText,
   chipTitle,
@@ -546,15 +546,29 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    *
    * Through `added` rather than `toggled`: the same name twice is one pill's worth of search, and `Enter` is easy to
    * press twice without meaning to take the name off again.
+   *
+   * A word that names a catalogue chip is the chip the game would have read it as, so `dark` lands as the Dark-type
+   * pill rather than a name pill matching species whose name starts with `dark`, and `!dark` as the Dark type ruled
+   * out. `IDS_BY_TERM`'s doc comment states the rule: the game tells no chip from the same word typed, and
+   * `parse.ts`'s `pill` reads a typed query the same way. Anything else is a plain name pill with the reader's
+   * text untouched.
    */
   function takeName(text: string) {
     for (const name of names(text)) {
       if (adding !== null) {
-        edit((tree) => added(tree, adding, { kind: 'name', text: name, negated: false }));
+        edit((tree) => added(tree, adding, namePill(name)));
       }
     }
 
     clearName();
+  }
+
+  function namePill(name: string): Leaf {
+    const negated = name.startsWith('!');
+    const bare = (negated ? name.slice(1) : name).trim();
+    const id = IDS_BY_TERM.get(bare.toLowerCase());
+
+    return id === undefined ? { kind: 'name', text: name, negated: false } : { kind: 'term', id, negated };
   }
 
   /**
