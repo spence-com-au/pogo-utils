@@ -234,8 +234,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <p>
               Build a PGSharp backup holding this site’s routes and waypoints. Importing it replaces those and resets
               the feed menu’s two quick slots. Anything else in your PGSharp profile is left alone, and anything you hid
-              on the Map page is left out. Everything runs in your browser. Type <code>{DEFAULT_BACKUP_PASSWORD}</code>{' '}
-              into PGSharp’s password field on import.
+              on the Map page, or that was added for an event you dismissed on the Events page, is left out. Everything
+              runs in your browser. Type <code>{DEFAULT_BACKUP_PASSWORD}</code> into PGSharp’s password field on import.
             </p>
 
             <button class="run" type="button" disabled={running} onClick={run}>

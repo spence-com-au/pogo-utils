@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import COUNTRIES from '../countries.js';
 import { byKey, fmtDist, gpxEntries, routeDistance, type Route, type Waypoint } from '../routes.js';
 import { copyText, el } from '../dom.js';
+import { loadPrefs } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
 import { fetchOk } from '../fetch-ok.js';
 import { GPX_PATHS } from '../generated.js';
@@ -181,7 +182,11 @@ function CopyButton({ text, title, onCopied }: { text: string; title: string; on
   );
 }
 
-/** One row in the sidebar, before it knows which group will hold it. */
+/**
+ * One row in the sidebar, before it knows which group will hold it. `hidden` is true when the backup will leave the
+ * entry out, from either source: the Map-page eye toggled it, or its event has been dismissed on the Events page.
+ * `dismissed` says which so the eye's label can name the dismissal and send the reader back to Events to put it back.
+ */
 interface Row {
   id: string;
   kind: Kind;
@@ -191,6 +196,7 @@ interface Row {
   dist: number;
   event: string;
   hidden: boolean;
+  dismissed: boolean;
   hit: boolean;
   gpx: string | null;
   coordStr: string | null;
@@ -231,6 +237,14 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * left it. Only the rows say so: the map draws every entry either way, hiding being for the backup.
    */
   const [hidden, setHidden] = useState(loadHidden);
+
+  /**
+   * The events the reader has dismissed on the Events page, read once when the page opens. The backup leaves out every
+   * entry added for one of them, so the rows have to say so too — otherwise the eye reads as "Hide" when the entry is
+   * already out, and "Put back" when toggling it will not put it back. Read-only here: dismissing an event is the
+   * Events page's job, and a round trip through this page would only lose the context the badge there carries.
+   */
+  const [dismissedEvents] = useState(() => loadPrefs().dismissed);
 
   const mapNode = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -652,32 +666,42 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const term = filter.trim().toLowerCase();
 
   const all: Row[] = [
-    ...(loaded?.routes ?? []).map((route) => ({
-      id: route.id,
-      kind: 'routes' as const,
-      name: route.name,
-      fullName: route.fullName,
-      country: route.country,
-      dist: route.distance,
-      event: route.event,
-      hidden: hidden.routes.has(route.fullName),
-      hit: !term || route.name.toLowerCase().includes(term) || route.country.toLowerCase().includes(term),
-      gpx: route.gpx,
-      coordStr: null,
-    })),
-    ...(loaded?.cities ?? []).map((city) => ({
-      id: city.id,
-      kind: 'waypoints' as const,
-      name: city.name,
-      fullName: city.fullName,
-      country: city.country,
-      dist: 0,
-      event: city.event,
-      hidden: hidden.waypoints.has(city.fullName),
-      hit: !term || city.name.toLowerCase().includes(term) || city.country.toLowerCase().includes(term),
-      gpx: null,
-      coordStr: city.coordStr,
-    })),
+    ...(loaded?.routes ?? []).map((route) => {
+      const dismissed = route.event !== '' && dismissedEvents.has(route.event);
+
+      return {
+        id: route.id,
+        kind: 'routes' as const,
+        name: route.name,
+        fullName: route.fullName,
+        country: route.country,
+        dist: route.distance,
+        event: route.event,
+        hidden: hidden.routes.has(route.fullName) || dismissed,
+        dismissed,
+        hit: !term || route.name.toLowerCase().includes(term) || route.country.toLowerCase().includes(term),
+        gpx: route.gpx,
+        coordStr: null,
+      };
+    }),
+    ...(loaded?.cities ?? []).map((city) => {
+      const dismissed = city.event !== '' && dismissedEvents.has(city.event);
+
+      return {
+        id: city.id,
+        kind: 'waypoints' as const,
+        name: city.name,
+        fullName: city.fullName,
+        country: city.country,
+        dist: 0,
+        event: city.event,
+        hidden: hidden.waypoints.has(city.fullName) || dismissed,
+        dismissed,
+        hit: !term || city.name.toLowerCase().includes(term) || city.country.toLowerCase().includes(term),
+        gpx: null,
+        coordStr: city.coordStr,
+      };
+    }),
   ];
 
   const byCountry = new Map<string, Row[]>();
@@ -854,9 +878,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
                               routeClasses.push('active');
                             }
 
-                            const action = row.hidden
-                              ? 'Put back in the PGSharp backup'
-                              : 'Hide from the PGSharp backup';
+                            const action = row.dismissed
+                              ? 'Left out with its dismissed event — restore the event to put this back in'
+                              : row.hidden
+                                ? 'Put back in the PGSharp backup'
+                                : 'Hide from the PGSharp backup';
 
                             return (
                               <div
@@ -898,13 +924,16 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                   {/*
                                    * The Search page's eye: open while the entry goes into the PGSharp backup, struck
                                    * through while it is hidden from it. The map draws it either way. Stopped short of
-                                   * the row for the reason Copy is.
+                                   * the row for the reason Copy is. Disabled while the event is dismissed, since
+                                   * toggling the Map-page hide would not change what the backup carries: the event
+                                   * has to be restored on the Events page first.
                                    */}
                                   <button
                                     type="button"
                                     class="eye"
                                     title={action}
                                     aria-label={`${row.name}: ${action}`}
+                                    disabled={row.dismissed}
                                     onClick={(event) => {
                                       event.stopPropagation();
                                       hide(row);
