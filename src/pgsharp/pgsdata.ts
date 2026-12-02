@@ -25,7 +25,7 @@
 
 import { encrypt, sectionHash } from '../core/hlxbkup.mts';
 import { applyTimezones, byName, dedupeByName, pointItems, routeItems, type Point, type Route } from './favourites.js';
-import { pokemonItems } from './filters.js';
+import FILTERS from './filters.js';
 
 export { DEFAULT_BACKUP_PASSWORD } from './password.js';
 
@@ -110,8 +110,6 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
     return { ...body, sha256: await sectionHash(body) };
   };
 
-  const pokemon = pokemonItems();
-
   const payload = {
     scope: 'gameplay_and_app',
     createdAt: Date.now(),
@@ -130,7 +128,7 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
       sections: {
         points: await section(pointItems(points)),
         routes: await section(routeItems(routes)),
-        pokemon: await section(pokemon),
+        pokemon: await section(FILTERS),
       },
       feedOptions: { quick1: 4, quick2: 8 },
     },
@@ -138,7 +136,7 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
 
   const bytes = await encrypt(new TextEncoder().encode(JSON.stringify(payload)), password);
 
-  return { bytes, points: points.length, routes: routes.length, pokemon: pokemon.length, notes };
+  return { bytes, points: points.length, routes: routes.length, pokemon: FILTERS.length, notes };
 }
 
 /**

@@ -1,10 +1,10 @@
 /**
- * The filters PGSharp saves for the nearby feed — which spawns it is looking for. `pokemonItems` turns the list into
- * the items of the backup's `personal.sections.pokemon`, re-emitting each filter's `pokemons` as plain dex numbers,
- * which is what PGSharp stores and what the real backup this was reverse-engineered from carries. The list has to stay
- * rich at the source anyway because `src/pokedex/entries.test.ts` cross-checks each hunt against the filter named for
- * it — the predicate is a `Pokemon`, not a number — and `canonicalize` in `hlxbkup.mts` walks an object's keys rather
- * than calling `toJSON`, so a `Pokemon` in the emitted items would hash over its internal fields instead of its number.
+ * The filters PGSharp saves for the nearby feed — which spawns it is looking for. The default export lands straight
+ * in `personal.sections.pokemon`'s items: `Pokemon`'s `toJSON` is the dex number PGSharp stores (see
+ * `src/pokemon/pokemon.ts`), which is both what `JSON.stringify` writes into the file and what `canonicalize` hashes,
+ * so each filter's rich `pokemons` list round-trips as the plain numbers a real backup carries.
+ * `src/pokedex/entries.test.ts` cross-checks each hunt against the filter named for it — the predicate is a `Pokemon`
+ * — which is the other half of why the list stays rich at the source.
  */
 
 import { filterRegion, filterRegional, species, WILD_SPAWN_FILTERS, SHINY_HUNTING_FILTERS } from '../filters/narrow.js';
@@ -85,16 +85,4 @@ const filters = [
 // A filter whose every species has been caught or narrowed away is left out rather than written: a feed watching for
 // nothing loads cleanly and never alerts, which reads on the device as a feed still waiting. Dropping it here means the
 // hunt lists can shrink to nothing — the Hisuian one does as its last species are caught — without anything to unpick.
-const included = filters.filter((filter) => filter.pokemons.length > 0);
-
-export default included;
-
-/**
- * The items a backup's `personal.sections.pokemon` holds — the same filters the default export carries, with each
- * `pokemons` list collapsed to plain dex numbers. The field order is kept by destructuring `pokemons` out of the
- * source filter, spreading what is left (insertion order: `attrMode` through `name`) and appending `pokemons` at the
- * end — matching the twenty-one-field order `filters.test.ts` pins to what PGSharp itself wrote. The stable byte
- * order only moves the file; `canonicalize` sorts keys for the hash, so the two are not the same claim.
- */
-export const pokemonItems = () =>
-  included.map(({ pokemons, ...rest }) => ({ ...rest, pokemons: pokemons.map(Number) }));
+export default filters.filter((filter) => filter.pokemons.length > 0);

@@ -1,5 +1,5 @@
 /**
- * What PGSharp's nearby feed is told to look for. `filters.ts`'s `pokemonItems` writes these into the backup's
+ * What PGSharp's nearby feed is told to look for. `filters.ts`'s default export lands straight in the backup's
  * `personal.sections.pokemon`, and `entries.test.ts` cross-checks each hunt against the filter named for it — so a
  * drift in this list moves both a feed PGSharp will carry and a test here that expects it.
  *
@@ -9,7 +9,7 @@
 
 import { expect, test } from 'vitest';
 
-import FILTERS, { pokemonItems } from './filters.js';
+import FILTERS from './filters.js';
 import SHINY_POKEMON from '../filters/shiny.js';
 import { HISUI } from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
@@ -138,21 +138,6 @@ test('a region is read off the variant as data rather than off the adjective on 
   // the region agree on every entry in the dex. What the data could separate them with is a region whose adjective is
   // not its own name — so this is one to re-derive if `pokedex.js` ever spells one that way.
   expect(pokemons.every((pokemon) => String(pokemon).startsWith('Hisuian'))).toBe(true);
-});
-
-test('`pokemonItems` emits one item per filter with its `pokemons` collapsed to plain dex numbers', () => {
-  // Numbers rather than `Pokemon`s because `canonicalize` walks object keys instead of calling `toJSON` — a `Pokemon`
-  // here would hash over its internal fields. Each assertion weighs every filter rather than sampling, so a filter
-  // whose shape drifts is named by index in the diff and not hidden behind one that happened to pass.
-  const items = pokemonItems();
-
-  expect(items).toHaveLength(FILTERS.length);
-  expect(items.map((it) => it.name)).toEqual(FILTERS.map((filter) => filter.name));
-  expect(items.map((it) => Object.keys(it))).toEqual(FILTERS.map((filter) => Object.keys(filter)));
-  expect(items.map((it) => it.pokemons)).toEqual(
-    FILTERS.map((filter) => filter.pokemons.map((pokemon) => Number(pokemon))),
-  );
-  expect(items.every((it) => it.pokemons.every((n) => typeof n === 'number'))).toBe(true);
 });
 
 test('the shiny feeds keep different forms at a shared dex, so they share predicates and not a list', () => {

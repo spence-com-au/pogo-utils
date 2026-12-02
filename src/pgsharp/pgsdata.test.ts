@@ -14,7 +14,7 @@ import { expect, test } from 'vitest';
 import { read, sectionHash } from '../core/hlxbkup.mts';
 import { parseXml } from '../testing/xml.js';
 import { gpxFavourites } from './favourites.js';
-import FILTERS, { pokemonItems } from './filters.js';
+import FILTERS from './filters.js';
 import { backupSummary, buildBackup, type RepoFavourites } from './pgsdata.js';
 
 /** The password every test in this file seals with; `cli.test.mts` covers DEFAULT_BACKUP_PASSWORD on its own. */
@@ -89,15 +89,16 @@ test('a file becomes the two favourite sections a backup carries', async () => {
 });
 
 test('a build carries the nearby-feed filter list as the `pokemon` section', async () => {
-  // The whole hunt list is kept in `filters.ts`, which is tested on its own; here the join is that `pokemonItems`
-  // reaches it, the order is preserved and the items land unmodified. `FILTERS.length` rather than a literal because
-  // whichever hunts have no species left are dropped at the source — a literal would pin this test to today's lists.
+  // The whole hunt list is kept in `filters.ts`, which is tested on its own; here the join is that `buildBackup`
+  // reaches it, the order is preserved and the items land as `Pokemon`'s `toJSON` renders them (plain dex numbers).
+  // `JSON.parse(JSON.stringify(FILTERS))` is what `JSON.stringify` wrote into the file, which is also what the hash
+  // then covers — so if either the written bytes or the hash drifted from the one path, this would catch it.
   const backup = await buildBackup({ points: [], routes: [], hidden: 0 }, PASSWORD);
   const { pokemon } = (await reread(backup.bytes)).personal.sections;
 
   expect(pokemon.count).toBe(FILTERS.length);
   expect(pokemon.version).toBe(1);
-  expect(pokemon.items).toEqual(pokemonItems());
+  expect(pokemon.items).toEqual(JSON.parse(JSON.stringify(FILTERS)));
   expect(pokemon.sha256).toBe(
     await sectionHash({ version: pokemon.version, count: pokemon.count, items: pokemon.items }),
   );
