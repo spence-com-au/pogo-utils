@@ -42,11 +42,12 @@ test('what does not open with the magic is not a backup', () => {
   expect(isBackup(new Uint8Array(4))).toBe(false);
 });
 
-test('a backup whose version is newer than this reads is rejected with the version it carried', async () => {
+test('a newer format is rejected with the version and the password workaround', async () => {
   const backup = plain(PAYLOAD);
   backup[8] = 3; // version: a newer format than this codec knows about
 
-  await expect(read(backup)).rejects.toThrow(/format version 3.*reads version 2/);
+  // PGSharp writes v3 with no password and v2 with a password set, so a v3 backup is told what to do about it.
+  await expect(read(backup)).rejects.toThrow(/format version 3.*reads version 2.*exporting with a password/);
 });
 
 test('a backup carrying an unknown flag is rejected as unknown rather than as needing a password', async () => {

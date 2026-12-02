@@ -134,7 +134,10 @@ export async function read(bytes: Uint8Array, password?: string): Promise<Uint8A
   const flag = view.getUint8(FLAG_OFFSET);
 
   if (version !== VERSION) {
-    throw new Error(`this backup is PGSharp format version ${version}: this tool reads version ${VERSION}`);
+    throw new Error(
+      `this backup is PGSharp format version ${version}: this tool reads version ${VERSION},` +
+        ' which PGSharp writes when exporting with a password',
+    );
   }
 
   if (flag === FLAG_PLAIN) {
