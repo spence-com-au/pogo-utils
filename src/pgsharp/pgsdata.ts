@@ -6,9 +6,9 @@
  * A password is mandatory because the app refuses the plain envelope on import as "Wrong File Format" — the two
  * flavours it writes itself are a password-protected v2 (`02 01`) and a device-keyed v3 (`03 02`), and the v2
  * importer only takes the first of those. It also refuses an empty one at the prompt, so the panel hands
- * `DEFAULT_BACKUP_PASSWORD` in rather than offering the reader a field: one less input on a field that would only ever
- * hold the same value, and it is advertised rather than secret, since the backup is theirs to download and theirs to
- * type back in on their phone.
+ * `DEFAULT_BACKUP_PASSWORD` in rather than offering the reader a field that would only ever hold the same value, and
+ * prints the string in the paragraph above the button for the reader to type back into PGSharp on import. It is
+ * advertised rather than secret, since the backup is theirs to download.
  *
  * `personal` must carry `owner` and `feedOptions` alongside `sections` or the importer still refuses with "Wrong File
  * Format" after accepting the password — a stricter check than the older reverse-engineered format had, pinned by a

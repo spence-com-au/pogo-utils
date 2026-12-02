@@ -5,7 +5,7 @@
  * chase the page's import graph.
  *
  * It is not a secret. PGSharp refuses the plain envelope on import and empty passwords at its import prompt, so the
- * page seals under a fixed one and prints it beside the button — one less input on a field that would only ever hold
- * the same value, and the reader types the same string back into PGSharp on import.
+ * page seals under a fixed one and prints it in the paragraph above the button, for the reader to type the same
+ * string back into PGSharp on import.
  */
 export const DEFAULT_BACKUP_PASSWORD = 'pogo-utils';
