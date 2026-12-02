@@ -103,6 +103,22 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('tradeevolve & !item & !evolvequest', haunter)).toBe('yes');
   expect(ask('item & !tradeevolve & !evolvequest', slowpoke)).toBe('yes');
   expect(ask('evolvequest & !item & !tradeevolve', eevee)).toBe('yes');
+
+  // A costume Eevee carries its own (empty) branches: the Mtiara costume evolves nowhere, so `evolvequest` is `no`
+  // where the ordinary form's three Eeveelutions would read `yes`. A costume known only by its enum, or by more than
+  // one candidate, is unsure instead: a handful of event costumes do evolve, so guessing from the base would answer
+  // wrongly on the many and rightly on the few.
+  const tiaraEevee: Row = { ...eevee, costume: ['Gofest 2024 Mtiara'] };
+  const enumEevee: Row = { ...eevee, costume: null };
+  const multiEevee: Row = { ...eevee, costume: ['Gofest 2024 Mtiara', 'Gofest 2024 Stiara'] };
+
+  expect(ask('item, tradeevolve, evolvequest', tiaraEevee)).toBe('no');
+  expect(ask('item, tradeevolve, evolvequest', enumEevee)).toBe('unsure');
+  expect(ask('item, tradeevolve, evolvequest', multiEevee)).toBe('unsure');
+
+  // The family is the same for every form of the species, costume included, so `+eevee` is still `yes` where
+  // `evolvequest` is unsure.
+  expect(ask('+eevee', enumEevee)).toBe('yes');
 });
 
 test('a species’ category is the Pokédex’s', () => {

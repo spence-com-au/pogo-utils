@@ -37,6 +37,22 @@ type Answer = boolean | null;
 const verdict = (answer: Answer): Verdict => (answer === null ? 'unsure' : answer ? 'yes' : 'no');
 
 /**
+ * Whether `a` is a plainer form than `b`, as `baseForm` in `snapshot.mts` ranks them: a non-costume beats a costume,
+ * the ordinary (`form === null`) beats any named form, and otherwise the earlier-encountered wins.
+ */
+function plainer(a: Form, b: Form): boolean {
+  if (!a.costume && b.costume) {
+    return true;
+  }
+
+  if (a.costume && !b.costume) {
+    return false;
+  }
+
+  return a.form === null && b.form !== null;
+}
+
+/**
  * The origin cases this reader can place, mapping `originDetailCase` to one of the Search page's origin terms. See
  * `snapshot.mts` `Raw` for how each one was established. Cases left out are the ones the user's export leaves
  * ambiguous (0, 4, 10, 13, null): a Pokémon in one of them answers unsure for every origin term it could still be.
@@ -191,29 +207,62 @@ export function judging({ rows, data, now }: Collection) {
   const megas = new Set(data.megas.map((mega) => mega.dex));
   const fortieth = data.cpm.find(([level]) => level === 40)?.[1] ?? Infinity;
 
-  // One form of a Pokémon's dex is enough to settle its family and its evolution branches: every form of a species
-  // shares the family, and the regional and costumed forms a species has carry the branches that still apply. The
-  // ordinary form comes first in the vended list, so the lookup falls on it where the row's `form` names nothing or
-  // names a form the game master has none of.
+  // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
+  // live on each form, since the costumed and regional forms carry their own — mostly empty, as a costumed Pikachu
+  // evolves nowhere. The vended list does not put the ordinary form first — 88 species list a costume or a regional
+  // first — so `formByDex` is seeded with the plainest, non-costume form, as `baseForm` in `snapshot.mts` picks it:
+  // the ordinary form where there is one, failing that the first non-costume form encountered.
   const formByDex = new Map<number, Form>();
   const formByKey = new Map<string, Form>();
 
   for (const form of data.forms) {
-    if (!formByDex.has(form.dex)) {
+    const seen = formByDex.get(form.dex);
+
+    if (seen === undefined || plainer(form, seen)) {
       formByDex.set(form.dex, form);
     }
 
     formByKey.set(`${form.dex}|${form.form ?? ''}`, form);
   }
 
-  const formOf = (row: Row): Form | null =>
-    row.dex === null ? null : (formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? formByDex.get(row.dex) ?? null);
+  // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
+  // the row's `form` and the base. A costume named only by its enum, or by more than one candidate, cannot pick one
+  // out — `evolvesBy` answers unsure there, since the family is the one answer the base form can stand in for.
+  const formOf = (row: Row): Form | null => {
+    if (row.dex === null) {
+      return null;
+    }
+
+    if (row.costume !== null && row.costume.length === 1) {
+      const byCostume = formByKey.get(`${row.dex}|${row.costume[0]}`);
+
+      if (byCostume !== undefined) {
+        return byCostume;
+      }
+    }
+
+    return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? formByDex.get(row.dex) ?? null;
+  };
 
   // Each evolution kind read off the branches the form carries: `item`'s a King's Rock or a Metal Coat, `trade`'s the
   // free-after-trade line Haunter to Gengar is on, `quest`'s a buddy task — hearts for Mantyke, kilometres and
   // buddy-time for Espeon. A form the game master records no branch for — a terminal evolution, as Vaporeon — is `no`
-  // for every kind, which is the right answer.
+  // for every kind, which is the right answer. A costume known only by its enum, or by more than one name, or by a
+  // name the game master has no form for leaves the branches ambiguous: the few costumes that evolve are far outnumbered
+  // by those that do not, so unsure beats guessing from the base.
   const evolvesBy = (row: Row, kind: 'item' | 'trade' | 'quest'): Answer => {
+    if (row.dex === null) {
+      return null;
+    }
+
+    if (row.costume === null || row.costume.length > 1) {
+      return null;
+    }
+
+    if (row.costume.length === 1 && !formByKey.has(`${row.dex}|${row.costume[0]}`)) {
+      return null;
+    }
+
     const form = formOf(row);
 
     return form === null ? null : form.evolutions.some((evolution) => evolution[kind]);
