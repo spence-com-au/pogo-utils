@@ -127,8 +127,26 @@ export async function read(bytes: Uint8Array, password?: string): Promise<Uint8A
     throw new Error('not a PGSharp HLXBKUP backup');
   }
 
-  if (bytes[FLAG_OFFSET] === FLAG_PLAIN) {
+  // The version and the flag are each checked on its own so an unknown flag — a future PGSharp format — is reported
+  // as unknown rather than folded in with the password-sealed one.
+  const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const version = header.getUint8(MAGIC.length);
+  const flag = header.getUint8(FLAG_OFFSET);
+
+  if (version !== VERSION) {
+    throw new Error(`this backup is PGSharp format version ${version}: this tool reads version ${VERSION}`);
+  }
+
+  if (flag === FLAG_PLAIN) {
     return new Uint8Array(gunzipSync(bytes.subarray(PLAIN_PREFIX_LEN)));
+  }
+
+  if (flag !== FLAG_PASSWORD) {
+    const hex = `0x${flag.toString(16).padStart(2, '0')}`;
+
+    throw new Error(
+      `this backup carries an unknown flag (${hex}): this tool reads plain (0x00) and password-sealed (0x01)`,
+    );
   }
 
   if (password === undefined) {

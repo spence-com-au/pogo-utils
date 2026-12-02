@@ -42,6 +42,22 @@ test('what does not open with the magic is not a backup', () => {
   expect(isBackup(new Uint8Array(4))).toBe(false);
 });
 
+test('a backup whose version is newer than this reads is rejected with the version it carried', async () => {
+  const backup = plain(PAYLOAD);
+  backup[8] = 3; // version: a newer format than this codec knows about
+
+  await expect(read(backup)).rejects.toThrow(/format version 3.*reads version 2/);
+});
+
+test('a backup carrying an unknown flag is rejected as unknown rather than as needing a password', async () => {
+  const backup = plain(PAYLOAD);
+  backup[9] = 2; // flag: neither plain (0) nor password-sealed (1)
+
+  // Reported as unknown so a newer PGSharp's backup is not mistaken for a password-sealed v2 one.
+  await expect(read(backup)).rejects.toThrow(/unknown flag \(0x02\)/);
+  await expect(read(backup)).rejects.not.toThrow(/password-protected/);
+});
+
 test('tampering with a password backup fails the tag', async () => {
   const backup = await encrypt(PAYLOAD, 'pw');
   backup[backup.length - 1] = (backup.at(-1) ?? 0) ^ 0x01; // flip a tag bit
