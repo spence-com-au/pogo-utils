@@ -16,6 +16,7 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
+import { eventStore } from '../event-store.js';
 import { fetchOk } from '../fetch-ok.js';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
@@ -67,13 +68,20 @@ async function buildRepoFavourites() {
 
   const routes: Route[] = [];
   const hide = loadHidden();
+
+  /*
+   * Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal whose storage write the browser
+   * refused — a full quota or blocked storage — is still carried: the store keeps it in memory and a fresh `loadPrefs`
+   * read would not see it. The reload also picks up changes from another tab, which a cached copy would not.
+   */
+  const dismissed = eventStore.reloadPrefs().dismissed;
   let hidden = 0;
 
   for (const [file, text] of texts) {
     let parsed;
 
     try {
-      parsed = gpxFavourites(parseGpxDocument(text), hide);
+      parsed = gpxFavourites(parseGpxDocument(text), hide, dismissed);
     } catch (e) {
       throw new Error(`${file}: ${said(e)}`, { cause: e });
     }
@@ -232,8 +240,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <p>
               Build a PGSharp backup holding this site’s routes and waypoints. Importing it replaces those and resets
               the feed menu’s two quick slots. Anything else in your PGSharp profile is left alone, and anything you hid
-              on the Map page is left out. Everything runs in your browser. Type <code>{DEFAULT_BACKUP_PASSWORD}</code>{' '}
-              into PGSharp’s password field on import.
+              on the Map page, or that was added for an event you dismissed on the Events page, is left out. Everything
+              runs in your browser. Type <code>{DEFAULT_BACKUP_PASSWORD}</code> into PGSharp’s password field on import.
             </p>
 
             <button class="run" type="button" disabled={running} onClick={run}>
