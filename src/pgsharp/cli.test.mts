@@ -41,8 +41,8 @@ test('to-json reads a plain backup and writes its JSON', async () => {
 });
 
 test("to-json reads a backup sealed with the site's default password and no --password", async () => {
-  // The page pre-fills DEFAULT_BACKUP_PASSWORD, so the common case — a backup the reader built without typing their
-  // own — has to open with no --password.
+  // The page seals with DEFAULT_BACKUP_PASSWORD, so the common case — a backup the reader built with the page — has
+  // to open with no --password.
   const dir = fixture();
   const file = join(dir, 'PGSBackup.dat');
   writeFileSync(file, await encrypt(new TextEncoder().encode(PAYLOAD), DEFAULT_BACKUP_PASSWORD));
