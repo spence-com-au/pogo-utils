@@ -45,10 +45,12 @@ async function reread(bytes: Uint8Array) {
     data: Record<string, unknown>;
     personal: {
       version: number;
+      owner: string;
       sections: {
         points: { version: number; count: number; items: unknown[]; sha256: string };
         routes: { version: number; count: number; items: unknown[]; sha256: string };
       };
+      feedOptions: { quick1: number; quick2: number };
     };
   };
 }
@@ -115,6 +117,16 @@ test('the opening bytes are the HLXBKUP magic and the password flag the app impo
   // Version 2, flag 1: the password-protected flavour, since the app refuses the plain one on import and an empty
   // password at its import prompt. `pgsdata.ts` says why the reader picks the password themselves.
   expect([...backup.bytes.subarray(0, 10)]).toEqual([0x48, 0x4c, 0x58, 0x42, 0x4b, 0x55, 0x50, 0x00, 2, 1]);
+});
+
+test('`personal` carries the owner and feedOptions fields the importer refuses a backup without', async () => {
+  // Pinned on device by a binary search of PGSharp's import: with `owner` and `feedOptions` left out, the app refuses
+  // with "Wrong File Format" after decrypting. The values are what a real export carries — `pgsdata.ts` says why.
+  const backup = await buildBackup({ points: [], routes: [], hidden: 0 }, PASSWORD);
+  const payload = await reread(backup.bytes);
+
+  expect(payload.personal.owner).toBe('application');
+  expect(payload.personal.feedOptions).toEqual({ quick1: 4, quick2: 8 });
 });
 
 test('each waypoint is sorted by name, since PGSharp lists them in order', async () => {
