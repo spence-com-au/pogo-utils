@@ -430,12 +430,12 @@ route and waypoint here. No existing backup is needed: click **Generate & downlo
 to add them as favourites. Because the file holds only the two favourite sections, importing it leaves the rest of your
 PGSharp profile as it was. Everything runs in the browser.
 
-The file is PGSharp's `HLXBKUP` container, sealed with AES-256-GCM under an empty password: a 10-byte envelope, a 16-byte
-salt and a 12-byte nonce, then the gzipped JSON payload with its 16-byte tag. PGSharp refuses the plain envelope on
-import — the two flavours it writes itself are a password-protected v2 and a device-keyed v3, and its v2 importer only
-accepts the first — so the site seals with the empty string, which the reader leaves PGSharp's password field empty to
-open. [`src/core/hlxbkup.mts`](src/core/hlxbkup.mts) says how each field is written, including the per-section SHA-256
-the app recomputes on import.
+The file is PGSharp's `HLXBKUP` container, sealed with AES-256-GCM under an empty password: a 10-byte envelope, a
+16-byte salt and a 12-byte nonce, then the gzipped JSON payload with its 16-byte tag. PGSharp refuses the plain envelope
+on import — the two flavours it writes itself are a password-protected v2 and a device-keyed v3, and its v2 importer
+only accepts the first — so the site seals with the empty string, which the reader leaves PGSharp's password field empty
+to open. [`src/core/hlxbkup.mts`](src/core/hlxbkup.mts) says how each field is written, including the per-section
+SHA-256 the app recomputes on import.
 
 Every favourite is named with its country's flag in front — `🇳🇱 Amsterdam, Netherlands`, `🇯🇵 Ueno Park, Tokyo, Japan` —
 matching PGSharp's own hot places (`🇺🇸 Pier 39, California, USA`). The favourite format has no icon field, so the flag
