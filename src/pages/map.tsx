@@ -19,7 +19,6 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import COUNTRIES from '../countries.js';
 import { byKey, fmtDist, gpxEntries, routeDistance, type Route, type Waypoint } from '../routes.js';
 import { copyText, el } from '../dom.js';
-import { loadPrefs } from '../event-prefs.js';
 import { eventStore } from '../event-store.js';
 import { fetchOk } from '../fetch-ok.js';
 import { GPX_PATHS } from '../generated.js';
@@ -243,8 +242,12 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * entry added for one of them, so the rows have to say so too — otherwise the eye reads as "Hide" when the entry is
    * already out, and "Put back" when toggling it will not put it back. Read-only here: dismissing an event is the
    * Events page's job, and a round trip through this page would only lose the context the badge there carries.
+   *
+   * Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal the browser refused to save —
+   * full quota or blocked storage — is still carried from the store's in-memory copy, which a fresh read would miss.
+   * The reload also picks up changes made by another tab.
    */
-  const [dismissedEvents] = useState(() => loadPrefs().dismissed);
+  const [dismissedEvents] = useState(() => eventStore.reloadPrefs().dismissed);
 
   const mapNode = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);

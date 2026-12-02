@@ -16,7 +16,7 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
-import { loadPrefs } from '../event-prefs.js';
+import { eventStore } from '../event-store.js';
 import { fetchOk } from '../fetch-ok.js';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
@@ -68,7 +68,13 @@ async function buildRepoFavourites() {
 
   const routes: Route[] = [];
   const hide = loadHidden();
-  const dismissed = loadPrefs().dismissed;
+
+  /*
+   * Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal whose storage write the browser
+   * refused — a full quota or blocked storage — is still carried: the store keeps it in memory and a fresh `loadPrefs`
+   * read would not see it. The reload also picks up changes from another tab, which a cached copy would not.
+   */
+  const dismissed = eventStore.reloadPrefs().dismissed;
   let hidden = 0;
 
   for (const [file, text] of texts) {
