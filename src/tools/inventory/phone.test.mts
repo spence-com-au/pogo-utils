@@ -3,78 +3,25 @@
  * `cli.test.mts` reaches the rest of the script, the refusals that come before any phone is opened, and this reaches
  * the row a scan writes off the export it pulls; the `phone-dex-*.test.mts` reach the walk a dex makes.
  *
- * The phone is `Phone`, two panels answering the taps, swipes and keys as the game does — a tap on storage opens the
- * first Pokémon, a swipe sideways moves to the next — over the captures committed under `fixtures/`. Which panel
- * answers what is all it models, and of where a tap lands no more than whether it is below the box.
+ * The phone is `Phone`, which answers only what a scan reads: the export through `content`, `find`, `stat` and `cat`,
+ * the window focus through `dumpsys window`, and the storage grid for anything else that screengrabs.
  */
 
-import { direction, harness, heightOf, recording, SLOW } from './node/test-phone.mts';
-import { KEY } from '../../core/adb.mts';
-import { decodePng, encodePng } from '../../core/png.mts';
+import { direction, harness, recording, SLOW } from './node/test-phone.mts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-/** The storage grid before a search, and after one. */
+/** The storage grid every screenshot answers with: a scan reads the export off the phone and walks nothing. */
 const GRID = 'storage/grid.png';
-const SEARCHED = 'storage/searched.png';
 
-/** A Pokémon as the phone shows it: its detail screen. */
-interface Pokemon {
-  detail: string;
-}
-
-/** What a tap on a tile opens where the game opens nothing readable: storage again, as a tap it dropped does. */
-const NOTHING: Pokemon = { detail: SEARCHED };
-
-type Panel = 'storage' | 'detail';
-
-/** Made by the first search that needs it, and kept. */
-let empty: Uint8Array | undefined;
-
-/**
- * What storage draws for a search that matched nothing: `SEARCHED` with its counter and its tiles painted out, which
- * leaves the tabs, the box and no `CP` to open.
- */
-function emptied(): Uint8Array {
-  const image = decodePng(recording(SEARCHED));
-
-  for (const [left, top, right, bottom] of [
-    [400, 150, 600, 215],
-    [0, 380, image.width, image.height],
-  ] as const) {
-    for (let y = top; y < bottom; y++) {
-      for (let x = left; x < right; x++) {
-        image.data.set([240, 240, 240, 255], (y * image.width + x) * 4);
-      }
-    }
-  }
-
-  return encodePng(image);
-}
-
-/**
- * The game as far as a walk drives it: storage and a Pokémon's detail screen. `storage` says which Pokémon a search
- * holds, in the order the grid lists them, so that what a scan opens and what a swipe leads to are the test's to give.
- */
+/** What a scan sees of the phone: the few `adb` calls it makes, over the export the test hands it. */
 class Phone {
   /** Every call the script made but a screenshot, as `adb` was given it. */
   readonly calls: string[] = [];
 
-  /** The panel showing, which a test reads for where the script left the phone. */
-  panel: Panel;
-
   /** What `shell cat` answers with: PGSharp's export, which the scan reads instead of walking the screen. */
   export: Uint8Array = new Uint8Array();
-
-  readonly #storage: (term: string) => readonly Pokemon[];
-  #term = '';
-  #open = 0;
-
-  constructor(panel: Panel, storage: (term: string) => readonly Pokemon[]) {
-    this.panel = panel;
-    this.#storage = storage;
-  }
 
   /** The swipes made, as which way each went. */
   get swipes() {
@@ -83,27 +30,13 @@ class Phone {
       .map((call) => direction(call.split(' ').slice(3).map(Number)));
   }
 
-  screen(): Uint8Array {
-    if (this.panel === 'storage') {
-      return this.#term === ''
-        ? recording(GRID)
-        : this.#storage(this.#term).length === 0
-          ? (empty ??= emptied())
-          : recording(SEARCHED);
-    }
-
-    const pokemon = this.#storage(this.#term)[this.#open] ?? NOTHING;
-
-    return recording(pokemon.detail);
-  }
-
   /** What `adb` is answered with: a status, and its stdout where that is 0 and its stderr where not. */
   answer(args: readonly string[]): { status: number; out: Uint8Array } {
     const text = (out: string) => ({ status: 0, out: new TextEncoder().encode(out) });
     const [command, ...rest] = args;
 
     if (command === 'exec-out') {
-      return { status: 0, out: this.screen() };
+      return { status: 0, out: recording(GRID) };
     }
 
     this.calls.push(args.join(' '));
@@ -139,38 +72,10 @@ class Phone {
     }
 
     if (command === 'shell' && rest[0] === 'input') {
-      this.#input(rest[1], rest.slice(2));
-
       return text('');
     }
 
     return { status: 1, out: new TextEncoder().encode(`the phone does not know \`adb ${args.join(' ')}\`\n`) };
-  }
-
-  #input(kind: string | undefined, args: readonly string[]) {
-    const numbers = args.map(Number);
-    const holds = this.#storage(this.#term).length;
-
-    if (kind === 'text') {
-      this.#term = (args[0] ?? '').replaceAll("'", '').replaceAll('%s', ' ');
-    } else if (kind === 'keyevent') {
-      // The box is cleared by the run of deletes that comes ahead of whatever is typed into it.
-      this.#term = numbers.includes(KEY.DEL) ? '' : this.#term;
-    } else if (kind === 'tap') {
-      // A tap below the box and the tabs is a tile's, and the one on a detail screen can only be its close button.
-      if (this.panel === 'storage' && (numbers[1] ?? 0) > 0.2 * heightOf(this.screen()) && holds > 0) {
-        this.panel = 'detail';
-        this.#open = 0;
-      } else if (this.panel === 'detail') {
-        this.panel = 'storage';
-      }
-    } else if (kind === 'swipe') {
-      const way = direction(numbers);
-
-      if (this.panel === 'detail' && (way === 'left' || way === 'right')) {
-        this.#open = Math.min(Math.max(this.#open + (way === 'left' ? 1 : -1), 0), holds - 1);
-      }
-    }
   }
 }
 
@@ -186,7 +91,7 @@ describe.concurrent('scan', () => {
     "reads PGSharp's export off the phone and writes a row for each stored Pokémon",
     { timeout: SLOW },
     async (context) => {
-      const phone = new Phone('storage', () => []);
+      const phone = new Phone();
 
       // One Elgyem and an egg, written with bare strings for the 64-bit ids so the parse keeps them exact. The moves are
       // left at 0: the seeded game master numbers its moves from 1000, so a real move number would not resolve here, and
@@ -262,7 +167,7 @@ describe.concurrent('scan', () => {
 
   test('fails naming the export where the phone does not have it', async (context) => {
     // The export left unset, so neither MediaStore nor `find` knows of one.
-    const phone = new Phone('storage', () => []);
+    const phone = new Phone();
     const { inventory } = await harness(context, phone, []);
     const { code, stderr } = await inventory('scan');
 
