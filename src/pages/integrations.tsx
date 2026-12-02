@@ -231,7 +231,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <p>
               Build a PGSharp backup holding this site’s routes and waypoints. Importing it replaces only those and
               leaves the rest of your PGSharp settings alone. Anything you hid on the Map page is left out. Everything
-              runs in your browser.
+              runs in your browser. Leave PGSharp’s password field empty on import.
             </p>
 
             <button class="run" type="button" disabled={running} onClick={run}>

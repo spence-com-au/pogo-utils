@@ -1,6 +1,12 @@
 /**
  * The HLXBKUP backup a build amounts to: the two favourite lists composed into the JSON payload PGSharp imports,
- * gzipped and wrapped in the no-password HLXBKUP envelope `hlxbkup.mts` writes.
+ * gzipped and sealed with AES-GCM under an empty password, in the password-flagged HLXBKUP envelope `hlxbkup.mts`
+ * writes.
+ *
+ * The password is the empty string on purpose. The app refuses a plain-flagged backup on import as "Wrong File
+ * Format" — the two flavours it writes itself are a password-protected v2 (`02 01`) and a device-keyed v3 (`03 02`),
+ * and the v2 importer only takes the first of those. An empty password is still a well-formed PBKDF2 input, so the
+ * key derivation is deterministic and the reader can leave the password field empty on import.
  *
  * `favourites.ts` says what each list holds and `hlxbkup.mts` says how a payload becomes bytes; this is the one place
  * that joins them, and the join is where the contract lives. Which section gets which items, what the top-level fields
@@ -11,7 +17,7 @@
  * fully tested while nothing checked that they were wired together the right way round.
  */
 
-import { plain, sectionHash } from '../core/hlxbkup.mts';
+import { encrypt, sectionHash } from '../core/hlxbkup.mts';
 import { applyTimezones, byName, dedupeByName, pointItems, routeItems, type Point, type Route } from './favourites.js';
 
 /**
@@ -106,7 +112,7 @@ export async function buildBackup(repo: RepoFavourites): Promise<Backup> {
     },
   };
 
-  const bytes = plain(new TextEncoder().encode(JSON.stringify(payload)));
+  const bytes = await encrypt(new TextEncoder().encode(JSON.stringify(payload)), '');
 
   return { bytes, points: points.length, routes: routes.length, notes };
 }

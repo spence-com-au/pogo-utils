@@ -34,9 +34,9 @@ const trk = (name: string, country = 'Australia') =>
 /** The two lists as the page would have them, read out of one file's text. */
 const favouritesFrom = (body: string): RepoFavourites => gpxFavourites(gpx(body));
 
-/** The JSON object a backup decodes back to. */
+/** The JSON object a backup decodes back to. The empty password is the one the build seals with. */
 async function reread(bytes: Uint8Array) {
-  return JSON.parse(new TextDecoder().decode(await read(bytes))) as {
+  return JSON.parse(new TextDecoder().decode(await read(bytes, ''))) as {
     scope: string;
     createdAt: number;
     data: Record<string, unknown>;
@@ -106,10 +106,12 @@ test('an empty backup still carries the two sections, each with zero items', asy
   expect(routes.count).toBe(0);
 });
 
-test('the opening bytes are the HLXBKUP magic and a zero flag (no password)', async () => {
+test('the opening bytes are the HLXBKUP magic and the password flag the app imports', async () => {
   const backup = await buildBackup({ points: [], routes: [], hidden: 0 });
 
-  expect([...backup.bytes.subarray(0, 10)]).toEqual([0x48, 0x4c, 0x58, 0x42, 0x4b, 0x55, 0x50, 0x00, 2, 0]);
+  // Version 2, flag 1: the password-protected flavour, since the app refuses the plain one on import. The password
+  // itself is empty, so the reader leaves the field blank on import; `pgsdata.ts` says why.
+  expect([...backup.bytes.subarray(0, 10)]).toEqual([0x48, 0x4c, 0x58, 0x42, 0x4b, 0x55, 0x50, 0x00, 2, 1]);
 });
 
 test('each waypoint is sorted by name, since PGSharp lists them in order', async () => {
