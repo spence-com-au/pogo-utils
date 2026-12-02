@@ -1,8 +1,10 @@
 /**
- * The filters PGSharp saves for the nearby feed — which spawns it is looking for. The old PGSData.dat backup wrote
- * these verbatim into `hlfeeds`; the new HLXBKUP format carries feeds in a different shape, so nothing here is written
- * out any more. The list stays because `src/pokedex/entries.test.ts` checks each hunt against the filter named for it,
- * and because #1198 will build the new feed sections from this same data.
+ * The filters PGSharp saves for the nearby feed — which spawns it is looking for. The default export lands straight
+ * in `personal.sections.pokemon`'s items: `Pokemon`'s `toJSON` is the dex number PGSharp stores (see
+ * `src/pokemon/pokemon.ts`), which is both what `JSON.stringify` writes into the file and what `canonicalize` hashes,
+ * so each filter's rich `pokemons` list round-trips as the plain numbers a real backup carries.
+ * `src/pokedex/entries.test.ts` cross-checks each hunt against the filter named for it — the predicate is a `Pokemon`
+ * — which is the other half of why the list stays rich at the source.
  */
 
 import { filterRegion, filterRegional, species, WILD_SPAWN_FILTERS, SHINY_HUNTING_FILTERS } from '../filters/narrow.js';

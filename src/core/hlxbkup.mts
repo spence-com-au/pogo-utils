@@ -183,6 +183,11 @@ export async function read(bytes: Uint8Array, password?: string): Promise<Uint8A
  * The canonical text the app hashes a backup section over: JSON with object keys sorted, strings quoted the way
  * `org.json` quotes them (with `/` escaped), a trailing comma inside every array and object, a boolean as itself, and
  * a number as Android's `org.json` writes it back. Matched byte-for-byte against the hashes a real backup carries.
+ *
+ * `toJSON` is honoured the way `JSON.stringify` honours it — a `Pokemon` carrying its dex number, a `Date` carrying
+ * its ISO string, anything else that says it should round-trip through JSON as something else — so the hash and the
+ * file text cannot disagree for a value that has one. The dispatch sits at the top of the object branch and recurses
+ * on the return value, because the replacement is what a reader of the file would see.
  */
 export function canonicalize(value: unknown): string {
   if (value === null || value === undefined) {
@@ -203,6 +208,12 @@ export function canonicalize(value: unknown): string {
 
   if (Array.isArray(value)) {
     return `[${value.map((v) => canonicalize(v) + ',').join('')}]`;
+  }
+
+  const toJSON = (value as { toJSON?: unknown }).toJSON;
+
+  if (typeof toJSON === 'function') {
+    return canonicalize((toJSON as () => unknown).call(value));
   }
 
   const keys = Object.keys(value as Record<string, unknown>).sort();

@@ -1,7 +1,7 @@
 /**
- * What PGSharp's nearby feed is told to look for. The backup no longer writes these out — see `filters.ts`'s header —
- * but the data is kept against #1198, when the new HLXBKUP format's feed sections are reverse-engineered, and against
- * the `entries.test.ts` cross-check that each hunt names one of the filters here.
+ * What PGSharp's nearby feed is told to look for. `filters.ts`'s default export lands straight in the backup's
+ * `personal.sections.pokemon`, and `entries.test.ts` cross-checks each hunt against the filter named for it — so a
+ * drift in this list moves both a feed PGSharp will carry and a test here that expects it.
  *
  * The species lists fail the same way round — a filter naming a species the wild never turns up is a feed that will
  * never alert, indistinguishable from one simply waiting. So these weigh every filter rather than sampling.

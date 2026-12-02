@@ -95,6 +95,19 @@ test('numbers print as Android Double.toString: scientific below 1e-3, plain wit
   expect(canonicalize(0)).toBe('0');
 });
 
+test("canonicalize follows a value's `toJSON` the way `JSON.stringify` does, and the hash with it", () => {
+  // The pokemon section holds `Pokemon` instances whose `toJSON` returns the dex number — see `src/pokemon/pokemon.ts`.
+  // Without this dispatch `canonicalize` would walk the empty `Object.keys` of a class whose state is all `#private`,
+  // and the hash would disagree with the number `JSON.stringify` writes into the file. Dates land in ISO strings for
+  // the same reason, which the second case pins.
+  const asNumber = { toJSON: () => 42 };
+  const asDate = new Date('2026-12-02T00:00:00Z');
+
+  expect(canonicalize(asNumber)).toBe('42');
+  expect(canonicalize(asDate)).toBe('"2026-12-02T00:00:00.000Z"');
+  expect(canonicalize([asNumber, asNumber])).toBe('[42,42,]');
+});
+
 test('non-ASCII is written raw, as Android org.json does, even where Crockford would escape it', () => {
   // A curly apostrophe (U+2019), an en dash (U+2013) and an accented letter: all above the space, so all raw. Were
   // any of these escaped as \uXXXX, a backup's section hash would not match the one the app computes over the raw text.

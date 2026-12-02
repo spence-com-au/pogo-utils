@@ -14,6 +14,7 @@ import { expect, test } from 'vitest';
 import { read, sectionHash } from '../core/hlxbkup.mts';
 import { parseXml } from '../testing/xml.js';
 import { gpxFavourites } from './favourites.js';
+import FILTERS from './filters.js';
 import { backupSummary, buildBackup, type RepoFavourites } from './pgsdata.js';
 
 /** The password every test in this file seals with; `cli.test.mts` covers DEFAULT_BACKUP_PASSWORD on its own. */
@@ -49,6 +50,7 @@ async function reread(bytes: Uint8Array) {
       sections: {
         points: { version: number; count: number; items: unknown[]; sha256: string };
         routes: { version: number; count: number; items: unknown[]; sha256: string };
+        pokemon: { version: number; count: number; items: unknown[]; sha256: string };
       };
       feedOptions: { quick1: number; quick2: number };
     };
@@ -83,7 +85,24 @@ test('a file becomes the two favourite sections a backup carries', async () => {
     },
   ]);
 
-  expect(backup).toMatchObject({ points: 1, routes: 1, notes: [] });
+  expect(backup).toMatchObject({ points: 1, routes: 1, pokemon: FILTERS.length, notes: [] });
+});
+
+test('a build carries the nearby-feed filter list as the `pokemon` section', async () => {
+  // The whole hunt list is kept in `filters.ts`, which is tested on its own; here the join is that `buildBackup`
+  // reaches it, the order is preserved and the items land as `Pokemon`'s `toJSON` renders them (plain dex numbers).
+  // `JSON.parse(JSON.stringify(FILTERS))` is what `JSON.stringify` wrote into the file, which is also what the hash
+  // then covers — so if either the written bytes or the hash drifted from the one path, this would catch it.
+  const backup = await buildBackup({ points: [], routes: [], hidden: 0 }, PASSWORD);
+  const { pokemon } = (await reread(backup.bytes)).personal.sections;
+
+  expect(pokemon.count).toBe(FILTERS.length);
+  expect(pokemon.version).toBe(1);
+  expect(pokemon.items).toEqual(JSON.parse(JSON.stringify(FILTERS)));
+  expect(pokemon.sha256).toBe(
+    await sectionHash({ version: pokemon.version, count: pokemon.count, items: pokemon.items }),
+  );
+  expect(backup.pokemon).toBe(FILTERS.length);
 });
 
 test("every section's sha256 is of its own body, so PGSharp finds the hash it recomputes", async () => {
@@ -166,10 +185,11 @@ test('the hidden count in the repo lands in the notes', async () => {
 });
 
 test('backupSummary reads out counts, with any notes bracketed', () => {
-  expect(backupSummary({ points: 5, routes: 2, notes: [] })).toBe(
-    'Built a partial backup — 5 waypoint(s) and 2 route(s). Import it into PGSharp.',
+  expect(backupSummary({ points: 5, routes: 2, pokemon: 4, notes: [] })).toBe(
+    'Built a partial backup — 5 waypoint(s), 2 route(s) and 4 feed filter(s). Import it into PGSharp.',
   );
-  expect(backupSummary({ points: 5, routes: 2, notes: ['1 hidden', '1 dup'] })).toBe(
-    'Built a partial backup — 5 waypoint(s) and 2 route(s) (1 hidden; 1 dup). Import it into PGSharp.',
+  expect(backupSummary({ points: 5, routes: 2, pokemon: 4, notes: ['1 hidden', '1 dup'] })).toBe(
+    'Built a partial backup — 5 waypoint(s), 2 route(s) and 4 feed filter(s) ' +
+      '(1 hidden; 1 dup). Import it into PGSharp.',
   );
 });

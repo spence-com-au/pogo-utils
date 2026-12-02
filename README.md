@@ -425,12 +425,15 @@ patterns being numbered where that table names them, and the build says so when 
 ## Import into PGSharp
 
 The **PGSharp** tab on the **Integrations** page (`#/integrations?tab=pgsharp`,
-[`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup.dat` containing only every
-route and waypoint here. No existing backup is needed: the panel pre-fills the **Password** field with `pogo-utils` (or
-type your own), click **Generate & download**, then import the file into PGSharp and type the same password into its
-import prompt. Importing replaces your routes and waypoints and resets the feed menu’s two quick slots, which the format
-carries alongside and PGSharp’s importer refuses a backup without; the rest of your PGSharp profile is left as it was.
-Everything runs in the browser.
+[`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup.dat` containing every route
+and waypoint here plus the nearby-feed filter list from [`src/pgsharp/filters.ts`](src/pgsharp/filters.ts) — the six
+predefined filters a reader can tick into their profile (`Shiny Hunting`, `Shiny Hunting (Hisuian)`,
+`Regional Shiny Hunting`, `100%`, `XXL` and `XXS`, less any with no species left to watch). No existing backup is
+needed: the panel pre-fills the **Password** field with `pogo-utils` (or type your own), click **Generate & download**,
+then import the file into PGSharp and type the same password into its import prompt. Importing replaces your routes,
+waypoints and nearby-feed filters and resets the feed menu’s two quick slots, which the format carries alongside and
+PGSharp’s importer refuses a backup without; the rest of your PGSharp profile is left as it was. Everything runs in the
+browser.
 
 The file is PGSharp's `HLXBKUP` container, sealed with AES-256-GCM under the typed password: a 10-byte envelope, a
 16-byte salt and a 12-byte nonce, then the gzipped JSON payload with its 16-byte tag. PGSharp refuses the plain envelope
