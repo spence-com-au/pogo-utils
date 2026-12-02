@@ -7,6 +7,11 @@ updates:
     schedule:
       interval: 'weekly'
 
+    # Includes indirect packages, which the default `dependency-type: 'direct'` drops: Dependabot's pnpm transitive
+    # updater can then close alerts whose fix sits inside an ancestor's range.
+    allow:
+      - dependency-type: 'all'
+
     groups:
       # `@vitest/coverage-v8` peer-depends on an exact `vitest` version, so the two cannot land separately.
       'vitest':
