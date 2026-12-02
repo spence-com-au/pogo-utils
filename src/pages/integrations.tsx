@@ -230,9 +230,11 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <h2>PGSharp backup</h2>
 
             <p>
-              Build a PGSharp backup holding this site’s routes and waypoints. Importing it replaces only those and
-              leaves the rest of your PGSharp settings alone. Anything you hid on the Map page is left out. Everything
-              runs in your browser. Type the same password into PGSharp’s password field on import.
+              Build a PGSharp backup holding this site’s routes and waypoints. Importing it replaces those and resets
+              the feed menu’s two quick slots, which the format carries alongside and PGSharp’s importer refuses a
+              backup without. Anything else in your PGSharp profile is left alone, and anything you hid on the Map page
+              is left out. Everything runs in your browser. Type the same password into PGSharp’s password field on
+              import.
             </p>
 
             <label class="field">
