@@ -9,6 +9,11 @@
  * `DEFAULT_BACKUP_PASSWORD` for the reader who wants to press through without picking their own; it is advertised
  * rather than secret, since the backup is theirs to download and theirs to type back in on their phone.
  *
+ * `personal` must carry `owner` and `feedOptions` alongside `sections` or the importer still refuses with "Wrong File
+ * Format" after accepting the password — a stricter check than the older reverse-engineered format had, pinned by a
+ * binary search on device with backups built from a real PGSharp export. See `buildBackup` below for what each field
+ * is set to and why those values.
+ *
  * `favourites.ts` says what each list holds and `hlxbkup.mts` says how a payload becomes bytes; this is the one place
  * that joins them, and the join is where the contract lives. Which section gets which items, what the top-level fields
  * are set to, and what order anything lands in are all decisions neither of those modules can make — and each of them
@@ -107,11 +112,20 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
     createdAt: Date.now(),
     data: {},
     personal: {
+      // The current app refuses a `personal` without `owner` and `feedOptions` as "Wrong File Format" — pinned by a
+      // binary search of its import, having the user try backups that peeled each field off a real export. `owner` is
+      // "application" to say the backup was built by one, which it was; `feedOptions` are the feed-menu quick slots
+      // the importer stores on the reader's profile — `4` and `8` are what a real export carries, and PGSharp accepts
+      // nothing else tried. The four other sections a full export has (`pokemon`, `raid`, `quest`, `pokestop`) and the
+      // 47-entry `data` dictionary are not needed on import, so this stays a partial backup that leaves the rest of
+      // the reader's PGSharp profile alone, as the panel promises — only their feed-menu quick slots change.
       version: 1,
+      owner: 'application',
       sections: {
         points: await section(pointItems(points)),
         routes: await section(routeItems(routes)),
       },
+      feedOptions: { quick1: 4, quick2: 8 },
     },
   };
 
