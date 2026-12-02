@@ -63,7 +63,19 @@ async function run() {
   const input = readFileSync(file === '-' ? 0 : file);
 
   if (command === 'to-json') {
-    process.stdout.write(await read(input, options.password ?? ''));
+    // The default is the empty password, since that's what the site writes. When the reader left --password off and the
+    // empty one doesn't decrypt, the backup is sealed under some other password rather than corrupt, so tell them so
+    // instead of leaving them to read "the password is wrong" and wonder which password that is.
+    try {
+      process.stdout.write(await read(input, options.password ?? ''));
+    } catch (error) {
+      if (options.password === undefined && said(error) === 'the password is wrong, or the backup is corrupt') {
+        throw new Error('this backup is password-protected: pass --password with the password it was sealed under');
+      }
+
+      throw error;
+    }
+
     process.stdout.write('\n');
   } else {
     const payload = new TextEncoder().encode(JSON.stringify(await rehash(JSON.parse(new TextDecoder().decode(input)))));

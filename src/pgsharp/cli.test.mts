@@ -67,6 +67,19 @@ test('to-json reads a password backup given its password, and rejects the wrong 
   expect(wrong.stderr.toString()).toMatch(/password is wrong/);
 });
 
+test('to-json points the reader at --password when a backup needs one they did not give', async () => {
+  // A backup sealed under some non-empty password, which the default (empty) read cannot open. The reader is told the
+  // backup is password-protected rather than that the password is wrong — the password they did not give cannot be.
+  const dir = fixture();
+  const file = join(dir, 'PGSBackup.dat');
+  writeFileSync(file, await encrypt(new TextEncoder().encode(PAYLOAD), 'horse'));
+
+  const missing = pgsdata(['to-json', file]);
+
+  expect(missing.status).toBe(1);
+  expect(missing.stderr.toString()).toMatch(/password-protected.*--password/);
+});
+
 test('to-dat packs JSON back, round-tripping through to-json', async () => {
   const dir = fixture();
   const file = join(dir, 'PGSBackup.dat');
