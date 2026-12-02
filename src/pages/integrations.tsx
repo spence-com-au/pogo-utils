@@ -113,7 +113,6 @@ export default function IntegrationsPage({ query }: { query: string }) {
   const [tool, setTool] = useState(() => toolOf(query));
   const [status, setStatus] = useState<Status | null>(null);
   const [running, setRunning] = useState(false);
-  const [password, setPassword] = useState(DEFAULT_BACKUP_PASSWORD);
   const [filterStatus, setFilterStatus] = useState<Status | null>(null);
 
   // Read once: a device does not change platform while the page is open.
@@ -177,7 +176,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
     try {
       const repo = await buildRepoFavourites();
-      const backup = await buildBackup(repo, password);
+      const backup = await buildBackup(repo, DEFAULT_BACKUP_PASSWORD);
 
       download(backup.bytes, 'PGSBackup.dat', 'application/octet-stream');
       setStatus({ message: backupSummary(backup), kind: 'ok' });
@@ -234,22 +233,11 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <p>
               Build a PGSharp backup holding this site’s routes, waypoints and nearby-feed filters. Importing it
               replaces all three and resets the feed menu’s two quick slots. Anything else in your PGSharp profile is
-              left alone, and anything you hid on the Map page is left out. Everything runs in your browser. Type the
-              same password into PGSharp’s password field on import.
+              left alone, and anything you hid on the Map page is left out. Everything runs in your browser. Type{' '}
+              <code>{DEFAULT_BACKUP_PASSWORD}</code> into PGSharp’s password field on import.
             </p>
 
-            <label class="field">
-              Password
-              <input
-                type="text"
-                value={password}
-                onInput={(e) => setPassword(e.currentTarget.value)}
-                autocomplete="off"
-                spellcheck={false}
-              />
-            </label>
-
-            <button class="run" type="button" disabled={running || !password} onClick={run}>
+            <button class="run" type="button" disabled={running} onClick={run}>
               Generate &amp; download
             </button>
 
