@@ -8,7 +8,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, extname, join, relative, sep } from 'node:path';
-import { DEMO_BATTLE, DEMO_DETAIL, DEMO_SEARCHED, DEMO_STATS, DEMO_STORAGE, TESSERACT_VENDOR } from './generated.ts';
+import { DEMO_BATTLE, DEMO_DETAIL, DEMO_STATS, DEMO_STORAGE, TESSERACT_VENDOR } from './generated.ts';
 import { SERVED_TYPES } from './served-types.mts';
 
 /**
@@ -29,7 +29,6 @@ export const PUBLISHED = [
   // export beside them is plain JSON.
   DEMO_DETAIL,
   DEMO_STORAGE,
-  DEMO_SEARCHED,
   DEMO_STATS,
   DEMO_BATTLE.clip,
 ];
