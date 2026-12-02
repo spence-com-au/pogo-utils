@@ -89,6 +89,74 @@ test('an entry hidden on the Map page is left out by kind and counted', () => {
   expect(hidden).toBe(1);
 });
 
+/**
+ * An event the reader dismissed on the Events page takes every entry added for it out of the backup, <wpt> and <trk>
+ * alike. Dismissal is the one place that choice belongs, so the backup honours it rather than making the reader say it
+ * twice. Entries whose `<pgr:event>` names an event not in the dismissed set, or carry no event at all, are left in,
+ * so the Melbourne Zoo waypoint beside the two Pier 39 entries is untouched.
+ */
+test('an entry whose event the reader dismissed is left out and counted', () => {
+  const PIER_WPT =
+    '<wpt lat="37.8085" lon="-122.4098"><name>Pier 39</name>' +
+    '<extensions><pgr:city>San Francisco</pgr:city><pgr:country>United States</pgr:country>' +
+    '<pgr:event>communityday2026-09-13</pgr:event></extensions></wpt>';
+
+  const PIER_TRK =
+    '<trk><name>Pier 39</name><extensions><pgr:city>San Francisco</pgr:city>' +
+    '<pgr:country>United States</pgr:country><pgr:event>communityday2026-09-13</pgr:event></extensions>' +
+    '<trkseg><trkpt lat="37.8" lon="-122.41"/><trkpt lat="37.81" lon="-122.42"/></trkseg></trk>';
+
+  const { points, routes, hidden } = gpxFavourites(
+    gpx(MELBOURNE_ZOO + PIER_WPT + PIER_TRK),
+    { routes: new Set(), waypoints: new Set() },
+    new Set(['communityday2026-09-13']),
+  );
+
+  expect(points.map((point) => point.name)).toEqual(['🇦🇺 Melbourne Zoo, Melbourne, Australia']);
+  expect(routes).toEqual([]);
+  expect(hidden).toBe(2);
+});
+
+/** A dismissal that names no event this file carries, or an entry with no `<pgr:event>`, leaves every entry in. */
+test('entries without a dismissed event are left in', () => {
+  const PIER_WPT =
+    '<wpt lat="37.8085" lon="-122.4098"><name>Pier 39</name>' +
+    '<extensions><pgr:city>San Francisco</pgr:city><pgr:country>United States</pgr:country>' +
+    '<pgr:event>communityday2026-09-13</pgr:event></extensions></wpt>';
+
+  const { points, hidden } = gpxFavourites(
+    gpx(MELBOURNE_ZOO + PIER_WPT),
+    { routes: new Set(), waypoints: new Set() },
+    new Set(['someotherevent2027-01-01']),
+  );
+
+  expect(points.map((point) => point.name)).toEqual([
+    '🇦🇺 Melbourne Zoo, Melbourne, Australia',
+    '🇺🇸 Pier 39, San Francisco, United States',
+  ]);
+  expect(hidden).toBe(0);
+});
+
+/**
+ * The Map-page eye and the Events-page dismissal can both apply to the one entry, as a reader who dismissed an event
+ * and then hid a single stop for good measure would see. The entry still only counts once.
+ */
+test('a Map-hidden entry whose event is also dismissed counts once', () => {
+  const PIER_WPT =
+    '<wpt lat="37.8085" lon="-122.4098"><name>Pier 39</name>' +
+    '<extensions><pgr:city>San Francisco</pgr:city><pgr:country>United States</pgr:country>' +
+    '<pgr:event>communityday2026-09-13</pgr:event></extensions></wpt>';
+
+  const { points, hidden } = gpxFavourites(
+    gpx(PIER_WPT),
+    { routes: new Set(), waypoints: new Set(['Pier 39, San Francisco, United States']) },
+    new Set(['communityday2026-09-13']),
+  );
+
+  expect(points).toEqual([]);
+  expect(hidden).toBe(1);
+});
+
 test('a locality is optional where a name and a country are not', () => {
   const { points } = gpxFavourites(
     gpx(

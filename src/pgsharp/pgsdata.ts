@@ -31,7 +31,8 @@ export { DEFAULT_BACKUP_PASSWORD } from './password.js';
 
 /**
  * The two lists as `gpxFavourites` builds them, before any duplicate has been dropped, ordered or timezoned, and how
- * many entries it left out because the reader hid them on the Map page.
+ * many entries it left out — those the reader hid on the Map page, plus those added for an event the reader has
+ * dismissed on the Events page.
  */
 export interface RepoFavourites {
   points: Point[];
@@ -73,7 +74,7 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
   const notes: string[] = [];
 
   if (repo.hidden) {
-    notes.push(`${repo.hidden} hidden on the Map page left out`);
+    notes.push(`${repo.hidden} hidden left out`);
   }
 
   const p = dedupeByName(repo.points);

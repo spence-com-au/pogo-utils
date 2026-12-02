@@ -16,6 +16,7 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
+import { loadPrefs } from '../event-prefs.js';
 import { fetchOk } from '../fetch-ok.js';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
@@ -67,13 +68,14 @@ async function buildRepoFavourites() {
 
   const routes: Route[] = [];
   const hide = loadHidden();
+  const dismissed = loadPrefs().dismissed;
   let hidden = 0;
 
   for (const [file, text] of texts) {
     let parsed;
 
     try {
-      parsed = gpxFavourites(parseGpxDocument(text), hide);
+      parsed = gpxFavourites(parseGpxDocument(text), hide, dismissed);
     } catch (e) {
       throw new Error(`${file}: ${said(e)}`, { cause: e });
     }
