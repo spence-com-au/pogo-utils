@@ -129,9 +129,9 @@ export async function read(bytes: Uint8Array, password?: string): Promise<Uint8A
 
   // The version and the flag are each checked on its own so an unknown flag — a future PGSharp format — is reported
   // as unknown rather than folded in with the password-sealed one.
-  const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const version = header.getUint8(MAGIC.length);
-  const flag = header.getUint8(FLAG_OFFSET);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const version = view.getUint8(MAGIC.length);
+  const flag = view.getUint8(FLAG_OFFSET);
 
   if (version !== VERSION) {
     throw new Error(`this backup is PGSharp format version ${version}: this tool reads version ${VERSION}`);
