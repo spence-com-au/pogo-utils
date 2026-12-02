@@ -70,7 +70,9 @@ async function run() {
       process.stdout.write(await read(input, options.password ?? ''));
     } catch (error) {
       if (options.password === undefined && said(error) === 'the password is wrong, or the backup is corrupt') {
-        throw new Error('this backup is password-protected: pass --password with the password it was sealed under');
+        throw new Error('this backup is password-protected: pass --password with the password it was sealed under', {
+          cause: error,
+        });
       }
 
       throw error;
