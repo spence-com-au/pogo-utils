@@ -5,10 +5,11 @@
  *
  * The PGSharp panel builds a backup from the repository's GPX files. The file is PGSharp's HLXBKUP format: a gzip of
  * a JSON object inside an envelope, carrying the two favourite sections, `points` from `<wpt>` and `routes` from
- * `<trk>`. This synthesizes a partial backup from scratch, so importing it leaves the rest of the profile be. The
- * Live PokeMap panel writes a display filter off the shiny hunt list; `livepokemap/` says why that is the only one of
- * the four hunts worth sending. The Coin Bag panel hands nothing over at all — it only links the app, versioned as
- * the PGSharp download is — but this is the page for the third-party tools the game is played beside, and it is one.
+ * `<trk>`. This synthesizes a partial backup from scratch, so importing it leaves the rest of the profile be, apart
+ * from the feed menu's two quick slots the format has to carry. The Live PokeMap panel writes a display filter off
+ * the shiny hunt list; `livepokemap/` says why that is the only one of the four hunts worth sending. The Coin Bag
+ * panel hands nothing over at all — it only links the app, versioned as the PGSharp download is — but this is the
+ * page for the third-party tools the game is played beside, and it is one.
  */
 
 import { useEffect, useState } from 'preact/hooks';
@@ -231,10 +232,9 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
             <p>
               Build a PGSharp backup holding this site’s routes and waypoints. Importing it replaces those and resets
-              the feed menu’s two quick slots, which the format carries alongside and PGSharp’s importer refuses a
-              backup without. Anything else in your PGSharp profile is left alone, and anything you hid on the Map page
-              is left out. Everything runs in your browser. Type the same password into PGSharp’s password field on
-              import.
+              the feed menu’s two quick slots. Anything else in your PGSharp profile is left alone, and anything you hid
+              on the Map page is left out. Everything runs in your browser. Type the same password into PGSharp’s
+              password field on import.
             </p>
 
             <label class="field">

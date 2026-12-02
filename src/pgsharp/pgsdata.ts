@@ -59,7 +59,8 @@ const SECTION_VERSION = 1;
 
 /**
  * Synthesize a partial HLXBKUP from scratch, carrying only the favourite sections. Nothing is read from an existing
- * backup, so importing this leaves the rest of the profile as PGSharp had it.
+ * backup, so importing this leaves the rest of the profile as PGSharp had it, apart from the feed menu's two quick
+ * slots the payload below has to carry.
  *
  * Three of the steps are ordered. `pointItems` has to run after `applyTimezones`, the `tz` the one writes being a
  * field the other emits — reversed, every favourite lands in PGSharp without a timezone, which it accepts in silence.
