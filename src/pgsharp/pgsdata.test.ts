@@ -16,6 +16,9 @@ import { parseXml } from '../testing/xml.js';
 import { gpxFavourites } from './favourites.js';
 import { backupSummary, buildBackup, type RepoFavourites } from './pgsdata.js';
 
+/** The password every test in this file seals with; `cli.test.mts` covers DEFAULT_BACKUP_PASSWORD on its own. */
+const PASSWORD = 'test-password';
+
 const gpx = (body: string) =>
   parseXml(
     '<gpx xmlns="http://www.topografix.com/GPX/1/1" ' +
@@ -34,9 +37,9 @@ const trk = (name: string, country = 'Australia') =>
 /** The two lists as the page would have them, read out of one file's text. */
 const favouritesFrom = (body: string): RepoFavourites => gpxFavourites(gpx(body));
 
-/** The JSON object a backup decodes back to. */
+/** The JSON object a backup decodes back to, using the same password the build sealed with. */
 async function reread(bytes: Uint8Array) {
-  return JSON.parse(new TextDecoder().decode(await read(bytes))) as {
+  return JSON.parse(new TextDecoder().decode(await read(bytes, PASSWORD))) as {
     scope: string;
     createdAt: number;
     data: Record<string, unknown>;
@@ -58,7 +61,7 @@ const MELBOURNE = wpt('Melbourne Zoo', '-37.7841', '144.9512');
  * triples with the neutral state.
  */
 test('a file becomes the two favourite sections a backup carries', async () => {
-  const backup = await buildBackup(favouritesFrom(MELBOURNE + trk('Tan Track')));
+  const backup = await buildBackup(favouritesFrom(MELBOURNE + trk('Tan Track')), PASSWORD);
   const payload = await reread(backup.bytes);
 
   expect(payload.scope).toBe('gameplay_and_app');
@@ -85,7 +88,7 @@ test("every section's sha256 is of its own body, so PGSharp finds the hash it re
   // Over the same body, not a hand-written one — a hash and the body a reader saw must agree, or PGSharp refuses the
   // import. The reread is what the app would walk: the section the file actually carries, parsed back from gzipped
   // JSON, which is what this re-hashes.
-  const backup = await buildBackup(favouritesFrom(MELBOURNE + trk('Tan Track')));
+  const backup = await buildBackup(favouritesFrom(MELBOURNE + trk('Tan Track')), PASSWORD);
   const { points, routes } = (await reread(backup.bytes)).personal.sections;
 
   expect(points.sha256).toBe(await sectionHash({ version: points.version, count: points.count, items: points.items }));
@@ -97,7 +100,7 @@ test("every section's sha256 is of its own body, so PGSharp finds the hash it re
 });
 
 test('an empty backup still carries the two sections, each with zero items', async () => {
-  const backup = await buildBackup({ points: [], routes: [], hidden: 0 });
+  const backup = await buildBackup({ points: [], routes: [], hidden: 0 }, PASSWORD);
   const { points, routes } = (await reread(backup.bytes)).personal.sections;
 
   expect(points.items).toEqual([]);
@@ -106,15 +109,18 @@ test('an empty backup still carries the two sections, each with zero items', asy
   expect(routes.count).toBe(0);
 });
 
-test('the opening bytes are the HLXBKUP magic and a zero flag (no password)', async () => {
-  const backup = await buildBackup({ points: [], routes: [], hidden: 0 });
+test('the opening bytes are the HLXBKUP magic and the password flag the app imports', async () => {
+  const backup = await buildBackup({ points: [], routes: [], hidden: 0 }, PASSWORD);
 
-  expect([...backup.bytes.subarray(0, 10)]).toEqual([0x48, 0x4c, 0x58, 0x42, 0x4b, 0x55, 0x50, 0x00, 2, 0]);
+  // Version 2, flag 1: the password-protected flavour, since the app refuses the plain one on import and an empty
+  // password at its import prompt. `pgsdata.ts` says why the reader picks the password themselves.
+  expect([...backup.bytes.subarray(0, 10)]).toEqual([0x48, 0x4c, 0x58, 0x42, 0x4b, 0x55, 0x50, 0x00, 2, 1]);
 });
 
 test('each waypoint is sorted by name, since PGSharp lists them in order', async () => {
   const backup = await buildBackup(
     favouritesFrom(wpt('Zebra', '0', '0') + wpt('Alpha', '0', '0') + wpt('Beta', '0', '0')),
+    PASSWORD,
   );
   const items = (await reread(backup.bytes)).personal.sections.points.items as { name: string }[];
 
@@ -124,6 +130,7 @@ test('each waypoint is sorted by name, since PGSharp lists them in order', async
 test('a duplicate name keeps the first and is counted in the notes', async () => {
   const backup = await buildBackup(
     favouritesFrom(wpt('Zoo', '-37.78', '144.95') + wpt('Zoo', '-37.79', '144.96') + wpt('Park', '0', '0')),
+    PASSWORD,
   );
   const items = (await reread(backup.bytes)).personal.sections.points.items as { name: string; lat: number }[];
 
@@ -133,7 +140,7 @@ test('a duplicate name keeps the first and is counted in the notes', async () =>
 });
 
 test('a point outside tz-lookup gets no `tz` and the count lands in the notes', async () => {
-  const backup = await buildBackup({ points: [{ name: 'None', lat: 999, lng: 999 }], routes: [], hidden: 0 });
+  const backup = await buildBackup({ points: [{ name: 'None', lat: 999, lng: 999 }], routes: [], hidden: 0 }, PASSWORD);
   const items = (await reread(backup.bytes)).personal.sections.points.items as { tz?: string }[];
 
   expect(items[0]?.tz).toBeUndefined();
@@ -141,7 +148,7 @@ test('a point outside tz-lookup gets no `tz` and the count lands in the notes', 
 });
 
 test('the hidden count in the repo lands in the notes', async () => {
-  const backup = await buildBackup({ points: [], routes: [], hidden: 3 });
+  const backup = await buildBackup({ points: [], routes: [], hidden: 3 }, PASSWORD);
 
   expect(backup.notes).toContain('3 hidden on the Map page left out');
 });

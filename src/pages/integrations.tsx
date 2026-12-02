@@ -22,7 +22,7 @@ import { loadHidden } from '../hidden-entries.js';
 import { storeTool, toolOf, TOOLS, type Tool } from '../integration-tools.js';
 import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filter.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
-import { backupSummary, buildBackup } from '../pgsharp/pgsdata.js';
+import { backupSummary, buildBackup, DEFAULT_BACKUP_PASSWORD } from '../pgsharp/pgsdata.js';
 import { coinBagReleaseStore } from '../coin-bag/release-store.js';
 import { APK_ASSET, assetUrl, IPA_ASSET, LATEST_URL, REPO_URL, WEB_APP_URL } from '../coin-bag/release.js';
 import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
@@ -111,6 +111,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
   const [tool, setTool] = useState(() => toolOf(query));
   const [status, setStatus] = useState<Status | null>(null);
   const [running, setRunning] = useState(false);
+  const [password, setPassword] = useState(DEFAULT_BACKUP_PASSWORD);
   const [filterStatus, setFilterStatus] = useState<Status | null>(null);
 
   // Read once: a device does not change platform while the page is open.
@@ -174,7 +175,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
     try {
       const repo = await buildRepoFavourites();
-      const backup = await buildBackup(repo);
+      const backup = await buildBackup(repo, password);
 
       download(backup.bytes, 'PGSBackup.dat', 'application/octet-stream');
       setStatus({ message: backupSummary(backup), kind: 'ok' });
@@ -231,10 +232,21 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <p>
               Build a PGSharp backup holding this site’s routes and waypoints. Importing it replaces only those and
               leaves the rest of your PGSharp settings alone. Anything you hid on the Map page is left out. Everything
-              runs in your browser.
+              runs in your browser. Type the same password into PGSharp’s password field on import.
             </p>
 
-            <button class="run" type="button" disabled={running} onClick={run}>
+            <label class="field">
+              Password
+              <input
+                type="text"
+                value={password}
+                onInput={(e) => setPassword(e.currentTarget.value)}
+                autocomplete="off"
+                spellcheck={false}
+              />
+            </label>
+
+            <button class="run" type="button" disabled={running || !password} onClick={run}>
               Generate &amp; download
             </button>
 

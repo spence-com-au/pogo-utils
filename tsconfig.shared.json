@@ -43,6 +43,7 @@
     "src/gpx-dialect.ts",
     "src/livepokemap/filter-format.ts",
     "src/page-table.ts",
+    "src/pgsharp/password.ts",
     "src/pgsharp/release.ts",
     "src/pokedex/icons.ts",
     "src/pokedex/types.ts",

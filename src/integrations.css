@@ -114,6 +114,30 @@ body[data-page='integrations'] {
     line-height: normal;
   }
 
+  /**
+   * Label-above-input, since a phone-width column needs the label to read above its field rather than in front of it.
+   * The input matches the panel's own border and takes the page font, since its value is what the reader will re-type
+   * on their phone — a monospace reading would make the two look different for no reason.
+   */
+
+  .backup .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .backup .field input {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+  }
+
   /* A row of them where a panel offers more than one, wrapping rather than squeezing on a phone. */
 
   .backup .actions {

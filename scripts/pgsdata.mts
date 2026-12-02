@@ -7,18 +7,21 @@
  * Usage, from the repository root. A FILE of `-` is standard input.
  *
  *   pnpm pgsdata to-json FILE [--password PW] > backup.json
- *     Decrypt a backup and write the JSON it holds. A no-password backup takes no --password; a password-protected
- *     backup needs the password it was written with, and refuses to decrypt without it.
+ *     Decrypt a backup and write the JSON it holds. With no --password it reads the plain envelope or one sealed
+ *     with the site's default password (`pogo-utils`); a backup sealed with anything else needs that password.
  *
  *   pnpm pgsdata to-dat FILE [--password PW] > PGSBackup.dat
- *     Pack a JSON payload as a backup. With no --password it writes the no-password variant, as the site does. With
- *     one, the backup is sealed under AES-256-GCM, as the app does when the user gives it a password.
+ *     Pack a JSON payload as a backup. With no --password it seals under AES-256-GCM with the site's default
+ *     password, as the page writes when nothing is typed into the field — PGSharp refuses the plain envelope on
+ *     import and empty-password backups at the import prompt. With one, the backup is sealed under that password
+ *     instead.
  *
  * `help`, or `--help` beside any command, prints this.
  */
 
-import { encrypt, plain, read, sectionHash } from '../src/core/hlxbkup.mts';
+import { encrypt, read, sectionHash } from '../src/core/hlxbkup.mts';
 import { said } from '../src/errors.ts';
+import { DEFAULT_BACKUP_PASSWORD } from '../src/pgsharp/password.ts';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
@@ -62,11 +65,26 @@ async function run() {
   const input = readFileSync(file === '-' ? 0 : file);
 
   if (command === 'to-json') {
-    process.stdout.write(await read(input, options.password));
+    // The default matches the password the page pre-fills, so the common case — a backup the reader built without
+    // typing their own — opens with no --password. When the reader left --password off and the default doesn't
+    // decrypt, the backup is sealed under some other password rather than corrupt, so tell them so instead of leaving
+    // them to read "the password is wrong" and wonder which password that is.
+    try {
+      process.stdout.write(await read(input, options.password ?? DEFAULT_BACKUP_PASSWORD));
+    } catch (error) {
+      if (options.password === undefined && said(error) === 'the password is wrong, or the backup is corrupt') {
+        throw new Error('this backup is password-protected: pass --password with the password it was sealed under', {
+          cause: error,
+        });
+      }
+
+      throw error;
+    }
+
     process.stdout.write('\n');
   } else {
     const payload = new TextEncoder().encode(JSON.stringify(await rehash(JSON.parse(new TextDecoder().decode(input)))));
-    process.stdout.write(options.password === undefined ? plain(payload) : await encrypt(payload, options.password));
+    process.stdout.write(await encrypt(payload, options.password ?? DEFAULT_BACKUP_PASSWORD));
   }
 }
 
