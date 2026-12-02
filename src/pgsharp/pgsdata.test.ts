@@ -181,7 +181,7 @@ test('a point outside tz-lookup gets no `tz` and the count lands in the notes', 
 test('the hidden count in the repo lands in the notes', async () => {
   const backup = await buildBackup({ points: [], routes: [], hidden: 3 }, PASSWORD);
 
-  expect(backup.notes).toContain('3 hidden on the Map page left out');
+  expect(backup.notes).toContain('3 hidden left out');
 });
 
 test('backupSummary reads out counts, with any notes bracketed', () => {

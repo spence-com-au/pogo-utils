@@ -9,8 +9,11 @@
 import tzlookup from 'tz-lookup';
 
 import COUNTRIES from '../countries.js';
-import { eachTrack, entryCoords, entryCountry, entryName } from '../gpx.js';
+import { eachTrack, entryCoords, entryCountry, entryName, extText } from '../gpx.js';
 import { NOTHING_HIDDEN, type Hidden } from '../hidden-entries.js';
+
+/** Nothing dismissed, the default when the Events page's saved choices are not in play. */
+const NO_DISMISSED: ReadonlySet<string> = new Set();
 
 /**
  * Third element of every stored route point, and the neutral playback state of a route that has not been walked — both
@@ -99,16 +102,27 @@ function flaggedName(el: Element) {
  * It takes the parsed tree rather than the file's text, so the one call a browser is needed for stays at the caller.
  *
  * What the reader hid on the Map page is left out here, by kind, and counted as `hidden` so the summary can say so. An
- * entry is matched before it is flagged: `hidden` holds the names the map knows, which carry no flag.
+ * entry is matched before it is flagged: `hidden` holds the names the map knows, which carry no flag. An entry whose
+ * `<pgr:event>` names an event the reader has dismissed on the Events page is left out the same way: dismissing an
+ * event is the one place that choice belongs, so the backup honours it rather than making the reader say it twice.
  */
-export function gpxFavourites(doc: Document, hidden: Hidden = NOTHING_HIDDEN) {
+export function gpxFavourites(
+  doc: Document,
+  hidden: Hidden = NOTHING_HIDDEN,
+  dismissedEvents: ReadonlySet<string> = NO_DISMISSED,
+) {
   const points: Point[] = [];
 
   const routes: Route[] = [];
   let left = 0;
 
+  const dismissed = (el: Element) => {
+    const event = extText(el, 'event');
+    return event !== null && dismissedEvents.has(event);
+  };
+
   for (const wpt of doc.getElementsByTagName('wpt')) {
-    if (hidden.waypoints.has(entryName(wpt))) {
+    if (hidden.waypoints.has(entryName(wpt)) || dismissed(wpt)) {
       left++;
       continue;
     }
@@ -118,7 +132,7 @@ export function gpxFavourites(doc: Document, hidden: Hidden = NOTHING_HIDDEN) {
   }
 
   for (const { trk, trkpts } of eachTrack(doc)) {
-    if (hidden.routes.has(entryName(trk))) {
+    if (hidden.routes.has(entryName(trk)) || dismissed(trk)) {
       left++;
       continue;
     }

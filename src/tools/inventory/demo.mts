@@ -11,8 +11,8 @@
  * drawn at as its screen.
  */
 
-import { DEMO_DETAIL, DEMO_SEARCHED, DEMO_STATS, DEMO_STORAGE } from '../../generated.ts';
-import { KEY, type Transport } from '../../core/adb.mts';
+import { DEMO_DETAIL, DEMO_STATS, DEMO_STORAGE } from '../../generated.ts';
+import { type Transport } from '../../core/adb.mts';
 import { DEFAULTS } from './config.mts';
 import { decodePng, encodePng, screenIn } from '../../core/png.mts';
 
@@ -30,10 +30,6 @@ const EXPORT = '/storage/emulated/0/Download/PGSharp/PGSStats.json';
 /** `read` answers a recording's bytes by its path in the repository, which is where the site publishes it too. */
 export function demoTransport(read: (path: string) => Promise<Uint8Array>): Transport {
   const screens = new Map<string, Promise<Uint8Array>>();
-
-  /** Which storage screen is showing, or null where a detail screen is. */
-  let storage: string | null = null;
-  let entered = false;
 
   /**
    * A recording as the phone would hand it over: one screen, so a detail capture's stitch is cropped to the
@@ -55,15 +51,14 @@ export function demoTransport(read: (path: string) => Promise<Uint8Array>): Tran
     state: () => Promise.resolve('device'),
 
     shell: (args) => {
-      const [command, action, ...rest] = args;
+      const [command, action] = args;
 
       if (command === 'getprop') {
         return Promise.resolve(encode(PROPS.join('\n')));
       }
 
       // The PGSharp export the Pokédex reads: the made-up one, found where PGSharp writes it unless told otherwise, and
-      // served straight rather than through `screenOf`, which is for the detail and storage captures it crops to their
-      // viewport.
+      // served straight rather than through `screenOf`, which is for the detail capture it crops to its viewport.
       if (command === 'content') {
         return Promise.resolve(encode(`Row: 0 _data=${EXPORT}\n`));
       }
@@ -92,28 +87,9 @@ export function demoTransport(read: (path: string) => Promise<Uint8Array>): Tran
         return Promise.resolve(encode(`mCurrentFocus=Window{0 u0 ${DEFAULTS.package}/.Main}`));
       }
 
-      if (command === 'input') {
-        if (action === 'tap' && storage === null) {
-          storage = DEMO_STORAGE;
-        } else if (action === 'text') {
-          storage = DEMO_SEARCHED;
-        } else if (action === 'keyevent' && rest.includes(String(KEY.ENTER))) {
-          entered = true;
-        }
-      }
-
       return Promise.resolve(new Uint8Array());
     },
 
-    screencap: () => {
-      const path = storage ?? DEMO_DETAIL;
-
-      if (entered) {
-        storage = null;
-        entered = false;
-      }
-
-      return screenOf(path);
-    },
+    screencap: () => screenOf(DEMO_DETAIL),
   };
 }
