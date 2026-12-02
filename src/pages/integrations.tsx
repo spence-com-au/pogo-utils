@@ -3,13 +3,14 @@
  * The open tab is in the link, as `?tab=coin-bag`, so a link can hand a reader one tool rather than the page. The bare
  * link opens the tab last picked and names it, or none before the first pick.
  *
- * The PGSharp panel builds a backup from the repository's GPX files. The file is PGSharp's HLXBKUP format: a gzip of
- * a JSON object inside an envelope, carrying the two favourite sections, `points` from `<wpt>` and `routes` from
- * `<trk>`. This synthesizes a partial backup from scratch, so importing it leaves the rest of the profile be, apart
- * from the feed menu's two quick slots the format has to carry. The Live PokeMap panel writes a display filter off
- * the shiny hunt list; `livepokemap/` says why that is the only one of the four hunts worth sending. The Coin Bag
- * panel hands nothing over at all — it only links the app, versioned as the PGSharp download is — but this is the
- * page for the third-party tools the game is played beside, and it is one.
+ * The PGSharp panel builds a backup from the repository's GPX files and the nearby-feed filter list in
+ * `pgsharp/filters.ts`. The file is PGSharp's HLXBKUP format: a gzip of a JSON object inside an envelope, carrying
+ * the three sections — `points` from `<wpt>`, `routes` from `<trk>` and `pokemon` from the feed filters. This
+ * synthesizes a partial backup from scratch, so importing it leaves the rest of the profile be, apart from the three
+ * sections written in and the feed menu's two quick slots the format has to carry. The Live PokeMap panel writes a
+ * display filter off the shiny hunt list; `livepokemap/` says why that is the only one of the four hunts worth
+ * sending. The Coin Bag panel hands nothing over at all — it only links the app, versioned as the PGSharp download
+ * is — but this is the page for the third-party tools the game is played beside, and it is one.
  */
 
 import { useEffect, useState } from 'preact/hooks';
@@ -231,10 +232,10 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <h2>PGSharp backup</h2>
 
             <p>
-              Build a PGSharp backup holding this site’s routes and waypoints. Importing it replaces those and resets
-              the feed menu’s two quick slots. Anything else in your PGSharp profile is left alone, and anything you hid
-              on the Map page is left out. Everything runs in your browser. Type the same password into PGSharp’s
-              password field on import.
+              Build a PGSharp backup holding this site’s routes, waypoints and nearby-feed filters. Importing it
+              replaces all three and resets the feed menu’s two quick slots. Anything else in your PGSharp profile is
+              left alone, and anything you hid on the Map page is left out. Everything runs in your browser. Type the
+              same password into PGSharp’s password field on import.
             </p>
 
             <label class="field">
