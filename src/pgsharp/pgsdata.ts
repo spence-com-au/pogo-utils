@@ -1,13 +1,14 @@
 /**
  * The HLXBKUP backup a build amounts to: the two favourite lists composed into the JSON payload PGSharp imports,
- * gzipped and sealed with AES-GCM under a password the reader picks, in the password-flagged HLXBKUP envelope
+ * gzipped and sealed with AES-GCM under the password the caller passes in, in the password-flagged HLXBKUP envelope
  * `hlxbkup.mts` writes.
  *
  * A password is mandatory because the app refuses the plain envelope on import as "Wrong File Format" — the two
  * flavours it writes itself are a password-protected v2 (`02 01`) and a device-keyed v3 (`03 02`), and the v2
- * importer only takes the first of those. It also refuses an empty one at the prompt, so the panel pre-fills
- * `DEFAULT_BACKUP_PASSWORD` for the reader who wants to press through without picking their own; it is advertised
- * rather than secret, since the backup is theirs to download and theirs to type back in on their phone.
+ * importer only takes the first of those. It also refuses an empty one at the prompt, so the panel hands
+ * `DEFAULT_BACKUP_PASSWORD` in rather than offering the reader a field: one less input on a field that would only ever
+ * hold the same value, and it is advertised rather than secret, since the backup is theirs to download and theirs to
+ * type back in on their phone.
  *
  * `favourites.ts` says what each list holds and `hlxbkup.mts` says how a payload becomes bytes; this is the one place
  * that joins them, and the join is where the contract lives. Which section gets which items, what the top-level fields
