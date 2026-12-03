@@ -562,8 +562,8 @@ test('a form carries its size bands, the candy its evolutions cost and whether o
 
 /**
  * Eevee's eight branches, a trade evolution that is free after a trade, an item evolution that needs a King's Rock,
- * and a buddy-task evolution that carries a `questDisplay`. The family id is the game master's, and the four test it
- * is threaded through each kind.
+ * and a buddy-task evolution that carries a `questDisplay`. The family id is the game master's, and the test reads it
+ * alongside each kind.
  */
 test('a form carries its family and every evolution branch, each with what the game asks for it', async () => {
   const forms = await formsOf(
