@@ -210,7 +210,7 @@ test('a hunt is watched for exactly the species the PGSharp feed built from its 
   // The page's `watched` and the feed are two readings of one narrowing, and checking `watched` against itself cannot
   // see them drift: a filter added to `WILD_SPAWN_FILTERS` would change the feed and leave the page's counts describing
   // the old one. So each hunt is checked against the feed it stands for, compared by dex number since that is all the
-  // feed keeps. The Hisuian and Regional shiny feeds are narrower cuts of the shiny list and are left out.
+  // feed keeps.
   const feeds: Record<string, string> = { shiny: 'Shiny Hunting', xxl: 'XXL', xxs: 'XXS', perfect: '100%' };
   const dexes = (pokemon: Iterable<unknown>) => [...new Set([...pokemon].map(Number))].sort((one, two) => one - two);
 
