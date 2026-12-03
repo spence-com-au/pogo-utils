@@ -264,7 +264,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
             <p class="note">
               Press <strong>Import</strong> under Live PokeMap&apos;s display filters to paste it. This replaces every
-              display filter and resets IV and level bounds.
+              display filter and resets everything else, IV and level bounds included.
             </p>
 
             <button class="run" type="button" onClick={() => void runFilter()}>

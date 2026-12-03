@@ -76,7 +76,7 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
   const notes: string[] = [];
 
   if (repo.hidden) {
-    notes.push(`${repo.hidden} hidden left out`);
+    notes.push(`${repo.hidden} hidden or dismissed left out`);
   }
 
   const p = dedupeByName(repo.points);
