@@ -1,7 +1,7 @@
 /**
- * What PGSharp's nearby feed is told to look for. The backup no longer writes these out — see `filters.ts`'s header —
- * but the data is kept against #1198, when the new HLXBKUP format's feed sections are reverse-engineered, and against
- * the `entries.test.ts` cross-check that each hunt names one of the filters here.
+ * What PGSharp's nearby feed is told to look for. Backups write these into `personal.sections.pokemon.items` through
+ * `pokemonItems`; the fields and their order have to match what a real export carries, since the app hashes the section
+ * on import. The `entries.test.ts` cross-check against each hunt reads from the same list here.
  *
  * The species lists fail the same way round — a filter naming a species the wild never turns up is a feed that will
  * never alert, indistinguishable from one simply waiting. So these weigh every filter rather than sampling.
@@ -9,7 +9,7 @@
 
 import { expect, test } from 'vitest';
 
-import FILTERS from './filters.js';
+import FILTERS, { pokemonItems } from './filters.js';
 import SHINY_POKEMON from '../filters/shiny.js';
 import { HISUI } from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
@@ -90,6 +90,19 @@ test('no filter names something the nearby feed could never show, and none of th
   // that loads cleanly and alerts never. `filters.js` leaves such a filter out rather than writing it, so this holds
   // however far the hunt lists shrink — and there is no count here that would not move with them.
   expect(FILTERS.filter((filter) => filter.pokemons.length === 0).map((filter) => filter.name)).toEqual([]);
+});
+
+test('pokemonItems folds Pokemon objects to dex numbers while keeping the field order', () => {
+  // The section hash walks these objects through `canonicalize`, which handles numbers but not a Pokemon (an instance
+  // of a class rather than one of its primitives), so what reaches the hash has to be the numbers. Field order has to
+  // stay the same because `JSON.stringify` follows it — and the override on `pokemons` keeps it where the spread put
+  // it, since the key already exists. Both properties are checked at once over every filter rather than one at a time.
+  const items = pokemonItems();
+
+  expect(items).toHaveLength(FILTERS.length);
+  expect(items.map((item) => Object.keys(item))).toEqual(FILTERS.map((filter) => Object.keys(filter)));
+  expect(items.map((item) => item.pokemons.every((p) => typeof p === 'number'))).toEqual(FILTERS.map(() => true));
+  expect(items.map((item) => item.pokemons)).toEqual(FILTERS.map((filter) => filter.pokemons.map(Number)));
 });
 
 test('a dex number is named once however many of its forms a list asks for', () => {

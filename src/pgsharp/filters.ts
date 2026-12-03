@@ -1,8 +1,12 @@
 /**
- * The filters PGSharp saves for the nearby feed — which spawns it is looking for. The old PGSData.dat backup wrote
- * these verbatim into `hlfeeds`; the new HLXBKUP format carries feeds in a different shape, so nothing here is written
- * out any more. The list stays because `src/pokedex/entries.test.ts` checks each hunt against the filter named for it,
- * and because #1198 will build the new feed sections from this same data.
+ * The filters PGSharp saves for the nearby feed — which spawns it is looking for. A real export carries these in
+ * `personal.sections.pokemon.items`, each item a `{attrMode, checkAll, distance, …, name, pokemons}` in exactly the
+ * shape this module builds — read off a real backup, byte-for-byte the same fields in the same order.
+ *
+ * The section hash walks these same objects through `canonicalize`, which handles numbers but not `Pokemon` (an
+ * instance of a class, not one of its primitives), so `pokemonItems` folds each list to dex numbers before handing the
+ * items off. `JSON.stringify` on its own would call `Pokemon.toJSON()` and emit the number either way — but the hash
+ * is what the app recomputes on import, so the two walks have to agree on what a filter is.
  */
 
 import { filterRegion, filterRegional, species, WILD_SPAWN_FILTERS, SHINY_HUNTING_FILTERS } from '../filters/narrow.js';
@@ -83,4 +87,14 @@ const filters = [
 // A filter whose every species has been caught or narrowed away is left out rather than written: a feed watching for
 // nothing loads cleanly and never alerts, which reads on the device as a feed still waiting. Dropping it here means the
 // hunt lists can shrink to nothing — the Hisuian one does as its last species are caught — without anything to unpick.
-export default filters.filter((filter) => filter.pokemons.length > 0);
+const FILTERS = filters.filter((filter) => filter.pokemons.length > 0);
+
+export default FILTERS;
+
+/**
+ * The same filters in the shape `personal.sections.pokemon.items` carries: `Pokemon[]` folded to the dex numbers the
+ * app stores, so the section hash (which walks these objects rather than their JSON) reads what the backup carries. A
+ * `pokemons: f.pokemons.map(Number)` override keeps `pokemons` where the spread put it — that key already exists, so
+ * the write sets a value without moving it.
+ */
+export const pokemonItems = () => FILTERS.map((filter) => ({ ...filter, pokemons: filter.pokemons.map(Number) }));

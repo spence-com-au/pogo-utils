@@ -1,7 +1,7 @@
 /**
- * The HLXBKUP backup a build amounts to: the two favourite lists composed into the JSON payload PGSharp imports,
- * gzipped and sealed with AES-GCM under the password the caller passes in, in the password-flagged HLXBKUP envelope
- * `hlxbkup.mts` writes.
+ * The HLXBKUP backup a build amounts to: the favourite and feed-filter lists composed into the JSON payload PGSharp
+ * imports, gzipped and sealed with AES-GCM under the password the caller passes in, in the password-flagged HLXBKUP
+ * envelope `hlxbkup.mts` writes.
  *
  * A password is mandatory because the app refuses the plain envelope on import as "Wrong File Format" — the two
  * flavours it writes itself are a password-protected v2 (`02 01`) and a device-keyed v3 (`03 02`), and the v2
@@ -15,10 +15,10 @@
  * binary search on device with backups built from a real PGSharp export. See `buildBackup` below for what each field
  * is set to and why those values.
  *
- * `favourites.ts` says what each list holds and `hlxbkup.mts` says how a payload becomes bytes; this is the one place
- * that joins them, and the join is where the contract lives. Which section gets which items, what the top-level fields
- * are set to, and what order anything lands in are all decisions neither of those modules can make — and each of them
- * is a backup PGSharp reads wrongly rather than refuses, so none of them surfaces as an error.
+ * `favourites.ts` and `filters.ts` say what each list holds, and `hlxbkup.mts` says how a payload becomes bytes; this
+ * is the one place that joins them, and the join is where the contract lives. Which section gets which items, what the
+ * top-level fields are set to, and what order anything lands in are all decisions none of those modules can make — and
+ * each of them is a backup PGSharp reads wrongly rather than refuses, so none of them surfaces as an error.
  *
  * Here rather than in the page's click handler, which is reachable only by opening the page: both halves could sit
  * fully tested while nothing checked that they were wired together the right way round.
@@ -26,6 +26,7 @@
 
 import { encrypt, sectionHash } from '../core/hlxbkup.mts';
 import { applyTimezones, byName, dedupeByName, pointItems, routeItems, type Point, type Route } from './favourites.js';
+import { pokemonItems } from './filters.js';
 
 export { DEFAULT_BACKUP_PASSWORD } from './password.js';
 
@@ -49,6 +50,7 @@ export interface Backup {
   bytes: Uint8Array<ArrayBuffer>;
   points: number;
   routes: number;
+  filters: number;
   notes: string[];
 }
 
@@ -60,9 +62,9 @@ export interface Backup {
 const SECTION_VERSION = 1;
 
 /**
- * Synthesize a partial HLXBKUP from scratch, carrying only the favourite sections. Nothing is read from an existing
- * backup, so importing this leaves the rest of the profile as PGSharp had it, apart from the feed menu's two quick
- * slots the payload below has to carry.
+ * Synthesize a partial HLXBKUP from scratch, carrying the favourite and pokemon-feed sections. Nothing is read from an
+ * existing backup, so importing this leaves the rest of the profile as PGSharp had it, apart from the feed menu's two
+ * quick slots and the nearby-feed Pokémon filters — which the payload below writes.
  *
  * Three of the steps are ordered. `pointItems` has to run after `applyTimezones`, the `tz` the one writes being a
  * field the other emits — reversed, every favourite lands in PGSharp without a timezone, which it accepts in silence.
@@ -110,6 +112,8 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
     return { ...body, sha256: await sectionHash(body) };
   };
 
+  const feedFilters = pokemonItems();
+
   const payload = {
     scope: 'gameplay_and_app',
     createdAt: Date.now(),
@@ -119,14 +123,17 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
       // binary search of its import, having the user try backups that peeled each field off a real export. `owner` is
       // "application" to say the backup was built by one, which it was; `feedOptions` are the feed-menu quick slots
       // the importer stores on the reader's profile — `4` and `8` are what a real export carries, and PGSharp accepts
-      // nothing else tried. The four other sections a full export has (`pokemon`, `raid`, `quest`, `pokestop`) and the
+      // nothing else tried. The `pokemon` section carries the nearby-feed Pokémon filters, in the shape a real export
+      // writes them (`filters.ts`). The three other sections a full export has (`raid`, `quest`, `pokestop`) and the
       // 47-entry `data` dictionary are not needed on import, so this stays a partial backup that leaves the rest of
-      // the reader's PGSharp profile alone, as the panel promises — only their feed-menu quick slots change.
+      // the reader's PGSharp profile alone, as the panel promises — only their feed-menu quick slots and the Pokémon
+      // feed filters change.
       version: 1,
       owner: 'application',
       sections: {
         points: await section(pointItems(points)),
         routes: await section(routeItems(routes)),
+        pokemon: await section(feedFilters),
       },
       feedOptions: { quick1: 4, quick2: 8 },
     },
@@ -134,7 +141,7 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
 
   const bytes = await encrypt(new TextEncoder().encode(JSON.stringify(payload)), password);
 
-  return { bytes, points: points.length, routes: routes.length, notes };
+  return { bytes, points: points.length, routes: routes.length, filters: feedFilters.length, notes };
 }
 
 /**
@@ -142,8 +149,11 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
  * reads as a sentence rather than as one trailing an empty pair of parentheses — which is the whole reason this is
  * assembled somewhere a test can see it.
  */
-export function backupSummary({ points, routes, notes }: Omit<Backup, 'bytes'>) {
+export function backupSummary({ points, routes, filters, notes }: Omit<Backup, 'bytes'>) {
   const detail = notes.length ? ` (${notes.join('; ')})` : '';
 
-  return `Built a partial backup — ${points} waypoint(s) and ${routes} route(s)${detail}. ` + 'Import it into PGSharp.';
+  return (
+    `Built a partial backup — ${points} waypoint(s), ${routes} route(s) and ${filters} feed filter(s)${detail}. ` +
+    'Import it into PGSharp.'
+  );
 }
