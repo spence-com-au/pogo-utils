@@ -169,6 +169,12 @@ export class InventoryStore extends Store {
       this.readAt = kept.at;
       this.status = { state: 'idle' };
 
+      // A file is no phone, so leave `#serial` at null — a kept file standing in for a phone must not be mistaken for
+      // the demo when the demo is let go, and must not block the next phone handed back from being read.
+      if (source === 'file') {
+        this.#serial = null;
+      }
+
       // The demo phone's export is not kept across visits: it is a made-up account for showing what the tab does, and a
       // next visit with no demo connected would read as the reader's own Pokémon.
       if (source === 'file' || source.serial !== DEMO_SERIAL) {

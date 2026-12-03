@@ -373,6 +373,31 @@ test('a real export kept before the demo is brought back when the demo is let go
   expect(next.rows).toStrictEqual([{ dex: 150 }]);
 });
 
+test('a file opened while the demo is held stays cleanly when the demo is let go, with no demo-drop in between', async () => {
+  mocks.rowsOf.mockReturnValueOnce([{ dex: 25 }]).mockReturnValue([{ dex: 150 }]);
+  const store = new InventoryStore(phones);
+
+  // Hold the demo first — this leaves #serial = DEMO_SERIAL.
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  // Open a file while the demo is still held. The file read must reset #serial off the demo, so that letting the demo
+  // go sees #serial as null and does not fire the demo-drop (which would flicker the file's rows to null and back).
+  await store.open(new Blob(['the real export']));
+  expect(store.rows).toStrictEqual([{ dex: 150 }]);
+
+  phones.release();
+
+  // No flicker: the rows stay as they were between the release and the subscribe handler, since the handler does
+  // nothing with #serial reset to null.
+  expect(store.rows).toStrictEqual([{ dex: 150 }]);
+
+  // Give any stray async work a tick to settle, then confirm the rows are still the file's.
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(store.rows).toStrictEqual([{ dex: 150 }]);
+});
+
 test('a real phone let go after the demo keeps its rows: the demo-clear is tied to the demo serial alone', async () => {
   const store = new InventoryStore(phones);
 
