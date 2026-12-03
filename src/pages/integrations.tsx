@@ -237,8 +237,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <h2>PGSharp backup</h2>
 
             <p>
-              Routes, waypoints and nearby-feed filters. The rest of your PGSharp profile is left alone. Password on
-              import: <code>{DEFAULT_BACKUP_PASSWORD}</code>.
+              Replaces your routes, waypoints and nearby-feed filters, and resets the feed menu’s two quick slots. The
+              rest of your PGSharp profile is left alone. Password on import: <code>{DEFAULT_BACKUP_PASSWORD}</code>.
             </p>
 
             <button class="run" type="button" disabled={running} onClick={run}>
