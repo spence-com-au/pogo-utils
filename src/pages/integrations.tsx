@@ -228,8 +228,6 @@ export default function IntegrationsPage({ query }: { query: string }) {
           <div class="body">
             <h2>PGSharp</h2>
 
-            <p>PGSharp is not in any app store. Open this page on your phone and download the APK there.</p>
-
             <a class="run" href={release?.url ?? DOWNLOAD_URL} target="_blank" rel="noopener">
               {release ? `Download PGSharp ${release.version}` : 'Download PGSharp'}
             </a>
@@ -239,15 +237,12 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <h2>PGSharp backup</h2>
 
             <p>
-              Build a PGSharp backup holding this site’s routes, waypoints and nearby-feed filters. Importing it
-              replaces all three and resets the feed menu’s two quick slots. Anything else in your PGSharp profile is
-              left alone, and anything you hid on the Map page, or that was added for an event you dismissed on the
-              Events page, is left out. Everything runs in your browser. Type <code>{DEFAULT_BACKUP_PASSWORD}</code>{' '}
-              into PGSharp’s password field on import.
+              Routes, waypoints and nearby-feed filters. The rest of your PGSharp profile is left alone. Password on
+              import: <code>{DEFAULT_BACKUP_PASSWORD}</code>.
             </p>
 
             <button class="run" type="button" disabled={running} onClick={run}>
-              Generate &amp; download
+              Download
             </button>
 
             <div class={statusClass(status)}>{status?.message ?? ''}</div>
@@ -259,18 +254,17 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <h2>Live PokeMap display filters</h2>
 
             <p>
-              Copy a{' '}
+              A{' '}
               <a href="https://livepokemap.com" target="_blank" rel="noopener">
                 Live PokeMap
               </a>{' '}
-              display filter for every wild species the shiny hunt still wants. XXL, XXS and 100% need no list, as Live
-              PokeMap shows them for every species.
+              display filter for every wild species the shiny hunt still wants. XXL, XXS and 100% need none — Live
+              PokeMap shows those for every species.
             </p>
 
             <p class="note">
-              After copying, press <strong>Import</strong> under Live PokeMap&apos;s display filters, which reads the
-              clipboard itself. This replaces all your display filters and resets anything not set here, including IV
-              and level bounds.
+              Press <strong>Import</strong> under Live PokeMap&apos;s display filters to paste it. This replaces every
+              display filter and resets IV and level bounds.
             </p>
 
             <button class="run" type="button" onClick={() => void runFilter()}>

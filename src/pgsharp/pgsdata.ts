@@ -149,8 +149,5 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
 export function backupSummary({ points, routes, pokemon, notes }: Omit<Backup, 'bytes'>) {
   const detail = notes.length ? ` (${notes.join('; ')})` : '';
 
-  return (
-    `Built a partial backup — ${points} waypoint(s), ${routes} route(s) and ${pokemon} feed filter(s)${detail}. ` +
-    'Import it into PGSharp.'
-  );
+  return `${points} waypoint(s), ${routes} route(s) and ${pokemon} feed filter(s)${detail}.`;
 }
