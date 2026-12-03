@@ -56,6 +56,13 @@ let released = false;
 let holding = false;
 
 /**
+ * Whether a trigger (mount or a `connect` event) arrived while a call was in flight: the finally runs `autoHold` once
+ * more so a phone plugged in while an earlier attempt was still authenticating is not left unheld until the next plug
+ * event.
+ */
+let pending = false;
+
+/**
  * Hold a phone this site was allowed before and is plugged in now, without the chooser — the same path a battle takes
  * the phone back by — so a reader who has already allowed one need not press Connect each time. Runs at the panel's
  * mount, and again as a phone is plugged in. Silent on failure: the dot stays red and the panel's Connect button still
@@ -64,11 +71,18 @@ let holding = false;
  * Only where exactly one allowed phone is plugged in. Two is ambiguous — the chooser is the one way to say which — and
  * none has nothing to try. Bails too while a phone is already held or the reader has let one go in this tab: taking
  * one back after a disconnect would mean nothing, and taking one in place of what is held even less. The checks run
- * again after each await, so a battle's lend, or a disconnect part-way through, is not clobbered; and `holding`
- * serialises overlapping calls to one at a time, so a replug does not open the same device twice.
+ * again after each await, so a battle's lend, or a disconnect part-way through, is not clobbered; `holding` serialises
+ * overlapping calls to one at a time, so a replug does not open the same device twice; and a trigger dropped while
+ * `holding` sets `pending` so the finally retries once the first attempt lets go.
  */
 async function autoHold(): Promise<void> {
-  if (holding || released || phoneStore.phone !== null || !('usb' in navigator)) {
+  // A trigger landed while a call is in flight; defer it to the retry in `finally`.
+  if (holding) {
+    pending = true;
+    return;
+  }
+
+  if (released || phoneStore.phone !== null || !('usb' in navigator)) {
     return;
   }
 
@@ -117,6 +131,14 @@ async function autoHold(): Promise<void> {
     }
   } finally {
     holding = false;
+
+    // A trigger arrived while this call held the lock: retry now, so a phone plugged in during the wait is not left
+    // unheld until the next plug event. The retry sees the fresh state — `released`, the store, `getDevices` — and
+    // bails if there is nothing to do, so a spurious trigger costs only one call.
+    if (pending) {
+      pending = false;
+      void autoHold();
+    }
   }
 }
 
@@ -306,10 +328,12 @@ export function Phone() {
       const { connect } = await loadChunk(() => import('./core/browser/webusb.js'));
       const picked = await connect();
 
-      // The chooser dismissed, or a phone picked in it that this page still has claimed, as one disconnected a moment
-      // ago may be.
+      // Null means either the chooser was dismissed or the picked phone's interface is already claimed. The commonest
+      // claim now is this page's own in-flight auto-hold: the chooser hands back the same `USBDevice`, which `connect`
+      // reads as nothing to pick. Say so where that is what happened, rather than clearing the status and leaving the
+      // press looking like it did nothing.
       if (picked === null) {
-        setStatus(null);
+        setStatus(holding ? 'A phone was plugged in — allow USB debugging on it to finish connecting.' : null);
         return;
       }
 
