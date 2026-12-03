@@ -47,6 +47,15 @@ export function openPhonePanel() {
 let released = false;
 
 /**
+ * Whether an auto-hold is on its way: a second call while one is running returns at once, so a replug mid-authenticate
+ * (disconnect, connect) does not start a second `reconnect` on the same `USBDevice`. `reconnect` has no
+ * claimed-interface check — its comment in `src/core/browser/webusb.ts` notes that the browser hands back the same
+ * device, and that closing either wrapper closes the device under both — so both opens would succeed and the second
+ * one's close would drop the first one's hold.
+ */
+let holding = false;
+
+/**
  * Hold a phone this site was allowed before and is plugged in now, without the chooser — the same path a battle takes
  * the phone back by — so a reader who has already allowed one need not press Connect each time. Runs at the panel's
  * mount, and again as a phone is plugged in. Silent on failure: the dot stays red and the panel's Connect button still
@@ -55,52 +64,59 @@ let released = false;
  * Only where exactly one allowed phone is plugged in. Two is ambiguous — the chooser is the one way to say which — and
  * none has nothing to try. Bails too while a phone is already held or the reader has let one go in this tab: taking
  * one back after a disconnect would mean nothing, and taking one in place of what is held even less. The checks run
- * again after each await, so a battle's lend, or a disconnect part-way through, is not clobbered.
+ * again after each await, so a battle's lend, or a disconnect part-way through, is not clobbered; and `holding`
+ * serialises overlapping calls to one at a time, so a replug does not open the same device twice.
  */
 async function autoHold(): Promise<void> {
-  if (released || phoneStore.phone !== null || !('usb' in navigator)) {
+  if (holding || released || phoneStore.phone !== null || !('usb' in navigator)) {
     return;
   }
 
-  let devices;
+  holding = true;
 
   try {
-    devices = await navigator.usb.getDevices();
-  } catch {
-    return;
-  }
+    let devices;
 
-  const [only] = devices;
-
-  if (!only || devices.length !== 1 || released || phoneStore.phone !== null) {
-    return;
-  }
-
-  // `USBDevice.serialNumber` is `undefined` where the device never gave one; a phone that got this far has one.
-  const serial = only.serialNumber;
-
-  if (!serial) {
-    return;
-  }
-
-  try {
-    const { reconnect } = await loadChunk(() => import('./core/browser/webusb.js'));
-    const picked = await reconnect(serial);
-
-    // A battle may have lent the phone, or the reader disconnected, during the authenticate wait: let `picked` go.
-    if (released || phoneStore.phone !== null) {
-      await picked.close().catch(() => undefined);
+    try {
+      devices = await navigator.usb.getDevices();
+    } catch {
       return;
     }
 
-    await phoneStore.hold(picked);
-    void inventoryStore.read(picked);
+    const [only] = devices;
 
-    // Restore the stay-awake setting a battle that closed mid-run left changed, as `connectPhone` does on a press; a
-    // failure is swallowed like the rest, the dot being all this path says.
-    await putBack(picked).catch(() => undefined);
-  } catch {
-    // Silent.
+    if (!only || devices.length !== 1 || released || phoneStore.phone !== null) {
+      return;
+    }
+
+    // `USBDevice.serialNumber` is `undefined` where the device never gave one; a phone that got this far has one.
+    const serial = only.serialNumber;
+
+    if (!serial) {
+      return;
+    }
+
+    try {
+      const { reconnect } = await loadChunk(() => import('./core/browser/webusb.js'));
+      const picked = await reconnect(serial);
+
+      // A battle may have lent the phone, or the reader disconnected, during the authenticate wait: let `picked` go.
+      if (released || phoneStore.phone !== null) {
+        await picked.close().catch(() => undefined);
+        return;
+      }
+
+      await phoneStore.hold(picked);
+      void inventoryStore.read(picked);
+
+      // Restore the stay-awake setting a battle that closed mid-run left changed, as `connectPhone` does on a press; a
+      // failure is swallowed like the rest, the dot being all this path says.
+      await putBack(picked).catch(() => undefined);
+    } catch {
+      // Silent.
+    }
+  } finally {
+    holding = false;
   }
 }
 
