@@ -95,6 +95,10 @@ async function autoHold(): Promise<void> {
 
     await phoneStore.hold(picked);
     void inventoryStore.read(picked);
+
+    // Restore the stay-awake setting a battle that closed mid-run left changed, as `connectPhone` does on a press; a
+    // failure is swallowed like the rest, the dot being all this path says.
+    await putBack(picked).catch(() => undefined);
   } catch {
     // Silent.
   }
