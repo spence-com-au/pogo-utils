@@ -264,17 +264,6 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
-    "eventID": "go-pass-november-2026",
-    "name": "GO Pass: November",
-    "eventType": "go-pass",
-    "heading": "GO Pass",
-    "link": "https://leekduck.com/events/go-pass-november-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-11-03-go-pass-november-2026/go-pass-november-2026.jpg",
-    "start": "2026-11-03T10:00:00.000",
-    "end": "2026-12-01T10:00:00.000",
-    "added": "2026-10-22T13:29:09.732Z"
-  },
-  {
     "eventID": "hatch-day-december-2026",
     "name": "Hatch Day",
     "eventType": "event",
@@ -339,17 +328,6 @@
     "start": "2027-01-23T14:00:00.000",
     "end": "2027-01-23T17:00:00.000",
     "added": "2026-11-10T04:18:09.675Z"
-  },
-  {
-    "eventID": "max-mondays-2026-11-30",
-    "name": "Dynamax Cryogonal during Max Monday",
-    "eventType": "max-mondays",
-    "heading": "Max Mondays",
-    "link": "https://leekduck.com/events/max-mondays-2026-11-30/",
-    "image": "https://cdn.leekduck.com/assets/img/events/max-battles-kanto.jpg",
-    "start": null,
-    "end": null,
-    "added": "2026-10-19T22:36:12.344Z"
   },
   {
     "eventID": "max-mondays-2026-12-07",
@@ -544,9 +522,9 @@
     "eventType": "pokemon-go-tour",
     "heading": "Pokémon GO Tour",
     "link": "https://leekduck.com/events/pokemon-go-tour-alola-global-2027/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
-    "start": "2027-02-27T00:00:00.000",
-    "end": "2027-02-28T23:59:59.000",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-02-27-pokemon-go-tour-alola-global-2027/pokemon-go-tour-alola-global-2027.jpg",
+    "start": "2027-02-27T10:00:00.000",
+    "end": "2027-02-28T18:00:00.000",
     "added": "2026-10-12T00:00:00.000Z"
   },
   {
@@ -555,9 +533,9 @@
     "eventType": "pokemon-go-tour",
     "heading": "Pokémon GO Tour",
     "link": "https://leekduck.com/events/pokemon-go-tour-alola-kaohsiung-2027/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
-    "start": "2027-02-18T16:00:00.000Z",
-    "end": "2027-02-21T15:59:59.000Z",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-02-19-pokemon-go-tour-alola-kaohsiung-2027/pokemon-go-tour-alola-kaohsiung-2027.jpg",
+    "start": "2027-02-19T01:00:00.000Z",
+    "end": "2027-02-21T09:00:00.000Z",
     "added": "2026-10-12T00:00:00.000Z"
   },
   {
@@ -566,9 +544,9 @@
     "eventType": "pokemon-go-tour",
     "heading": "Pokémon GO Tour",
     "link": "https://leekduck.com/events/pokemon-go-tour-alola-los-angeles-2027/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
-    "start": "2027-02-19T08:00:00.000Z",
-    "end": "2027-02-22T07:59:59.000Z",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-02-19-pokemon-go-tour-alola-los-angeles-2027/pokemon-go-tour-alola-los-angeles-2027.jpg",
+    "start": "2027-02-19T17:00:00.000Z",
+    "end": "2027-02-22T01:00:00.000Z",
     "added": "2026-10-12T00:00:00.000Z"
   },
   {
@@ -715,17 +693,6 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
-    "eventID": "season-24-twilight-trails",
-    "name": "Twilight Trails",
-    "eventType": "season",
-    "heading": "Season",
-    "link": "https://leekduck.com/events/season-24-twilight-trails/",
-    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-09-08-season-24-twilight-trails/season-24-twilight-trails.jpg",
-    "start": "2026-09-08T10:00:00.000",
-    "end": "2026-12-01T10:00:00.000",
-    "added": "2026-10-12T00:00:00.000Z"
-  },
-  {
     "eventID": "season-25-daydream-destinations",
     "name": "Daydream Destinations",
     "eventType": "season",
@@ -803,15 +770,26 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
-    "eventID": "twilight-wishes-2026",
-    "name": "Twilight Wishes",
-    "eventType": "event",
-    "heading": "Event",
-    "link": "https://leekduck.com/events/twilight-wishes-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/twilight-wishes-2026.jpg?v2",
-    "start": null,
-    "end": null,
-    "added": "2026-10-19T22:36:12.344Z"
+    "eventID": "ultra-night-pokemon-go-tour-alola-kaohsiung-2027",
+    "name": "Ultra Night at Pokémon GO Tour: Alola - Kaohsiung 2027",
+    "eventType": "pokemon-go-tour",
+    "heading": "Pokémon GO Tour",
+    "link": "https://leekduck.com/events/ultra-night-pokemon-go-tour-alola-kaohsiung-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-02-19-ultra-night-pokemon-go-tour-alola-kaohsiung-2027/ultra-night-pokemon-go-tour-alola-kaohsiung-2027.jpg?v=1",
+    "start": "2027-02-19T09:00:00.000Z",
+    "end": "2027-02-21T11:00:00.000Z",
+    "added": "2026-12-03T13:47:05.930Z"
+  },
+  {
+    "eventID": "ultra-night-pokemon-go-tour-alola-los-angeles-2027",
+    "name": "Ultra Night at Pokémon GO Tour: Alola - Los Angeles 2027",
+    "eventType": "pokemon-go-tour",
+    "heading": "Pokémon GO Tour",
+    "link": "https://leekduck.com/events/ultra-night-pokemon-go-tour-alola-los-angeles-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-02-19-ultra-night-pokemon-go-tour-alola-los-angeles-2027/ultra-night-pokemon-go-tour-alola-los-angeles-2027.jpg?v=1",
+    "start": "2027-02-20T02:00:00.000Z",
+    "end": "2027-02-22T04:00:00.000Z",
+    "added": "2026-12-03T13:47:05.930Z"
   },
   {
     "eventID": "winter-holiday-2026",
@@ -819,7 +797,7 @@
     "eventType": "event",
     "heading": "Event",
     "link": "https://leekduck.com/events/winter-holiday-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-12-22-winter-holiday-2026/winter-holiday-2026.jpg",
     "start": "2026-12-22T10:00:00.000",
     "end": "2026-12-28T20:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
