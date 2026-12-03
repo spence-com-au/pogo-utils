@@ -1,7 +1,8 @@
 /**
  * The reader's own Pokémon the search finds, drawn under the query as cards in a grid of three, the way the game's
- * storage screen lays them out: CP over the picture, the name under it, then the HP bar and the badges. Read from the
- * PGSharp export the 📱 panel holds, so nothing shows until one is read or opened there.
+ * storage screen lays them out: CP and the favourite star on one line above the sprite, the name under it, and a short
+ * green rule dividing it from the next card. Badges follow underneath. Read from the PGSharp export the 📱 panel holds,
+ * so nothing shows until one is read or opened there.
  *
  * **Only the cards in view are drawn.** An account holds thousands of Pokémon, and every pill pressed judges them all
  * again, so a grid that drew each one would rebuild thousands of cards a press. Every card is the same height, which
@@ -30,7 +31,7 @@ const OVERSCAN = 4;
 const FIRST_ROWS = 8;
 
 const STAR = (
-  <svg class="fav" viewBox="0 0 24 24" width="18" height="18" role="img" aria-label="Favourite">
+  <svg class="fav" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label="Favourite">
     <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3 6.1 20.5l1.3-6.5L2.5 9.4l6.6-.8z" />
   </svg>
 );
@@ -65,9 +66,14 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
         )}
       </span>
       <span class="name">{shownName(row)}</span>
+      {/*
+       * The green rule the game draws under the name to part one card from the next; the HP itself is hidden from the
+       * eye (the game's storage screen does not show it either) but kept for a screen reader, where the number is still
+       * worth hearing.
+       */}
       <span class="hp">
         <span class="bar" aria-hidden="true" />
-        {row.hp === null ? '' : `${row.hp} HP`}
+        {row.hp !== null && <span class="sr">{`${row.hp} HP`}</span>}
       </span>
       <span class="badges">
         {badgesOf(row).map(({ kind, label }) => (

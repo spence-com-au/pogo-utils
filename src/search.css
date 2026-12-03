@@ -1128,16 +1128,40 @@ body[data-page='search'] {
   }
 
   /**
-   * The reader's own Pokémon the search finds, as cards in three columns the way the game's storage screen lays them
-   * out. Every card is the same height, which `search-results.tsx` counts on to draw only the rows near the window: a
-   * name runs to one line and the badges to the height this gives them, cut short past it, since one card taller than
-   * the rest would put every row under it out of place.
+   * The reader's own Pokémon the search finds, dressed as the game's own storage screen draws them: a soft mint ground
+   * under floating cards, each a CP and a yellow favourite star over a cyan-glow portrait, the name under it and a short
+   * green rule dividing it from the next. Every card is the same height, which `search-results.tsx` counts on to draw
+   * only the rows near the window: a name runs to one line and the badges to the height this gives them, cut short past
+   * it, since one card taller than the rest would put every row under it out of place.
+   *
+   * The game's palette for the storage screen, read off its own captures: the mint ground the cards float on, the dark
+   * navy ink for CP and the name, the gold star beside CP, the cyan glow behind each portrait and the green rule under
+   * the name. Scoped to `.results` so the tokens do not leak into the search controls above.
    */
 
   .results {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    padding: 16px 12px 22px;
+    border-radius: 16px;
+
+    --inv-ground: linear-gradient(180deg, #ecf9f1 0%, #e0f3ea 100%);
+    --inv-glow: radial-gradient(circle, #cfe9f6 0%, #e4f4fb 55%, rgb(228 244 251 / 0%) 72%);
+    --inv-cp-ink: #233548;
+    --inv-name-ink: #3b4652;
+    --inv-rule: #16a34a;
+    --inv-star: #f5b301;
+
+    background: var(--inv-ground);
+
+    @media (prefers-color-scheme: dark) {
+      --inv-ground: linear-gradient(180deg, #0f2922 0%, #0c231d 100%);
+      --inv-glow: radial-gradient(circle, #1f3f52 0%, #163343 55%, rgb(22 51 67 / 0%) 72%);
+      --inv-cp-ink: #d7e2ee;
+      --inv-name-ink: #d7e2ee;
+      --inv-rule: #34d17b;
+    }
   }
 
   .results > .empty {
@@ -1156,6 +1180,7 @@ body[data-page='search'] {
 
   .results-head h2 {
     margin: 0;
+    color: var(--inv-cp-ink);
     font-size: 18px;
   }
 
@@ -1180,52 +1205,60 @@ body[data-page='search'] {
   .mons {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 18px 6px;
     margin: 0;
     padding-inline: 0;
     list-style: none;
   }
 
+  /**
+   * The card has no border, no background and no shadow: the game's cards are portraits floating on the ground, parted
+   * only by the green rule under the name and the whitespace between them.
+   */
+
   .mon {
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 6px;
+    gap: 2px;
     align-items: center;
-    padding: 12px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--panel);
-    box-shadow: var(--shadow);
+    padding: 4px 2px 6px;
   }
 
   .mon .top {
     display: flex;
-    align-self: stretch;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 16px;
+    align-items: baseline;
+    gap: 4px;
+    justify-content: center;
+    color: var(--inv-cp-ink);
+    font-size: 19px;
     font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   .mon .cp small {
-    color: var(--muted);
-    font-size: 0.72em;
-    font-weight: 400;
+    margin-right: 1px;
+    font-size: 0.58em;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    opacity: 0.85;
   }
 
+  /* Filled solid gold, as the game draws it; no stroke so it reads as a glyph rather than an outline icon. */
+
   .mon .fav {
-    fill: #f5b301;
-    stroke: #a87400;
-    stroke-width: 1;
+    fill: var(--inv-star);
+    stroke: none;
+    transform: translateY(-1px);
   }
 
   .mon .portrait {
     display: grid;
-    width: min(110px, 60%);
+    width: min(110px, 62%);
     aspect-ratio: 1;
     place-items: center;
-    border-radius: 50%;
+    margin-top: 2px;
+    background: var(--inv-glow);
   }
 
   .mon .portrait .sprite {
@@ -1239,7 +1272,11 @@ body[data-page='search'] {
     font-size: 28px;
   }
 
-  /* The game marks a lucky Pokémon with a gold shimmer behind it rather than with a badge. */
+  /**
+   * The game's own portrait tints for lucky, shadow and purified, which read on the sprite the way a badge next to the
+   * name cannot. Lucky keeps its gold shimmer; shadow wears a soft purple aura, the game's Team Rocket hue; purified
+   * shows a pale halo.
+   */
 
   .mon.lucky .portrait {
     background: radial-gradient(circle, #fff3c4 0%, #f6cf5a 50%, rgb(246 207 90 / 0%) 71%);
@@ -1248,34 +1285,38 @@ body[data-page='search'] {
   .mon .name {
     max-width: 100%;
     overflow: hidden;
-    font-size: 15px;
-    font-weight: 600;
+    color: var(--inv-name-ink);
+    font-size: 14px;
+    font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  /**
+   * The short green rule under the name, kept on the `.hp` span it was already in. The `.bar` carries the pixels and
+   * the span holds the sr-only HP number, so both ends — the eye's and the screen reader's — read the card the way
+   * they did before.
+   */
+
   .mon .hp {
     display: flex;
-    min-height: 16px;
-    align-self: stretch;
-    gap: 6px;
-    align-items: center;
-    color: var(--muted);
-    font-size: 11px;
+    width: 54%;
+    justify-content: center;
   }
 
   .mon .bar {
-    height: 4px;
-    flex: 1;
-    border-radius: 2px;
-    background: var(--start);
+    width: 100%;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--inv-rule);
   }
 
   .mon .badges {
     display: flex;
-    height: 18px;
+    min-height: 18px;
     flex-wrap: wrap;
     gap: 4px;
+    margin-top: 4px;
     place-content: flex-start center;
     overflow: hidden;
   }
@@ -1351,6 +1392,7 @@ body[data-page='search'] {
 
   .unsure h3 {
     margin: 0;
+    color: var(--inv-cp-ink);
     font-size: 15px;
   }
 
@@ -1359,12 +1401,13 @@ body[data-page='search'] {
     font-size: 13px;
   }
 
-  /* Dimmed and dashed, so a Pokémon that might match is never read as one that does. */
+  /**
+   * Dimmed, so a Pokémon that might match is never read as one that does. The game's storage has no equivalent — nothing
+   * on that screen is unsure — so opacity is the one tell: the layout stays the one above for the other reason, that a
+   * reader whose eye has learnt where a card's CP and name sit does not want them moving between sections.
+   */
 
   .unsure .mon {
-    border-style: dashed;
-    background: transparent;
-    box-shadow: none;
     opacity: 0.55;
   }
 
@@ -1372,15 +1415,11 @@ body[data-page='search'] {
     /* Three columns of a phone's width leave a card some 110px, too narrow for two badges side by side. */
 
     .mons {
-      gap: 8px;
-    }
-
-    .mon {
-      padding: 8px 6px;
+      gap: 14px 4px;
     }
 
     .mon .top {
-      font-size: 13px;
+      font-size: 16px;
     }
 
     .mon .name {
@@ -1388,7 +1427,7 @@ body[data-page='search'] {
     }
 
     .mon .badges {
-      height: 40px;
+      min-height: 36px;
     }
 
     .output {
