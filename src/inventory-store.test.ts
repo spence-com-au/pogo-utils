@@ -101,7 +101,7 @@ afterEach(() => {
 
 test('a read reaches the phone for the export, converts it, and lands the rows', async () => {
   const rows = [{ dex: 25 }, { dex: 1 }];
-  const snapshot = { box: [] };
+  const snapshot = { box: [], account: { name: '0xNULL' } };
 
   mocks.parseSnapshot.mockReturnValue(snapshot);
   mocks.gameData.mockResolvedValue({ forms: [] });
@@ -116,7 +116,30 @@ test('a read reaches the phone for the export, converts it, and lands the rows',
   expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
   expect(mocks.rowsOf).toHaveBeenCalledWith(snapshot, { forms: [] });
   expect(store.rows).toStrictEqual(rows);
+
+  // The trainer is read off the same parsed snapshot as the rows, through the real `trainerOf`.
+  expect(store.trainer).toEqual({ name: '0xNULL' });
   expect(store.status).toStrictEqual({ state: 'idle' });
+});
+
+test('an export older than the account block lands without a trainer', async () => {
+  const store = new InventoryStore(phones);
+  await store.read(phone(async () => bytes('the export')).phone);
+
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(store.trainer).toBeNull();
+});
+
+test('clear forgets the trainer along with the rows', async () => {
+  mocks.parseSnapshot.mockReturnValue({ account: { name: '0xNULL' } });
+
+  const store = new InventoryStore(phones);
+  await store.read(phone(async () => bytes('the export')).phone);
+
+  expect(store.trainer).toEqual({ name: '0xNULL' });
+
+  await store.clear();
+  expect(store.trainer).toBeNull();
 });
 
 test('a read of a held phone that cannot reach the export keeps the reason and offers the export hint', async () => {
