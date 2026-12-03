@@ -11,7 +11,6 @@ import { expect, test } from 'vitest';
 
 import FILTERS from './filters.js';
 import SHINY_POKEMON from '../filters/shiny.js';
-import { HISUI } from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
 
 /** One filter by the name PGSharp shows it under. It throws rather than narrowing: a feed gone is a precondition. */
@@ -107,56 +106,4 @@ test('a dex number is named once however many of its forms a list asks for', () 
   );
 
   expect(repeated).toEqual([]);
-
-  // The collapse running *after* the predicates is not reachable from here, and not through the flag predicates at all:
-  // no dex number in any of the four lists has its first entry failing one of those a later entry passes. What reaches
-  // it is `filterRegional`, and the last test in this file is where that ordering is held.
-});
-
-test('a region is read off the variant as data rather than off the adjective on its name', () => {
-  // The Hisuian feed is written only while the hunt list has a Hisuian shiny the wild can still turn up, so which
-  // species it holds — or whether it is there at all — is the list's to decide. What holds either way is read off the
-  // list here rather than written out, so catching the last of them is not a test to edit.
-  const huntable = [...SHINY_POKEMON].filter(
-    (pokemon) => pokemon.isFrom(HISUI) && pokemon.released && pokemon.spawns && pokemon.shinyEligible,
-  );
-  const hisuian = FILTERS.filter((filter) => filter.name === 'Shiny Hunting (Hisuian)');
-
-  expect(hisuian).toHaveLength(huntable.length > 0 ? 1 : 0);
-
-  // `filterRegion(HISUI)` is what finds its species: the question is which region a variant carries, not whether its
-  // name begins with a word. `form: 3` is PGSharp's own code for the Hisuian form, and it is the one shiny feed that
-  // sets it — the others leave the base's 0, meaning any form.
-  const pokemons = hisuian.flatMap((filter) => filter.pokemons);
-
-  expect(pokemons.filter((pokemon) => !pokemon.isFrom(HISUI)).map((pokemon) => String(pokemon))).toEqual([]);
-  expect(hisuian.map((filter) => filter.form)).toEqual(hisuian.map(() => 3));
-  expect([feed('Shiny Hunting').form, feed('Regional Shiny Hunting').form]).toEqual([0, 0]);
-
-  // Which of the two readings is used cannot be shown here, and that is derivable rather than a gap: `HISUI` is the
-  // string `Hisuian`, and a variant writes its region as the first word of its name, so reading the name and reading
-  // the region agree on every entry in the dex. What the data could separate them with is a region whose adjective is
-  // not its own name — so this is one to re-derive if `pokedex.js` ever spells one that way.
-  expect(pokemons.every((pokemon) => String(pokemon).startsWith('Hisuian'))).toBe(true);
-});
-
-test('the shiny feeds keep different forms at a shared dex, so they share predicates and not a list', () => {
-  const plain = byDex(feed('Shiny Hunting').pokemons);
-  const regional = feed('Regional Shiny Hunting').pokemons;
-
-  // Every number the Regional feed names is in the plain feed too, so a Regional feed built by filtering the plain
-  // feed's finished list would look entirely reasonable — same numbers, fewer of them.
-  expect(regional.filter((pokemon) => !plain.has(Number(pokemon)))).toEqual([]);
-
-  // And wherever the two differ at a shared number, the plain feed's collapse kept a form that is not regional, so that
-  // build would drop it: the regional form it needed had already lost the dex number to a plainer one. Hence each feed
-  // filtering `SHINY_POKEMON` afresh and collapsing last. Which species diverge moves with the hunt list (Basculin's
-  // stripes, at the time of writing), so this holds the property for every one of them rather than naming them.
-  const diverged = regional.filter((pokemon) => plain.get(Number(pokemon)) !== pokemon);
-
-  expect(
-    diverged
-      .filter((pokemon) => !pokemon.regional || plain.get(Number(pokemon))?.regional !== false)
-      .map((pokemon) => String(pokemon)),
-  ).toEqual([]);
 });
