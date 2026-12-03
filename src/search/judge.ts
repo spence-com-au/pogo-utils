@@ -37,22 +37,6 @@ type Answer = boolean | null;
 const verdict = (answer: Answer): Verdict => (answer === null ? 'unsure' : answer ? 'yes' : 'no');
 
 /**
- * Whether `a` is a plainer form than `b`, as `baseForm` in `snapshot.mts` ranks them: a non-costume beats a costume,
- * the ordinary (`form === null`) beats any named form, and otherwise the earlier-encountered wins.
- */
-function plainer(a: Form, b: Form): boolean {
-  if (!a.costume && b.costume) {
-    return true;
-  }
-
-  if (a.costume && !b.costume) {
-    return false;
-  }
-
-  return a.form === null && b.form !== null;
-}
-
-/**
  * The origin cases this reader can place, mapping `originDetailCase` to one of the Search page's origin terms. See
  * `snapshot.mts` `Raw` for how each one was established. Cases left out are the ones the user's export leaves
  * ambiguous (0, 4, 10, 13, null): a Pokémon in one of them answers unsure for every origin term it could still be.
@@ -209,25 +193,16 @@ export function judging({ rows, data, now }: Collection) {
 
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
   // live on each form, since the costumed and regional forms carry their own — mostly empty, as a costumed Pikachu
-  // evolves nowhere. The vended list does not put the ordinary form first — 88 species list a costume or a regional
-  // first — so `formByDex` is seeded with the plainest, non-costume form, as `baseForm` in `snapshot.mts` picks it:
-  // the ordinary form where there is one, failing that the first non-costume form encountered.
-  const formByDex = new Map<number, Form>();
+  // evolves nowhere.
   const formByKey = new Map<string, Form>();
 
   for (const form of data.forms) {
-    const seen = formByDex.get(form.dex);
-
-    if (seen === undefined || plainer(form, seen)) {
-      formByDex.set(form.dex, form);
-    }
-
     formByKey.set(`${form.dex}|${form.form ?? ''}`, form);
   }
 
   // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
-  // the row's `form` and the base. A costume named only by its enum, or by more than one candidate, cannot pick one
-  // out — `evolvesBy` answers unsure there, since the family is the one answer the base form can stand in for.
+  // the row's `form`. A costume named only by its enum, or by more than one candidate, cannot pick one out —
+  // `evolvesBy` answers unsure there, since the family is the one answer `row.form`'s base-form hit stands in for.
   const formOf = (row: Row): Form | null => {
     if (row.dex === null) {
       return null;
@@ -241,7 +216,7 @@ export function judging({ rows, data, now }: Collection) {
       }
     }
 
-    return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? formByDex.get(row.dex) ?? null;
+    return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? null;
   };
 
   // Each evolution kind read off the branches the form carries: `item`'s a King's Rock or a Metal Coat, `trade`'s the
