@@ -10,7 +10,7 @@
  */
 
 import { type GameData } from '../../core/game-master.mts';
-import { parseSnapshot, rowsOf, type Snapshot } from './snapshot.mts';
+import { parseSnapshot, rowsOf, trainerOf, type Snapshot } from './snapshot.mts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
@@ -188,6 +188,16 @@ test('origin fields read off the export, null and empty where an older export le
   expect(byDex(25)?.raw).toMatchObject({ originDetailCase: 1, originEvents: ['gofest2026'] });
   expect(byDex(105)?.raw).toMatchObject({ originDetailCase: 3, originEvents: [] });
   expect(byDex(201)?.raw).toMatchObject({ originDetailCase: null, originEvents: [] });
+});
+
+test('the trainer comes off the account block, and is null where the export leaves one out or names none', () => {
+  // The real export carries `account.name`; the fixture snapshot is older, with no `account`, so the trainer is null.
+  expect(trainerOf(SNAPSHOT)).toBeNull();
+  expect(trainerOf({ ...SNAPSHOT, account: { name: '0xNULL' } })).toEqual({ name: '0xNULL' });
+
+  // An empty name is nothing answered, not a nameless trainer, since the export only reaches this once a sign-in has.
+  expect(trainerOf({ ...SNAPSHOT, account: { name: '' } })).toBeNull();
+  expect(trainerOf({ ...SNAPSHOT, account: {} })).toBeNull();
 });
 
 test('parseSnapshot keeps the ids as strings whatever their length and leaves other numbers alone', () => {

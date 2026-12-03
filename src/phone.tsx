@@ -42,8 +42,17 @@ const ago = (at: number) => (Date.now() - at < 60_000 ? 'just now' : relative(ne
  * and forget what was read.
  */
 function Yours({ held }: { held: Held | null }) {
-  const { rows: owned, readAt, status } = useInventory();
+  const { rows: owned, trainer, readAt, status } = useInventory();
   const reading = status.state === 'reading';
+
+  // The trainer name leads the line so it reads as whose Pokémon these are; where the export carries no name — an older
+  // one, or the demo phone's — the count stands on its own as it always has.
+  const landed =
+    owned !== null && readAt !== null
+      ? trainer !== null
+        ? `${trainer.name} — ${owned.length.toLocaleString()} Pokémon, read ${ago(readAt)}.`
+        : `${owned.length.toLocaleString()} Pokémon, read ${ago(readAt)}.`
+      : null;
 
   return (
     <section class="menu-section" aria-labelledby="phone-yours">
@@ -53,9 +62,9 @@ function Yours({ held }: { held: Held | null }) {
           'Reading your Pokémon…'
         ) : status.state === 'failed' ? (
           status.reason
-        ) : owned !== null && readAt !== null ? (
+        ) : landed !== null ? (
           <>
-            {`${owned.length.toLocaleString()} Pokémon, read ${ago(readAt)}.`}
+            {landed}
             {!held && ' Connect a phone to read them again.'}
           </>
         ) : (

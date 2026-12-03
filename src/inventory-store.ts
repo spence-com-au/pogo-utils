@@ -14,7 +14,7 @@ import type { Result } from './inventory-read.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { Store, useStore } from './store.js';
-import type { Row } from './tools/inventory/snapshot.mts';
+import type { Row, Trainer } from './tools/inventory/snapshot.mts';
 
 /** Whether a read is under way, or why the last one failed. */
 export type Status = { state: 'idle' } | { state: 'reading' } | { state: 'failed'; reason: string };
@@ -49,6 +49,12 @@ export class InventoryStore extends Store {
 
   /** The rows the last read that landed produced, kept through a read after it and after its phone is let go. */
   rows: readonly Row[] | null = null;
+
+  /**
+   * The trainer the rows came from, kept beside them. Null where an older export leaves out the `account` block, or
+   * where there are no rows: the next visit re-derives it from the kept export, so no migration.
+   */
+  trainer: Trainer | null = null;
 
   /** When the read the rows came from was made, in milliseconds since the epoch, or null with no rows. */
   readAt: number | null = null;
@@ -126,6 +132,7 @@ export class InventoryStore extends Store {
 
     if ('rows' in landed) {
       this.rows = landed.rows;
+      this.trainer = landed.trainer;
       this.readAt = at;
     } else {
       this.status = { state: 'failed', reason: landed.reason };
@@ -166,6 +173,7 @@ export class InventoryStore extends Store {
       const kept: Kept = { text: landed.text, at: Date.now() };
 
       this.rows = landed.rows;
+      this.trainer = landed.trainer;
       this.readAt = kept.at;
       this.status = { state: 'idle' };
 
@@ -199,6 +207,7 @@ export class InventoryStore extends Store {
     this.#serial = null;
     this.#reading = null;
     this.rows = null;
+    this.trainer = null;
     this.readAt = null;
     this.status = { state: 'idle' };
     this.emit();

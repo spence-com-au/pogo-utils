@@ -127,10 +127,35 @@ export interface Tag {
   name: string;
 }
 
+/**
+ * The account block the export carries, with the fields this surfaces to the UI. Everything is optional because the
+ * made-up fixtures predate it, and an older export that leaves `account` out still parses.
+ */
+export interface Account {
+  name?: string;
+}
+
 /** The parts of `PGSStats.json` this reads. */
 export interface Snapshot {
   pokemons: Mon[];
   tags: Tag[];
+  account?: Account;
+}
+
+/** The trainer behind the export, as the phone panel shows them. Null where the export states no name. */
+export interface Trainer {
+  name: string;
+}
+
+/**
+ * The trainer the export belongs to, or null where the export has no name — the made-up fixtures, or the first visit
+ * after an export older than the `account` block. The name comes straight off `account.name`, which the export states
+ * as a plain string.
+ */
+export function trainerOf(snapshot: Snapshot): Trainer | null {
+  const name = snapshot.account?.name;
+
+  return typeof name === 'string' && name !== '' ? { name } : null;
 }
 
 /**
