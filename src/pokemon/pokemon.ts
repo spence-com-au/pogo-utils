@@ -22,9 +22,6 @@ export default class Pokemon {
   #dex: number;
   #name: string;
 
-  /** The region this variant belongs to — its adjective (`PALDEA`), or null for a base species and a plain form. */
-  #region: string | null = null;
-
   #forms = new Map<string, Pokemon>();
 
   #regions = new Map<string, Pokemon>();
@@ -257,15 +254,6 @@ export default class Pokemon {
     return variant;
   }
 
-  /**
-   * Whether this one is the given region's variant — Paldean Tauros answers to `PALDEA`, and its breeds inherit the
-   * region so they answer too. The region is data the variant carries rather than the adjective at the front of its
-   * name. Distinct from `regional`, which asks whether a species is a region-locked spawn at all.
-   */
-  isFrom(region: string) {
-    return this.#region === region;
-  }
-
   /** The national dex number, which every form and regional variant of a species shares. */
   get dex() {
     return this.#dex;
@@ -369,7 +357,6 @@ export default class Pokemon {
     }
 
     const variant = this.#variant(`${region} ${this.#name}`);
-    variant.#region = region;
     this.#regions.set(region, variant);
     return variant;
   }
@@ -378,7 +365,6 @@ export default class Pokemon {
   #variant(name: string) {
     const variant = new Pokemon(this.#dex);
     variant.#name = name;
-    variant.#region = this.#region;
     variant.#shinyEligible = this.#shinyEligible;
     variant.#spawns = this.#spawns;
     variant.#released = this.#released;

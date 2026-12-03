@@ -43,20 +43,6 @@ test("forms declared after a descent are the variant's, not the species'", () =>
   expect(() => tauros.form('COMBAT_BREED')).toThrow(/has no COMBAT_BREED form/);
 });
 
-test('a variant carries the region it was declared under, where the species belongs to none', () => {
-  const tauros = POKEMON.TAUROS;
-
-  // A form inherits its parent's region, so a breed two levels down answers for Paldea where the species above it does
-  // not. What this cannot show is the region being data the variant holds rather than the adjective at the front of its
-  // name: `#createRegion` sets both from the same place, so reading the name instead passes every case here and the two
-  // can only disagree for a species whose own constant begins with one of the four adjectives. The dex has none, so
-  // that is a break unreachable with this data rather than one a wider corpus would catch.
-  expect(tauros.region(PALDEA).isFrom(PALDEA)).toBe(true);
-  expect(tauros.region(PALDEA).form('AQUA_BREED').isFrom(PALDEA)).toBe(true);
-  expect(tauros.isFrom(PALDEA)).toBe(false);
-  expect(POKEMON.DARMANITAN.form('ZEN_MODE').isFrom(GALAR)).toBe(false);
-});
-
 test('a Regional still spawns where the four rarity markers stop it', () => {
   // `isRegional` says where the wild turns one up, not whether it does, so it is the one marker here that leaves
   // spawning alone — and Paldean Tauros not spawning is its own `doesNotSpawn` rather than a consequence of the region.
