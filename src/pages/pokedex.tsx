@@ -815,11 +815,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       </dialog>
 
       <footer>
-        <p>
-          Every species: whether it is in the game, whether it has a shiny and which hunts still want it. The Pokémon
-          tab fills every species in the game. The other tabs show each hunt as a dex, filling a species once any form
-          of it is out (its shiny, in the Shiny dex) and off that hunt's list.
-        </p>
+        <p>Every species: whether it is in the game, whether it has a shiny and which hunts still want it.</p>
         <p>
           Pictures are the game's own, from PokeMiners, or PokeAPI's sprite where the game has none. The link updates as
           you filter, so you can share or bookmark a view.

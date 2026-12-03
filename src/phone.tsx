@@ -63,7 +63,10 @@ function Yours({ held }: { held: Held | null }) {
         ) : status.state === 'failed' ? (
           status.reason
         ) : landed !== null ? (
-          landed
+          <>
+            {landed}
+            {!held && ' Connect a phone to read them again.'}
+          </>
         ) : (
           <>
             Connect a phone or open PGSharp’s <code>{PGSTATS}</code>.

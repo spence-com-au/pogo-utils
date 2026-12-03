@@ -51,8 +51,8 @@ importers:
         specifier: 10.16.0
         version: 10.16.0(supports-color@10.2.2)
       eslint-config-prettier:
-        specifier: 10.1.8
-        version: 10.1.8(eslint@10.16.0(supports-color@10.2.2))
+        specifier: 10.1.9
+        version: 10.1.9(eslint@10.16.0(supports-color@10.2.2))
       fake-indexeddb:
         specifier: ^6.2.8
         version: 6.2.8
@@ -63,8 +63,8 @@ importers:
         specifier: ^17.14.0
         version: 17.14.0
       html-validate:
-        specifier: 11.23.0
-        version: 11.23.0(@vitest/expect@4.1.11)(vitest@5.1.2)
+        specifier: 11.24.0
+        version: 11.24.0(@vitest/expect@4.1.11)(vitest@5.1.2)
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4
@@ -956,8 +956,8 @@ packages:
     resolution: {integrity: sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==}
     engines: {node: '>=10'}
 
-  eslint-config-prettier@10.1.8:
-    resolution: {integrity: sha512-82GZUjRS0p/jganf6q1rEO25VSoHH0hKPCTrgillPjdI/3bgBhAE1QzHrHTizjpRvy6pGAvKjDJtk2pF9NDq8w==}
+  eslint-config-prettier@10.1.9:
+    resolution: {integrity: sha512-JnOR0K4u67CWOiSS3vaduGlLUWS32lGiyglMIV6AyvK9DBRpS+QhR2ESKaUe2eWGRsdVmrxy77yaOk2hzDa4Bg==}
     hasBin: true
     peerDependencies:
       eslint: '>=7.0.0'
@@ -1121,8 +1121,8 @@ packages:
     resolution: {integrity: sha512-n6l5uca7/y5joxZ3LUePhzmBFUJ+U2YWzhMa8XUTecSeSlQiZdF5XAd/Q3/WUl0VsXgUwWi8I7CNIwdI5WN1SQ==}
     engines: {node: '>=20.10'}
 
-  html-validate@11.23.0:
-    resolution: {integrity: sha512-IBJ+UeBhwpmOuxtOGyp69XwmnkX6J1XSA3r+UMHTiN2ZnYvFPURdLC9csPNVWWzctnnbbXlWxeh6TbkJFp22Qw==}
+  html-validate@11.24.0:
+    resolution: {integrity: sha512-OAdgka78wihYVBY1+KwVDjufbywJLRceF9FOv+PPf1TB9W2KdVDUe/k3fIxr2fWVUcHWvt3MctajjsoH4SEkzw==}
     engines: {node: ^22.22.0 || >= 24.8.0}
     hasBin: true
     peerDependencies:
@@ -2636,7 +2636,7 @@ snapshots:
 
   escape-string-regexp@4.0.0: {}
 
-  eslint-config-prettier@10.1.8(eslint@10.16.0(supports-color@10.2.2)):
+  eslint-config-prettier@10.1.9(eslint@10.16.0(supports-color@10.2.2)):
     dependencies:
       eslint: 10.16.0(supports-color@10.2.2)
 
@@ -2810,7 +2810,7 @@ snapshots:
 
   html-tags@5.1.0: {}
 
-  html-validate@11.23.0(@vitest/expect@4.1.11)(vitest@5.1.2):
+  html-validate@11.24.0(@vitest/expect@4.1.11)(vitest@5.1.2):
     dependencies:
       '@html-validate/stylish': 6.1.0
       '@sidvind/better-ajv-errors': 7.0.0(ajv@8.20.0)

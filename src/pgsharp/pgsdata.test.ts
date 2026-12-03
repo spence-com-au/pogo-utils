@@ -181,15 +181,14 @@ test('a point outside tz-lookup gets no `tz` and the count lands in the notes', 
 test('the hidden count in the repo lands in the notes', async () => {
   const backup = await buildBackup({ points: [], routes: [], hidden: 3 }, PASSWORD);
 
-  expect(backup.notes).toContain('3 hidden left out');
+  expect(backup.notes).toContain('3 hidden or dismissed left out');
 });
 
 test('backupSummary reads out counts, with any notes bracketed', () => {
   expect(backupSummary({ points: 5, routes: 2, pokemon: 4, notes: [] })).toBe(
-    'Built a partial backup — 5 waypoint(s), 2 route(s) and 4 feed filter(s). Import it into PGSharp.',
+    '5 waypoint(s), 2 route(s) and 4 feed filter(s).',
   );
   expect(backupSummary({ points: 5, routes: 2, pokemon: 4, notes: ['1 hidden', '1 dup'] })).toBe(
-    'Built a partial backup — 5 waypoint(s), 2 route(s) and 4 feed filter(s) ' +
-      '(1 hidden; 1 dup). Import it into PGSharp.',
+    '5 waypoint(s), 2 route(s) and 4 feed filter(s) (1 hidden; 1 dup).',
   );
 });
