@@ -54,7 +54,10 @@ function Yours({ held }: { held: Held | null }) {
         ) : status.state === 'failed' ? (
           status.reason
         ) : owned !== null && readAt !== null ? (
-          `${owned.length.toLocaleString()} Pokémon, read ${ago(readAt)}.`
+          <>
+            {`${owned.length.toLocaleString()} Pokémon, read ${ago(readAt)}.`}
+            {!held && ' Connect a phone to read them again.'}
+          </>
         ) : (
           <>
             Connect a phone or open PGSharp’s <code>{PGSTATS}</code>.
