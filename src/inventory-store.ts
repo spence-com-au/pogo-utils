@@ -2,8 +2,8 @@
  * The owned Pokémon this document holds, read from PGSharp's export rather than fetched: the whole account, decoded,
  * which the Pokédex marks against. Read off each phone the `phoneStore` comes to hold, or from a copy of the export the
  * reader opens. The export itself is kept in IndexedDB, the latest read alone, and parsed again as the next visit
- * starts, so the Pokédex is marked before a phone is connected; Forget drops it. Never published — the export is the
- * account itself, so it stays in the browser.
+ * starts, so the Pokédex is marked before a phone is connected; Forget drops it, and so does letting the demo phone go,
+ * whose made-up export is kept nowhere. Never published — the export is the account itself, so it stays in the browser.
  */
 
 import { loadChunk } from './chunks.js';
@@ -11,7 +11,7 @@ import type { Phone } from './core/browser/webusb.js';
 import { said } from './errors.js';
 import { inStore } from './indexed-db.js';
 import type { Result } from './inventory-read.js';
-import { phoneStore, type PhoneStore } from './phone-store.js';
+import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { Store, useStore } from './store.js';
 import type { Row } from './tools/inventory/snapshot.mts';
@@ -75,6 +75,10 @@ export class InventoryStore extends Store {
 
       if (phone !== null && phone.serial !== this.#serial) {
         void this.read(phone);
+      } else if (phone === null && this.#serial === DEMO_SERIAL) {
+        // The demo's made-up rows go with the demo phone, but any real export the reader had kept before trying the
+        // demo is restored from IndexedDB — a Forget would take it too, which the demo was never supposed to do.
+        this.#dropDemo();
       }
     });
   }
@@ -164,7 +168,18 @@ export class InventoryStore extends Store {
       this.rows = landed.rows;
       this.readAt = kept.at;
       this.status = { state: 'idle' };
-      void this.#keep((store) => store.put(kept, LATEST));
+
+      // A file is no phone, so leave `#serial` at null — a kept file standing in for a phone must not be mistaken for
+      // the demo when the demo is let go, and must not block the next phone handed back from being read.
+      if (source === 'file') {
+        this.#serial = null;
+      }
+
+      // The demo phone's export is not kept across visits: it is a made-up account for showing what the tab does, and a
+      // next visit with no demo connected would read as the reader's own Pokémon.
+      if (source === 'file' || source.serial !== DEMO_SERIAL) {
+        void this.#keep((store) => store.put(kept, LATEST));
+      }
     } else if (source !== 'file' && this.#phones.phone !== source) {
       this.#serial = null;
       this.status = { state: 'idle' };
@@ -189,6 +204,24 @@ export class InventoryStore extends Store {
     this.emit();
 
     return this.#keep((store) => store.delete(LATEST));
+  }
+
+  /**
+   * Drops the demo phone's made-up rows and whatever came with it, then reads the kept copy back off IndexedDB — a
+   * real export the reader had opened or read off a real phone before trying the demo. Nothing kept leaves the panel
+   * reading as it did before the demo. The write side is left alone, so `clear`'s delete is the only thing that takes
+   * a kept copy out of IndexedDB.
+   */
+  #dropDemo(): void {
+    this.#token++;
+    this.#serial = null;
+    this.#reading = null;
+    this.rows = null;
+    this.readAt = null;
+    this.status = { state: 'idle' };
+    this.emit();
+
+    void this.restore();
   }
 
   /**

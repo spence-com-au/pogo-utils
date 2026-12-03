@@ -10,7 +10,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import type { Phone } from './core/browser/webusb.js';
-import { PhoneStore } from './phone-store.js';
+import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
 
 const mocks = vi.hoisted(() => ({
   gameData: vi.fn(),
@@ -327,6 +327,103 @@ test('the rows stay once the phone they were read off is let go', async () => {
   phones.release();
 
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
+});
+
+test('the demo phone being let go drops its made-up rows, with nothing kept and nothing to restore', async () => {
+  const store = new InventoryStore(phones);
+
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  phones.release();
+  await vi.waitFor(() => expect(store.rows).toBeNull());
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+  expect(next.rows).toBeNull();
+
+  // The demo wrote nothing, and dropping it writes nothing either, so the database is not left behind.
+  expect(await indexedDB.databases()).toEqual([]);
+});
+
+test('a real export kept before the demo is brought back when the demo is let go', async () => {
+  mocks.rowsOf
+    .mockReturnValueOnce([{ dex: 150 }])
+    .mockReturnValueOnce([{ dex: 25 }])
+    .mockReturnValue([{ dex: 150 }]);
+  const store = new InventoryStore(phones);
+
+  // Opening a file writes the real export to IndexedDB and shows the real rows.
+  await store.open(new Blob(['the real export']));
+  expect(store.rows).toStrictEqual([{ dex: 150 }]);
+
+  // While the demo is held it covers the real rows in memory, but the kept copy in IndexedDB is left alone.
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  // Letting the demo go restores the real export off IndexedDB, rather than wiping it the way a Forget would.
+  phones.release();
+  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 150 }]));
+
+  // And the next visit still finds it.
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+  expect(next.rows).toStrictEqual([{ dex: 150 }]);
+});
+
+test('a file opened while the demo is held stays cleanly when the demo is let go, with no demo-drop in between', async () => {
+  mocks.rowsOf.mockReturnValueOnce([{ dex: 25 }]).mockReturnValue([{ dex: 150 }]);
+  const store = new InventoryStore(phones);
+
+  // Hold the demo first — this leaves #serial = DEMO_SERIAL.
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  // Open a file while the demo is still held. The file read must reset #serial off the demo, so that letting the demo
+  // go sees #serial as null and does not fire the demo-drop (which would flicker the file's rows to null and back).
+  await store.open(new Blob(['the real export']));
+  expect(store.rows).toStrictEqual([{ dex: 150 }]);
+
+  phones.release();
+
+  // No flicker: the rows stay as they were between the release and the subscribe handler, since the handler does
+  // nothing with #serial reset to null.
+  expect(store.rows).toStrictEqual([{ dex: 150 }]);
+
+  // Give any stray async work a tick to settle, then confirm the rows are still the file's.
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(store.rows).toStrictEqual([{ dex: 150 }]);
+});
+
+test('a real phone let go after the demo keeps its rows: the demo-clear is tied to the demo serial alone', async () => {
+  const store = new InventoryStore(phones);
+
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+
+  // The real phone replaces the demo in one step, so the store never sees phone=null with #serial=DEMO_SERIAL.
+  await phones.hold(phone(async () => bytes('the real export'), 'A').phone);
+  await landed(store);
+  phones.release();
+
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+});
+
+test('the demo phone export is not kept in IndexedDB, even while the demo is still held', async () => {
+  const store = new InventoryStore(phones);
+
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+  expect(next.rows).toBeNull();
+
+  // Nothing was ever written, so the database is not left behind either.
+  expect(await indexedDB.databases()).toEqual([]);
 });
 
 test('the latest read is kept, and the next visit parses it again with when it was read', async () => {
