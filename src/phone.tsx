@@ -2,9 +2,14 @@
  * The phone control in the top bar, between the notifications and the settings, on every tab: a phone with a dot, red
  * while no Android phone is held over WebUSB and green while one is, so the bar says which from any tab. A press opens
  * a panel. With a phone held, it says which phone it is, with a button to let it go; with none, its button offers the
- * browser's chooser to connect one. Connecting waits for that button rather than coming with the press, so a press
- * does the same whether a phone is held or not. With none held or plugged in, a second button holds the demo phone,
- * which reads recorded screens in place of a phone, the browser's chooser listing USB devices alone.
+ * browser's chooser to connect one, so the press itself touches nothing. With none held or plugged in, a second button
+ * holds the demo phone, which reads recorded screens in place of a phone, the browser's chooser listing USB devices
+ * alone.
+ *
+ * A phone this site was allowed before, plugged in on its own, is held without the chooser or the panel — at the
+ * document's load and as a phone is plugged in later. Pressing Disconnect blocks that for the rest of the tab, so a
+ * phone let go of once is not taken back without another press; the Connect button lifts the block again, and a reload
+ * clears it.
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
  * it is held, and offers to read it again or open a copy of the export instead.
@@ -32,6 +37,67 @@ let show = () => {};
 /** Opens the phone panel, where the reader's Pokémon are read, from a control outside the bar. */
 export function openPhonePanel() {
   show();
+}
+
+/**
+ * Whether the reader has pressed Disconnect in this tab, which blocks auto-hold for the rest of its life: after it has
+ * been said, taking the same phone back would mean nothing. A page reload clears it, which is the one way out short of a
+ * press on Connect, which clears it too — a chooser is a change of mind, and dismissing it changes none of this.
+ */
+let released = false;
+
+/**
+ * Hold a phone this site was allowed before and is plugged in now, without the chooser — the same path a battle takes
+ * the phone back by — so a reader who has already allowed one need not press Connect each time. Runs at the panel's
+ * mount, and again as a phone is plugged in. Silent on failure: the dot stays red and the panel's Connect button still
+ * says what went wrong on a press.
+ *
+ * Only where exactly one allowed phone is plugged in. Two is ambiguous — the chooser is the one way to say which — and
+ * none has nothing to try. Bails too while a phone is already held or the reader has let one go in this tab: taking
+ * one back after a disconnect would mean nothing, and taking one in place of what is held even less. The checks run
+ * again after each await, so a battle's lend, or a disconnect part-way through, is not clobbered.
+ */
+async function autoHold(): Promise<void> {
+  if (released || phoneStore.phone !== null || !('usb' in navigator)) {
+    return;
+  }
+
+  let devices;
+
+  try {
+    devices = await navigator.usb.getDevices();
+  } catch {
+    return;
+  }
+
+  const [only] = devices;
+
+  if (!only || devices.length !== 1 || released || phoneStore.phone !== null) {
+    return;
+  }
+
+  // `USBDevice.serialNumber` is `undefined` where the device never gave one; a phone that got this far has one.
+  const serial = only.serialNumber;
+
+  if (!serial) {
+    return;
+  }
+
+  try {
+    const { reconnect } = await loadChunk(() => import('./core/browser/webusb.js'));
+    const picked = await reconnect(serial);
+
+    // A battle may have lent the phone, or the reader disconnected, during the authenticate wait: let `picked` go.
+    if (released || phoneStore.phone !== null) {
+      await picked.close().catch(() => undefined);
+      return;
+    }
+
+    await phoneStore.hold(picked);
+    void inventoryStore.read(picked);
+  } catch {
+    // Silent.
+  }
 }
 
 /** How long ago `at` was, "just now" inside a minute, where Intl would say "now" and read as the read still going. */
@@ -180,6 +246,21 @@ export function Phone() {
     }
   }, [open, phone]);
 
+  // Try at the panel's mount, and again each time a phone is plugged in: a press on Connect need not be the first
+  // time, for a phone this site was allowed before. No `disconnect` listener, the browser's event being about the USB
+  // connection rather than this site's hold on it, so nothing here clobbers a battle's lend.
+  useEffect(() => {
+    void autoHold();
+
+    if (!('usb' in navigator)) {
+      return;
+    }
+
+    const check = () => void autoHold();
+    navigator.usb.addEventListener('connect', check);
+    return () => navigator.usb.removeEventListener('connect', check);
+  }, []);
+
   /**
    * Says `message` in the panel, opening it again where it was closed meanwhile: the page is live again once the
    * chooser has gone, while the phone waits for USB debugging to be allowed, and why it did not connect is worth
@@ -196,6 +277,8 @@ export function Phone() {
    * too, `connect` refusing with the reason.
    */
   async function connectPhone() {
+    // The press itself is the change of mind, the chooser's outcome aside: after it, auto-hold is back on.
+    released = false;
     setConnecting(true);
     setStatus('Pick the phone in the browser’s chooser, then allow USB debugging on it…');
 
@@ -273,6 +356,8 @@ export function Phone() {
    * `adb` server on this computer. A phone that throws as it closes was unplugged already, and is gone either way.
    */
   function disconnect() {
+    // Set before `release`, so the plug event a close may fire does not race with the flag.
+    released = true;
     setStatus(null);
     void phoneStore
       .release()
