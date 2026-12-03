@@ -10,7 +10,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import type { Phone } from './core/browser/webusb.js';
-import { PhoneStore } from './phone-store.js';
+import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
 
 const mocks = vi.hoisted(() => ({
   gameData: vi.fn(),
@@ -327,6 +327,49 @@ test('the rows stay once the phone they were read off is let go', async () => {
   phones.release();
 
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
+});
+
+test('the demo phone being let go clears its made-up rows, and the next visit has nothing kept', async () => {
+  const store = new InventoryStore(phones);
+
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  phones.release();
+  await vi.waitFor(() => expect(store.rows).toBeNull());
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+  expect(next.rows).toBeNull();
+});
+
+test('a real phone let go after the demo keeps its rows: the demo-clear is tied to the demo serial alone', async () => {
+  const store = new InventoryStore(phones);
+
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+
+  // The real phone replaces the demo in one step, so the store never sees phone=null with #serial=DEMO_SERIAL.
+  await phones.hold(phone(async () => bytes('the real export'), 'A').phone);
+  await landed(store);
+  phones.release();
+
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+});
+
+test('the demo phone export is not kept in IndexedDB, even while the demo is still held', async () => {
+  const store = new InventoryStore(phones);
+
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+  expect(next.rows).toBeNull();
+
+  // Nothing was ever written, so the database is not left behind either.
+  expect(await indexedDB.databases()).toEqual([]);
 });
 
 test('the latest read is kept, and the next visit parses it again with when it was read', async () => {

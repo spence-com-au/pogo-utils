@@ -2,8 +2,8 @@
  * The owned Pokémon this document holds, read from PGSharp's export rather than fetched: the whole account, decoded,
  * which the Pokédex marks against. Read off each phone the `phoneStore` comes to hold, or from a copy of the export the
  * reader opens. The export itself is kept in IndexedDB, the latest read alone, and parsed again as the next visit
- * starts, so the Pokédex is marked before a phone is connected; Forget drops it. Never published — the export is the
- * account itself, so it stays in the browser.
+ * starts, so the Pokédex is marked before a phone is connected; Forget drops it, and so does letting the demo phone go,
+ * whose made-up export is kept nowhere. Never published — the export is the account itself, so it stays in the browser.
  */
 
 import { loadChunk } from './chunks.js';
@@ -11,7 +11,7 @@ import type { Phone } from './core/browser/webusb.js';
 import { said } from './errors.js';
 import { inStore } from './indexed-db.js';
 import type { Result } from './inventory-read.js';
-import { phoneStore, type PhoneStore } from './phone-store.js';
+import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { Store, useStore } from './store.js';
 import type { Row } from './tools/inventory/snapshot.mts';
@@ -75,6 +75,10 @@ export class InventoryStore extends Store {
 
       if (phone !== null && phone.serial !== this.#serial) {
         void this.read(phone);
+      } else if (phone === null && this.#serial === DEMO_SERIAL) {
+        // The demo's made-up export goes with the demo phone: a reader who tried the demo has no account to carry past
+        // its connection, and leaving its rows up would read as the Pokédex marking against theirs.
+        void this.clear();
       }
     });
   }
@@ -164,7 +168,12 @@ export class InventoryStore extends Store {
       this.rows = landed.rows;
       this.readAt = kept.at;
       this.status = { state: 'idle' };
-      void this.#keep((store) => store.put(kept, LATEST));
+
+      // The demo phone's export is not kept across visits: it is a made-up account for showing what the tab does, and a
+      // next visit with no demo connected would read as the reader's own Pokémon.
+      if (source === 'file' || source.serial !== DEMO_SERIAL) {
+        void this.#keep((store) => store.put(kept, LATEST));
+      }
     } else if (source !== 'file' && this.#phones.phone !== source) {
       this.#serial = null;
       this.status = { state: 'idle' };
