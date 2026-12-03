@@ -329,7 +329,7 @@ test('the rows stay once the phone they were read off is let go', async () => {
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
 });
 
-test('the demo phone being let go clears its made-up rows, and the next visit has nothing kept', async () => {
+test('the demo phone being let go drops its made-up rows, with nothing kept and nothing to restore', async () => {
   const store = new InventoryStore(phones);
 
   await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
@@ -342,6 +342,35 @@ test('the demo phone being let go clears its made-up rows, and the next visit ha
   const next = new InventoryStore(new PhoneStore());
   await next.restore();
   expect(next.rows).toBeNull();
+
+  // The demo wrote nothing, and dropping it writes nothing either, so the database is not left behind.
+  expect(await indexedDB.databases()).toEqual([]);
+});
+
+test('a real export kept before the demo is brought back when the demo is let go', async () => {
+  mocks.rowsOf
+    .mockReturnValueOnce([{ dex: 150 }])
+    .mockReturnValueOnce([{ dex: 25 }])
+    .mockReturnValue([{ dex: 150 }]);
+  const store = new InventoryStore(phones);
+
+  // Opening a file writes the real export to IndexedDB and shows the real rows.
+  await store.open(new Blob(['the real export']));
+  expect(store.rows).toStrictEqual([{ dex: 150 }]);
+
+  // While the demo is held it covers the real rows in memory, but the kept copy in IndexedDB is left alone.
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  // Letting the demo go restores the real export off IndexedDB, rather than wiping it the way a Forget would.
+  phones.release();
+  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 150 }]));
+
+  // And the next visit still finds it.
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+  expect(next.rows).toStrictEqual([{ dex: 150 }]);
 });
 
 test('a real phone let go after the demo keeps its rows: the demo-clear is tied to the demo serial alone', async () => {

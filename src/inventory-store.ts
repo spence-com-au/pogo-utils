@@ -76,9 +76,9 @@ export class InventoryStore extends Store {
       if (phone !== null && phone.serial !== this.#serial) {
         void this.read(phone);
       } else if (phone === null && this.#serial === DEMO_SERIAL) {
-        // The demo's made-up export goes with the demo phone: a reader who tried the demo has no account to carry past
-        // its connection, and leaving its rows up would read as the Pokédex marking against theirs.
-        void this.clear();
+        // The demo's made-up rows go with the demo phone, but any real export the reader had kept before trying the
+        // demo is restored from IndexedDB — a Forget would take it too, which the demo was never supposed to do.
+        this.#dropDemo();
       }
     });
   }
@@ -198,6 +198,24 @@ export class InventoryStore extends Store {
     this.emit();
 
     return this.#keep((store) => store.delete(LATEST));
+  }
+
+  /**
+   * Drops the demo phone's made-up rows and whatever came with it, then reads the kept copy back off IndexedDB — a
+   * real export the reader had opened or read off a real phone before trying the demo. Nothing kept leaves the panel
+   * reading as it did before the demo. The write side is left alone, so `clear`'s delete is the only thing that takes
+   * a kept copy out of IndexedDB.
+   */
+  #dropDemo(): void {
+    this.#token++;
+    this.#serial = null;
+    this.#reading = null;
+    this.rows = null;
+    this.readAt = null;
+    this.status = { state: 'idle' };
+    this.emit();
+
+    void this.restore();
   }
 
   /**
