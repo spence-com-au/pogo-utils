@@ -76,7 +76,7 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
   const notes: string[] = [];
 
   if (repo.hidden) {
-    notes.push(`${repo.hidden} hidden left out`);
+    notes.push(`${repo.hidden} hidden or dismissed left out`);
   }
 
   const p = dedupeByName(repo.points);
@@ -142,15 +142,12 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
 }
 
 /**
- * What the page says once a build has finished. The caveats are bracketed only when there are any, so a clean build
- * reads as a sentence rather than as one trailing an empty pair of parentheses — which is the whole reason this is
- * assembled somewhere a test can see it.
+ * The counts line the page shows once a build has finished, with any caveats bracketed after them. The brackets are
+ * omitted when there are no caveats, so a clean build does not trail an empty `()`. Here rather than in the page so a
+ * test can pin the exact output.
  */
 export function backupSummary({ points, routes, pokemon, notes }: Omit<Backup, 'bytes'>) {
   const detail = notes.length ? ` (${notes.join('; ')})` : '';
 
-  return (
-    `Built a partial backup — ${points} waypoint(s), ${routes} route(s) and ${pokemon} feed filter(s)${detail}. ` +
-    'Import it into PGSharp.'
-  );
+  return `${points} waypoint(s), ${routes} route(s) and ${pokemon} feed filter(s)${detail}.`;
 }
