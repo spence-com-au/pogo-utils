@@ -88,9 +88,9 @@ body[data-page='integrations'] {
   }
 
   /**
-   * The nearby feed's notes (Live PokeMap's `After copying, press Import`, the Coin Bag's `Showing builds for`
-   * and the iOS sideload note) read as footnotes to the paragraph above. The panel's own column spaces them, so
-   * only the type matters.
+   * The nearby feed's notes (Live PokeMap's `Press Import under Live PokeMap's display filters`, the Coin Bag's
+   * `Showing builds for` and the iOS sideload note) read as footnotes to the paragraph above. The panel's own column
+   * spaces them, so only the type matters.
    */
 
   .backup .note {
