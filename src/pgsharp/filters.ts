@@ -7,12 +7,11 @@
  * — which is the other half of why the list stays rich at the source.
  */
 
-import { filterRegion, filterRegional, species, WILD_SPAWN_FILTERS, SHINY_HUNTING_FILTERS } from '../filters/narrow.js';
+import { species, WILD_SPAWN_FILTERS, SHINY_HUNTING_FILTERS } from '../filters/narrow.js';
 import PERFECT_IV_POKEMON from '../filters/perfect-ivs.js';
 import SHINY_POKEMON from '../filters/shiny.js';
 import XXL_POKEMON from '../filters/xxl.js';
 import XXS_POKEMON from '../filters/xxs.js';
-import { HISUI } from '../pokemon/pokedex.js';
 
 const baseFilter = {
   attrMode: 0,
@@ -48,17 +47,6 @@ const filters = [
     pokemons: species(SHINY_POKEMON, ...SHINY_HUNTING_FILTERS),
   },
   {
-    ...baseShinyHuntingFilter,
-    name: 'Shiny Hunting (Hisuian)',
-    form: 3,
-    pokemons: species(SHINY_POKEMON, ...SHINY_HUNTING_FILTERS, filterRegion(HISUI)),
-  },
-  {
-    ...baseShinyHuntingFilter,
-    name: 'Regional Shiny Hunting',
-    pokemons: species(SHINY_POKEMON, ...SHINY_HUNTING_FILTERS, filterRegional),
-  },
-  {
     ...baseFilter,
     name: '100%',
     distance: 10,
@@ -84,5 +72,5 @@ const filters = [
 
 // A filter whose every species has been caught or narrowed away is left out rather than written: a feed watching for
 // nothing loads cleanly and never alerts, which reads on the device as a feed still waiting. Dropping it here means the
-// hunt lists can shrink to nothing — the Hisuian one does as its last species are caught — without anything to unpick.
+// hunt lists can shrink to nothing without anything to unpick.
 export default filters.filter((filter) => filter.pokemons.length > 0);

@@ -11,9 +11,9 @@
 import Pokemon from '../pokemon/pokemon.js';
 
 /**
- * What `species` asks of an entry to decide whether it stays: the four flag predicates below, and whatever
- * `filterRegion` hands back. Named rather than written out at each call, so a predicate answering something other than
- * a boolean is rejected where it is declared instead of at whichever filter list first passes it along.
+ * What `species` asks of an entry to decide whether it stays: the flag predicates below. Named rather than written out
+ * at each call, so a predicate answering something other than a boolean is rejected where it is declared instead of at
+ * whichever filter list first passes it along.
  */
 export type Predicate = (pokemon: Pokemon) => boolean;
 
@@ -55,35 +55,21 @@ export function species(entries: ReadonlySet<Pokemon>, ...keep: Predicate[]) {
   return [...new Map(kept.map((entry) => [Number(entry), entry])).values()];
 }
 
-// Reads as filter's predicate: `species([...], filterShinyEligible)` drops the ones with no shiny to find. Only the two
-// a caller names for itself are exported; the other three are reachable through the lists below.
+// Reads as filter's predicate: `species([...], filterShinyEligible)` drops the ones with no shiny to find. The three
+// flag predicates are reachable through the lists below.
 
-export const filterRegional: Predicate = (pokemon) => pokemon.regional;
 const filterShinyEligible: Predicate = (pokemon) => pokemon.shinyEligible;
 const filterWildSpawns: Predicate = (pokemon) => pokemon.spawns;
 const filterReleased: Predicate = (pokemon) => pokemon.released;
 
-/**
- * A filter for one region's own — `filterRegion(PALDEA)` keeps the Paldean variants and drops the rest. Unlike
- * `filterRegional`, which asks whether a species is a region-locked spawn at all, this asks which region a variant
- * belongs to, so it reads the region the variant carries as data through `isFrom` rather than the adjective on its
- * name. It is a factory rather than a predicate: handed a region it returns the predicate `species` runs, so it sits in
- * a filter list beside the flag ones. A form of a regional variant inherits the region, so naming the region catches
- * its forms without naming each.
- */
-export const filterRegion =
-  (region: string): Predicate =>
-  (pokemon) =>
-    pokemon.isFrom(region);
-
 // What a scanner can ever show: both tools report wild spawns, so a species not in the game yet or one the wild never
 // turns up is a line neither would ever alert on. Every narrowing built on this module starts from these. `readonly`
 // because the callers spread them rather than hold them, so a `push` into either export would be an extra predicate on
-// all six PGSharp feeds and the display filter at once.
+// every PGSharp feed and the display filter at once.
 export const WILD_SPAWN_FILTERS: readonly Predicate[] = [filterReleased, filterWildSpawns];
 
-// The predicates every shiny hunt shares; a region or `filterRegional` is added to these per caller. Shared as a list
-// of predicates rather than a computed species list because `species` collapses to one entry per dex number: a list
-// built off another's collapsed list would filter what the dedupe already dropped, losing a regional form whose dex a
-// plainer form had won. Each caller therefore filters `SHINY_POKEMON` afresh, collapsing last.
+// The predicates every shiny hunt shares. Shared as a list of predicates rather than a computed species list because
+// `species` collapses to one entry per dex number: a list built off another's collapsed list would filter what the
+// dedupe already dropped, losing a regional form whose dex a plainer form had won. Each caller therefore filters
+// `SHINY_POKEMON` afresh, collapsing last.
 export const SHINY_HUNTING_FILTERS: readonly Predicate[] = [...WILD_SPAWN_FILTERS, filterShinyEligible];
