@@ -561,6 +561,149 @@ test('a form carries its size bands, the candy its evolutions cost and whether o
 });
 
 /**
+ * Eevee's eight branches, a trade evolution that is free after a trade, an item evolution that needs a King's Rock,
+ * and a buddy-task evolution that carries a `questDisplay`. The family id is the game master's, and the test reads it
+ * alongside each kind.
+ */
+test('a form carries its family and every evolution branch, each with what the game asks for it', async () => {
+  const forms = await formsOf(
+    [
+      species('V0133_POKEMON_EEVEE_NORMAL', {
+        pokemonId: 'EEVEE',
+        form: 'EEVEE_NORMAL',
+        familyId: 'FAMILY_EEVEE',
+        evolutionBranch: [
+          { evolution: 'VAPOREON', candyCost: 25 },
+          { evolution: 'JOLTEON', candyCost: 25 },
+          { evolution: 'FLAREON', candyCost: 25 },
+          {
+            evolution: 'ESPEON',
+            candyCost: 25,
+            kmBuddyDistanceRequirement: 10,
+            mustBeBuddy: true,
+            questDisplay: [{ questRequirementTemplateId: 'ESPEON_EVOLUTION_QUEST' }],
+          },
+          {
+            evolution: 'UMBREON',
+            candyCost: 25,
+            kmBuddyDistanceRequirement: 10,
+            mustBeBuddy: true,
+            questDisplay: [{ questRequirementTemplateId: 'UMBREON_EVOLUTION_QUEST' }],
+          },
+          { evolution: 'LEAFEON', candyCost: 25 },
+          { evolution: 'GLACEON', candyCost: 25 },
+          {
+            evolution: 'SYLVEON',
+            candyCost: 25,
+            questDisplay: [{ questRequirementTemplateId: 'SYLVEON_EVOLUTION_QUEST' }],
+          },
+        ],
+      }),
+      species('V0093_POKEMON_HAUNTER_NORMAL', {
+        pokemonId: 'HAUNTER',
+        form: 'HAUNTER_NORMAL',
+        familyId: 'FAMILY_GASTLY',
+        evolutionBranch: [{ evolution: 'GENGAR', candyCost: 100, noCandyCostViaTrade: true }],
+      }),
+      species('V0079_POKEMON_SLOWPOKE_NORMAL', {
+        pokemonId: 'SLOWPOKE',
+        form: 'SLOWPOKE_NORMAL',
+        familyId: 'FAMILY_SLOWPOKE',
+        evolutionBranch: [
+          { evolution: 'SLOWBRO', candyCost: 50 },
+          { evolution: 'SLOWKING', candyCost: 50, evolutionItemRequirement: 'ITEM_KINGS_ROCK' },
+        ],
+      }),
+      species('V0150_POKEMON_MEWTWO', {
+        pokemonId: 'MEWTWO',
+        form: undefined,
+        familyId: 'FAMILY_MEWTWO',
+        evolutionBranch: [{ temporaryEvolution: 'TEMP_EVOLUTION_MEGA_Y', temporaryEvolutionEnergyCost: 7500 }],
+      }),
+
+      // The target species' display name comes from the string table keyed on its species template's dex, so each
+      // has to be present for a branch above to resolve by name.
+      species('V0094_POKEMON_GENGAR_NORMAL', { pokemonId: 'GENGAR', form: 'GENGAR_NORMAL', familyId: 'FAMILY_GASTLY' }),
+      species('V0080_POKEMON_SLOWBRO_NORMAL', {
+        pokemonId: 'SLOWBRO',
+        form: 'SLOWBRO_NORMAL',
+        familyId: 'FAMILY_SLOWPOKE',
+      }),
+      species('V0199_POKEMON_SLOWKING_NORMAL', {
+        pokemonId: 'SLOWKING',
+        form: 'SLOWKING_NORMAL',
+        familyId: 'FAMILY_SLOWPOKE',
+      }),
+    ],
+    {
+      strings: [
+        'pokemon_name_0133',
+        'Eevee',
+        'pokemon_name_0093',
+        'Haunter',
+        'pokemon_name_0094',
+        'Gengar',
+        'pokemon_name_0079',
+        'Slowpoke',
+        'pokemon_name_0080',
+        'Slowbro',
+        'pokemon_name_0199',
+        'Slowking',
+        'pokemon_name_0134',
+        'Vaporeon',
+        'pokemon_name_0135',
+        'Jolteon',
+        'pokemon_name_0136',
+        'Flareon',
+        'pokemon_name_0196',
+        'Espeon',
+        'pokemon_name_0197',
+        'Umbreon',
+        'pokemon_name_0470',
+        'Leafeon',
+        'pokemon_name_0471',
+        'Glaceon',
+        'pokemon_name_0700',
+        'Sylveon',
+        'pokemon_name_0150',
+        'Mewtwo',
+      ],
+    },
+  );
+
+  const eevee = forms.find((f) => f.species === 'Eevee');
+  expect(eevee?.family).toBe('FAMILY_EEVEE');
+  expect(eevee?.evolutions.map((e) => e.species)).toStrictEqual([
+    'Vaporeon',
+    'Jolteon',
+    'Flareon',
+    'Espeon',
+    'Umbreon',
+    'Leafeon',
+    'Glaceon',
+    'Sylveon',
+  ]);
+  expect(eevee?.evolutions.find((e) => e.species === 'Espeon')).toStrictEqual({
+    species: 'Espeon',
+    item: false,
+    trade: false,
+    quest: true,
+  });
+
+  expect(forms.find((f) => f.species === 'Haunter')?.evolutions).toStrictEqual([
+    { species: 'Gengar', item: false, trade: true, quest: false },
+  ]);
+  expect(forms.find((f) => f.species === 'Slowpoke')?.evolutions).toStrictEqual([
+    { species: 'Slowbro', item: false, trade: false, quest: false },
+    { species: 'Slowking', item: true, trade: false, quest: false },
+  ]);
+
+  // A `temporaryEvolution` branch is a Mega over the base form, which `tempEvoOverrides` already stores: this field
+  // carries the game's evolutions and nothing else, so Mewtwo has none here even where the branch array holds one.
+  expect(forms.find((f) => f.species === 'Mewtwo')?.evolutions).toStrictEqual([]);
+});
+
+/**
  * Minior's Meteor shell, which the change of form mid-battle on its bare template turns it into, and Cramorant's two,
  * which the dump lists under its own spelling, `AlternateForms`. The core the shell breaks open into, and every form no
  * change names, is not battle-only.

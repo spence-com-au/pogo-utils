@@ -14,7 +14,7 @@
  * move and the first charged move only, as the community phrase list reports.
  */
 
-import { effectiveness, type GameData } from '../core/game-master.mts';
+import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
@@ -27,7 +27,7 @@ export type Verdict = 'yes' | 'no' | 'unsure';
 /** What a search is judged against: every Pokémon the reader has, the game data and the time it is asked at. */
 export interface Collection {
   rows: readonly Row[];
-  data: Pick<GameData, 'combat' | 'cpm' | 'effectiveness' | 'megas' | 'moveNumbers'>;
+  data: Pick<GameData, 'combat' | 'cpm' | 'effectiveness' | 'forms' | 'megas' | 'moveNumbers'>;
   now: number;
 }
 
@@ -190,6 +190,81 @@ export function judging({ rows, data, now }: Collection) {
 
   const megas = new Set(data.megas.map((mega) => mega.dex));
   const fortieth = data.cpm.find(([level]) => level === 40)?.[1] ?? Infinity;
+
+  // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
+  // live on each form, since the costumed and regional forms carry their own — mostly empty, as a costumed Pikachu
+  // evolves nowhere.
+  const formByKey = new Map<string, Form>();
+
+  for (const form of data.forms) {
+    formByKey.set(`${form.dex}|${form.form ?? ''}`, form);
+  }
+
+  // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
+  // the row's `form`. A costume named only by its enum, or by more than one candidate, cannot pick one out —
+  // `evolvesBy` answers unsure there, since the family is the one answer `row.form`'s base-form hit stands in for.
+  const formOf = (row: Row): Form | null => {
+    if (row.dex === null) {
+      return null;
+    }
+
+    if (row.costume !== null && row.costume.length === 1) {
+      const byCostume = formByKey.get(`${row.dex}|${row.costume[0]}`);
+
+      if (byCostume !== undefined) {
+        return byCostume;
+      }
+    }
+
+    return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? null;
+  };
+
+  // Each evolution kind read off the branches the form carries: `item`'s a King's Rock or a Metal Coat, `trade`'s the
+  // free-after-trade line Haunter to Gengar is on, `quest`'s a buddy task — hearts for Mantyke, kilometres and
+  // buddy-time for Espeon. A form the game master records no branch for — a terminal evolution, as Vaporeon — is `no`
+  // for every kind, which is the right answer. A costume known only by its enum, or by more than one name, or by a
+  // name the game master has no form for leaves the branches ambiguous: the few costumes that evolve are far outnumbered
+  // by those that do not, so unsure beats guessing from the base.
+  const evolvesBy = (row: Row, kind: 'item' | 'trade' | 'quest'): Answer => {
+    if (row.dex === null) {
+      return null;
+    }
+
+    if (row.costume === null || row.costume.length > 1) {
+      return null;
+    }
+
+    if (row.costume.length === 1 && !formByKey.has(`${row.dex}|${row.costume[0]}`)) {
+      return null;
+    }
+
+    const form = formOf(row);
+
+    return form === null ? null : form.evolutions.some((evolution) => evolution[kind]);
+  };
+
+  // Every family a vended species' folded name starts with — Eevee's as `eevee`, `eeve`, `eev`, `ee`, `e` — so `+eev`
+  // can read the family it marks by taking the species whose folded name starts with `eev`. A family is listed once
+  // per starting text, since every form of one shares it; one that reads the row's family out of the many answers
+  // `+<name>` holds on it.
+  const familiesByStart = new Map<string, Set<string>>();
+
+  for (const form of data.forms) {
+    const folded = fold(form.species);
+
+    for (let length = 1; length <= folded.length; length++) {
+      const prefix = folded.slice(0, length);
+      let families = familiesByStart.get(prefix);
+
+      if (families === undefined) {
+        families = new Set();
+        familiesByStart.set(prefix, families);
+      }
+
+      families.add(form.family);
+    }
+  }
+
   const known = (exact: number | null | undefined): Value => (exact == null ? unknown : [exact, exact]);
   const unknown: Value = [-Infinity, Infinity];
 
@@ -285,6 +360,12 @@ export function judging({ rows, data, now }: Collection) {
         return row.purified;
       case 'megaevolve':
         return row.dex === null ? null : megas.has(row.dex);
+      case 'item':
+        return evolvesBy(row, 'item');
+      case 'tradeevolve':
+        return evolvesBy(row, 'trade');
+      case 'evolvequest':
+        return evolvesBy(row, 'quest');
       case 'dynamax':
         return row.max !== null || null;
       case 'gigantamax':
@@ -353,7 +434,21 @@ export function judging({ rows, data, now }: Collection) {
 
   function byName(text: string, row: Row): Answer {
     if (text.startsWith('+')) {
-      return null;
+      // `+<name>` picks out a family — every form in an evolutionary line shares one, so `+eevee` finds Eevee and
+      // every Eeveelution — and the game reads a prefix as the name itself: `+char` the three species the `+` on
+      // `charmander` would, every family ending in a species starting with `char`. Fall to unsure where the row's
+      // family cannot be looked up (an unknown species) or where no vended species starts with the typed text (an
+      // unreleased species the game may know of).
+      const form = formOf(row);
+      const asked = fold(text.slice(1));
+
+      if (form === null) {
+        return null;
+      }
+
+      const families = familiesByStart.get(asked);
+
+      return families === undefined ? null : families.has(form.family);
     }
 
     /*

@@ -378,7 +378,7 @@ carrying what was actually arranged, so switching the toggle back off restores t
 rewrite to undo. The substitutions are listed under the string, because one of them is not an equivalence: a name
 matches nicknames as well as species, where a dex number matches the species alone. What it will not do is turn
 `+charmander` into `4,5,6`, or shorten it to `+charm` by reaching the family through another of its members; both need
-to know which species share an evolution family, which is data this repository does not hold.
+to reach from the typed tree into the data behind each pill, which the rewrite stays away from.
 
 ## Pokédex
 
