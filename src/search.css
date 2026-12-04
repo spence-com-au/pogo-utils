@@ -138,9 +138,13 @@ body[data-page='search'] {
     border-color: var(--accent);
   }
 
-  /* Nothing built yet is a state worth showing as words rather than as an empty box the reader wonders about. */
+  /**
+   * Nothing built yet is a state worth showing as words rather than as an empty box the reader wonders about. Keyed
+   * on the input itself rather than on a class, since `::placeholder` only draws when the field is empty anyway and a
+   * class gating the rule left this one at full strength where a cleared input and a non-empty tree disagreed.
+   */
 
-  .output input#query.empty::placeholder {
+  .output input#query::placeholder {
     color: var(--muted);
   }
 
@@ -245,9 +249,9 @@ body[data-page='search'] {
   }
 
   /**
-   * The row of settings beneath the string: the two toggles and *Clear*. Flowed and gapped rather than justified, now
-   * that there is only one group of things on it — a count on the opposite side used to be what the space-between was
-   * for, and with it gone one layout line is plenty.
+   * The row of settings beneath the string: *Compact* and *Clear*. Flowed and gapped rather than justified, now that
+   * there is only one group of things on it — a count on the opposite side used to be what the space-between was for,
+   * and with it gone one layout line is plenty.
    */
 
   .output .meta {
@@ -259,7 +263,7 @@ body[data-page='search'] {
     color: var(--muted);
   }
 
-  /* Compact and Advanced here, and the toggle under the Favourites that shows the hidden presets. */
+  /* *Compact* here, and the toggle under the Favourites that shows the hidden presets. */
 
   .toggle {
     display: inline-flex;
@@ -275,8 +279,8 @@ body[data-page='search'] {
   }
 
   /**
-   * *Clear* sits at the end of the meta row, with the two toggles left of it — the pair are read-time settings, the
-   * button is a one-shot destructive action, and `margin-inline-start: auto` is what keeps the three apart in a row
+   * *Clear* sits at the end of the meta row, with *Compact* left of it — one is a read-time setting, the other is a
+   * one-shot destructive action, and `margin-inline-start: auto` is what pushes the button to the far end in a row
    * that wraps on a narrow screen.
    */
 
@@ -1027,9 +1031,10 @@ body[data-page='search'] {
   }
 
   /**
-   * An end asking nothing is muted, which is where a number box has the browser's own grey: nothing in this repository
-   * styles `::placeholder`, so an empty box is greyed for free where a `select` showing its blank option would read at
-   * full strength — as a level that had been chosen rather than as one that had not.
+   * An end asking nothing is muted, which is where a number box has the browser's own grey: the only `::placeholder`
+   * rule on the page is on the top input itself, so an end box relies on the browser's default grey where a `select`
+   * showing its blank option would read at full strength — as a level that had been chosen rather than as one that
+   * had not.
    */
 
   .pill .bounds select:has(option[value='']:checked) {

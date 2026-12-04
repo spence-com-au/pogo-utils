@@ -296,6 +296,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const root = cardsOf(state.tree);
 
   /**
+   * The string the reader sees when they go into an empty box, which is the arrangement written out without the
+   * shortening — a seed from `query` would hand *Compact*'s rewrites (`charmander` → `4`, `eevee` → `eev`) to the next
+   * parse and quietly replace the pills with them.
+   */
+  const unshortened = compose({ ...state, optimise: false }).query;
+
+  /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
    */
   const mine = toFragment(state);
@@ -791,7 +798,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               ref={inputRef}
               id="query"
               type="text"
-              class={query || (rawFocused && raw) ? undefined : 'empty'}
               value={rawFocused ? raw : query}
               placeholder="Nothing yet"
               autocomplete="off"
@@ -802,11 +808,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               onFocus={() => {
                 setRawFocused(true);
 
-                // Seeded from the current query only on the way into an empty box, so brackets a reader typed last
-                // time come back with them. A card edit or preset load wipes `raw` elsewhere, which is what puts the
-                // composed string into the box on the way back in.
+                // Seeded from the arrangement spelled out only on the way into an empty box, so brackets a reader
+                // typed last time come back with them. *Compact*'s rewrites are deliberately left out — seeding from
+                // `query` with it on would hand `charmander` → `4` back to the next parse and replace the pill. A card
+                // edit or preset load wipes `raw` elsewhere, which is what puts the composed string into the box on
+                // the way back in.
                 if (raw === '') {
-                  setRaw(query);
+                  setRaw(unshortened);
                 }
               }}
               onInput={(event) => {
