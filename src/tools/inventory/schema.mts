@@ -243,26 +243,27 @@ function validateDisplay(value: unknown, path: string): void {
 
 /**
  * Validate one stored Pokémon. The row converter at `rowsOf` skips eggs and Mon with null `pokemonDisplay` before
- * reading any other field, so the validator matches: `isEgg` and `pokemonDisplay` are both checked, then an egg or
- * null-display Mon stops there and no other field of such an entry is read. (A non-null `pokemonDisplay` is always
- * walked, even on an egg that happens to carry one, since the display's shape is cheap to pin and tells us the
- * display subtree has not drifted.) PGSharp writes eggs as stripped-down objects — just `id`, `isEgg` and
- * `pokemonDisplay` — and insisting on the rest would reject real exports.
+ * reading any other field, so the validator matches: once `isEgg` has been pinned as a boolean, an egg stops here
+ * whatever the rest of the entry looks like, and a non-egg Mon with null `pokemonDisplay` stops the same way.
+ * PGSharp writes eggs as stripped-down objects — just `id`, `isEgg` and `pokemonDisplay` — and insisting on the
+ * rest would reject real exports.
  */
 function validateMon(value: unknown, path: string): void {
   const mon = asObject(value, path);
 
   asBoolean(mon.isEgg, `${path}.isEgg`);
 
-  const display = mon.pokemonDisplay;
-
-  if (display !== null) {
-    validateDisplay(display, `${path}.pokemonDisplay`);
-  }
-
-  if (mon.isEgg === true || display === null) {
+  if (mon.isEgg === true) {
     return;
   }
+
+  const display = mon.pokemonDisplay;
+
+  if (display === null) {
+    return;
+  }
+
+  validateDisplay(display, `${path}.pokemonDisplay`);
 
   for (const [key, check] of MON_ENTRIES) {
     check(mon[key], `${path}.${key}`);

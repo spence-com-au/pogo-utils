@@ -172,6 +172,16 @@ test('a non-egg Mon with null `pokemonDisplay` short-circuits the same as an egg
   expect(pathFor(bag)).toBeNull();
 });
 
+test('an egg accepts whatever `pokemonDisplay` carries, since `rowsOf` never reads it', () => {
+  // The row converter skips the egg before reading display, so any shape here leaves the validator fine — the match
+  // with `rowsOf` holds for a dict, null, a bare number or any other value.
+  for (const display of [null, 123, 'whatever', {}, [], true]) {
+    const bag = sample();
+    (bag.pokemons as Bag[])[0] = { isEgg: true, pokemonDisplay: display };
+    expect(pathFor(bag), `display=${JSON.stringify(display)}`).toBeNull();
+  }
+});
+
 test('an egg still fails if `isEgg` is the wrong type', () => {
   const bad = sample();
   (bad.pokemons as Bag[])[0] = { isEgg: 'yes', pokemonDisplay: null };
