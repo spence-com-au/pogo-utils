@@ -40,10 +40,11 @@
  * ## Tied to the types
  *
  * The required fields of `Mon`, `Display` and `Tag` are listed as checker tables typed `Record<RequiredKeys<T>, …>`,
- * and the optional fields the same way with `OptionalKeys<T>`. A new field added, renamed or retyped on any of those
- * three interfaces lands as a TypeScript error here, not a runtime drift someone has to notice. The two row-converter
- * guards — `isEgg` and `pokemonDisplay` — are checked apart from the Mon table, since an egg or null-display entry
- * short-circuits before the rest is read.
+ * and the optional fields the same way with `OptionalKeys<T>`. A new field added, removed or renamed on any of those
+ * three interfaces lands as a TypeScript error here, not a runtime drift someone has to notice; a retype — same name,
+ * different type — still fires only at parse, since the table's `Check` signature does not carry the field's declared
+ * type. The two row-converter guards — `isEgg` and `pokemonDisplay` — are checked apart from the Mon table, since an
+ * egg or null-display entry short-circuits before the rest is read.
  */
 
 import type { Display, Mon, Snapshot, Tag } from './snapshot.mts';
@@ -125,8 +126,10 @@ function asStringArray(value: unknown, path: string): void {
 type Check = (value: unknown, path: string) => void;
 
 /**
- * The keys of `T` that are declared without `?`. A table typed `Record<RequiredKeys<T>, Check>` is one entry per
- * required field, so a new required field added to `T` lands here as a TypeScript error and a rename does too.
+ * The keys of `T` that are declared without `?`. A table typed `Record<RequiredKeys<T>, Check>` holds one entry per
+ * required field, so a new required field added to `T`, one removed, or one renamed (add plus remove) lands here as a
+ * TypeScript error. A retype of an existing field — same name, different type — does not: the entry's `Check`
+ * signature ignores the field's declared type, so retypes still only fire at parse.
  */
 type RequiredKeys<T> = { [K in keyof T]-?: object extends Pick<T, K> ? never : K }[keyof T];
 
@@ -240,9 +243,11 @@ function validateDisplay(value: unknown, path: string): void {
 
 /**
  * Validate one stored Pokémon. The row converter at `rowsOf` skips eggs and Mon with null `pokemonDisplay` before
- * reading any other field, so the validator matches: a Mon that is either short-circuits here, and nothing else of
- * such an entry is touched. PGSharp writes eggs as stripped-down objects (just `id`, `isEgg`, `pokemonDisplay`), and
- * insisting on the rest would reject real exports.
+ * reading any other field, so the validator matches: `isEgg` and `pokemonDisplay` are both checked, then an egg or
+ * null-display Mon stops there and no other field of such an entry is read. (A non-null `pokemonDisplay` is always
+ * walked, even on an egg that happens to carry one, since the display's shape is cheap to pin and tells us the
+ * display subtree has not drifted.) PGSharp writes eggs as stripped-down objects — just `id`, `isEgg` and
+ * `pokemonDisplay` — and insisting on the rest would reject real exports.
  */
 function validateMon(value: unknown, path: string): void {
   const mon = asObject(value, path);
