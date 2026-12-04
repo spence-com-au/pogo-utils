@@ -10,10 +10,10 @@
  * the box and a press on a pill are two ways of writing the same thing. The box shows the string the game will read
  * when nobody is editing it, and whatever the reader is typing while their caret is in it: focus is the hinge.
  *
- * **Advanced is a toggle, not a tab.** A reader who wants brackets in their typed form flips it on; what they typed is
- * then preserved across blurs so they can go on editing it. Off, every blur rewrites the box to the game's own
- * bracket-free form. Nothing about the toggle is in the link, as nothing about focus is — it is how *this* reader is
- * working rather than part of the query.
+ * **The brackets the game has none of are typed here all the same**, because a search is often easier to say that way
+ * and `parse.js` reads them either way. So the box keeps the reader's own text across blurs, and only on the way back
+ * into an empty box is the composed string seeded: brackets a reader typed come back with them, and the cards still
+ * say the same tree below.
  *
  * The catalogue is a modal sheet rather than a column under the cards, because on a phone that column was most of the
  * page and the cards scrolled away while it was in use. A sheet is opened for one card, so each press in it is one
@@ -246,8 +246,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * The reader's own text in the top input: what they are typing while their caret is in the box, or what they typed
    * last and want kept for next time where that is a different thing from what the game sees. Why a piece of state is
    * worth it: the input shows `query` when nobody is editing, which is the string with any brackets rewritten out, and
-   * `raw` when the reader is. Preserved across blurs only in *Advanced*: the mode's whole reason to exist is
-   * brackets, so the box has to be able to show them again on the way back in.
+   * `raw` when the reader is. Kept across blurs so the brackets a reader typed come back with them — a card edit,
+   * `arrange` or a fragment load is the only thing that wipes it, since the typed form no longer describes the tree.
    */
   const [raw, setRaw] = useState('');
 
@@ -256,13 +256,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /** Why the text in the box cannot be read as a query. Null while it reads cleanly. */
   const [rawError, setRawError] = useState<string | null>(null);
-
-  /**
-   * Whether the top input accepts brackets. Not in the link and not stored: the arrangement is what a link carries,
-   * and the toggle only decides whether *this* reader's typed form is preserved between visits to the box. Off to
-   * begin with, so a casual reader is never asked to read a syntax before typing a name.
-   */
-  const [advanced, setAdvanced] = useState(false);
 
   /**
    * The name being typed for the next favourite, and whether the last write of the list was refused. The list itself is
@@ -283,7 +276,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const hiddenCount = PRESETS.filter(({ id }) => hidden.includes(id)).length;
 
-  /** Whether the hidden presets are drawn, dimmed, to be shown again. Not stored, as `advanced` is not. */
+  /** Whether the hidden presets are drawn, dimmed, to be shown again. Not stored, as `rawFocused` is not. */
   const [showHidden, setShowHidden] = useState(false);
 
   const [offered, setOffered] = useState<readonly Offer[]>([]);
@@ -364,12 +357,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * A whole arrangement put on the cards in place of the one there, which is what a preset, a favourite and a pasted
    * link each are, laid out as cards on the way in. A span box being typed in names a path in the tree being replaced,
-   * and `raw` is wiped because the reader's typed form no longer describes this tree.
+   * and `raw` is wiped because the reader's typed form no longer describes this tree. The refusal under the box goes
+   * too — it was about text that no longer sits there.
    */
   function arrange(tree: Node) {
     setState((was) => ({ ...was, tree: cardsOf(tree) }));
     setTypedBound(null);
     setRaw('');
+    setRawError(null);
   }
 
   /**
@@ -403,11 +398,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * The cards with one edit made to them. Every change to the arrangement comes through here, and through `cardsOf` on
    * the way out, so a card a removal has left with one pill or none is tidied whichever edit it was. `raw` is wiped
    * with every card edit, since a card press puts the focus on the card and off the top input — the reader is no
-   * longer the one driving it, and the typed form they left behind would be stale on the way back in.
+   * longer the one driving it, and the typed form they left behind would be stale on the way back in. The refusal
+   * under the box goes too, for the same reason.
    */
   const edit = (change: (tree: Group) => Node) => {
     setState((was) => ({ ...was, tree: cardsOf(change(cardsOf(was.tree))) }));
     setRaw('');
+    setRawError(null);
   };
 
   /** A term from the catalogue, as the pill it will become. */
@@ -777,7 +774,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         <h1 class="sr">Search Strings</h1>
         <p class="sub">
           Build a search string for Pokémon GO's storage screen. Type into the box at the top, or press filters on the
-          cards below. Turn on <em>Advanced</em> to use brackets.
+          cards below.
         </p>
       </header>
 
@@ -786,8 +783,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <div class="string">
             {/*
              * The input the reader edits and the string Copy writes, in one box. Focus is the hinge: `raw` while the
-             * caret is in it, `query` while it is not. In *Advanced* the two differ — `(a&b),c` typed and `a&b,c`
-             * composed — and `raw` is preserved so a reader going back into the box sees their brackets again.
+             * caret is in it, `query` while it is not. The two differ when brackets are typed — `(a&b),c` in the box,
+             * `a&b,c` on the clipboard — and `raw` is preserved so a reader going back into the box sees their
+             * brackets again.
              */}
             <input
               ref={inputRef}
@@ -800,13 +798,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               spellcheck={false}
               aria-label="Search string"
               aria-invalid={rawError !== null}
+              aria-describedby="syntaxHelp"
               onFocus={() => {
                 setRawFocused(true);
 
-                // Advanced-off never carries `raw` across blurs, so on the way in it is seeded from the current query
-                // every time. Advanced-on seeds only when `raw` is empty — otherwise the brackets a reader typed last
-                // time come back with them.
-                if (!advanced || raw === '') {
+                // Seeded from the current query only on the way into an empty box, so brackets a reader typed last
+                // time come back with them. A card edit or preset load wipes `raw` elsewhere, which is what puts the
+                // composed string into the box on the way back in.
+                if (raw === '') {
                   setRaw(query);
                 }
               }}
@@ -829,15 +828,17 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 }
 
                 setRawFocused(false);
-
-                // Advanced-off drops the typed form on the way out, so the next focus shows the composed query the
-                // reader can edit from — the brackets they may have pasted were absorbed into the cards and will not
-                // come back.
-                if (!advanced) {
-                  setRaw('');
-                }
               }}
             />
+            {/*
+             * The string under a screen reader, read out when it changes. Silent while the reader is typing — a live
+             * region on `raw` would read every keystroke back — and silent during a refusal, where the refusal line
+             * below carries the news. `<code>` hidden from the viewport under `.sr`, there being nothing visible for
+             * sighted readers that the input does not already show.
+             */}
+            <code class="sr" aria-live="polite">
+              {!rawFocused && rawError === null ? query : ''}
+            </code>
             <span class="buttons">
               {/*
                * Icons rather than words, the label going to `aria-label` and `title` instead. The clipboard fallback
@@ -876,14 +877,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               />
               Compact
             </label>
-            <label class="toggle" title="Type the query with brackets, which the cards keep for next time you edit it">
-              <input
-                type="checkbox"
-                checked={advanced}
-                onChange={(event) => setAdvanced(event.currentTarget.checked)}
-              />
-              Advanced
-            </label>
             <button type="button" class="ghost" onClick={clear}>
               Clear
             </button>
@@ -892,6 +885,16 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           {/* One refusal line for both the parse of the typed text and the compose of the cards — either blocks it. */}
           <p class="broken" hidden={error === null && rawError === null}>
             {ticked(rawError ?? error ?? '')}
+          </p>
+
+          {/* Laid out by hand: Prettier leaves a trailing `{' '}` out of the width it fills to, and so set a line past
+              120. */}
+          {/* prettier-ignore */}
+          <p class="help" id="syntaxHelp">
+            <code>&amp;</code> and <code>|</code> mean <em>and</em>; <code>,</code> <code>;</code> and{' '}
+            <code>:</code> mean <em>or</em>; <code>!</code> rules out what follows. So{' '}
+            <code>(pikachu&amp;shiny),(pumpkaboo&amp;xxl)</code> matches a shiny Pikachu <em>or</em> an XXL Pumpkaboo.
+            The game has no brackets, so when you stop typing, the search is rewritten as cards below without them.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
@@ -1219,7 +1222,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 );
               })}
             </div>
-            {/* Laid out by hand, for the reason the Advanced pane's help gives. */}
+            {/* Laid out by hand, for the reason the syntax help above the cards gives. */}
             {/* prettier-ignore */}
             <p class="help">
               Leave an end empty, or on <em>Any level</em>, to leave that side open. IVs count in the appraisal's
@@ -1262,7 +1265,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               </select>
             </MarkedBox>
 
-            {/* Laid out by hand, for the reason the Advanced pane's help gives. */}
+            {/* Laid out by hand, for the reason the syntax help above the cards gives. */}
             {/* prettier-ignore */}
             <p class="help">
               A move name, a type, <code>special</code> or <code>weather</code>, in the slot you pick:{' '}
