@@ -285,7 +285,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   const textRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const namingRef = useRef<HTMLDialogElement>(null);
   const sheetRef = useRef<HTMLDialogElement>(null);
 
@@ -293,12 +292,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /**
-   * True while *Copy*'s clipboard fallback is calling `select()` on the top input, which focuses it. `onFocus` reads
-   * this and skips its view switch, so the reader who has nothing clipboard-write to copy for is told to press Ctrl+C
-   * over `query` — the string they can see — rather than over `raw`, which the switch would have swapped in and
-   * `select()` would then have unselected.
+   * The hidden element *Copy*'s clipboard fallback selects from, which is a `<code>` that always holds `query`
+   * whatever the input is showing. Focusing the input would have fired `onFocus`, swapped `raw` in under the selection
+   * and handed the reader the wrong text to Ctrl+C — the input stays as it was, and the selection goes on a node that
+   * is not it.
    */
-  const selectingRef = useRef(false);
+  const copyRef = useRef<HTMLElement>(null);
 
   const { query, unshortened, rewrites, lossy, error, mishandled } = current(state);
   const root = cardsOf(state.tree);
@@ -463,12 +462,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       await navigator.clipboard.writeText(query);
       setCopyLabel('Copied');
     } catch {
-      // `select()` focuses the input, which would fire `onFocus` and swap the shown value from `query` to `raw` under
-      // the selection — the reader would be told to press Ctrl+C over the wrong string, or over nothing. The flag
-      // holds through the focus event and is cleared after, since a pending render might batch the focus-handler run.
-      selectingRef.current = true;
-      inputRef.current?.select();
-      selectingRef.current = false;
+      const node = copyRef.current;
+
+      if (node !== null) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+
+        const selection = getSelection();
+
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+
       setCopyLabel(copyHint(navigator));
     }
   }
@@ -801,7 +806,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
              * brackets again.
              */}
             <input
-              ref={inputRef}
               id="query"
               type="text"
               value={rawFocused ? raw : query}
@@ -812,12 +816,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               aria-invalid={rawError !== null}
               aria-describedby="syntaxHelp"
               onFocus={() => {
-                // Copy's clipboard fallback focuses the input with `.select()` to hand the reader a selection to
-                // Ctrl+C from, and does not want the view switched out under them.
-                if (selectingRef.current) {
-                  return;
-                }
-
                 setRawFocused(true);
 
                 // Seeded from the arrangement spelled out only on the way into an empty box, so brackets a reader
@@ -831,14 +829,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               }}
               onInput={(event) => {
                 const { value } = event.currentTarget;
-
-                // A reader typing into an already-focused input whose `rawFocused` never flipped — the one entry
-                // *Copy*'s fallback leaves it in — transitions here. Without this the input shows `query` under the
-                // keystrokes a controlled `value` will put back, and the tree rebuilds behind text the reader never
-                // saw. Seeds from `unshortened` only where the state agrees, as `onFocus` does.
-                if (!rawFocused) {
-                  setRawFocused(true);
-                }
 
                 setRaw(value);
                 setRawError(null);
@@ -866,6 +856,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
              */}
             <code class="sr" aria-live="polite">
               {!rawFocused && rawError === null ? query : ''}
+            </code>
+            {/*
+             * The node *Copy*'s clipboard fallback selects from, hidden. Holds `query` whatever the input is showing,
+             * so the reader is told to press Ctrl+C over the string the game reads rather than over the raw brackets
+             * or the shortened rewrite. `aria-hidden` stops the screen reader naming it a second time — the live
+             * region above says it already.
+             */}
+            <code ref={copyRef} class="sr" aria-hidden="true">
+              {query}
             </code>
             <span class="buttons">
               {/*
