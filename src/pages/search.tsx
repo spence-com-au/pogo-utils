@@ -832,6 +832,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               onInput={(event) => {
                 const { value } = event.currentTarget;
 
+                // A reader typing into an already-focused input whose `rawFocused` never flipped — the one entry
+                // *Copy*'s fallback leaves it in — transitions here. Without this the input shows `query` under the
+                // keystrokes a controlled `value` will put back, and the tree rebuilds behind text the reader never
+                // saw. Seeds from `unshortened` only where the state agrees, as `onFocus` does.
+                if (!rawFocused) {
+                  setRawFocused(true);
+                }
+
                 setRaw(value);
                 setRawError(null);
                 settle();
@@ -902,8 +910,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             </button>
           </div>
 
-          {/* One refusal line for both the parse of the typed text and the compose of the cards — either blocks it. */}
-          <p class="broken" hidden={error === null && rawError === null}>
+          {/*
+           * One refusal line for both the parse of the typed text and the compose of the cards — either blocks the
+           * string. `role="alert"` makes a screen reader say it when it appears, which is what the aria-live region
+           * above keeps quiet for: the refusal is more useful than a composed string that no longer composes.
+           */}
+          <p class="broken" role="alert" hidden={error === null && rawError === null}>
             {ticked(rawError ?? error ?? '')}
           </p>
 
