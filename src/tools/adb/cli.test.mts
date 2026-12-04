@@ -60,13 +60,14 @@ ${then}
   return { code, stdout, stderr, calls };
 }
 
-test.each([[[]], [['help']], [['--help']], [['screen-off', '--help']], [['pull', '--help']]])(
+test.each([[[]], [['help']], [['--help']], [['screen-off', '--help']], [['about', '--help']], [['pull', '--help']]])(
   '%j prints the usage',
   async (args) => {
     const { code, stdout, said } = await adb('exit 1', ...args);
 
     expect(code).toBe(0);
     expect(stdout).toContain('pnpm phone screen-off [OPTIONS]');
+    expect(stdout).toContain('pnpm phone about [OPTIONS]');
     expect(stdout).toContain('pnpm phone pull NAME [LOCAL]');
     expect(said).toBeUndefined();
   },
@@ -104,6 +105,54 @@ test("reports adb's failure and exits 1", async () => {
 
   expect(code).toBe(1);
   expect(stderr).toContain("ScreenPower off: adb: device 'PHONE' not found");
+});
+
+/**
+ * `Device.about` fires `getprop`, `wm size` and `dumpsys battery` in parallel as three separate `adb` processes, so
+ * the shim has to tell them apart. With `--serial PHONE` the arguments arrive as `-s PHONE shell <cmd> ...`, which
+ * puts the subcommand at `$4`. Each call writes its own `args` file and the last to finish overwrites what was there,
+ * so the test reads the formatted stdout instead — one field a line, each from one of the three answered calls.
+ */
+const aboutShim = (props: string) => `
+case "$4" in
+  getprop) printf '${props}' ;;
+  wm) echo 'Physical size: 1344x2992' ;;
+  dumpsys) echo '  level: 85' ;;
+esac
+`;
+
+test('about prints the maker, model, Android version, screen and battery', async () => {
+  const { code, stdout } = await adb(
+    aboutShim(
+      '[ro.product.manufacturer]: [Google]\\n[ro.product.model]: [Pixel 8 Pro]\\n[ro.build.version.release]: [14]\\n',
+    ),
+    'about',
+    '--serial',
+    'PHONE',
+  );
+
+  expect(code).toBe(0);
+  expect(stdout).toContain('maker: Google');
+  expect(stdout).toContain('model: Pixel 8 Pro');
+  expect(stdout).toContain('android: 14');
+  expect(stdout).toContain('screen: 1344x2992');
+  expect(stdout).toContain('battery: 85%');
+});
+
+test('about leaves out a field the phone did not name', async () => {
+  const { code, stdout } = await adb(
+    aboutShim('[ro.product.manufacturer]: [Google]\\n[ro.build.version.release]: [14]\\n'),
+    'about',
+    '--serial',
+    'PHONE',
+  );
+
+  expect(code).toBe(0);
+  expect(stdout).toContain('maker: Google');
+  expect(stdout).not.toContain('model:');
+  expect(stdout).toContain('android: 14');
+  expect(stdout).toContain('screen: 1344x2992');
+  expect(stdout).toContain('battery: 85%');
 });
 
 /**

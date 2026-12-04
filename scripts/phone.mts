@@ -18,6 +18,12 @@
  *
  *     --serial SERIAL  the phone to drive, where more than one is plugged in
  *
+ *   pnpm phone about [OPTIONS]
+ *     Print what the phone says of itself — maker, model, Android version, screen size and battery charge — one
+ *     field a line. A field the phone did not name is left out rather than printed empty.
+ *
+ *     --serial SERIAL  the phone to drive, where more than one is plugged in
+ *
  *   pnpm phone pull NAME [LOCAL] [OPTIONS]
  *     Locate the newest file called NAME on the phone's shared storage and pull it to LOCAL, or to the current
  *     directory under its own name where LOCAL is left out, matching `adb pull`'s own default. Locate and pull run
@@ -26,6 +32,8 @@
  *     stderr.
  *
  *     --serial SERIAL  the phone to drive, where more than one is plugged in
+ *
+ * `help`, or `--help` beside any command, prints this.
  */
 
 import { Device } from '../src/core/adb.mts';
@@ -59,6 +67,26 @@ if (power && rest.length === 0) {
 
   try {
     await screenPower(adbCli(options.serial), dex, power);
+  } catch (error) {
+    console.error(said(error));
+    process.exitCode = 1;
+  }
+} else if (command === 'about' && rest.length === 0) {
+  try {
+    const { maker, model, android, screen, battery } = await new Device(adbCli(options.serial)).about();
+
+    // One line per field the phone named, in the order a reader skims; a field it did not name — as the demo phone
+    // says of none, and an older Android may of one of the `ro.product.*` properties — is left out rather than
+    // printed as `undefined`.
+    const lines = [
+      maker !== undefined && `maker: ${maker}`,
+      model !== undefined && `model: ${model}`,
+      android !== undefined && `android: ${android}`,
+      screen !== undefined && `screen: ${screen[0]}x${screen[1]}`,
+      battery !== undefined && `battery: ${battery}%`,
+    ].filter((line): line is string => typeof line === 'string');
+
+    console.log(lines.join('\n'));
   } catch (error) {
     console.error(said(error));
     process.exitCode = 1;

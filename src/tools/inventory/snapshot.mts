@@ -18,6 +18,7 @@
 import { BANDS, type Form, type GameData, type IVs, type Size } from '../../core/game-master.mts';
 import { type Moves } from '../../core/moves.mts';
 import { fold } from '../../core/ocr.mts';
+import { validateSnapshot } from './schema.mts';
 
 /** A Pokémon's `pokemonDisplay`, the enums the game draws it by. Null on an egg, which carries none. */
 export interface Display {
@@ -108,9 +109,10 @@ export interface Mon {
   /**
    * How this Pokémon came into the account. `originDetailCase` is an enum the game stamps on every new catch, its inner
    * `originDetail` always null on the exports seen so far; `Raw` documents the values this reader could place and
-   * `judge.ts` answers the Search page's origin terms off it.
+   * `judge.ts` answers the Search page's origin terms off it. Null on a row the game left blank — the schema check and
+   * the row converter both allow it.
    */
-  originDetail?: { originDetailCase: number; originDetail?: unknown };
+  originDetail?: { originDetailCase: number; originDetail?: unknown } | null;
 
   /**
    * The event badges a Pokémon was caught during, named by the game's own id — `community_day_snivy_event_name`,
@@ -521,17 +523,39 @@ export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
  * and any other number too long for a double is taken from its exact source text, which the reviver is handed in
  * `context.source` on the pinned runtime. Only a real JSON number is read this way; a digit run inside a string is a
  * string value, never a number, so it is never touched.
+ *
+ * On an older runtime that hands the reviver no `context`, an `id` is still returned as a string — a lossy
+ * `String(value)` of the number `JSON.parse` has rounded, which is no worse than the number it returned before this
+ * check existed. The guarantee is that the schema check `validateSnapshot` sees `id: string` either way, so an older
+ * browser without `context.source` is left reading the export with the same precision drift it had before, rather
+ * than failed at the validator.
+ *
+ * `validateSnapshot` runs once the reviver is done, so a PGSharp release that renames or retypes a field `rowOf`
+ * depends on fails here with a `SchemaError` naming the first path that broke, rather than at a null row the Search
+ * or Pokédex page then surfaces as something nebulous. `schema.mts` says what is pinned and what is left alone.
  */
 export function parseSnapshot(text: string): Snapshot {
-  return JSON.parse(text, (key, value, context?: { source: string }) => {
+  const parsed = JSON.parse(text, (key, value, context?: { source: string }) => {
     if (key === 'pokemonTagIds' && Array.isArray(value)) {
       return (value as unknown[]).map(String);
     }
 
-    if (typeof value !== 'number' || context === undefined) {
+    if (typeof value !== 'number') {
       return value;
     }
 
-    return key === 'id' || /^-?\d{16,}$/.test(context.source) ? context.source : value;
-  }) as Snapshot;
+    if (key === 'id') {
+      return context?.source ?? String(value);
+    }
+
+    if (context !== undefined && /^-?\d{16,}$/.test(context.source)) {
+      return context.source;
+    }
+
+    return value;
+  }) as unknown;
+
+  validateSnapshot(parsed);
+
+  return parsed;
 }
