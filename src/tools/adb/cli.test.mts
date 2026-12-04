@@ -32,21 +32,28 @@ async function adb(then: string, ...args: string[]) {
   return { code, stdout, stderr, said };
 }
 
-test.each([[[]], [['help']], [['--help']], [['screen-off', '--help']]])('%j prints the usage', async (args) => {
-  const { code, stdout, said } = await adb('exit 1', ...args);
+test.each([[[]], [['help']], [['--help']], [['screen-off', '--help']], [['find', '--help']]])(
+  '%j prints the usage',
+  async (args) => {
+    const { code, stdout, said } = await adb('exit 1', ...args);
 
-  expect(code).toBe(0);
-  expect(stdout).toContain('pnpm phone screen-off [OPTIONS]');
-  expect(said).toBeUndefined();
-});
+    expect(code).toBe(0);
+    expect(stdout).toContain('pnpm phone screen-off [OPTIONS]');
+    expect(stdout).toContain('pnpm phone find NAME [OPTIONS]');
+    expect(said).toBeUndefined();
+  },
+);
 
-test.each([[['screen-dim']], [['screen-off', 'now']]])('refuses %j with the usage', async (args) => {
-  const { code, stderr, said } = await adb('exit 1', ...args);
+test.each([[['screen-dim']], [['screen-off', 'now']], [['find']], [['find', 'a', 'b']]])(
+  'refuses %j with the usage',
+  async (args) => {
+    const { code, stderr, said } = await adb('exit 1', ...args);
 
-  expect(code).toBe(1);
-  expect(stderr).toContain('pnpm phone screen-off [OPTIONS]');
-  expect(said).toBeUndefined();
-});
+    expect(code).toBe(1);
+    expect(stderr).toContain('pnpm phone screen-off [OPTIONS]');
+    expect(said).toBeUndefined();
+  },
+);
 
 test.each([
   ['screen-off', 'off'],
@@ -69,4 +76,26 @@ test("reports adb's failure and exits 1", async () => {
 
   expect(code).toBe(1);
   expect(stderr).toContain("ScreenPower off: adb: device 'PHONE' not found");
+});
+
+// `$2` is the command passed to `adb shell`, as `Device.locate` writes it, where no `--serial` is given: `content` is
+// MediaStore's query and `stat` is the newest-wins check `locate` runs over the paths it returned.
+test('find prints the path of the newest file the phone has', async () => {
+  const then = `case "$2" in
+    content) echo 'Row: 0 _data=/sdcard/Download/foo.json' ;;
+    stat) echo '1700000000 /sdcard/Download/foo.json' ;;
+  esac`;
+  const { code, stdout, stderr } = await adb(then, 'find', 'foo.json');
+
+  expect(code, stderr).toBe(0);
+  expect(stdout).toBe('/sdcard/Download/foo.json\n');
+});
+
+test('find exits 1 naming the file where the phone does not have it', async () => {
+  const { code, stdout, stderr } = await adb('exit 0', 'find', 'foo.json');
+
+  expect(code).toBe(1);
+  expect(stdout).toBe('');
+  expect(stderr).toContain('foo.json');
+  expect(stderr).toContain('not found');
 });
