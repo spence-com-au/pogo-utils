@@ -1,5 +1,16 @@
 [
   {
+    "eventID": "chingling-hatch-day-2026",
+    "name": "Chingling Hatch Day",
+    "eventType": "event",
+    "heading": "Event",
+    "link": "https://leekduck.com/events/chingling-hatch-day-2026/",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-12-26-chingling-hatch-day-2026/chingling-hatch-day-2026.jpg",
+    "start": "2026-12-26T11:00:00.000",
+    "end": "2026-12-26T17:00:00.000",
+    "added": "2026-12-04T08:40:46.350Z"
+  },
+  {
     "eventID": "choose-your-path-daydream-destinations-2026-12-15",
     "name": "Choose Your Path: Daydream Destinations (December 15, 2026)",
     "eventType": "choose-your-path",
@@ -64,17 +75,6 @@
     "start": "2026-12-12T14:00:00.000",
     "end": "2026-12-13T17:00:00.000",
     "added": "2026-11-10T04:18:09.675Z"
-  },
-  {
-    "eventID": "deoxys-normal-defense-attack-speed-formes-in-5-star-raid-battles-november-2026",
-    "name": "Deoxys (Normal, Defense, Attack, and Speed Formes) in 5-star Raid Battles",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/deoxys-normal-defense-attack-speed-formes-in-5-star-raid-battles-november-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/deoxys-all-formes.jpg",
-    "start": "2026-11-25T06:00:00.000",
-    "end": "2026-12-01T22:00:00.000",
-    "added": "2026-10-19T22:36:12.344Z"
   },
   {
     "eventID": "duolingo-timed-research-2026",
@@ -264,17 +264,6 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
-    "eventID": "hatch-day-december-2026",
-    "name": "Hatch Day",
-    "eventType": "event",
-    "heading": "Event",
-    "link": "https://leekduck.com/events/hatch-day-december-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
-    "start": "2026-12-26T11:00:00.000",
-    "end": "2026-12-26T17:00:00.000",
-    "added": "2026-11-10T04:18:09.675Z"
-  },
-  {
     "eventID": "ho-oh-in-5-star-raid-battles-december-2026",
     "name": "Ho-Oh in 5-star Raid Battles",
     "eventType": "raid-battles",
@@ -405,17 +394,6 @@
     "start": "2026-12-23T06:00:00.000",
     "end": "2026-12-29T22:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
-    "eventID": "mega-metagross-in-mega-raids-november-2026",
-    "name": "Mega Metagross in Mega Raids",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/mega-metagross-in-mega-raids-november-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/mega-default.jpg",
-    "start": "2026-11-25T06:00:00.000",
-    "end": "2026-12-01T22:00:00.000",
-    "added": "2026-10-19T22:36:12.344Z"
   },
   {
     "eventID": "mega-skarmory-in-mega-raids-december-2026",
@@ -713,17 +691,6 @@
     "start": "2026-12-02T06:00:00.000",
     "end": "2027-01-05T22:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
-    "eventID": "shadow-tornadus-incarnate-forme-in-shadow-raids-november-16-2026",
-    "name": "Shadow Tornadus (Incarnate Forme) in Shadow Raids",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/shadow-tornadus-incarnate-forme-in-shadow-raids-november-16-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/tornadus.jpg",
-    "start": "2026-11-16T06:00:00.000",
-    "end": "2026-12-01T22:00:00.000",
-    "added": "2026-10-19T22:36:12.344Z"
   },
   {
     "eventID": "super-mega-raid-day-january-2027",
