@@ -60,29 +60,39 @@ ${then}
   return { code, stdout, stderr, calls };
 }
 
-test.each([[[]], [['help']], [['--help']], [['screen-off', '--help']], [['about', '--help']], [['pull', '--help']]])(
-  '%j prints the usage',
-  async (args) => {
-    const { code, stdout, said } = await adb('exit 1', ...args);
+test.each([
+  [[]],
+  [['help']],
+  [['--help']],
+  [['screen-off', '--help']],
+  [['about', '--help']],
+  [['find', '--help']],
+  [['pull', '--help']],
+])('%j prints the usage', async (args) => {
+  const { code, stdout, said } = await adb('exit 1', ...args);
 
-    expect(code).toBe(0);
-    expect(stdout).toContain('pnpm phone screen-off [OPTIONS]');
-    expect(stdout).toContain('pnpm phone about [OPTIONS]');
-    expect(stdout).toContain('pnpm phone pull NAME [LOCAL]');
-    expect(said).toBeUndefined();
-  },
-);
+  expect(code).toBe(0);
+  expect(stdout).toContain('pnpm phone screen-off [OPTIONS]');
+  expect(stdout).toContain('pnpm phone about [OPTIONS]');
+  expect(stdout).toContain('pnpm phone find NAME [OPTIONS]');
+  expect(stdout).toContain('pnpm phone pull NAME [LOCAL]');
+  expect(said).toBeUndefined();
+});
 
-test.each([[['screen-dim']], [['screen-off', 'now']], [['pull']], [['pull', 'a', 'b', 'c']]])(
-  'refuses %j with the usage',
-  async (args) => {
-    const { code, stderr, said } = await adb('exit 1', ...args);
+test.each([
+  [['screen-dim']],
+  [['screen-off', 'now']],
+  [['find']],
+  [['find', 'a', 'b']],
+  [['pull']],
+  [['pull', 'a', 'b', 'c']],
+])('refuses %j with the usage', async (args) => {
+  const { code, stderr, said } = await adb('exit 1', ...args);
 
-    expect(code).toBe(1);
-    expect(stderr).toContain('pnpm phone screen-off [OPTIONS]');
-    expect(said).toBeUndefined();
-  },
-);
+  expect(code).toBe(1);
+  expect(stderr).toContain('pnpm phone screen-off [OPTIONS]');
+  expect(said).toBeUndefined();
+});
 
 test.each([
   ['screen-off', 'off'],
@@ -155,6 +165,28 @@ test('about leaves out a field the phone did not name', async () => {
   expect(stdout).toContain('battery: 85%');
 });
 
+// `$2` is the command passed to `adb shell`, as `Device.locate` writes it, where no `--serial` is given: `content` is
+// MediaStore's query and `stat` is the newest-wins check `locate` runs over the paths it returned.
+test('find prints the path of the newest file the phone has', async () => {
+  const then = `case "$2" in
+    content) echo 'Row: 0 _data=/sdcard/Download/foo.json' ;;
+    stat) echo '1700000000 /sdcard/Download/foo.json' ;;
+  esac`;
+  const { code, stdout, stderr } = await adb(then, 'find', 'foo.json');
+
+  expect(code, stderr).toBe(0);
+  expect(stdout).toBe('/sdcard/Download/foo.json\n');
+});
+
+test('find exits 1 naming the file where the phone does not have it', async () => {
+  const { code, stdout, stderr } = await adb('exit 0', 'find', 'foo.json');
+
+  expect(code).toBe(1);
+  expect(stdout).toBe('');
+  expect(stderr).toContain('foo.json');
+  expect(stderr).toContain('not found');
+});
+
 /**
  * MediaStore rows for the content query, a `<time> <path>` line for the stat that reads them, and `exit 0` for the
  * pull itself. `$1` is `-s` on `--serial`, `shell` otherwise; stripping the serial prefix leaves `shell` or `pull`
@@ -192,6 +224,16 @@ test('pull passes --serial through to both the locate and the pull', async () =>
 
   const pull = calls.find((call) => call[2] === 'pull');
   expect(pull).toStrictEqual(['-s', 'PHONE', 'pull', '/sdcard/Download/foo.bin', 'out.bin']);
+});
+
+test('pull prints LOCAL/basename(remote) when LOCAL names an existing directory', async () => {
+  // `adb pull` writes a directory destination as `<dir>/basename(remote)`; the printed path tracks that so the caller
+  // can act on the real file rather than the folder it asked for.
+  const dir = mkdtempSync(join(tmpdir(), 'pull-dest-'));
+  const { code, stdout } = await adbMulti(LOCATED_AND_PULLED, 'pull', 'foo.bin', dir);
+
+  expect(code).toBe(0);
+  expect(stdout.trim()).toBe(join(dir, 'foo.bin'));
 });
 
 test('pull exits 1 and names the file where the phone has none', async () => {

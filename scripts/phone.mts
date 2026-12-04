@@ -24,12 +24,18 @@
  *
  *     --serial SERIAL  the phone to drive, where more than one is plugged in
  *
+ *   pnpm phone find NAME [OPTIONS]
+ *     Print the absolute path on the phone of the newest file called NAME under shared storage, one line to stdout.
+ *     Exits 1 where there is none. MediaStore is asked first and the storage walked with `find` where it cannot be —
+ *     see `Device.locate` for why.
+ *
+ *     --serial SERIAL  the phone to drive, where more than one is plugged in
+ *
  *   pnpm phone pull NAME [LOCAL] [OPTIONS]
- *     Locate the newest file called NAME on the phone's shared storage and pull it to LOCAL, or to the current
- *     directory under its own name where LOCAL is left out, matching `adb pull`'s own default. Locate and pull run
- *     under one hold of `bin/adb`, so another session cannot tap over the file or leave the picked path stale
- *     between the two. Prints the resulting local path; exits 1 when there is no such file, or `adb pull` writes to
- *     stderr.
+ *     Locate the newest file called NAME on the phone's shared storage — a search `adb` on its own does not run —
+ *     and pull it to LOCAL, or to the current directory under its own name where LOCAL is left out, matching
+ *     `adb pull`'s own default. Prints the local path the file landed at, resolving LOCAL to `LOCAL/NAME` where
+ *     LOCAL names an existing directory; exits 1 when there is no such file, or `adb pull` fails.
  *
  *     --serial SERIAL  the phone to drive, where more than one is plugged in
  *
@@ -41,8 +47,8 @@ import { said } from '../src/errors.ts';
 import { screenPower } from '../src/tools/adb/screen-power.mts';
 import { adbCli } from '../src/core/node/adb-cli.mts';
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { readFileSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 
 const { values: options, positionals } = parseArgs({
@@ -91,8 +97,27 @@ if (power && rest.length === 0) {
     console.error(said(error));
     process.exitCode = 1;
   }
+} else if (command === 'find' && rest.length === 1 && rest[0] !== undefined) {
+  const name = rest[0];
+
+  try {
+    const path = await new Device(adbCli(options.serial)).locate(name);
+
+    if (path === null) {
+      console.error(`${name}: not found on the phone`);
+      process.exitCode = 1;
+    } else {
+      console.log(path);
+    }
+  } catch (error) {
+    console.error(said(error));
+    process.exitCode = 1;
+  }
 } else if (command === 'pull' && rest[0] !== undefined && rest.length <= 2) {
-  const [name, local = basename(name)] = rest;
+  // `rest[0]` here rather than a destructure, so `noUncheckedIndexedAccess` narrows the first argument with the guard
+  // above: a destructured binding does not pick up the narrowing on `rest[0]` that the condition carries.
+  const name = rest[0];
+  const local = rest[1];
 
   try {
     const remote = await new Device(adbCli(options.serial)).locate(name);
@@ -102,15 +127,21 @@ if (power && rest.length === 0) {
     }
 
     // `adb pull`'s own call, outside the `Transport`: the transport carries `state`, `shell` and `screencap` only.
-    // Anything `adb` wrote to stderr is what the pull itself said about what went wrong, which beats a reworded
-    // summary.
+    // Anything `adb` wrote to stderr on a failure is what the pull itself said about what went wrong, which beats a
+    // reworded summary.
+    const dest = local ?? basename(remote);
     const serial = options.serial ? ['-s', options.serial] : [];
-    await promisify(execFile)('adb', [...serial, 'pull', remote, local]).catch((error: unknown) => {
+    await promisify(execFile)('adb', [...serial, 'pull', remote, dest]).catch((error: unknown) => {
       const stderr = (error as { stderr?: string }).stderr?.trim();
       throw new Error(stderr || said(error));
     });
 
-    console.log(local);
+    // `adb pull` writes a directory destination as `<dir>/basename(remote)` and anything else as the destination
+    // itself; resolve that here so the printed path is what landed on disk rather than what the caller passed.
+    // `throwIfNoEntry: false` falls back to `dest` where nothing is at the path after a pull the shell reported
+    // succeeded, since reporting a readable path beats an ENOENT from the follow-up stat.
+    const landed = statSync(dest, { throwIfNoEntry: false })?.isDirectory() ? join(dest, basename(remote)) : dest;
+    console.log(landed);
   } catch (error) {
     console.error(said(error));
     process.exitCode = 1;
