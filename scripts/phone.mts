@@ -24,11 +24,18 @@
  *
  *     --serial SERIAL  the phone to drive, where more than one is plugged in
  *
+ *   pnpm phone find NAME [OPTIONS]
+ *     Print the absolute path on the phone of the newest file called NAME under shared storage, one line to stdout.
+ *     Exits 1 where there is none. MediaStore is asked first and the storage walked with `find` where it cannot be —
+ *     see `Device.locate` for why.
+ *
+ *     --serial SERIAL  the phone to drive, where more than one is plugged in
+ *
  * `help`, or `--help` beside any command, prints this.
  */
 
-import { said } from '../src/errors.ts';
 import { Device } from '../src/core/adb.mts';
+import { said } from '../src/errors.ts';
 import { screenPower } from '../src/tools/adb/screen-power.mts';
 import { adbCli } from '../src/core/node/adb-cli.mts';
 import { readFileSync } from 'node:fs';
@@ -76,6 +83,22 @@ if (power && rest.length === 0) {
     ].filter((line): line is string => typeof line === 'string');
 
     console.log(lines.join('\n'));
+  } catch (error) {
+    console.error(said(error));
+    process.exitCode = 1;
+  }
+} else if (command === 'find' && rest.length === 1 && rest[0] !== undefined) {
+  const name = rest[0];
+
+  try {
+    const path = await new Device(adbCli(options.serial)).locate(name);
+
+    if (path === null) {
+      console.error(`${name}: not found on the phone`);
+      process.exitCode = 1;
+    } else {
+      console.log(path);
+    }
   } catch (error) {
     console.error(said(error));
     process.exitCode = 1;
