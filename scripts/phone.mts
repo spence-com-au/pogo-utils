@@ -31,6 +31,14 @@
  *
  *     --serial SERIAL  the phone to drive, where more than one is plugged in
  *
+ *   pnpm phone pull NAME [LOCAL] [OPTIONS]
+ *     Locate the newest file called NAME on the phone's shared storage — a search `adb` on its own does not run —
+ *     and pull it to LOCAL, or to the current directory under its own name where LOCAL is left out, matching
+ *     `adb pull`'s own default. Prints the local path the file landed at, resolving LOCAL to `LOCAL/NAME` where
+ *     LOCAL names an existing directory; exits 1 when there is no such file, or `adb pull` fails.
+ *
+ *     --serial SERIAL  the phone to drive, where more than one is plugged in
+ *
  * `help`, or `--help` beside any command, prints this.
  */
 
@@ -38,8 +46,10 @@ import { Device } from '../src/core/adb.mts';
 import { said } from '../src/errors.ts';
 import { screenPower } from '../src/tools/adb/screen-power.mts';
 import { adbCli } from '../src/core/node/adb-cli.mts';
-import { readFileSync } from 'node:fs';
-import { parseArgs } from 'node:util';
+import { execFile } from 'node:child_process';
+import { readFileSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { parseArgs, promisify } from 'node:util';
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
@@ -99,6 +109,39 @@ if (power && rest.length === 0) {
     } else {
       console.log(path);
     }
+  } catch (error) {
+    console.error(said(error));
+    process.exitCode = 1;
+  }
+} else if (command === 'pull' && rest[0] !== undefined && rest.length <= 2) {
+  // `rest[0]` here rather than a destructure, so `noUncheckedIndexedAccess` narrows the first argument with the guard
+  // above: a destructured binding does not pick up the narrowing on `rest[0]` that the condition carries.
+  const name = rest[0];
+  const local = rest[1];
+
+  try {
+    const remote = await new Device(adbCli(options.serial)).locate(name);
+
+    if (remote === null) {
+      throw new Error(`no file called ${JSON.stringify(name)} on the phone`);
+    }
+
+    // `adb pull`'s own call, outside the `Transport`: the transport carries `state`, `shell` and `screencap` only.
+    // Anything `adb` wrote to stderr on a failure is what the pull itself said about what went wrong, which beats a
+    // reworded summary.
+    const dest = local ?? basename(remote);
+    const serial = options.serial ? ['-s', options.serial] : [];
+    await promisify(execFile)('adb', [...serial, 'pull', remote, dest]).catch((error: unknown) => {
+      const stderr = (error as { stderr?: string }).stderr?.trim();
+      throw new Error(stderr || said(error));
+    });
+
+    // `adb pull` writes a directory destination as `<dir>/basename(remote)` and anything else as the destination
+    // itself; resolve that here so the printed path is what landed on disk rather than what the caller passed.
+    // `throwIfNoEntry: false` falls back to `dest` where nothing is at the path after a pull the shell reported
+    // succeeded, since reporting a readable path beats an ENOENT from the follow-up stat.
+    const landed = statSync(dest, { throwIfNoEntry: false })?.isDirectory() ? join(dest, basename(remote)) : dest;
+    console.log(landed);
   } catch (error) {
     console.error(said(error));
     process.exitCode = 1;

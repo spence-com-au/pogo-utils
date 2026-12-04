@@ -738,6 +738,15 @@ exits 1 where there is none. MediaStore is asked first and the storage walked wi
 pnpm phone find PGSStats.json
 ```
 
+`pnpm phone pull NAME [LOCAL]` runs that same search — one `adb` on its own cannot — and pulls the newest match to
+`LOCAL`, or to the current directory under its own name where `LOCAL` is left out, matching `adb pull`'s own default.
+`LOCAL` may name a directory, in which case the file is written inside it. The printed line is the path the file landed
+at.
+
+```sh
+pnpm phone pull PGSStats.json
+```
+
 ## Live PokeMap watcher
 
 `pnpm watch:livepokemap` keeps a [Live PokeMap](https://livepokemap.com) session open the way a browser tab would and
