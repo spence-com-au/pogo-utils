@@ -106,11 +106,11 @@ export type Edge = 'from' | 'to';
  * So the floor goes from the lowest end, the ceiling from the highest, and each end is held to the other's side of the
  * span. Nothing is lost by any of it: a span that starts on the floor asks for the same set as one with that end left
  * open, and so does one that ends on the ceiling — `buddy0-3` and `buddy-3` are two spellings of levels nought to
- * three, `buddy2-5` and `buddy2-` two of levels two to five. *Shorten* drops a no-op span and the caveat under the box
- * names one, but both are after the fact, and a dropdown can decline to offer it in the first place.
+ * three, `buddy2-5` and `buddy2-` two of levels two to five. *Compact* drops a no-op span and the caveat under the
+ * box names one, but both are after the fact, and a dropdown can decline to offer it in the first place.
  *
  * **The bound comes in because a tree can hold what the control would not offer.** `buddy0` is the documented
- * spelling of *never a buddy*, so the Advanced pane and a shared link both arrive with a `from` of nought, and a
+ * spelling of *never a buddy*, so a typed query and a shared link both arrive with a `from` of nought, and a
  * `select` whose value matches none of its options selects nothing at all — the end rendered blank over a query
  * matching the whole of storage, measured rather than reasoned about. Offering a bound where it is already set leaves
  * it unpickable while keeping the control honest about the state it is showing.
@@ -137,14 +137,14 @@ export const pickable = (
    * The blank is one of the options rather than a fixture beside them, because it reaches the same span as a bound on
    * the limit does and has to be refused on the same terms: clearing the lowest end while the highest sits on the
    * ceiling writes `buddy-5`, and clearing the highest while the lowest sits on the floor writes `buddy0-`. Both are
-   * two picks from a state the Advanced pane or a link supplies — `buddy5` and `buddy0` are the natural spellings —
-   * and neither was reachable by picking a level, which is why holding the levels alone left this open.
+   * two picks from a state the top input or a link supplies — `buddy5` and `buddy0` are the natural spellings — and
+   * neither was reachable by picking a level, which is why holding the levels alone left this open.
    *
    * It stays where this end is already blank, or clearing a pill would need the other end moved first. The pill can
    * always be emptied, though not always in one step: with the lowest on five the highest still clears, and with the
    * highest on nought the lowest does, each end pinning the other and so leaving one of them free. A span the floor
-   * and the ceiling hold *both* ends of — `buddy0-5`, which only the Advanced pane or a link supplies — pins each by
-   * the other, so it empties in three: a level moved, and then each end cleared in turn. Three is the worst any state
+   * and the ceiling hold *both* ends of — `buddy0-5`, which only the top input or a link supplies — pins each by the
+   * other, so it empties in three: a level moved, and then each end cleared in turn. Three is the worst any state
    * takes, which `controls.test.js` walks the transitions for rather than this sentence claiming it. Refusing to open a
    * span already open would be the wrong reading of this: what is refused is opening one that is not.
    */

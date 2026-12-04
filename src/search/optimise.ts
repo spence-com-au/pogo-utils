@@ -542,15 +542,17 @@ const EXACT: Lossy = { narrowed: false, widened: false };
  * Empty does not count as shorter: every star rating at once really does reduce to no clause at all, but a blank output
  * box beside cards full of pills reads as a page that has broken rather than as a search for everything.
  *
- * Whichever of the two is shown is tight, and what it was is the string with the toggle off, spaces and all, since that
- * is the one the reader was looking at.
+ * `unshortened` is the arrangement written out as it stands, which is what the top input seeds from when the reader
+ * focuses an empty box: handed `query` with the toggle on, the next keystroke parses the shortened form and quietly
+ * replaces every pill it rewrote. Named here because it is already composed, and composing it again in the page would
+ * be the same work done a second time per keystroke.
  */
 export function current(state: State) {
   const plain = compose({ ...state, optimise: false });
   const untouched = { rewrites: [] as readonly [string, string][], lossy: EXACT };
 
   if (!state.optimise) {
-    return { ...plain, was: null, ...untouched };
+    return { ...plain, unshortened: plain.query, ...untouched };
   }
 
   const { state: shortened, rewrites, lossy } = optimise(state);
@@ -558,5 +560,5 @@ export function current(state: State) {
   const worth = shorter.query.length > 0 && shorter.query.length < plain.tight.length;
   const shown = worth ? { ...shorter, rewrites, lossy } : { ...plain, query: plain.tight, ...untouched };
 
-  return { ...shown, was: shown.query.length < plain.query.length ? plain.query.length : null };
+  return { ...shown, unshortened: plain.query };
 }

@@ -249,8 +249,8 @@ test('every rule that hides an element by its `hidden` attribute outranks the sh
   /*
    * An author `display` beats the UA stylesheet's `[hidden] {display: none}`, so a sheet that lays an element out has
    * to hide it back — and the rule doing that has to win against every other `display` the sheet gives the same
-   * element. Specificity is not enough to promise it: an attribute selector scores as a class, so `.pane[hidden]` ties
-   * `.pane.panel` and loses to it on order, which painted the whole Advanced pane under the Builder tab.
+   * element. Specificity is not enough to promise it: an attribute selector scores as a class, so `.foo[hidden]` ties
+   * `.foo.bar` and loses to it on order, which is how a hidden element reads out as laid out again further down.
    *
    * `!important` is what makes the hide unconditional, and it is the one declaration in these sheets that wants to be:
    * nothing on any page has a reason to lay out an element the markup has hidden.

@@ -43,10 +43,10 @@ export const names = (text: string) =>
  *
  * The clauses are spaced apart, `shiny & fire,water`, which puts the gaps where that binding already groups the terms.
  * The game takes the spaces as nothing, `249-250 & shadow,purified & research` having been typed into it as it stands.
- * *Shorten* writes them tight, being the toggle that spends no character it can do without.
+ * *Compact* writes them tight, being the toggle that spends no character it can do without.
  *
- * `tight` is the same clauses written tight whatever the toggle, the length *Shorten* has to beat for its rewrite to be
- * worth showing (`optimise.js`).
+ * `tight` is the same clauses written tight whatever the toggle, the length *Compact* has to beat for its rewrite to
+ * be worth showing (`optimise.js`).
  */
 export function compose(state: State) {
   const { clauses, error, mishandled } = clausesOf(state.tree);

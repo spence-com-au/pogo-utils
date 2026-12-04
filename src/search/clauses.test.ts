@@ -227,7 +227,7 @@ test('a name that spells a group is not that group', () => {
    * And the separator between siblings, which a first character cannot guard: each of these spells the key of the
    * `all(a, b)` beside it under one of the schemes this has carried — the bare text, the `=` that replaced it, and the
    * quoting that replaced that. The group of one around the name is what an `A1` token in a fragment restores, and
-   * what the Advanced pane makes of a bracket holding one pill.
+   * what the top input makes of a bracket holding one pill.
    */
   for (const text of ['a|=b', '"a"|"b"']) {
     const forged = any(all(all(named(text)), yes('fire')), all(all(named('a'), named('b')), yes('water')));

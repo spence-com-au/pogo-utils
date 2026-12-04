@@ -48,8 +48,8 @@ export function asCards(tree: Node): Group | null {
 }
 
 /**
- * A tree as the cards the Builder draws. One spreading past what a search box takes has none: only a hand-made link
- * can arrive like that, the Advanced pane refusing such a query before it reaches here.
+ * A tree as the cards the page draws. One spreading past what a search box takes has none: only a hand-made link can
+ * arrive like that, the top input refusing such a query before it reaches here.
  */
 export const cardsOf = (tree: Node): Group => asCards(tree) ?? emptyTree();
 

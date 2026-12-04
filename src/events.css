@@ -40,7 +40,7 @@ body[data-page='events'] {
    * `[hidden] {display: none}` — `.newly`, `.filters`, `.chip` and `.grid` all carry one, so each would be laid out
    * regardless. Keyed on `[hidden]` rather than on a `:not([hidden])` beside each `display`, so that it also outranks
    * any later `display` a media query gives them, and `!important` because the keying alone only outranks a bare class:
-   * a second one ties it and wins on order, which is the bug `.pane[hidden]` in `search.css` carries the account of.
+   * a second one ties it and wins on order.
    */
 
   [hidden] {

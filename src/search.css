@@ -100,12 +100,10 @@ body[data-page='search'] {
   }
 
   /**
-   * The two rows a query is read on: the one it is typed into, down in the Advanced pane, and the clauses it comes to,
-   * up in the card. Laid out alike, and with the label width below their fields start in line down the page across the
-   * tab bar between them — they are the same search said the two ways, and the pairing is what the page does.
+   * The output row: the one editable field the reader types into and the two buttons that act on what it holds. Laid
+   * out as a single stretch so Copy and Save line up against the right edge of the field however wide the card is.
    */
 
-  .import,
   .output .string {
     display: flex;
     align-items: stretch;
@@ -113,62 +111,12 @@ body[data-page='search'] {
   }
 
   /**
-   * Which of the two rows is which. A fixed column so the fields line up down the card — the labels are what tells two
-   * mono rows apart, and ragged ones would read as two unrelated boxes that happen to sit together.
-   *
-   * `9em` is against the 11px below rather than the column's 13px, a flex basis in `em` resolving against the
-   * element's own font size: 99px, against the 90.94px *For the game* wants set this way and the 79.05px *Your query*
-   * does. Wide enough for one line each is the whole of what the column is for — wrapped to two, a label stands taller
-   * than the field beside it and the pair stops reading as a pair, and an earlier basis short by 0.42px did exactly
-   * that. The margin left is deliberate: these are measured in one browser's metrics for a face named in a stack of
-   * five.
-   */
-
-  .side {
-    display: flex;
-    flex: 0 0 9em;
-    align-items: center;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    line-height: 1.25;
-    color: var(--muted);
-  }
-
-  /**
    * The string is code and is read character by character — an l against a 1 decides whether a search works — so it is
-   * set in a mono face at a size that survives being read that way. It scrolls rather than wraps: a wrapped search
-   * string invites copying half of it.
+   * set in a mono face at a size that survives being read that way. The input scrolls rather than wraps: a wrapped
+   * search string invites copying half of it.
    */
 
-  .output code#query {
-    flex: 1;
-    overflow-x: auto;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--bg);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 14px;
-    line-height: 1.5;
-    white-space: pre;
-    user-select: all;
-  }
-
-  /* Nothing built yet is a state worth showing as words rather than as an empty box the reader wonders about. */
-
-  .output code#query.empty {
-    color: var(--muted);
-    user-select: none;
-  }
-
-  /**
-   * The box the query is typed into, set in the same mono face as the string below it at the same size: what a reader
-   * pastes in and what they copy out are the same kind of text, and a proportional face here would read as a name box.
-   */
-
-  #typed {
+  .output input#query {
     flex: 1;
     min-width: 0;
     padding: 10px 12px;
@@ -181,13 +129,23 @@ body[data-page='search'] {
     line-height: 1.5;
   }
 
-  #typed:focus-visible {
+  .output input#query:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
   }
 
-  #typed[aria-invalid='true'] {
+  .output input#query[aria-invalid='true'] {
     border-color: var(--accent);
+  }
+
+  /**
+   * Nothing built yet is a state worth showing as words rather than as an empty box the reader wonders about. Keyed
+   * on the input itself rather than on a class, since `::placeholder` only draws when the field is empty anyway and a
+   * class gating the rule left this one at full strength where a cleared input and a non-empty tree disagreed.
+   */
+
+  .output input#query::placeholder {
+    color: var(--muted);
   }
 
   /**
@@ -290,24 +248,22 @@ body[data-page='search'] {
     padding: 0 10px;
   }
 
+  /**
+   * The row of settings beneath the string: *Compact* and *Clear*. Flowed and gapped rather than justified, now that
+   * there is only one group of things on it — a count on the opposite side used to be what the space-between was for,
+   * and with it gone one layout line is plenty.
+   */
+
   .output .meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
     font-size: 11px;
     color: var(--muted);
   }
 
-  /* The two things a reader can do *to* the string, kept together at the end of the row so the count keeps its side. */
-
-  .output .actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  /* Shorten here, and the toggle under the Favourites that shows the hidden presets. */
+  /* *Compact* here, and the toggle under the Favourites that shows the hidden presets. */
 
   .toggle {
     display: inline-flex;
@@ -322,7 +278,14 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
+  /**
+   * *Clear* sits at the end of the meta row, with *Compact* left of it — one is a read-time setting, the other is a
+   * one-shot destructive action, and `margin-inline-start: auto` is what pushes the button to the far end in a row
+   * that wraps on a narrow screen.
+   */
+
   .output button.ghost {
+    margin-inline-start: auto;
     padding: 3px 10px;
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -404,8 +367,7 @@ body[data-page='search'] {
   /**
    * Paired with the `display: flex` above, which the UA stylesheet's own `[hidden] {display: none}` loses to: without
    * this the paragraph would sit on screen whenever nothing was rewritten, including on every page load. `!important`
-   * because the keying alone only outranks a bare class: a second one ties it and wins on order, which is the bug
-   * `.pane[hidden]` below carries the account of.
+   * because the keying alone only outranks a bare class, where the pair of selectors score alike.
    */
 
   .output .rewritten[hidden] {
@@ -418,44 +380,6 @@ body[data-page='search'] {
 
   .output .rewritten .lossy {
     flex: 1 0 100%;
-  }
-
-  /**
-   * A pane carries the column's own gap, the panels inside it having been direct children of `.builder` before there
-   * were panes to put them in. Without this they would stack flush against each other.
-   */
-
-  .pane {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  /**
-   * Paired with the `display: flex` above, which the UA stylesheet's `[hidden] {display: none}` would lose to.
-   * `!important` because the rule below ties this one's specificity — an attribute selector and a class score alike —
-   * and wins on order, which painted the whole Advanced pane, *Your query* and all, under the Builder tab.
-   */
-
-  .pane[hidden] {
-    display: none !important;
-  }
-
-  /**
-   * The Advanced pane is one card rather than a column of them, so it lays its own contents out the way every other
-   * panel does: in block flow, spaced by their margins. The 14px gap above is for cards and reached past them —
-   * `.help` added its own 10px on top of it for 24px where every other panel's help sits 10px under its content, and
-   * the refusal stood 14px off the box where the output card's identical one sits at that card's own 8px.
-   */
-
-  .pane.panel {
-    display: block;
-  }
-
-  /* The gap the output card gives its refusal through `gap`, said as a margin where there is none to give it. */
-
-  .pane.panel .broken {
-    margin-top: 8px;
   }
 
   .panel,
@@ -1107,9 +1031,10 @@ body[data-page='search'] {
   }
 
   /**
-   * An end asking nothing is muted, which is where a number box has the browser's own grey: nothing in this repository
-   * styles `::placeholder`, so an empty box is greyed for free where a `select` showing its blank option would read at
-   * full strength — as a level that had been chosen rather than as one that had not.
+   * An end asking nothing is muted, which is where a number box has the browser's own grey: the only `::placeholder`
+   * rule on the page is on the top input itself, so an end box relies on the browser's default grey where a `select`
+   * showing its blank option would read at full strength — as a level that had been chosen rather than as one that
+   * had not.
    */
 
   .pill .bounds select:has(option[value='']:checked) {
@@ -1397,26 +1322,9 @@ body[data-page='search'] {
       padding-inline: 22px;
     }
 
-    .import,
     .output .string {
       flex-direction: column;
       gap: 6px;
-    }
-
-    /* Stacked, the label is a heading over its field rather than a column beside it, so it stops reserving one. */
-
-    .side {
-      flex-basis: auto;
-    }
-
-    /* Across the column rather than shrunk to two words, which is the wider tap target where taps are what it gets. */
-
-    .panes {
-      align-self: stretch;
-    }
-
-    .pane-tab {
-      flex: 1;
     }
 
     button.use,

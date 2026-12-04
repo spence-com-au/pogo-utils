@@ -295,7 +295,7 @@ The game takes no brackets. What it does take is clauses separated by `&`, each 
 `:` or `;`, each alternative a term or a term behind a `!` — and that shape is conjunctive normal form, which every
 boolean expression has one of. So [`src/search/clauses.ts`](src/search/clauses.ts) distributes whatever has been
 arranged into that form, and [`src/search/query.ts`](src/search/query.ts) joins the result with `&` and a space either
-side of it, which _Shorten_ leaves out. A shiny Pikachu or an XXL Pumpkaboo — two `all` groups inside an `any`, which
+side of it, which _Compact_ leaves out. A shiny Pikachu or an XXL Pumpkaboo — two `all` groups inside an `any`, which
 the earlier fixed builder could not say at all — leaves as
 `pikachu,pumpkaboo & pikachu,xxl & shiny,pumpkaboo & shiny,xxl`, and not one of those four clauses is a search anybody
 would have thought to write.
@@ -326,13 +326,14 @@ along, so it corrects its destination rather than trusting callers to.
 
 ### Typing one in
 
-A query can be written out rather than arranged, which is the page's _Advanced_ pane against the _Builder_ the rest of
-this section describes. [`src/search/parse.ts`](src/search/parse.ts) reads `(pikachu&shiny),(pumpkaboo&xxl)` into the
-tree the brackets describe and the canvas draws it, which is the inverse of the composer and the easy direction of the
-two: a reader can say what they mean with brackets, and the page writes out something the game will take.
+A query can be written out rather than arranged, which is the editable box above the cards the rest of this section
+describes. [`src/search/parse.ts`](src/search/parse.ts) reads `(pikachu&shiny),(pumpkaboo&xxl)` into the tree the
+brackets describe and the canvas draws it, which is the inverse of the composer and the easy direction of the two: a
+reader can say what they mean with brackets, and the page writes out something the game will take.
 
-The two panes are two views of one tree, so the output card sits above both and stays put as they swap. The pane is in
-neither the link nor storage: a link carries the arrangement, and the arrangement draws in either.
+The box and the cards are two views of one tree, and focus is the hinge: the box shows what the game would read when
+nobody is editing it, and whatever the reader is typing while their caret is in it. Nothing about focus is in the link
+or in storage — a link carries the arrangement, and the box seeds from it on the way in.
 
 It is an **import rather than a second composer**. Nothing in it writes a string — it writes a tree, the canvas draws
 it, and the one composer takes it from there, so the pills it leaves can be dragged about like any others. A word the
@@ -357,13 +358,13 @@ game would not read either, and [`src/search/parse.test.ts`](src/search/parse.te
 
 ### Shortening
 
-**Shorten**, beside the character count, says the same thing in fewer characters — worth having because the game's
-search box is a small one and a long string is pasted with half of it out of sight. The three reductions are the ones
-where the reader has named a species at more length than the game needs, or a category has said what its own terms
-already settle: a name can lose its tail, since `charmander` and `charma` reach the same one species and so does the dex
-number `4`; dex spans collapse, into their overlap where they are AND'd and their union where they are OR'd; and
-`terms.ts`'s `exclusive`, `exhaustive` and `covers` make `shadow&!purified` say `shadow`, every star rating at once say
-nothing at all, and the two backdrops say `background`.
+**Compact**, beside _Clear_, says the same thing in fewer characters — worth having because the game's search box is a
+small one and a long string is pasted with half of it out of sight. The three reductions are the ones where the reader
+has named a species at more length than the game needs, or a category has said what its own terms already settle: a name
+can lose its tail, since `charmander` and `charma` reach the same one species and so does the dex number `4`; dex spans
+collapse, into their overlap where they are AND'd and their union where they are OR'd; and `terms.ts`'s `exclusive`,
+`exhaustive` and `covers` make `shadow&!purified` say `shadow`, every star rating at once say nothing at all, and the
+two backdrops say `background`.
 
 **Every one of them is local to one group.** That is the whole of what the canvas changed about
 [`src/search/optimise.ts`](src/search/optimise.ts): the earlier page AND'd one clause per category, so "this category's
