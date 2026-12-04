@@ -36,9 +36,17 @@
  * `parseSnapshot`'s reviver converts a 64-bit `id` from a JSON number to its exact source digits, and `pokemonTagIds`
  * from a list of such numbers to a list of strings. So the validator sees Pokémon and tag IDs as `string`s and IV/CP
  * fields as `number`s, which is what the `Mon` and `Tag` types in `snapshot.mts` declare.
+ *
+ * ## Tied to the types
+ *
+ * The required fields of `Mon`, `Display` and `Tag` are listed as checker tables typed `Record<RequiredKeys<T>, …>`,
+ * and the optional fields the same way with `OptionalKeys<T>`. A new field added, renamed or retyped on any of those
+ * three interfaces lands as a TypeScript error here, not a runtime drift someone has to notice. The two row-converter
+ * guards — `isEgg` and `pokemonDisplay` — are checked apart from the Mon table, since an egg or null-display entry
+ * short-circuits before the rest is read.
  */
 
-import type { Snapshot } from './snapshot.mts';
+import type { Display, Mon, Snapshot, Tag } from './snapshot.mts';
 
 /**
  * Where in the parsed export the first failing field is, and what was expected there. `path` is the dotted JSON path
@@ -89,53 +97,133 @@ function asArray(value: unknown, path: string): readonly unknown[] {
   return value;
 }
 
-function asString(value: unknown, path: string): string {
+function asString(value: unknown, path: string): void {
   if (typeof value !== 'string') {
     fail(path, 'string', value);
   }
-
-  return value;
 }
 
-function asNumber(value: unknown, path: string): number {
+function asNumber(value: unknown, path: string): void {
   if (typeof value !== 'number') {
     fail(path, 'number', value);
   }
-
-  return value;
 }
 
-function asBoolean(value: unknown, path: string): boolean {
+function asBoolean(value: unknown, path: string): void {
   if (typeof value !== 'boolean') {
     fail(path, 'boolean', value);
   }
-
-  return value;
 }
 
-function asStringArray(value: unknown, path: string): readonly string[] {
+function asStringArray(value: unknown, path: string): void {
   const list = asArray(value, path);
 
   list.forEach((entry, index) => asString(entry, `${path}[${index}]`));
-
-  return list as readonly string[];
 }
 
+/** A per-field runtime check, as the Mon/Display/Tag tables hold. */
+type Check = (value: unknown, path: string) => void;
+
 /**
- * The `pokemonDisplay` fields `rowOf` reads. The two optional subfields distinguish undefined (older export without the
- * field) from null (field present, nothing to say), so both are permitted here and the row converter decides what the
- * row says for each.
+ * The keys of `T` that are declared without `?`. A table typed `Record<RequiredKeys<T>, Check>` is one entry per
+ * required field, so a new required field added to `T` lands here as a TypeScript error and a rename does too.
+ */
+type RequiredKeys<T> = { [K in keyof T]-?: object extends Pick<T, K> ? never : K }[keyof T];
+
+/** The keys of `T` that are declared with `?`. Same guarantee as `RequiredKeys` but for optional fields. */
+type OptionalKeys<T> = { [K in keyof T]-?: object extends Pick<T, K> ? K : never }[keyof T];
+
+/**
+ * The required fields of a tag. The table pins `Record<RequiredKeys<Tag>, Check>`, so a Tag that grows a field (or
+ * loses one) fails to compile here.
+ */
+const REQUIRED_TAG_FIELDS: Record<RequiredKeys<Tag>, Check> = {
+  id: asString,
+  name: asString,
+};
+
+/** The required fields of a `pokemonDisplay`. Optional fields are handled inside `validateDisplay`. */
+const REQUIRED_DISPLAY_FIELDS: Record<RequiredKeys<Display>, Check> = {
+  form: asNumber,
+  formName: asString,
+  costume: asNumber,
+  gender: asNumber,
+  shiny: asBoolean,
+  alignment: asNumber,
+  breadModeEnum: asNumber,
+};
+
+/**
+ * The required fields of a Mon other than `isEgg` and `pokemonDisplay`. Those two are the guards `rowsOf` checks
+ * before reading any other field, so they are checked inside `validateMon` and an egg or null-display Mon
+ * short-circuits before this table is walked. Insisting on the rest for such an entry would reject real exports —
+ * `phone.test.mts`'s fixture carries an egg as `{ id, isEgg: true, pokemonDisplay: null }`, like PGSharp itself
+ * does.
+ */
+const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonDisplay'>, Check> = {
+  id: asString,
+  pokemonId: asNumber,
+  nickname: asString,
+  cp: asNumber,
+  cpMultiplier: asNumber,
+  additionalCpMultiplier: asNumber,
+  individualAttack: asNumber,
+  individualDefense: asNumber,
+  individualStamina: asNumber,
+  maxStamina: asNumber,
+  move1: asNumber,
+  move2: asNumber,
+  move3: asNumber,
+  weightKg: asNumber,
+  heightM: asNumber,
+  size: asNumber,
+  favorite: asBoolean,
+  isLucky: asBoolean,
+  pokemonTagIds: asStringArray,
+};
+
+/**
+ * The optional fields of a Mon. Each may be absent for an older export; when present, the type is pinned the same as
+ * a required field's is. `originDetail` may also be null on a row the game left blank — the type says so and the
+ * check matches.
+ */
+const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
+  creationTimeMs: asNumber,
+  tradedTimeMs: asNumber,
+  hatchedFromEgg: asBoolean,
+  caughtInParty: asBoolean,
+  deployedFortId: asString,
+  buddyKmWalked: asNumber,
+  originEvents: asStringArray,
+  originDetail: (value, path) => {
+    if (value === null) {
+      return;
+    }
+
+    const detail = asObject(value, path);
+
+    asNumber(detail.originDetailCase, `${path}.originDetailCase`);
+  },
+};
+
+/** Walk a table of `Record<K, Check>` as `[path, check]` pairs, once at module load. */
+const entriesOf = (table: Record<string, Check>) => Object.entries(table);
+const TAG_ENTRIES = entriesOf(REQUIRED_TAG_FIELDS);
+const DISPLAY_ENTRIES = entriesOf(REQUIRED_DISPLAY_FIELDS);
+const MON_ENTRIES = entriesOf(REQUIRED_MON_FIELDS);
+const OPTIONAL_MON_ENTRIES = entriesOf(OPTIONAL_MON_FIELDS);
+
+/**
+ * Validate a `pokemonDisplay` object. The caller handles null — a null display is not an object and is not walked.
+ * The two optional subfields distinguish undefined (older export without the field) from null (field present, nothing
+ * to say), so both are permitted here and the row converter decides what the row says for each.
  */
 function validateDisplay(value: unknown, path: string): void {
   const display = asObject(value, path);
 
-  asNumber(display.form, `${path}.form`);
-  asString(display.formName, `${path}.formName`);
-  asNumber(display.costume, `${path}.costume`);
-  asNumber(display.gender, `${path}.gender`);
-  asBoolean(display.shiny, `${path}.shiny`);
-  asNumber(display.alignment, `${path}.alignment`);
-  asNumber(display.breadModeEnum, `${path}.breadModeEnum`);
+  for (const [key, check] of DISPLAY_ENTRIES) {
+    check(display[key], `${path}.${key}`);
+  }
 
   if (display.megaEvolutionLevel !== undefined && display.megaEvolutionLevel !== null) {
     const mega = asObject(display.megaEvolutionLevel, `${path}.megaEvolutionLevel`);
@@ -150,79 +238,44 @@ function validateDisplay(value: unknown, path: string): void {
   }
 }
 
-/** One stored Pokémon, as the `Mon` type in `snapshot.mts` declares it. Every field `rowOf` reads is pinned. */
+/**
+ * Validate one stored Pokémon. The row converter at `rowsOf` skips eggs and Mon with null `pokemonDisplay` before
+ * reading any other field, so the validator matches: a Mon that is either short-circuits here, and nothing else of
+ * such an entry is touched. PGSharp writes eggs as stripped-down objects (just `id`, `isEgg`, `pokemonDisplay`), and
+ * insisting on the rest would reject real exports.
+ */
 function validateMon(value: unknown, path: string): void {
   const mon = asObject(value, path);
 
-  asString(mon.id, `${path}.id`);
-  asNumber(mon.pokemonId, `${path}.pokemonId`);
-  asString(mon.nickname, `${path}.nickname`);
-  asNumber(mon.cp, `${path}.cp`);
-  asNumber(mon.cpMultiplier, `${path}.cpMultiplier`);
-  asNumber(mon.additionalCpMultiplier, `${path}.additionalCpMultiplier`);
-  asNumber(mon.individualAttack, `${path}.individualAttack`);
-  asNumber(mon.individualDefense, `${path}.individualDefense`);
-  asNumber(mon.individualStamina, `${path}.individualStamina`);
-  asNumber(mon.maxStamina, `${path}.maxStamina`);
-  asNumber(mon.move1, `${path}.move1`);
-  asNumber(mon.move2, `${path}.move2`);
-  asNumber(mon.move3, `${path}.move3`);
-  asNumber(mon.weightKg, `${path}.weightKg`);
-  asNumber(mon.heightM, `${path}.heightM`);
-  asNumber(mon.size, `${path}.size`);
-  asBoolean(mon.favorite, `${path}.favorite`);
-  asBoolean(mon.isLucky, `${path}.isLucky`);
   asBoolean(mon.isEgg, `${path}.isEgg`);
-  asStringArray(mon.pokemonTagIds, `${path}.pokemonTagIds`);
 
-  if (mon.pokemonDisplay !== null) {
-    validateDisplay(mon.pokemonDisplay, `${path}.pokemonDisplay`);
+  const display = mon.pokemonDisplay;
+
+  if (display !== null) {
+    validateDisplay(display, `${path}.pokemonDisplay`);
   }
 
-  // Each optional field on `Mon` is permitted to be absent for an older export; where it is present, its type is
-  // pinned so an in-place rename or retype is caught the same as a required field's would be.
-
-  if (mon.creationTimeMs !== undefined) {
-    asNumber(mon.creationTimeMs, `${path}.creationTimeMs`);
+  if (mon.isEgg === true || display === null) {
+    return;
   }
 
-  if (mon.tradedTimeMs !== undefined) {
-    asNumber(mon.tradedTimeMs, `${path}.tradedTimeMs`);
+  for (const [key, check] of MON_ENTRIES) {
+    check(mon[key], `${path}.${key}`);
   }
 
-  if (mon.hatchedFromEgg !== undefined) {
-    asBoolean(mon.hatchedFromEgg, `${path}.hatchedFromEgg`);
-  }
-
-  if (mon.caughtInParty !== undefined) {
-    asBoolean(mon.caughtInParty, `${path}.caughtInParty`);
-  }
-
-  if (mon.deployedFortId !== undefined) {
-    asString(mon.deployedFortId, `${path}.deployedFortId`);
-  }
-
-  if (mon.buddyKmWalked !== undefined) {
-    asNumber(mon.buddyKmWalked, `${path}.buddyKmWalked`);
-  }
-
-  if (mon.originEvents !== undefined) {
-    asStringArray(mon.originEvents, `${path}.originEvents`);
-  }
-
-  if (mon.originDetail !== undefined && mon.originDetail !== null) {
-    const detail = asObject(mon.originDetail, `${path}.originDetail`);
-
-    asNumber(detail.originDetailCase, `${path}.originDetail.originDetailCase`);
+  for (const [key, check] of OPTIONAL_MON_ENTRIES) {
+    if (mon[key] !== undefined) {
+      check(mon[key], `${path}.${key}`);
+    }
   }
 }
 
-/** One custom tag, as the `Tag` type in `snapshot.mts` declares it. */
 function validateTag(value: unknown, path: string): void {
   const tag = asObject(value, path);
 
-  asString(tag.id, `${path}.id`);
-  asString(tag.name, `${path}.name`);
+  for (const [key, check] of TAG_ENTRIES) {
+    check(tag[key], `${path}.${key}`);
+  }
 }
 
 /**

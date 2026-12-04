@@ -202,16 +202,12 @@ test('the trainer comes off the account block, and is null where the export leav
 
 test('parseSnapshot keeps the ids as strings whatever their length and leaves other numbers alone', () => {
   // Bare numbers in the text — a 19-digit id past what a double holds, and a short tag id, which has to become a
-  // string in `pokemonTagIds` to meet the string-keyed tag even though it fits a number. The Mon carries every
-  // required field so `validateSnapshot` passes and the reviver is what the test pins; a Mon that left a field out
-  // would fail at the schema check, not at the id assertion below.
+  // string in `pokemonTagIds` to meet the string-keyed tag even though it fits a number. The Mon's `pokemonDisplay`
+  // is null, so `validateSnapshot` short-circuits past the other Mon fields the row converter never reaches on a
+  // null-display entry (matching `rowsOf`'s own skip), leaving the reviver as what this test pins.
   const text =
     '{"pokemons":[{' +
-    '"id":3533574831663761643,"pokemonId":25,"nickname":"","cp":764,' +
-    '"cpMultiplier":0,"additionalCpMultiplier":0,' +
-    '"individualAttack":0,"individualDefense":0,"individualStamina":0,"maxStamina":0,' +
-    '"move1":0,"move2":0,"move3":0,"weightKg":0,"heightM":0,"size":0,' +
-    '"favorite":false,"isLucky":false,"isEgg":false,"creationTimeMs":1607999501342,' +
+    '"id":3533574831663761643,"isEgg":false,"cp":764,"creationTimeMs":1607999501342,' +
     '"pokemonTagIds":[5651286867452610075,123],"pokemonDisplay":null' +
     '}],' +
     '"tags":[{"id":"5651286867452610075","name":"Perfect"},{"id":"123","name":"Short"}]}';

@@ -157,6 +157,27 @@ test('originDetail may be null, as the real export has it on some rows', () => {
   expect(pathFor(asNull)).toBeNull();
 });
 
+test('an egg Mon short-circuits past the rest of the fields, matching `rowsOf`’s skip', () => {
+  // The row converter never reads beyond `isEgg` and `pokemonDisplay` on an egg (see `rowsOf` in `snapshot.mts`), so
+  // the validator matches: PGSharp writes eggs as stripped-down entries (e.g. `phone.test.mts`'s fixture is
+  // `{ id, isEgg: true, pokemonDisplay: null }`), and insisting on the rest would reject real exports.
+  const bag = sample();
+  (bag.pokemons as Bag[])[0] = { id: '5550000000000000002', isEgg: true, pokemonDisplay: null };
+  expect(pathFor(bag)).toBeNull();
+});
+
+test('a non-egg Mon with null `pokemonDisplay` short-circuits the same as an egg', () => {
+  const bag = sample();
+  (bag.pokemons as Bag[])[0] = { isEgg: false, pokemonDisplay: null };
+  expect(pathFor(bag)).toBeNull();
+});
+
+test('an egg still fails if `isEgg` is the wrong type', () => {
+  const bad = sample();
+  (bad.pokemons as Bag[])[0] = { isEgg: 'yes', pokemonDisplay: null };
+  expect(pathFor(bad)).toBe('$.pokemons[0].isEgg');
+});
+
 test('a bad tag fails at the tag index', () => {
   const bad = sample();
   const tags = tagsOf(bad);

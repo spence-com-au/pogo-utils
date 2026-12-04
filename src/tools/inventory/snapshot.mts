@@ -524,6 +524,12 @@ export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
  * `context.source` on the pinned runtime. Only a real JSON number is read this way; a digit run inside a string is a
  * string value, never a number, so it is never touched.
  *
+ * On an older runtime that hands the reviver no `context`, an `id` is still returned as a string — a lossy
+ * `String(value)` of the number `JSON.parse` has rounded, which is no worse than the number it returned before this
+ * check existed. The guarantee is that the schema check `validateSnapshot` sees `id: string` either way, so an older
+ * browser without `context.source` is left reading the export with the same precision drift it had before, rather
+ * than failed at the validator.
+ *
  * `validateSnapshot` runs once the reviver is done, so a PGSharp release that renames or retypes a field `rowOf`
  * depends on fails here with a `SchemaError` naming the first path that broke, rather than at a null row the Search
  * or Pokédex page then surfaces as something nebulous. `schema.mts` says what is pinned and what is left alone.
@@ -534,11 +540,19 @@ export function parseSnapshot(text: string): Snapshot {
       return (value as unknown[]).map(String);
     }
 
-    if (typeof value !== 'number' || context === undefined) {
+    if (typeof value !== 'number') {
       return value;
     }
 
-    return key === 'id' || /^-?\d{16,}$/.test(context.source) ? context.source : value;
+    if (key === 'id') {
+      return context?.source ?? String(value);
+    }
+
+    if (context !== undefined && /^-?\d{16,}$/.test(context.source)) {
+      return context.source;
+    }
+
+    return value;
   }) as unknown;
 
   validateSnapshot(parsed);
