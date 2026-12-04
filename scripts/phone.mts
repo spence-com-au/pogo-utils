@@ -18,14 +18,24 @@
  *
  *     --serial SERIAL  the phone to drive, where more than one is plugged in
  *
- * `help`, or `--help` beside any command, prints this.
+ *   pnpm phone pull NAME [LOCAL] [OPTIONS]
+ *     Locate the newest file called NAME on the phone's shared storage and pull it to LOCAL, or to the current
+ *     directory under its own name where LOCAL is left out, matching `adb pull`'s own default. Locate and pull run
+ *     under one hold of `bin/adb`, so another session cannot tap over the file or leave the picked path stale
+ *     between the two. Prints the resulting local path; exits 1 when there is no such file, or `adb pull` writes to
+ *     stderr.
+ *
+ *     --serial SERIAL  the phone to drive, where more than one is plugged in
  */
 
+import { Device } from '../src/core/adb.mts';
 import { said } from '../src/errors.ts';
 import { screenPower } from '../src/tools/adb/screen-power.mts';
 import { adbCli } from '../src/core/node/adb-cli.mts';
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { parseArgs } from 'node:util';
+import { basename } from 'node:path';
+import { parseArgs, promisify } from 'node:util';
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
@@ -49,6 +59,30 @@ if (power && rest.length === 0) {
 
   try {
     await screenPower(adbCli(options.serial), dex, power);
+  } catch (error) {
+    console.error(said(error));
+    process.exitCode = 1;
+  }
+} else if (command === 'pull' && rest[0] !== undefined && rest.length <= 2) {
+  const [name, local = basename(name)] = rest;
+
+  try {
+    const remote = await new Device(adbCli(options.serial)).locate(name);
+
+    if (remote === null) {
+      throw new Error(`no file called ${JSON.stringify(name)} on the phone`);
+    }
+
+    // `adb pull`'s own call, outside the `Transport`: the transport carries `state`, `shell` and `screencap` only.
+    // Anything `adb` wrote to stderr is what the pull itself said about what went wrong, which beats a reworded
+    // summary.
+    const serial = options.serial ? ['-s', options.serial] : [];
+    await promisify(execFile)('adb', [...serial, 'pull', remote, local]).catch((error: unknown) => {
+      const stderr = (error as { stderr?: string }).stderr?.trim();
+      throw new Error(stderr || said(error));
+    });
+
+    console.log(local);
   } catch (error) {
     console.error(said(error));
     process.exitCode = 1;

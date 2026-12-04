@@ -710,7 +710,7 @@ anchor too, measured on both the Pixel 8 Pro's fixtures and the Pixel 4 XL's, wh
 pnpm battle record --seconds 60 battle.h264
 ```
 
-## Phone's screen
+## Phone
 
 `pnpm phone screen-off` turns the phone's panel off, to spare an OLED the still HUD of a long run of battles, and
 `pnpm phone screen-on` turns it back on; `--serial` picks a phone where more than one is plugged in.
@@ -726,6 +726,14 @@ the game goes on drawing, `screenrecord` on recording and touches on landing: a 
 4–1 with its panel dark. Android is not told, so the panel stays dark until `screen-on`, or until the phone sleeps and
 is woken, which Pokémon GO's own wake lock puts off for as long as the game is in front.
 [`src/tools/adb/screen-power.mts`](src/tools/adb/screen-power.mts) explains how, and why the dex it runs is committed.
+
+`pnpm phone pull NAME [LOCAL]` finds the newest file called `NAME` on the phone's shared storage and pulls it to
+`LOCAL`, or to the current directory under its own name where `LOCAL` is left out. Locate and pull run under one hold of
+`bin/adb`, so another session cannot tap over the file or leave the picked path stale between the two.
+
+```sh
+pnpm phone pull PGSStats.json
+```
 
 ## Live PokeMap watcher
 
