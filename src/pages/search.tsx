@@ -292,15 +292,16 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** The pause `IDLE` is waiting out in the top input, if one is running. */
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { query, rewrites, lossy, error, mishandled } = current(state);
-  const root = cardsOf(state.tree);
-
   /**
-   * The string the reader sees when they go into an empty box, which is the arrangement written out without the
-   * shortening — a seed from `query` would hand *Compact*'s rewrites (`charmander` → `4`, `eevee` → `eev`) to the next
-   * parse and quietly replace the pills with them.
+   * True while *Copy*'s clipboard fallback is calling `select()` on the top input, which focuses it. `onFocus` reads
+   * this and skips its view switch, so the reader who has nothing clipboard-write to copy for is told to press Ctrl+C
+   * over `query` — the string they can see — rather than over `raw`, which the switch would have swapped in and
+   * `select()` would then have unselected.
    */
-  const unshortened = compose({ ...state, optimise: false }).query;
+  const selectingRef = useRef(false);
+
+  const { query, unshortened, rewrites, lossy, error, mishandled } = current(state);
+  const root = cardsOf(state.tree);
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -462,7 +463,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       await navigator.clipboard.writeText(query);
       setCopyLabel('Copied');
     } catch {
+      // `select()` focuses the input, which would fire `onFocus` and swap the shown value from `query` to `raw` under
+      // the selection — the reader would be told to press Ctrl+C over the wrong string, or over nothing. The flag
+      // holds through the focus event and is cleared after, since a pending render might batch the focus-handler run.
+      selectingRef.current = true;
       inputRef.current?.select();
+      selectingRef.current = false;
       setCopyLabel(copyHint(navigator));
     }
   }
@@ -806,6 +812,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               aria-invalid={rawError !== null}
               aria-describedby="syntaxHelp"
               onFocus={() => {
+                // Copy's clipboard fallback focuses the input with `.select()` to hand the reader a selection to
+                // Ctrl+C from, and does not want the view switched out under them.
+                if (selectingRef.current) {
+                  return;
+                }
+
                 setRawFocused(true);
 
                 // Seeded from the arrangement spelled out only on the way into an empty box, so brackets a reader

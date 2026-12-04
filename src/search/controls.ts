@@ -137,14 +137,14 @@ export const pickable = (
    * The blank is one of the options rather than a fixture beside them, because it reaches the same span as a bound on
    * the limit does and has to be refused on the same terms: clearing the lowest end while the highest sits on the
    * ceiling writes `buddy-5`, and clearing the highest while the lowest sits on the floor writes `buddy0-`. Both are
-   * two picks from a state the Advanced pane or a link supplies — `buddy5` and `buddy0` are the natural spellings —
-   * and neither was reachable by picking a level, which is why holding the levels alone left this open.
+   * two picks from a state the top input or a link supplies — `buddy5` and `buddy0` are the natural spellings — and
+   * neither was reachable by picking a level, which is why holding the levels alone left this open.
    *
    * It stays where this end is already blank, or clearing a pill would need the other end moved first. The pill can
    * always be emptied, though not always in one step: with the lowest on five the highest still clears, and with the
    * highest on nought the lowest does, each end pinning the other and so leaving one of them free. A span the floor
-   * and the ceiling hold *both* ends of — `buddy0-5`, which only the Advanced pane or a link supplies — pins each by
-   * the other, so it empties in three: a level moved, and then each end cleared in turn. Three is the worst any state
+   * and the ceiling hold *both* ends of — `buddy0-5`, which only the top input or a link supplies — pins each by the
+   * other, so it empties in three: a level moved, and then each end cleared in turn. Three is the worst any state
    * takes, which `controls.test.js` walks the transitions for rather than this sentence claiming it. Refusing to open a
    * span already open would be the wrong reading of this: what is refused is opening one that is not.
    */

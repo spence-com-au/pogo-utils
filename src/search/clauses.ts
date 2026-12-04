@@ -5,9 +5,10 @@
  * separated by `,`, `:` or `;`, each alternative a term or a term behind a `!` — which is all Niantic's own list
  * documents, mentioning no grouping of any kind.
  *
- * That shape is conjunctive normal form, and every boolean expression has one. So the Advanced pane can let a reader
- * write the search they actually mean and this writes it back out as something the box will take: two pills in an `any`
- * inside an `all` beside two more comes out as four clauses, not one of which anybody would have thought to write.
+ * That shape is conjunctive normal form, and every boolean expression has one. So the top input can let a reader
+ * write the search they actually mean, brackets and all, and this writes it back out as something the box will take:
+ * two pills in an `any` inside an `all` beside two more comes out as four clauses, not one of which anybody would
+ * have thought to write.
  *
  * **The precedence is the one assumption under all of this, and it is documented.** A clause list joined with `&`
  * only means what the cards say if a comma binds tighter than an ampersand — `fire,water&shiny` has to read as a
