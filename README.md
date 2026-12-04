@@ -727,6 +727,9 @@ the game goes on drawing, `screenrecord` on recording and touches on landing: a 
 is woken, which Pokémon GO's own wake lock puts off for as long as the game is in front.
 [`src/tools/adb/screen-power.mts`](src/tools/adb/screen-power.mts) explains how, and why the dex it runs is committed.
 
+`pnpm phone about` prints what the phone says of itself — maker, model, Android version, screen size and battery charge
+— one field a line, which is how to tell at a glance which phone `--serial` picked.
+
 `pnpm phone find NAME` prints the absolute path on the phone of the newest file called NAME under shared storage, and
 exits 1 where there is none. MediaStore is asked first and the storage walked with `find` where it cannot be, as
 [`Device.locate`](src/core/adb.mts) explains; `--serial` picks a phone where more than one is plugged in.
