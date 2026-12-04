@@ -28,7 +28,7 @@ const EXACT = { narrowed: false, widened: false };
 
 const state = (tree: Node): State => ({ ...emptyState(), tree });
 
-/** An arrangement with *Shorten* on, which is the only state the page hands the optimiser. */
+/** An arrangement with *Compact* on, which is the only state the page hands the optimiser. */
 const shortening = (tree: Node): State => ({ ...state(tree), optimise: true });
 
 /** The string an arrangement composes to once shortened, which is the only thing the page shows for it. */
@@ -498,12 +498,11 @@ test('the page shows the shortened string only where it is shorter, and says not
   const tree = all(named('charmander'));
 
   // The optimiser being off shows the arrangement as it stands, whatever it could have shortened to.
-  expect(current(state(tree))).toMatchObject({ query: 'charmander', was: null, rewrites: [], lossy: EXACT });
+  expect(current(state(tree))).toMatchObject({ query: 'charmander', rewrites: [], lossy: EXACT });
 
-  // Shorter is taken, and what it was is kept for the page to say.
+  // Shorter is taken.
   expect(current({ ...state(tree), optimise: true })).toMatchObject({
     query: '4',
-    was: 'charmander'.length,
     rewrites: [['charmander', '4']],
     lossy: { narrowed: true, widened: false },
   });
@@ -511,7 +510,6 @@ test('the page shows the shortened string only where it is shorter, and says not
   // Nothing to rewrite still drops the spaces between the clauses, which is shorter than the string the reader saw.
   expect(current(shortening(all(yes('shiny'), yes('lucky'))))).toMatchObject({
     query: 'shiny&lucky',
-    was: 'shiny & lucky'.length,
     rewrites: [],
     lossy: EXACT,
   });
@@ -519,7 +517,6 @@ test('the page shows the shortened string only where it is shorter, and says not
   // No shorter is the string as arranged, with the lossiness of the rewrite that was not taken left behind.
   expect(current({ ...state(all(named('mr snuggles'))), optimise: true })).toMatchObject({
     query: 'mr snuggles',
-    was: null,
     rewrites: [],
     lossy: EXACT,
   });
@@ -532,12 +529,11 @@ test('a reduction to nothing is not taken, a blank box beside cards full of pill
   expect(short(everything)).toBe('');
   expect(current({ ...state(everything), optimise: true })).toMatchObject({
     query: compose(state(everything)).query,
-    was: null,
     rewrites: [],
     lossy: EXACT,
   });
 
-  // Untaken, it still leaves out the spaces between the clauses, which are Shorten's to drop either way.
+  // Untaken, it still leaves out the spaces between the clauses, which are Compact's to drop either way.
   const genders = any(...category('gender').terms.map((one) => yes(one.id)));
   const both = all(everything, genders);
   const spaced = compose(state(both)).query;
@@ -545,14 +541,13 @@ test('a reduction to nothing is not taken, a blank box beside cards full of pill
   expect(short(both)).toBe('');
   expect(current(shortening(both))).toMatchObject({
     query: spaced.replaceAll(' & ', '&'),
-    was: spaced.length,
     rewrites: [],
     lossy: EXACT,
   });
 });
 
 /**
- * A name pill comes out of the fragment of a link someone shared, with no bound on its length, and with Shorten on its
+ * A name pill comes out of the fragment of a link someone shared, with no bound on its length, and with Compact on its
  * text is tried as a dex span on every render. So a long run of digits ending in something other than a digit has to
  * cost its length rather than its square, which is the shape that backtracks when the two bounds of a span can trade
  * digits. The budget is generous for linear work and orders of magnitude short of what the quadratic version took.

@@ -1,17 +1,19 @@
 /**
- * The search-string builder page: the query laid out as cards, and a sheet of everything that can go on one.
+ * The search-string builder page: one editable string at the top, the same query laid out as cards below it, and a
+ * sheet of everything that can go on one.
  *
  * Every card has to match and any one pill on a card will do, which is the game's own shape — `&` between clauses, `,`
  * within one — so the cards *are* the clauses and the string above them says what they say. `cards.js` holds every
  * tree to that shape, a link or a typed query with brackets in it arriving multiplied out.
  *
- * A query can be typed in as well, and that is an import rather than a second composer: `parse.js` reads the brackets
- * into a tree, the cards draw it, and the one composer takes it from there.
+ * **The box and the cards are two views of one state.** Arranging and typing reach the same tree, so a keystroke in
+ * the box and a press on a pill are two ways of writing the same thing. The box shows the string the game will read
+ * when nobody is editing it, and whatever the reader is typing while their caret is in it: focus is the hinge.
  *
- * **The two panes are two views of one state, which is why they are tabs and not pages.** Arranging and typing reach
- * the same tree, so the output card sits above both and stays put as they swap: the answer is the constant and the
- * pane is only how this reader is feeding it. Nothing about the pane is in the link, a link carrying the arrangement
- * and the arrangement drawing in either.
+ * **Advanced is a toggle, not a tab.** A reader who wants brackets in their typed form flips it on; what they typed is
+ * then preserved across blurs so they can go on editing it. Off, every blur rewrites the box to the game's own
+ * bracket-free form. Nothing about the toggle is in the link, as nothing about focus is — it is how *this* reader is
+ * working rather than part of the query.
  *
  * The catalogue is a modal sheet rather than a column under the cards, because on a phone that column was most of the
  * page and the cards scrolled away while it was in use. A sheet is opened for one card, so each press in it is one
@@ -56,7 +58,6 @@ import {
 import { added, afterPress, asCards, cardsOf, holds, pillsOf } from '../search/cards.js';
 import { clausesOf } from '../search/clauses.js';
 import { Results } from './search-results.js';
-import { Tabs, type Tab } from '../tabs.js';
 import {
   isGroup,
   leafLabel,
@@ -165,29 +166,10 @@ function MarkedBox({
 }
 
 /**
- * How long a reader has to stop typing in the Advanced box before what is there is laid out, in milliseconds. Long
- * enough to sit between the keys of a word, short enough that a pause to look at the cards finds them up to date.
+ * How long a reader has to stop typing in the box before what is there is laid out, in milliseconds. Long enough to
+ * sit between the keys of a word, short enough that a pause to look at the cards finds them up to date.
  */
 const IDLE = 800;
-
-/** Which way of writing the query is on show. Both feed the one arrangement; neither is a second state. */
-type Pane = 'builder' | 'advanced';
-
-/**
- * The two panes, and what each is for.
- *
- * *Advanced* names the pane for what a reader is doing in it — writing the search out themselves — rather than for any
- * one thing the box accepts. Brackets are the part of it the game cannot do at all, so they are what the help leads
- * with, but a query typed in there needs none: `shiny&lucky` is this pane as much as `(a&b),(c&d)` is, and a tab that
- * said *Brackets* turned one capability into the name of the mode.
- *
- * Not *raw* either, which would point the word at the wrong half: what goes in that box is the *richer* of the two
- * strings, and the raw one is the output above it.
- */
-const PANES: readonly Tab<Pane>[] = [
-  { id: 'builder', label: 'Builder', said: 'Pick filters from a list' },
-  { id: 'advanced', label: 'Advanced', said: 'Type the search yourself, brackets included' },
-];
 
 /**
  * The move slots the game numbers, and what each of them is. A bare `@` asks about every slot at once, which is the
@@ -209,9 +191,6 @@ const SLOTS: readonly { value: string; label: string }[] = [
 /** A path as a key. */
 const pathAttribute = (path: Path) => path.join('.');
 
-/** The length of the string, said in words. A one-character query is what the shortening makes reachable. */
-const characters = (length: number) => `${length} character${length === 1 ? '' : 's'}`;
-
 /** What each end of a span is called, which is the whole of what its box needs beyond the range's own two limits. */
 const EDGES: Record<Edge, string> = { from: 'lowest', to: 'highest' };
 
@@ -230,11 +209,11 @@ function withBound(node: Node, edge: Edge, bound: number | null): Node {
 /**
  * The state a link describes, laid out as cards.
  *
- * A tree spreading past what a card layout takes — the one shape a hand-made link can arrive in, the Advanced pane
- * refusing to send one — is kept as it stands rather than lost to `cardsOf`'s empty-tree fallback, so the output
- * card's error says why the cards are empty and the fragment stays in the address bar rather than being written back
- * out as an empty query. The Advanced pane's `importTyped` likewise refuses to swap an over-cap tree for empty cards,
- * though it keeps the cards it had rather than the tree.
+ * A tree spreading past what a card layout takes — the one shape a hand-made link can arrive in, the top input's
+ * parser refusing to send one — is kept as it stands rather than lost to `cardsOf`'s empty-tree fallback, so the
+ * output card's error says why the cards are empty and the fragment stays in the address bar rather than being
+ * written back out as an empty query. `importTyped` likewise refuses to swap an over-cap tree for empty cards, though
+ * it keeps the cards it had rather than the tree.
  */
 function arrived(fragment: string): State {
   const state = fromFragment(fragment);
@@ -263,16 +242,27 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** The span pill's box being typed in, if any — `boxText` above says why that is worth a piece of state. */
   const [typedBound, setTypedBound] = useState<Typed | null>(null);
 
-  /** The query being typed into the import box, and why what is in it now cannot be laid out. */
-  const [typed, setTyped] = useState('');
-  const [typedError, setTypedError] = useState<string | null>(null);
+  /**
+   * The reader's own text in the top input: what they are typing while their caret is in the box, or what they typed
+   * last and want kept for next time where that is a different thing from what the game sees. Why a piece of state is
+   * worth it: the input shows `query` when nobody is editing, which is the string with any brackets rewritten out, and
+   * `raw` when the reader is. Preserved across blurs only in *Advanced*: the mode's whole reason to exist is
+   * brackets, so the box has to be able to show them again on the way back in.
+   */
+  const [raw, setRaw] = useState('');
+
+  /** Whether the top input currently has the focus. Drives which of `raw` or `query` the box shows. */
+  const [rawFocused, setRawFocused] = useState(false);
+
+  /** Why the text in the box cannot be read as a query. Null while it reads cleanly. */
+  const [rawError, setRawError] = useState<string | null>(null);
 
   /**
-   * Which pane is open. Not in the link and not stored: the arrangement is what a link carries, and it draws in either
-   * pane, so the pane is how *this* reader is working rather than anything about the query. Builder to begin with,
-   * being the one that needs no syntax known in advance.
+   * Whether the top input accepts brackets. Not in the link and not stored: the arrangement is what a link carries,
+   * and the toggle only decides whether *this* reader's typed form is preserved between visits to the box. Off to
+   * begin with, so a casual reader is never asked to read a syntax before typing a name.
    */
-  const [pane, setPane] = useState<Pane>('builder');
+  const [advanced, setAdvanced] = useState(false);
 
   /**
    * The name being typed for the next favourite, and whether the last write of the list was refused. The list itself is
@@ -293,7 +283,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const hiddenCount = PRESETS.filter(({ id }) => hidden.includes(id)).length;
 
-  /** Whether the hidden presets are drawn, dimmed, to be shown again. Not stored, as `pane` is not. */
+  /** Whether the hidden presets are drawn, dimmed, to be shown again. Not stored, as `advanced` is not. */
   const [showHidden, setShowHidden] = useState(false);
 
   const [offered, setOffered] = useState<readonly Offer[]>([]);
@@ -302,14 +292,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   const textRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const queryRef = useRef<HTMLElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const namingRef = useRef<HTMLDialogElement>(null);
   const sheetRef = useRef<HTMLDialogElement>(null);
 
-  /** The pause `IDLE` is waiting out in the Advanced box, if one is running. */
+  /** The pause `IDLE` is waiting out in the top input, if one is running. */
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { query, was: before, rewrites, lossy, error, mishandled } = current(state);
+  const { query, rewrites, lossy, error, mishandled } = current(state);
   const root = cardsOf(state.tree);
 
   /**
@@ -318,7 +308,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const mine = toFragment(state);
 
   /**
-   * The arrangement as a favourite carries it, which is the link without the Shorten toggle: that is how this reader
+   * The arrangement as a favourite carries it, which is the link without the Compact toggle: that is how this reader
    * likes their strings rather than part of what they searched for, so loading a favourite leaves it as it is, the way
    * a preset does.
    */
@@ -358,7 +348,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * Every text box on the page emptied, and the pause before the Advanced box is read called off. A new box is emptied
+   * Every text box on the page emptied, and the pause before the top input is read called off. A new box is emptied
    * here too, or a pasted link and Clear would each leave it holding what it held before.
    */
   function resetBoxes() {
@@ -366,19 +356,20 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     setMarking('');
     setTagging('');
     setTypedBound(null);
-    setTyped('');
-    setTypedError(null);
+    setRaw('');
+    setRawError(null);
     settle();
   }
 
   /**
-   * A whole arrangement put on the cards in place of the one there, which is what a preset, a favourite and a typed
-   * query each are, laid out as cards on the way in. A span box being typed in names a path in the tree being
-   * replaced.
+   * A whole arrangement put on the cards in place of the one there, which is what a preset, a favourite and a pasted
+   * link each are, laid out as cards on the way in. A span box being typed in names a path in the tree being replaced,
+   * and `raw` is wiped because the reader's typed form no longer describes this tree.
    */
   function arrange(tree: Node) {
     setState((was) => ({ ...was, tree: cardsOf(tree) }));
     setTypedBound(null);
+    setRaw('');
   }
 
   /**
@@ -410,10 +401,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * The cards with one edit made to them. Every change to the arrangement comes through here, and through `cardsOf` on
-   * the way out, so a card a removal has left with one pill or none is tidied whichever edit it was.
+   * the way out, so a card a removal has left with one pill or none is tidied whichever edit it was. `raw` is wiped
+   * with every card edit, since a card press puts the focus on the card and off the top input — the reader is no
+   * longer the one driving it, and the typed form they left behind would be stale on the way back in.
    */
-  const edit = (change: (tree: Group) => Node) =>
+  const edit = (change: (tree: Group) => Node) => {
     setState((was) => ({ ...was, tree: cardsOf(change(cardsOf(was.tree))) }));
+    setRaw('');
+  };
 
   /** A term from the catalogue, as the pill it will become. */
   const termLeaf = (id: string): Leaf => ({ kind: 'term', id, negated: false });
@@ -449,7 +444,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * Back to the blank page, which is every box on it rather than the cards alone: a typed query left behind would sit
    * full above an output box saying nothing was arranged, and the three text boxes are emptied for the same reason.
    *
-   * The move slot is not, and nor is the Shorten toggle above it. Both are settings for whatever the reader does next
+   * The move slot is not, and nor is the Compact toggle above it. Both are settings for whatever the reader does next
    * rather than leftovers of what they did last, and both say on screen which way they are set — where a box holds
    * text that has already gone into a pill, and so says nothing true once the cards are gone.
    */
@@ -463,12 +458,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       await navigator.clipboard.writeText(query);
       setCopyLabel('Copied');
     } catch {
-      const shown = queryRef.current;
-
-      if (shown !== null) {
-        getSelection()?.selectAllChildren(shown);
-      }
-
+      inputRef.current?.select();
       setCopyLabel(copyHint(navigator));
     }
   }
@@ -513,18 +503,19 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * showing the last query that read. An empty box is neither, and leaves them too — clearing the text is not asking
    * for every Pokémon.
    *
-   * Nothing but this function reads the box, so the two of them holding a query is no state the page has to keep in
-   * step — the arrangement is still its only state, and an edit on the cards afterwards is not written back here.
+   * Not through `arrange`, which would wipe `raw` — the reader is the one driving the tree, so their typed form stays
+   * as it is and the next focus shows it again. Card edits still wipe it, through `edit`.
    */
   function importTyped(text: string) {
     const { tree, error: readError } = read(text);
     const laid = tree === null ? null : asCards(tree);
 
     // A tree that parsed but will not lay out is one spreading past what a search box takes, which the composer says.
-    setTypedError(tree === null ? readError : laid === null ? clausesOf(tree).error : null);
+    setRawError(tree === null ? readError : laid === null ? clausesOf(tree).error : null);
 
     if (laid !== null) {
-      arrange(laid);
+      setState((was) => ({ ...was, tree: cardsOf(laid) }));
+      setTypedBound(null);
     }
   }
 
@@ -785,19 +776,68 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       <header class="page">
         <h1 class="sr">Search Strings</h1>
         <p class="sub">
-          Build a search string for Pokémon GO's storage screen. Pick filters in <em>Builder</em>, or type one in{' '}
-          <em>Advanced</em> — the string to copy is at the top.
+          Build a search string for Pokémon GO's storage screen. Type into the box at the top, or press filters on the
+          cards below. Turn on <em>Advanced</em> to use brackets.
         </p>
       </header>
 
       <main class="builder">
         <section class="output" aria-label="The search string">
           <div class="string">
-            {/* Plain text, not a label: the live region reads the string out, so nothing reaches it by name. */}
-            <span class="side">For the game</span>
-            <code id="query" ref={queryRef} class={query ? undefined : 'empty'} aria-live="polite">
-              {query || 'Nothing yet'}
-            </code>
+            {/*
+             * The input the reader edits and the string Copy writes, in one box. Focus is the hinge: `raw` while the
+             * caret is in it, `query` while it is not. In *Advanced* the two differ — `(a&b),c` typed and `a&b,c`
+             * composed — and `raw` is preserved so a reader going back into the box sees their brackets again.
+             */}
+            <input
+              ref={inputRef}
+              id="query"
+              type="text"
+              class={query || (rawFocused && raw) ? undefined : 'empty'}
+              value={rawFocused ? raw : query}
+              placeholder="Nothing yet"
+              autocomplete="off"
+              spellcheck={false}
+              aria-label="Search string"
+              aria-invalid={rawError !== null}
+              onFocus={() => {
+                setRawFocused(true);
+
+                // Advanced-off never carries `raw` across blurs, so on the way in it is seeded from the current query
+                // every time. Advanced-on seeds only when `raw` is empty — otherwise the brackets a reader typed last
+                // time come back with them.
+                if (!advanced || raw === '') {
+                  setRaw(query);
+                }
+              }}
+              onInput={(event) => {
+                const { value } = event.currentTarget;
+
+                setRaw(value);
+                setRawError(null);
+                settle();
+                idleRef.current = setTimeout(() => {
+                  idleRef.current = null;
+                  importTyped(value);
+                }, IDLE);
+              }}
+              onBlur={() => {
+                // Only where a pause is still running: a blur after it has fired has nothing new to read.
+                if (idleRef.current !== null) {
+                  settle();
+                  importTyped(raw);
+                }
+
+                setRawFocused(false);
+
+                // Advanced-off drops the typed form on the way out, so the next focus shows the composed query the
+                // reader can edit from — the brackets they may have pasted were absorbed into the cards and will not
+                // come back.
+                if (!advanced) {
+                  setRaw('');
+                }
+              }}
+            />
             <span class="buttons">
               {/*
                * Icons rather than words, the label going to `aria-label` and `title` instead. The clipboard fallback
@@ -828,26 +868,30 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           </div>
 
           <div class="meta">
-            <span class="count">
-              {query ? `${characters(query.length)}${before ? `, down from ${before}` : ''}` : ''}
-            </span>
-            <span class="actions">
-              <label class="toggle" title="Write the same search in fewer characters">
-                <input
-                  type="checkbox"
-                  checked={state.optimise}
-                  onChange={(event) => setState((was) => ({ ...was, optimise: event.currentTarget.checked }))}
-                />
-                Shorten
-              </label>
-              <button type="button" class="ghost" onClick={clear}>
-                Clear
-              </button>
-            </span>
+            <label class="toggle" title="Write the same search in fewer characters">
+              <input
+                type="checkbox"
+                checked={state.optimise}
+                onChange={(event) => setState((was) => ({ ...was, optimise: event.currentTarget.checked }))}
+              />
+              Compact
+            </label>
+            <label class="toggle" title="Type the query with brackets, which the cards keep for next time you edit it">
+              <input
+                type="checkbox"
+                checked={advanced}
+                onChange={(event) => setAdvanced(event.currentTarget.checked)}
+              />
+              Advanced
+            </label>
+            <button type="button" class="ghost" onClick={clear}>
+              Clear
+            </button>
           </div>
 
-          <p class="broken" hidden={error === null}>
-            {ticked(error ?? '')}
+          {/* One refusal line for both the parse of the typed text and the compose of the cards — either blocks it. */}
+          <p class="broken" hidden={error === null && rawError === null}>
+            {ticked(rawError ?? error ?? '')}
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
@@ -876,200 +920,114 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           </p>
         </section>
 
-        {/*
-         * The two ways to write the query. Ordinary buttons rather than links, the choice being a view of one state and
-         * not a place: a link would put the pane in history beside the arrangements, so Back would step through panes.
-         */}
-        <Tabs tabs={PANES} open={pane} onOpen={setPane} label="How to write the query" />
+        <section class="panel" aria-labelledby="cardsLabel">
+          <h2 class="label" id="cardsLabel">
+            The query
+          </h2>
 
-        {/*
-         * Hidden rather than unmounted, so the cards a reader comes back to are the ones they left — a pane switch is a
-         * change of view and should cost them no scroll position and no half-filled span box.
-         */}
-        <div class="pane" role="tabpanel" id="panel-builder" aria-labelledby="pane-builder" hidden={pane !== 'builder'}>
-          {/* The query itself, which is the pane's subject, under the sticky output that says what it comes to. */}
-          <section class="panel" aria-labelledby="cardsLabel">
-            <h2 class="label" id="cardsLabel">
-              The query
-            </h2>
+          {root.parts.length === 0 ? (
+            <p class="empty">Nothing here yet — add a filter to start.</p>
+          ) : (
+            <ol class="cards" aria-label="Cards, all of which must match">
+              {root.parts.map(renderCard)}
+            </ol>
+          )}
 
-            {root.parts.length === 0 ? (
-              <p class="empty">Nothing here yet — add a filter to start.</p>
-            ) : (
-              <ol class="cards" aria-label="Cards, all of which must match">
-                {root.parts.map(renderCard)}
-              </ol>
-            )}
+          <button type="button" class="add-card" onClick={() => openSheet(root.parts.length)}>
+            + Add a filter
+          </button>
 
-            <button type="button" class="add-card" onClick={() => openSheet(root.parts.length)}>
-              + Add a filter
-            </button>
+          <p class="help">
+            A Pokémon has to match every card, but only one pill on each. Press a pill to switch it between{' '}
+            <em>required</em> and <em>ruled out</em>, <kbd>✕</kbd> to remove it, or <em>+ or</em> to add an alternative.
+          </p>
+        </section>
 
-            <p class="help">
-              A Pokémon has to match every card, but only one pill on each. Press a pill to switch it between{' '}
-              <em>required</em> and <em>ruled out</em>, <kbd>✕</kbd> to remove it, or <em>+ or</em> to add an
-              alternative.
-            </p>
-          </section>
+        <Results tree={state.tree} />
 
-          {pane === 'builder' && <Results tree={state.tree} />}
+        <section class="panel" aria-labelledby="presetsLabel">
+          <h2 class="label" id="presetsLabel">
+            <span class="ico" aria-hidden="true">
+              ⭐
+            </span>{' '}
+            Favourites
+          </h2>
+          <div class="presets">
+            {shelved(
+              PRESETS.filter(({ id }) => showHidden || !hidden.includes(id)),
+              favourites,
+            ).map((entry) => {
+              if ('preset' in entry) {
+                const { preset } = entry;
 
-          <section class="panel" aria-labelledby="presetsLabel">
-            <h2 class="label" id="presetsLabel">
-              <span class="ico" aria-hidden="true">
-                ⭐
-              </span>{' '}
-              Favourites
-            </h2>
-            <div class="presets">
-              {shelved(
-                PRESETS.filter(({ id }) => showHidden || !hidden.includes(id)),
-                favourites,
-              ).map((entry) => {
-                if ('preset' in entry) {
-                  const { preset } = entry;
-
-                  // A preset is the site's rather than the reader's, so it is hidden rather than removed: its button
-                  // is an eye, open while the preset is shown and struck through while it is hidden, where a
-                  // favourite's is a ✕.
-                  const action = hidden.includes(preset.id) ? 'Unhide' : 'Hide';
-
-                  return (
-                    <span key={`preset:${preset.id}`} class={action === 'Hide' ? 'saved' : 'saved hidden'}>
-                      <button type="button" onClick={() => arrange(presetTree(preset))}>
-                        <span>{preset.label}</span>
-                        <span class="note">{preset.note}</span>
-                      </button>
-                      <button
-                        type="button"
-                        class="drop"
-                        title={action}
-                        aria-label={`${action} ${preset.label}`}
-                        onClick={() => toggleHidden(preset.id)}
-                      >
-                        {icon(action === 'Hide' ? EYE_ICON : EYE_OFF_ICON)}
-                      </button>
-                    </span>
-                  );
-                }
-
-                // A saved search notes the string it composes, which is the one thing about it a name cannot say.
-                const { label, fragment: saved } = entry.favourite;
-                const { tree } = fromFragment(saved);
+                // A preset is the site's rather than the reader's, so it is hidden rather than removed: its button is
+                // an eye, open while the preset is shown and struck through while it is hidden, where a favourite's
+                // is a ✕.
+                const action = hidden.includes(preset.id) ? 'Unhide' : 'Hide';
 
                 return (
-                  <span key={`saved:${label}`} class="saved">
-                    <button type="button" onClick={() => arrange(tree)}>
-                      <span>{label}</span>
-                      <code class="note">{compose({ tree, optimise: false }).query}</code>
+                  <span key={`preset:${preset.id}`} class={action === 'Hide' ? 'saved' : 'saved hidden'}>
+                    <button type="button" onClick={() => arrange(presetTree(preset))}>
+                      <span>{preset.label}</span>
+                      <span class="note">{preset.note}</span>
                     </button>
                     <button
                       type="button"
                       class="drop"
-                      aria-label={`Remove ${label} from favourites`}
-                      onClick={() => changeFavourites((list) => withoutFavourite(list, label))}
+                      title={action}
+                      aria-label={`${action} ${preset.label}`}
+                      onClick={() => toggleHidden(preset.id)}
                     >
-                      ✕
+                      {icon(action === 'Hide' ? EYE_ICON : EYE_OFF_ICON)}
                     </button>
                   </span>
                 );
-              })}
-            </div>
+              }
 
-            {hiddenCount > 0 && (
-              <label class="toggle">
-                <input
-                  type="checkbox"
-                  checked={showHidden}
-                  onChange={(event) => setShowHidden(event.currentTarget.checked)}
-                />
-                Show {hiddenCount} hidden
-              </label>
-            )}
+              // A saved search notes the string it composes, which is the one thing about it a name cannot say.
+              const { label, fragment: saved } = entry.favourite;
+              const { tree } = fromFragment(saved);
 
-            <p class="broken" role="alert" hidden={!unsaved}>
-              This browser could not save your favourites. To keep this search, bookmark the page: its link holds the
-              search.
-            </p>
-
-            <p class="help">
-              Save a search with the button beside Copy. Favourites are kept in this browser and included in a backup
-              from Settings.
-            </p>
-          </section>
-        </div>
-
-        {/*
-         * The other way in: the search written out, with the brackets the game has none of. It fills the cards in the
-         * pane next door rather than composing a string of its own, so there is still one arrangement and one output —
-         * and the pills it leaves can be edited like any others, which is the whole difference between this and a
-         * second box that composed beside the first.
-         *
-         * It takes effect with no button to press, once the reader pauses or leaves the box: `importTyped` says why not on
-         * every keystroke.
-         *
-         * The panel is the card, where the Builder's is a column of them, and it carries no heading of its own: the
-         * field's label says what the box holds, and a tab panel is named by the tab that opened it.
-         */}
-        <div
-          class="pane panel"
-          role="tabpanel"
-          id="panel-advanced"
-          aria-labelledby="pane-advanced"
-          hidden={pane !== 'advanced'}
-        >
-          <div class="import">
-            {/* Named for the string rather than for its brackets, which are one of the things it may hold. */}
-            <label class="side" for="typed">
-              Your query
-            </label>
-            <input
-              id="typed"
-              type="text"
-              value={typed}
-              placeholder="(pikachu&shiny),(pumpkaboo&xxl)"
-              autocomplete="off"
-              spellcheck={false}
-              aria-invalid={typedError !== null}
-              aria-describedby="importHelp"
-              onInput={(event) => {
-                const { value } = event.currentTarget;
-
-                setTyped(value);
-                setTypedError(null);
-                settle();
-                idleRef.current = setTimeout(() => {
-                  idleRef.current = null;
-                  importTyped(value);
-                }, IDLE);
-              }}
-              onBlur={() => {
-                // Only where a pause is still running: a blur after it has fired has nothing new to read.
-                if (idleRef.current !== null) {
-                  settle();
-                  importTyped(typed);
-                }
-              }}
-            />
+              return (
+                <span key={`saved:${label}`} class="saved">
+                  <button type="button" onClick={() => arrange(tree)}>
+                    <span>{label}</span>
+                    <code class="note">{compose({ tree, optimise: false }).query}</code>
+                  </button>
+                  <button
+                    type="button"
+                    class="drop"
+                    aria-label={`Remove ${label} from favourites`}
+                    onClick={() => changeFavourites((list) => withoutFavourite(list, label))}
+                  >
+                    ✕
+                  </button>
+                </span>
+              );
+            })}
           </div>
 
-          <p class="broken" hidden={typedError === null}>
-            {ticked(typedError ?? '')}
+          {hiddenCount > 0 && (
+            <label class="toggle">
+              <input
+                type="checkbox"
+                checked={showHidden}
+                onChange={(event) => setShowHidden(event.currentTarget.checked)}
+              />
+              Show {hiddenCount} hidden
+            </label>
+          )}
+
+          <p class="broken" role="alert" hidden={!unsaved}>
+            This browser could not save your favourites. To keep this search, bookmark the page: its link holds the
+            search.
           </p>
 
-          {/* Laid out by hand: Prettier leaves a trailing `{' '}` out of the width it fills to, and so set a line past
-              120. */}
-          {/* prettier-ignore */}
-          <p class="help" id="importHelp">
-            <code>&amp;</code> and <code>|</code> mean <em>and</em>; <code>,</code> <code>;</code> and{' '}
-            <code>:</code> mean <em>or</em>; <code>!</code> rules out what follows. So{' '}
-            <code>(pikachu&amp;shiny),(pumpkaboo&amp;xxl)</code> matches a shiny Pikachu <em>or</em> an XXL Pumpkaboo.
-            The game has no brackets, so when you stop typing, the search is rewritten as cards in Builder without them.
+          <p class="help">
+            Save a search with the button beside Copy. Favourites are kept in this browser and included in a backup from
+            Settings.
           </p>
-        </div>
-
-        {/* Under the pane's card rather than in it, the results being cards of their own. */}
-        {pane === 'advanced' && <Results tree={state.tree} />}
+        </section>
       </main>
 
       {/*

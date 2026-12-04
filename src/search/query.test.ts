@@ -34,7 +34,7 @@ test('the clauses of the tree, joined, are the string', () => {
   expect(spread.clauses).toBe(4);
 });
 
-test('Shorten writes the clauses with no spaces between them', () => {
+test('Compact writes the clauses with no spaces between them', () => {
   expect(compose(state(all(yes('shiny'), any(yes('fire'), yes('water'))), true)).query).toBe('shiny&fire,water');
 });
 

@@ -541,22 +541,18 @@ const EXACT: Lossy = { narrowed: false, widened: false };
  * written tight, so the toggle can never cost characters and a rewrite that strays is never taken for the spaces alone.
  * Empty does not count as shorter: every star rating at once really does reduce to no clause at all, but a blank output
  * box beside cards full of pills reads as a page that has broken rather than as a search for everything.
- *
- * Whichever of the two is shown is tight, and what it was is the string with the toggle off, spaces and all, since that
- * is the one the reader was looking at.
  */
 export function current(state: State) {
   const plain = compose({ ...state, optimise: false });
   const untouched = { rewrites: [] as readonly [string, string][], lossy: EXACT };
 
   if (!state.optimise) {
-    return { ...plain, was: null, ...untouched };
+    return { ...plain, ...untouched };
   }
 
   const { state: shortened, rewrites, lossy } = optimise(state);
   const shorter = compose(shortened);
   const worth = shorter.query.length > 0 && shorter.query.length < plain.tight.length;
-  const shown = worth ? { ...shorter, rewrites, lossy } : { ...plain, query: plain.tight, ...untouched };
 
-  return { ...shown, was: shown.query.length < plain.query.length ? plain.query.length : null };
+  return worth ? { ...shorter, rewrites, lossy } : { ...plain, query: plain.tight, ...untouched };
 }
