@@ -1215,16 +1215,6 @@ body[data-page='search'] {
     }
   }
 
-  /* The game paints Gigantamax clouds dark red whatever the theme, so they keep their own fill apart from the X. */
-
-  .mon .overlay .cloud {
-    fill: #a3121e;
-
-    @media (prefers-color-scheme: dark) {
-      fill: #e0485a;
-    }
-  }
-
   .mon .overlay.background {
     color: #2a5d94;
 
@@ -1234,11 +1224,32 @@ body[data-page='search'] {
   }
 
   .mon .portrait {
+    position: relative;
     display: grid;
     width: min(110px, 60%);
     aspect-ratio: 1;
     place-items: center;
     border-radius: 50%;
+  }
+
+  /* A Gigantamax's clouds float over the top of the portrait, as the game draws them over the Pokémon's head. */
+
+  .mon .clouds {
+    position: absolute;
+    top: -4%;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+  }
+
+  /* The game never tints the clouds, so they keep their red and black in either theme. */
+
+  .mon .clouds .cloud {
+    fill: #b3162a;
+  }
+
+  .mon .clouds .swirl {
+    fill: #2a0508;
   }
 
   .mon .portrait .sprite {
