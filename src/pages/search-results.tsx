@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { type VNode } from 'preact';
 
 import { gameData } from '../core/browser/fetch.js';
 import type { GameData } from '../core/game-master.mts';
@@ -36,6 +37,58 @@ const STAR = (
     <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3 6.1 20.5l1.3-6.5L2.5 9.4l6.6-.8z" />
   </svg>
 );
+
+/**
+ * The overlay icon for each status flag the card can carry, keyed by the kind `badgesOf` returns. Hand-drawn in the
+ * shape pokemongotrading.com uses — a 4-point sparkle for shiny, a droplet for shadow and purified, an eight-point
+ * starburst for a Pokémon that has a background — plus a bold `M` for Max, where no site offers one to lift. Lucky has
+ * no overlay: the sprite already wears its gold ring. Each icon reads as `currentColor`, which the stylesheet sets.
+ */
+const OVERLAYS: Record<string, VNode> = {
+  shiny: (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M11 2l1.5 7.5L20 11l-7.5 1.5L11 20l-1.5-7.5L2 11l7.5-1.5z" />
+      <path d="M19.5 2.5l.6 2.4L22.5 5.5l-2.4.6L19.5 8.5l-.6-2.4L16.5 5.5l2.4-.6z" />
+    </svg>
+  ),
+  shadow: (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 3C8 9 6 12 6 15a6 6 0 0012 0c0-3-2-6-6-12z" />
+    </svg>
+  ),
+  purified: (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 3C8 9 6 12 6 15a6 6 0 0012 0c0-3-2-6-6-12z" />
+    </svg>
+  ),
+  max: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <text
+        x="12"
+        y="19"
+        fill="currentColor"
+        font-family="inherit"
+        font-weight="800"
+        font-size="20"
+        text-anchor="middle"
+      >
+        M
+      </text>
+    </svg>
+  ),
+  background: (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 2v20M2 12h20M5 5l14 14M5 19L19 5" />
+    </svg>
+  ),
+};
 
 /**
  * The moves `terms.ts` lists a species as carrying only when the Pokémon was taught them before even an Elite TM could,
@@ -91,14 +144,24 @@ function badgesOf(row: Row): { kind: string; label: string }[] {
     row.shadow && { kind: 'shadow', label: 'Shadow' },
     row.purified && { kind: 'purified', label: 'Purified' },
     row.max !== null && { kind: 'max', label: row.max === 'gigantamax' ? 'G-Max' : 'Dynamax' },
-    row.background && { kind: 'background', label: 'Background' },
+    (row.background ?? false) && { kind: 'background', label: 'Background' },
   ].filter((badge) => badge !== false);
 }
 
 function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; place: number; of: number }) {
+  // Lucky stays as the sprite's gold ring, so it is not drawn in the overlays beside it.
+  const overlays = badgesOf(row).filter(({ kind }) => kind !== 'lucky' && kind in OVERLAYS);
+
   return (
     <li class={row.lucky ? 'mon lucky' : 'mon'} aria-posinset={place} aria-setsize={of}>
       <span class="top">
+        <span class="overlays">
+          {overlays.map(({ kind, label }) => (
+            <span key={kind} class={`overlay ${kind}`} role="img" aria-label={label}>
+              {OVERLAYS[kind]}
+            </span>
+          ))}
+        </span>
         <span class="cp">
           <small>CP</small> {row.cp ?? '?'}
         </span>
@@ -117,13 +180,6 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
       {row.costume && row.costume.length > 0 && <span class="costume">{row.costume.join(', ')}</span>}
       <MovesLine dex={row.dex} moves={row.moves} />
       <span class="hp">{row.hp === null ? '' : `${row.hp} HP`}</span>
-      <span class="badges">
-        {badgesOf(row).map(({ kind, label }) => (
-          <span key={kind} class={`badge ${kind}`}>
-            {label}
-          </span>
-        ))}
-      </span>
     </li>
   );
 }

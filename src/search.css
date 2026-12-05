@@ -1124,13 +1124,26 @@ body[data-page='search'] {
     box-shadow: var(--shadow);
   }
 
+  /**
+   * Three columns across the top: the status overlays left, CP centred, favourite star right. The side columns each
+   * take `1fr` so the centre column reads as centred in the card, not biased either way by an empty overlays set or a
+   * missing star.
+   */
+
   .mon .top {
-    display: flex;
+    display: grid;
+    width: 100%;
     align-self: stretch;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 6px;
     align-items: center;
-    justify-content: space-between;
+    min-height: 24px;
     font-size: 16px;
     font-weight: 700;
+  }
+
+  .mon .cp {
+    justify-self: center;
   }
 
   .mon .cp small {
@@ -1140,9 +1153,73 @@ body[data-page='search'] {
   }
 
   .mon .fav {
+    justify-self: end;
     fill: #f5b301;
     stroke: #a87400;
     stroke-width: 1;
+  }
+
+  .mon .overlays {
+    display: flex;
+    justify-self: start;
+    flex-wrap: wrap;
+    gap: 3px;
+    max-width: 100%;
+  }
+
+  .mon .overlay {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mon .overlay svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Each overlay carries the ink colour of the badge the card used to show in text — same hue for light and dark. */
+
+  .mon .overlay.shiny {
+    color: #7a5c00;
+
+    @media (prefers-color-scheme: dark) {
+      color: #ffd84d;
+    }
+  }
+
+  .mon .overlay.shadow {
+    color: #5b1f91;
+
+    @media (prefers-color-scheme: dark) {
+      color: #d6a8ff;
+    }
+  }
+
+  .mon .overlay.purified {
+    color: #1d5d94;
+
+    @media (prefers-color-scheme: dark) {
+      color: #9fd4ff;
+    }
+  }
+
+  .mon .overlay.max {
+    color: #9c1249;
+
+    @media (prefers-color-scheme: dark) {
+      color: #ff8fbd;
+    }
+  }
+
+  .mon .overlay.background {
+    color: #2a6d33;
+
+    @media (prefers-color-scheme: dark) {
+      color: #9ed6a3;
+    }
   }
 
   .mon .portrait {
@@ -1208,17 +1285,9 @@ body[data-page='search'] {
 
   .mon .hp {
     min-height: 16px;
+    margin-top: auto;
     color: var(--muted);
     font-size: 11px;
-  }
-
-  .mon .badges {
-    display: flex;
-    height: 18px;
-    flex-wrap: wrap;
-    gap: 4px;
-    place-content: flex-start center;
-    overflow: hidden;
   }
 
   .badge {
