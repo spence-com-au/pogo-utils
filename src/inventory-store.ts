@@ -42,6 +42,16 @@ const reader = (read: (module: typeof import('./inventory-read.js')) => Promise<
     .then(read)
     .catch((error: unknown) => ({ reason: `could not read the inventory: ${said(error)}` }));
 
+/**
+ * Asked before a kept export is overwritten with one from a different trainer: a wrong phone or file would replace the
+ * whole account silently otherwise. Answers true to replace, false to keep the old one.
+ */
+export type ConfirmReplace = (previous: Trainer, next: Trainer) => Promise<boolean> | boolean;
+
+const defaultConfirmReplace: ConfirmReplace = (previous, next) =>
+  typeof window !== 'undefined' &&
+  window.confirm(`Replace the saved copy for ${previous.name} with this one for ${next.name}?`);
+
 /** A class rather than module state so a test can start from nothing; the document has the one instance below. */
 export class InventoryStore extends Store {
   status: Status = { state: 'idle' };
@@ -71,10 +81,21 @@ export class InventoryStore extends Store {
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
 
+  /**
+   * The trainer in the kept copy on IndexedDB, so a new read for a different trainer prompts before replacing it.
+   * `trainer` on its own cannot stand for this: it mirrors whatever is in memory, which the demo covers with its own
+   * null-named rows while the real kept copy sits untouched beneath it.
+   */
+  #keptTrainer: Trainer | null = null;
+
+  /** What to ask before a kept export is overwritten with one from a different trainer. */
+  readonly #confirmReplace: ConfirmReplace;
+
   /** Reads each phone `phones` comes to hold, unless it is the one last read. */
-  constructor(phones: PhoneStore) {
+  constructor(phones: PhoneStore, confirmReplace: ConfirmReplace = defaultConfirmReplace) {
     super();
     this.#phones = phones;
+    this.#confirmReplace = confirmReplace;
 
     phones.subscribe(() => {
       const { phone } = phones;
@@ -133,6 +154,7 @@ export class InventoryStore extends Store {
     if ('rows' in landed) {
       this.rows = landed.rows;
       this.trainer = landed.trainer;
+      this.#keptTrainer = landed.trainer;
       this.readAt = at;
     } else {
       this.status = { state: 'failed', reason: landed.reason };
@@ -170,6 +192,33 @@ export class InventoryStore extends Store {
     this.#reading = null;
 
     if ('rows' in landed) {
+      // The demo phone's export is not kept across visits: it is a made-up account for showing what the tab does, and a
+      // next visit with no demo connected would read as the reader's own Pokémon.
+      const willKeep = source === 'file' || source.serial !== DEMO_SERIAL;
+
+      // A wrong phone or file would replace the whole kept account silently otherwise, so ask when the names differ —
+      // not when either is null, which is an older export without an `account` block or the demo's made-up rows,
+      // neither of which can be compared. The demo is skipped because its land does not touch the kept copy.
+      if (
+        willKeep &&
+        this.#keptTrainer !== null &&
+        landed.trainer !== null &&
+        this.#keptTrainer.name !== landed.trainer.name &&
+        !(await this.#confirmReplace(this.#keptTrainer, landed.trainer))
+      ) {
+        if (this.#token !== token) {
+          return;
+        }
+
+        this.status = { state: 'idle' };
+        this.emit();
+        return;
+      }
+
+      if (this.#token !== token) {
+        return;
+      }
+
       const kept: Kept = { text: landed.text, at: Date.now() };
 
       this.rows = landed.rows;
@@ -183,9 +232,8 @@ export class InventoryStore extends Store {
         this.#serial = null;
       }
 
-      // The demo phone's export is not kept across visits: it is a made-up account for showing what the tab does, and a
-      // next visit with no demo connected would read as the reader's own Pokémon.
-      if (source === 'file' || source.serial !== DEMO_SERIAL) {
+      if (willKeep) {
+        this.#keptTrainer = landed.trainer;
         void this.#keep((store) => store.put(kept, LATEST));
       }
     } else if (source !== 'file' && this.#phones.phone !== source) {
@@ -208,6 +256,7 @@ export class InventoryStore extends Store {
     this.#reading = null;
     this.rows = null;
     this.trainer = null;
+    this.#keptTrainer = null;
     this.readAt = null;
     this.status = { state: 'idle' };
     this.emit();

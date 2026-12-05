@@ -550,6 +550,157 @@ test('a kept export that no longer parses can still be forgotten', async () => {
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
 });
 
+/** A snapshot mock that routes each parsed text to its own trainer, so a restore-reparse sees the right one. */
+function parsed(names: Record<string, string>) {
+  mocks.parseSnapshot.mockImplementation((text: string) => {
+    const name = names[text];
+    return name === undefined ? {} : { account: { name } };
+  });
+}
+
+test('a read for a different trainer prompts, and declined keeps the old rows and the kept copy', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) =>
+    snapshot.account?.name === 'Alice' ? [{ dex: 1 }] : [{ dex: 25 }],
+  );
+
+  const confirmReplace = vi.fn().mockResolvedValue(false);
+  const store = new InventoryStore(phones, confirmReplace);
+
+  await store.read(phone(async () => bytes('alice')).phone);
+  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+  expect(store.trainer).toEqual({ name: 'Alice' });
+
+  await store.open(new Blob(['bob']));
+
+  expect(confirmReplace).toHaveBeenCalledWith({ name: 'Alice' }, { name: 'Bob' });
+  expect(store.rows).toStrictEqual([{ dex: 1 }]);
+  expect(store.trainer).toEqual({ name: 'Alice' });
+  expect(store.status).toStrictEqual({ state: 'idle' });
+
+  // And the kept copy is still Alice's, so the next visit still shows her.
+  const next = new InventoryStore(new PhoneStore(), confirmReplace);
+  await next.restore();
+  expect(next.trainer).toEqual({ name: 'Alice' });
+  expect(next.rows).toStrictEqual([{ dex: 1 }]);
+});
+
+test('a read for a different trainer prompts, and accepted replaces the rows and the kept copy', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) =>
+    snapshot.account?.name === 'Alice' ? [{ dex: 1 }] : [{ dex: 25 }],
+  );
+
+  const confirmReplace = vi.fn().mockResolvedValue(true);
+  const store = new InventoryStore(phones, confirmReplace);
+
+  await store.read(phone(async () => bytes('alice')).phone);
+  await store.open(new Blob(['bob']));
+
+  expect(confirmReplace).toHaveBeenCalledWith({ name: 'Alice' }, { name: 'Bob' });
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(store.trainer).toEqual({ name: 'Bob' });
+
+  const next = new InventoryStore(new PhoneStore(), confirmReplace);
+  await next.restore();
+  expect(next.trainer).toEqual({ name: 'Bob' });
+});
+
+test('a read for the same trainer does not prompt', async () => {
+  mocks.parseSnapshot.mockReturnValue({ account: { name: 'Alice' } });
+
+  const confirmReplace = vi.fn();
+  const store = new InventoryStore(phones, confirmReplace);
+
+  await store.read(phone(async () => bytes('one')).phone);
+  await store.open(new Blob(['two']));
+
+  expect(confirmReplace).not.toHaveBeenCalled();
+  expect(store.trainer).toEqual({ name: 'Alice' });
+});
+
+test('the first read does not prompt — there is no kept copy to overwrite', async () => {
+  mocks.parseSnapshot.mockReturnValue({ account: { name: 'Alice' } });
+
+  const confirmReplace = vi.fn();
+  const store = new InventoryStore(phones, confirmReplace);
+
+  await store.read(phone(async () => bytes('the export')).phone);
+
+  expect(confirmReplace).not.toHaveBeenCalled();
+  expect(store.trainer).toEqual({ name: 'Alice' });
+});
+
+test('an older export without a name is not compared, in either direction', async () => {
+  const confirmReplace = vi.fn();
+
+  // A kept copy without a name, replaced by one for Alice: nothing to compare.
+  mocks.parseSnapshot.mockReturnValueOnce({}).mockReturnValue({ account: { name: 'Alice' } });
+
+  const first = new InventoryStore(phones, confirmReplace);
+  await first.read(phone(async () => bytes('nameless')).phone);
+  await first.open(new Blob(['alice']));
+
+  expect(confirmReplace).not.toHaveBeenCalled();
+  expect(first.trainer).toEqual({ name: 'Alice' });
+
+  // And the other way round: Alice kept, a nameless export landing over her.
+  mocks.parseSnapshot.mockReset();
+  mocks.parseSnapshot.mockReturnValueOnce({ account: { name: 'Alice' } }).mockReturnValue({});
+
+  const second = new InventoryStore(new PhoneStore(), confirmReplace);
+  await second.read(phone(async () => bytes('alice')).phone);
+  await second.open(new Blob(['nameless']));
+
+  expect(confirmReplace).not.toHaveBeenCalled();
+  expect(second.trainer).toBeNull();
+});
+
+test('the demo phone does not prompt, its export never replacing the kept copy', async () => {
+  mocks.parseSnapshot.mockReturnValueOnce({ account: { name: 'Alice' } }).mockReturnValue({ account: { name: 'Bob' } });
+
+  const confirmReplace = vi.fn();
+  const store = new InventoryStore(phones, confirmReplace);
+
+  await store.read(phone(async () => bytes('alice')).phone);
+  await store.read(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
+
+  expect(confirmReplace).not.toHaveBeenCalled();
+});
+
+test("a demo phone held between two exports is not mistaken for Alice's own missing name", async () => {
+  // Alice kept, the demo held (nameless rows in memory, kept copy left alone), then Bob's file opened: Alice is still
+  // what IndexedDB holds, so the prompt must fire for Bob.
+  mocks.parseSnapshot
+    .mockReturnValueOnce({ account: { name: 'Alice' } })
+    .mockReturnValueOnce({})
+    .mockReturnValue({ account: { name: 'Bob' } });
+
+  const confirmReplace = vi.fn().mockResolvedValue(false);
+  const store = new InventoryStore(phones, confirmReplace);
+
+  await store.read(phone(async () => bytes('alice')).phone);
+  await store.read(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
+  await store.open(new Blob(['bob']));
+
+  expect(confirmReplace).toHaveBeenCalledWith({ name: 'Alice' }, { name: 'Bob' });
+});
+
+test('a restore does not prompt, the kept copy being its own trainer', async () => {
+  mocks.parseSnapshot.mockReturnValue({ account: { name: 'Alice' } });
+
+  const confirmReplace = vi.fn();
+  const store = new InventoryStore(phones, confirmReplace);
+
+  await store.read(phone(async () => bytes('the export')).phone);
+
+  const next = new InventoryStore(new PhoneStore(), confirmReplace);
+  await next.restore();
+
+  expect(confirmReplace).not.toHaveBeenCalled();
+  expect(next.trainer).toEqual({ name: 'Alice' });
+});
+
 test('a visit with nothing kept leaves no database behind', async () => {
   await new InventoryStore(phones).restore();
 
