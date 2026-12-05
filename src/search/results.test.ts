@@ -35,23 +35,23 @@ const names = (sort: Sort) => sorted(ROWS, sort).map(shownName);
 
 test('a match is drawn as one, a Pokémon the search cannot settle as one that might be, the rest not', () => {
   expect(results('cp1000- , evolve')).toEqual({
-    sure: ['Marowak', 'Sparky', 'Venusaur', 'Sylveon', 'Dragonite'],
-    unsure: ['Pikachu', 'Unown', 'Charmander', 'Pikachu', 'Sinistea', 'Flabébé', 'Unknown'],
+    sure: ['Alolan Marowak', 'Sparky', 'Venusaur', 'Sylveon', 'Dragonite'],
+    unsure: ['Pikachu', 'Unown (R)', 'Charmander', 'Pikachu', 'Sinistea (Antique)', 'Flabébé (Blue)', 'Unknown'],
     unchecked: ['evolve'],
   });
 
-  expect(results('shiny')).toEqual({ sure: ['Marowak'], unsure: [], unchecked: [] });
+  expect(results('shiny')).toEqual({ sure: ['Alolan Marowak'], unsure: [], unchecked: [] });
 });
 
 test('a pill is named as unchecked only where it left a Pokémon unsure', () => {
   // `evolve` cannot be judged of anything, but beside `shiny` only the one shiny Pokémon is left waiting on it.
-  expect(results('evolve & shiny')).toEqual({ sure: [], unsure: ['Marowak'], unchecked: ['evolve'] });
+  expect(results('evolve & shiny')).toEqual({ sure: [], unsure: ['Alolan Marowak'], unchecked: ['evolve'] });
   expect(results('evolve, shiny').unchecked).toEqual(['evolve']);
   expect(results('legendary, shiny').unchecked).toEqual(['legendary']);
 });
 
 test('sorts as the game does, ties falling to the newest catch', () => {
-  expect(names('recent').slice(0, 3)).toEqual(['Pikachu', 'Marowak', 'Venusaur']);
+  expect(names('recent').slice(0, 3)).toEqual(['Pikachu', 'Alolan Marowak', 'Venusaur']);
   expect(names('favourite')[0]).toBe('Pikachu');
   expect(names('number').slice(0, 3)).toEqual(['Venusaur', 'Charmander', 'Pikachu']);
   expect(names('number').at(-1)).toBe('Unknown');
@@ -59,7 +59,7 @@ test('sorts as the game does, ties falling to the newest catch', () => {
   const hp = (rows: readonly Row[]) => rows.map((row) => row.hp ?? 0);
 
   expect(hp(sorted(ROWS, 'hp'))).toEqual(hp(ROWS).toSorted((one, two) => two - one));
-  expect(names('name').slice(0, 2)).toEqual(['Charmander', 'Dragonite']);
+  expect(names('name').slice(0, 2)).toEqual(['Alolan Marowak', 'Charmander']);
 });
 
 test('the order picked is kept, Recent standing in where storage holds none or will not answer', () => {
@@ -98,7 +98,7 @@ test('a Pokémon is drawn in its own form, costume and colouring, else as its sp
   const pikachu = byName('Pikachu');
   const hat: Row = { ...pikachu, costume: ['Adventure Hat 2020'] };
 
-  expect(spriteOf(byName('Marowak'))).toBe(`${ICON_BASE}pm105.fALOLA.s.icon.png`);
+  expect(spriteOf(byName('Alolan Marowak'))).toBe(`${ICON_BASE}pm105.fALOLA.s.icon.png`);
   expect(spriteOf(byName('Sparky'))).toBe(`${ICON_BASE}pm386.fATTACK.icon.png`);
   expect(spriteOf(pikachu)).toBe(`${ICON_BASE}pm25.icon.png`);
   expect(spriteOf(hat)).toBe(`${ICON_BASE}${DATA.forms.find((form) => form.form === 'Adventure Hat 2020')?.icon}`);

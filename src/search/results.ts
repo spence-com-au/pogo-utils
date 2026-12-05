@@ -38,8 +38,38 @@ export const loadSort = (): Sort => loadChoice(SORT_KEY, isSort) ?? 'recent';
 /** Keeps the order for the next visit. */
 export const storeSort = (sort: Sort) => storeChoice(SORT_KEY, sort);
 
-/** The name the game shows on a Pokémon: its nickname, else its species. */
-export const shownName = (row: Row) => row.nickname ?? row.species ?? 'Unknown';
+/**
+ * A regional variant, as the game names it — `Alola` → `Alolan` — so a species that lives in more than one reads as
+ * the game's own `Alolan Raichu` rather than a flat `Raichu`.
+ */
+const REGIONS: Record<string, string> = {
+  Alola: 'Alolan',
+  Hisui: 'Hisuian',
+  Galar: 'Galarian',
+  Paldea: 'Paldean',
+};
+
+/**
+ * The name with the form worked in: `Alolan Raichu` for a regional variant, `Unown (R)` for a single-letter form, and
+ * the species alone where there is no form.
+ */
+const withForm = (species: string, form: string | null): string => {
+  if (form === null) {
+    return species;
+  }
+
+  if (form in REGIONS) {
+    return `${REGIONS[form]} ${species}`;
+  }
+
+  return `${species} (${form})`;
+};
+
+/**
+ * The name the game shows on a Pokémon: its nickname, else its species — with the form worked in for a species that
+ * lives in more than one, since the sprite says the form as a look but never as a word.
+ */
+export const shownName = (row: Row) => row.nickname ?? withForm(row.species ?? 'Unknown', row.form);
 
 /** A missing number sorts after every number, as a species the game data does not know sorts last by dex. */
 const last = (value: number | null) => value ?? Infinity;
