@@ -1179,6 +1179,15 @@ body[data-page='search'] {
     white-space: nowrap;
   }
 
+  .mon .costume {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .mon .hp {
     min-height: 16px;
     color: var(--muted);
