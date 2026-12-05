@@ -65,10 +65,7 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
         )}
       </span>
       <span class="name">{shownName(row)}</span>
-      <span class="hp">
-        <span class="bar" aria-hidden="true" />
-        {row.hp === null ? '' : `${row.hp} HP`}
-      </span>
+      <span class="hp">{row.hp === null ? '' : `${row.hp} HP`}</span>
       <span class="badges">
         {badgesOf(row).map(({ kind, label }) => (
           <span key={kind} class={`badge ${kind}`}>

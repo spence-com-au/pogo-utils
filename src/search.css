@@ -1180,20 +1180,9 @@ body[data-page='search'] {
   }
 
   .mon .hp {
-    display: flex;
     min-height: 16px;
-    align-self: stretch;
-    gap: 6px;
-    align-items: center;
     color: var(--muted);
     font-size: 11px;
-  }
-
-  .mon .bar {
-    height: 4px;
-    flex: 1;
-    border-radius: 2px;
-    background: var(--start);
   }
 
   .mon .badges {
