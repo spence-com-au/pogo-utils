@@ -79,6 +79,38 @@ test('the order picked is kept, Recent standing in where storage holds none or w
   expect(loadSort()).toBe('recent');
 });
 
+test("the card's name takes the form the game writes beside the sprite", () => {
+  // Builds a row with the one field under test set, which `shownName` reads.
+  const stub = (fields: Partial<Row>): Row => ({ ...ROWS[0], ...fields }) as Row;
+
+  // A nickname carries the reader's own name whole; the form is never grafted on.
+  expect(shownName(stub({ nickname: 'Sparky', species: 'Deoxys', form: 'Attack' }))).toBe('Sparky');
+
+  // Regional variants read as the prefixes the game uses — both when the game master stores the noun (`Alola`,
+  // `Paldea`) and when it stores the adjective already (`Galarian`, `Hisuian`).
+  expect(shownName(stub({ nickname: null, species: 'Raichu', form: 'Alola' }))).toBe('Alolan Raichu');
+  expect(shownName(stub({ nickname: null, species: 'Meowth', form: 'Galarian' }))).toBe('Galarian Meowth');
+  expect(shownName(stub({ nickname: null, species: 'Zoroark', form: 'Hisuian' }))).toBe('Hisuian Zoroark');
+  expect(shownName(stub({ nickname: null, species: 'Tauros', form: 'Paldea' }))).toBe('Paldean Tauros');
+
+  // A Paldean breed or a Galarian Zen keeps its sub-form word after the species in parens, since each is information
+  // a reader picks a card by; a Galarian Standard is the ordinary Galarian form, which the game shows unlabelled.
+  expect(shownName(stub({ nickname: null, species: 'Tauros', form: 'Paldea Aqua' }))).toBe('Paldean Tauros (Aqua)');
+  expect(shownName(stub({ nickname: null, species: 'Darmanitan', form: 'Galarian Zen' }))).toBe(
+    'Galarian Darmanitan (Zen)',
+  );
+  expect(shownName(stub({ nickname: null, species: 'Darmanitan', form: 'Galarian Standard' }))).toBe(
+    'Galarian Darmanitan',
+  );
+
+  // Non-regional forms bracket after the species, so an Unown letter and a Deoxys mode each name themselves.
+  expect(shownName(stub({ nickname: null, species: 'Unown', form: 'R' }))).toBe('Unown (R)');
+  expect(shownName(stub({ nickname: null, species: 'Deoxys', form: 'Attack' }))).toBe('Deoxys (Attack)');
+
+  // No form at all is the species alone.
+  expect(shownName(stub({ nickname: null, species: 'Pikachu', form: null }))).toBe('Pikachu');
+});
+
 test('a Pokémon is drawn in its own form, costume and colouring, else as its species', () => {
   const spriteOf = sprites(DATA);
 

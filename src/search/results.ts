@@ -41,27 +41,68 @@ export const loadSort = (): Sort => loadChoice(SORT_KEY, isSort) ?? 'recent';
 export const storeSort = (sort: Sort) => storeChoice(SORT_KEY, sort);
 
 /**
- * A regional variant, as the game names it — `Alola` → `Alolan` — so a species that lives in more than one reads as
- * the game's own `Alolan Raichu` rather than a flat `Raichu`.
+ * A regional variant, as the game names it, keyed by the form word it reaches the row under. The game master is
+ * inconsistent about this — some regions are stored as the noun (`Alola`, `Paldea`), others as the adjective the game
+ * already draws (`Galarian`, `Hisuian`) — so both shapes are mapped to the adjective. `regionOf` on the dex would miss
+ * a regional variant that keeps the species's own region (an Alolan Raichu is still a Kanto species), so the form word
+ * is what the row is matched by.
  */
 const REGIONS: Record<string, string> = {
   Alola: 'Alolan',
-  Hisui: 'Hisuian',
+  Alolan: 'Alolan',
   Galar: 'Galarian',
+  Galarian: 'Galarian',
+  Hisui: 'Hisuian',
+  Hisuian: 'Hisuian',
   Paldea: 'Paldean',
+  Paldean: 'Paldean',
 };
 
 /**
- * The name with the form worked in: `Alolan Raichu` for a regional variant, `Unown (R)` for a single-letter form, and
- * the species alone where there is no form.
+ * A sub-form word the game folds back into a plain regional reading: `Standard` is the game master's name for the
+ * everyday Galarian Darmanitan, which the game calls `Galarian Darmanitan` with no suffix. Zen and Paldea's breed
+ * names (`Aqua`, `Blaze`, `Combat`) are information the reader wants to see, so they are not here.
+ */
+const PLAIN_SUB_FORMS = new Set(['Standard']);
+
+/**
+ * The regional adjective to wear and whatever sub-form word follows it — `Paldea Aqua` → `['Paldean', 'Aqua']`,
+ * `Galarian Zen` → `['Galarian', 'Zen']`, `Galarian Standard` → `['Galarian', null]` — or a pair of nulls when the
+ * form is not regional at all.
+ */
+const regionIn = (form: string): [adjective: string, sub: string | null] | null => {
+  for (const [word, adjective] of Object.entries(REGIONS)) {
+    if (form === word) {
+      return [adjective, null];
+    }
+
+    if (form.startsWith(`${word} `)) {
+      const sub = form.slice(word.length + 1);
+
+      return [adjective, PLAIN_SUB_FORMS.has(sub) ? null : sub];
+    }
+  }
+
+  return null;
+};
+
+/**
+ * The name with the form worked in: a regional variant takes its adjective as the prefix the game uses (`Alolan
+ * Raichu`, `Galarian Darmanitan`), and a Paldean breed or Galarian Zen keeps its sub-form word in parens after the
+ * species (`Paldean Tauros (Aqua)`, `Galarian Darmanitan (Zen)`). Everything else goes in parens, so a single-letter
+ * Unown reads `Unown (R)` and a Deoxys form `Deoxys (Attack)`. The species alone where there is no form at all.
  */
 const withForm = (species: string, form: string | null): string => {
   if (form === null) {
     return species;
   }
 
-  if (form in REGIONS) {
-    return `${REGIONS[form]} ${species}`;
+  const regional = regionIn(form);
+
+  if (regional) {
+    const [adjective, sub] = regional;
+
+    return sub === null ? `${adjective} ${species}` : `${adjective} ${species} (${sub})`;
   }
 
   return `${species} (${form})`;
