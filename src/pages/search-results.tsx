@@ -18,7 +18,9 @@ import { Sprite } from '../sprite.js';
 import { useInventory } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
 import { loadSort, resultsOf, shownName, SORTS, sorted, sprites, storeSort, type Sort } from '../search/results.js';
+import { LEGACY_MOVES } from '../search/terms.js';
 import type { Node } from '../search/tree.js';
+import type { Moves } from '../core/moves.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
 const COLUMNS = 3;
@@ -34,6 +36,52 @@ const STAR = (
     <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3 6.1 20.5l1.3-6.5L2.5 9.4l6.6-.8z" />
   </svg>
 );
+
+/**
+ * The moves `terms.ts` lists a species as carrying only when the Pokémon was taught them before even an Elite TM could,
+ * by dex and lowercased name, which is what the card reads to mark a move `(legacy)` the way p337's list reads a
+ * species. The `@` and the `1` fast-slot marker are stripped, since the game master stores each move by its name alone.
+ */
+const LEGACY_BY_DEX = ((): Map<number, Set<string>> => {
+  const map = new Map<number, Set<string>>();
+
+  for (const [pokemon, term] of LEGACY_MOVES) {
+    const name = term.replace(/^@\d*/, '').toLowerCase();
+    const set = map.get(pokemon.dex) ?? new Set<string>();
+
+    set.add(name);
+    map.set(pokemon.dex, set);
+  }
+
+  return map;
+})();
+
+const isLegacyMove = (dex: number | null, name: string): boolean =>
+  dex !== null && (LEGACY_BY_DEX.get(dex)?.has(name.toLowerCase()) ?? false);
+
+/**
+ * The moves on a Pokémon's card: the fast and charged moves the export read, slash-separated, each one marked
+ * `(legacy)` where [the list in `terms.ts`](../search/terms.ts) names it. Null where the export recorded no move at all.
+ */
+function MovesLine({ dex, moves }: { dex: number | null; moves: Moves }) {
+  const names = [moves.fast, ...moves.charged].filter((name): name is string => name !== null && name !== '');
+
+  if (names.length === 0) {
+    return null;
+  }
+
+  return (
+    <span class="moves">
+      {names.map((name, index) => (
+        <span key={index} class="move">
+          {index > 0 && ' / '}
+          {name}
+          {isLegacyMove(dex, name) && <em> (legacy)</em>}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /** The badges a card carries under its HP, each named in words, as a chip's colour alone would not say which it is. */
 function badgesOf(row: Row): { kind: string; label: string }[] {
@@ -66,6 +114,7 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
       </span>
       <span class="name">{shownName(row)}</span>
       {row.costume && row.costume.length > 0 && <span class="costume">{row.costume.join(', ')}</span>}
+      <MovesLine dex={row.dex} moves={row.moves} />
       <span class="hp">{row.hp === null ? '' : `${row.hp} HP`}</span>
       <span class="badges">
         {badgesOf(row).map(({ kind, label }) => (

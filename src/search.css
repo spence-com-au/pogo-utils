@@ -1188,6 +1188,24 @@ body[data-page='search'] {
     white-space: nowrap;
   }
 
+  /* A tinted strip holds the moves — the row the reader scans for a legacy move keeper — apart from the lines above. */
+
+  .mon .moves {
+    max-width: 100%;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--muted) 10%, var(--panel));
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .mon .moves em {
+    color: var(--muted);
+    font-size: 11px;
+    font-style: normal;
+  }
+
   .mon .hp {
     min-height: 16px;
     color: var(--muted);
