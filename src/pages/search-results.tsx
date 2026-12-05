@@ -180,7 +180,6 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
       <span class="name">{shownName(row)}</span>
       {row.costume && row.costume.length > 0 && <span class="costume">{row.costume.join(', ')}</span>}
       <MovesLine dex={row.dex} moves={row.moves} />
-      <span class="hp">{row.hp === null ? '' : `${row.hp} HP`}</span>
     </li>
   );
 }

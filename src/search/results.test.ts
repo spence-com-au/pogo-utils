@@ -56,6 +56,9 @@ test('sorts as the game does, ties falling to the newest catch', () => {
   expect(names('number').slice(0, 3)).toEqual(['Venusaur', 'Charmander', 'Pikachu']);
   expect(names('number').at(-1)).toBe('Unknown');
   expect(names('cp').slice(0, 2)).toEqual(['Dragonite', 'Venusaur']);
+  const hp = (rows: readonly Row[]) => rows.map((row) => row.hp ?? 0);
+
+  expect(hp(sorted(ROWS, 'hp'))).toEqual(hp(ROWS).toSorted((one, two) => two - one));
   expect(names('name').slice(0, 2)).toEqual(['Alolan Marowak', 'Charmander']);
 });
 
@@ -75,7 +78,7 @@ test('the order picked is kept, Recent standing in where storage holds none or w
   expect(loadSort()).toBe('recent');
 
   storage.throws = true;
-  expect(() => storeSort('name')).not.toThrow();
+  expect(() => storeSort('hp')).not.toThrow();
   expect(loadSort()).toBe('recent');
 });
 

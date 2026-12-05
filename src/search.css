@@ -1283,13 +1283,6 @@ body[data-page='search'] {
     font-style: normal;
   }
 
-  .mon .hp {
-    min-height: 16px;
-    margin-top: auto;
-    color: var(--muted);
-    font-size: 11px;
-  }
-
   .badge {
     padding: 1px 7px;
     border-radius: 999px;

@@ -15,14 +15,12 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 import type { Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
 
-/**
- * The orders the sort button offers, as the game lists them — minus HP: the card no longer shows HP's bar or any other
- * visual that would tell a reader why their results came back in a particular HP-driven order.
- */
+/** The game's six orders, as its sort button lists them. */
 export const SORTS = [
   { id: 'recent', label: 'Recent' },
   { id: 'favourite', label: 'Favourite' },
   { id: 'number', label: 'Number' },
+  { id: 'hp', label: 'HP' },
   { id: 'cp', label: 'CP' },
   { id: 'name', label: 'Name' },
 ] as const;
@@ -130,6 +128,7 @@ const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
   recent,
   favourite: (one, two) => Number(two.favourite) - Number(one.favourite),
   number: (one, two) => last(one.dex) - last(two.dex),
+  hp: (one, two) => (two.hp ?? 0) - (one.hp ?? 0),
   cp: (one, two) => (two.cp ?? 0) - (one.cp ?? 0),
   name: (one, two) => shownName(one).localeCompare(shownName(two)),
 };
