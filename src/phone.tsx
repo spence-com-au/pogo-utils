@@ -261,6 +261,28 @@ export function Phone() {
   const phone = usePhone();
   const demo = phone?.serial === DEMO_SERIAL;
 
+  // The replace prompt lives in the root rather than inside `{open && …}`'s `Yours`: a read that fires while the panel
+  // is closed — an autohold on load, a plug-in, or a battle handing the phone back — still shows and still decides,
+  // and the dialog stays mounted so Escape's native `close` always reaches `answerReplace`.
+  const { pendingReplace } = useInventory();
+  const replaceRef = useRef<HTMLDialogElement>(null);
+
+  // The <dialog> follows `pendingReplace`: opened as modal while a prompt is open, closed once the store has an
+  // answer. Escape and a backdrop click close it, and `close` with no answer resolved means decline.
+  useEffect(() => {
+    const dialog = replaceRef.current;
+
+    if (dialog === null) {
+      return;
+    }
+
+    if (pendingReplace !== null && !dialog.open) {
+      dialog.showModal();
+    } else if (pendingReplace === null && dialog.open) {
+      dialog.close();
+    }
+  }, [pendingReplace]);
+
   const [open, setOpen] = useState(false);
 
   /** What the last press of Connect has to say, or null with nothing to add. */
@@ -516,6 +538,46 @@ export function Phone() {
           <Yours held={phone} />
         </div>
       )}
+
+      {/*
+       * The replace prompt. A modal <dialog> brings Escape and a focus trap, as the search page's naming dialog does,
+       * and a click on its backdrop (lands on the dialog itself, outside its form) counts as a decline. Placed in the
+       * root rather than in `Yours` so it stays mounted while the panel is closed, which keeps its native `close`
+       * event — the one that answers decline — firing however Escape or an outside click gets to it.
+       */}
+      <dialog
+        ref={replaceRef}
+        class="modal replace"
+        aria-labelledby="replaceLabel"
+        onClose={() => {
+          // The store ignores a stray call; this covers Escape and the backdrop click, both of which close the dialog
+          // without clicking a button.
+          inventoryStore.answerReplace(false);
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            replaceRef.current?.close();
+          }
+        }}
+      >
+        <form method="dialog">
+          <h2 id="replaceLabel">
+            Replace {pendingReplace?.previous.name}’s Pokémon with {pendingReplace?.next.name}’s?
+          </h2>
+          <p>
+            This file is <strong>{pendingReplace?.next.name}</strong>’s, not{' '}
+            <strong>{pendingReplace?.previous.name}</strong>’s.
+          </p>
+          <div class="replace-buttons">
+            <button type="button" class="replace-cancel" onClick={() => inventoryStore.answerReplace(false)}>
+              Keep {pendingReplace?.previous.name}’s
+            </button>
+            <button type="button" class="replace-accept" onClick={() => inventoryStore.answerReplace(true)}>
+              Replace with {pendingReplace?.next.name}’s
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }
