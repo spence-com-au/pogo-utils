@@ -258,10 +258,16 @@ function Grid({
     let frame = 0;
 
     const measure = () => {
-      const card = list.querySelector('li');
+      const cards = list.querySelectorAll('li');
       const style = getComputedStyle(list);
       const columns = style.gridTemplateColumns.split(/\s+/).filter(Boolean).length || view.columns;
-      const height = card === null ? view.height : card.offsetHeight + (parseFloat(style.rowGap) || 0);
+
+      // Cards vary in height — costume, moveset and overlays each add a row where present — so the virtualizer takes
+      // the tallest it has drawn so far rather than any one card's. An over-estimate leaves a little extra whitespace
+      // between rows; an under-estimate would skip cards near the window.
+      const tallest =
+        cards.length === 0 ? 0 : Math.max(...Array.from(cards, (card) => (card as HTMLElement).offsetHeight));
+      const height = tallest === 0 ? view.height : tallest + (parseFloat(style.rowGap) || 0);
 
       if (height === 0) {
         return;
