@@ -39,21 +39,16 @@ export const loadSort = (): Sort => loadChoice(SORT_KEY, isSort) ?? 'recent';
 export const storeSort = (sort: Sort) => storeChoice(SORT_KEY, sort);
 
 /**
- * A regional variant, as the game names it, keyed by the form word it reaches the row under. The game master is
- * inconsistent about this — some regions are stored as the noun (`Alola`, `Paldea`), others as the adjective the game
- * already draws (`Galarian`, `Hisuian`) — so both shapes are mapped to the adjective. `regionOf` on the dex would miss
- * a regional variant that keeps the species's own region (an Alolan Raichu is still a Kanto species), so the form word
- * is what the row is matched by.
+ * A regional variant, as the game names it, keyed by the form word the game master stores — which is inconsistent:
+ * some regions reach the row as the noun (`Alola`, `Paldea`), others as the adjective the game already draws
+ * (`Galarian`, `Hisuian`). `regionOf` on the dex would miss a regional variant that keeps the species's own region (an
+ * Alolan Raichu is still a Kanto species), so the form word is what the row is matched by.
  */
 const REGIONS: Record<string, string> = {
   Alola: 'Alolan',
-  Alolan: 'Alolan',
-  Galar: 'Galarian',
   Galarian: 'Galarian',
-  Hisui: 'Hisuian',
   Hisuian: 'Hisuian',
   Paldea: 'Paldean',
-  Paldean: 'Paldean',
 };
 
 /**
@@ -112,6 +107,12 @@ const withForm = (species: string, form: string | null): string => {
  */
 export const shownName = (row: Row) => row.nickname ?? withForm(row.species ?? 'Unknown', row.form);
 
+/**
+ * The name the sort reads, which keeps a form-folded Pokémon under its species's own letter — `Alolan Marowak` sorts
+ * under `M`, not `A` — so sorting by name reads the way the game's own list does.
+ */
+const sortName = (row: Row) => row.nickname ?? row.species ?? 'Unknown';
+
 /** A missing number sorts after every number, as a species the game data does not know sorts last by dex. */
 const last = (value: number | null) => value ?? Infinity;
 
@@ -130,7 +131,7 @@ const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
   number: (one, two) => last(one.dex) - last(two.dex),
   hp: (one, two) => (two.hp ?? 0) - (one.hp ?? 0),
   cp: (one, two) => (two.cp ?? 0) - (one.cp ?? 0),
-  name: (one, two) => shownName(one).localeCompare(shownName(two)),
+  name: (one, two) => sortName(one).localeCompare(sortName(two)),
 };
 
 /** `rows` in the order `sort` puts them, ties falling to Recent. */

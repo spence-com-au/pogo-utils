@@ -59,7 +59,9 @@ test('sorts as the game does, ties falling to the newest catch', () => {
   const hp = (rows: readonly Row[]) => rows.map((row) => row.hp ?? 0);
 
   expect(hp(sorted(ROWS, 'hp'))).toEqual(hp(ROWS).toSorted((one, two) => two - one));
-  expect(names('name').slice(0, 2)).toEqual(['Alolan Marowak', 'Charmander']);
+
+  // Sort by name reads the species, so `Alolan Marowak` lands under `M` the way the game's own list orders it.
+  expect(names('name').slice(0, 2)).toEqual(['Charmander', 'Dragonite']);
 });
 
 test('the order picked is kept, Recent standing in where storage holds none or will not answer', () => {
