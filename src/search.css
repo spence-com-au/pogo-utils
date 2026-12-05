@@ -1283,6 +1283,16 @@ body[data-page='search'] {
     }
   }
 
+  .badge.background {
+    --badge: #e4f1e2;
+    --badge-ink: #2a6d33;
+
+    @media (prefers-color-scheme: dark) {
+      --badge: #1b3820;
+      --badge-ink: #9ed6a3;
+    }
+  }
+
   .unsure {
     display: flex;
     flex-direction: column;
