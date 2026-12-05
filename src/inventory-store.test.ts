@@ -770,6 +770,46 @@ test('a restore does not prompt, the kept copy being its own trainer', async () 
   expect(next.trainer).toEqual({ name: 'Alice' });
 });
 
+test('a newer read supersedes an open prompt, so no stale prompt is left over', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+
+  const store = new InventoryStore(phones);
+  await store.read(phone(async () => bytes('alice')).phone);
+
+  // Alice is kept. A prompt opens over Bob's file.
+  const opening = store.open(new Blob(['bob']));
+  await prompted(store);
+  expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
+
+  // Demo takes over before the user has answered: its read supersedes the prompt rather than letting it sit.
+  await store.read(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
+
+  expect(store.pendingReplace).toBeNull();
+
+  // And the stranded Bob read discards itself once its own resolve returns.
+  await opening;
+});
+
+test('letting the demo go while a prompt is pending drops the prompt', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+
+  const store = new InventoryStore(phones);
+  await store.read(phone(async () => bytes('alice')).phone);
+
+  // Hold the demo, then open Bob while the demo is held so the prompt opens.
+  await phones.hold(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
+  await landed(store);
+
+  const opening = store.open(new Blob(['bob']));
+  await prompted(store);
+
+  // Letting the demo go must clear the prompt, since the state it belonged to has moved on.
+  phones.release();
+  await vi.waitFor(() => expect(store.pendingReplace).toBeNull());
+
+  await opening;
+});
+
 test('clear forgets an open prompt and resolves it as declined', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
 

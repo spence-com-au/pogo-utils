@@ -188,6 +188,11 @@ export class InventoryStore extends Store {
   async #land(source: Phone | 'file', result: Promise<Result>): Promise<void> {
     const token = ++this.#token;
 
+    // A new read supersedes any open prompt from an older one, whose `#land` the token bump already fences off; the
+    // drop resolves its pending promise as declined, so it discards itself on its next token check rather than ever
+    // going down the accept path.
+    this.#dropPending();
+
     this.#reading = source;
     this.status = { state: 'reading' };
     this.emit();
@@ -272,13 +277,26 @@ export class InventoryStore extends Store {
    * so its `#land` discards itself on the next token check.
    */
   #ask(previous: Trainer, next: Trainer): Promise<boolean> {
-    this.#pendingResolve?.(false);
+    this.#dropPending();
 
     return new Promise((resolve) => {
       this.pendingReplace = { previous, next };
       this.#pendingResolve = resolve;
       this.emit();
     });
+  }
+
+  /** Clears an open prompt as declined, so its `#land` leaves what is kept alone. The emit is the caller's. */
+  #dropPending(): void {
+    const resolve = this.#pendingResolve;
+
+    if (resolve === null) {
+      return;
+    }
+
+    this.pendingReplace = null;
+    this.#pendingResolve = null;
+    resolve(false);
   }
 
   /** The kept record on IndexedDB, or null where there is none or the browser refused storage. */
@@ -306,9 +324,7 @@ export class InventoryStore extends Store {
     this.trainer = null;
     this.readAt = null;
     this.status = { state: 'idle' };
-    this.#pendingResolve?.(false);
-    this.pendingReplace = null;
-    this.#pendingResolve = null;
+    this.#dropPending();
     this.emit();
 
     return this.#keep((store) => store.delete(LATEST));
@@ -327,6 +343,7 @@ export class InventoryStore extends Store {
     this.rows = null;
     this.readAt = null;
     this.status = { state: 'idle' };
+    this.#dropPending();
     this.emit();
 
     void this.restore();

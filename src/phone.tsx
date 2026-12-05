@@ -314,7 +314,17 @@ export function Phone() {
   const phone = usePhone();
   const demo = phone?.serial === DEMO_SERIAL;
 
+  // The replace prompt lives inside the panel's `Yours`, so a read that fires while the panel is closed — an autohold
+  // on load, a plug-in, or a battle handing the phone back — must open the panel for the dialog to mount.
+  const { pendingReplace } = useInventory();
+
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (pendingReplace !== null) {
+      setOpen(true);
+    }
+  }, [pendingReplace]);
 
   /** What the last press of Connect has to say, or null with nothing to add. */
   const [status, setStatus] = useState<string | null>(null);
