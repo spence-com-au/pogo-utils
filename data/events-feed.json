@@ -539,17 +539,6 @@
     "added": "2026-10-12T00:00:00.000Z"
   },
   {
-    "eventID": "pokemonspotlighthour2026-12-03",
-    "name": "Wimpod Spotlight Hour",
-    "eventType": "pokemon-spotlight-hour",
-    "heading": "Pokémon Spotlight Hour",
-    "link": "https://leekduck.com/events/pokemonspotlighthour2026-12-03/",
-    "image": "https://cdn.leekduck.com/assets/img/events/pokemonspotlighthour.jpg",
-    "start": "2026-12-03T18:00:00.000",
-    "end": "2026-12-03T19:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
     "eventID": "pokemonspotlighthour2026-12-10",
     "name": "Starly Spotlight Hour",
     "eventType": "pokemon-spotlight-hour",
@@ -603,17 +592,6 @@
     "start": "2027-02-13T14:00:00.000",
     "end": "2027-02-13T17:00:00.000",
     "added": "2026-11-10T04:18:09.675Z"
-  },
-  {
-    "eventID": "raidhour20261202",
-    "name": "Regidrago Raid Hour",
-    "eventType": "raid-hour",
-    "heading": "Raid Hour",
-    "link": "https://leekduck.com/events/raidhour20261202/",
-    "image": "https://cdn.leekduck.com/assets/img/events/raidhour.jpg",
-    "start": "2026-12-02T18:00:00.000",
-    "end": "2026-12-02T19:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
   },
   {
     "eventID": "raidhour20261209",
