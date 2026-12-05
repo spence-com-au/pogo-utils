@@ -350,25 +350,10 @@
  */
 .replace {
   width: min(400px, calc(100vw - 32px));
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: var(--shadow-lift);
-}
-
-.replace::backdrop {
-  background: rgb(0 0 0 / 45%);
-}
-
-.replace form {
-  padding: 16px;
 }
 
 .replace h2 {
   margin: 0 0 10px;
-  font-size: 16px;
 }
 
 .replace p {

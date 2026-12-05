@@ -547,7 +547,7 @@ export function Phone() {
        */}
       <dialog
         ref={replaceRef}
-        class="replace"
+        class="modal replace"
         aria-labelledby="replaceLabel"
         onClose={() => {
           // The store ignores a stray call; this covers Escape and the backdrop click, both of which close the dialog

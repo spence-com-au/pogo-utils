@@ -108,6 +108,35 @@ footer a {
 }
 
 /**
+ * The centred modal `<dialog>` box the Search page's `.naming` and the phone panel's `.replace` both wear: the panel
+ * border and radius, the lifted shadow, the dimmed backdrop and the form padding. The padding is the form's, not the
+ * box's: a click on the box itself is how a backdrop click is told from one inside, so padding on the box turns its
+ * own border into a strip that closes the dialog when clicked. Each dialog keeps its own width and its own `h2`
+ * margin.
+ */
+
+.modal {
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-lift);
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.modal form {
+  padding: 16px;
+}
+
+.modal h2 {
+  font-size: 16px;
+}
+
+/**
  * The tabs `src/tabs.tsx` draws over the panes of one page: a segmented control rather than the underlined tabs
  * `nav.css` draws across the top of every page. Those are destinations and these are views within one, so they are
  * deliberately not the same control — underlined the same way, a reader would read *Builder* as another page and expect
