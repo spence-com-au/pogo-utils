@@ -230,35 +230,60 @@ function badgesOf(row: Row): { kind: string; label: string }[] {
   ].filter((badge) => badge !== false);
 }
 
+/**
+ * Which corner of the card each overlay sits in: shiny at top left, across from the favourite star; the shadow or
+ * purified flag and the Max `X` at the sprite's bottom left; a background at its bottom right.
+ */
+const CORNERS: Record<string, 'top-left' | 'bottom-left' | 'bottom-right'> = {
+  shiny: 'top-left',
+  shadow: 'bottom-left',
+  purified: 'bottom-left',
+  dynamax: 'bottom-left',
+  gigantamax: 'bottom-left',
+  background: 'bottom-right',
+};
+
+function Overlays({ marks, corner }: { marks: { kind: string; label: string }[]; corner: string }) {
+  return (
+    <span class={`overlays ${corner}`}>
+      {marks
+        .filter(({ kind }) => CORNERS[kind] === corner)
+        .map(({ kind, label }) => (
+          <span key={kind} class={`overlay ${kind}`} role="img" aria-label={label}>
+            {OVERLAYS[kind]}
+          </span>
+        ))}
+    </span>
+  );
+}
+
 function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; place: number; of: number }) {
   // Lucky stays as the sprite's gold ring, so it is not drawn in the overlays beside it.
-  const overlays = badgesOf(row).filter(({ kind }) => kind !== 'lucky' && kind in OVERLAYS);
+  const marks = badgesOf(row).filter(({ kind }) => kind in CORNERS);
 
   return (
     <li class={row.lucky ? 'mon lucky' : 'mon'} aria-posinset={place} aria-setsize={of}>
       {row.lucky && <span class="sr">Lucky</span>}
       <span class="top">
-        <span class="overlays">
-          {overlays.map(({ kind, label }) => (
-            <span key={kind} class={`overlay ${kind}`} role="img" aria-label={label}>
-              {OVERLAYS[kind]}
-            </span>
-          ))}
-        </span>
+        <Overlays marks={marks} corner="top-left" />
         <span class="cp">
           <small>CP</small> {row.cp ?? '?'}
         </span>
         {row.favourite && STAR}
       </span>
-      <span class="portrait">
-        {row.max === 'gigantamax' && CLOUDS}
-        {sprite === null ? (
-          <span class="unknown" aria-hidden="true">
-            ?
-          </span>
-        ) : (
-          <Sprite src={sprite} size={256} />
-        )}
+      <span class="stage">
+        <Overlays marks={marks} corner="bottom-left" />
+        <span class="portrait">
+          {row.max === 'gigantamax' && CLOUDS}
+          {sprite === null ? (
+            <span class="unknown" aria-hidden="true">
+              ?
+            </span>
+          ) : (
+            <Sprite src={sprite} size={256} />
+          )}
+        </span>
+        <Overlays marks={marks} corner="bottom-right" />
       </span>
       <span class="name">{shownName(row)}</span>
       {row.costume && row.costume.length > 0 && <span class="costume">{row.costume.join(', ')}</span>}

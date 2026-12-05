@@ -1167,6 +1167,29 @@ body[data-page='search'] {
     max-width: 100%;
   }
 
+  /* The sprite's row spans the card, so the bottom corners sit at the card's edges level with the sprite's feet. */
+
+  .mon .stage {
+    position: relative;
+    display: grid;
+    align-self: stretch;
+    place-items: center;
+  }
+
+  .mon .overlays.bottom-left,
+  .mon .overlays.bottom-right {
+    position: absolute;
+    bottom: 0;
+  }
+
+  .mon .overlays.bottom-left {
+    left: 0;
+  }
+
+  .mon .overlays.bottom-right {
+    right: 0;
+  }
+
   .mon .overlay {
     display: inline-flex;
     width: 18px;
