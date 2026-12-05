@@ -110,14 +110,36 @@ const LEGACY_BY_DEX = ((): Map<number, Set<string>> => {
   return map;
 })();
 
-const isLegacyMove = (dex: number | null, name: string): boolean =>
-  dex !== null && (LEGACY_BY_DEX.get(dex)?.has(name.toLowerCase()) ?? false);
+/**
+ * The storm move each of Tornadus, Thundurus and Landorus taught any Pokémon before Elite TMs reached. The Incarnate
+ * form is the only one that holds it as a legacy move: the Therian form can still learn it from an Elite TM, which
+ * `terms.ts` warns about where it would show in the search's `legacymovesets` preset.
+ */
+const THERIAN_LEARNABLE: Record<number, string> = {
+  641: 'bleakwind storm',
+  642: 'wildbolt storm',
+  645: 'sandsear storm',
+};
+
+const isLegacyMove = (dex: number | null, form: string | null, name: string): boolean => {
+  if (dex === null) {
+    return false;
+  }
+
+  const lowered = name.toLowerCase();
+
+  if (form === 'Therian' && THERIAN_LEARNABLE[dex] === lowered) {
+    return false;
+  }
+
+  return LEGACY_BY_DEX.get(dex)?.has(lowered) ?? false;
+};
 
 /**
  * The moves on a Pokémon's card: the fast and charged moves the export read, slash-separated, each one marked
  * `(legacy)` where [the list in `terms.ts`](../search/terms.ts) names it. Null where the export recorded no move at all.
  */
-function MovesLine({ dex, moves }: { dex: number | null; moves: Moves }) {
+function MovesLine({ dex, form, moves }: { dex: number | null; form: string | null; moves: Moves }) {
   const names = [moves.fast, ...moves.charged].filter((name): name is string => name !== null && name !== '');
 
   if (names.length === 0) {
@@ -130,7 +152,7 @@ function MovesLine({ dex, moves }: { dex: number | null; moves: Moves }) {
         <span key={index} class="move">
           {index > 0 && ' / '}
           {name}
-          {isLegacyMove(dex, name) && <em> (legacy)</em>}
+          {isLegacyMove(dex, form, name) && <em> (legacy)</em>}
         </span>
       ))}
     </span>
@@ -179,7 +201,7 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
       </span>
       <span class="name">{shownName(row)}</span>
       {row.costume && row.costume.length > 0 && <span class="costume">{row.costume.join(', ')}</span>}
-      <MovesLine dex={row.dex} moves={row.moves} />
+      <MovesLine dex={row.dex} form={row.form} moves={row.moves} />
     </li>
   );
 }
