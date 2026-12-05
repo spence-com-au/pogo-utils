@@ -21,9 +21,10 @@
   draw, such as a change to workflows or configuration, has nothing to show and carries none.
   - **Where they come from.** The branch's come from a real build of it, served locally the way the repository's own
     instructions say, and `master`'s from wherever it is deployed, or a build of `master` where nothing serves it.
-  - **What to show.** Show each state the change adds, and at phone width where the layout differs there. A bug fix
-    shows the UI before and after, the broken state beside the fixed one, so a reviewer sees both what was wrong and
-    that it no longer is.
+  - **What to show.** Show each state the change adds, and at phone width where the layout differs there. A change that
+    reshapes something the UI already drew — a bug fix, a redesign, a restyle — shows the old state beside the new one,
+    so a reviewer sees what changed without having to imagine either. A pure addition, where nothing was there before,
+    shows the new state alone.
   - **Where to put them.** Upload each image through the undocumented endpoint GitHub's web editor uses,
     [described here](https://island94.org/2026/08/programmatically-upload-attachments-to-github-issues-pull-requests-comments),
     and embed the URL it returns in the PR body, so nothing lands on the branch. The body rather than a comment, because
