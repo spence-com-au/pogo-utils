@@ -1389,26 +1389,18 @@ body[data-page='search'] {
   }
 
   @media (width <= 560px) {
-    /* Three columns of a phone's width leave a card some 110px, too narrow for two badges side by side. */
+    /**
+     * Two columns across a phone's width leaves each card room for honest text and the overlay icons the cards now
+     * carry beside the sprite; three would squeeze the card's rows back to the small font the old grid used.
+     */
 
     .mons {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
 
     .mon {
       padding: 8px 6px;
-    }
-
-    .mon .top {
-      font-size: 13px;
-    }
-
-    .mon .name {
-      font-size: 13px;
-    }
-
-    .mon .badges {
-      height: 40px;
     }
 
     .output {

@@ -24,6 +24,7 @@ import type { Node } from '../search/tree.js';
 import type { Moves } from '../core/moves.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
+/** Columns the virtualizer assumes before the first measurement comes back; the real count is read off the grid. */
 const COLUMNS = 3;
 
 /** The rows of cards drawn past each edge of the window, so a quick scroll does not outrun them. */
@@ -184,11 +185,15 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
   );
 }
 
-/** Which rows of cards are near the window, and how tall a row is with the gap under it, once one is measured. */
+/**
+ * Which rows of cards are near the window, how tall a row is with the gap under it, and how many columns the grid is
+ * laying out at the current width — read off the stylesheet, since the breakpoint drops from three to two on a phone.
+ */
 interface View {
   first: number;
   last: number;
   height: number;
+  columns: number;
 }
 
 /**
@@ -218,8 +223,8 @@ function Grid({
   label: string;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
-  const [view, setView] = useState<View>({ first: 0, last: FIRST_ROWS, height: 0 });
-  const lines = Math.ceil(rows.length / COLUMNS);
+  const [view, setView] = useState<View>({ first: 0, last: FIRST_ROWS, height: 0, columns: COLUMNS });
+  const lines = Math.ceil(rows.length / view.columns);
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -232,16 +237,21 @@ function Grid({
 
     const measure = () => {
       const card = list.querySelector('li');
-      const height = card === null ? view.height : card.offsetHeight + (parseFloat(getComputedStyle(list).rowGap) || 0);
+      const style = getComputedStyle(list);
+      const columns = style.gridTemplateColumns.split(/\s+/).filter(Boolean).length || view.columns;
+      const height = card === null ? view.height : card.offsetHeight + (parseFloat(style.rowGap) || 0);
 
       if (height === 0) {
         return;
       }
 
-      const { first, last } = linesInView(list.getBoundingClientRect().top, innerHeight, height, lines);
+      const colLines = Math.ceil(rows.length / columns);
+      const { first, last } = linesInView(list.getBoundingClientRect().top, innerHeight, height, colLines);
 
       setView((was) =>
-        was.first === first && was.last === last && was.height === height ? was : { first, last, height },
+        was.first === first && was.last === last && was.height === height && was.columns === columns
+          ? was
+          : { first, last, height, columns },
       );
     };
 
@@ -259,11 +269,11 @@ function Grid({
       removeEventListener('scroll', later);
       removeEventListener('resize', later);
     };
-  }, [rows, lines, view.height]);
+  }, [rows, lines, view.height, view.columns]);
 
   const start = Math.min(view.first, Math.max(0, lines - 1));
   const end = Math.min(lines, Math.max(start + 1, view.last));
-  const shown = rows.slice(start * COLUMNS, end * COLUMNS);
+  const shown = rows.slice(start * view.columns, end * view.columns);
 
   /*
    * The space the undrawn rows would take, as padding above and below the drawn ones, so the scrollbar and the page
@@ -275,7 +285,13 @@ function Grid({
   return (
     <ul ref={listRef} class="mons" aria-label={label} style={{ paddingTop: `${above}px`, paddingBottom: `${below}px` }}>
       {shown.map((row, index) => (
-        <Card key={row.index} row={row} sprite={spriteOf(row)} place={start * COLUMNS + index + 1} of={rows.length} />
+        <Card
+          key={row.index}
+          row={row}
+          sprite={spriteOf(row)}
+          place={start * view.columns + index + 1}
+          of={rows.length}
+        />
       ))}
     </ul>
   );
