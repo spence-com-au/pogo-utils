@@ -177,7 +177,7 @@ function MovesLine({ dex, form, moves }: { dex: number | null; form: string | nu
   );
 }
 
-/** The badges a card carries under its HP, each named in words, as a chip's colour alone would not say which it is. */
+/** The status marks a card carries, each with the words a screen reader is given for its corner icon. */
 function badgesOf(row: Row): { kind: string; label: string }[] {
   return [
     row.shiny && { kind: 'shiny', label: 'Shiny' },
