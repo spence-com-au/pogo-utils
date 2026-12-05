@@ -343,6 +343,80 @@
 }
 
 /**
+ * The phone panel's prompt over replacing the kept export with one for another trainer. A modal <dialog> over the
+ * document so the choice interrupts whatever else is open, styled the same way the search page's naming dialog is: the
+ * padding is the form's rather than the box's so a click on the box itself (its border strip) counts as a backdrop
+ * click, which closes it as a decline.
+ */
+.replace {
+  width: min(400px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-lift);
+}
+
+.replace::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.replace form {
+  padding: 16px;
+}
+
+.replace h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.replace p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/**
+ * The button row names its classes `replace-...` rather than reusing the page sheets' `.buttons`, `.use` and
+ * `.confirm`: names in nav.css style the bar on every page, so they must not collide with any page's own.
+ */
+.replace-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.replace-buttons button {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.replace-accept {
+  background: var(--track);
+  border-color: var(--track);
+  color: var(--panel);
+}
+
+.replace-buttons button:hover,
+.replace-buttons button:focus-visible {
+  border-color: var(--track);
+}
+
+.replace-cancel:hover,
+.replace-cancel:focus-visible {
+  color: var(--track);
+}
+
+/**
  * Tighten the tabs on a narrow screen and drop their labels, so the whole bar fits a phone. The scrolling above stays
  * for a viewport narrower still, or a tab added later.
  */

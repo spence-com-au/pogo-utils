@@ -24,10 +24,15 @@ const DATABASE = `${KEY_PREFIX}inventory`;
 const STORE = 'export';
 const LATEST = 'latest';
 
-/** What is kept: the export as it was read, and when, in milliseconds since the epoch. */
+/**
+ * What is kept: the export as it was read, when, and the trainer the parse found. `trainer` is optional for a record
+ * saved before the panel started prompting over a change of trainer, which the next read overwrites with one that
+ * carries it; where the trainer is wanted before then, the text is parsed to find it.
+ */
 interface Kept {
   text: string;
   at: number;
+  trainer?: Trainer | null;
 }
 
 const isKept = (value: unknown): value is Kept =>
@@ -42,15 +47,11 @@ const reader = (read: (module: typeof import('./inventory-read.js')) => Promise<
     .then(read)
     .catch((error: unknown) => ({ reason: `could not read the inventory: ${said(error)}` }));
 
-/**
- * Asked before a kept export is overwritten with one from a different trainer: a wrong phone or file would replace the
- * whole account silently otherwise. Answers true to replace, false to keep the old one.
- */
-export type ConfirmReplace = (previous: Trainer, next: Trainer) => Promise<boolean> | boolean;
-
-const defaultConfirmReplace: ConfirmReplace = (previous, next) =>
-  typeof window !== 'undefined' &&
-  window.confirm(`Replace the saved copy for ${previous.name} with this one for ${next.name}?`);
+/** What a prompt is open about: the trainer the kept copy belongs to, and the one about to replace it. */
+export interface PendingReplace {
+  previous: Trainer;
+  next: Trainer;
+}
 
 /** A class rather than module state so a test can start from nothing; the document has the one instance below. */
 export class InventoryStore extends Store {
@@ -70,6 +71,12 @@ export class InventoryStore extends Store {
   readAt: number | null = null;
 
   /**
+   * Set while a read lands for a trainer other than the one the kept copy belongs to: the panel shows a prompt, and
+   * `answerReplace` lets the reader say whether to replace the kept copy or keep it. Null outside a prompt.
+   */
+  pendingReplace: PendingReplace | null = null;
+
+  /**
    * The serial of the phone last read, so a phone held again with it is not read again: a battle hands the phone it
    * borrowed back as a new connection to the same serial.
    */
@@ -81,21 +88,13 @@ export class InventoryStore extends Store {
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
 
-  /**
-   * The trainer in the kept copy on IndexedDB, so a new read for a different trainer prompts before replacing it.
-   * `trainer` on its own cannot stand for this: it mirrors whatever is in memory, which the demo covers with its own
-   * null-named rows while the real kept copy sits untouched beneath it.
-   */
-  #keptTrainer: Trainer | null = null;
-
-  /** What to ask before a kept export is overwritten with one from a different trainer. */
-  readonly #confirmReplace: ConfirmReplace;
+  /** The open prompt's resolver, called by `answerReplace` with the reader's choice, or by cancellation with `false`. */
+  #pendingResolve: ((approved: boolean) => void) | null = null;
 
   /** Reads each phone `phones` comes to hold, unless it is the one last read. */
-  constructor(phones: PhoneStore, confirmReplace: ConfirmReplace = defaultConfirmReplace) {
+  constructor(phones: PhoneStore) {
     super();
     this.#phones = phones;
-    this.#confirmReplace = confirmReplace;
 
     phones.subscribe(() => {
       const { phone } = phones;
@@ -132,20 +131,13 @@ export class InventoryStore extends Store {
    */
   async restore(): Promise<void> {
     const token = this.#token;
-    let kept: unknown;
+    const kept = await this.#readKept();
 
-    try {
-      kept = await inStore(DATABASE, STORE, 'readonly', (store) => store.get(LATEST));
-    } catch {
+    if (kept === null || this.#token !== token) {
       return;
     }
 
-    if (!isKept(kept) || this.#token !== token) {
-      return;
-    }
-
-    const { text, at } = kept;
-    const landed = await reader((module) => module.textRows(text));
+    const landed = await reader((module) => module.textRows(kept.text));
 
     if (this.#token !== token) {
       return;
@@ -154,8 +146,7 @@ export class InventoryStore extends Store {
     if ('rows' in landed) {
       this.rows = landed.rows;
       this.trainer = landed.trainer;
-      this.#keptTrainer = landed.trainer;
-      this.readAt = at;
+      this.readAt = kept.at;
     } else {
       this.status = { state: 'failed', reason: landed.reason };
     }
@@ -169,6 +160,24 @@ export class InventoryStore extends Store {
       'file',
       reader((module) => module.fileRows(file)),
     );
+  }
+
+  /**
+   * What the reader answered the prompt open over the kept copy: true to replace it with the new read, false to keep
+   * the old one. Only meaningful while `pendingReplace` is set; a stray call is ignored.
+   */
+  answerReplace(approved: boolean): void {
+    const resolve = this.#pendingResolve;
+
+    if (resolve === null) {
+      return;
+    }
+
+    this.pendingReplace = null;
+    this.#pendingResolve = null;
+    this.emit();
+
+    resolve(approved);
   }
 
   /**
@@ -196,30 +205,43 @@ export class InventoryStore extends Store {
       // next visit with no demo connected would read as the reader's own Pokémon.
       const willKeep = source === 'file' || source.serial !== DEMO_SERIAL;
 
-      // A wrong phone or file would replace the whole kept account silently otherwise, so ask when the names differ —
-      // not when either is null, which is an older export without an `account` block or the demo's made-up rows,
-      // neither of which can be compared. The demo is skipped because its land does not touch the kept copy.
-      if (
-        willKeep &&
-        this.#keptTrainer !== null &&
-        landed.trainer !== null &&
-        this.#keptTrainer.name !== landed.trainer.name &&
-        !(await this.#confirmReplace(this.#keptTrainer, landed.trainer))
-      ) {
+      // A wrong phone or file would replace the whole kept account silently otherwise, so ask when the names differ.
+      // The kept trainer comes from IndexedDB rather than an in-memory mirror — a read that fires before `restore()`
+      // has set a mirror still sees it there. A null on either side cannot be compared (an older export without an
+      // `account` block, or the demo's made-up rows), so it is passed through.
+      if (willKeep && landed.trainer !== null) {
+        const existing = await this.#readKept();
+
         if (this.#token !== token) {
           return;
         }
 
-        this.status = { state: 'idle' };
-        this.emit();
-        return;
+        const previous = existing === null ? null : await trainerOfKept(existing);
+
+        if (this.#token !== token) {
+          return;
+        }
+
+        if (previous !== null && previous.name !== landed.trainer.name) {
+          const approved = await this.#ask(previous, landed.trainer);
+
+          if (this.#token !== token) {
+            return;
+          }
+
+          if (!approved) {
+            this.status = { state: 'idle' };
+            this.emit();
+
+            // Fall back to what the kept copy holds rather than leaving whatever is in memory on screen: a declined
+            // read over the demo's rows would otherwise leave them showing with no demo phone held.
+            void this.restore();
+            return;
+          }
+        }
       }
 
-      if (this.#token !== token) {
-        return;
-      }
-
-      const kept: Kept = { text: landed.text, at: Date.now() };
+      const kept: Kept = { text: landed.text, at: Date.now(), trainer: landed.trainer };
 
       this.rows = landed.rows;
       this.trainer = landed.trainer;
@@ -233,7 +255,6 @@ export class InventoryStore extends Store {
       }
 
       if (willKeep) {
-        this.#keptTrainer = landed.trainer;
         void this.#keep((store) => store.put(kept, LATEST));
       }
     } else if (source !== 'file' && this.#phones.phone !== source) {
@@ -247,6 +268,33 @@ export class InventoryStore extends Store {
   }
 
   /**
+   * Opens the prompt over the kept copy. A new prompt arriving while an old one is open drops the old one as declined,
+   * so its `#land` discards itself on the next token check.
+   */
+  #ask(previous: Trainer, next: Trainer): Promise<boolean> {
+    this.#pendingResolve?.(false);
+
+    return new Promise((resolve) => {
+      this.pendingReplace = { previous, next };
+      this.#pendingResolve = resolve;
+      this.emit();
+    });
+  }
+
+  /** The kept record on IndexedDB, or null where there is none or the browser refused storage. */
+  async #readKept(): Promise<Kept | null> {
+    let value: unknown;
+
+    try {
+      value = await inStore(DATABASE, STORE, 'readonly', (store) => store.get(LATEST));
+    } catch {
+      return null;
+    }
+
+    return isKept(value) ? value : null;
+  }
+
+  /**
    * Forgets what was read, back to before any read, the kept copy included, and drops a read still under way. Answers
    * once the kept copy is gone.
    */
@@ -256,9 +304,11 @@ export class InventoryStore extends Store {
     this.#reading = null;
     this.rows = null;
     this.trainer = null;
-    this.#keptTrainer = null;
     this.readAt = null;
     this.status = { state: 'idle' };
+    this.#pendingResolve?.(false);
+    this.pendingReplace = null;
+    this.#pendingResolve = null;
     this.emit();
 
     return this.#keep((store) => store.delete(LATEST));
@@ -293,6 +343,20 @@ export class InventoryStore extends Store {
       (error: unknown) => console.error(`${DATABASE}: ${said(error)} — the next visit will not have this read`),
     );
   }
+}
+
+/**
+ * The trainer the kept record belongs to: the field it carries, or, for a record saved before that field, what the
+ * text parses to. A parse that fails answers null rather than throws, since the prompt has nothing to compare then.
+ */
+async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
+  if (kept.trainer !== undefined) {
+    return kept.trainer;
+  }
+
+  const landed = await reader((module) => module.textRows(kept.text));
+
+  return 'rows' in landed ? landed.trainer : null;
 }
 
 /** The document's store, which outlives any one tab. */

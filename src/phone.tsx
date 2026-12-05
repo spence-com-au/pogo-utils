@@ -156,8 +156,9 @@ const ago = (at: number) => (Date.now() - at < 60_000 ? 'just now' : relative(ne
  * and forget what was read.
  */
 function Yours({ held }: { held: Held | null }) {
-  const { rows: owned, trainer, readAt, status } = useInventory();
+  const { rows: owned, trainer, readAt, status, pendingReplace } = useInventory();
   const reading = status.state === 'reading';
+  const replaceRef = useRef<HTMLDialogElement>(null);
 
   // The trainer name leads the line so it reads as whose Pokémon these are; where the export carries no name — an older
   // one, or the demo phone's — the count stands on its own as it always has.
@@ -167,6 +168,22 @@ function Yours({ held }: { held: Held | null }) {
         ? `${trainer.name} — ${owned.length.toLocaleString()} Pokémon, read ${ago(readAt)}.`
         : `${owned.length.toLocaleString()} Pokémon, read ${ago(readAt)}.`
       : null;
+
+  // The <dialog> follows `pendingReplace`: opened as modal while a prompt is open, closed once the store has an
+  // answer. Escape and a backdrop click close it, and `close` with no answer resolved means decline.
+  useEffect(() => {
+    const dialog = replaceRef.current;
+
+    if (dialog === null) {
+      return;
+    }
+
+    if (pendingReplace !== null && !dialog.open) {
+      dialog.showModal();
+    } else if (pendingReplace === null && dialog.open) {
+      dialog.close();
+    }
+  }, [pendingReplace]);
 
   return (
     <section class="menu-section" aria-labelledby="phone-yours">
@@ -203,6 +220,42 @@ function Yours({ held }: { held: Held | null }) {
           </button>
         )}
       </div>
+
+      {/*
+       * The replace prompt. A modal <dialog> brings Escape and a focus trap, as the search page's naming dialog does,
+       * and a click on its backdrop (lands on the dialog itself, outside its form) counts as a decline.
+       */}
+      <dialog
+        ref={replaceRef}
+        class="replace"
+        aria-labelledby="replaceLabel"
+        onClose={() => {
+          // The store ignores a stray call; this covers Escape and the backdrop click, both of which close the dialog
+          // without clicking a button.
+          inventoryStore.answerReplace(false);
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            replaceRef.current?.close();
+          }
+        }}
+      >
+        <form method="dialog">
+          <h2 id="replaceLabel">Replace the saved Pokémon?</h2>
+          <p>
+            The export is for <strong>{pendingReplace?.next.name}</strong>, not{' '}
+            <strong>{pendingReplace?.previous.name}</strong>. The saved Pokémon are replaced if you go on.
+          </p>
+          <div class="replace-buttons">
+            <button type="button" class="replace-cancel" onClick={() => inventoryStore.answerReplace(false)}>
+              Keep {pendingReplace?.previous.name}
+            </button>
+            <button type="button" class="replace-accept" onClick={() => inventoryStore.answerReplace(true)}>
+              Replace with {pendingReplace?.next.name}
+            </button>
+          </div>
+        </form>
+      </dialog>
     </section>
   );
 }
