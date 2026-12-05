@@ -739,10 +739,11 @@ export const PRESETS: readonly Preset[] = [
    * has already been traded — the last of which takes in every Lucky, since the only way to a Lucky is through a
    * trade. Meltan (808) and Melmetal (809) are the two Mythicals Niantic has made tradeable, so they are named back
    * in rather than left out with the rest. The dex numbers rather than the species name, because a name pill matches
-   * its prefixes and `melmetal` would then take in no other Pokémon that may ship starting with those letters.
+   * by prefix — `melmetal` would take in any other Pokémon that may ship starting with those letters, where `809`
+   * reaches only Melmetal.
    *
-   * Hardcoded rather than derived: the game master carries no field for whether a species is tradeable, and the four
-   * untradeable Mythicals that *are* here — Mew, Celebi, Jirachi, Darkrai, and the rest — are marked only by the
+   * Hardcoded rather than derived: the game master carries no field for whether a species is tradeable, and the
+   * untradeable Mythicals that *are* here — Mew, Celebi, Jirachi, Darkrai and the rest — are marked only by the
    * `mythical` chip that this preset rules out. If Niantic ever makes another Mythical tradeable, this string will
    * exclude them until the preset is updated.
    */
