@@ -129,6 +129,7 @@ test('a preset written as a query composes that query, with names only where it 
       '@sandsear storm',
       '@brick break',
     ],
+    tradeable: [],
   };
   const nameTexts = (node: Node): string[] =>
     isGroup(node) ? node.parts.flatMap(nameTexts) : node.kind === 'name' ? [node.text] : [];

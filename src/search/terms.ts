@@ -733,6 +733,25 @@ export const PRESETS: readonly Preset[] = [
     note: 'Moves you can no longer get, even with an Elite TM.',
     query: legacySearch(),
   },
+
+  /**
+   * Niantic blocks a trade when the Pokémon is Shadow, a Mythical the game master lists as untradeable, in a Gym, or
+   * has already been traded — the last of which takes in every Lucky, since the only way to a Lucky is through a
+   * trade. Meltan (808) and Melmetal (809) are the two Mythicals Niantic has made tradeable, so they are named back
+   * in rather than left out with the rest. The dex numbers rather than the species name, because a name pill matches
+   * its prefixes and `melmetal` would then take in no other Pokémon that may ship starting with those letters.
+   *
+   * Hardcoded rather than derived: the game master carries no field for whether a species is tradeable, and the four
+   * untradeable Mythicals that *are* here — Mew, Celebi, Jirachi, Darkrai, and the rest — are marked only by the
+   * `mythical` chip that this preset rules out. If Niantic ever makes another Mythical tradeable, this string will
+   * exclude them until the preset is updated.
+   */
+  {
+    id: 'tradeable',
+    label: 'Tradeable',
+    note: 'Not Shadow, not already traded, not in a Gym, not a Mythical apart from Meltan and Melmetal.',
+    query: '!shadow & !traded & !defender & !mythical,808,809',
+  },
 ];
 
 /**
