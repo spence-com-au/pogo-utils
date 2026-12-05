@@ -58,8 +58,8 @@ const OVERLAYS: Record<string, VNode> = {
     </svg>
   ),
   purified: (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 3C8 9 6 12 6 15a6 6 0 0012 0c0-3-2-6-6-12z" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <path d="M12 3C8 9 6 12 6 15a6 6 0 0012 0c0-3-2-6-6-12z" stroke-linejoin="round" />
     </svg>
   ),
   max: (
