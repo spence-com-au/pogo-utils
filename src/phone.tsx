@@ -234,6 +234,14 @@ function Yours({ held }: { held: Held | null }) {
           // without clicking a button.
           inventoryStore.answerReplace(false);
         }}
+        onKeyDown={(event) => {
+          // Stop Escape from reaching `useDismiss` on the document, which would close the whole panel and unmount this
+          // dialog before the native cancel/close event could fire — the decline would be lost and `pendingReplace`
+          // left set. The <dialog>'s own Escape handling still runs and closes it, firing `onClose` above.
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+          }
+        }}
         onClick={(event) => {
           if (event.target === event.currentTarget) {
             replaceRef.current?.close();
