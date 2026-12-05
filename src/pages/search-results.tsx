@@ -40,34 +40,28 @@ const STAR = (
 );
 
 /**
- * The overlay icon for each status flag the card can carry, keyed by the kind `badgesOf` returns. Each icon reads
- * [pokemongotrading.com's][pgt] dex apart from purified — PGT draws no purified icon, since its dex lists variants
- * rather than instances, so this reaches for the cleansing-star shape the game uses — and Gigantamax, which carries
- * Dynamax's particle cluster plus the red clouds the game draws around a Gigantamax. Each icon takes `currentColor`,
- * which the stylesheet sets.
- *
- * [pgt]: https://pokemongotrading.com/pokedex
+ * The overlay icon for each status flag the card can carry, keyed by the kind `badgesOf` returns. Hand-traced from
+ * Pokémon GO's own in-game assets: three concave-sided stars for shiny, a three-tongued flame for shadow, a cleansing
+ * four-point burst for purified, a daisy cluster for background, and the pink `X` with a crown (plus swirling clouds
+ * for Gigantamax) the game paints on a Max-capable Pokémon. Each icon takes `currentColor`, which the stylesheet sets.
  */
 const OVERLAYS: Record<string, VNode> = {
-  // framework7io's `sparkles`, three sparkles of different sizes around a shared point: PGT's own shiny mark.
+  // Three concave-sided four-point stars in a cluster — the game's own shiny mark.
   shiny: (
-    <svg viewBox="0 0 56 56" fill="currentColor" aria-hidden="true">
-      <path d="M26.6875 12.6602C26.9687 12.6602 27.1094 12.4961 27.1797 12.2383C27.9062 8.3242 27.8594 8.2305 31.9375 7.457C32.2187 7.4102 32.3828 7.2461 32.3828 6.9648C32.3828 6.6836 32.2187 6.5195 31.9375 6.4726C27.8828 5.6524 28 5.5586 27.1797 1.6914C27.1094 1.4336 26.9687 1.2695 26.6875 1.2695C26.4062 1.2695 26.2656 1.4336 26.1953 1.6914C25.375 5.5586 25.5156 5.6524 21.4375 6.4726C21.1797 6.5195 20.9922 6.6836 20.9922 6.9648C20.9922 7.2461 21.1797 7.4102 21.4375 7.457C25.5156 8.2774 25.4687 8.3242 26.1953 12.2383C26.2656 12.4961 26.4062 12.6602 26.6875 12.6602ZM15.3438 28.7852C15.7891 28.7852 16.0938 28.5039 16.1406 28.0821C16.9844 21.8242 17.1953 21.8242 23.6641 20.5821C24.086 20.5117 24.3906 20.2305 24.3906 19.7852C24.3906 19.3633 24.086 19.0586 23.6641 18.9883C17.1953 18.0977 16.9609 17.8867 16.1406 11.5117C16.0938 11.0899 15.7891 10.7852 15.3438 10.7852C14.9219 10.7852 14.6172 11.0899 14.5703 11.5352C13.7969 17.8164 13.4687 17.793 7.0469 18.9883C6.625 19.0821 6.3203 19.3633 6.3203 19.7852C6.3203 20.2539 6.625 20.5117 7.1406 20.5821C13.5156 21.6133 13.7969 21.7774 14.5703 28.0352C14.6172 28.5039 14.9219 28.7852 15.3438 28.7852ZM31.2344 54.7305C31.8438 54.7305 32.2891 54.2852 32.4062 53.6524C34.0703 40.8086 35.875 38.8633 48.5781 37.457C49.2344 37.3867 49.6797 36.8945 49.6797 36.2852C49.6797 35.6758 49.2344 35.207 48.5781 35.1133C35.875 33.707 34.0703 31.7617 32.4062 18.918C32.2891 18.2852 31.8438 17.8633 31.2344 17.8633C30.625 17.8633 30.1797 18.2852 30.086 18.918C28.4219 31.7617 26.5938 33.707 13.914 35.1133C13.2344 35.207 12.7891 35.6758 12.7891 36.2852C12.7891 36.8945 13.2344 37.3867 13.914 37.457C26.5703 39.1211 28.3281 40.8321 30.086 53.6524C30.1797 54.2852 30.625 54.7305 31.2344 54.7305Z" />
+    <svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
+      <path d="M14 2 Q 15.5 11 25 13 Q 15.5 15 14 25 Q 12.5 15 3 13 Q 12.5 11 14 2 Z" />
+      <path d="M38 18 Q 39 24 46 26 Q 39 28 38 34 Q 37 28 30 26 Q 37 24 38 18 Z" />
+      <path d="M22 28 Q 23 34 29 36 Q 23 38 22 46 Q 21 38 15 36 Q 21 34 22 28 Z" />
     </svg>
   ),
 
-  // lucide's `flame`, which PGT uses for shadow.
+  // The game's purple shadow flame — a tall wavy body with three smaller licks around it.
   shadow: (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" />
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13 1 C 10 5 10 7 12 10 C 9 12 10 14 12 15 C 10 17 11 19 12 20 C 12 22 15 22 14 20 C 15 18 14 16 15 14 C 16 12 14 10 15 7 C 16 5 14 3 13 1 Z" />
+      <path d="M4 10 C 6 11 6 13 5 15 C 3 14 3 11 4 10 Z" />
+      <path d="M21 12 C 20 13 20 16 21 17 C 22 15 22 13 21 12 Z" />
+      <path d="M19 20 C 20 20 21 22 20 23 C 18 22 18 20 19 20 Z" />
     </svg>
   ),
 
@@ -78,46 +72,90 @@ const OVERLAYS: Record<string, VNode> = {
     </svg>
   ),
 
-  // A ring of particles around a central point: the stamp behind a Pokémon that carries a background, in PGT's shape.
+  // A daisy cluster — the game's special-background stamp. One large daisy and two smaller, each eight petals round a
+  // centre dot, as it reads over the sprite in Pokémon GO's storage.
   background: (
-    <svg viewBox="32 58 335 335" fill="currentColor" aria-hidden="true">
-      <g>
-        <ellipse cx="219.8" cy="233.8" rx="41.6" ry="20.9" transform="rotate(0.5 219.8 233.8)" />
-        <ellipse cx="198.0" cy="285.2" rx="41.6" ry="20.9" transform="rotate(45.5 198.0 285.2)" />
-        <ellipse cx="146.3" cy="306.1" rx="41.6" ry="20.9" transform="rotate(90.5 146.3 306.1)" />
-        <ellipse cx="94.9" cy="284.3" rx="41.6" ry="20.9" transform="rotate(135.5 94.9 284.3)" />
-        <ellipse cx="74.0" cy="232.6" rx="41.6" ry="20.9" transform="rotate(180.5 74.0 232.6)" />
-        <ellipse cx="95.8" cy="181.2" rx="41.6" ry="20.9" transform="rotate(225.5 95.8 181.2)" />
-        <ellipse cx="147.5" cy="160.3" rx="41.6" ry="20.9" transform="rotate(270.5 147.5 160.3)" />
-        <ellipse cx="198.9" cy="182.1" rx="41.6" ry="20.9" transform="rotate(315.5 198.9 182.1)" />
-        <circle cx="146.9" cy="233.2" r="22.7" />
+    <svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
+      <g transform="translate(14, 22)">
+        <ellipse cx="0" cy="-8" rx="2.5" ry="5" />
+        <ellipse cx="0" cy="-8" rx="2.5" ry="5" transform="rotate(45)" />
+        <ellipse cx="0" cy="-8" rx="2.5" ry="5" transform="rotate(90)" />
+        <ellipse cx="0" cy="-8" rx="2.5" ry="5" transform="rotate(135)" />
+        <ellipse cx="0" cy="-8" rx="2.5" ry="5" transform="rotate(180)" />
+        <ellipse cx="0" cy="-8" rx="2.5" ry="5" transform="rotate(225)" />
+        <ellipse cx="0" cy="-8" rx="2.5" ry="5" transform="rotate(270)" />
+        <ellipse cx="0" cy="-8" rx="2.5" ry="5" transform="rotate(315)" />
+        <circle cx="0" cy="0" r="2.5" />
+      </g>
+      <g transform="translate(35, 14)">
+        <ellipse cx="0" cy="-5" rx="1.5" ry="3" />
+        <ellipse cx="0" cy="-5" rx="1.5" ry="3" transform="rotate(45)" />
+        <ellipse cx="0" cy="-5" rx="1.5" ry="3" transform="rotate(90)" />
+        <ellipse cx="0" cy="-5" rx="1.5" ry="3" transform="rotate(135)" />
+        <ellipse cx="0" cy="-5" rx="1.5" ry="3" transform="rotate(180)" />
+        <ellipse cx="0" cy="-5" rx="1.5" ry="3" transform="rotate(225)" />
+        <ellipse cx="0" cy="-5" rx="1.5" ry="3" transform="rotate(270)" />
+        <ellipse cx="0" cy="-5" rx="1.5" ry="3" transform="rotate(315)" />
+        <circle cx="0" cy="0" r="1.6" />
+      </g>
+      <g transform="translate(36, 36)">
+        <ellipse cx="0" cy="-3.5" rx="1" ry="2.2" />
+        <ellipse cx="0" cy="-3.5" rx="1" ry="2.2" transform="rotate(45)" />
+        <ellipse cx="0" cy="-3.5" rx="1" ry="2.2" transform="rotate(90)" />
+        <ellipse cx="0" cy="-3.5" rx="1" ry="2.2" transform="rotate(135)" />
+        <ellipse cx="0" cy="-3.5" rx="1" ry="2.2" transform="rotate(180)" />
+        <ellipse cx="0" cy="-3.5" rx="1" ry="2.2" transform="rotate(225)" />
+        <ellipse cx="0" cy="-3.5" rx="1" ry="2.2" transform="rotate(270)" />
+        <ellipse cx="0" cy="-3.5" rx="1" ry="2.2" transform="rotate(315)" />
+        <circle cx="0" cy="0" r="1.1" />
       </g>
     </svg>
   ),
 
-  // Dynamax: the particle cluster the game draws over a Dynamax-capable Pokémon, four orbs around a core.
+  // The pink `X` emblem — four sweeping curved blades meeting at a point with a crown triangle on top and strike marks
+  // below the centre — the game paints on a Max-capable Pokémon. Hand-traced from the game's asset.
   dynamax: (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <circle cx="5" cy="7" r="2" />
-      <circle cx="19" cy="7" r="2" />
-      <circle cx="5" cy="17" r="2" />
-      <circle cx="19" cy="17" r="2" />
+      <path d="M2 3 Q 4 8 12 12 Q 7 8 5 3 Z" />
+      <path d="M22 3 Q 20 8 12 12 Q 17 8 19 3 Z" />
+      <path d="M2 21 Q 4 16 12 12 Q 7 16 5 21 Z" />
+      <path d="M22 21 Q 20 16 12 12 Q 17 16 19 21 Z" />
+      <polygon points="10,3 12,0 14,3 13,5 11,5" />
+      <path
+        d="M14 11 l3 -2 M15 13 l3 -1 M15 15 l3 0"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        fill="none"
+      />
     </svg>
   ),
 
-  // Gigantamax: Dynamax's cluster plus the red clouds the game paints around a Gigantamax.
+  // Gigantamax: Dynamax's `X` emblem with two red clouds above it, the game's Gigantamax mark.
   gigantamax: (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path
-        d="M3 18q-1 0-1-1.3t1-1.3q0-1.6 2.6-1.6t2.6 1.6q1 0 1 1.3t-1 1.3zm11 2q-1.2 0-1.2-1.4t1.2-1.4q0-1.7 2.8-1.7t2.8 1.7q1.2 0 1.2 1.4t-1.2 1.4z"
-        opacity="0.55"
-      />
-      <circle cx="12" cy="10" r="2.6" />
-      <circle cx="6" cy="6" r="1.8" />
-      <circle cx="18" cy="6" r="1.8" />
-      <circle cx="6" cy="14" r="1.6" />
-      <circle cx="18" cy="14" r="1.6" />
+    <svg viewBox="0 0 24 28" fill="currentColor" aria-hidden="true">
+      <g transform="translate(0, 5)">
+        <path d="M2 3 Q 4 8 12 12 Q 7 8 5 3 Z" />
+        <path d="M22 3 Q 20 8 12 12 Q 17 8 19 3 Z" />
+        <path d="M2 21 Q 4 16 12 12 Q 7 16 5 21 Z" />
+        <path d="M22 21 Q 20 16 12 12 Q 17 16 19 21 Z" />
+        <polygon points="10,3 12,0 14,3 13,5 11,5" />
+        <path
+          d="M14 11 l3 -2 M15 13 l3 -1 M15 15 l3 0"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          fill="none"
+        />
+      </g>
+      <g>
+        <circle cx="5" cy="4" r="2" />
+        <circle cx="8" cy="3" r="2.2" />
+        <circle cx="11" cy="4.5" r="1.8" />
+        <circle cx="15" cy="4.5" r="1.8" />
+        <circle cx="18" cy="3" r="2.2" />
+        <circle cx="21" cy="4" r="2" />
+      </g>
     </svg>
   ),
 };
