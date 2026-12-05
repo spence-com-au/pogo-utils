@@ -40,10 +40,18 @@ const STAR = (
 );
 
 /**
- * The overlay icon for each status flag the card can carry, keyed by the kind `badgesOf` returns. Hand-traced from
- * Pokémon GO's own in-game assets: three concave-sided stars for shiny, a three-tongued flame for shadow, a cleansing
- * four-point burst for purified, a daisy cluster for background, and the pink `X` with a crown (plus swirling clouds
- * for Gigantamax) the game paints on a Max-capable Pokémon. Each icon takes `currentColor`, which the stylesheet sets.
+ * The Max `X` — two sweeping blades crossing, a crown between the upper arms and three strikes below the centre —
+ * traced from the game's own emblem. Dynamax wears it alone and Gigantamax wears it under red clouds.
+ */
+const MAX_X =
+  'M9.5 14.3Q9.5 13.7 19.3 17.6Q29.1 21.5 36.6 26.3Q44.1 31 45 30.7Q45.8 30.4 47.8 22.9Q49.7 15.4 50.6 16.5Q51.4 17.6 53.1 24.3Q54.7 31 55.6 31Q56.4 31 57.6 29.9Q58.7 28.8 66.8 24.3Q74.9 19.8 81.9 17Q88.8 14.2 89.7 14.5Q90.5 14.8 85.5 18.2Q80.4 21.5 75.1 26.6Q69.8 31.6 69.3 31.6Q68.7 31.6 61.7 38.9Q54.7 46.1 53.4 48.4Q52 50.6 50.9 51.2Q49.7 51.7 41.9 42.8Q34.1 33.8 33.6 33.8Q33 33.8 26.9 28Q20.7 22.1 16.2 18.8Q11.7 15.4 10.6 15.1Q9.5 14.8 9.5 14.3ZM28 53.9Q38 44.4 41.4 47.8Q44.7 51.1 46.1 53.6Q47.5 56.1 44.7 59.8Q41.9 63.4 38.8 69.6Q35.8 75.7 35.2 76.3Q34.6 76.8 24 78.8Q13.4 80.7 6.7 83.5Q0 86.3 9 74.9Q17.9 63.4 28 53.9ZM57.6 49.5Q62 44.4 63.4 45.3Q64.8 46.1 65.4 47.2Q65.9 48.3 60.9 54.2Q55.9 60.1 54.8 58.7Q53.6 57.3 53.4 55.9Q53.1 54.5 57.6 49.5ZM63.7 56.7Q68.7 50.6 69.3 50.6Q69.8 50.6 71.5 52.8Q73.2 55 67.1 61.7Q60.9 68.4 59.8 65.6Q58.7 62.8 63.7 56.7ZM70.1 64Q76 57.3 84.1 65.9Q92.2 74.6 96.1 80.4Q100 86.3 92.5 83.3Q84.9 80.2 75.2 78.5Q65.4 76.8 64.6 75.2Q63.7 73.5 64 72.1Q64.2 70.7 70.1 64Z';
+
+/**
+ * The overlay icon for each status flag the card can carry, keyed by the kind `badgesOf` returns, each after Pokémon
+ * GO's own mark: three concave-sided stars for shiny, the shadow flame, a cleansing four-point burst for purified, a
+ * daisy cluster for background, and the Max `X`. The flame, the `X` and the Gigantamax clouds are traced from the
+ * game's artwork; the rest are drawn to its shapes. Each takes `currentColor`, which the stylesheet sets, but for the
+ * clouds, whose red the stylesheet sets apart.
  */
 const OVERLAYS: Record<string, VNode> = {
   // Three concave-sided four-point stars in a cluster — the game's own shiny mark.
@@ -55,13 +63,10 @@ const OVERLAYS: Record<string, VNode> = {
     </svg>
   ),
 
-  // The game's purple shadow flame — a tall wavy body with three smaller licks around it.
+  // The game's shadow flame: a tall tongued body with a lick to its left and one curling off its base.
   shadow: (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M13 1 C 10 5 10 7 12 10 C 9 12 10 14 12 15 C 10 17 11 19 12 20 C 12 22 15 22 14 20 C 15 18 14 16 15 14 C 16 12 14 10 15 7 C 16 5 14 3 13 1 Z" />
-      <path d="M4 10 C 6 11 6 13 5 15 C 3 14 3 11 4 10 Z" />
-      <path d="M21 12 C 20 13 20 16 21 17 C 22 15 22 13 21 12 Z" />
-      <path d="M19 20 C 20 20 21 22 20 23 C 18 22 18 20 19 20 Z" />
+    <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+      <path d="M41.9 1.9Q45 0 45.8 0Q46.6 0 46.6 0.9Q46.6 1.7 45.8 2.8Q45 3.8 44.4 5.7Q43.7 7.6 44.4 9.9Q45 12.2 47.7 14.7Q50.4 17.2 54.8 19.5Q59.2 21.8 61.1 24Q63 26.1 63.5 29Q63.9 31.9 63.1 36.8Q62.2 41.6 62.2 44.1Q62.2 46.6 62.6 49Q63 51.3 64.5 54Q66 56.7 67.1 57.6Q68.1 58.4 68.9 58.4Q69.7 58.4 70.4 57.8Q71 57.1 71 56.1Q71 55 69.8 53.2Q68.5 51.3 68.9 48.6Q69.3 45.8 69.1 43.3Q68.9 40.8 69.3 40.8Q69.7 40.8 72.3 42.3Q74.8 43.7 77.3 46Q79.8 48.3 79.8 48.8Q79.8 49.2 81.1 50.7Q82.4 52.1 83.2 55.3Q84 58.4 83.2 62.4Q82.4 66.4 81.1 69.1Q79.8 71.8 74.6 77.5Q69.3 83.2 67.2 87.8Q65.1 92.4 62.2 94.8Q59.2 97.1 55.7 98.4Q52.1 99.6 49.6 99.6Q47.1 99.6 42.7 98.1Q38.2 96.6 33.2 96.2Q28.2 95.8 24 94.8Q19.7 93.7 17.2 91.8Q14.7 89.9 13.9 88.5Q13 87 12.4 84.5Q11.8 81.9 11.8 81.3Q11.8 80.7 12.4 80.5Q13 80.3 13.9 81.1Q14.7 81.9 17.2 83.2Q19.7 84.5 22 85.1Q24.4 85.7 25.9 85.7Q27.3 85.7 26.9 84.7Q26.5 83.6 25.9 83.2Q25.2 82.8 25.2 82.4Q25.2 81.9 22.7 78.8Q20.2 75.6 20.2 73.9Q20.2 72.3 20.8 71Q21.4 69.7 21.4 67.2Q21.4 64.7 20.2 60.9Q18.9 57.1 18.7 52.9Q18.5 48.7 20.2 45.2Q21.8 41.6 22.3 41.6Q22.7 41.6 23.3 43.5Q23.9 45.4 25.2 47.5Q26.5 49.6 26.9 50Q27.3 50.4 28.2 50.4Q29 50.4 29 50Q29 49.6 29.4 49.4Q29.8 49.2 31.5 45.6Q33.2 42 34.1 39.1Q34.9 36.1 34.9 33Q34.9 29.8 33.8 25.2Q32.8 20.6 33 16Q33.2 11.3 34.5 9Q35.7 6.7 37.2 5.3Q38.7 3.8 41.9 1.9ZM21 16.6Q24.4 15.5 25 15.5Q25.6 15.5 25.9 16.4Q26.1 17.2 23.8 18.3Q21.4 19.3 19.5 21.6Q17.6 23.9 17.6 25.6Q17.6 27.3 19.1 29.2Q20.6 31.1 21 32.8Q21.4 34.5 21 35.8Q20.6 37 20 37.4Q19.3 37.8 17 42.2Q14.7 46.6 14.3 46.6Q13.9 46.6 12.2 45Q10.5 43.3 8.4 39.3Q6.3 35.3 6.3 30.9Q6.3 26.5 7 25.5Q7.6 24.4 10.1 22.3Q12.6 20.2 15.1 18.9Q17.6 17.6 21 16.6ZM89.3 76.3Q89.5 73.5 91.2 75.4Q92.9 77.3 93.3 78.8Q93.7 80.3 93.7 83Q93.7 85.7 93.1 87.2Q92.4 88.7 90.8 90.4Q89.1 92 86.2 93.5Q83.2 95 83 95.4Q82.8 95.8 82.2 95.8Q81.5 95.8 78 97.7Q74.4 99.6 72.9 99.8Q71.4 100 71.2 99Q71 97.9 71.7 95.2Q72.3 92.4 73.8 89.5Q75.2 86.6 77.3 84.9Q79.4 83.2 83.4 82.2Q87.4 81.1 88.3 80.1Q89.1 79 89.3 76.3Z" />
     </svg>
   ),
 
@@ -112,50 +117,21 @@ const OVERLAYS: Record<string, VNode> = {
     </svg>
   ),
 
-  // The pink `X` emblem — four sweeping curved blades meeting at a point with a crown triangle on top and strike marks
-  // below the centre — the game paints on a Max-capable Pokémon. Hand-traced from the game's asset.
   dynamax: (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M2 3 Q 4 8 12 12 Q 7 8 5 3 Z" />
-      <path d="M22 3 Q 20 8 12 12 Q 17 8 19 3 Z" />
-      <path d="M2 21 Q 4 16 12 12 Q 7 16 5 21 Z" />
-      <path d="M22 21 Q 20 16 12 12 Q 17 16 19 21 Z" />
-      <polygon points="10,3 12,0 14,3 13,5 11,5" />
-      <path
-        d="M14 11 l3 -2 M15 13 l3 -1 M15 15 l3 0"
-        stroke="currentColor"
-        stroke-width="1.6"
-        stroke-linecap="round"
-        fill="none"
-      />
+    <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+      <path d={MAX_X} />
     </svg>
   ),
 
-  // Gigantamax: Dynamax's `X` emblem with two red clouds above it, the game's Gigantamax mark.
+  // The `X` shrunk under the red clouds the game draws over a Gigantamax, traced from its artwork.
   gigantamax: (
-    <svg viewBox="0 0 24 28" fill="currentColor" aria-hidden="true">
-      <g transform="translate(0, 5)">
-        <path d="M2 3 Q 4 8 12 12 Q 7 8 5 3 Z" />
-        <path d="M22 3 Q 20 8 12 12 Q 17 8 19 3 Z" />
-        <path d="M2 21 Q 4 16 12 12 Q 7 16 5 21 Z" />
-        <path d="M22 21 Q 20 16 12 12 Q 17 16 19 21 Z" />
-        <polygon points="10,3 12,0 14,3 13,5 11,5" />
-        <path
-          d="M14 11 l3 -2 M15 13 l3 -1 M15 15 l3 0"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          fill="none"
-        />
-      </g>
-      <g>
-        <circle cx="5" cy="4" r="2" />
-        <circle cx="8" cy="3" r="2.2" />
-        <circle cx="11" cy="4.5" r="1.8" />
-        <circle cx="15" cy="4.5" r="1.8" />
-        <circle cx="18" cy="3" r="2.2" />
-        <circle cx="21" cy="4" r="2" />
-      </g>
+    <svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+      <path
+        class="cloud"
+        transform="translate(5 -33.8) scale(0.9)"
+        d="M7.2 38.4Q8.9 37.6 12.6 38.4Q16.3 39.1 16.3 39.6Q16.3 40.1 17.3 40.1Q18.3 40.1 18.6 40.6Q18.8 41.1 20.3 41.6Q21.8 42.1 22.3 42.6Q22.8 43.1 22.6 44.8Q22.3 46.5 23.3 46.5Q24.3 46.5 24.8 48Q25.2 49.5 25.7 49.8Q26.2 50 26.2 50.8Q26.2 51.5 25.5 52.3Q24.8 53 22.8 53.3Q20.8 53.5 19.8 52.8Q18.8 52 18.1 53Q17.3 54 16.8 56.2Q16.3 58.4 15.8 58.4Q15.3 58.4 14.1 59.9Q12.9 61.4 11.2 61.2Q9.4 60.9 8.4 59.9Q7.4 58.9 5.2 58.4Q3 57.9 1.5 55.2Q0 52.5 0.3 48.8Q0.5 45 2.8 43.1Q5 41.1 5.2 40.1Q5.4 39.1 7.2 38.4ZM66.6 38.6Q67.8 37.6 70.6 38.1Q73.3 38.6 74.1 39.6Q74.8 40.6 76.8 39.1Q78.7 37.6 81.2 37.6Q83.7 37.6 84.4 38.4Q85.1 39.1 86.1 38.6Q87.1 38.1 89.6 38.4Q92.1 38.6 93.6 39.4Q95 40.1 95 40.6Q95 41.1 96 41.9Q97 42.6 97.3 44.3Q97.5 46 98.5 46.8Q99.5 47.5 99.8 49.8Q100 52 99.5 52.5Q99 53 97.5 52.8Q96 52.5 94.1 54.2Q92.1 55.9 91.4 55.9Q90.6 55.9 89.6 57.7Q88.6 59.4 87.1 59.7Q85.6 59.9 85.4 60.7Q85.1 61.4 83.9 61.9Q82.7 62.4 80.7 62.2Q78.7 61.9 78.2 60.7Q77.7 59.4 77.2 59.4Q76.7 59.4 75.8 60.7Q74.8 61.9 73.3 62.2Q71.8 62.4 70.3 61.9Q68.8 61.4 68.3 60.4Q67.8 59.4 66.8 59.4Q65.8 59.4 65.4 58.9Q64.9 58.4 63.4 58.9Q61.9 59.4 59.2 59.2Q56.4 58.9 55.9 58.2Q55.4 57.4 53.5 56.7Q51.5 55.9 50.3 54.2Q49 52.5 48.8 50.3Q48.5 48 47.3 46.8Q46 45.5 46 44.1Q46 42.6 47.5 42.1Q49 41.6 49.5 40.9Q50 40.1 51.8 40.1Q53.5 40.1 54.7 39.4Q55.9 38.6 58.7 38.4Q61.4 38.1 63.4 38.9Q65.3 39.6 66.6 38.6ZM39.6 46.5Q40.6 45.5 42.4 45.8Q44.1 46 44.1 47.8Q44.1 49.5 43.6 50.5Q43.1 51.5 41.4 51.5Q39.6 51.5 39.1 51Q38.6 50.5 38.6 49Q38.6 47.5 39.6 46.5Z"
+      />
+      <path transform="translate(7.5 14.4) scale(0.85)" d={MAX_X} />
     </svg>
   ),
 };

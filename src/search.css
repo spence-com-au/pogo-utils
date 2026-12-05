@@ -1215,6 +1215,16 @@ body[data-page='search'] {
     }
   }
 
+  /* The game paints Gigantamax clouds dark red whatever the theme, so they keep their own fill apart from the X. */
+
+  .mon .overlay .cloud {
+    fill: #a3121e;
+
+    @media (prefers-color-scheme: dark) {
+      fill: #e0485a;
+    }
+  }
+
   .mon .overlay.background {
     color: #2a5d94;
 
