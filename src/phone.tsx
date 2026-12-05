@@ -561,17 +561,19 @@ export function Phone() {
         }}
       >
         <form method="dialog">
-          <h2 id="replaceLabel">Replace the saved Pokémon?</h2>
+          <h2 id="replaceLabel">
+            Replace {pendingReplace?.previous.name}’s Pokémon with {pendingReplace?.next.name}’s?
+          </h2>
           <p>
-            The export is for <strong>{pendingReplace?.next.name}</strong>, not{' '}
-            <strong>{pendingReplace?.previous.name}</strong>. The saved Pokémon are replaced if you go on.
+            This file is <strong>{pendingReplace?.next.name}</strong>’s, not{' '}
+            <strong>{pendingReplace?.previous.name}</strong>’s.
           </p>
           <div class="replace-buttons">
             <button type="button" class="replace-cancel" onClick={() => inventoryStore.answerReplace(false)}>
-              Keep {pendingReplace?.previous.name}
+              Keep {pendingReplace?.previous.name}’s
             </button>
             <button type="button" class="replace-accept" onClick={() => inventoryStore.answerReplace(true)}>
-              Replace with {pendingReplace?.next.name}
+              Replace with {pendingReplace?.next.name}’s
             </button>
           </div>
         </form>
