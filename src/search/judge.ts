@@ -100,7 +100,7 @@ const REGIONS = ['alola', 'galar', 'hisui', 'paldea'];
 const ALOLA = 7;
 
 /** A regional form's region, from a form name such as `Galarian Zen` or `Paldea Aqua`. */
-const regionOf = (form: string | null) => REGIONS.find((region) => fold(form ?? '').startsWith(region)) ?? null;
+export const regionOf = (form: string | null) => REGIONS.find((region) => fold(form ?? '').startsWith(region)) ?? null;
 
 /**
  * The region a species comes from, as a region term reads it, or null where its regional form takes that away. The

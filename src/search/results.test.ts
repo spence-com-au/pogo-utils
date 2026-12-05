@@ -84,15 +84,15 @@ test('the order picked is kept, Recent standing in where storage holds none or w
   expect(loadSort()).toBe('recent');
 });
 
-test("the card's name takes the form the game writes beside the sprite", () => {
+test("the card's name works in the form the game leaves to the sprite", () => {
   // Builds a row with the one field under test set, which `shownName` reads.
   const stub = (fields: Partial<Row>): Row => ({ ...ROWS[0], ...fields }) as Row;
 
   // A nickname carries the reader's own name whole; the form is never grafted on.
   expect(shownName(stub({ nickname: 'Sparky', species: 'Deoxys', form: 'Attack' }))).toBe('Sparky');
 
-  // Regional variants read as the prefixes the game uses — both when the game master stores the noun (`Alola`,
-  // `Paldea`) and when it stores the adjective already (`Galarian`, `Hisuian`).
+  // Regional variants take their region's adjective, whether the game master stores the noun (`Alola`, `Paldea`) or
+  // the adjective already (`Galarian`, `Hisuian`).
   expect(shownName(stub({ nickname: null, species: 'Raichu', form: 'Alola' }))).toBe('Alolan Raichu');
   expect(shownName(stub({ nickname: null, species: 'Meowth', form: 'Galarian' }))).toBe('Galarian Meowth');
   expect(shownName(stub({ nickname: null, species: 'Zoroark', form: 'Hisuian' }))).toBe('Hisuian Zoroark');

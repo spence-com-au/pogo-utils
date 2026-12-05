@@ -1,7 +1,8 @@
 /**
- * The reader's own Pokémon the search finds, drawn under the query as cards in a grid of three, the way the game's
- * storage screen lays them out: CP over the picture, the name under it, then the HP bar and the badges. Read from the
- * PGSharp export the 📱 panel holds, so nothing shows until one is read or opened there.
+ * The reader's own Pokémon the search finds, drawn under the query as cards in a grid of three (two on a phone), the
+ * way the game's storage screen lays them out: CP over the picture with the status marks in the corners round it, then
+ * the name, the costume and the moves. Read from the PGSharp export the 📱 panel holds, so nothing shows until one is
+ * read or opened there.
  *
  * **Only the cards in view are drawn.** An account holds thousands of Pokémon, and every pill pressed judges them all
  * again, so a grid that drew each one would rebuild thousands of cards a press. Every card is the same height, which
@@ -19,7 +20,7 @@ import { Sprite } from '../sprite.js';
 import { useInventory } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
 import { loadSort, resultsOf, shownName, SORTS, sorted, sprites, storeSort, type Sort } from '../search/results.js';
-import { LEGACY_MOVES } from '../search/terms.js';
+import { isLegacyMove } from '../search/terms.js';
 import type { Node } from '../search/tree.js';
 import type { Moves } from '../core/moves.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -150,69 +151,28 @@ const OVERLAYS: Record<string, VNode> = {
 };
 
 /**
- * The moves `terms.ts` lists a species as carrying only when the Pokémon was taught them before even an Elite TM could,
- * by dex and lowercased name, which is what the card reads to mark a move `(legacy)` the way p337's list reads a
- * species. The `@` and the `1` fast-slot marker are stripped, since the game master stores each move by its name alone.
- */
-const LEGACY_BY_DEX = ((): Map<number, Set<string>> => {
-  const map = new Map<number, Set<string>>();
-
-  for (const [pokemon, term] of LEGACY_MOVES) {
-    const name = term.replace(/^@\d*/, '').toLowerCase();
-    const set = map.get(pokemon.dex) ?? new Set<string>();
-
-    set.add(name);
-    map.set(pokemon.dex, set);
-  }
-
-  return map;
-})();
-
-/**
- * The storm move each of Tornadus, Thundurus and Landorus taught any Pokémon before Elite TMs reached. The Incarnate
- * form is the only one that holds it as a legacy move: the Therian form can still learn it from an Elite TM, which
- * `terms.ts` warns about where it would show in the search's `legacymovesets` preset.
- */
-const THERIAN_LEARNABLE: Record<number, string> = {
-  641: 'bleakwind storm',
-  642: 'wildbolt storm',
-  645: 'sandsear storm',
-};
-
-const isLegacyMove = (dex: number | null, form: string | null, name: string): boolean => {
-  if (dex === null) {
-    return false;
-  }
-
-  const lowered = name.toLowerCase();
-
-  if (form === 'Therian' && THERIAN_LEARNABLE[dex] === lowered) {
-    return false;
-  }
-
-  return LEGACY_BY_DEX.get(dex)?.has(lowered) ?? false;
-};
-
-/**
  * The moves on a Pokémon's card: the fast and charged moves the export read, slash-separated, each one marked
- * `(legacy)` where [the list in `terms.ts`](../search/terms.ts) names it. Null where the export recorded no move at all.
+ * `(legacy)` where `isLegacyMove` says so. The line keeps its two-line slot even when the export recorded no move, so
+ * every card stays the height the grid counts on, and a set too long for two lines is cut short, whole in its title.
  */
 function MovesLine({ dex, form, moves }: { dex: number | null; form: string | null; moves: Moves }) {
   const names = [moves.fast, ...moves.charged].filter((name): name is string => name !== null && name !== '');
-
-  if (names.length === 0) {
-    return null;
-  }
+  const legacy = names.map((name) => isLegacyMove(dex, form, name));
 
   return (
-    <span class="moves">
-      {names.map((name, index) => (
-        <span key={index} class="move">
-          {index > 0 && ' / '}
-          {name}
-          {isLegacyMove(dex, form, name) && <em> (legacy)</em>}
-        </span>
-      ))}
+    <span
+      class={names.length === 0 ? 'moves none' : 'moves'}
+      title={names.map((name, index) => (legacy[index] ? `${name} (legacy)` : name)).join(' / ')}
+    >
+      <span class="list">
+        {names.map((name, index) => (
+          <span key={index} class="move">
+            {index > 0 && ' / '}
+            {name}
+            {legacy[index] && <em> (legacy)</em>}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }
@@ -286,7 +246,9 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
         <Overlays marks={marks} corner="bottom-right" />
       </span>
       <span class="name">{shownName(row)}</span>
-      {row.costume && row.costume.length > 0 && <span class="costume">{row.costume.join(', ')}</span>}
+      {/* Only a costume the export settled on: an enum it gives without a name lists every candidate, as the sprite
+       * and the judge both read it. The line stays, empty, without one, so every card keeps the same height. */}
+      <span class="costume">{row.costume?.length === 1 ? row.costume[0] : ''}</span>
       <MovesLine dex={row.dex} form={row.form} moves={row.moves} />
     </li>
   );
@@ -343,16 +305,10 @@ function Grid({
     let frame = 0;
 
     const measure = () => {
-      const cards = list.querySelectorAll('li');
+      const card = list.querySelector('li');
       const style = getComputedStyle(list);
       const columns = style.gridTemplateColumns.split(/\s+/).filter(Boolean).length || view.columns;
-
-      // Cards vary in height — costume, moveset and overlays each add a row where present — so the virtualizer takes
-      // the tallest it has drawn so far rather than any one card's. An over-estimate leaves a little extra whitespace
-      // between rows; an under-estimate would skip cards near the window.
-      const tallest =
-        cards.length === 0 ? 0 : Math.max(...Array.from(cards, (card) => (card as HTMLElement).offsetHeight));
-      const height = tallest === 0 ? view.height : tallest + (parseFloat(style.rowGap) || 0);
+      const height = card === null ? view.height : card.offsetHeight + (parseFloat(style.rowGap) || 0);
 
       if (height === 0) {
         return;
