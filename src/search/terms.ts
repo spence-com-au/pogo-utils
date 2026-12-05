@@ -673,6 +673,29 @@ function legacySearch(): string {
 }
 
 /**
+ * The species whose Therian Forme can still be taught the storm `LEGACY_MOVES` lists for it, by an Elite TM, so only
+ * an Incarnate one holding it carries a legacy move — the over-match the search above has to accept, having no way to
+ * ask for a form.
+ */
+const THERIAN_LEARNS = new Set([POKEMON.TORNADUS, POKEMON.THUNDURUS, POKEMON.LANDORUS].map(({ dex }) => dex));
+
+/** Each species' `LEGACY_MOVES`, by lowercased move name, the `@` and the fast-slot `1` stripped. */
+const LEGACY_BY_DEX = new Map<number, Set<string>>();
+
+for (const [{ dex }, term] of LEGACY_MOVES) {
+  const moves = LEGACY_BY_DEX.get(dex) ?? new Set<string>();
+
+  moves.add(term.replace(/^@1?/, '').toLowerCase());
+  LEGACY_BY_DEX.set(dex, moves);
+}
+
+/** Whether `move`, held by a Pokémon of `dex` in `form`, is one only a Pokémon taught it before now can have. */
+export const isLegacyMove = (dex: number | null, form: string | null, move: string): boolean =>
+  dex !== null &&
+  !(form === 'Therian' && THERIAN_LEARNS.has(dex)) &&
+  (LEGACY_BY_DEX.get(dex)?.has(move.toLowerCase()) ?? false);
+
+/**
  * Starting points, each a plain state the builder loads and the reader then edits — the point is to land mid-way
  * through a query rather than to hand over a finished one.
  *

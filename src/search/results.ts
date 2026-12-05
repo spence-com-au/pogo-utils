@@ -12,7 +12,8 @@ import { ICON_BASE, spriteOf } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import { loadChoice, storeChoice } from '../stored-choice.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import type { Verdict } from './judge.js';
+import { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
+import { regionOf, type Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
 
 /** The game's six orders, as its sort button lists them. */
@@ -38,8 +39,45 @@ export const loadSort = (): Sort => loadChoice(SORT_KEY, isSort) ?? 'recent';
 /** Keeps the order for the next visit. */
 export const storeSort = (sort: Sort) => storeChoice(SORT_KEY, sort);
 
-/** The name the game shows on a Pokémon: its nickname, else its species. */
-export const shownName = (row: Row) => row.nickname ?? row.species ?? 'Unknown';
+/** The adjective each region `regionOf` names puts before a species, as the Pokédex spells it. */
+const ADJECTIVES: Record<string, string> = { alola: ALOLA, galar: GALAR, hisui: HISUI, paldea: PALDEA };
+
+/**
+ * The name with the form worked in: a regional variant takes its region's adjective (`Alolan Raichu`, `Galarian
+ * Darmanitan`), keeping whatever sub-form word follows the region in parens (`Paldean Tauros (Aqua)`, `Galarian
+ * Darmanitan (Zen)`) but for `Standard`, the game master's name for the everyday Galarian Darmanitan. Any other form
+ * goes in parens, so a single-letter Unown reads `Unown (R)` and a Deoxys form `Deoxys (Attack)`.
+ */
+const withForm = (species: string, form: string | null): string => {
+  if (form === null) {
+    return species;
+  }
+
+  const region = regionOf(form);
+
+  if (region === null) {
+    return `${species} (${form})`;
+  }
+
+  const sub = form.split(' ').slice(1).join(' ');
+
+  return sub === '' || sub === 'Standard'
+    ? `${ADJECTIVES[region]} ${species}`
+    : `${ADJECTIVES[region]} ${species} (${sub})`;
+};
+
+/**
+ * The name the card shows: the nickname, else the species with its form worked in. The game shows the species alone —
+ * an Alolan Rattata is `Rattata` there, as `species.ts` says — and leaves the form to the sprite, which here would
+ * leave a reader telling two forms apart by their colours.
+ */
+export const shownName = (row: Row) => row.nickname ?? withForm(row.species ?? 'Unknown', row.form);
+
+/**
+ * The name the sort reads, which keeps a form-folded Pokémon under its species's own letter — `Alolan Marowak` sorts
+ * under `M`, not `A` — so sorting by name reads the way the game's own list does.
+ */
+const sortName = (row: Row) => row.nickname ?? row.species ?? 'Unknown';
 
 /** A missing number sorts after every number, as a species the game data does not know sorts last by dex. */
 const last = (value: number | null) => value ?? Infinity;
@@ -59,7 +97,7 @@ const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
   number: (one, two) => last(one.dex) - last(two.dex),
   hp: (one, two) => (two.hp ?? 0) - (one.hp ?? 0),
   cp: (one, two) => (two.cp ?? 0) - (one.cp ?? 0),
-  name: (one, two) => shownName(one).localeCompare(shownName(two)),
+  name: (one, two) => sortName(one).localeCompare(sortName(two)),
 };
 
 /** `rows` in the order `sort` puts them, ties falling to Recent. */

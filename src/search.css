@@ -1033,9 +1033,9 @@ body[data-page='search'] {
 
   /**
    * The reader's own Pokémon the search finds, as cards in three columns the way the game's storage screen lays them
-   * out. Every card is the same height, which `search-results.tsx` counts on to draw only the rows near the window: a
-   * name runs to one line and the badges to the height this gives them, cut short past it, since one card taller than
-   * the rest would put every row under it out of place.
+   * out. Every card is the same height, which `search-results.tsx` counts on to draw only the rows near the window: the
+   * name and the costume run to one line each, held even when empty, the moves to two and the corner marks to one, cut
+   * short past it, since one card taller than the rest would put every row under it out of place.
    */
 
   .results {
@@ -1103,13 +1103,26 @@ body[data-page='search'] {
     box-shadow: var(--shadow);
   }
 
+  /**
+   * Three columns across the top: the status overlays left, CP centred, favourite star right. The side columns each
+   * take `1fr` so the centre column reads as centred in the card, not biased either way by an empty overlays set or a
+   * missing star.
+   */
+
   .mon .top {
-    display: flex;
+    display: grid;
+    width: 100%;
     align-self: stretch;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 6px;
     align-items: center;
-    justify-content: space-between;
+    min-height: 24px;
     font-size: 16px;
     font-weight: 700;
+  }
+
+  .mon .cp {
+    justify-self: center;
   }
 
   .mon .cp small {
@@ -1119,17 +1132,127 @@ body[data-page='search'] {
   }
 
   .mon .fav {
+    justify-self: end;
     fill: #f5b301;
     stroke: #a87400;
     stroke-width: 1;
   }
 
+  /* One line apiece, as a corner that wrapped would make its card taller than the rest. */
+
+  .mon .overlays {
+    display: flex;
+    justify-self: start;
+    gap: 3px;
+    max-width: 100%;
+  }
+
+  /* The sprite's row spans the card, so the bottom corners sit at the card's edges level with the sprite's feet. */
+
+  .mon .stage {
+    position: relative;
+    display: grid;
+    align-self: stretch;
+    place-items: center;
+  }
+
+  .mon .overlays.bottom-left,
+  .mon .overlays.bottom-right {
+    position: absolute;
+    bottom: 0;
+  }
+
+  .mon .overlays.bottom-left {
+    left: 0;
+  }
+
+  .mon .overlays.bottom-right {
+    right: 0;
+  }
+
+  .mon .overlay {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mon .overlay svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Each overlay carries the ink colour of the badge the card used to show in text — same hue for light and dark. */
+
+  .mon .overlay.shiny {
+    color: #7a5c00;
+
+    @media (prefers-color-scheme: dark) {
+      color: #ffd84d;
+    }
+  }
+
+  .mon .overlay.shadow {
+    color: #5b1f91;
+
+    @media (prefers-color-scheme: dark) {
+      color: #d6a8ff;
+    }
+  }
+
+  .mon .overlay.purified {
+    color: #1d5d94;
+
+    @media (prefers-color-scheme: dark) {
+      color: #9fd4ff;
+    }
+  }
+
+  .mon .overlay.dynamax,
+  .mon .overlay.gigantamax {
+    color: #9c1249;
+
+    @media (prefers-color-scheme: dark) {
+      color: #ff8fbd;
+    }
+  }
+
+  .mon .overlay.background {
+    color: #2a5d94;
+
+    @media (prefers-color-scheme: dark) {
+      color: #9fc4ff;
+    }
+  }
+
   .mon .portrait {
+    position: relative;
     display: grid;
     width: min(110px, 60%);
     aspect-ratio: 1;
     place-items: center;
     border-radius: 50%;
+  }
+
+  /* A Gigantamax's clouds float over the top of the portrait, as the game draws them over the Pokémon's head. */
+
+  .mon .clouds {
+    position: absolute;
+    top: -4%;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+  }
+
+  /* The game never tints the clouds, so they keep their red and black in either theme. */
+
+  .mon .clouds .cloud {
+    fill: #b3162a;
+  }
+
+  .mon .clouds .swirl {
+    fill: #2a0508;
   }
 
   .mon .portrait .sprite {
@@ -1158,92 +1281,49 @@ body[data-page='search'] {
     white-space: nowrap;
   }
 
-  .mon .hp {
+  .mon .costume {
+    max-width: 100%;
+    min-height: 1.3em;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A tinted strip holds the moves — the row the reader scans for a legacy move keeper — apart from the lines above. */
+
+  /* Two lines held whatever the set, and a longer set cut short (whole in the title), so every card is the same height. */
+
+  .mon .moves {
     display: flex;
-    min-height: 16px;
-    align-self: stretch;
-    gap: 6px;
+    max-width: 100%;
+    height: calc(2.6em + 6px);
+    padding: 3px 8px;
     align-items: center;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--muted) 10%, var(--panel));
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .mon .moves .list {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .mon .moves.none {
+    background: none;
+  }
+
+  .mon .moves em {
     color: var(--muted);
     font-size: 11px;
-  }
-
-  .mon .bar {
-    height: 4px;
-    flex: 1;
-    border-radius: 2px;
-    background: var(--start);
-  }
-
-  .mon .badges {
-    display: flex;
-    height: 18px;
-    flex-wrap: wrap;
-    gap: 4px;
-    place-content: flex-start center;
-    overflow: hidden;
-  }
-
-  .badge {
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--badge);
-    color: var(--badge-ink);
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 16px;
-  }
-
-  /* Each badge's pair is stated for light and for dark, as a tint picked for one is unreadable on the other. */
-
-  .badge.shiny {
-    --badge: #fff4c2;
-    --badge-ink: #7a5c00;
-
-    @media (prefers-color-scheme: dark) {
-      --badge: #4a3c00;
-      --badge-ink: #ffd84d;
-    }
-  }
-
-  .badge.lucky {
-    --badge: #fdeec0;
-    --badge-ink: #7a5600;
-
-    @media (prefers-color-scheme: dark) {
-      --badge: #4a3a10;
-      --badge-ink: #f6cf5a;
-    }
-  }
-
-  .badge.shadow {
-    --badge: #efe2fb;
-    --badge-ink: #5b1f91;
-
-    @media (prefers-color-scheme: dark) {
-      --badge: #3a1d55;
-      --badge-ink: #d6a8ff;
-    }
-  }
-
-  .badge.purified {
-    --badge: #e1f2ff;
-    --badge-ink: #1d5d94;
-
-    @media (prefers-color-scheme: dark) {
-      --badge: #14334d;
-      --badge-ink: #9fd4ff;
-    }
-  }
-
-  .badge.max {
-    --badge: #fde3ee;
-    --badge-ink: #9c1249;
-
-    @media (prefers-color-scheme: dark) {
-      --badge: #4d1028;
-      --badge-ink: #ff8fbd;
-    }
+    font-style: normal;
   }
 
   .unsure {
@@ -1273,26 +1353,18 @@ body[data-page='search'] {
   }
 
   @media (width <= 560px) {
-    /* Three columns of a phone's width leave a card some 110px, too narrow for two badges side by side. */
+    /**
+     * Two columns across a phone's width leaves each card room for honest text and the overlay icons the cards now
+     * carry beside the sprite; three would squeeze the card's rows back to the small font the old grid used.
+     */
 
     .mons {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
 
     .mon {
       padding: 8px 6px;
-    }
-
-    .mon .top {
-      font-size: 13px;
-    }
-
-    .mon .name {
-      font-size: 13px;
-    }
-
-    .mon .badges {
-      height: 40px;
     }
 
     .output {

@@ -19,7 +19,18 @@ import { expect, test } from 'vitest';
 
 import { type GameData } from '../core/game-master.mts';
 import { fixture } from '../testing/fixture.js';
-import { bounded, GROUPS, LEGACY_MOVES, RANGES, RANGES_BY_ID, SHORTCUTS, TERMS_BY_ID, wanted } from './terms.js';
+import POKEMON from '../pokemon/pokedex.js';
+import {
+  bounded,
+  GROUPS,
+  isLegacyMove,
+  LEGACY_MOVES,
+  RANGES,
+  RANGES_BY_ID,
+  SHORTCUTS,
+  TERMS_BY_ID,
+  wanted,
+} from './terms.js';
 
 const DATA = JSON.parse(
   new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
@@ -187,4 +198,17 @@ test('typing a region-form adjective still finds its Region chip', () => {
     grouped: true,
     found: pairs.map(([adjective, id]) => ({ adjective, hit: [id], expected: id })),
   });
+});
+
+test('a legacy move is one LEGACY_MOVES names for the species, but for the storm a Therian Forme can still learn', () => {
+  expect(isLegacyMove(POKEMON.PIKACHU.dex, null, 'Grass Knot')).toBe(true);
+  expect(isLegacyMove(POKEMON.PIKACHU.dex, null, 'Thunderbolt')).toBe(false);
+
+  // `@1acid` names the fast move, which the stripped name still has to match whole: Acid Spray is learnable now.
+  expect(isLegacyMove(POKEMON.GRIMER.dex, null, 'Acid')).toBe(true);
+  expect(isLegacyMove(POKEMON.GRIMER.dex, null, 'Acid Spray')).toBe(false);
+
+  expect(isLegacyMove(POKEMON.TORNADUS.dex, 'Incarnate', 'Bleakwind Storm')).toBe(true);
+  expect(isLegacyMove(POKEMON.TORNADUS.dex, 'Therian', 'Bleakwind Storm')).toBe(false);
+  expect(isLegacyMove(null, null, 'Grass Knot')).toBe(false);
 });
