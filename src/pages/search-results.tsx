@@ -177,6 +177,7 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
 
   return (
     <li class={row.lucky ? 'mon lucky' : 'mon'} aria-posinset={place} aria-setsize={of}>
+      {row.lucky && <span class="sr">Lucky</span>}
       <span class="top">
         <span class="overlays">
           {overlays.map(({ kind, label }) => (
