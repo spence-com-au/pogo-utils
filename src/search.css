@@ -854,12 +854,6 @@ body[data-page='search'] {
     align-items: center;
   }
 
-  .panel > .empty {
-    margin: 0;
-    color: var(--muted);
-    font-size: 12px;
-  }
-
   /* The two ways onto a card: another alternative on one, and a card of its own, dashed as somewhere to put a pill. */
 
   .card .or,
