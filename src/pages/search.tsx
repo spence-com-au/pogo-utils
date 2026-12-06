@@ -814,7 +814,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               spellcheck={false}
               aria-label="Search string"
               aria-invalid={rawError !== null}
-              aria-describedby="syntaxHelp"
               onFocus={() => {
                 setRawFocused(true);
 
@@ -916,16 +915,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            */}
           <p class="broken" role="alert" hidden={error === null && rawError === null}>
             {ticked(rawError ?? error ?? '')}
-          </p>
-
-          {/* Laid out by hand: Prettier leaves a trailing `{' '}` out of the width it fills to, and so set a line past
-              120. */}
-          {/* prettier-ignore */}
-          <p class="help" id="syntaxHelp">
-            <code>&amp;</code> and <code>|</code> mean <em>and</em>; <code>,</code> <code>;</code> and{' '}
-            <code>:</code> mean <em>or</em>; <code>!</code> rules out what follows. So{' '}
-            <code>(pikachu&amp;shiny),(pumpkaboo&amp;xxl)</code> matches a shiny Pikachu <em>or</em> an XXL Pumpkaboo.
-            The game has no brackets, so when you stop typing, the search is rewritten as cards below without them.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
