@@ -166,9 +166,6 @@ interface Template {
         xlUpperBound: number;
         xxlUpperBound: number;
       };
-
-      /** One entry per Max form the species takes: `BREAD_MODE` for Dynamax, `BREAD_DOUGH_MODE` for Gigantamax. */
-      breadOverrides?: { breadMode?: string }[];
     };
     typeEffective?: { attackType: string; attackScalar: number[] };
     playerLevel?: { cpMultiplier: number[] };
@@ -444,21 +441,6 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  // Which Max Battle forms a form takes sits on the same `EXTENDED_` template. `BREAD_SPECIAL_MODE` is Eternamax
-  // Eternatus's, which no search term reads; `BREAD_DOUGH_MODE_2` is a second Gigantamax look.
-  const max = new Map<string, NonNullable<Form['max']>>();
-
-  for (const { templateId, data } of templates) {
-    const modes = (data.pokemonExtendedSettings?.breadOverrides ?? []).map((override) => override.breadMode ?? '');
-    const id = templateId.replace(/^EXTENDED_/, '');
-
-    if (modes.some((mode) => mode.startsWith('BREAD_DOUGH_MODE'))) {
-      max.set(id, 'gigantamax');
-    } else if (modes.includes('BREAD_MODE')) {
-      max.set(id, 'dynamax');
-    }
-  }
-
   // A form's genders are on its `SPAWN_` template, as its sizes are on its `EXTENDED_` one.
   const genderless = new Set(
     templates.flatMap(({ templateId, data }) =>
@@ -578,7 +560,6 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
       shadowOnly: (settings.shadow?.shadowChargeMove ?? 'FRUSTRATION') !== 'FRUSTRATION',
       ...(battleOnly.has(name ?? '') && { battleOnly: true }),
       ...(genderless.has(templateId) && { genderless: true }),
-      ...(max.has(templateId) && { max: max.get(templateId) }),
     };
 
     // A Mega is the ordinary form's, whose bare template and `_NORMAL` one both carry it, as some costumes do too. It

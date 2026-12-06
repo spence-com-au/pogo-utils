@@ -189,33 +189,6 @@ export function judging({ rows, data, now }: Collection) {
   }
 
   const megas = new Set(data.megas.map((mega) => mega.dex));
-
-  // `dynamax` and `gigantamax` match by species, so a species takes the furthest any of its forms can go: Pikachu
-  // can Gigantamax on the strength of its ordinary form, whatever costume the one in hand is wearing.
-  const maxByDex = new Map<number, NonNullable<Form['max']>>();
-
-  for (const form of data.forms) {
-    if (form.max !== undefined && maxByDex.get(form.dex) !== 'gigantamax') {
-      maxByDex.set(form.dex, form.max);
-    }
-  }
-
-  const listed = new Set(data.forms.map((form) => form.dex));
-
-  // What a species can do in a Max Battle, undefined for one that can do neither, or null for a species the game
-  // master does not list. A Pokémon the export marks as Dynamax or Gigantamax answers for its species too.
-  const maxOf = (row: Row): Form['max'] | null => {
-    if (row.max === 'gigantamax') {
-      return 'gigantamax';
-    }
-
-    if (row.dex === null || !listed.has(row.dex)) {
-      return row.max ?? null;
-    }
-
-    return maxByDex.get(row.dex) ?? row.max ?? undefined;
-  };
-
   const fortieth = data.cpm.find(([level]) => level === 40)?.[1] ?? Infinity;
 
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
@@ -396,17 +369,11 @@ export function judging({ rows, data, now }: Collection) {
       case 'evolvequest':
         return evolvesBy(row, 'quest');
 
-      case 'dynamax': {
-        const max = maxOf(row);
-
-        return max === null ? null : max !== undefined;
-      }
-
-      case 'gigantamax': {
-        const max = maxOf(row);
-
-        return max === null ? null : max === 'gigantamax';
-      }
+      // The game reads these two as the shortcuts for `dynamax1-` and `gigantamax1-`, which the export settles.
+      case 'dynamax':
+        return row.max !== null;
+      case 'gigantamax':
+        return row.max === 'gigantamax';
 
       case 'star0':
       case 'star1':

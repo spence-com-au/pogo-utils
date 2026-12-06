@@ -275,18 +275,19 @@ test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and 
   expect(ask('maxmove2-', CHARMANDER)).toBe('unsure');
 });
 
-test('Can Dynamax and Can Gigantamax match by species, as the game master lists it', () => {
-  // This Pikachu is not Dynamax itself, but its species can Gigantamax, which takes Dynamaxing with it.
-  expect(ask('dynamax & gigantamax', PIKACHU)).toBe('yes');
-
-  // Charmander's species can Dynamax, but only Charizard can Gigantamax.
+test('Can Dynamax and Can Gigantamax are the export’s own mark, as the shortcuts for the Max level spans', () => {
+  // Venusaur is Gigantamax, which takes Dynamaxing with it; Charmander is Dynamax alone.
+  expect(ask('dynamax & gigantamax', VENUSAUR)).toBe('yes');
   expect(ask('dynamax & !gigantamax', CHARMANDER)).toBe('yes');
 
-  // Alolan Marowak's species can do neither.
-  expect(ask('dynamax, gigantamax', MAROWAK)).toBe('no');
+  // This Pikachu is unmarked, so it can do neither, whatever its species can.
+  expect(ask('dynamax, gigantamax', PIKACHU)).toBe('no');
 
-  // A species the game master does not list could be either.
-  expect(ask('dynamax', UNKNOWN)).toBe('unsure');
+  // The chip and the span it is short for agree on every Pokémon.
+  for (const row of ROWS) {
+    expect(ask('dynamax', row)).toBe(ask('dynamax1-', row));
+    expect(ask('gigantamax', row)).toBe(ask('gigantamax1-', row));
+  }
 });
 
 test('how it was got and what it shows are the export’s own fields', () => {

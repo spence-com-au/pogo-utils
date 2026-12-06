@@ -110,14 +110,6 @@ export interface Form {
    * ♀ or both. Absent on every other form, and on every Mega, which nothing reads it of.
    */
   genderless?: true;
-
-  /**
-   * How far the species can go in a Max Battle: `gigantamax` for the forms with a Gigantamax look, as Venusaur and
-   * Pikachu, which can Dynamax as well, and `dynamax` for those that can only Dynamax, as Bulbasaur. It is read off the
-   * game master's `breadOverrides`, which only a form Niantic has released into Max Battles carries. Absent on every
-   * other form, and on every Mega.
-   */
-  max?: 'dynamax' | 'gigantamax';
 }
 
 export interface Move {

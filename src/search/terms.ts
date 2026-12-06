@@ -184,7 +184,7 @@ export const GROUPS: readonly Group[] = [
     id: 'mega',
     label: 'Mega and Max',
     hue: 95,
-    help: 'Matches by species, not by what your own Pokémon can do.',
+    help: 'Can Mega Evolve matches by species, not by what your own Pokémon can do.',
     terms: [
       { id: 'megaevolve', term: 'megaevolve', label: 'Can Mega Evolve' },
       { id: 'dynamax', term: 'dynamax', label: 'Can Dynamax' },

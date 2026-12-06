@@ -50,8 +50,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_BULBASAUR",
       "evolutions": [{ "species": "Ivysaur", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 2,
@@ -77,8 +76,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_BULBASAUR",
       "evolutions": [{ "species": "Venusaur", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 3,
@@ -134,8 +132,7 @@
       "evolveCandy": [],
       "family": "FAMILY_BULBASAUR",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 4,
@@ -213,8 +210,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [{ "species": "Charmeleon", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 5,
@@ -268,8 +264,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [{ "species": "Charizard", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 6,
@@ -365,8 +360,7 @@
       "evolveCandy": [],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 7,
@@ -418,8 +412,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_SQUIRTLE",
       "evolutions": [{ "species": "Wartortle", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 8,
@@ -445,8 +438,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_SQUIRTLE",
       "evolutions": [{ "species": "Blastoise", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 9,
@@ -504,8 +496,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SQUIRTLE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 10,
@@ -529,8 +520,7 @@
       "evolveCandy": [],
       "family": "FAMILY_CATERPIE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 10,
@@ -554,8 +544,7 @@
       "evolveCandy": [12],
       "family": "FAMILY_CATERPIE",
       "evolutions": [{ "species": "Metapod", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 11,
@@ -579,8 +568,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_CATERPIE",
       "evolutions": [{ "species": "Butterfree", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 12,
@@ -607,8 +595,7 @@
       "evolveCandy": [],
       "family": "FAMILY_CATERPIE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 13,
@@ -1011,8 +998,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1039,8 +1025,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1067,8 +1052,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1095,8 +1079,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1123,8 +1106,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1151,8 +1133,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1176,8 +1157,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1204,8 +1184,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1230,8 +1209,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1258,8 +1236,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1283,8 +1260,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1311,8 +1287,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1338,8 +1313,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1365,8 +1339,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1392,8 +1365,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1419,8 +1391,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1446,8 +1417,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1472,8 +1442,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1500,8 +1469,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1528,8 +1496,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1556,8 +1523,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1581,8 +1547,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1606,8 +1571,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1634,8 +1598,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1662,8 +1625,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1690,8 +1652,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1718,8 +1679,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1746,8 +1706,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1774,8 +1733,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1802,8 +1760,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1830,8 +1787,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1858,8 +1814,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1883,8 +1838,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1908,8 +1862,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1933,8 +1886,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1958,8 +1910,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -1983,8 +1934,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2008,8 +1958,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2033,8 +1982,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2058,8 +2006,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2083,8 +2030,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2108,8 +2054,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2133,8 +2078,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2158,8 +2102,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2183,8 +2126,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2208,8 +2150,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2236,8 +2177,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2262,8 +2202,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2287,8 +2226,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2312,8 +2250,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2340,8 +2277,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2368,8 +2304,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2396,8 +2331,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_PIKACHU",
       "evolutions": [{ "species": "Raichu", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2421,8 +2355,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2449,8 +2382,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2474,8 +2406,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2502,8 +2433,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2530,8 +2460,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2558,8 +2487,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2586,8 +2514,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2614,8 +2541,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2639,8 +2565,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2664,8 +2589,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2689,8 +2613,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2717,8 +2640,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2742,8 +2664,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2770,8 +2691,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2798,8 +2718,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2826,8 +2745,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2854,8 +2772,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2882,8 +2799,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 25,
@@ -2910,8 +2826,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 26,
@@ -2972,8 +2887,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 27,
@@ -2999,8 +2913,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_SANDSHREW",
       "evolutions": [{ "species": "Sandslash", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 27,
@@ -3058,8 +2971,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SANDSHREW",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 28,
@@ -3913,8 +3825,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_MEOWTH",
       "evolutions": [{ "species": "Persian", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 52,
@@ -3942,8 +3853,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_MEOWTH",
       "evolutions": [{ "species": "Perrserker", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 52,
@@ -3970,8 +3880,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_MEOWTH",
       "evolutions": [{ "species": "Persian", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 53,
@@ -4217,8 +4126,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_GROWLITHE",
       "evolutions": [{ "species": "Arcanine", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 59,
@@ -4278,8 +4186,7 @@
       "evolveCandy": [],
       "family": "FAMILY_GROWLITHE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 60,
@@ -4393,8 +4300,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_ABRA",
       "evolutions": [{ "species": "Kadabra", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 64,
@@ -4420,8 +4326,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_ABRA",
       "evolutions": [{ "species": "Alakazam", "item": false, "trade": true, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 65,
@@ -4451,8 +4356,7 @@
       "evolveCandy": [],
       "family": "FAMILY_ABRA",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 66,
@@ -4479,8 +4383,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_MACHOP",
       "evolutions": [{ "species": "Machoke", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 67,
@@ -4507,8 +4410,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_MACHOP",
       "evolutions": [{ "species": "Machamp", "item": false, "trade": true, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 68,
@@ -4540,8 +4442,7 @@
       "evolveCandy": [],
       "family": "FAMILY_MACHOP",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 68,
@@ -4573,8 +4474,7 @@
       "evolveCandy": [],
       "family": "FAMILY_MACHOP",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 69,
@@ -5583,8 +5483,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_GASTLY",
       "evolutions": [{ "species": "Haunter", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 93,
@@ -5613,8 +5512,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_GASTLY",
       "evolutions": [{ "species": "Gengar", "item": false, "trade": true, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 94,
@@ -5680,8 +5578,7 @@
       "evolveCandy": [],
       "family": "FAMILY_GASTLY",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 95,
@@ -5794,8 +5691,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_KRABBY",
       "evolutions": [{ "species": "Kingler", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 99,
@@ -5824,8 +5720,7 @@
       "evolveCandy": [],
       "family": "FAMILY_KRABBY",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 100,
@@ -6129,8 +6024,7 @@
       "evolveCandy": [],
       "family": "FAMILY_TYROGUE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 107,
@@ -6160,8 +6054,7 @@
       "evolveCandy": [],
       "family": "FAMILY_TYROGUE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 108,
@@ -6295,8 +6188,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_RHYHORN",
       "evolutions": [{ "species": "Rhydon", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 112,
@@ -6324,8 +6216,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_RHYHORN",
       "evolutions": [{ "species": "Rhyperior", "item": true, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 113,
@@ -6349,8 +6240,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_CHANSEY",
       "evolutions": [{ "species": "Blissey", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 114,
@@ -6571,8 +6461,7 @@
       "family": "FAMILY_STARYU",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 122,
@@ -6709,8 +6598,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_ELECTABUZZ",
       "evolutions": [{ "species": "Electivire", "item": true, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 126,
@@ -6737,8 +6625,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_MAGMAR",
       "evolutions": [{ "species": "Magmortar", "item": true, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 127,
@@ -6893,8 +6780,7 @@
       "evolveCandy": [400],
       "family": "FAMILY_MAGIKARP",
       "evolutions": [{ "species": "Gyarados", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 130,
@@ -6925,8 +6811,7 @@
       "evolveCandy": [],
       "family": "FAMILY_MAGIKARP",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 131,
@@ -6990,8 +6875,7 @@
       "evolveCandy": [],
       "family": "FAMILY_LAPRAS",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 132,
@@ -7141,8 +7025,7 @@
         { "species": "Glaceon", "item": false, "trade": false, "quest": false },
         { "species": "Sylveon", "item": false, "trade": false, "quest": true }
       ],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 134,
@@ -7168,8 +7051,7 @@
       "evolveCandy": [],
       "family": "FAMILY_EEVEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 135,
@@ -7195,8 +7077,7 @@
       "evolveCandy": [],
       "family": "FAMILY_EEVEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 136,
@@ -7223,8 +7104,7 @@
       "evolveCandy": [],
       "family": "FAMILY_EEVEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 137,
@@ -7284,8 +7164,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_OMANYTE",
       "evolutions": [{ "species": "Omastar", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 139,
@@ -7313,8 +7192,7 @@
       "evolveCandy": [],
       "family": "FAMILY_OMANYTE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 140,
@@ -7340,8 +7218,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_KABUTO",
       "evolutions": [{ "species": "Kabutops", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 141,
@@ -7370,8 +7247,7 @@
       "evolveCandy": [],
       "family": "FAMILY_KABUTO",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 142,
@@ -7465,8 +7341,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SNORLAX",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 143,
@@ -7557,8 +7432,7 @@
       "family": "FAMILY_ARTICUNO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 145,
@@ -7616,8 +7490,7 @@
       "family": "FAMILY_ZAPDOS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 146,
@@ -7675,8 +7548,7 @@
       "family": "FAMILY_MOLTRES",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 147,
@@ -8231,8 +8103,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_HOOTHOOT",
       "evolutions": [{ "species": "Noctowl", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 164,
@@ -8259,8 +8130,7 @@
       "evolveCandy": [],
       "family": "FAMILY_HOOTHOOT",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 165,
@@ -9226,8 +9096,7 @@
       "evolveCandy": [],
       "family": "FAMILY_EEVEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 197,
@@ -9277,8 +9146,7 @@
       "evolveCandy": [],
       "family": "FAMILY_EEVEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 198,
@@ -10389,8 +10257,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SHUCKLE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 214,
@@ -10471,8 +10338,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_SNEASEL",
       "evolutions": [{ "species": "Weavile", "item": true, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 216,
@@ -11107,8 +10973,7 @@
         { "species": "Hitmonchan", "item": false, "trade": false, "quest": false },
         { "species": "Hitmontop", "item": false, "trade": false, "quest": false }
       ],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 237,
@@ -11135,8 +11000,7 @@
       "evolveCandy": [],
       "family": "FAMILY_TYROGUE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 238,
@@ -11186,8 +11050,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_ELECTABUZZ",
       "evolutions": [{ "species": "Electabuzz", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 240,
@@ -11212,8 +11075,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_MAGMAR",
       "evolutions": [{ "species": "Magmar", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 241,
@@ -11266,8 +11128,7 @@
       "evolveCandy": [],
       "family": "FAMILY_CHANSEY",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 243,
@@ -11296,8 +11157,7 @@
       "family": "FAMILY_RAIKOU",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 243,
@@ -11356,8 +11216,7 @@
       "family": "FAMILY_ENTEI",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 244,
@@ -11419,8 +11278,7 @@
       "family": "FAMILY_SUICUNE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 245,
@@ -11563,8 +11421,7 @@
       "family": "FAMILY_LUGIA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 249,
@@ -11625,8 +11482,7 @@
       "family": "FAMILY_HO_OH",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 250,
@@ -11657,8 +11513,7 @@
       "family": "FAMILY_HO_OH",
       "evolutions": [],
       "shadowOnly": true,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 251,
@@ -12496,8 +12351,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_RALTS",
       "evolutions": [{ "species": "Kirlia", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 281,
@@ -12529,8 +12383,7 @@
         { "species": "Gallade", "item": true, "trade": false, "quest": false },
         { "species": "Gardevoir", "item": false, "trade": false, "quest": false }
       ],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 282,
@@ -12560,8 +12413,7 @@
       "evolveCandy": [],
       "family": "FAMILY_RALTS",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 283,
@@ -13103,8 +12955,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SABLEYE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 303,
@@ -13582,8 +13433,7 @@
       "evolveCandy": [400],
       "family": "FAMILY_WAILMER",
       "evolutions": [{ "species": "Wailord", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 321,
@@ -13611,8 +13461,7 @@
       "evolveCandy": [],
       "family": "FAMILY_WAILMER",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 322,
@@ -14255,8 +14104,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_TRAPINCH",
       "evolutions": [{ "species": "Vibrava", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 329,
@@ -14284,8 +14132,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_TRAPINCH",
       "evolutions": [{ "species": "Flygon", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 330,
@@ -14317,8 +14164,7 @@
       "evolveCandy": [],
       "family": "FAMILY_TRAPINCH",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 331,
@@ -14836,8 +14682,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_FEEBAS",
       "evolutions": [{ "species": "Milotic", "item": false, "trade": false, "quest": true }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 350,
@@ -14865,8 +14710,7 @@
       "evolveCandy": [],
       "family": "FAMILY_FEEBAS",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 351,
@@ -15279,8 +15123,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_SPHEAL",
       "evolutions": [{ "species": "Sealeo", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 364,
@@ -15307,8 +15150,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_SPHEAL",
       "evolutions": [{ "species": "Walrein", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 365,
@@ -15336,8 +15178,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SPHEAL",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 366,
@@ -15567,8 +15408,7 @@
       "family": "FAMILY_BELDUM",
       "evolutions": [{ "species": "Metang", "item": false, "trade": false, "quest": false }],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 375,
@@ -15596,8 +15436,7 @@
       "family": "FAMILY_BELDUM",
       "evolutions": [{ "species": "Metagross", "item": false, "trade": false, "quest": false }],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 376,
@@ -15627,8 +15466,7 @@
       "family": "FAMILY_BELDUM",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 377,
@@ -15657,8 +15495,7 @@
       "family": "FAMILY_REGIROCK",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 378,
@@ -15687,8 +15524,7 @@
       "family": "FAMILY_REGICE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 379,
@@ -15717,8 +15553,7 @@
       "family": "FAMILY_REGISTEEL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 380,
@@ -15747,8 +15582,7 @@
       "evolveCandy": [],
       "family": "FAMILY_LATIAS",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 380,
@@ -15805,8 +15639,7 @@
       "evolveCandy": [],
       "family": "FAMILY_LATIOS",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 381,
@@ -16909,8 +16742,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_COMBEE",
       "evolutions": [{ "species": "Vespiquen", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 416,
@@ -16938,8 +16770,7 @@
       "evolveCandy": [],
       "family": "FAMILY_COMBEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 417,
@@ -18193,8 +18024,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SNEASEL",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 462,
@@ -18283,8 +18113,7 @@
       "evolveCandy": [],
       "family": "FAMILY_RHYHORN",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 465,
@@ -18340,8 +18169,7 @@
       "evolveCandy": [],
       "family": "FAMILY_ELECTABUZZ",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 467,
@@ -18370,8 +18198,7 @@
       "evolveCandy": [],
       "family": "FAMILY_MAGMAR",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 468,
@@ -18450,8 +18277,7 @@
       "evolveCandy": [],
       "family": "FAMILY_EEVEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 471,
@@ -18477,8 +18303,7 @@
       "evolveCandy": [],
       "family": "FAMILY_EEVEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 472,
@@ -18596,8 +18421,7 @@
       "evolveCandy": [],
       "family": "FAMILY_RALTS",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 476,
@@ -18857,8 +18681,7 @@
       "family": "FAMILY_UXIE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 481,
@@ -18883,8 +18706,7 @@
       "family": "FAMILY_MESPRIT",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 482,
@@ -18909,8 +18731,7 @@
       "family": "FAMILY_AZELF",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 483,
@@ -18937,8 +18758,7 @@
       "family": "FAMILY_DIALGA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 483,
@@ -18994,8 +18814,7 @@
       "family": "FAMILY_PALKIA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 484,
@@ -20443,8 +20262,7 @@
       "evolveCandy": [12],
       "family": "FAMILY_PIDOVE",
       "evolutions": [{ "species": "Tranquill", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 520,
@@ -20470,8 +20288,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_PIDOVE",
       "evolutions": [{ "species": "Unfezant", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 521,
@@ -20497,8 +20314,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PIDOVE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 522,
@@ -20576,8 +20392,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_ROGGENROLA",
       "evolutions": [{ "species": "Boldore", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 525,
@@ -20603,8 +20418,7 @@
       "evolveCandy": [200],
       "family": "FAMILY_ROGGENROLA",
       "evolutions": [{ "species": "Gigalith", "item": false, "trade": true, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 526,
@@ -20633,8 +20447,7 @@
       "evolveCandy": [],
       "family": "FAMILY_ROGGENROLA",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 527,
@@ -20658,8 +20471,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_WOOBAT",
       "evolutions": [{ "species": "Swoobat", "item": false, "trade": false, "quest": true }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 528,
@@ -20685,8 +20497,7 @@
       "evolveCandy": [],
       "family": "FAMILY_WOOBAT",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 529,
@@ -20712,8 +20523,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_DRILBUR",
       "evolutions": [{ "species": "Excadrill", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 530,
@@ -20742,8 +20552,7 @@
       "evolveCandy": [],
       "family": "FAMILY_DRILBUR",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 531,
@@ -21155,8 +20964,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_COTTONEE",
       "evolutions": [{ "species": "Whimsicott", "item": true, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 547,
@@ -21182,8 +20990,7 @@
       "evolveCandy": [],
       "family": "FAMILY_COTTONEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 548,
@@ -21452,8 +21259,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_DARUMAKA",
       "evolutions": [{ "species": "Darmanitan", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 555,
@@ -21535,8 +21341,7 @@
       "evolveCandy": [],
       "family": "FAMILY_DARUMAKA",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 555,
@@ -21926,8 +21731,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_TRUBBISH",
       "evolutions": [{ "species": "Garbodor", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 569,
@@ -21954,8 +21758,7 @@
       "evolveCandy": [],
       "family": "FAMILY_TRUBBISH",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 570,
@@ -23445,8 +23248,7 @@
       "family": "FAMILY_CRYOGONAL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 616,
@@ -23962,8 +23764,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_DEINO",
       "evolutions": [{ "species": "Zweilous", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 634,
@@ -23989,8 +23790,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_DEINO",
       "evolutions": [{ "species": "Hydreigon", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 635,
@@ -24018,8 +23818,7 @@
       "evolveCandy": [],
       "family": "FAMILY_DEINO",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 636,
@@ -27297,8 +27096,7 @@
         { "species": "Meowstic", "item": false, "trade": false, "quest": false },
         { "species": "Meowstic", "item": false, "trade": false, "quest": false }
       ],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 678,
@@ -27323,8 +27121,7 @@
       "evolveCandy": [],
       "family": "FAMILY_ESPURR",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 678,
@@ -27348,8 +27145,7 @@
       "evolveCandy": [],
       "family": "FAMILY_ESPURR",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 679,
@@ -27570,8 +27366,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_INKAY",
       "evolutions": [{ "species": "Malamar", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 687,
@@ -27599,8 +27394,7 @@
       "evolveCandy": [],
       "family": "FAMILY_INKAY",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 688,
@@ -27950,8 +27744,7 @@
       "evolveCandy": [],
       "family": "FAMILY_EEVEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 701,
@@ -30174,8 +29967,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_BOUNSWEET",
       "evolutions": [{ "species": "Steenee", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 762,
@@ -30200,8 +29992,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_BOUNSWEET",
       "evolutions": [{ "species": "Tsareena", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 763,
@@ -30229,8 +30020,7 @@
       "evolveCandy": [],
       "family": "FAMILY_BOUNSWEET",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 764,
@@ -30308,8 +30098,7 @@
       "evolveCandy": [],
       "family": "FAMILY_PASSIMIAN",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 767,
@@ -31502,8 +31291,7 @@
       "evolveCandy": [],
       "family": "FAMILY_DRAMPA",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 781,
@@ -32334,8 +32122,7 @@
       "family": "FAMILY_MELTAN",
       "evolutions": [{ "species": "Melmetal", "item": false, "trade": false, "quest": false }],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 809,
@@ -32363,8 +32150,7 @@
       "family": "FAMILY_MELTAN",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 810,
@@ -32387,8 +32173,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_GROOKEY",
       "evolutions": [{ "species": "Thwackey", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 811,
@@ -32411,8 +32196,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_GROOKEY",
       "evolutions": [{ "species": "Rillaboom", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 812,
@@ -32438,8 +32222,7 @@
       "evolveCandy": [],
       "family": "FAMILY_GROOKEY",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 813,
@@ -32462,8 +32245,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_SCORBUNNY",
       "evolutions": [{ "species": "Raboot", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 814,
@@ -32486,8 +32268,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_SCORBUNNY",
       "evolutions": [{ "species": "Cinderace", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 815,
@@ -32513,8 +32294,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SCORBUNNY",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 816,
@@ -32537,8 +32317,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_SOBBLE",
       "evolutions": [{ "species": "Drizzile", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 817,
@@ -32561,8 +32340,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_SOBBLE",
       "evolutions": [{ "species": "Inteleon", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 818,
@@ -32588,8 +32366,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SOBBLE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 819,
@@ -32614,8 +32391,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_SKWOVET",
       "evolutions": [{ "species": "Greedent", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 820,
@@ -32641,8 +32417,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SKWOVET",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 821,
@@ -32668,8 +32443,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_ROOKIDEE",
       "evolutions": [{ "species": "Corvisquire", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 822,
@@ -32695,8 +32469,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_ROOKIDEE",
       "evolutions": [{ "species": "Corviknight", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 823,
@@ -32724,8 +32497,7 @@
       "evolveCandy": [],
       "family": "FAMILY_ROOKIDEE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 824,
@@ -32913,8 +32685,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_WOOLOO",
       "evolutions": [{ "species": "Dubwool", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 832,
@@ -32939,8 +32710,7 @@
       "evolveCandy": [],
       "family": "FAMILY_WOOLOO",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 833,
@@ -33379,8 +33149,7 @@
         { "species": "Toxtricity", "item": false, "trade": false, "quest": false },
         { "species": "Toxtricity", "item": false, "trade": false, "quest": false }
       ],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 849,
@@ -33407,8 +33176,7 @@
       "evolveCandy": [],
       "family": "FAMILY_TOXEL",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 849,
@@ -33435,8 +33203,7 @@
       "evolveCandy": [],
       "family": "FAMILY_TOXEL",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 850,
@@ -33460,8 +33227,7 @@
       "evolveCandy": [50],
       "family": "FAMILY_SIZZLIPEDE",
       "evolutions": [{ "species": "Centiskorch", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 851,
@@ -33486,8 +33252,7 @@
       "evolveCandy": [],
       "family": "FAMILY_SIZZLIPEDE",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 852,
@@ -33763,8 +33528,7 @@
       "evolveCandy": [25],
       "family": "FAMILY_HATENNA",
       "evolutions": [{ "species": "Hattrem", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 857,
@@ -33788,8 +33552,7 @@
       "evolveCandy": [100],
       "family": "FAMILY_HATENNA",
       "evolutions": [{ "species": "Hatterene", "item": false, "trade": false, "quest": false }],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 858,
@@ -33815,8 +33578,7 @@
       "evolveCandy": [],
       "family": "FAMILY_HATENNA",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 859,
@@ -33891,8 +33653,7 @@
       "evolveCandy": [],
       "family": "FAMILY_IMPIDIMP",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 862,
@@ -34152,8 +33913,7 @@
       "family": "FAMILY_FALINKS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 871,
@@ -34567,8 +34327,7 @@
       "evolveCandy": [],
       "family": "FAMILY_DURALUDON",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 885,
@@ -34826,8 +34585,7 @@
         { "species": "Urshifu", "item": false, "trade": false, "quest": true },
         { "species": "Urshifu", "item": false, "trade": false, "quest": true }
       ],
-      "shadowOnly": false,
-      "max": "dynamax"
+      "shadowOnly": false
     },
     {
       "dex": 892,
@@ -34853,8 +34611,7 @@
       "evolveCandy": [],
       "family": "FAMILY_KUBFU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 892,
@@ -34880,8 +34637,7 @@
       "evolveCandy": [],
       "family": "FAMILY_KUBFU",
       "evolutions": [],
-      "shadowOnly": false,
-      "max": "gigantamax"
+      "shadowOnly": false
     },
     {
       "dex": 893,
@@ -34961,8 +34717,7 @@
       "family": "FAMILY_REGIDRAGO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true,
-      "max": "dynamax"
+      "genderless": true
     },
     {
       "dex": 896,
