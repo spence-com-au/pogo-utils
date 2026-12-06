@@ -189,6 +189,33 @@ export function judging({ rows, data, now }: Collection) {
   }
 
   const megas = new Set(data.megas.map((mega) => mega.dex));
+
+  // `dynamax` and `gigantamax` match by species, so a species takes the furthest any of its forms can go: Pikachu
+  // can Gigantamax on the strength of its ordinary form, whatever costume the one in hand is wearing.
+  const maxByDex = new Map<number, NonNullable<Form['max']>>();
+
+  for (const form of data.forms) {
+    if (form.max !== undefined && maxByDex.get(form.dex) !== 'gigantamax') {
+      maxByDex.set(form.dex, form.max);
+    }
+  }
+
+  const listed = new Set(data.forms.map((form) => form.dex));
+
+  // What a species can do in a Max Battle, undefined for one that can do neither, or null for a species the game
+  // master does not list. A Pokémon the export marks as Dynamax or Gigantamax answers for its species too.
+  const maxOf = (row: Row): Form['max'] | null => {
+    if (row.max === 'gigantamax') {
+      return 'gigantamax';
+    }
+
+    if (row.dex === null || !listed.has(row.dex)) {
+      return row.max ?? null;
+    }
+
+    return maxByDex.get(row.dex) ?? row.max ?? undefined;
+  };
+
   const fortieth = data.cpm.find(([level]) => level === 40)?.[1] ?? Infinity;
 
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
@@ -287,13 +314,15 @@ export function judging({ rows, data, now }: Collection) {
         return row.buddyKm !== null && row.buddyKm > 0 ? [1, 5] : unknown;
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
+
+      // The export marks every Pokémon that can Dynamax, so one it does not mark holds no Max level at all.
       case 'dynamaxmoves':
       case 'maxmove':
       case 'maxguard':
       case 'maxspirit':
-        return row.max === null ? unknown : [1, 3];
+        return row.max === null ? null : [1, 3];
       case 'gigantamaxmoves':
-        return row.max === 'gigantamax' ? [1, 3] : unknown;
+        return row.max === 'gigantamax' ? [1, 3] : null;
       case 'count':
         return row.dex === null ? unknown : known(counts.get(row.dex));
       case 'age':
@@ -366,10 +395,19 @@ export function judging({ rows, data, now }: Collection) {
         return evolvesBy(row, 'trade');
       case 'evolvequest':
         return evolvesBy(row, 'quest');
-      case 'dynamax':
-        return row.max !== null || null;
-      case 'gigantamax':
-        return row.max === 'gigantamax' || null;
+
+      case 'dynamax': {
+        const max = maxOf(row);
+
+        return max === null ? null : max !== undefined;
+      }
+
+      case 'gigantamax': {
+        const max = maxOf(row);
+
+        return max === null ? null : max === 'gigantamax';
+      }
+
       case 'star0':
       case 'star1':
       case 'star2':

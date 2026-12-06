@@ -256,20 +256,37 @@ test('a span is read open at either end and the same whichever way round its end
   expect(judge(backwards, PIKACHU)).toBe('yes');
 });
 
-test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and unknown where it does not', () => {
+test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and there is none where it does not', () => {
   for (const phrase of ['dynamax1-', 'maxmove1-', 'maxguard1-', 'maxspirit1-']) {
     expect(ask(phrase, CHARMANDER), phrase).toBe('yes');
     expect(ask(phrase, VENUSAUR), phrase).toBe('yes');
-    expect(ask(phrase, PIKACHU), phrase).toBe('unsure');
+
+    // The export marks every Pokémon that can Dynamax, so an unmarked one holds no Max level, at any span.
+    expect(ask(phrase, PIKACHU), phrase).toBe('no');
+    expect(ask(`!${phrase}`, PIKACHU), phrase).toBe('yes');
   }
 
-  // Whether Charmander can Gigantamax is what the export does not say, and Venusaur's is.
+  // Only a Gigantamax Pokémon has Gigantamax moves: Venusaur is one, and Charmander is Dynamax alone.
   expect(ask('gigantamax1-', VENUSAUR)).toBe('yes');
-  expect(ask('gigantamax1-', CHARMANDER)).toBe('unsure');
-  expect(ask('gigantamax1-', PIKACHU)).toBe('unsure');
+  expect(ask('gigantamax1-', CHARMANDER)).toBe('no');
+  expect(ask('gigantamax1-', PIKACHU)).toBe('no');
 
   // It holds somewhere between 1 and 3, which no narrower span settles.
   expect(ask('maxmove2-', CHARMANDER)).toBe('unsure');
+});
+
+test('Can Dynamax and Can Gigantamax match by species, as the game master lists it', () => {
+  // This Pikachu is not Dynamax itself, but its species can Gigantamax, which takes Dynamaxing with it.
+  expect(ask('dynamax & gigantamax', PIKACHU)).toBe('yes');
+
+  // Charmander's species can Dynamax, but only Charizard can Gigantamax.
+  expect(ask('dynamax & !gigantamax', CHARMANDER)).toBe('yes');
+
+  // Alolan Marowak's species can do neither.
+  expect(ask('dynamax, gigantamax', MAROWAK)).toBe('no');
+
+  // A species the game master does not list could be either.
+  expect(ask('dynamax', UNKNOWN)).toBe('unsure');
 });
 
 test('how it was got and what it shows are the export’s own fields', () => {
@@ -370,9 +387,8 @@ test('Mega and Max read the species where the Pokémon itself says nothing', () 
   // A species with no Mega holds no Mega level at all.
   expect(ask('mega0-', CHARMANDER)).toBe('no');
 
-  // The export says this Charmander is Dynamax, so its species can Dynamax; it cannot say whether Pikachu's can.
+  // The export says this Charmander is Dynamax, so its species can Dynamax.
   expect(ask('dynamax', CHARMANDER)).toBe('yes');
-  expect(ask('gigantamax', PIKACHU)).toBe('unsure');
 });
 
 test('a buddy that has walked has a buddy level, and one that has not may still have one', () => {
