@@ -295,6 +295,10 @@ export function judging({ rows, data, now }: Collection) {
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
       case 'dynamaxmoves':
+        // The community phrase list has `dynamax1-` as "only dynamax species", so a Gigantamax Pokémon is a hard
+        // `no` here even though the game lets its species Dynamax too. `maxmove1-` is what finds everything useable
+        // in a Max Battle, and stays with its two siblings below.
+        return row.max === null ? unknown : row.max === 'dynamax' ? [1, 3] : null;
       case 'maxmove':
       case 'maxguard':
       case 'maxspirit':
@@ -373,7 +377,8 @@ export function judging({ rows, data, now }: Collection) {
       case 'evolvequest':
         return evolvesBy(row, 'quest');
       case 'dynamax':
-        return row.max !== null || null;
+        // Only pure-Dynamax species, per the community phrase list — `gigantamax` is the chip for the other kind.
+        return row.max === null ? null : row.max === 'dynamax';
       case 'gigantamax':
         return row.max === 'gigantamax' || null;
       case 'star0':
