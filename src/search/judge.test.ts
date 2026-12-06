@@ -292,9 +292,11 @@ test('how it was got and what it shows are the export’s own fields', () => {
 });
 
 test('the origin terms read off the export’s `originDetailCase`', () => {
-  // The user's own export settles case 1 as a wild catch, 2 hatched, 3 raid, 5 GBL, 6 Rocket shadow, 7 photobomb.
-  // The fixture mirrors that — Pikachu case 1, MarowakAlola case 3, DeoxysAttack case 5, Charmander (shadow) case 6,
-  // PikachuGofest2026CapRed case 7 — with Sinistea case 4 and Dragonite case 13 standing in for the unmapped cases.
+  // The user's own export settles case 1 as a wild catch, 2 hatched, 3 raid, 4 a Research reward, 5 GBL, 6 Rocket
+  // shadow, 7 photobomb, and 13 a Max Battle — the catalogue has no pill for the last one, so case 13 answers `no`
+  // for every origin pill rather than settling any of them. The fixture mirrors that: Pikachu case 1, MarowakAlola
+  // case 3, SinisteaAHalloween202601 case 4, DeoxysAttack case 5, Charmander (shadow) case 6, PikachuGofest2026CapRed
+  // case 7, and DragoniteNormal case 13.
   const PIKACHU_COSTUME = byForm('PikachuGofest2026CapRed');
   const DEOXYS = byForm('DeoxysAttack');
   const SINISTEA = byForm('SinisteaAHalloween202601');
@@ -303,6 +305,7 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   // Each term holds where its case matches and reads `no` where the case is one of the other placed origins.
   expect(ask('!raid & !research & !rocket & !gbl & !snapshot', PIKACHU)).toBe('yes');
   expect(ask('raid & !rocket & !gbl & !snapshot & !research', MAROWAK)).toBe('yes');
+  expect(ask('research & !raid & !rocket & !gbl & !snapshot', SINISTEA)).toBe('yes');
   expect(ask('gbl & !raid & !rocket & !snapshot & !research', DEOXYS)).toBe('yes');
   expect(ask('rocket & !raid & !gbl & !snapshot & !research', CHARMANDER)).toBe('yes');
   expect(ask('snapshot & !raid & !rocket & !gbl & !research', PIKACHU_COSTUME)).toBe('yes');
@@ -311,11 +314,18 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   // does not say which kind of raid.
   expect(ask('remoteraid, exraid, megaraid, primalraid', PIKACHU)).toBe('no');
   expect(ask('remoteraid, exraid, megaraid, primalraid', MAROWAK)).toBe('unsure');
+  expect(ask('remoteraid, exraid, megaraid, primalraid', SINISTEA)).toBe('no');
 
-  // An unmapped case (4 or 13) leaves every origin term `unsure`; the older export that leaves `originDetail` out —
-  // UnownR — does the same.
-  expect(ask('raid, research, rocket, gbl, snapshot', SINISTEA)).toBe('unsure');
-  expect(ask('raid, research, rocket, gbl, snapshot', DRAGONITE)).toBe('unsure');
+  // Case 13, Max Battle, is a placed case with no pill of its own — every existing origin term reads `no` for it,
+  // so an origin exclusion like `!raid & !research & ...` holds.
+  expect(ask('!raid & !research & !rocket & !gbl & !snapshot', DRAGONITE)).toBe('yes');
+  expect(ask('raid, research, rocket, gbl, snapshot', DRAGONITE)).toBe('no');
+  expect(ask('remoteraid, exraid, megaraid, primalraid', DRAGONITE)).toBe('no');
+
+  // An unmapped case (0, 10) leaves every origin term `unsure`, and so does the older export that leaves
+  // `originDetail` out — UnownR stands in for that.
+  const UNPLACED: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, originDetailCase: 10 } };
+  expect(ask('raid, research, rocket, gbl, snapshot', UNPLACED)).toBe('unsure');
   expect(ask('raid, research, rocket, gbl, snapshot', byForm('UnownR'))).toBe('unsure');
 });
 
