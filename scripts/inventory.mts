@@ -21,13 +21,6 @@
  * Usage, from the repository root, with the phone plugged in and USB debugging on; `dex` also wants Pokémon GO open and
  * in English:
  *
- *   pnpm inventory scan [OPTIONS]
- *     Pull PGSharp's inventory export off the phone and write one line of JSON for each stored Pokémon. Switch the
- *     export on in PGSharp's settings first.
- *
- *     --out FILE   write to FILE rather than inventory.jsonl, replacing what it held
- *     also the shared --serial and --refresh
- *
  *   pnpm inventory dex [OPTIONS]
  *     Walk the Pokédex and write one line of JSON for each species, then check the record against the counts each
  *     tab prints. Fails naming each region and tab that disagrees, keeping the lines it wrote.
@@ -36,6 +29,13 @@
  *     --from N, --to M    walk only numbers N to M, replacing just their lines of --out
  *     --keep-screens DIR  save each screen read to DIR
  *     also the shared --config, --serial, --user and --refresh
+ *
+ *   pnpm inventory scan [OPTIONS]
+ *     Pull PGSharp's inventory export off the phone and write one line of JSON for each stored Pokémon. Switch the
+ *     export on in PGSharp's settings first.
+ *
+ *     --out FILE   write to FILE rather than inventory.jsonl, replacing what it held
+ *     also the shared --serial and --refresh
  *
  * Shared options:
  *

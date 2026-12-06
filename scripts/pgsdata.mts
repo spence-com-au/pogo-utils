@@ -6,14 +6,14 @@
  *
  * Usage, from the repository root. A FILE of `-` is standard input.
  *
- *   pnpm pgsdata to-json FILE [--password PW] > backup.json
- *     Decrypt a backup and write the JSON it holds. With no --password it reads the plain envelope or one sealed
- *     with the site's default password (`pogo-utils`); a backup sealed with anything else needs that password.
- *
  *   pnpm pgsdata to-dat FILE [--password PW] > PGSBackup.dat
  *     Pack a JSON payload as a backup. With no --password it seals under AES-256-GCM with the site's default
  *     password, as the page itself does — PGSharp refuses the plain envelope on import and empty-password backups
  *     at the import prompt. With one, the backup is sealed under that password instead.
+ *
+ *   pnpm pgsdata to-json FILE [--password PW] > backup.json
+ *     Decrypt a backup and write the JSON it holds. With no --password it reads the plain envelope or one sealed
+ *     with the site's default password (`pogo-utils`); a backup sealed with anything else needs that password.
  *
  * `help`, or `--help` beside any command, prints this.
  */

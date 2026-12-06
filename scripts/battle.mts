@@ -24,6 +24,12 @@
  *
  * Usage, from the repository root, with the phone plugged in, USB debugging on and Pokémon GO in English:
  *
+ *   pnpm battle record [OPTIONS] OUT
+ *     Save the screen to OUT as the raw H.264 a battle decodes, which is what the recognition fixtures are cut from.
+ *
+ *     --seconds N        how long to record, from 1 to 180 (30 when not given)
+ *     --serial SERIAL    the phone to drive, where more than one is plugged in
+ *
  *   pnpm battle run [OPTIONS]
  *     Play Team Leader or GO Battle League battles one after another, from the map or anywhere between one battle's
  *     result and the next one's start, until Ctrl-C or --count. Stops where nothing on screen has been recognised
@@ -40,12 +46,6 @@
  *     --keep-video FILE  save everything the run watched to FILE as MPEG-TS video, about 15 MB a minute at most
  *     --no-graphics      leave the phone's screen out of the terminal's table
  *     --verbose          write the table as timed lines where stderr is not a terminal
- *     --serial SERIAL    the phone to drive, where more than one is plugged in
- *
- *   pnpm battle record [OPTIONS] OUT
- *     Save the screen to OUT as the raw H.264 a battle decodes, which is what the recognition fixtures are cut from.
- *
- *     --seconds N        how long to record, from 1 to 180 (30 when not given)
  *     --serial SERIAL    the phone to drive, where more than one is plugged in
  *
  * Kept frames and video show the account's trainer names, so neither is to be committed as it is.
