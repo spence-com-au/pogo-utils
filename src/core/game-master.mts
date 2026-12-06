@@ -1,13 +1,6 @@
 /**
  * What the game itself knows about every species, form and move, from its decoded game master and English string table.
  *
- * The screen says a Pokémon's form only by implication, but it follows from numbers that are shown: HP is a pure
- * function of the base stamina, the stamina IV and the level's CP multiplier, so given PGSharp's overlay a form is
- * whichever base stats reproduce the HP. That separates only forms differing in stamina, where CP would also catch a
- * difference in Attack or Defense — but CP is the one number that does not survive OCR, and read wrongly it rules out
- * the right form rather than merely failing to choose. Types carry most of the rest, and what is left is an
- * alternative to report rather than one to pick.
- *
  * The tables and the arithmetic over them, which a browser runs as readily as Node. Where the tables come from is
  * `node/download.mts` for the CLIs and the vended `data/game-master.json` for the corpus and the pages.
  */
@@ -28,11 +21,12 @@ export interface Form {
 
   /**
    * Where the game draws the line between one size band and the next, in metres: the six `sizeSettings` bounds from
-   * XXS's floor to XXL's ceiling, which `fitsHeight` reads. Null for the forms the game master gives none.
+   * XXS's floor to XXL's ceiling, which a Pokémon the export gives no size is banded by. Null for the forms the game
+   * master gives none.
    */
   heights: readonly [number, number, number, number, number, number] | null;
 
-  /** `Alola`, `Paldea Aqua`, or null for the ordinary form, as the overlay spells it. */
+  /** `Alola`, `Paldea Aqua`, or null for the ordinary form. */
   form: string | null;
 
   /**
@@ -60,14 +54,6 @@ export interface Form {
    * choosing among three and among hundreds.
    */
   moves: readonly Move[];
-
-  /**
-   * The candy each of this form's evolutions costs, which the detail screen's `EVOLVE` row prints and which is all that
-   * separates Sinistea's Phony form, at 50, from its Antique one, at 400. Empty where the game master records none — a
-   * statement about the game master rather than the screen: a costumed Pikachu has no branch of its own and its screen
-   * still offers to evolve it for 50.
-   */
-  evolveCandy: readonly number[];
 
   /**
    * The family this form's species sits in, which every form and species in an evolutionary line shares: `FAMILY_EEVEE`
@@ -220,12 +206,6 @@ export interface GameData {
 
   /** What a move of the first type multiplies its damage by against a Pokémon of the second, by type name. */
   effectiveness: Record<string, Record<string, number>>;
-
-  /**
-   * The stardust a power-up costs, by whole level from 1, and what a shadow's, a purified Pokémon's and a lucky one's
-   * cost is that times.
-   */
-  powerUp: { stardust: number[]; shadow: number; purified: number; lucky: number };
 }
 
 export interface IVs {
@@ -234,12 +214,7 @@ export interface IVs {
   stamina: number;
 }
 
-/**
- * The CP the game shows, which the scanner works out rather than reads: CP is white over the artwork and the one number
- * on the detail screen that does not survive OCR, coming back as `ce1385` on one species and as nothing at all on
- * another, where the overlay hands over the level and the IVs that determine it exactly. Derived it also agrees with
- * the screen where reading it did not — 635 for a level 31 Shroomish at 10/7/10, against a `CP 635` that read as null.
- */
+/** The CP the game shows for this form at these IVs and this CP multiplier. */
 export function cpOf(form: Form, iv: IVs, multiplier: number): number {
   const a = form.attack + iv.attack;
   const d = form.defense + iv.defense;
@@ -256,19 +231,6 @@ export function effectiveness(data: Pick<GameData, 'effectiveness'>, type: strin
 /** The CP multiplier for a level, or null where nothing is at that level — the half steps stop at 51. */
 export function multiplierOf(data: GameData, level: number): number | null {
   return data.cpm.find(([l]) => l === level)?.[1] ?? null;
-}
-
-export function hpOf(form: Form, iv: IVs, multiplier: number): number {
-  return Math.max(10, Math.floor((form.stamina + iv.stamina) * multiplier));
-}
-
-/**
- * Every level at which this form with these IVs shows exactly this maximum HP. Usually a handful of adjacent half
- * levels rather than one, since `hpOf` floors and neighbouring multipliers are close enough to land on the same
- * integer; the level the overlay states is what picks among them.
- */
-export function levelsOf(data: GameData, form: Form, iv: IVs, hp: number): number[] {
-  return data.cpm.filter(([, m]) => hpOf(form, iv, m) === hp).map(([level]) => level);
 }
 
 /** The bands `Form.heights` bounds, smallest first, with no badge for the middle one. */
@@ -293,36 +255,6 @@ export function bandOf(form: Form, height: number): number {
     return low !== undefined && high !== undefined && height >= low && height <= high;
   });
 }
-
-/**
- * How far the printed height can be from the one the game banded, which prints to the centimetre and rounds rather than
- * truncating: `smoliv.png` reads 0.15m under an XXS badge, Smoliv's XXS band being 0.147 to 0.15, which truncated
- * would print as 0.14.
- */
-const PRINTED = 0.005;
-
-/**
- * Whether a form can be this tall and wear this badge, `null` being no badge and so the middle band. A band is
- * `heights[i]` to `heights[i + 1]`: Pikachu's 0.196, 0.2, 0.3, 0.5, 0.6 and 0.7 are 0.49, 0.5, 0.75, 1.25, 1.5 and
- * 1.75 times its 0.4m. Every badged form sits in the band its badge names, and each of the five measured in no other
- * but `smoliv.png`, on the edge of XXS and XS. An edge is taken as belonging to
- * both bands it divides, which side the game puts it on being unmeasured.
- *
- * True for a form the game master gives no bands, which no height can rule out.
- */
-export function fitsHeight(form: Form, height: number, size: Size | null): boolean {
-  const band = BANDS.indexOf(size);
-  const low = form.heights?.[band];
-  const high = form.heights?.[band + 1];
-
-  return low === undefined || high === undefined || (height >= low - PRINTED && height <= high + PRINTED);
-}
-
-/**
- * Whether a form can be this tall whatever badge it wears, from XXS's floor to XXL's ceiling: what a height is held to
- * where the badge over it may have been missed. True for a form the game master gives no bands.
- */
-export const fitsAnyBand = (form: Form, height: number) => BANDS.some((size) => fitsHeight(form, height, size));
 
 /**
  * Levenshtein distance over folded text, so case, accents and OCR's stray punctuation cost nothing. `within` measures

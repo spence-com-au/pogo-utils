@@ -1,43 +1,29 @@
 /**
- * `pnpm inventory scan` driven as a subprocess through `test-phone.mts`, against a phone that is recordings.
+ * `pnpm inventory scan` driven as a subprocess through `test-phone.mts`, against a phone that is the export alone.
  * `cli.test.mts` reaches the rest of the script, the refusals that come before any phone is opened, and this reaches
  * the row a scan writes off the export it pulls; the `phone-dex-*.test.mts` reach the walk a dex makes.
  *
  * The phone is `Phone`, which answers only what a scan reads: the export through `content`, `find`, `stat` and `cat`,
- * the window focus through `dumpsys window`, and the storage grid for anything else that screengrabs.
+ * and refuses anything else.
  */
 
-import { direction, harness, recording, SLOW } from './node/test-phone.mts';
+import { harness, SLOW } from './node/test-phone.mts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-/** The storage grid every screenshot answers with: a scan reads the export off the phone and walks nothing. */
-const GRID = 'storage/grid.png';
-
 /** What a scan sees of the phone: the few `adb` calls it makes, over the export the test hands it. */
 class Phone {
-  /** Every call the script made but a screenshot, as `adb` was given it. */
+  /** Every call the script made, as `adb` was given it. */
   readonly calls: string[] = [];
 
-  /** What `shell cat` answers with: PGSharp's export, which the scan reads instead of walking the screen. */
+  /** What `shell cat` answers with: PGSharp's export. */
   export: Uint8Array = new Uint8Array();
-
-  /** The swipes made, as which way each went. */
-  get swipes() {
-    return this.calls
-      .filter((call) => call.startsWith('shell input swipe '))
-      .map((call) => direction(call.split(' ').slice(3).map(Number)));
-  }
 
   /** What `adb` is answered with: a status, and its stdout where that is 0 and its stderr where not. */
   answer(args: readonly string[]): { status: number; out: Uint8Array } {
     const text = (out: string) => ({ status: 0, out: new TextEncoder().encode(out) });
     const [command, ...rest] = args;
-
-    if (command === 'exec-out') {
-      return { status: 0, out: recording(GRID) };
-    }
 
     this.calls.push(args.join(' '));
 
@@ -65,14 +51,6 @@ class Phone {
       return this.export.length > 0
         ? { status: 0, out: this.export }
         : { status: 1, out: new TextEncoder().encode(`cat: ${rest[1]}: No such file or directory\n`) };
-    }
-
-    if (command === 'shell' && rest[0] === 'dumpsys' && rest[1] === 'window') {
-      return text('mCurrentFocus=Window{1 u0 com.nianticlabs.pokemongo/.Main}\n');
-    }
-
-    if (command === 'shell' && rest[0] === 'input') {
-      return text('');
     }
 
     return { status: 1, out: new TextEncoder().encode(`the phone does not know \`adb ${args.join(' ')}\`\n`) };
@@ -160,8 +138,10 @@ describe.concurrent('scan', () => {
         raw: { pokemonId: 605, id: '5550000000000000001' },
       });
 
-      // It reads the export off the phone and walks nothing.
-      expect(phone.swipes).toStrictEqual([]);
+      // It reads the export off the phone, and neither looks at the screen nor touches it.
+      expect(phone.calls.filter((call) => call.startsWith('exec-out') || call.startsWith('shell input'))).toStrictEqual(
+        [],
+      );
     },
   );
 

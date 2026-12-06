@@ -227,7 +227,7 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
       <span class="top">
         <Overlays marks={marks} corner="top-left" />
         <span class="cp">
-          <small>CP</small> {row.cp ?? '?'}
+          <small>CP</small> {row.cp}
         </span>
         {row.favourite && STAR}
       </span>

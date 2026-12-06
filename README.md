@@ -520,27 +520,24 @@ brew install android-platform-tools   # or: apt install adb
 pnpm inventory scan --out inventory.jsonl
 ```
 
-`jq 'select(.shiny) | .species' inventory.jsonl` lists the shinies. The export states outright what the old screen walk
-worked out — the exact IVs, the form, the level from the CP multiplier (a best buddy's boost added in), shadow and
-purified, Dynamax and Gigantamax — so every field is read rather than inferred, and a box that took the walk the best
-part of a day comes over in the time it takes to pull and parse. A `costume` the export names only by a number the game
-master has no name for is written as the costumes the dex could be wearing rather than guessed, and `null` is kept for
-the one it cannot name at all.
+`jq 'select(.shiny) | .species' inventory.jsonl` lists the shinies. The export states the exact IVs, the form, the level
+from the CP multiplier (a best buddy's boost added in), shadow and purified, Dynamax and Gigantamax outright, so every
+field is read rather than inferred. A `costume` the export names only by a number the game master has no name for is
+written as the costumes the dex could be wearing rather than guessed, and `null` is kept for the one it cannot name at
+all.
 
 Switch PGSharp's inventory export on in its settings and run it once so the file is there, then plug the phone in with
-USB debugging on and run the scan. It reads the one file and makes no other demand of the phone — no walk, no sort
-order, no language — and `--refresh` downloads the game master again rather than using the week-old cache, which the
-species, forms and move names are resolved against. The game master is found through GitHub, and
-`GITHUB_TOKEN=$(gh auth token)` in front of the command lifts the unauthenticated rate limit where it runs out. Reading
-the game's data out of PGSharp breaks Niantic's terms of service as surely as driving the phone does; the risk to the
-account is yours to weigh.
+USB debugging on and run the scan. It reads the one file and makes no other demand of the phone, and `--refresh`
+downloads the game master again rather than using the week-old cache, which the species, forms and move names are
+resolved against. The game master is found through GitHub, and `GITHUB_TOKEN=$(gh auth token)` in front of the command
+lifts the unauthenticated rate limit where it runs out. Reading the game's data out of PGSharp breaks Niantic's terms of
+service as surely as driving the phone does; the risk to the account is yours to weigh.
 
-`dex` reads the screen the way the old scan did — Pokémon GO is drawn by Unity, so Android cannot read its text and the
-script reads a screenshot with Tesseract, which has to be on `PATH` (`brew install tesseract`, or
-`apt install tesseract-ocr`). Every tap position, swipe and delay can be overridden from a JSON file passed as
-`--config`. `pnpm inventory help` lists the flags each command acts on, and a flag given to a command that does not act
-on it is refused rather than quietly ignored. The cache, `inventory*.jsonl` and `pokedex.jsonl` are git-ignored, since
-they describe a player's own account.
+`dex` reads the screen instead — Pokémon GO is drawn by Unity, so Android cannot read its text and the script reads a
+screenshot with Tesseract, which has to be on `PATH` (`brew install tesseract`, or `apt install tesseract-ocr`). Every
+tap position, swipe and delay can be overridden from a JSON file passed as `--config`. `pnpm inventory help` lists the
+flags each command acts on, and a flag given to a command that does not act on it is refused rather than quietly
+ignored. The cache, `inventory*.jsonl` and `pokedex.jsonl` are git-ignored, since they describe a player's own account.
 
 Automating input is against Niantic's terms of service, and `dex` drives the phone, if only at about a person's pace.
 The risk to the account is yours to weigh.

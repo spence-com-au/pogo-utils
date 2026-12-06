@@ -210,15 +210,6 @@ test('an icon that is not a PNG is refused by its URL and dropped', async () => 
   expect(readdirSync(join(dir, 'icons'))).toStrictEqual([]);
 });
 
-/** The power-up costs `loadGameData` requires, which nothing below reads. */
-const POWER_UP = [
-  {
-    templateId: 'POKEMON_UPGRADE_SETTINGS',
-    data: { pokemonUpgrades: { stardustCost: [], shadowStardustMultiplier: 1.2, purifiedStardustMultiplier: 0.9 } },
-  },
-  { templateId: 'LUCKY_POKEMON_SETTINGS', data: { luckyPokemonSettings: { powerUpStardustDiscountPercent: 0.5 } } },
-];
-
 /** The `playerLevel` template `loadGameData` requires, whose table runs from 0.1 up by 0.01 a level. */
 const PLAYER_LEVEL = {
   templateId: 'PLAYER_LEVEL_SETTINGS',
@@ -246,7 +237,7 @@ async function load(templates: object[], { strings = [], listing = { tree: [] } 
 
 /** The forms `loadGameData` makes of a game master of `templates`, beside the tables it requires and nothing else. */
 async function formsOf(templates: object[], seed?: Seed) {
-  return (await load([PLAYER_LEVEL, ...POWER_UP, ...templates], seed)).forms;
+  return (await load([PLAYER_LEVEL, ...templates], seed)).forms;
 }
 
 /**
@@ -341,10 +332,7 @@ function species(templateId: string, settings: object) {
 
 test('a half level holds the root mean square of the whole levels either side', async () => {
   const table = [0.1, 0.3, ...Array.from({ length: 49 }, () => 0.5)];
-  const { cpm } = await load([
-    { templateId: 'PLAYER_LEVEL_SETTINGS', data: { playerLevel: { cpMultiplier: table } } },
-    ...POWER_UP,
-  ]);
+  const { cpm } = await load([{ templateId: 'PLAYER_LEVEL_SETTINGS', data: { playerLevel: { cpMultiplier: table } } }]);
 
   expect(cpm).toHaveLength(101);
   expect(cpm.slice(0, 3)).toStrictEqual([
@@ -357,21 +345,14 @@ test('a half level holds the root mean square of the whole levels either side', 
 
 test('a level without a multiplier is refused', async () => {
   await expect(
-    load([{ templateId: 'PLAYER_LEVEL_SETTINGS', data: { playerLevel: { cpMultiplier: [0.1, 0.2] } } }, ...POWER_UP]),
+    load([{ templateId: 'PLAYER_LEVEL_SETTINGS', data: { playerLevel: { cpMultiplier: [0.1, 0.2] } } }]),
   ).rejects.toThrow('no CP multiplier for level 3');
-});
-
-test('a game master without the power-up costs is refused', async () => {
-  for (const kept of POWER_UP) {
-    await expect(load([PLAYER_LEVEL, kept])).rejects.toThrow('no power-up costs');
-  }
 });
 
 test("the type chart reads the scalars in the order of the game's type enum", async () => {
   const scalars = Array.from({ length: 18 }, (_, i) => 1 + i / 10);
   const { effectiveness } = await load([
     PLAYER_LEVEL,
-    ...POWER_UP,
     { templateId: 'TYPE_FIRE', data: { typeEffective: { attackType: 'POKEMON_TYPE_FIRE', attackScalar: scalars } } },
     { templateId: 'TYPE_ICE', data: { typeEffective: { attackType: 'POKEMON_TYPE_ICE', attackScalar: [0.5] } } },
   ]);
@@ -404,7 +385,6 @@ test('a combat move is read from the first template of its name, and its buffs o
   const data = await load(
     [
       PLAYER_LEVEL,
-      ...POWER_UP,
       combat('COMBAT_V0001_MOVE_HYDRO_PUMP', {
         type: 'POKEMON_TYPE_WATER',
         power: 90,
@@ -470,7 +450,6 @@ test("a Mega is built off its ordinary form's overrides, named and holding its m
   const data = await load(
     [
       PLAYER_LEVEL,
-      ...POWER_UP,
       { templateId: 'V0108_MOVE_PSYCHIC', data: { moveSettings: { vfxName: 'psychic' } } },
       { templateId: 'V0270_MOVE_FUTURESIGHT', data: { moveSettings: { vfxName: 'futuresight' } } },
       {
@@ -523,7 +502,7 @@ test("a Mega is built off its ordinary form's overrides, named and holding its m
   expect(data.species).toStrictEqual(['Mewtwo']);
 });
 
-test('a form carries its size bands, the candy its evolutions cost and whether only a shadow has it', async () => {
+test('a form carries its size bands and whether only a shadow has it', async () => {
   const bands = {
     xxsLowerBound: 1,
     xsLowerBound: 2,
@@ -534,9 +513,7 @@ test('a form carries its size bands, the candy its evolutions cost and whether o
   };
   const forms = await formsOf([
     { templateId: 'EXTENDED_V0001_POKEMON_FOO_NORMAL', data: { pokemonExtendedSettings: { sizeSettings: bands } } },
-    species('V0001_POKEMON_FOO_NORMAL', {
-      evolutionBranch: [{ candyCost: 25 }, { candyCost: 25 }, {}, { candyCost: 100 }],
-    }),
+    species('V0001_POKEMON_FOO_NORMAL', {}),
     species('V0002_POKEMON_BAR_NORMAL', { pokemonId: 'BAR', form: 'BAR_NORMAL' }),
     species('V0003_POKEMON_APEX_NORMAL', {
       pokemonId: 'APEX',
@@ -550,13 +527,11 @@ test('a form carries its size bands, the candy its evolutions cost and whether o
     }),
   ]);
 
-  expect(
-    forms.map(({ dex, heights, evolveCandy, shadowOnly }) => ({ dex, heights, evolveCandy, shadowOnly })),
-  ).toStrictEqual([
-    { dex: 1, heights: [1, 2, 3, 4, 5, 6], evolveCandy: [25, 100], shadowOnly: false },
-    { dex: 2, heights: null, evolveCandy: [], shadowOnly: false },
-    { dex: 3, heights: null, evolveCandy: [], shadowOnly: true },
-    { dex: 4, heights: null, evolveCandy: [], shadowOnly: false },
+  expect(forms.map(({ dex, heights, shadowOnly }) => ({ dex, heights, shadowOnly }))).toStrictEqual([
+    { dex: 1, heights: [1, 2, 3, 4, 5, 6], shadowOnly: false },
+    { dex: 2, heights: null, shadowOnly: false },
+    { dex: 3, heights: null, shadowOnly: true },
+    { dex: 4, heights: null, shadowOnly: false },
   ]);
 });
 
@@ -838,7 +813,6 @@ test('a costume is a marked form with artwork or artwork alone, sorted by dex an
   const { costumes } = await load(
     [
       PLAYER_LEVEL,
-      ...POWER_UP,
       {
         templateId: 'FORMS_V0025_POKEMON_PIKACHU',
         data: {

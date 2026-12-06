@@ -3,17 +3,14 @@
 /**
  * `scan` writes every Pokémon in storage as JSON Lines, one object per Pokémon: species, form, costume, shiny, lucky,
  * size, Dynamax or Gigantamax, CP, HP, level, IVs and moves, with the raw game IDs each was derived from beside it. It
- * reads them off PGSharp's export rather than the screen — the whole account, decoded, which PGSharp writes to a file
- * on the phone once its inventory export is switched on in its own settings — so a box that took the walk a day comes
- * over in the time it takes to pull and parse. `dex` still reads the screen with Tesseract, to walk the Pokédex, which
- * the export does not carry.
+ * reads them off PGSharp's export — the whole account, decoded, which PGSharp writes to a file on the phone once its
+ * inventory export is switched on in its own settings. `dex` reads the screen with Tesseract, to walk the Pokédex,
+ * which the export does not carry.
  *
  * The export is `PGSStats.json`, found by name wherever PGSharp's settings put it, read with `cat` over the shell and
  * turned into rows by `src/tools/inventory/snapshot.mts`: the species is the number the game gives it, the form is
- * named off the export's own form name, the level is the exact CP multiplier, and shininess, luckiness, size, shadow,
- * purified, Dynamax, Gigantamax, the moves and the tags come straight off it. Everything the walk used to work out from
- * the screen — the IVs off PGSharp's overlay, the form from the HP, shadow from the stardust a power-up costs — the
- * export states outright.
+ * named off the export's own form name, the level is the exact CP multiplier, and the IVs, shininess, luckiness, size,
+ * shadow, purified, Dynamax, Gigantamax, the moves and the tags come straight off it.
  *
  * PGSharp is a modified client, and reading the game's data out of it — like driving the phone for `dex` — breaks
  * Niantic's terms of service. These only read, but the risk to the account is the user's to weigh.
@@ -97,9 +94,8 @@ const USAGE = readFileSync(new URL(import.meta.url), 'utf8')
  * here, so the rejection below and the usage block above cannot drift apart without a test noticing.
  *
  * `--config` is on `dex` alone, which drives the phone out of it, reading `taps`, `swipes` and `waits`; the fields are
- * named so the claim can be grepped for. `scan` reads the whole account from PGSharp's export in one
- * pull, so it takes none of the
- * walk's flags — only where to write and which phone to read.
+ * named so the claim can be grepped for. `scan` reads the whole account from PGSharp's export in one pull, so it takes
+ * none of the walk's flags — only where to write and which phone to read.
  */
 const HONOURED: Record<string, readonly string[]> = {
   scan: ['out', 'serial', 'refresh'],
@@ -152,10 +148,10 @@ const config = {
 };
 
 /**
- * The whole box as `inventory.jsonl`, read off PGSharp's export rather than the screen: every Pokémon the game has in
- * hand, decoded, read with `cat` over the shell and turned into the rows the walk used to read one detail screen at a
- * time. The export is switched on in PGSharp's own settings, and a phone without it there fails naming it, having
- * written nothing. The game master's load follows the pull, so a cold-cache run with no network fails before it writes.
+ * The whole box as `inventory.jsonl`, read off PGSharp's export: every Pokémon the game has in hand, decoded, read with
+ * `cat` over the shell and turned into rows. The export is switched on in PGSharp's own settings, and a phone without
+ * it there fails naming it, having written nothing. The game master's load follows the pull, so a cold-cache run with
+ * no network fails before it writes.
  */
 async function scan() {
   const device = new Device(adbCli(options.serial));

@@ -51,10 +51,10 @@ test('a scrolled detail screen and storage read as having no dialog over them', 
 });
 
 /**
- * `dialogOpen` over real captures rather than hand-built lines. The demo phone's `deoxys-attack.png` is a detail
- * screen with nothing over it; the map and a storage grid are neither; `dialog/persian-power-up.png` is the #967
- * power-up sheet, which `POWER_UP_TITLE` spots under both engines when its CANCEL does not read. Read whatever
- * `INVENTORY_OCR` asks for, since `pokedex-walk.mts` must read each the same under both.
+ * `dialogOpen` over real captures rather than hand-built lines. `deoxys-attack.png` is a detail screen with nothing
+ * over it; the map and a storage grid are neither; `dialog/persian-power-up.png` is the #967 power-up sheet, which
+ * `POWER_UP_TITLE` spots under both engines when its CANCEL does not read. Read whatever `INVENTORY_OCR` asks for,
+ * since `pokedex-walk.mts` must read each the same under both.
  */
 test('dialogOpen reads a detail screen, the map, storage and a power-up sheet for what they are', async () => {
   const finished = useTestEngine();

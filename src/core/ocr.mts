@@ -105,11 +105,11 @@ interface Word {
  * and the WebAssembly build does not.
  *
  * Words are put in order left to right, and one repeating the word before it and lying mostly over it is dropped, since
- * sparse mode sometimes reads a word twice: `smoliv.png`'s move otherwise reads `© Energy Ball am Ball`, the second
- * `Ball` four pixels right of the first.
+ * sparse mode sometimes reads a word twice: a detail screen's move once read `© Energy Ball am Ball`, the second `Ball`
+ * four pixels right of the first.
  *
  * The box is every word's, glyphs included, so a button read alongside the text as `©` or `=)` stretches it: on
- * `no-pgsharp.png` the line holding `Bubble` starts 74 pixels above the word and runs 119 tall. It is left that way
+ * one detail screen the line holding `Bubble` started 74 pixels above the word and ran 119 tall. It is left that way
  * because the readers that pad a box to crop around it are measured against these boxes, and a line's top or height is
  * no more than a rough place to look.
  */

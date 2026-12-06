@@ -1,7 +1,4 @@
-/**
- * How OCR reads a screen for a walk: the whole of it, then the top fifth again inverted, where the CP is white.
- * Nothing reads the detail screen's fields any more — the scan reads them off the export.
- */
+/** How OCR reads a screen for a walk: the whole of it, then the top fifth again inverted, where the CP is white. */
 
 import { ocr, type Line } from '../../core/ocr.mts';
 import { crop, type Image } from '../../core/png.mts';

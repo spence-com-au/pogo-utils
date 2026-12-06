@@ -210,7 +210,7 @@ export function judging({ rows, data, now }: Collection) {
 
     const form = row.dex === null ? undefined : formByKey.get(`${row.dex}|${row.form ?? ''}`);
 
-    return row.raw.size === 0 && form !== undefined && row.height !== null && BANDS[bandOf(form, row.height)] === null;
+    return row.raw.size === 0 && form !== undefined && BANDS[bandOf(form, row.height)] === null;
   };
 
   // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
@@ -290,11 +290,11 @@ export function judging({ rows, data, now }: Collection) {
       case 'dex':
         return known(row.dex);
       case 'ivattack':
-        return known(row.iv && barOf(row.iv.attack));
+        return known(barOf(row.iv.attack));
       case 'ivdefense':
-        return known(row.iv && barOf(row.iv.defense));
+        return known(barOf(row.iv.defense));
       case 'ivhp':
-        return known(row.iv && barOf(row.iv.stamina));
+        return known(barOf(row.iv.stamina));
       case 'buddylevel':
         // Walking as a buddy is the one sign the export gives; one that never walked could still have been fed.
         return row.buddyKm !== null && row.buddyKm > 0 ? [1, 5] : unknown;
@@ -320,8 +320,7 @@ export function judging({ rows, data, now }: Collection) {
 
   function term(id: string, row: Row): Answer {
     const types = row.dex === null ? null : row.types.map((one) => one.toLowerCase());
-    const total = row.iv && row.iv.attack + row.iv.defense + row.iv.stamina;
-    const stars = total === null ? null : starsOf(total);
+    const stars = starsOf(row.iv.attack + row.iv.defense + row.iv.stamina);
     const region = row.dex === null ? null : regionOf(row.form);
     const species = row.dex === null ? undefined : SPECIES.get(row.dex);
     const generation = GENERATIONS.find(({ number }) => `gen${number}` === id);
@@ -388,7 +387,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'star2':
       case 'star3':
       case 'star4':
-        return stars === null ? null : `star${stars}` === id;
+        return `star${stars}` === id;
       case 'secondmove':
         return row.raw.move3 === 0;
       case 'traded':

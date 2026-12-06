@@ -1,20 +1,20 @@
 /**
- * The demo phone's side of ADB: a `Transport` over recordings rather than a phone, which the phone button holds in
+ * The demo phone's side of ADB: a `Transport` rather than a phone, which the phone button holds in
  * `src/demo-phone.ts` for a reader with no phone to see what the phone tabs do. Here rather than there so a test
  * can drive it under Node, through the same `Device` the pages drive it through.
  *
- * It answers the game as the recordings captured it. A read of PGSharp's export answers a made-up one, which the
- * Pokédex marks owned species against.
+ * A read of PGSharp's export answers a made-up one, which the Search page judges and the Pokédex marks owned species
+ * against. It has no screen to show: nothing the pages read off the inventory takes a screenshot, and the Battle tab's
+ * demo plays a recording of its own.
  *
- * Asked what it is, it answers as the Pixel 8 Pro the recordings were taken on, so the phone button's panel reads as
- * a real phone's: its properties as that phone lists them, a charge made up for it, and the size its recordings were
- * drawn at as its screen.
+ * Asked what it is, it answers as the Pixel 8 Pro the demo battle was recorded on, so the phone button's panel reads as
+ * a real phone's: its properties as that phone lists them, a charge made up for it, and its screen as `wm size` lists
+ * it.
  */
 
-import { DEMO_DETAIL, DEMO_STATS, DEMO_STORAGE } from '../../generated.ts';
+import { DEMO_STATS } from '../../generated.ts';
 import { type Transport } from '../../core/adb.mts';
 import { DEFAULTS } from './config.mts';
-import { decodePng, encodePng, screenIn } from '../../core/png.mts';
 
 const PROPS = [
   '[ro.build.version.release]: [17]',
@@ -24,29 +24,14 @@ const PROPS = [
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
+/** The Pixel 8 Pro's 1344 × 2992, scaled in its settings to the 1008 × 2244 the demo's captures were taken at. */
+const SCREEN = 'Physical size: 1344x2992\nOverride size: 1008x2244';
+
 /** Where the demo phone keeps PGSharp's export: where PGSharp writes it unless told otherwise. */
 const EXPORT = '/storage/emulated/0/Download/PGSharp/PGSStats.json';
 
-/** `read` answers a recording's bytes by its path in the repository, which is where the site publishes it too. */
+/** `read` answers a file's bytes by its path in the repository, which is where the site publishes it too. */
 export function demoTransport(read: (path: string) => Promise<Uint8Array>): Transport {
-  const screens = new Map<string, Promise<Uint8Array>>();
-
-  /**
-   * A recording as the phone would hand it over: one screen, so a detail capture's stitch is cropped to the
-   * `Viewport` it carries. Kept once made, and a failure not kept, so the next screenshot tries again.
-   */
-  const screenOf = (path: string) => {
-    let screen = screens.get(path);
-
-    if (screen === undefined) {
-      screen = read(path).then((bytes) => encodePng(screenIn(decodePng(bytes))));
-      screen.catch(() => screens.delete(path));
-      screens.set(path, screen);
-    }
-
-    return screen;
-  };
-
   return {
     state: () => Promise.resolve('device'),
 
@@ -57,8 +42,7 @@ export function demoTransport(read: (path: string) => Promise<Uint8Array>): Tran
         return Promise.resolve(encode(PROPS.join('\n')));
       }
 
-      // The PGSharp export the Pokédex reads: the made-up one, found where PGSharp writes it unless told otherwise, and
-      // served straight rather than through `screenOf`, which is for the detail capture it crops to its viewport.
+      // The PGSharp export the pages read: the made-up one, found where PGSharp writes it unless told otherwise.
       if (command === 'content') {
         return Promise.resolve(encode(`Row: 0 _data=${EXPORT}\n`));
       }
@@ -72,11 +56,7 @@ export function demoTransport(read: (path: string) => Promise<Uint8Array>): Tran
       }
 
       if (command === 'wm') {
-        return screenOf(DEMO_STORAGE).then((screen) => {
-          const { width, height } = decodePng(screen);
-
-          return encode(`Physical size: ${width}x${height}`);
-        });
+        return Promise.resolve(encode(SCREEN));
       }
 
       if (command === 'dumpsys' && action === 'battery') {
@@ -90,6 +70,6 @@ export function demoTransport(read: (path: string) => Promise<Uint8Array>): Tran
       return Promise.resolve(new Uint8Array());
     },
 
-    screencap: () => screenOf(DEMO_DETAIL),
+    screencap: () => Promise.reject(new Error('the demo phone has no screen to show')),
   };
 }

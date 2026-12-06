@@ -1,8 +1,7 @@
 /**
  * The arithmetic and the fuzzy matching, against the vended game master rather than the live one, a test of a reader
  * not being allowed to reach the network. `loadGameData` is therefore untested here; everything downstream of it is,
- * which is where the pipeline's claims live — CP and HP are pure functions of a form, three IVs and a level's
- * multiplier, and identifying a Pokémon is running them backwards.
+ * which is where the pipeline's claims live — CP is a pure function of a form, three IVs and a level's multiplier.
  *
  * **Every expectation is derived from the formula and checked against a number the game printed** rather than recorded
  * from a run of the code, which would pass whatever the code did.
@@ -10,17 +9,7 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import {
-  closest,
-  cpOf,
-  distance,
-  fitsHeight,
-  hpOf,
-  levelsOf,
-  multiplierOf,
-  type Form,
-  type GameData,
-} from './game-master.mts';
+import { closest, cpOf, distance, multiplierOf, type Form, type GameData } from './game-master.mts';
 
 const DATA = JSON.parse(readFileSync(new URL('../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
 
@@ -128,9 +117,9 @@ test('the multiplier table runs from 1 to 51 in half steps', () => {
 });
 
 /**
- * CP against three numbers the game itself printed on a committed capture, which is the only way to check this that is
- * not a restatement of the formula. Each is a species, a level and a triple read off the screen, and each derives the
- * CP that screen shows.
+ * CP against three numbers the game itself printed, which is the only way to check this that is not a restatement of
+ * the formula. Each is a species, a level and a triple read off a Pokémon's screen, and each derives the CP that screen
+ * showed.
  */
 test('a CP derives to the number the game printed', () => {
   for (const [species, name, level, ivs, cp] of [
@@ -145,101 +134,12 @@ test('a CP derives to the number the game printed', () => {
 });
 
 /**
- * That a form differing only in attack and defense derives a different CP, which is the whole reason to reach for the
- * printed one: HP is a function of stamina alone, so every other test on the screen is blind to the pair.
+ * The size bands, each one `heights[i]` to `heights[i + 1]` metres, which a Pokémon the export gives no size is banded
+ * by. Pikachu's are 0.49, 0.5, 0.75, 1.25, 1.5 and 1.75 times its 0.4m, and Minior's Meteor forms have none.
  */
-test('two forms sharing a stamina derive the same HP and different CPs', () => {
-  const multiplier = multiplierOf(DATA, 20) ?? 0;
-  const incarnate = form('Thundurus', 'Incarnate');
-  const therian = form('Thundurus', 'Therian');
-  const ivs = iv(7, 7, 10);
-
-  expect(incarnate.stamina, 'the pair no longer shares a stamina, so this says nothing').toBe(therian.stamina);
-  expect(hpOf(incarnate, ivs, multiplier)).toBe(hpOf(therian, ivs, multiplier));
-  expect([cpOf(incarnate, ivs, multiplier), cpOf(therian, ivs, multiplier)]).toStrictEqual([1792, 1965]);
-});
-
-test('an HP derives to the number under the name, and is a function of stamina alone', () => {
-  const thundurus = form('Thundurus', 'Incarnate');
-  const multiplier = multiplierOf(DATA, 20) ?? 0;
-
-  expect(hpOf(thundurus, iv(7, 7, 10), multiplier)).toBe(118);
-  expect(
-    hpOf(thundurus, iv(15, 0, 10), multiplier),
-    'the attack and defense IVs reached the HP, which they must not',
-  ).toBe(118);
-});
-
-/**
- * The size bands, each one `heights[i]` to `heights[i + 1]` metres. Pikachu's are 0.49, 0.5, 0.75, 1.25, 1.5 and 1.75
- * times its 0.4m, so a 0.55m Pikachu wears an XL badge and a 0.4m one wears none.
- */
-test('a height fits the band its badge names and no other', () => {
-  const pikachu = form('Pikachu');
-
-  expect(pikachu.heights).toStrictEqual([0.196, 0.2, 0.3, 0.5, 0.6, 0.7]);
-  expect([fitsHeight(pikachu, 0.55, 'XL'), fitsHeight(pikachu, 0.55, null)]).toStrictEqual([true, false]);
-  expect([fitsHeight(pikachu, 0.4, null), fitsHeight(pikachu, 0.4, 'XL')]).toStrictEqual([true, false]);
-  expect([fitsHeight(pikachu, 0.25, 'XS'), fitsHeight(pikachu, 0.65, 'XXL')]).toStrictEqual([true, true]);
-  expect([fitsHeight(pikachu, 0.25, 'XXS'), fitsHeight(pikachu, 0.65, 'XL')]).toStrictEqual([false, false]);
-});
-
-/**
- * The height the game prints is rounded to the centimetre, so a band reaches half a centimetre past either edge the
- * game master gives it: `smoliv.png` prints 0.15m under an XXS badge, which Smoliv's 0.147 to 0.15 holds only once the
- * rounding is allowed for, where 0.16m is a centimetre past it.
- */
-test('a printed height is allowed the half centimetre it was rounded by', () => {
-  const smoliv = form('Smoliv');
-
-  expect(smoliv.heights?.slice(0, 2)).toStrictEqual([0.147, 0.15]);
-  expect(fitsHeight(smoliv, 0.15, 'XXS')).toBe(true);
-  expect(fitsHeight(smoliv, 0.16, 'XXS')).toBe(false);
-});
-
-/** A form the game master gives no bands, as it gives Minior's Meteor forms none, is one no height rules out. */
-test('a form with no bands fits every height', () => {
-  const meteor = form('Minior', 'Meteor');
-
-  expect(meteor.heights).toBe(null);
-  expect(fitsHeight(meteor, 100, 'XXS')).toBe(true);
-});
-
-/**
- * Running `hpOf` backwards, which is how a level is settled. It can answer more than one level, because `hpOf` floors
- * and two neighbouring multipliers land on the same integer — which is what the overlay's stated level picks among,
- * and what a reader expecting exactly one would be wrong about.
- *
- * How often is measured here rather than claimed: over all 101 levels of one form, 63 HPs belong to a single level and
- * 38 are shared by exactly two. Never three, and the two are always adjacent half steps, so the shortlist the overlay
- * states only ever has to break a tie between neighbours.
- */
-test('an HP admits one level or two adjacent ones, never more', () => {
-  const thundurus = form('Thundurus', 'Incarnate');
-  const ivs = iv(7, 7, 10);
-  const sizes = new Map<number, number>();
-
-  for (const [, multiplier] of DATA.cpm) {
-    const levels = levelsOf(DATA, thundurus, ivs, hpOf(thundurus, ivs, multiplier));
-    sizes.set(levels.length, (sizes.get(levels.length) ?? 0) + 1);
-
-    for (const level of levels) {
-      expect(hpOf(thundurus, ivs, multiplierOf(DATA, level) ?? 0), `level ${level} does not show that HP`).toBe(
-        hpOf(thundurus, ivs, multiplier),
-      );
-    }
-
-    // Adjacent, which is what makes the overlay a tie-break rather than a search.
-    if (levels.length === 2) {
-      expect(Math.abs((levels[1] ?? 0) - (levels[0] ?? 0)), `${levels.join(' and ')} are not neighbours`).toBe(0.5);
-    }
-  }
-
-  expect(Object.fromEntries(sizes), 'how many levels share an HP has changed').toStrictEqual({ 1: 63, 2: 38 });
-
-  // The capture that states 118 is settled outright, so its overlay has nothing to arbitrate.
-  expect(levelsOf(DATA, thundurus, ivs, 118)).toStrictEqual([20]);
-  expect(levelsOf(DATA, thundurus, ivs, 9_999), 'an HP no level reaches admits one').toStrictEqual([]);
+test('a form carries the heights its size bands meet at, or none', () => {
+  expect(form('Pikachu').heights).toStrictEqual([0.196, 0.2, 0.3, 0.5, 0.6, 0.7]);
+  expect(form('Minior', 'Meteor').heights).toBe(null);
 });
 
 test('an edit distance is over folded text, so case and accents cost nothing', () => {
@@ -301,7 +201,7 @@ test('a form is found by the species and form name the scan writes', () => {
   ]);
 
   // The ordinary form of a species carries no form name rather than `Normal`, which is what lets a label be written as
-  // the species alone — and null rather than empty, which is how the overlay and the fixture table spell no form.
+  // the species alone — and null rather than empty, which is how the fixture table spells no form.
   expect(form('Pikachu').form).toBe(null);
 });
 
