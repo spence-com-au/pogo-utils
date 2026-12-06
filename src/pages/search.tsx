@@ -959,9 +959,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             The query
           </h2>
 
-          {root.parts.length === 0 ? (
-            <p class="empty">Nothing here yet — add a filter to start.</p>
-          ) : (
+          {root.parts.length > 0 && (
             <ol class="cards" aria-label="Cards, all of which must match">
               {root.parts.map(renderCard)}
             </ol>
@@ -971,10 +969,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             + Add a filter
           </button>
 
-          <p class="help">
-            A Pokémon has to match every card, but only one pill on each. Press a pill to switch it between{' '}
-            <em>required</em> and <em>ruled out</em>, <kbd>✕</kbd> to remove it, or <em>+ or</em> to add an alternative.
-          </p>
+          <p class="help">A Pokémon has to match every card, but only one pill on each.</p>
         </section>
 
         <Results tree={state.tree} />
