@@ -814,6 +814,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               spellcheck={false}
               aria-label="Search string"
               aria-invalid={rawError !== null}
+              aria-describedby="syntaxHelp"
               onFocus={() => {
                 setRawFocused(true);
 
@@ -915,6 +916,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            */}
           <p class="broken" role="alert" hidden={error === null && rawError === null}>
             {ticked(rawError ?? error ?? '')}
+          </p>
+
+          <p class="help" id="syntaxHelp">
+            You can use brackets, which the game can't take. When you stop typing, the search is rewritten as the cards
+            below.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
@@ -1242,7 +1248,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 );
               })}
             </div>
-            {/* Laid out by hand, for the reason the syntax help above the cards gives. */}
+            {/* Laid out by hand: Prettier leaves a trailing `{' '}` out of the width it fills to, and so sets a line
+                past 120. */}
             {/* prettier-ignore */}
             <p class="help">
               Leave an end empty, or on <em>Any level</em>, to leave that side open. IVs count in the appraisal's
@@ -1285,7 +1292,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               </select>
             </MarkedBox>
 
-            {/* Laid out by hand, for the reason the syntax help above the cards gives. */}
+            {/* Laid out by hand, for the reason the Ranges help above gives. */}
             {/* prettier-ignore */}
             <p class="help">
               A move name, a type, <code>special</code> or <code>weather</code>, in the slot you pick:{' '}
