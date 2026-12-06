@@ -515,13 +515,21 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * blur before it reads anything, and a keystroke takes the last refusal away.
    *
    * **A query that does not read leaves the cards as they were**, the refusal said under the box and the cards going on
-   * showing the last query that read. An empty box is neither, and leaves them too — clearing the text is not asking
-   * for every Pokémon.
+   * showing the last query that read. An emptied box clears the cards, since that is the only way the box has to say
+   * it wants nothing.
    *
    * Not through `arrange`, which would wipe `raw` — the reader is the one driving the tree, so their typed form stays
    * as it is and the next focus shows it again. Card edits still wipe it, through `edit`.
    */
   function importTyped(text: string) {
+    if (text.trim() === '') {
+      setRawError(null);
+      setState((was) => ({ ...was, tree: emptyState().tree }));
+      setTypedBound(null);
+
+      return;
+    }
+
     const { tree, error: readError } = read(text);
     const laid = tree === null ? null : asCards(tree);
 
