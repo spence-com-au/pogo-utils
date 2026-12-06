@@ -403,11 +403,7 @@ export function Results({ tree }: { tree: Node }) {
   if (rows === null || found === null || spriteOf === null) {
     return (
       <section class="results" aria-label="Your Pokémon">
-        <p class="empty">
-          {status.state === 'reading' || held
-            ? 'Reading your Pokémon…'
-            : 'Open your PGSharp export with 📱 in the top bar to see which of your Pokémon match.'}
-        </p>
+        <p class="empty">{status.state === 'reading' || held ? 'Reading your Pokémon…' : 'No export open yet.'}</p>
       </section>
     );
   }
