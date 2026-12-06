@@ -968,6 +968,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <button type="button" class="add-card" onClick={() => openSheet(root.parts.length)}>
             + Add a filter
           </button>
+
+          <p class="help">A Pokémon has to match every card, but only one pill on each.</p>
         </section>
 
         <Results tree={state.tree} />
