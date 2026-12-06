@@ -918,14 +918,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             {ticked(rawError ?? error ?? '')}
           </p>
 
-          {/* Laid out by hand: Prettier leaves a trailing `{' '}` out of the width it fills to, and so set a line past
-              120. */}
-          {/* prettier-ignore */}
           <p class="help" id="syntaxHelp">
-            <code>&amp;</code> and <code>|</code> mean <em>and</em>; <code>,</code> <code>;</code> and{' '}
-            <code>:</code> mean <em>or</em>; <code>!</code> rules out what follows. So{' '}
-            <code>(pikachu&amp;shiny),(pumpkaboo&amp;xxl)</code> matches a shiny Pikachu <em>or</em> an XXL Pumpkaboo.
-            The game has no brackets, so when you stop typing, the search is rewritten as cards below without them.
+            You can use brackets, which the game can't take. When you stop typing, the search is rewritten as the cards
+            below.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
@@ -1248,7 +1243,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 );
               })}
             </div>
-            {/* Laid out by hand, for the reason the syntax help above the cards gives. */}
+            {/* Laid out by hand: Prettier leaves a trailing `{' '}` out of the width it fills to, and so sets a line
+                past 120. */}
             {/* prettier-ignore */}
             <p class="help">
               Leave an end empty, or on <em>Any level</em>, to leave that side open. IVs count in the appraisal's
@@ -1291,7 +1287,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               </select>
             </MarkedBox>
 
-            {/* Laid out by hand, for the reason the syntax help above the cards gives. */}
+            {/* Laid out by hand, for the reason the Ranges help above gives. */}
             {/* prettier-ignore */}
             <p class="help">
               A move name, a type, <code>special</code> or <code>weather</code>, in the slot you pick:{' '}
