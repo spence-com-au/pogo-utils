@@ -28,14 +28,10 @@ export const GAME_MASTER = 'data/game-master.json';
 export const TESSERACT_VENDOR = 'vendor/tesseract/';
 
 /**
- * What the demo phone in `src/tools/inventory/demo.mts` serves: a detail screen every screenshot answers with, a
- * storage grid `wm` reads for the phone's screen size, and a made-up PGSharp export the Pokédex marks owned species
- * against. The captures are the corpus's own rather than copies, so covering a trainer name on one covers it on the
- * site too; the export is invented and holds no account.
+ * What the demo phone in `src/tools/inventory/demo.mts` serves: a made-up PGSharp export the Search page judges and the
+ * Pokédex marks owned species against. It is invented and holds no account.
  */
-export const DEMO_DETAIL = 'src/tools/inventory/fixtures/deoxys-attack.png';
 export const DEMO_STATS = 'src/tools/inventory/fixtures/snapshot.json';
-export const DEMO_STORAGE = 'src/tools/inventory/fixtures/storage/grid.png';
 
 /**
  * What the demo phone in `src/battle/demo.ts` plays: a Training battle the loop won against `leader` in `league` on a

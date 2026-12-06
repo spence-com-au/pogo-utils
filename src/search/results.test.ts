@@ -56,7 +56,7 @@ test('sorts as the game does, ties falling to the newest catch', () => {
   expect(names('number').slice(0, 3)).toEqual(['Venusaur', 'Charmander', 'Pikachu']);
   expect(names('number').at(-1)).toBe('Unknown');
   expect(names('cp').slice(0, 2)).toEqual(['Dragonite', 'Venusaur']);
-  const hp = (rows: readonly Row[]) => rows.map((row) => row.hp ?? 0);
+  const hp = (rows: readonly Row[]) => rows.map((row) => row.hp);
 
   expect(hp(sorted(ROWS, 'hp'))).toEqual(hp(ROWS).toSorted((one, two) => two - one));
 

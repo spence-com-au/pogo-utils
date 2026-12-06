@@ -95,8 +95,8 @@ const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
   recent,
   favourite: (one, two) => Number(two.favourite) - Number(one.favourite),
   number: (one, two) => last(one.dex) - last(two.dex),
-  hp: (one, two) => (two.hp ?? 0) - (one.hp ?? 0),
-  cp: (one, two) => (two.cp ?? 0) - (one.cp ?? 0),
+  hp: (one, two) => two.hp - one.hp,
+  cp: (one, two) => two.cp - one.cp,
   name: (one, two) => sortName(one).localeCompare(sortName(two)),
 };
 

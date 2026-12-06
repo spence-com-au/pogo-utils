@@ -188,8 +188,6 @@ test('the appraisal’s stars begin at 23, 30, 37 and 45 points', () => {
       expect(ask(`${star}*`, row), `${attack}/${defense}/${stamina} at ${star}*`).toBe(star === stars ? 'yes' : 'no');
     }
   }
-
-  expect(ask('0*', { ...PIKACHU, iv: null })).toBe('unsure');
 });
 
 test('shadow, purified and costume are the export’s own flags', () => {
@@ -247,7 +245,6 @@ test('a span is read open at either end and the same whichever way round its end
   expect(ask('cp-800 & hp-86 & 25', PIKACHU)).toBe('yes');
   expect(ask('cp-700, hp-85, 26', PIKACHU)).toBe('no');
   expect(ask('hp90-, !cp700-800', PIKACHU)).toBe('no');
-  expect(ask('hp80-90', { ...PIKACHU, hp: null })).toBe('unsure');
   expect(ask('25', UNKNOWN)).toBe('unsure');
 
   // The Builder's two boxes can hold the higher number first, which `tree.js` reads as the span it swaps them into.

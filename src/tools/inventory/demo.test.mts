@@ -1,29 +1,19 @@
 /**
- * The demo phone driven as the pages drive it — through a `Device`, over the recordings the site publishes for it
- * and under real OCR — so what passes here is what a reader with no phone sees: the one detail screen at every read,
- * and a made-up export the Pokédex marks owned species against.
+ * The demo phone driven as the pages drive it — through a `Device`, over the files the site publishes for it — so what
+ * passes here is what a reader with no phone sees: a made-up export the Search page judges and the Pokédex marks owned
+ * species against.
  */
 
-import { DEMO_DETAIL, DEMO_STATS } from '../../generated.ts';
+import { DEMO_STATS } from '../../generated.ts';
 import { Device } from '../../core/adb.mts';
 import { demoTransport } from './demo.mts';
 import { readExport } from './pgstats.mts';
-import { decodePng, screenIn, type Image } from '../../core/png.mts';
-import { useTestEngine } from '../../core/node/test-engine.mts';
 import { readFileSync } from 'node:fs';
-import { afterAll, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 
 const ROOT = new URL('../../../', import.meta.url);
 
 const read = (path: string) => Promise.resolve(new Uint8Array(readFileSync(new URL(path, ROOT))));
-
-/** A recording as a phone would have drawn it, which for a detail capture is its stitch's first screen. */
-const screenAt = (path: string) => screenIn(decodePng(new Uint8Array(readFileSync(new URL(path, ROOT)))));
-
-const same = (a: Image, b: Image) =>
-  a.width === b.width && a.height === b.height && Buffer.compare(a.data, b.data) === 0;
-
-afterAll(useTestEngine());
 
 test("a read of PGSharp's export answers the made-up snapshot the Pokédex marks against", async () => {
   const device = new Device(demoTransport(read));
@@ -31,13 +21,8 @@ test("a read of PGSharp's export answers the made-up snapshot the Pokédex marks
   expect(await readExport(device)).toBe(readFileSync(new URL(DEMO_STATS, ROOT), 'utf8'));
 });
 
-test('every screenshot is the one detail screen, one screen rather than the stitch', async () => {
-  const device = new Device(demoTransport(read));
-  const first = await device.screenshot();
-  const again = await device.screenshot();
-
-  expect(same(first, screenAt(DEMO_DETAIL))).toBe(true);
-  expect(same(again, screenAt(DEMO_DETAIL))).toBe(true);
+test('a screenshot is refused, the demo phone having no screen to show', async () => {
+  await expect(new Device(demoTransport(read)).screenshot()).rejects.toThrow('no screen to show');
 });
 
 test('asked what it is, it answers as the Pixel 8 Pro its recordings were taken on', async () => {
@@ -46,8 +31,7 @@ test('asked what it is, it answers as the Pixel 8 Pro its recordings were taken 
     model: 'Pixel 8 Pro',
     android: '17',
 
-    // Its 1344 × 2992 at the display size the recordings were drawn at, read off them: a recording from another phone
-    // fails here, which is when the model above wants changing with it.
+    // Its 1344 × 2992 at the display size it was scaled to, which is the one `wm size` lists last.
     screen: [1008, 2244],
     battery: 76,
   });

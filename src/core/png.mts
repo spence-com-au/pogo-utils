@@ -436,26 +436,6 @@ export function crop(image: Image, left: number, top: number, width: number, hei
 }
 
 /**
- * The screen a capture holds: the capture itself where it is one, and the first `Viewport` rows where it is a stitch.
- *
- * This is what lets a stitch be the only file committed for a detail screen. `stitch` keeps every row above the
- * scrolling band's foot from its first frame verbatim, so a stitch's top rows *are* that screen, and the crop is
- * exactly `Viewport` rows tall so every fraction of `image.height` lands where it was measured.
- *
- * Not a perfect substitute: the crop's last rows come from the *final* frame where a screen's come from the first.
- * Nothing reads there, so no region moves — what moves is Tesseract's page segmentation, which takes the whole image.
- * Identical pixels, a different answer, because the page they sit on differs elsewhere.
- */
-export const screenIn = (image: Image): Image => {
-  // Matched whole rather than split and converted, `Number('')` being 0 and not `NaN`: a `Viewport` of `4x` reads as a
-  // screen four wide and none tall, which `crop` answers as an empty image. A pattern says what a scroll capture writes
-  // and nothing else, so every way of being damaged lands in the branch that hands the capture back whole.
-  const stated = /^(\d+)x(\d+)$/.exec(image.text?.Viewport ?? '');
-
-  return stated ? crop(image, 0, 0, Number(stated[1]), Number(stated[2])) : image;
-};
-
-/**
  * A nearest-neighbour enlargement. Tesseract reads small text better with more pixels under it, but only up to a
  * point: measured over twelve overlay captures, 2x turned `14/18/12` into the `14/13/12` it really was, where 3x and
  * 4x started reading the `L` of the level as a `1`.
@@ -522,25 +502,6 @@ export const luminance = (r: number, g: number, b: number) => 0.2126 * r + 0.715
 
 /** How far a pixel is from grey: zero for black, white and every grey between. */
 export const chroma = (r: number, g: number, b: number) => Math.max(r, g, b) - Math.min(r, g, b);
-
-/**
- * Bright, unsaturated pixels as black on white, the pairing Tesseract reads best. Both bounds earn their place on
- * PGSharp's overlay: the luminance floor drops the dark box the text sits on, and the chroma ceiling drops the IV
- * percentage, which shares the line and is colour-coded by quality. Dropping that is the point rather than a cost, it
- * being derivable from the three IVs beside it.
- */
-export function isolate(image: Image, minLuminance: number, maxChroma: number): Image {
-  return threshold(image, (r, g, b) => luminance(r, g, b) >= minLuminance && chroma(r, g, b) <= maxChroma);
-}
-
-/**
- * Black where a channel reaches `min` and white elsewhere, which is `isolate` without the colour test. What that buys
- * is the thin strokes a chroma limit clips: measured on five captures, the near-white treatment reads `2/4/13` where
- * this reads `12/4/13`.
- */
-export function brighten(image: Image, min: number): Image {
-  return threshold(image, (r, g, b) => Math.max(r, g, b) >= min);
-}
 
 /** Black where `keep` holds for a pixel's three channels and white elsewhere, opaque throughout. */
 export function threshold(image: Image, keep: (r: number, g: number, b: number) => boolean): Image {

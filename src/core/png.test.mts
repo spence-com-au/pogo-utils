@@ -10,18 +10,15 @@
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { expect, test } from 'vitest';
 import {
-  brighten,
   crc32 as ownCrc32,
   crop,
   decodePng,
   decodeScreencap,
   difference,
   encodePng,
-  isolate,
   pad,
   rgb,
   scale,
-  screenIn,
   type Image,
 } from './png.mts';
 
@@ -47,32 +44,6 @@ test('an image survives being encoded and decoded byte for byte', () => {
   expect([back.width, back.height]).toStrictEqual([7, 5]);
   expect([...back.data]).toStrictEqual([...image.data]);
   expect(back.text, 'a file carrying no `tEXt` reads as carrying none, not as an empty one').toBeUndefined();
-});
-
-/**
- * `screenIn` crops to the `Viewport` a stitch records and hands anything else back untouched, which is what lets one
- * file be committed where a screen and a stitch used to be.
- *
- * The untouched cases are the ones worth pinning: a capture carrying no chunk is a screen already, and a capture
- * carrying a `Viewport` that is not two numbers is damaged — cropping on either reading would answer an image of the
- * wrong size, where handing it back answers one the caller can still measure.
- */
-test('`screenIn` crops to a recorded `Viewport`, and leaves anything else alone', () => {
-  const image = ramp(4, 6);
-
-  expect([screenIn(image).width, screenIn(image).height], 'no chunk, so already a screen').toStrictEqual([4, 6]);
-
-  const carried = decodePng(encodePng(image, { Viewport: '4x2' }));
-  const screen = screenIn(carried);
-
-  expect([screen.width, screen.height]).toStrictEqual([4, 2]);
-  expect([...screen.data], 'the crop is the top rows, not a resize').toStrictEqual([...crop(image, 0, 0, 4, 2).data]);
-
-  for (const damaged of ['', '4', 'wide x tall', '4x', 'x2']) {
-    const back = screenIn(decodePng(encodePng(image, { Viewport: damaged })));
-
-    expect([back.width, back.height], `Viewport ${JSON.stringify(damaged)} was cropped to`).toStrictEqual([4, 6]);
-  }
 });
 
 /**
@@ -462,45 +433,6 @@ test('an image that cannot be centred on a whole pixel is refused rather than pl
   expect(() => pad(ramp(3, 3), 4, [0, 0, 0])).toThrow(/cannot centre a 3x3 image in 4x4/);
   expect(() => pad(ramp(5, 5), 4, [0, 0, 0])).toThrow(/cannot centre/);
   expect(() => pad(ramp(2, 3), 4, [0, 0, 0])).toThrow(/cannot centre/);
-});
-
-/**
- * Both bounds of `isolate`, which is what the overlay needs and what a plain luminance threshold cannot give: the floor
- * drops the dark box the text sits on, and the ceiling drops the IV percentage, which is coloured by how good the
- * Pokémon is. Black is the ink here and white the page, which is the pairing Tesseract reads best.
- */
-test('isolate keeps a pixel only where it is both bright enough and grey enough', () => {
-  // Cyan rather than the magenta the overlay draws at 93, because magenta's luminance is 72.6 and so fails the floor
-  // before the ceiling is ever reached — an assertion that would pass with the colour test deleted. Cyan is 200.8,
-  // which is the IV percentage at 86 and the one that genuinely needs the chroma half.
-  const pixels: [number, number, number][] = [
-    [255, 255, 255],
-    [40, 40, 40],
-    [0, 255, 255],
-  ];
-  const data = new Uint8Array(pixels.length * 4);
-  pixels.forEach((p, i) => data.set([...p, 255], i * 4));
-
-  const out = isolate({ width: pixels.length, height: 1, data }, 150, 55);
-
-  expect(rgb(out, 0, 0), 'white is bright and grey, so it is ink').toStrictEqual([0, 0, 0]);
-  expect(rgb(out, 1, 0), 'dark grey fails the luminance floor').toStrictEqual([255, 255, 255]);
-  expect(rgb(out, 2, 0), 'cyan is bright enough and fails the chroma ceiling').toStrictEqual([255, 255, 255]);
-});
-
-test('brighten is the same test without the colour half, so it keeps what isolate drops', () => {
-  // The same cyan, which is the pair of tests saying something neither says alone: `isolate` deletes it for being
-  // coloured and `brighten` keeps it for being bright, which is why the overlay is read both ways. Cyan rather than
-  // magenta because the brightest channel has to be one that is **not** red — against a red-only test magenta's 255
-  // passes either way, and the thing being asserted is that all three channels are looked at.
-  const data = new Uint8Array(8);
-  data.set([0, 255, 255, 255], 0);
-  data.set([40, 40, 40, 255], 4);
-
-  const out = brighten({ width: 2, height: 1, data }, 150);
-
-  expect(rgb(out, 0, 0), 'cyan reaches the floor on its brightest channel').toStrictEqual([0, 0, 0]);
-  expect(rgb(out, 1, 0)).toStrictEqual([255, 255, 255]);
 });
 
 /**
