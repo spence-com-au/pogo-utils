@@ -237,6 +237,26 @@ export function multiplierOf(data: GameData, level: number): number | null {
 export const BANDS = ['XXS', 'XS', null, 'XL', 'XXL'] as const;
 
 /**
+ * Which of `BANDS` a height falls in by the form's bounds: 2, the middle band, is the ordinary size, which draws no
+ * badge. -1 where the height is outside every band or the form has no bounds. A height on an edge goes to the smaller
+ * band.
+ */
+export function bandOf(form: Form, height: number): number {
+  const heights = form.heights;
+
+  if (!heights) {
+    return -1;
+  }
+
+  return BANDS.findIndex((_, index) => {
+    const low = heights[index];
+    const high = heights[index + 1];
+
+    return low !== undefined && high !== undefined && height >= low && height <= high;
+  });
+}
+
+/**
  * Levenshtein distance over folded text, so case, accents and OCR's stray punctuation cost nothing. `within` measures
  * `a` against the nearest stretch of `b` rather than all of it, which costs nothing for what it leaves off either end:
  * `TIVE` is no distance within SUPER EFFECTIVE.

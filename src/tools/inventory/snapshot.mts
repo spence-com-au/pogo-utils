@@ -14,7 +14,7 @@
  * strings, and taking them as strings is this function's contract.
  */
 
-import { BANDS, type Form, type GameData, type IVs, type Size } from '../../core/game-master.mts';
+import { BANDS, bandOf, type Form, type GameData, type IVs, type Size } from '../../core/game-master.mts';
 import { type Moves } from '../../core/moves.mts';
 import { fold } from '../../core/ocr.mts';
 import { validateSnapshot } from './schema.mts';
@@ -355,20 +355,8 @@ function sizeOf(form: Form | null, mon: Mon): Size | null {
     return BANDS[mon.size - 1] ?? null;
   }
 
-  const heights = form?.heights;
-
-  if (!heights) {
-    return null;
-  }
-
-  const band = BANDS.findIndex((_, index) => {
-    const low = heights[index];
-    const high = heights[index + 1];
-
-    return low !== undefined && high !== undefined && mon.heightM >= low && mon.heightM <= high;
-  });
-
-  return band === -1 ? null : (BANDS[band] ?? null);
+  // A height in the middle band, or in none, has no badge to draw; `judge.ts` tells the two apart with `bandOf`.
+  return form === null ? null : (BANDS[bandOf(form, mon.heightM)] ?? null);
 }
 
 /**
