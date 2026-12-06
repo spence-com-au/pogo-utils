@@ -380,16 +380,13 @@ test('types, what hurts them and what the moves hit are read off the game data',
   expect(ask('>water & !>rock & @electric & @normal & !@fire', PIKACHU)).toBe('yes');
 });
 
-test('Mega and Max read the species where the Pokémon itself says nothing', () => {
+test('Mega reads the species where the Pokémon itself says nothing', () => {
   expect(ask('megaevolve & mega2', VENUSAUR)).toBe('yes');
   expect(ask('mega1', VENUSAUR)).toBe('no');
   expect(ask('megaevolve', CHARMANDER)).toBe('no');
 
   // A species with no Mega holds no Mega level at all.
   expect(ask('mega0-', CHARMANDER)).toBe('no');
-
-  // The export says this Charmander is Dynamax, so its species can Dynamax.
-  expect(ask('dynamax', CHARMANDER)).toBe('yes');
 });
 
 test('a buddy that has walked has a buddy level, and one that has not may still have one', () => {

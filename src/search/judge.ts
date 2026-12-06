@@ -173,8 +173,8 @@ function anyMove(
 
 /**
  * The value a range reads of one Pokémon, as the lowest and highest it could be: one number where the export settles
- * it, a span where it only narrows it, and null where the Pokémon holds no value at all — a `sparse` range's species
- * that cannot hold one.
+ * it, a span where it only narrows it, and null where the Pokémon holds no value at all on a `sparse` range: a species
+ * that cannot hold one, or a Pokémon the export does not mark as able to Dynamax.
  */
 type Value = readonly [number, number] | null;
 
