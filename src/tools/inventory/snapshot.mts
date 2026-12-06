@@ -164,23 +164,31 @@ export function trainerOf(snapshot: Snapshot): Trainer | null {
  * The raw game IDs a row was derived from, kept beside it so a resolution gone wrong is visible.
  *
  * `originDetailCase` is the game's enum for how the Pokémon was caught. Its values are not documented, so what each
- * one means has been read off the user's own export of 13337 Pokémon — every case against the other fields that
- * narrow it down, `hatchedFromEgg`, `pokemonDisplay.alignment` and the species the game only hands out through one
- * path — and left unplaced otherwise, so the terms a case cannot speak for are answered unsure.
+ * one means has been read off the user's own export of 13486 Pokémon — every case against the other fields that
+ * narrow it down, `hatchedFromEgg`, `pokemonDisplay.alignment`, `pokemonDisplay.breadModeEnum` and the species the
+ * game only hands out through one path — and left unplaced otherwise, so the terms a case cannot speak for are
+ * answered unsure.
  *
  * | Case | Count | Meaning                                        | Established by                                                                 |
  * | ---- | ----- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
- * |    1 |  5353 | Wild encounter (grass, lure, fromFort)         | Biggest bucket, every row unaligned, no hatched, no raid-only species          |
- * |    2 |   714 | Hatched from an egg                            | Every one of the 714 has `hatchedFromEgg: true`                                |
- * |    3 |  1806 | Raid boss catch (incl. Mega, Remote, Shadow)   | Dominated by raid-only legendaries; the 71 shadows are Shadow Raid bosses     |
- * |    5 |    83 | GO Battle League encounter reward              | Pikachu VS 2019 + GBL Rank 24 encounters (Scraggy, Mienfoo, Frillish, Kyurem) |
- * |    6 |   112 | Team GO Rocket catch                           | Alignment is 1 or 2 on 112/112 (Shadow or Purified)                            |
- * |    7 |    44 | Photobomb (snapshot)                           | Smeargle is 14/16 in this case, and no other case holds Smeargle               |
- * |    9 |    61 | Vivillon postcard unlock                       | Only Scatterbug, Spewpa and Vivillon; nothing else lands here                  |
+ * |    1 |  5303 | Wild encounter (grass, lure, fromFort)         | Biggest bucket, every row unaligned, no hatched, no raid-only species          |
+ * |    2 |   752 | Hatched from an egg                            | Every one of the 752 has `hatchedFromEgg: true`                                |
+ * |    3 |  1993 | Raid boss catch (incl. Mega, Remote, Shadow)   | Dominated by raid-only legendaries; the shadows are Shadow Raid bosses         |
+ * |    4 |  1923 | Field, Timed or Special Research reward        | Owner read; species dominated by Community Day targets with Pikachu the top    |
+ * |    5 |    91 | GO Battle League encounter reward              | Pikachu VS 2019 + GBL Rank 24 encounters (Scraggy, Mienfoo, Frillish, Kyurem) |
+ * |    6 |   122 | Team GO Rocket catch                           | Alignment is 1 or 2 on 122/122 (Shadow or Purified)                            |
+ * |    7 |    42 | Photobomb (snapshot)                           | Smeargles share the case with no other, and Smeargle only comes from snapshots |
+ * |    9 |    26 | Vivillon postcard unlock                       | Only Scatterbug, Spewpa and Vivillon; nothing else lands here                  |
+ * |   13 |   341 | Max Battle catch (Dynamax or Gigantamax)       | Every row has `breadModeEnum` ∈ {1, 2}, all 2025-2026, Max-Battle-only species |
  *
- * Cases 0, 4, 10 and 13, and the null case the older exports leave, were not settled — the species in them overlap
- * with event wild spawns, Community Day research rewards, Mega raids and Masterwork research without one case holding
- * either kind alone — so the Search terms a case 4/10/13/null Pokémon could answer stay `unsure`.
+ * Cases 0 and 10, and the null case the older exports leave, were not settled. Case 0's species list (the Eevee
+ * family and starters pre-2021, event-costume Pikachu and Eevee from 2026) and case 10's five 2026 starters do not
+ * yet line up with one origin alone, and `originDetail` was absent entirely on catches before late 2021 — the null
+ * rows run from 2016 through 2020, dominated by Unown and other raid-era species. So the Search terms a case
+ * 0/10/null Pokémon could answer stay `unsure`.
+ *
+ * Case 13 is placed but the Search catalogue has no pill for it yet; `judge.ts` maps it to `null` in the case table
+ * so every current origin pill answers `no` for a Max Battle catch rather than unsure.
  */
 export interface Raw {
   id: string;
