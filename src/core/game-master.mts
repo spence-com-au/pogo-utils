@@ -275,6 +275,26 @@ export function levelsOf(data: GameData, form: Form, iv: IVs, hp: number): numbe
 export const BANDS = ['XXS', 'XS', null, 'XL', 'XXL'] as const;
 
 /**
+ * Which of `BANDS` a height falls in by the form's bounds: 2, the middle band, is the ordinary size, which draws no
+ * badge. -1 where the height is outside every band or the form has no bounds. A height on an edge goes to the smaller
+ * band.
+ */
+export function bandOf(form: Form, height: number): number {
+  const heights = form.heights;
+
+  if (!heights) {
+    return -1;
+  }
+
+  return BANDS.findIndex((_, index) => {
+    const low = heights[index];
+    const high = heights[index + 1];
+
+    return low !== undefined && high !== undefined && height >= low && height <= high;
+  });
+}
+
+/**
  * How far the printed height can be from the one the game banded, which prints to the centimetre and rounds rather than
  * truncating: `smoliv.png` reads 0.15m under an XXS badge, Smoliv's XXS band being 0.147 to 0.15, which truncated
  * would print as 0.14.
