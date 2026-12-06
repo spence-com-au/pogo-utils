@@ -5,19 +5,6 @@
  *
  * Usage, from the repository root, with the phone plugged in and USB debugging on:
  *
- *   pnpm phone screen-off [OPTIONS]
- *     Turn the phone's panel off beneath Android, to spare an OLED a long battle's still HUD. The game goes on
- *     drawing, `screenrecord` on recording and touches on landing as if it were lit, since Android is not told. It
- *     stays dark until screen-on, or until the phone sleeps and is woken, which Pokémon GO's own wake lock puts off
- *     for as long as the game is in front.
- *
- *     --serial SERIAL  the phone to drive, where more than one is plugged in
- *
- *   pnpm phone screen-on [OPTIONS]
- *     Turn the panel back on.
- *
- *     --serial SERIAL  the phone to drive, where more than one is plugged in
- *
  *   pnpm phone about [OPTIONS]
  *     Print what the phone says of itself — maker, model, Android version, screen size and battery charge — one
  *     field a line. A field the phone did not name is left out rather than printed empty.
@@ -36,6 +23,19 @@
  *     and pull it to LOCAL, or to the current directory under its own name where LOCAL is left out, matching
  *     `adb pull`'s own default. Prints the local path the file landed at, resolving LOCAL to `LOCAL/NAME` where
  *     LOCAL names an existing directory; exits 1 when there is no such file, or `adb pull` fails.
+ *
+ *     --serial SERIAL  the phone to drive, where more than one is plugged in
+ *
+ *   pnpm phone screen-off [OPTIONS]
+ *     Turn the phone's panel off beneath Android, to spare an OLED a long battle's still HUD. The game goes on
+ *     drawing, `screenrecord` on recording and touches on landing as if it were lit, since Android is not told. It
+ *     stays dark until screen-on, or until the phone sleeps and is woken, which Pokémon GO's own wake lock puts off
+ *     for as long as the game is in front.
+ *
+ *     --serial SERIAL  the phone to drive, where more than one is plugged in
+ *
+ *   pnpm phone screen-on [OPTIONS]
+ *     Turn the panel back on.
  *
  *     --serial SERIAL  the phone to drive, where more than one is plugged in
  *
