@@ -186,8 +186,9 @@ export function trainerOf(snapshot: Snapshot): Trainer | null {
  * |   13 | `BREADBATTLE` |   341 | Max Battle catch (Dynamax or Gigantamax)      |
  *
  * Case 0 and a missing `originDetail` both mean no origin was recorded. The export's 195 case-0 Pokémon run from 2018
- * to 2026. Its rows with no `originDetail` were caught between 2016 and 2020, before the game wrote one. Neither says
- * how the Pokémon was caught, so the Search terms answer `unsure` on them.
+ * to 2026, and the 97 from before 2021 are all evolved species. Its 2684 rows with no `originDetail` were caught
+ * between 2016 and 2020, before the game wrote one. The game's own origin search finds neither, so the Search
+ * page's origin pills answer `no` on both, as `judge.ts` sets out.
  */
 export interface Raw {
   id: string;

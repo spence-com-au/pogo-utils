@@ -353,11 +353,18 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
     expect(ask('remoteraid, exraid, megaraid, primalraid', row)).toBe('no');
   }
 
-  // Case 0 is the game recording no origin, so every origin term is `unsure`, and the same goes for an export that
-  // leaves `originDetail` out, which UnownR stands in for.
+  // Case 0 records no origin, and neither does an export that leaves `originDetail` out, which UnownR stands in
+  // for. The game's own search finds neither under any origin term, so every one reads `no`.
   const NO_ORIGIN: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, originDetailCase: 0 } };
-  expect(ask('raid, research, rocket, gbl, snapshot', NO_ORIGIN)).toBe('unsure');
-  expect(ask('raid, research, rocket, gbl, snapshot', byForm('UnownR'))).toBe('unsure');
+
+  for (const row of [NO_ORIGIN, byForm('UnownR')]) {
+    expect(ask('raid, research, rocket, gbl, snapshot', row)).toBe('no');
+    expect(ask('remoteraid, exraid, megaraid, primalraid', row)).toBe('no');
+  }
+
+  // A case past the game's enum is a kind of catch newer than this reader, which the game might count under a pill.
+  const NEWER: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, originDetailCase: 14 } };
+  expect(ask('raid, research, rocket, gbl, snapshot', NEWER)).toBe('unsure');
 });
 
 test('the catch date is counted in days where the reader is, and in the year it fell in', () => {

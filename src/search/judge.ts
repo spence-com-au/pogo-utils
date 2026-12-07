@@ -2,7 +2,7 @@
  * A query asked of the reader's own Pokémon, read off PGSharp's export rather than typed into the game.
  *
  * **Three answers, not two.** The export and the bundled game data know most of what a search asks but not all of it:
- * nothing here knows a species' family or what it evolves into, which raid or research a Pokémon came from, its buddy
+ * nothing here knows a species' family or what it evolves into, which kind of raid a Pokémon came from, its buddy
  * level past having walked at all, or the weather where the reader is. A pill asked one of those is `unsure`, and it
  * stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in an `all` is a `no` and a
  * `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps `yes` and `no` and leaves
@@ -40,11 +40,16 @@ type OriginTerm = 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 
 
 /**
  * Each `originDetailCase` mapped to the Search page's origin term that answers `yes` on it, or to `null` where no
- * Search pill names the case: the tutorial starter, a Power Spot, an Incense or Lure encounter, a Max Battle. See
- * `snapshot.mts` `Raw` for the game's own name of each. Left out are the two that record no origin at all, case 0
- * and an export with no `originDetail`: a Pokémon in one of them answers unsure for every origin term.
+ * Search pill names the case: no origin recorded, the tutorial starter, a Power Spot, an Incense or Lure encounter, a
+ * Max Battle. See `snapshot.mts` `Raw` for the game's own name of each.
+ *
+ * No origin recorded is `no` because the game's own search says so. A shiny Lugia caught in March 2018, when Lugia
+ * came only from raids, has no `originDetail`, and `lugia&cp2089&raid,research,rocket,gbl,snapshot` finds nothing
+ * in the game. The same query finds nothing for an Altaria and a Squirtle in case 0, while a 2020 Lugia in case 3
+ * still turns up under `raid`.
  */
 const ORIGIN_TERM_BY_CASE: Record<number, OriginTerm | null> = {
+  0: null,
   1: 'wild',
   2: 'hatched',
   3: 'raid',
@@ -66,6 +71,9 @@ const ORIGIN_TERM_BY_CASE: Record<number, OriginTerm | null> = {
  * either way. The sub-raid terms (`remote`, `exraid`, `megaraid`, `primalraid`) stay unsure on a raid catch, since
  * the case does not say which kind of raid, and read `no` where the Pokémon is not from a raid at all.
  *
+ * A missing `originDetail` reads as case 0, since both record no origin. A case past the table is a kind of catch
+ * newer than it, which might be one the game counts under a pill, so it stays unsure.
+ *
  * The id for Remote raid is `remote` rather than `remoteraid`, which is the typed term the parser folds into it —
  * `terms.ts` reads `id: 'remote', term: 'remoteraid'` for the pill.
  */
@@ -73,9 +81,9 @@ function originAnswer(
   id: 'raid' | 'remote' | 'exraid' | 'megaraid' | 'primalraid' | 'research' | 'rocket' | 'gbl' | 'snapshot',
   row: Row,
 ): Answer {
-  const c = row.raw.originDetailCase;
+  const c = row.raw.originDetailCase ?? 0;
 
-  if (c === null || !Object.hasOwn(ORIGIN_TERM_BY_CASE, c)) {
+  if (!Object.hasOwn(ORIGIN_TERM_BY_CASE, c)) {
     return null;
   }
 
