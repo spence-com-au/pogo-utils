@@ -281,7 +281,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const at = wordAt(text, caret);
 
     setWord(at);
-    setOffered(at.typed.trim() === '' && !asked ? [] : completions(at.typed));
+    setOffered(at === null || (at.typed.trim() === '' && !asked) ? [] : completions(at.typed));
     setActive(-1);
   }
 

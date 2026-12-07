@@ -17,13 +17,14 @@ const writes = (typed: string) => completions(typed).map((row) => row.writes);
 function take(text: string, chosen: string) {
   const caret = text.indexOf('|');
   const bare = text.replace('|', '');
-  const row = completions(wordAt(bare, caret).typed).find((one) => one.writes === chosen);
+  const word = wordAt(bare, caret);
+  const row = word && completions(word.typed).find((one) => one.writes === chosen);
 
-  if (!row) {
+  if (!word || !row) {
     throw new Error(`${chosen} is not offered at ${text}`);
   }
 
-  const after = taken(bare, wordAt(bare, caret), row);
+  const after = taken(bare, word, row);
 
   return `${after.text.slice(0, after.caret)}|${after.text.slice(after.caret)}`;
 }
@@ -115,6 +116,20 @@ test('the word at the caret runs between two pieces of punctuation, the spaces e
   expect(wordAt('shiny & ', 8)).toEqual({ start: 8, end: 8, typed: '' });
   expect(wordAt('', 0)).toEqual({ start: 0, end: 0, typed: '' });
   expect(wordAt('!sh', 3)).toEqual({ start: 1, end: 3, typed: 'sh' });
+});
+
+test('a caret inside an atom is in no word, the call’s brackets and commas being its own', () => {
+  const half = 'shiny & costume(go';
+  const whole = 'costume(gofest, x) & dra';
+
+  // Half typed, and with the caret on the name, in the arguments or past a comma inside them.
+  expect(wordAt(half, half.length)).toBeNull();
+  expect(wordAt(half, 'shiny & cost'.length)).toBeNull();
+  expect(wordAt(whole, 'costume(gofest, '.length)).toBeNull();
+
+  // Once the call is closed, the words around it are words again.
+  expect(wordAt(whole, whole.length)).toEqual({ start: 21, end: 24, typed: 'dra' });
+  expect(wordAt(half, 'shi'.length)).toEqual({ start: 0, end: 5, typed: 'shi' });
 });
 
 test('a row takes the place of the whole word, leaving what is around it', () => {

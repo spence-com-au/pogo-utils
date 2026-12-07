@@ -166,8 +166,16 @@ export interface Word {
  *
  * `typed` is only what is in front of the caret, which is what a reader has typed so far; taking a row replaces the
  * whole word, so a caret put back into the middle of `dragon` swaps all of it.
+ *
+ * **A caret inside an atom is in no word.** `parse.js` reads `costume(go` whole, the `(` and any comma in it being the
+ * call's rather than the query's, so cutting at them here would offer `dragon` for `go` and write `costume(dragon`.
+ * The atom is found through `words`, as the tints find it, so the two cannot disagree about where one ends.
  */
-export function wordAt(text: string, caret: number): Word {
+export function wordAt(text: string, caret: number): Word | null {
+  if (words(text).some((one) => one.leaf.kind === 'atom' && one.start < caret && caret <= one.end)) {
+    return null;
+  }
+
   let start = caret;
   let end = caret;
 
