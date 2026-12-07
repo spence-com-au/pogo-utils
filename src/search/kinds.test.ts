@@ -1,6 +1,6 @@
 /**
- * The value kinds a call's brackets are read as. Only `text` has an atom yet, so the two ranges are pinned here, every
- * spelling and every refusal, before an atom leans on them.
+ * The value kinds a call's brackets are read as, every spelling and every refusal, pinned here apart from the atoms that
+ * lean on them.
  *
  * The dates are built with the local `Date` constructor rather than written as instants, since a date range is in the
  * reader's own time zone: the expectations move with the zone the suite runs in exactly as the reader does.
@@ -8,7 +8,7 @@
 
 import { expect, test } from 'vitest';
 
-import { among, dateRange, numberRange, text } from './kinds.js';
+import { among, dateRange, holds, numberRange, numberRangeUpTo, text } from './kinds.js';
 
 /** Local midnight on a day, as a date range bounds it. */
 const day = (year: number, month: number, date = 1) => new Date(year, month - 1, date).getTime();
@@ -63,6 +63,36 @@ test('a number range that runs backwards or holds no number is refused', () => {
       `\`${value}\` is not a number or a range of them, such as \`40-45\` or \`40..\``,
     );
   }
+});
+
+test('a number range with a top refuses an end past it, giving the range', () => {
+  const iv = numberRangeUpTo(15, 'One IV');
+
+  for (const value of ['0', '15', '0-15', '15-', '-15', '..15', '0..']) {
+    expect(() => iv(value)).not.toThrow();
+  }
+
+  expect(iv('14..')).toEqual({ from: 14, to: null });
+
+  for (const value of ['16', '16-', '0-16', '..16', '16..20', '99']) {
+    expect(refusal(iv, value)).toBe(`One IV runs from 0 to 15, so \`${value}\` is out of range`);
+  }
+
+  // A value that is no range at all, or one backwards, is refused for that before its ends are looked at.
+  expect(refusal(iv, 'abc')).toMatch(/is not a number or a range/);
+  expect(refusal(iv, '20-16')).toBe('`20-16` runs backwards. Try `16-20`');
+});
+
+test('a span holds a number between its ends, both included, and an open end holds everything past it', () => {
+  expect(holds({ from: 37, to: 44 }, 37)).toBe(true);
+  expect(holds({ from: 37, to: 44 }, 44)).toBe(true);
+  expect(holds({ from: 37, to: 44 }, 36)).toBe(false);
+  expect(holds({ from: 37, to: 44 }, 45)).toBe(false);
+  expect(holds({ from: 44, to: null }, 45)).toBe(true);
+  expect(holds({ from: 44, to: null }, 43)).toBe(false);
+  expect(holds({ from: null, to: 1 }, 0)).toBe(true);
+  expect(holds({ from: null, to: 1 }, 2)).toBe(false);
+  expect(holds({ from: null, to: null }, 0)).toBe(true);
 });
 
 test('a date stands for its whole year, month or day', () => {

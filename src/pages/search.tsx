@@ -66,8 +66,8 @@ const DEFAULT_COLLAPSED: readonly string[] = ['favourites'];
  */
 const IDLE = 800;
 
-/** A list of names run together as a sentence would: `a`, `a and b`, `a, b and c`. */
-const AND = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+/** Names run together as the page's English reads them: `a`, `b` and `c`. */
+const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 
 /** A path as a key. */
 const pathAttribute = (path: Path) => path.join('.');
@@ -914,7 +914,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            */}
           <p class="help" hidden={exportOnly.length === 0}>
             {ticked(
-              `This search uses ${AND.format(exportOnly.map((name) => `\`${name}(…)\``))}, which ` +
+              `This search uses ${LIST.format(exportOnly.map((name) => `\`${name}(…)\``))}, which ` +
                 `${exportOnly.length === 1 ? 'only works' : 'only work'} on your PGSharp export, so it can't be ` +
                 'copied into Pokémon GO. You can still save it.',
             )}
@@ -924,7 +924,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             <code>&amp;</code> means and, a comma means or, and <code>!</code> rules out. You can use brackets, which
             the game can't take. <code>costume(…)</code>, <code>form(…)</code>, <code>nickname(…)</code> and{' '}
             <code>species(…)</code> find a name containing what you type, as in <code>costume(gofest 2026)</code>,{' '}
-            <code>form(alola)</code>, <code>nickname(pvp)</code> or <code>species(chu)</code>, and take one name each.
+            <code>form(alola)</code>, <code>nickname(pvp)</code> or <code>species(chu)</code>, and take one name each.{' '}
+            <code>iv(…)</code> finds the three IVs added up, from 0 to 45, and <code>attack(…)</code>,{' '}
+            <code>defense(…)</code> and <code>stamina(…)</code> one IV, from 0 to 15. Each takes a number or a range, as
+            in <code>iv(44-)</code> or <code>attack(0..1)</code>.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
