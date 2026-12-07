@@ -367,7 +367,7 @@ function Grid({
   );
 }
 
-/** The pills that left a Pokémon unsure, as code the reader can find among their cards. */
+/** The pills that left a Pokémon unsure, as code in the heading that refuses the search. */
 function Unchecked({ terms }: { terms: readonly string[] }) {
   return (
     <>
