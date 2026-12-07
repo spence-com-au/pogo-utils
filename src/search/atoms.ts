@@ -15,7 +15,7 @@
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { among, text } from './kinds.js';
+import { among, holds, numberRangeUpTo, text } from './kinds.js';
 import { isGroup, type Leaf, type Node } from './tree.js';
 
 /** True or false where the export settles the atom, null where the row cannot answer. Mirrors `judge.ts`'s `Answer`. */
@@ -75,6 +75,9 @@ function atom<T>(name: string, label: string, kind: (value: string) => T, judge:
   };
 }
 
+/** One IV, which runs from 0 to 15. */
+const IV = numberRangeUpTo(15, 'One IV');
+
 const REGISTRY: readonly Atom[] = [
   /*
    * The costume names on the row, including the costume forms such as Bulbasaur's `Fall 2019`, which the export files
@@ -90,6 +93,18 @@ const REGISTRY: readonly Atom[] = [
   atom('form', 'Form (specific)', text, (needle, row) =>
     among(needle, row.species === null ? null : row.form === null ? [] : [row.form]),
   ),
+
+  /*
+   * The IVs as numbers, where the game's search only has appraisal bars (`4attack`) and stars (`3*`): the three added
+   * up, and each on its own for a PvP search such as `attack(0)`. The export carries every IV of every Pokémon, so
+   * these always answer. `stamina` rather than `hp`, which the game already reads as the HP range.
+   */
+  atom('iv', 'IV total', numberRangeUpTo(45, 'An IV total'), (span, { iv }) =>
+    holds(span, iv.attack + iv.defense + iv.stamina),
+  ),
+  atom('attack', 'Attack IV (exact)', IV, (span, row) => holds(span, row.iv.attack)),
+  atom('defense', 'Defence IV (exact)', IV, (span, row) => holds(span, row.iv.defense)),
+  atom('stamina', 'HP IV (exact)', IV, (span, row) => holds(span, row.iv.stamina)),
 ];
 
 /** Every atom by its name, for the parser, the judge and `clausesOf`'s `exportOnly` listing. */

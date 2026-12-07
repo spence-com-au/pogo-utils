@@ -82,6 +82,27 @@ export function numberRange(value: string): Span {
   return { from, to };
 }
 
+/**
+ * A number range whose ends go no higher than `most`, as one IV's 15 or a total's 45, which `what` names in the refusal.
+ * An end past it asks after a number no Pokémon has, so it is refused rather than read as asking for nothing. There is
+ * no floor to check, a number range having no way to spell one below 0: `-5` is up to 5.
+ */
+export function numberRangeUpTo(most: number, what: string): (value: string) => Span {
+  return (value) => {
+    const span = numberRange(value);
+
+    if ((span.from ?? 0) > most || (span.to ?? 0) > most) {
+      throw new Error(`${what} runs from 0 to ${most}, so \`${value}\` is out of range`);
+    }
+
+    return span;
+  };
+}
+
+/** Whether a number is in a span, both ends included. */
+export const holds = (span: Span, number: number): boolean =>
+  (span.from === null || number >= span.from) && (span.to === null || number <= span.to);
+
 /** An ISO date at year, month or day precision. */
 const DATE = String.raw`\d{4}(?:-\d{2}(?:-\d{2})?)?`;
 
