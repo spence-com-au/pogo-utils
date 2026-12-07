@@ -469,8 +469,17 @@ export function Results({ tree, folded, onFold }: { tree: Node; folded: boolean;
         )}
       </div>
 
+      {/*
+       * The grid is not rendered while folded — rather than kept in the DOM under `hidden` — because its virtualiser
+       * measures card height through `offsetHeight` and column count off `grid-template-columns`. A hidden grid gives
+       * `offsetHeight` 0 (plus the computed row gap) and an unresolved `repeat(N, …)` that splits into three tokens,
+       * so a measurement taken while folded commits a degenerate view — short rows, three columns — and nothing
+       * re-measures on unfold (no scroll or resize fires, the layout effect's deps do not change). Unmounting and
+       * remounting the grid on the fold gives it a fresh layout effect that reads real dimensions every time. The
+       * body `<div>` stays with its id so `aria-controls="resultsBody"` keeps pointing at a real node.
+       */}
       <div id="resultsBody" hidden={folded}>
-        <Grid rows={matches} spriteOf={spriteOf} label="Matches" />
+        {!folded && <Grid rows={matches} spriteOf={spriteOf} label="Matches" />}
       </div>
     </section>
   );
