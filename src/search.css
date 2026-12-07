@@ -1108,6 +1108,41 @@ body[data-page='search'] {
   }
 
   /**
+   * The match-count heading folds the grid under it, the same shape the Query and Favourites buttons wear: a chevron
+   * through `aria-expanded`, no chrome, and the heading's own font inherited so the 18px line stays as it was. The
+   * button is natural-width rather than `width: 100%`, so the sort can sit at the far end of the flex row and the
+   * heading does not knock it onto a line of its own.
+   */
+
+  .results-head h2 button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .results-head h2 button:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .results-head h2 button::before {
+    content: '▾';
+    font-size: 9px;
+  }
+
+  .results-head h2 button[aria-expanded='false']::before {
+    content: '▸';
+  }
+
+  /**
    * The pills a search could not be checked on, in the heading that says so: a chip as help text sets its code, in the
    * panel colour and bordered, since the heading sits on the page's own background rather than in a panel.
    */

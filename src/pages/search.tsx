@@ -1099,7 +1099,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           </div>
         </section>
 
-        <Results tree={state.tree} />
+        <Results tree={state.tree} folded={collapsed.includes('results')} onFold={() => toggleCollapsed('results')} />
       </main>
 
       {/*
