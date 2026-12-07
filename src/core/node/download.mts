@@ -106,13 +106,11 @@ interface Template {
       familyId?: string;
 
       /**
-       * Each evolution: the candy it costs, the id of the target species, and what gates it where the game asks for
-       * more than candy. A mega evolution is a branch too, where the `temporaryEvolution` names the kind and no
-       * `evolution` the target.
+       * Each evolution: the id of the target species, and what gates it where the game asks for more than candy. A mega
+       * evolution is a branch too, where the `temporaryEvolution` names the kind and no `evolution` the target.
        */
       evolutionBranch?: {
         evolution?: string;
-        candyCost?: number;
         evolutionItemRequirement?: string;
         noCandyCostViaTrade?: boolean;
         kmBuddyDistanceRequirement?: number;
@@ -169,12 +167,6 @@ interface Template {
     };
     typeEffective?: { attackType: string; attackScalar: number[] };
     playerLevel?: { cpMultiplier: number[] };
-    pokemonUpgrades?: {
-      stardustCost: number[];
-      shadowStardustMultiplier: number;
-      purifiedStardustMultiplier: number;
-    };
-    luckyPokemonSettings?: { powerUpStardustDiscountPercent: number };
 
     /** How a form's wild spawns split between the genders, or `genderlessPercent` alone where it has none. */
     genderSettings?: { gender: { malePercent?: number; femalePercent?: number; genderlessPercent?: number } };
@@ -525,9 +517,6 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
       ]
         .map((id) => byId.get(id))
         .filter((m) => m !== undefined),
-      evolveCandy: [
-        ...new Set((settings.evolutionBranch ?? []).flatMap((b) => (b.candyCost === undefined ? [] : [b.candyCost]))),
-      ],
 
       // The game master gives every species template a `familyId`, so a form without one is a species the dump has
       // dropped a field from. Keep the species' id as the fallback, since the form's own identity is more useful than
@@ -590,7 +579,6 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
         stamina: stats?.baseStamina ?? 0,
         heights: null,
         moves: megaMove ? [...form.moves, megaMove] : form.moves,
-        evolveCandy: [],
         family: form.family,
         evolutions: [],
         shadowOnly: false,
@@ -647,13 +635,6 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  const upgrades = templates.find((t) => t.data.pokemonUpgrades)?.data.pokemonUpgrades;
-  const lucky = templates.find((t) => t.data.luckyPokemonSettings)?.data.luckyPokemonSettings;
-
-  if (upgrades === undefined || lucky === undefined) {
-    throw new Error('the game master states no power-up costs, for a lucky Pokémon or at all');
-  }
-
   return {
     forms: forms.sort((a, b) => a.dex - b.dex),
     costumes: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
@@ -665,12 +646,6 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     cpm,
     combat,
     effectiveness,
-    powerUp: {
-      stardust: upgrades.stardustCost,
-      shadow: upgrades.shadowStardustMultiplier,
-      purified: upgrades.purifiedStardustMultiplier,
-      lucky: lucky.powerUpStardustDiscountPercent,
-    },
   };
 }
 

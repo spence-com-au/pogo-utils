@@ -188,8 +188,6 @@ test('the appraisal’s stars begin at 23, 30, 37 and 45 points', () => {
       expect(ask(`${star}*`, row), `${attack}/${defense}/${stamina} at ${star}*`).toBe(star === stars ? 'yes' : 'no');
     }
   }
-
-  expect(ask('0*', { ...PIKACHU, iv: null })).toBe('unsure');
 });
 
 test('shadow, purified and costume are the export’s own flags', () => {
@@ -258,7 +256,6 @@ test('a span is read open at either end and the same whichever way round its end
   expect(ask('cp-800 & hp-86 & 25', PIKACHU)).toBe('yes');
   expect(ask('cp-700, hp-85, 26', PIKACHU)).toBe('no');
   expect(ask('hp90-, !cp700-800', PIKACHU)).toBe('no');
-  expect(ask('hp80-90', { ...PIKACHU, hp: null })).toBe('unsure');
   expect(ask('25', UNKNOWN)).toBe('unsure');
 
   // The Builder's two boxes can hold the higher number first, which `tree.js` reads as the span it swaps them into.
@@ -268,7 +265,9 @@ test('a span is read open at either end and the same whichever way round its end
 });
 
 test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and there is none where it does not', () => {
-  for (const phrase of ['dynamax1-', 'maxmove1-', 'maxguard1-', 'maxspirit1-']) {
+  // The three Max Battle terms find everything useable in a Max Battle, per the community phrase list — a
+  // Gigantamax species counts as a Dynamax one for these.
+  for (const phrase of ['maxmove1-', 'maxguard1-', 'maxspirit1-']) {
     expect(ask(phrase, CHARMANDER), phrase).toBe('yes');
     expect(ask(phrase, VENUSAUR), phrase).toBe('yes');
 
@@ -276,6 +275,12 @@ test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and 
     expect(ask(phrase, PIKACHU), phrase).toBe('no');
     expect(ask(`!${phrase}`, PIKACHU), phrase).toBe('yes');
   }
+
+  // `dynamax1-` is the one span that does not: the same list has it as "only dynamax species", so a Gigantamax
+  // Pokémon is a hard `no`, not caught by `shiny & dynamax` alongside the Dynamax ones.
+  expect(ask('dynamax1-', CHARMANDER)).toBe('yes');
+  expect(ask('dynamax1-', VENUSAUR)).toBe('no');
+  expect(ask('dynamax1-', PIKACHU)).toBe('no');
 
   // Only a Gigantamax Pokémon has Gigantamax moves: Venusaur is one, and Charmander is Dynamax alone.
   expect(ask('gigantamax1-', VENUSAUR)).toBe('yes');
@@ -287,8 +292,8 @@ test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and 
 });
 
 test('Can Dynamax and Can Gigantamax are the export’s own mark, as the shortcuts for the Max level spans', () => {
-  // Venusaur is Gigantamax, which takes Dynamaxing with it; Charmander is Dynamax alone.
-  expect(ask('dynamax & gigantamax', VENUSAUR)).toBe('yes');
+  // Each answers for its own kind alone: Venusaur is Gigantamax, and Charmander is Dynamax.
+  expect(ask('gigantamax & !dynamax', VENUSAUR)).toBe('yes');
   expect(ask('dynamax & !gigantamax', CHARMANDER)).toBe('yes');
 
   // This Pikachu is unmarked, so it can do neither, whatever its species can.
@@ -313,9 +318,11 @@ test('how it was got and what it shows are the export’s own fields', () => {
 });
 
 test('the origin terms read off the export’s `originDetailCase`', () => {
-  // The user's own export settles case 1 as a wild catch, 2 hatched, 3 raid, 5 GBL, 6 Rocket shadow, 7 photobomb.
-  // The fixture mirrors that — Pikachu case 1, MarowakAlola case 3, DeoxysAttack case 5, Charmander (shadow) case 6,
-  // PikachuGofest2026CapRed case 7 — with Sinistea case 4 and Dragonite case 13 standing in for the unmapped cases.
+  // The user's own export settles case 1 as a wild catch, 2 hatched, 3 raid, 4 a Research reward, 5 GBL, 6 Rocket
+  // shadow, 7 photobomb, and 13 a Max Battle — the catalogue has no pill for the last one, so case 13 answers `no`
+  // for every origin pill rather than settling any of them. The fixture mirrors that: Pikachu case 1, MarowakAlola
+  // case 3, SinisteaAHalloween202601 case 4, DeoxysAttack case 5, Charmander (shadow) case 6, PikachuGofest2026CapRed
+  // case 7, and DragoniteNormal case 13.
   const PIKACHU_COSTUME = byForm('PikachuGofest2026CapRed');
   const DEOXYS = byForm('DeoxysAttack');
   const SINISTEA = byForm('SinisteaAHalloween202601');
@@ -324,6 +331,7 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   // Each term holds where its case matches and reads `no` where the case is one of the other placed origins.
   expect(ask('!raid & !research & !rocket & !gbl & !snapshot', PIKACHU)).toBe('yes');
   expect(ask('raid & !rocket & !gbl & !snapshot & !research', MAROWAK)).toBe('yes');
+  expect(ask('research & !raid & !rocket & !gbl & !snapshot', SINISTEA)).toBe('yes');
   expect(ask('gbl & !raid & !rocket & !snapshot & !research', DEOXYS)).toBe('yes');
   expect(ask('rocket & !raid & !gbl & !snapshot & !research', CHARMANDER)).toBe('yes');
   expect(ask('snapshot & !raid & !rocket & !gbl & !research', PIKACHU_COSTUME)).toBe('yes');
@@ -332,11 +340,18 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   // does not say which kind of raid.
   expect(ask('remoteraid, exraid, megaraid, primalraid', PIKACHU)).toBe('no');
   expect(ask('remoteraid, exraid, megaraid, primalraid', MAROWAK)).toBe('unsure');
+  expect(ask('remoteraid, exraid, megaraid, primalraid', SINISTEA)).toBe('no');
 
-  // An unmapped case (4 or 13) leaves every origin term `unsure`; the older export that leaves `originDetail` out —
-  // UnownR — does the same.
-  expect(ask('raid, research, rocket, gbl, snapshot', SINISTEA)).toBe('unsure');
-  expect(ask('raid, research, rocket, gbl, snapshot', DRAGONITE)).toBe('unsure');
+  // Case 13, Max Battle, is a placed case with no pill of its own — every existing origin term reads `no` for it,
+  // so an origin exclusion like `!raid & !research & ...` holds.
+  expect(ask('!raid & !research & !rocket & !gbl & !snapshot', DRAGONITE)).toBe('yes');
+  expect(ask('raid, research, rocket, gbl, snapshot', DRAGONITE)).toBe('no');
+  expect(ask('remoteraid, exraid, megaraid, primalraid', DRAGONITE)).toBe('no');
+
+  // An unmapped case (0, 10) leaves every origin term `unsure`, and so does the older export that leaves
+  // `originDetail` out — UnownR stands in for that.
+  const UNPLACED: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, originDetailCase: 10 } };
+  expect(ask('raid, research, rocket, gbl, snapshot', UNPLACED)).toBe('unsure');
   expect(ask('raid, research, rocket, gbl, snapshot', byForm('UnownR'))).toBe('unsure');
 });
 

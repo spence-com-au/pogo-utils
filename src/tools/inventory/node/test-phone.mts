@@ -149,20 +149,6 @@ function seed(cwd: string, species: readonly string[], icons: readonly string[] 
           playerLevel: { cpMultiplier: DATA.cpm.filter(([level]) => Number.isInteger(level)).map(([, cpm]) => cpm) },
         },
       },
-      {
-        templateId: 'POKEMON_UPGRADE_SETTINGS',
-        data: {
-          pokemonUpgrades: {
-            stardustCost: DATA.powerUp.stardust,
-            shadowStardustMultiplier: DATA.powerUp.shadow,
-            purifiedStardustMultiplier: DATA.powerUp.purified,
-          },
-        },
-      },
-      {
-        templateId: 'LUCKY_POKEMON_SETTINGS',
-        data: { luckyPokemonSettings: { powerUpStardustDiscountPercent: DATA.powerUp.lucky } },
-      },
       ...moves.map((move, at) => ({ templateId: `V${1000 + at}_MOVE_${move}`, data: { moveSettings: {} } })),
       ...forms.map((form) => ({
         templateId: key(form),
@@ -175,7 +161,6 @@ function seed(cwd: string, species: readonly string[], icons: readonly string[] 
             stats: { baseAttack: form.attack, baseDefense: form.defense, baseStamina: form.stamina },
             quickMoves: form.moves.filter((move) => move.fast).map(id),
             cinematicMoves: form.moves.filter((move) => !move.fast).map(id),
-            evolutionBranch: form.evolveCandy.map((candyCost) => ({ candyCost })),
           },
         },
       })),

@@ -1,12 +1,11 @@
 /**
- * PGSharp's `PGSStats.json` export turned into the rows `pnpm inventory scan` writes, one per stored Pokémon. The export
- * is the account the game itself holds, decoded: every field is read straight off it rather than off the screen, so the
- * IVs, moves, form and shininess the OCR walk has to recover — or cannot get at all — are here exactly, and a box that
- * took the walk a day comes over in the time it takes to parse.
+ * PGSharp's `PGSStats.json` export turned into the rows `pnpm inventory scan` writes, one per stored Pokémon, which the
+ * Search and Pokédex pages read too. The export is the account the game itself holds, decoded: every field is read
+ * straight off it, so the IVs, moves, form and shininess are here exactly.
  *
- * The output row is the one the walk produced, field for field, so nothing downstream has to know where it came from,
- * with the raw game IDs each field was derived from kept beside it under `raw` — the species, form, move and costume
- * enums as the export states them — so a resolution that went wrong is visible and nothing from the export is lost.
+ * Each row keeps the raw game IDs its fields were derived from beside it under `raw` — the species, form, move and
+ * costume enums as the export states them — so a resolution that went wrong is visible and nothing from the export is
+ * lost.
  *
  * This is a pure function of the export, the game master and a move table: the loader that reaches the phone and reads
  * the raw game master lives apart, in the scan script, so the suite can hold the conversion to a made-up export without
@@ -67,7 +66,7 @@ export interface Mon {
   individualDefense: number;
   individualStamina: number;
 
-  /** The maximum HP, which the detail screen shows and the walk reads. */
+  /** The maximum HP. */
   maxStamina: number;
 
   /** The fast move, then the first and second charged, a charged slot 0 where there is none. */
@@ -164,23 +163,31 @@ export function trainerOf(snapshot: Snapshot): Trainer | null {
  * The raw game IDs a row was derived from, kept beside it so a resolution gone wrong is visible.
  *
  * `originDetailCase` is the game's enum for how the Pokémon was caught. Its values are not documented, so what each
- * one means has been read off the user's own export of 13337 Pokémon — every case against the other fields that
- * narrow it down, `hatchedFromEgg`, `pokemonDisplay.alignment` and the species the game only hands out through one
- * path — and left unplaced otherwise, so the terms a case cannot speak for are answered unsure.
+ * one means has been read off the user's own export of 13486 Pokémon — every case against the other fields that
+ * narrow it down, `hatchedFromEgg`, `pokemonDisplay.alignment`, `pokemonDisplay.breadModeEnum` and the species the
+ * game only hands out through one path — and left unplaced otherwise, so the terms a case cannot speak for are
+ * answered unsure.
  *
  * | Case | Count | Meaning                                        | Established by                                                                 |
  * | ---- | ----- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
- * |    1 |  5353 | Wild encounter (grass, lure, fromFort)         | Biggest bucket, every row unaligned, no hatched, no raid-only species          |
- * |    2 |   714 | Hatched from an egg                            | Every one of the 714 has `hatchedFromEgg: true`                                |
- * |    3 |  1806 | Raid boss catch (incl. Mega, Remote, Shadow)   | Dominated by raid-only legendaries; the 71 shadows are Shadow Raid bosses     |
- * |    5 |    83 | GO Battle League encounter reward              | Pikachu VS 2019 + GBL Rank 24 encounters (Scraggy, Mienfoo, Frillish, Kyurem) |
- * |    6 |   112 | Team GO Rocket catch                           | Alignment is 1 or 2 on 112/112 (Shadow or Purified)                            |
- * |    7 |    44 | Photobomb (snapshot)                           | Smeargle is 14/16 in this case, and no other case holds Smeargle               |
- * |    9 |    61 | Vivillon postcard unlock                       | Only Scatterbug, Spewpa and Vivillon; nothing else lands here                  |
+ * |    1 |  5303 | Wild encounter (grass, lure, fromFort)         | Biggest bucket, every row unaligned, no hatched, no raid-only species          |
+ * |    2 |   752 | Hatched from an egg                            | Every one of the 752 has `hatchedFromEgg: true`                                |
+ * |    3 |  1993 | Raid boss catch (incl. Mega, Remote, Shadow)   | Dominated by raid-only legendaries; the shadows are Shadow Raid bosses         |
+ * |    4 |  1923 | Field, Timed or Special Research reward        | Owner read; species dominated by Community Day targets with Pikachu the top    |
+ * |    5 |    91 | GO Battle League encounter reward              | Pikachu VS 2019 + GBL Rank 24 encounters (Scraggy, Mienfoo, Frillish, Kyurem) |
+ * |    6 |   122 | Team GO Rocket catch                           | Alignment is 1 or 2 on 122/122 (Shadow or Purified)                            |
+ * |    7 |    42 | Photobomb (snapshot)                           | Smeargles share the case with no other, and Smeargle only comes from snapshots |
+ * |    9 |    26 | Vivillon postcard unlock                       | Only Scatterbug, Spewpa and Vivillon; nothing else lands here                  |
+ * |   13 |   341 | Max Battle catch (Dynamax or Gigantamax)       | Every row has `breadModeEnum` ∈ {1, 2}, all 2025-2026, Max-Battle-only species |
  *
- * Cases 0, 4, 10 and 13, and the null case the older exports leave, were not settled — the species in them overlap
- * with event wild spawns, Community Day research rewards, Mega raids and Masterwork research without one case holding
- * either kind alone — so the Search terms a case 4/10/13/null Pokémon could answer stay `unsure`.
+ * Cases 0 and 10, and the null case the older exports leave, were not settled. Case 0's species list (the Eevee
+ * family and starters pre-2021, event-costume Pikachu and Eevee from 2026) and case 10's five 2026 starters do not
+ * yet line up with one origin alone, and `originDetail` was absent entirely on catches before late 2021 — the null
+ * rows run from 2016 through 2020, dominated by Unown and other raid-era species. So the Search terms a case
+ * 0/10/null Pokémon could answer stay `unsure`.
+ *
+ * Case 13 is placed but the Search catalogue has no pill for it yet; `judge.ts` maps it to `null` in the case table
+ * so every current origin pill answers `no` for a Max Battle catch rather than unsure.
  */
 export interface Raw {
   id: string;
@@ -213,7 +220,10 @@ export type Gender = 'male' | 'female' | 'genderunknown';
 
 export type Max = 'dynamax' | 'gigantamax';
 
-/** The row for one stored Pokémon, the schema `pnpm inventory scan` has always written, with `raw` added. */
+/**
+ * The row for one stored Pokémon. A field the schema check in `schema.mts` requires of every Pokémon is never null here;
+ * one the export may leave out, or that the game master may not resolve, is.
+ */
 export interface Row {
   index: number;
   species: string | null;
@@ -229,21 +239,18 @@ export interface Row {
   shadow: boolean;
   purified: boolean;
   max: Max | null;
-  cp: number | null;
-  hp: number | null;
+  cp: number;
+  hp: number;
   levels: number[];
-  iv: IVs | null;
+  iv: IVs;
   moves: Moves;
-  weight: number | null;
-  height: number | null;
+  weight: number;
+  height: number;
   types: string[];
   notes: string[];
   costume: string[] | null;
 
-  /**
-   * The fields `pnpm inventory scan` never wrote, which only the export knows. Each is null for an export that does not
-   * carry it.
-   */
+  /** The fields below are optional in the export, as `Mon` says, and each is null for an export that does not carry it. */
 
   /** When it was caught, in milliseconds since 1970. */
   caught: number | null;
@@ -312,13 +319,13 @@ function baseForm(candidates: readonly Form[], costume: string | null): Form | n
  * to `Alola` — and what is left is matched against the dex's forms with the spaces and case squashed out.
  *
  * A costume is a form in the game master but not in the Pokédex, so it is written under `costume` and `form` is left
- * the base form, as the walk writes it: `PikachuGofest2026CapRed` is `form: null, costume: ['Gofest 2026 Cap Red']`.
+ * the base form: `PikachuGofest2026CapRed` is `form: null, costume: ['Gofest 2026 Cap Red']`.
  * The base is the plainest form that is not a costume — the shortest-named, the ordinary form where there is one and a
  * costume's base where there is not, costumes sorted last so a costume never stands in for the base.
  *
  * `Unset` and `Normal` are the export's ordinary form; a suffix that matches nothing and is neither is a form the game
- * master does not have, noted rather than filed silently under the base. Megas are left out, as the walk leaves them
- * out: a Pokémon sits in storage as its base form.
+ * master does not have, noted rather than filed silently under the base. Megas are left out: a Pokémon sits in storage
+ * as its base form.
  */
 function resolveForm(data: GameData, mon: Mon): Resolved {
   const candidates = data.forms.filter((form) => form.dex === mon.pokemonId);
@@ -421,8 +428,8 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
 
-  // A form-named costume (`worn`) is exact, one named only by an enum is every costume the dex could be wearing, as the
-  // walk lists it, and the empty list is a Pokémon wearing none.
+  // A form-named costume (`worn`) is exact, one named only by an enum is every costume the dex could be wearing, and the
+  // empty list is a Pokémon wearing none.
   const costume = worn !== null ? [worn] : (display?.costume ?? 0) !== 0 ? enumCostumes(data, form?.dex ?? null) : [];
 
   return {

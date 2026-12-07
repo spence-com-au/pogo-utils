@@ -36,28 +36,32 @@ type Answer = boolean | null;
 
 const verdict = (answer: Answer): Verdict => (answer === null ? 'unsure' : answer ? 'yes' : 'no');
 
+type OriginTerm = 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 'postcard' | 'research';
+
 /**
- * The origin cases this reader can place, mapping `originDetailCase` to one of the Search page's origin terms. See
- * `snapshot.mts` `Raw` for how each one was established. Cases left out are the ones the user's export leaves
- * ambiguous (0, 4, 10, 13, null): a Pokémon in one of them answers unsure for every origin term it could still be.
+ * The origin cases this reader can place, mapping `originDetailCase` to the Search page's origin term that answers
+ * `yes` on it, or to `null` where the case is placed but no Search pill names it — Max Battle (case 13), which the
+ * catalogue has not yet added a pill for. See `snapshot.mts` `Raw` for how each case was established. Cases left out
+ * are the ones the user's export still leaves ambiguous (0, 10, null): a Pokémon in one of them answers unsure for
+ * every origin term it could still be.
  */
-const ORIGIN_TERM_BY_CASE: Record<number, 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 'postcard'> = {
+const ORIGIN_TERM_BY_CASE: Record<number, OriginTerm | null> = {
   1: 'wild',
   2: 'hatched',
   3: 'raid',
+  4: 'research',
   5: 'gbl',
   6: 'rocket',
   7: 'snapshot',
   9: 'postcard',
+  13: null,
 };
 
-const PLACED_CASES = new Set(Object.keys(ORIGIN_TERM_BY_CASE).map(Number));
-
 /**
- * The answer an origin term reads off `originDetailCase`. `raid`, `rocket`, `gbl` and `snapshot` fall straight out of
- * the mapping. The sub-raid terms (`remote`, `exraid`, `megaraid`, `primalraid`) stay unsure on a raid catch, since
- * the case does not say which kind of raid, and read `no` where the Pokémon is not from a raid at all. `research`
- * has no case established for it, so it answers `no` only for a Pokémon placed in another origin.
+ * The answer an origin term reads off `originDetailCase`. `raid`, `rocket`, `gbl`, `snapshot` and `research` fall
+ * straight out of the mapping — the case names one of them, or none of them for a Max Battle catch, which is `no`
+ * either way. The sub-raid terms (`remote`, `exraid`, `megaraid`, `primalraid`) stay unsure on a raid catch, since
+ * the case does not say which kind of raid, and read `no` where the Pokémon is not from a raid at all.
  *
  * The id for Remote raid is `remote` rather than `remoteraid`, which is the typed term the parser folds into it —
  * `terms.ts` reads `id: 'remote', term: 'remoteraid'` for the pill.
@@ -68,27 +72,17 @@ function originAnswer(
 ): Answer {
   const c = row.raw.originDetailCase;
 
-  if (c === null || !PLACED_CASES.has(c)) {
+  if (c === null || !Object.hasOwn(ORIGIN_TERM_BY_CASE, c)) {
     return null;
   }
 
   const term = ORIGIN_TERM_BY_CASE[c];
-  const isRaid = term === 'raid';
 
-  switch (id) {
-    case 'raid':
-    case 'rocket':
-    case 'gbl':
-    case 'snapshot':
-      return term === id;
-    case 'remote':
-    case 'exraid':
-    case 'megaraid':
-    case 'primalraid':
-      return isRaid ? null : false;
-    case 'research':
-      return false;
+  if (id === 'remote' || id === 'exraid' || id === 'megaraid' || id === 'primalraid') {
+    return term === 'raid' ? null : false;
   }
+
+  return term === id;
 }
 
 /** Each species by its dex number, for the categories the game data does not carry. */
@@ -210,7 +204,7 @@ export function judging({ rows, data, now }: Collection) {
 
     const form = row.dex === null ? undefined : formByKey.get(`${row.dex}|${row.form ?? ''}`);
 
-    return row.raw.size === 0 && form !== undefined && row.height !== null && BANDS[bandOf(form, row.height)] === null;
+    return row.raw.size === 0 && form !== undefined && BANDS[bandOf(form, row.height)] === null;
   };
 
   // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
@@ -290,11 +284,11 @@ export function judging({ rows, data, now }: Collection) {
       case 'dex':
         return known(row.dex);
       case 'ivattack':
-        return known(row.iv && barOf(row.iv.attack));
+        return known(barOf(row.iv.attack));
       case 'ivdefense':
-        return known(row.iv && barOf(row.iv.defense));
+        return known(barOf(row.iv.defense));
       case 'ivhp':
-        return known(row.iv && barOf(row.iv.stamina));
+        return known(barOf(row.iv.stamina));
       case 'buddylevel':
         // Walking as a buddy is the one sign the export gives; one that never walked could still have been fed.
         return row.buddyKm !== null && row.buddyKm > 0 ? [1, 5] : unknown;
@@ -303,6 +297,10 @@ export function judging({ rows, data, now }: Collection) {
 
       // The export marks every Pokémon that can Dynamax, so one it does not mark holds no Max level at all.
       case 'dynamaxmoves':
+        // The community phrase list has `dynamax1-` as "only dynamax species", so a Gigantamax Pokémon is a hard
+        // `no` here even though the game lets its species Dynamax too. `maxmove1-` is what finds everything useable
+        // in a Max Battle, and stays with its two siblings below.
+        return row.max === 'dynamax' ? [1, 3] : null;
       case 'maxmove':
       case 'maxguard':
       case 'maxspirit':
@@ -322,8 +320,7 @@ export function judging({ rows, data, now }: Collection) {
 
   function term(id: string, row: Row): Answer {
     const types = row.dex === null ? null : row.types.map((one) => one.toLowerCase());
-    const total = row.iv && row.iv.attack + row.iv.defense + row.iv.stamina;
-    const stars = total === null ? null : starsOf(total);
+    const stars = starsOf(row.iv.attack + row.iv.defense + row.iv.stamina);
     const region = row.dex === null ? null : regionOf(row.form);
     const species = row.dex === null ? undefined : SPECIES.get(row.dex);
     const generation = GENERATIONS.find(({ number }) => `gen${number}` === id);
@@ -384,7 +381,8 @@ export function judging({ rows, data, now }: Collection) {
 
       // The game reads these two as the shortcuts for `dynamax1-` and `gigantamax1-`, which the export settles.
       case 'dynamax':
-        return row.max !== null;
+        // Only pure-Dynamax Pokémon, per the community phrase list — `gigantamax` is the chip for the other kind.
+        return row.max === 'dynamax';
       case 'gigantamax':
         return row.max === 'gigantamax';
 
@@ -393,7 +391,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'star2':
       case 'star3':
       case 'star4':
-        return stars === null ? null : `star${stars}` === id;
+        return `star${stars}` === id;
       case 'secondmove':
         return row.raw.move3 === 0;
       case 'traded':
