@@ -16,7 +16,7 @@
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { among, holds, numberRangeUpTo, text } from './kinds.js';
+import { among, dateRange, holds, numberRangeUpTo, text } from './kinds.js';
 import { isGroup, type Leaf, type Node } from './tree.js';
 
 /** True or false where the export settles the atom, null where the row cannot answer. Mirrors `judge.ts`'s `Answer`. */
@@ -123,6 +123,15 @@ const REGISTRY: readonly Atom[] = [
   atom('attack', 'Attack IV (exact)', IV, (span, row) => holds(span, row.iv.attack)),
   atom('defense', 'Defence IV (exact)', IV, (span, row) => holds(span, row.iv.defense)),
   atom('stamina', 'HP IV (exact)', IV, (span, row) => holds(span, row.iv.stamina)),
+
+  /*
+   * When it was caught, against a span of the reader's own calendar: `caught(2024)` runs from midnight on New Year's
+   * Day to the last moment of New Year's Eve where the reader is. A row the export gives no catch date cannot say,
+   * either way round.
+   */
+  atom('caught', 'Catch date', dateRange, ({ from, before }, row) =>
+    row.caught === null ? null : (from === null || row.caught >= from) && (before === null || row.caught < before),
+  ),
 ];
 
 /** Every atom by its name, for the parser, the judge and `clausesOf`'s `exportOnly` listing. */

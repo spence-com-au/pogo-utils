@@ -927,7 +927,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             <code>form(alola)</code>, <code>nickname(pvp)</code> or <code>species(chu)</code>, and take one name each.{' '}
             <code>iv(…)</code> finds the three IVs added up, from 0 to 45, and <code>attack(…)</code>,{' '}
             <code>defense(…)</code> and <code>stamina(…)</code> one IV, from 0 to 15. Each takes a number or a range, as
-            in <code>iv(44-)</code> or <code>attack(0..1)</code>.
+            in <code>iv(44-)</code> or <code>attack(0..1)</code>. <code>caught(…)</code> finds when you caught it: a
+            year, a month, a day, or a range with <code>..</code>, as in <code>caught(2024-06..2024-08)</code>.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
