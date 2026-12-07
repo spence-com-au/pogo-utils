@@ -29,6 +29,7 @@
  */
 
 import { atomsIn } from './atoms.js';
+import { compareMarker, comparesIn } from './compare.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
 import { group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
@@ -499,14 +500,16 @@ export function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
  */
 export function clausesOf(node: Node): Written {
   /*
-   * Export-only atoms (`costume(…)` and whatever `atoms.ts` grows to carry) flow through as their own text —
-   * `costume(gofest 2026)` becomes one clause of itself, so the top input shows the search the reader actually
-   * arranged. The string is not sendable to Pokémon GO: `exportOnly` names each atom once, and the page disables
-   * the Copy affordance while leaving Save alone — an export-only search is still worth keeping. Earlier revisions
-   * returned an `error` here and empty clauses; that blanked the top input and turned Save off too, both of which
-   * were wrong against what the user wanted to see.
+   * Export-only pills — `costume(…)` atoms and `field OP value` comparisons — flow through as their own text:
+   * `costume(gofest 2026)` becomes one clause of itself, `individualAttack > 12` too, so the top input shows the
+   * search the reader actually arranged. The string is not sendable to Pokémon GO: `exportOnly` names each pill once
+   * as a display-ready marker — `costume(…)`, `individualAttack > 12`, `sum(…) > 90` — and the page disables Copy
+   * while leaving Save alone. An export-only search is still worth keeping; earlier revisions returned an `error`
+   * here and empty clauses, which blanked the top input and turned Save off too.
    */
-  const exportOnly = [...new Set(atomsIn(node).map((atom) => atom.name))];
+  const atomMarkers = atomsIn(node).map((atom) => `${atom.name}(…)`);
+  const compareMarkers = comparesIn(node).map(compareMarker);
+  const exportOnly = [...new Set([...atomMarkers, ...compareMarkers])];
 
   const kept = spreadOut(node);
 

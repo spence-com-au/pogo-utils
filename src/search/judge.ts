@@ -20,6 +20,7 @@ import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 import { judgeOf } from './atoms.js';
+import { fieldOf } from './fields.js';
 import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
@@ -553,6 +554,43 @@ export function judging({ rows, data, now }: Collection) {
       const judge = judgeOf(node.name);
 
       return judge === null ? null : judge(node.args, row);
+    }
+
+    if (node.kind === 'compare') {
+      /*
+       * `field OP value` or `sum(f1, f2, …) OP value`, read off the export. Every field in the registry returns a
+       * number on every row — the three IVs, `cp` and `hp` are all required columns on the PGSharp export — so the
+       * only unsure path is a field name the registry does not carry, which `parse.ts` never produces today. Kept
+       * explicit so a renamed field in the registry fails loudly rather than reading as `0`.
+       *
+       * The single-field and sum paths share a loop: the sum of a one-field list is that field's value, so one walk
+       * reads either shape and the comparison runs the same way below.
+       */
+      const names = node.lhs.kind === 'field' ? [node.lhs.name] : node.lhs.fields;
+      let lhs = 0;
+
+      for (const fieldName of names) {
+        const picked = fieldOf(fieldName)?.read(row);
+
+        if (picked === undefined) {
+          return null;
+        }
+
+        lhs += picked;
+      }
+
+      switch (node.op) {
+        case '>':
+          return lhs > node.value;
+        case '<':
+          return lhs < node.value;
+        case '>=':
+          return lhs >= node.value;
+        case '<=':
+          return lhs <= node.value;
+        case '=':
+          return lhs === node.value;
+      }
     }
 
     if (whole(node)) {

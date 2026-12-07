@@ -9,6 +9,7 @@
 
 import { ATOMS } from './atoms.js';
 import { clausesOf } from './clauses.js';
+import { asCompare, compareText } from './compare.js';
 import { read as readTyped } from './parse.js';
 import { emptyTree, group, isGroup, NESTING, type Leaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type Preset } from './terms.js';
@@ -168,6 +169,16 @@ function tokens(node: Node): string[] {
     return [`X${not}${node.name}.${node.args.map(encodeArg).join('.')}`];
   }
 
+  if (node.kind === 'compare') {
+    /*
+     * The compare travels as its own typed text — `individualAttack > 12` or `sum(f1, f2, …) > 90` — URL-encoded so
+     * the spaces and the operator survive the fragment. The reader below decodes it and runs it back through
+     * `asCompare`, which gives the same leaf the parser built; a pill the registry no longer carries drops the way a
+     * renamed term or range does.
+     */
+    return [`C${not}${encodeName(compareText(node))}`];
+  }
+
   return [`R${not}${node.id}.${node.from ?? ''}.${node.to ?? ''}`];
 }
 
@@ -273,6 +284,15 @@ function read(all: readonly string[], at: { index: number }, depth: number): Nod
     const args = rawArgs.map(decodeName);
 
     return args.some((value) => value === '') ? null : { kind: 'atom', name: atom.name, args, negated };
+  }
+
+  if (kind === 'C') {
+    // A compare link carries the compare's typed text URL-encoded. `asCompare` is the parser's own reader, so a
+    // field no longer in the registry or an operator removed from the list drops the pill in exactly the way the
+    // typed-query path would — nothing here has to second-guess what a renamed field means.
+    const text = decodeName(body);
+
+    return text ? asCompare(text, negated) : null;
   }
 
   return null;

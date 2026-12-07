@@ -239,8 +239,8 @@ test('a row whose costume is `null` reads as unsure for a specific-costume query
 test('`clausesOf` carries atoms into the clauses and names them in `exportOnly`', () => {
   /*
    * The atom belongs in the composed string so the top input shows what the reader arranged, but the string is not
-   * sendable to the phone — `exportOnly` names each atom once so the page disables the Copy affordance while leaving
-   * Save on. `error` stays null: an export-only search is not a broken one.
+   * sendable to the phone — `exportOnly` names each atom once as a display-ready marker so the page disables the
+   * Copy affordance while leaving Save on. `error` stays null: an export-only search is not a broken one.
    */
   const atom: Leaf = { kind: 'atom', name: 'costume', args: ['gofest 2026'], negated: false };
   const tree: Node = group('all', [atom, { kind: 'term', id: 'shiny', negated: false }]);
@@ -249,7 +249,7 @@ test('`clausesOf` carries atoms into the clauses and names them in `exportOnly`'
 
   expect(error).toBeNull();
   expect(clauses).toEqual(['costume(gofest 2026)', 'shiny']);
-  expect(exportOnly).toEqual(['costume']);
+  expect(exportOnly).toEqual(['costume(…)']);
 });
 
 test('`clausesOf` composes clauses as before and reports no exportOnly when no atom is present', () => {

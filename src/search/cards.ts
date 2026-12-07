@@ -54,9 +54,10 @@ export function asCards(tree: Node): Group | null {
 export const cardsOf = (tree: Node): Group => asCards(tree) ?? emptyTree();
 
 /**
- * Which catalogue entry a pill is, which two pills are compared by: a term or a range by id, a name by its text, and
- * an atom by its name plus its arguments — two `costume(…)` pills are the same pill only when they ask the same
- * substring.
+ * Which catalogue entry a pill is, which two pills are compared by: a term or a range by id, a name by its text, an
+ * atom by its name plus its arguments — two `costume(…)` pills are the same pill only when they ask the same
+ * substring — and a compare by its left side, operator and value, so `individualAttack > 10` and `individualAttack
+ * > 11` sit on separate cards.
  */
 const entry = (leaf: Leaf) => {
   if (leaf.kind === 'name') {
@@ -65,6 +66,12 @@ const entry = (leaf: Leaf) => {
 
   if (leaf.kind === 'atom') {
     return `atom:${leaf.name}(${leaf.args.join('|')})`;
+  }
+
+  if (leaf.kind === 'compare') {
+    const lhs = leaf.lhs.kind === 'field' ? leaf.lhs.name : `sum(${leaf.lhs.fields.join('|')})`;
+
+    return `compare:${lhs}${leaf.op}${leaf.value}`;
   }
 
   return `${leaf.kind}:${leaf.id}`;

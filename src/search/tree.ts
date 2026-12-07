@@ -39,15 +39,27 @@ export type Junction = 'all' | 'any';
 
 /**
  * One pill. A term is a word the catalogue owns, a name is whatever the reader typed, a range is a span written from
- * its own prefix, and an atom is a function call the parser read as `name(args)` — a pill that asks something the
- * export can answer and the game's own search cannot. `clauses.js` lists an atom in `exportOnly` so the page
- * disables Copy on it; `judge.ts` reads one off the row through `atoms.ts`'s judges.
+ * its own prefix, an atom is a function call the parser read as `name(args)`, and a compare is a `field OP value` or
+ * `sum(fields) OP value` expression the reader typed. The last two are pills that ask something the export can answer
+ * and the game's own search cannot. `clauses.js` lists them in `exportOnly` so the page disables Copy; `judge.ts`
+ * reads an atom through `atoms.ts`'s judges and a compare through `fields.ts`'s field registry.
  */
 export type Leaf =
   | { kind: 'term'; id: string; negated: boolean }
   | { kind: 'name'; text: string; negated: boolean }
   | { kind: 'range'; id: string; from: number | null; to: number | null; negated: boolean }
-  | { kind: 'atom'; name: string; args: readonly string[]; negated: boolean };
+  | { kind: 'atom'; name: string; args: readonly string[]; negated: boolean }
+  | { kind: 'compare'; lhs: ComparisonLhs; op: CompareOp; value: number; negated: boolean };
+
+/** The comparison operators a compare pill carries. `=` is equality; `!=` is left to a negated `=` (`!cp = 100`). */
+export type CompareOp = '>' | '<' | '>=' | '<=' | '=';
+
+/**
+ * What a compare reads off the row: either one field by name, or the sum of several. Two kinds rather than one so a
+ * walk over the leaf can tell them apart without parsing a string back out — the judge reads the sum's parts in order,
+ * and `clauses.ts` names a sum as `sum(…)` rather than spelling every field in the refusal line.
+ */
+export type ComparisonLhs = { kind: 'field'; name: string } | { kind: 'sum'; fields: readonly string[] };
 
 /** Several nodes, joined. */
 export interface Group {
@@ -137,6 +149,15 @@ function text(leaf: Leaf): string | null {
     return `${leaf.name}(${args})`;
   }
 
+  if (leaf.kind === 'compare') {
+    // The compare as it was typed: `field OP value` or `sum(f1, f2, …) OP value`. Carries the same promise atoms do —
+    // non-null so `judge()` reads the leaf rather than treating it as asking nothing, and sits in the top input so
+    // the reader sees the question. The phone-bound string is held back by `clausesOf`'s `exportOnly` list.
+    const lhs = leaf.lhs.kind === 'field' ? leaf.lhs.name : `sum(${leaf.lhs.fields.join(', ')})`;
+
+    return `${lhs} ${leaf.op} ${leaf.value}`;
+  }
+
   const range = RANGES_BY_ID.get(leaf.id);
 
   if (!range || (leaf.from == null && leaf.to == null)) {
@@ -214,6 +235,12 @@ export function leafLabel(leaf: Leaf): string {
 
   if (leaf.kind === 'atom') {
     return `${leaf.name}(${leaf.args.join(', ')})`;
+  }
+
+  if (leaf.kind === 'compare') {
+    const lhs = leaf.lhs.kind === 'field' ? leaf.lhs.name : `sum(${leaf.lhs.fields.join(', ')})`;
+
+    return `${lhs} ${leaf.op} ${leaf.value}`;
   }
 
   return RANGES_BY_ID.get(leaf.id)?.label ?? leaf.id;

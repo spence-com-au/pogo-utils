@@ -22,6 +22,7 @@
 
 import { said } from '../errors.js';
 import { ATOMS, isAtomName } from './atoms.js';
+import { asCompare } from './compare.js';
 import { bounded, IDS_BY_TERM, RANGES, RANGES_BY_ID, SHORTCUTS, SPAN, type Range } from './terms.js';
 import { group, NESTING, type Junction, type Leaf, type Node } from './tree.js';
 
@@ -85,6 +86,19 @@ function inside(text: string, range: Range): string | null {
  * and nicknames in storage.
  */
 function pill(text: string, negated: boolean): Leaf {
+  /*
+   * A comparison is read first because it is the one shape whose text holds an operator and a value — nothing in the
+   * catalogue term table, the shortcut list or the ranges uses `>` / `<` / `=`, so no existing pill shares the
+   * pattern. A word that looks like `cp > 2000` is unambiguously the comparison the reader meant; a word that looks
+   * like a comparison but names no registered field (`foo = 1`) falls through to the name reader below, exactly the
+   * same answer the game would give it.
+   */
+  const compared = asCompare(text, negated);
+
+  if (compared !== null) {
+    return compared;
+  }
+
   const term = IDS_BY_TERM.get(text.toLowerCase());
 
   if (term !== undefined) {
@@ -242,6 +256,44 @@ function tokenise(text: string): Token[] {
 
     if (character === undefined) {
       break;
+    }
+
+    /*
+     * `sum(` immediately after a word boundary consumes the balanced `(...)` INTO the current word rather than
+     * splitting on it, so the whole `sum(individualAttack, individualDefense, individualStamina) > 90` reaches
+     * `pill()` as one piece. Without this rule, `(` would open a group, `,` would split alternatives and the compare
+     * reader would never see a sum shape at all. The rule is scoped to `sum` by name — there is no general "function
+     * call returning a value" grammar, and treating every identifier followed by `(` this way would clash with the
+     * registered-atom rule below for `costume(…)` and whatever `atoms.ts` grows to carry.
+     */
+    if (character === '(' && word.length > 0 && word === word.trimEnd() && word.trim().toLowerCase() === 'sum') {
+      let depth = 1;
+
+      word += character;
+      at += 1;
+
+      while (at < chars.length && depth > 0) {
+        const nested = chars[at];
+
+        if (nested === undefined) {
+          break;
+        }
+
+        if (nested === '(') {
+          depth += 1;
+        } else if (nested === ')') {
+          depth -= 1;
+        }
+
+        word += nested;
+        at += 1;
+      }
+
+      if (depth !== 0) {
+        throw new Error('`sum(` is never closed');
+      }
+
+      continue;
     }
 
     /*

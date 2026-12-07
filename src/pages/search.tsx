@@ -927,14 +927,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           </p>
 
           {/*
-           * An export-only note where an atom like `costume(…)` is on the cards. Not an alarm — the search still
-           * runs on the PGSharp export and the composed string still sits in the box so the reader can see
-           * their arrangement. The Copy button is off because Pokémon GO's search box has nothing to put the atom
-           * in; Save stays on because the search is still worth keeping.
+           * An export-only note where a `costume(…)` atom or a `field OP value` compare is on the cards. Not an
+           * alarm — the search still runs on the PGSharp export and the composed string still sits in the box so the
+           * reader can see their arrangement. The Copy button is off because Pokémon GO's search box has nothing to
+           * put the pill in; Save stays on because the search is still worth keeping. `exportOnly` entries arrive
+           * display-ready (`costume(…)`, `individualAttack > 12`, `sum(…) > 90`), so this only backtick-wraps them.
            */}
           <p class="help" hidden={exportOnly.length === 0}>
             {ticked(
-              `This search uses ${exportOnly.map((name) => `\`${name}(…)\``).join(' and ')}, which ` +
+              `This search uses ${exportOnly.map((marker) => `\`${marker}\``).join(' and ')}, which ` +
                 `${exportOnly.length === 1 ? 'only works' : 'only work'} on your PGSharp export, so it can't be ` +
                 'copied into Pokémon GO. You can still save it.',
             )}
