@@ -22,6 +22,13 @@ export const FAVOURITES_KEY = `${KEY_PREFIX}search:favourites`;
  */
 export const HIDDEN_KEY = `${KEY_PREFIX}search:hidden-presets`;
 
+/**
+ * The panels the reader has folded shut, by panel id, so the next visit draws them the way they left them. Stored as
+ * the *collapsed* set rather than the open one, as `event-prefs.ts` does, so a panel added later arrives open rather
+ * than being left out by a list written before it existed.
+ */
+export const COLLAPSED_KEY = `${KEY_PREFIX}search:collapsed`;
+
 /** One saved search: what the reader called it, and the arrangement as `toFragment` writes it. */
 export interface Favourite {
   label: string;
@@ -47,6 +54,14 @@ export const loadHidden = (): string[] => load(HIDDEN_KEY, (value) => typeof val
 
 /** Whether the ids were written: the panel reads them from storage as it draws, so a refused hide does nothing. */
 export const storeHidden = (ids: readonly string[]): boolean => store(HIDDEN_KEY, ids);
+
+export const loadCollapsed = (): string[] => load(COLLAPSED_KEY, (value) => typeof value === 'string');
+
+/**
+ * Whether the ids were written. A refused write is silently ignored: the next render still reads the same list, so the
+ * panel pops back open under the reader rather than looking folded and behaving otherwise.
+ */
+export const storeCollapsed = (ids: readonly string[]): boolean => store(COLLAPSED_KEY, ids);
 
 /**
  * The list with `favourite` in it: in place of the one already under its label, so saving under a name again updates

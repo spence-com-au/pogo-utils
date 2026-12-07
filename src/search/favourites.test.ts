@@ -9,11 +9,14 @@ import { beforeEach, expect, test } from 'vitest';
 
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
 import {
+  COLLAPSED_KEY,
   FAVOURITES_KEY,
   HIDDEN_KEY,
+  loadCollapsed,
   loadFavourites,
   loadHidden,
   shelved,
+  storeCollapsed,
   storeFavourites,
   storeHidden,
   toggled,
@@ -104,6 +107,22 @@ test('a preset hidden is shown again by the same press', () => {
   expect(toggled([], 'nundo')).toEqual(['nundo']);
   expect(toggled(['apex', 'nundo'], 'nundo')).toEqual(['apex']);
   expect(toggled(toggled(['apex'], 'nundo'), 'nundo')).toEqual(['apex']);
+});
+
+test('folded panels are kept by id beside the favourites, and a refusal says so', () => {
+  expect(loadCollapsed()).toEqual([]);
+  expect(storeCollapsed(['query', 'favourites'])).toBe(true);
+  expect(loadCollapsed()).toEqual(['query', 'favourites']);
+  expect(COLLAPSED_KEY.startsWith('pogo-utils:')).toBe(true);
+
+  storage.setItem(COLLAPSED_KEY, JSON.stringify(['query', 7, null, { id: 'favourites' }]));
+
+  expect(loadCollapsed()).toEqual(['query']);
+
+  storage.refusesWrites = true;
+
+  expect(storeCollapsed([])).toBe(false);
+  expect(loadCollapsed()).toEqual(['query']);
 });
 
 test('presets and saved favourites are one list by name, whatever the case of the names', () => {

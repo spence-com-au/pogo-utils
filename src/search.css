@@ -416,6 +416,56 @@ body[data-page='search'] {
     line-height: 1;
   }
 
+  /**
+   * The Query and Favourites headings fold their panels. The whole row is a click target rather than only a caret, so
+   * a reader can press anywhere on the heading. The button inherits the label's font so the heading still reads as the
+   * same thing; `width: 100%` fills the row from the edge of the caret out, and the chevron's direction says which way
+   * a press goes, matched by `aria-expanded` and the Events page's h2.group buttons.
+   */
+
+  .label button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .label button:hover {
+    color: var(--text);
+  }
+
+  .label button:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .label button::before {
+    content: '▾';
+    font-size: 9px;
+  }
+
+  .label button[aria-expanded='false']::before {
+    content: '▸';
+  }
+
+  /**
+   * Zero the heading's bottom margin when the body it introduces is hidden, so a folded panel closes up to the panel's
+   * own padding rather than carrying a dead 10px of air between the label and the panel's bottom edge.
+   */
+
+  .label:has(+ [hidden]) {
+    margin-bottom: 0;
+  }
+
   .help {
     margin: 10px 0 0;
     font-size: 11.5px;
