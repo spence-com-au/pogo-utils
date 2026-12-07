@@ -1,9 +1,9 @@
 /**
- * Export-only function atoms: `costume(…)`, `form(…)`, the IVs, `caught(…)` and whatever `atoms.ts` grows to carry. The
- * three things worth pinning are that the parser reads the call exactly where it is meant to (and leaves `(` grouping
- * everywhere else), that the judge answers the row against the registered judge function, and that `clauses.js` lists
- * the atom in its `exportOnly` field so the page knows to disable Copy — three ends of the same wire, which is why they
- * sit in one file rather than threaded through three.
+ * Export-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `caught(…)` and whatever
+ * `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call exactly where it is
+ * meant to (and leaves `(` grouping everywhere else), that the judge answers the row against the registered judge
+ * function, and that `clauses.js` lists the atom in its `exportOnly` field so the page knows to disable Copy — three
+ * ends of the same wire, which is why they sit in one file rather than threaded through three.
  */
 
 import { expect, test } from 'vitest';
@@ -283,6 +283,81 @@ test('an ordinary form is no to every form, and an unresolved species is unsure'
   expect(judged('form', 'alola', { ...byForm('MarowakAlola'), species: null, form: null })).toBe(null);
 });
 
+test('`nickname(…)` and `species(…)` read as atoms of their own', () => {
+  expect(onlyLeaf('nickname(pvp)')).toEqual({ kind: 'atom', name: 'nickname', value: 'pvp', negated: false });
+  expect(onlyLeaf('!Species(Chu)')).toEqual({ kind: 'atom', name: 'species', value: 'Chu', negated: true });
+});
+
+test('the nickname judge finds the text anywhere in a nickname, and a Pokémon without one is no', () => {
+  // The game's bare word only matches the start of a nickname, so a tag kept in the middle of one is the case for this.
+  const nicknamed = { ...byForm('DragoniteNormal'), nickname: 'Great PvP' };
+
+  expect(judged('nickname', 'pvp', nicknamed)).toBe(true);
+  expect(judged('nickname', 'great  pvp', nicknamed)).toBe(true);
+  expect(judged('nickname', 'ultra', nicknamed)).toBe(false);
+
+  // The species is not looked at: a Dragonite with no nickname is no to `nickname(dragon)`.
+  const plain = byForm('DragoniteNormal');
+
+  expect(plain.nickname).toBeNull();
+  expect(judged('nickname', 'dragon', plain)).toBe(false);
+
+  // Nor is a Pokémon the game master could not resolve unsure: its nickname is still in the export.
+  expect(judged('nickname', 'pvp', { ...nicknamed, species: null, form: null })).toBe(true);
+});
+
+test('the species judge finds the text anywhere in the English species name, and nowhere else', () => {
+  const pikachu = byForm('PikachuNormal');
+
+  expect(judged('species', 'chu', pikachu)).toBe(true);
+  expect(judged('species', 'chu', { ...pikachu, species: 'Raichu' })).toBe(true);
+
+  // Not the nickname: a Charmander called Pikachu Fan has no `chu` in its species.
+  expect(judged('species', 'chu', { ...byForm('CharmanderNormal'), nickname: 'Pikachu Fan' })).toBe(false);
+
+  // Not the form, the costume or the dex number either, each of which has a term of its own.
+  expect(judged('species', 'alola', byForm('MarowakAlola'))).toBe(false);
+  expect(judged('species', 'cap red', byForm('PikachuGofest2026CapRed'))).toBe(false);
+  expect(judged('species', '25', pikachu)).toBe(false);
+});
+
+test('the species judge folds accents and punctuation, and an unresolved species is unsure', () => {
+  const flabebe = byForm('FlabebeBlue');
+
+  expect(flabebe.species).toBe('Flabébé');
+  expect(judged('species', 'flabebe', flabebe)).toBe(true);
+  expect(judged('species', 'FLABÉBÉ', flabebe)).toBe(true);
+
+  // Type: Null is the one species holding a colon, which a call refuses; folded away, the words either side find it.
+  const typeNull = { ...byForm('CharmanderNormal'), species: 'Type: Null' };
+
+  expect(judged('species', 'type null', typeNull)).toBe(true);
+  expect(refusedFor('species(type: null)')).toBe('`species(…)` takes one value. Try `species(type):species(null)`');
+
+  expect(judged('species', 'chu', { ...byForm('PikachuNormal'), species: null, form: null })).toBe(null);
+});
+
+test('a nickname and a species are searched apart, where a bare word finds both', () => {
+  // The fixture's Deoxys is nicknamed Sparky: the bare word finds it either way, each atom only by its own name.
+  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+  const deoxys = byForm('DeoxysAttack');
+
+  const asked = (query: string) => {
+    const { tree } = read(query);
+
+    if (tree === null) {
+      throw new Error(`\`${query}\` read as nothing`);
+    }
+
+    return judge(tree, deoxys);
+  };
+
+  expect(deoxys.nickname).toBe('Sparky');
+  expect([asked('spark'), asked('deox')]).toEqual(['yes', 'yes']);
+  expect([asked('nickname(ark)'), asked('species(ark)')]).toEqual(['yes', 'no']);
+  expect([asked('nickname(oxy)'), asked('species(oxy)')]).toEqual(['no', 'yes']);
+});
+
 /** The plain Charmander with its IVs set, so each IV atom is judged against numbers the test names. */
 const withIVs = (attack: number, defense: number, stamina: number): Row => ({
   ...byForm('CharmanderNormal'),
@@ -508,6 +583,8 @@ test('`isAtomName` is case-insensitive and only accepts registered names', () =>
   expect(isAtomName('costume')).toBe(true);
   expect(isAtomName('COSTUME')).toBe(true);
   expect(isAtomName('form')).toBe(true);
+  expect(isAtomName('Nickname')).toBe(true);
+  expect(isAtomName('species')).toBe(true);
   expect(isAtomName('shiny')).toBe(false);
   expect(isAtomName('')).toBe(false);
 });
