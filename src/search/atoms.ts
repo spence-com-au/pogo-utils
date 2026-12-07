@@ -1,7 +1,8 @@
 /**
  * Export-only function atoms: pills that read `name(args)` and ask something the game's own search cannot. Each entry
  * is a function the parser recognises by name, the judge answers client-side against the export, and `clauses.js`
- * refuses to spell for the phone — the design settled is that these never round-trip to Pokémon GO's search box.
+ * reports as export-only so the page disables Copy — the design settled is that these never reach Pokémon GO's
+ * search box, though their text still sits in the top input so the reader can see what their arrangement means.
  *
  * The first entry is `costume`, which the game buckets as a single term where the export carries the specific name.
  * Future entries (`cpBetween(100, 200)` and the like) register the same way: a name, an arity, a label, and the judge
@@ -81,7 +82,7 @@ const JUDGES: Record<string, AtomJudge> = {
 
 const REGISTRY: readonly Atom[] = [{ name: 'costume', label: 'Costume (specific)', arity: 1 }];
 
-/** Every atom by its name, for the parser, the judge and the refuse-to-compile check. */
+/** Every atom by its name, for the parser, the judge and `clausesOf`'s `exportOnly` listing. */
 export const ATOMS: ReadonlyMap<string, Atom> = new Map(REGISTRY.map((atom) => [atom.name, atom]));
 
 /**
@@ -94,11 +95,11 @@ export const isAtomName = (name: string): boolean => ATOMS.has(name.toLowerCase(
 export const judgeOf = (name: string): AtomJudge | null => JUDGES[name.toLowerCase()] ?? null;
 
 /**
- * Every atom leaf in the tree, in the order a walk visits them. Used by `clausesOf` to refuse a compile when the tree
- * carries anything export-only, and by the UI to decide whether the send-to-phone affordance should be disabled.
+ * Every atom leaf in the tree, in the order a walk visits them. `clausesOf` uses it to populate its `exportOnly`
+ * field — the page reads that to disable Copy while leaving the composed string and Save alone.
  *
- * Returns the leaves themselves so a caller can name each one in a refusal, since several in one tree are a single
- * error message rather than one per clause.
+ * Returns the leaves themselves so a caller can name each one, since several atoms in one tree are a single note
+ * listing each function once rather than one note per clause.
  */
 export function atomsIn(node: Node): { name: string; args: readonly string[] }[] {
   if (!isGroup(node)) {

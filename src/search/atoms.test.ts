@@ -1,8 +1,9 @@
 /**
  * Export-only function atoms: `costume(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are
  * that the parser reads the call exactly where it is meant to (and leaves `(` grouping everywhere else), that the
- * judge answers the row against the registered judge function, and that `clauses.js` refuses to spell the pill for
- * the phone — three ends of the same wire, which is why they sit in one file rather than threaded through three.
+ * judge answers the row against the registered judge function, and that `clauses.js` lists the atom in its
+ * `exportOnly` field so the page knows to disable Copy — three ends of the same wire, which is why they sit in one
+ * file rather than threaded through three.
  */
 
 import { expect, test } from 'vitest';
@@ -132,8 +133,9 @@ test('the name is matched case-insensitively', () => {
 
 test('the atom composes with existing operators', () => {
   /*
-   * `&` / `,` / `!` all work on the atom pill the same way they work on any other leaf. The tree holds the operators
-   * — compilation to the game string is where the atom is refused, not in the arrangement itself.
+   * `&` / `,` / `!` all work on the atom pill the same way they work on any other leaf. The tree holds the operators,
+   * the composed string carries the atom through them as its own text, and the page handles sendability through
+   * `exportOnly` rather than through the arrangement itself.
    */
   const { tree, error } = read('costume(gofest 2026) & shiny');
 

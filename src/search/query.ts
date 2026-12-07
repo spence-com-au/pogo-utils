@@ -134,12 +134,11 @@ export const presetTree = (preset: Preset): Node => {
 const encodeName = (text: string) => encodeURIComponent(text).replaceAll('_', '%5F').replaceAll('!', '%21');
 
 /**
- * One argument of an atom, encoded so the three characters a link reserves — the `_` between tokens, the `!`
- * negation prefix and the `.` between args and range bounds — all go through the escape rather than splitting the
- * value. A costume name holds none of them today but the cost of handling them is a line.
+ * One argument of an atom, encoded through `encodeName` and with `.` escaped on top — the one further character
+ * the atom token splits on. A costume name holds none of these today but the cost of handling them is a line, and
+ * routing through `encodeName` means a later fix to the token escaping reaches atoms too.
  */
-const encodeArg = (text: string) =>
-  encodeURIComponent(text).replaceAll('_', '%5F').replaceAll('!', '%21').replaceAll('.', '%2E');
+const encodeArg = (text: string) => encodeName(text).replaceAll('.', '%2E');
 
 /**
  * The tree as tokens. A group writes how it joins and *how many parts it has*, rather than opening and closing a
@@ -271,21 +270,12 @@ function read(all: readonly string[], at: { index: number }, depth: number): Nod
       return null;
     }
 
-    const args = rawArgs.map(decodeArg);
+    const args = rawArgs.map(decodeName);
 
     return args.some((value) => value === '') ? null : { kind: 'atom', name: atom.name, args, negated };
   }
 
   return null;
-}
-
-/** An atom argument back out of a fragment, with the same forgiving decode `decodeName` uses. */
-function decodeArg(body: string) {
-  try {
-    return decodeURIComponent(body).trim();
-  } catch {
-    return '';
-  }
 }
 
 /** A name back out of a fragment. A stranger can write a `%` that decodes to nothing, which reads as no pill at all. */
