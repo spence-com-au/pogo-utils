@@ -264,7 +264,7 @@ function read(all: readonly string[], at: { index: number }, depth: number): Nod
     // same "restore what still means something" rule the readers above follow for a term id or a range that got
     // renamed.
     const [name, ...rawArgs] = body.split('.');
-    const atom = name === undefined ? undefined : ATOMS.get(name);
+    const atom = name === undefined ? undefined : ATOMS.get(name.toLowerCase());
 
     if (!atom || rawArgs.length !== atom.arity) {
       return null;

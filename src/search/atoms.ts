@@ -3,13 +3,19 @@
  * is a function the parser recognises by name, the judge answers client-side against the export, and `clauses.js`
  * refuses to spell for the phone — the design settled is that these never round-trip to Pokémon GO's search box.
  *
- * The first entry is `costume`, which the game buckets as a single term where the export carries the specific name.
- * Future entries (`cpBetween(100, 200)` and the like) register the same way: a name, an arity, a label, and the judge
- * that reads one row off the export.
+ * The first entries are `costume`, which the game buckets as a single term where the export carries the specific
+ * name, and `ivsGreaterThan`, which asks for an IV percentage the game's own search cannot express — it reads only
+ * bar-bucketed `0attack`/`1attack`/… spans, never the three IVs summed into a 0-100 scale. Future entries
+ * (`cpBetween(100, 200)` and the like) register the same way: a name, an arity, a label, and the judge that reads
+ * one row off the export.
  *
  * Parsing a typed `costume(gofest 2026)` is a context-sensitive rule: `(` keeps its grouping meaning everywhere else,
  * and `name(` is a function call only where the name is one of these registry entries. That is the whole of what lets
  * `(pikachu&shiny)` go on grouping while `costume(gofest)` becomes an atom.
+ *
+ * A registry name's own case is preserved on screen — the pill reads `ivsGreaterThan(80)` rather than
+ * `ivsgreaterthan(80)` — and lookups are case-insensitive because every reader lowercases the name first. See the
+ * `ATOMS` map construction below.
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
@@ -62,12 +68,51 @@ const JUDGES: Record<string, AtomJudge> = {
 
     return row.costume.some((name) => name.toLowerCase().includes(asked));
   },
+
+  /**
+   * Strict `>` against the appraisal's overall IV percentage, which is `100 * (attack + defense + stamina) / 45`.
+   * Every Pokémon the export carries holds the three IVs, so the answer is always `yes` or `no` where the argument is
+   * a number — the row is never unsure on this one.
+   *
+   * A non-numeric argument reads as unsure: `ivsGreaterThan(abc)` has nothing to compare against, and the three-valued
+   * `yes`/`no`/`unsure` convention says a question that cannot be answered leaves every row unsettled rather than
+   * filtering silently. `parse.ts` already rejects an empty argument, so the needle below is always something.
+   *
+   * Strict rather than inclusive, as `100 * (11+12+13) / 45` is exactly `80` and `ivsGreaterThan(80)` is meant to read
+   * as "above 80%", not "at or above". A reader who wants `≥` writes `ivsGreaterThan(79)` or whatever threshold sits
+   * one notch below the cutoff; the same convention `cpBetween(…)` and friends will carry when they land.
+   */
+  ivsgreaterthan: (args, row) => {
+    const [needle] = args;
+
+    if (needle === undefined) {
+      return null;
+    }
+
+    const threshold = Number(needle);
+
+    if (!Number.isFinite(threshold)) {
+      return null;
+    }
+
+    const percent = ((row.iv.attack + row.iv.defense + row.iv.stamina) * 100) / 45;
+
+    return percent > threshold;
+  },
 };
 
-const REGISTRY: readonly Atom[] = [{ name: 'costume', label: 'Costume (specific)', arity: 1 }];
+const REGISTRY: readonly Atom[] = [
+  { name: 'costume', label: 'Costume (specific)', arity: 1 },
+  { name: 'ivsGreaterThan', label: 'IV percentage above…', arity: 1 },
+];
 
-/** Every atom by its name, for the parser, the judge and the refuse-to-compile check. */
-export const ATOMS: ReadonlyMap<string, Atom> = new Map(REGISTRY.map((atom) => [atom.name, atom]));
+/**
+ * Every atom by its name, for the parser, the judge and the refuse-to-compile check. Keys are lowercased on insertion
+ * so a registry entry can hold a camelCase name for display (the pill reads `ivsGreaterThan(80)`) while every lookup
+ * is case-insensitive — tokenise lowercases the typed name before `atomPill` asks for it, and `query.ts` does the
+ * same on a link's name token.
+ */
+export const ATOMS: ReadonlyMap<string, Atom> = new Map(REGISTRY.map((atom) => [atom.name.toLowerCase(), atom]));
 
 /**
  * Whether a typed word names a registered atom. The parser consults this on `name(`: true turns it into a function

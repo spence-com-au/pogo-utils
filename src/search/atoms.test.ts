@@ -289,6 +289,125 @@ test('an atom pill has non-null text so `spread` and `size` carry it', () => {
   expect(atoms).toContainEqual({ name: 'costume', args: ['Gofest 2026'] });
 });
 
+test('`ivsGreaterThan(X)` reads as an atom carrying the threshold', () => {
+  // The camelCase name typed in survives on the pill — case is preserved for display and lookups are
+  // case-insensitive underneath, so the leaf's `name` is `ivsGreaterThan`, not `ivsgreaterthan`.
+  const leaf = onlyLeaf('ivsGreaterThan(80)');
+
+  expect(leaf).toEqual({ kind: 'atom', name: 'ivsGreaterThan', args: ['80'], negated: false });
+});
+
+test('`ivsGreaterThan` is matched case-insensitively', () => {
+  // The parser lowercases the name before looking it up, so `IVSGREATERTHAN` reaches the same atom.
+  const leaf = onlyLeaf('IVSGREATERTHAN(50)');
+
+  expect(leaf.kind).toBe('atom');
+
+  if (leaf.kind === 'atom') {
+    expect(leaf.name).toBe('ivsGreaterThan');
+  }
+});
+
+test('`ivsGreaterThan()` is refused for arity', () => {
+  expect(refusedFor('ivsGreaterThan()')).toMatch(/takes 1 argument.*not 0/);
+  expect(refusedFor('ivsGreaterThan(80, 90)')).toMatch(/takes 1 argument.*not 2/);
+});
+
+test('the `ivsGreaterThan` judge is `100 * (attack + defense + stamina) / 45 > X`', () => {
+  const judge = judgeOf('ivsGreaterThan');
+
+  if (!judge) {
+    throw new Error('ivsGreaterThan atom has no judge');
+  }
+
+  // Dragonite 15/15/15 = 100%. Venusaur 13/14/15 = 93.33%. Flabébé 11/12/13 = 36/45 = exactly 80%.
+  const perfect = ROWS.find((row) => row.raw.formName === 'DragoniteNormal');
+  const near = ROWS.find((row) => row.raw.formName === 'VenusaurNormal');
+  const eighty = ROWS.find((row) => row.raw.formName === 'FlabebeBlue');
+  const pikachu = ROWS.find((row) => row.raw.formName === 'PikachuNormal');
+
+  if (!perfect || !near || !eighty || !pikachu) {
+    throw new Error('fixture missing a row for the IV sweep');
+  }
+
+  // A hundred-percent IV is above every threshold below 100.
+  expect(judge(['99'], perfect)).toBe(true);
+  expect(judge(['0'], perfect)).toBe(true);
+
+  // Strictly greater-than: 100 > 100 is false, so a perfect IV is not "above 100".
+  expect(judge(['100'], perfect)).toBe(false);
+
+  // Venusaur at 93.33% is above 90 but not above 94.
+  expect(judge(['90'], near)).toBe(true);
+  expect(judge(['94'], near)).toBe(false);
+
+  // Flabébé 11/12/13 = exactly 80. Strictly greater-than excludes it.
+  expect(judge(['80'], eighty)).toBe(false);
+  expect(judge(['79'], eighty)).toBe(true);
+
+  // Pikachu 1/2/3 = 13.33% is above 0 but not above 15.
+  expect(judge(['0'], pikachu)).toBe(true);
+  expect(judge(['15'], pikachu)).toBe(false);
+});
+
+test('`ivsGreaterThan` with a non-numeric argument answers unsure', () => {
+  // A question that cannot be compared leaves every row unsettled rather than filtering silently.
+  const judge = judgeOf('ivsGreaterThan');
+  const any = ROWS.find((row) => row.raw.formName === 'DragoniteNormal');
+
+  if (!judge || !any) {
+    throw new Error('no judge or no row for the non-numeric case');
+  }
+
+  expect(judge(['abc'], any)).toBeNull();
+  expect(judge(['NaN'], any)).toBeNull();
+  expect(judge(['Infinity'], any)).toBeNull();
+});
+
+test('the whole-tree `judge` reads `ivsGreaterThan` against the row', () => {
+  // Regression: the atom reaches the judge path and filters client-side. A plain Dragonite (100% IV) matches, a
+  // low-IV Pikachu does not.
+  const dragonite = ROWS.find((row) => row.raw.formName === 'DragoniteNormal');
+  const pikachu = ROWS.find((row) => row.raw.formName === 'PikachuNormal');
+
+  if (!dragonite || !pikachu) {
+    throw new Error('fixture missing perfect or low-IV rows');
+  }
+
+  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+  const tree = group('all', [{ kind: 'atom', name: 'ivsGreaterThan', args: ['90'], negated: false }]);
+
+  expect(judge(tree, dragonite)).toBe('yes');
+  expect(judge(tree, pikachu)).toBe('no');
+});
+
+test('`clausesOf` refuses a tree carrying `ivsGreaterThan`', () => {
+  // Like costume, this atom has no spelling for the phone's search box — Pokémon GO reads only bar-bucketed IV terms,
+  // never a percent threshold. `clausesOf` names the atom so a reader sees which clause pulled the string outside
+  // what the game can answer.
+  const atom: Leaf = { kind: 'atom', name: 'ivsGreaterThan', args: ['80'], negated: false };
+  const tree: Node = group('all', [atom, { kind: 'term', id: 'shiny', negated: false }]);
+
+  const { clauses, error } = clausesOf(tree);
+
+  expect(clauses).toEqual([]);
+  expect(error).not.toBeNull();
+  expect(error).toMatch(/ivsGreaterThan\(/);
+});
+
+test('`ivsGreaterThan` round-trips through a shared-link fragment', () => {
+  const atom: Leaf = { kind: 'atom', name: 'ivsGreaterThan', args: ['80'], negated: false };
+  const state = { ...emptyState(), tree: group('all', [atom]) };
+
+  const round = fromFragment(toFragment(state));
+
+  expect(round.tree).toEqual(state.tree);
+});
+
+test('`ivsGreaterThan` is in the registry with arity 1', () => {
+  expect(ATOMS.get('ivsgreaterthan')).toMatchObject({ name: 'ivsGreaterThan', arity: 1 });
+});
+
 test('a fragment with an unknown atom name drops that pill', () => {
   // A link that rotted past a renamed atom restores what still means something, as the term/range readers do.
   const fragment = toFragment({
