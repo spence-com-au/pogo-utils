@@ -381,8 +381,13 @@ function Unchecked({ terms }: { terms: readonly string[] }) {
   );
 }
 
-/** The results of `tree` against the export the 📱 panel holds. */
-export function Results({ tree }: { tree: Node }) {
+/**
+ * The results of `tree` against the export the 📱 panel holds. `folded` and `onFold` hand the fold in from the page,
+ * so the collapsed set carried on storage covers all three Search panels through the one key — the Query and
+ * Favourites headings read and write it the same way. Only the match-count path is foldable: the empty and unchecked
+ * paths carry a single line each, so there is nothing a fold could usefully hide.
+ */
+export function Results({ tree, folded, onFold }: { tree: Node; folded: boolean; onFold: () => void }) {
   const { rows, status } = useInventory();
   const [data, setData] = useState<GameData | null>(null);
   const [sort, setSort] = useState<Sort>(loadSort);
@@ -428,30 +433,54 @@ export function Results({ tree }: { tree: Node }) {
   return (
     <section class="results" aria-labelledby="resultsLabel">
       <div class="results-head">
+        {/*
+         * The count sits inside a button so the whole heading row is the fold control, matching the Query and
+         * Favourites panels above. `aria-live` stays on the `<h2>`, so a screen reader still reads the new count out
+         * even while the grid is folded — a reader editing the query can tell what a change does without unfolding.
+         */}
         <h2 id="resultsLabel" aria-live="polite">
-          {matches.length} of {rows.length} match
+          <button type="button" class="fold" aria-controls="resultsBody" aria-expanded={!folded} onClick={onFold}>
+            {matches.length} of {rows.length} match
+          </button>
         </h2>
-        <label class="sort">
-          <span class="sr">Sort by</span>
-          <select
-            value={sort}
-            onChange={(event) => {
-              const picked = event.currentTarget.value as Sort;
+        {/*
+         * The sort only arranges the cards, so it is hidden with them: visible without a grid to arrange, it would
+         * look like a control that does nothing.
+         */}
+        {!folded && (
+          <label class="sort">
+            <span class="sr">Sort by</span>
+            <select
+              value={sort}
+              onChange={(event) => {
+                const picked = event.currentTarget.value as Sort;
 
-              setSort(picked);
-              storeSort(picked);
-            }}
-          >
-            {SORTS.map(({ id, label }) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+                setSort(picked);
+                storeSort(picked);
+              }}
+            >
+              {SORTS.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
-      <Grid rows={matches} spriteOf={spriteOf} label="Matches" />
+      {/*
+       * The grid is not rendered while folded — rather than kept in the DOM under `hidden` — because its virtualiser
+       * measures card height through `offsetHeight` and column count off `grid-template-columns`. A hidden grid gives
+       * `offsetHeight` 0 (plus the computed row gap) and an unresolved `repeat(N, …)` that splits into three tokens,
+       * so a measurement taken while folded commits a degenerate view — short rows, three columns — and nothing
+       * re-measures on unfold (no scroll or resize fires, the layout effect's deps do not change). Unmounting and
+       * remounting the grid on the fold gives it a fresh layout effect that reads real dimensions every time. The
+       * body `<div>` stays with its id so `aria-controls="resultsBody"` keeps pointing at a real node.
+       */}
+      <div id="resultsBody" hidden={folded}>
+        {!folded && <Grid rows={matches} spriteOf={spriteOf} label="Matches" />}
+      </div>
     </section>
   );
 }

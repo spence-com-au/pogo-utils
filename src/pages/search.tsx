@@ -29,9 +29,11 @@ import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js'
 import { copyHint } from '../platform.js';
 import { compose, emptyState, fromFragment, names, presetTree, toFragment, type State } from '../search/query.js';
 import {
+  loadCollapsed,
   loadFavourites,
   loadHidden,
   shelved,
+  storeCollapsed,
   storeFavourites,
   storeHidden,
   toggled,
@@ -71,6 +73,15 @@ import {
 } from '../search/tree.js';
 
 const SAVE_ICON = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z';
+
+/**
+ * The ids of the panels a first-time reader arrives with folded. The string builder at the top does enough on its own
+ * for someone who has a search in mind, and the cards and the presets both take the whole viewport on a phone — so the
+ * first visit answers "what is this page" with the input rather than with a two-screen scroll past everything the
+ * builder also lets them do. A reader who opens either keeps it that way: the next render reads storage, which the
+ * press has written.
+ */
+const DEFAULT_COLLAPSED: readonly string[] = ['query', 'favourites'];
 
 /**
  * What a chip in the sheet wears in each of its two states — the glyph, and the words a screen reader is given instead
@@ -271,6 +282,16 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const hidden = loadHidden();
 
   /**
+   * The ids of the panels the reader has folded shut. State, not storage-every-render as `favourites` and `hidden`
+   * above: storage that will not answer, as Safari private mode's does, answers every `loadCollapsed` the same, so a
+   * panel started folded could never be opened again. The list is seeded off the first `loadCollapsed` read — or off
+   * `DEFAULT_COLLAPSED` on a first visit — and each toggle writes through to storage so the next visit arrives on what
+   * the reader left. A refused write is silently ignored: the state carries the press for this visit, and the next one
+   * arrives on the default where storage is still refusing.
+   */
+  const [collapsed, setCollapsed] = useState<readonly string[]>(() => loadCollapsed() ?? DEFAULT_COLLAPSED);
+
+  /**
    * Counted over the presets rather than the stored ids, as the Events page counts its dismissed events: an id whose
    * preset has since been dropped is nothing the toggle could show again.
    */
@@ -392,6 +413,22 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     if (written(storeHidden(left)) && !PRESETS.some((preset) => left.includes(preset.id))) {
       setShowHidden(false);
     }
+  }
+
+  /**
+   * A panel folded shut, or opened back up. The state is what the panel reads on the next render, so the press always
+   * takes — even where storage refuses writes, as Safari private mode does. The write-through keeps the choice for the
+   * next visit where storage will take it, and is otherwise a no-op. Not through `written` — that flag drives the
+   * favourites "could not save" alerts, and a refused fold has nothing to do with saving a favourite.
+   */
+  function toggleCollapsed(id: string) {
+    setCollapsed((was) => {
+      const next = toggled(was, id);
+
+      storeCollapsed(next);
+
+      return next;
+    });
   }
 
   function written(stored: boolean) {
@@ -958,108 +995,133 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         </section>
 
         <section class="panel" aria-labelledby="cardsLabel">
+          {/*
+           * The heading is the fold control, so the whole row is a click target rather than a small caret beside the
+           * label. The button sits inside the `<h2>` as the Events page's group buttons do: the label stays a heading
+           * to navigate by, and the button it holds says which way a press goes through `aria-expanded`.
+           */}
           <h2 class="label" id="cardsLabel">
-            The query
+            <button
+              type="button"
+              class="fold"
+              aria-controls="cardsBody"
+              aria-expanded={!collapsed.includes('query')}
+              onClick={() => toggleCollapsed('query')}
+            >
+              Query
+            </button>
           </h2>
 
-          {root.parts.length > 0 && (
-            <ol class="cards" aria-label="Cards, all of which must match">
-              {root.parts.map(renderCard)}
-            </ol>
-          )}
+          <div id="cardsBody" hidden={collapsed.includes('query')}>
+            {root.parts.length > 0 && (
+              <ol class="cards" aria-label="Cards, all of which must match">
+                {root.parts.map(renderCard)}
+              </ol>
+            )}
 
-          <button type="button" class="add-card" onClick={() => openSheet(root.parts.length)}>
-            + Add a filter
-          </button>
+            <button type="button" class="add-card" onClick={() => openSheet(root.parts.length)}>
+              + Add a filter
+            </button>
 
-          <p class="help">A Pokémon has to match every card, but only one pill on each.</p>
+            <p class="help">A Pokémon has to match every card, but only one pill on each.</p>
+          </div>
         </section>
-
-        <Results tree={state.tree} />
 
         <section class="panel" aria-labelledby="presetsLabel">
           <h2 class="label" id="presetsLabel">
-            <span class="ico" aria-hidden="true">
-              ⭐
-            </span>{' '}
-            Favourites
+            <button
+              type="button"
+              class="fold"
+              aria-controls="presetsBody"
+              aria-expanded={!collapsed.includes('favourites')}
+              onClick={() => toggleCollapsed('favourites')}
+            >
+              <span class="ico" aria-hidden="true">
+                ⭐
+              </span>{' '}
+              Favourites
+            </button>
           </h2>
-          <div class="presets">
-            {shelved(
-              PRESETS.filter(({ id }) => showHidden || !hidden.includes(id)),
-              favourites,
-            ).map((entry) => {
-              if ('preset' in entry) {
-                const { preset } = entry;
+          <div id="presetsBody" hidden={collapsed.includes('favourites')}>
+            <div class="presets">
+              {shelved(
+                PRESETS.filter(({ id }) => showHidden || !hidden.includes(id)),
+                favourites,
+              ).map((entry) => {
+                if ('preset' in entry) {
+                  const { preset } = entry;
 
-                // A preset is the site's rather than the reader's, so it is hidden rather than removed: its button is
-                // an eye, open while the preset is shown and struck through while it is hidden, where a favourite's
-                // is a ✕.
-                const action = hidden.includes(preset.id) ? 'Unhide' : 'Hide';
+                  // A preset is the site's rather than the reader's, so it is hidden rather than removed: its button is
+                  // an eye, open while the preset is shown and struck through while it is hidden, where a favourite's
+                  // is a ✕.
+                  const action = hidden.includes(preset.id) ? 'Unhide' : 'Hide';
+
+                  return (
+                    <span key={`preset:${preset.id}`} class={action === 'Hide' ? 'saved' : 'saved hidden'}>
+                      <button type="button" onClick={() => arrange(presetTree(preset))}>
+                        <span>{preset.label}</span>
+                        <span class="note">{preset.note}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="drop"
+                        title={action}
+                        aria-label={`${action} ${preset.label}`}
+                        onClick={() => toggleHidden(preset.id)}
+                      >
+                        {icon(action === 'Hide' ? EYE_ICON : EYE_OFF_ICON)}
+                      </button>
+                    </span>
+                  );
+                }
+
+                // A saved search notes the string it composes, which is the one thing about it a name cannot say.
+                const { label, fragment: saved } = entry.favourite;
+                const { tree } = fromFragment(saved);
 
                 return (
-                  <span key={`preset:${preset.id}`} class={action === 'Hide' ? 'saved' : 'saved hidden'}>
-                    <button type="button" onClick={() => arrange(presetTree(preset))}>
-                      <span>{preset.label}</span>
-                      <span class="note">{preset.note}</span>
+                  <span key={`saved:${label}`} class="saved">
+                    <button type="button" onClick={() => arrange(tree)}>
+                      <span>{label}</span>
+                      <code class="note">{compose({ tree, optimise: false }).query}</code>
                     </button>
                     <button
                       type="button"
                       class="drop"
-                      title={action}
-                      aria-label={`${action} ${preset.label}`}
-                      onClick={() => toggleHidden(preset.id)}
+                      aria-label={`Remove ${label} from favourites`}
+                      onClick={() => changeFavourites((list) => withoutFavourite(list, label))}
                     >
-                      {icon(action === 'Hide' ? EYE_ICON : EYE_OFF_ICON)}
+                      ✕
                     </button>
                   </span>
                 );
-              }
+              })}
+            </div>
 
-              // A saved search notes the string it composes, which is the one thing about it a name cannot say.
-              const { label, fragment: saved } = entry.favourite;
-              const { tree } = fromFragment(saved);
+            {hiddenCount > 0 && (
+              <label class="toggle">
+                <input
+                  type="checkbox"
+                  checked={showHidden}
+                  onChange={(event) => setShowHidden(event.currentTarget.checked)}
+                />
+                Show {hiddenCount} hidden
+              </label>
+            )}
 
-              return (
-                <span key={`saved:${label}`} class="saved">
-                  <button type="button" onClick={() => arrange(tree)}>
-                    <span>{label}</span>
-                    <code class="note">{compose({ tree, optimise: false }).query}</code>
-                  </button>
-                  <button
-                    type="button"
-                    class="drop"
-                    aria-label={`Remove ${label} from favourites`}
-                    onClick={() => changeFavourites((list) => withoutFavourite(list, label))}
-                  >
-                    ✕
-                  </button>
-                </span>
-              );
-            })}
+            <p class="broken" role="alert" hidden={!unsaved}>
+              This browser could not save your favourites. To keep this search, bookmark the page: its link holds the
+              search.
+            </p>
+
+            <p class="help">
+              Save a search with the button beside Copy. Favourites are kept in this browser and included in a backup
+              from Settings.
+            </p>
           </div>
-
-          {hiddenCount > 0 && (
-            <label class="toggle">
-              <input
-                type="checkbox"
-                checked={showHidden}
-                onChange={(event) => setShowHidden(event.currentTarget.checked)}
-              />
-              Show {hiddenCount} hidden
-            </label>
-          )}
-
-          <p class="broken" role="alert" hidden={!unsaved}>
-            This browser could not save your favourites. To keep this search, bookmark the page: its link holds the
-            search.
-          </p>
-
-          <p class="help">
-            Save a search with the button beside Copy. Favourites are kept in this browser and included in a backup from
-            Settings.
-          </p>
         </section>
+
+        <Results tree={state.tree} folded={collapsed.includes('results')} onFold={() => toggleCollapsed('results')} />
       </main>
 
       {/*

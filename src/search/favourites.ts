@@ -11,6 +11,7 @@
  */
 
 import { KEY_PREFIX } from '../storage-namespace.js';
+import { loadChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
 import type { Preset } from './terms.js';
 
@@ -21,6 +22,13 @@ export const FAVOURITES_KEY = `${KEY_PREFIX}search:favourites`;
  * types: a preset added later shows up rather than being left out by a list written before it existed.
  */
 export const HIDDEN_KEY = `${KEY_PREFIX}search:hidden-presets`;
+
+/**
+ * The panels the reader has folded shut, by panel id, so the next visit draws them the way they left them. Stored as
+ * the *collapsed* set rather than the open one, as `event-prefs.ts` does, so a panel added later arrives open rather
+ * than being left out by a list written before it existed.
+ */
+export const COLLAPSED_KEY = `${KEY_PREFIX}search:collapsed`;
 
 /** One saved search: what the reader called it, and the arrangement as `toFragment` writes it. */
 export interface Favourite {
@@ -47,6 +55,25 @@ export const loadHidden = (): string[] => load(HIDDEN_KEY, (value) => typeof val
 
 /** Whether the ids were written: the panel reads them from storage as it draws, so a refused hide does nothing. */
 export const storeHidden = (ids: readonly string[]): boolean => store(HIDDEN_KEY, ids);
+
+/**
+ * The folded panels, or `null` when storage holds no choice the Search page can read: an absent key, malformed JSON, a
+ * value that is not an array, or storage that will not answer. `null` is what the page reads as "no choice to go on",
+ * to arrive on `DEFAULT_COLLAPSED` rather than on an empty list that would wrongly say the reader opened everything.
+ * On a well-formed array the ids are kept as the strings they must be; anything else in it is dropped.
+ */
+export const loadCollapsed = (): string[] | null => {
+  const stored = loadChoice(COLLAPSED_KEY, (value): value is unknown[] => Array.isArray(value));
+
+  return stored === null ? null : stored.filter((id): id is string => typeof id === 'string');
+};
+
+/**
+ * Whether the ids were written. The Search page holds the collapsed list in its own state and only writes through so
+ * the next visit arrives on it: a refused write therefore costs only the saved choice, not the press itself, and is
+ * silently ignored.
+ */
+export const storeCollapsed = (ids: readonly string[]): boolean => store(COLLAPSED_KEY, ids);
 
 /**
  * The list with `favourite` in it: in place of the one already under its label, so saving under a name again updates

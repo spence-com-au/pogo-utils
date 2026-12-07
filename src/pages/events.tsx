@@ -801,6 +801,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           <h2 class={`group group-${kind}`}>
             <button
               type="button"
+              class="fold"
               aria-controls={`group-${kind}`}
               aria-expanded={!prefs.collapsed.has(kind)}
               onClick={() => toggleGroup(kind)}
@@ -902,6 +903,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                 <h2>
                   <button
                     type="button"
+                    class="fold"
                     aria-controls="all-month"
                     aria-expanded={showAllMonth}
                     onClick={() => setShowAllMonth(!showAllMonth)}
