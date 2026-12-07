@@ -16,9 +16,10 @@
  * the exclusivity above, `background` overlapping both the terms it covers, so `background&!locationbackground` is the
  * Event backdrops and a search a reader would want.
  *
- * A group's `hue` tints its chips. Hues rather than the palette's tokens, these being categories of the page's own;
- * `theme.css` owns the colours that carry meaning across pages. Fifteen hues is as far as that carries: the widest gap
- * left on the wheel is 30°, so a sixteenth would land within 15° of a neighbour and stop saying which group it is.
+ * A group's `hue` tints its words in the Search box. Hues rather than the palette's tokens, these being categories of
+ * the page's own; `theme.css` owns the colours that carry meaning across pages. Fifteen hues is as far as that carries:
+ * the widest gap left on the wheel is 30°, so a sixteenth would land within 15° of a neighbour and stop saying which
+ * group it is.
  *
  * Which is why the four groups that read a *type* share one. A hue names a category and all four of them are the
  * eighteen types — what separates them is the operator, and that is in each chip's own label rather than in its colour.
@@ -38,7 +39,7 @@ export interface Term {
    * Other words a reader may type to find the chip: a label this label succeeds, or a word that names the thing the
    * label does. The Region chips carry the adjective, since someone looking for a regional form usually says
    * "Alolan Vulpix" rather than "Alola Vulpix". The game reads `term` either way, so the chip and the query are
-   * unchanged — the alias only steers the sheet's search box.
+   * unchanged — the alias only steers the box's completions.
    */
   aliases?: readonly string[];
 }
@@ -149,7 +150,7 @@ export const GROUPS: readonly Group[] = [
     label: 'Status',
     hue: 8,
     help:
-      'For a lucky shiny, put each on its own card. `candyxl` misses a Best Buddy boosted past 40, and ' +
+      'For a lucky shiny, join the two with `&`, not a comma. `candyxl` misses a Best Buddy boosted past 40, and ' +
       '`hypertraining` finds Pokémon still in training, not finished ones.',
     terms: [
       { id: 'shiny', term: 'shiny', label: 'Shiny' },
@@ -350,7 +351,7 @@ export const GROUPS: readonly Group[] = [
      * way: `johto&hisui` misses Hisuian Typhlosion because `johto` already does.
      */
     help:
-      '`kanto` leaves out regional variants, so it is narrower than the Gen 1 chip: `1-151` matches an Alolan ' +
+      '`kanto` leaves out regional variants, so it is narrower than Gen 1: `1-151` matches an Alolan ' +
       'Vulpix and `kanto` does not. `johto` through `unova` work the same way.',
 
     terms: [
@@ -567,8 +568,8 @@ export const SHORTCUTS: readonly { phrase: string; range: RangeId; from: number;
 export const SPAN = /^(\d+)?(?:(-)(\d+)?)?$/;
 
 /**
- * Whether a catalogue entry matches what is typed into the sheet's box, by its label, one of its aliases or the word
- * the game reads. The aliases cover labels this one succeeds, so typing `alolan` still finds the `Alola` chip.
+ * Whether a catalogue entry matches the word being typed into the Search box, by its label, one of its aliases or the
+ * word the game reads. The aliases cover labels this one succeeds, so typing `alolan` still finds the `Alola` term.
  *
  * The entry is passed as an object so a caller cannot forget the aliases: a Term always carries them, where a Range has
  * none and the caller builds a bare `{ label, term }` for it.

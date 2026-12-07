@@ -23,19 +23,6 @@ export interface State {
 export const emptyState = (): State => ({ tree: emptyTree(), optimise: false });
 
 /**
- * The names a pasted string holds. Commas separate them, and the spaces a reader types around one are theirs rather
- * than part of the name. Exported because the page turns each into a pill of its own, so a pasted `pikachu, eevee`
- * arrives as two.
- *
- * A name is left otherwise alone, since the game matches partial names and a reader typing `char` means it.
- */
-export const names = (text: string) =>
-  text
-    .split(',')
-    .map((name) => name.trim())
-    .filter(Boolean);
-
-/**
  * The search string, and whatever is worth saying about it.
  *
  * A string mixing `,` and `&` only means what the cards say it means if a comma binds tighter than an ampersand,

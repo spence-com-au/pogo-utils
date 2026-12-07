@@ -243,18 +243,18 @@ follows it.
 ## Search strings
 
 The **Search** page ([`src/pages/search.tsx`](src/pages/search.tsx)) builds a string for the search box on the game's
-Pokémon storage screen. A catalogue of chips sits below the query; you drag one into a group to make a pill of it, and
-the arrangement of those pills _is_ the search. The string is written live, with a link that carries the whole
-arrangement so one can be shared or bookmarked. An arrangement saved as a favourite is that same link, stored under
-`pogo-utils:search:favourites` by [`src/search/favourites.ts`](src/search/favourites.ts).
+Pokémon storage screen. One box holds the search: while you are not typing in it, it shows the search as pills, and
+pressed, it turns into the search's own text with completions for the word you are typing. The pills _are_ the search.
+The string is written live, with a link that carries the whole arrangement so one can be shared or bookmarked. An
+arrangement saved as a favourite is that same link, stored under `pogo-utils:search:favourites` by
+[`src/search/favourites.ts`](src/search/favourites.ts).
 
-A group asks for **all** of its pills or **any** of them, holds other groups as well as pills, and turns round with one
-press. A pill is required or ruled out, which is one press on its face. That pair is complete over every search the game
-can express, and deliberately has no third thing in it: a negated group is the other junction with its pills negated —
-`!(a&b)` is `!a,!b` — so De Morgan is something the reader does by arranging rather than something the code has to do
-afterwards.
+The pills are the game's own shape: clauses that all have to match, each holding pills of which any one will do. A pill
+is required or ruled out, which is one press on its face. That is complete over every search the game can express, and
+deliberately has no third thing in it: a negated group is the other junction with its pills negated — `!(a&b)` is
+`!a,!b` — so a typed query with brackets in it arrives multiplied out into clauses rather than kept as a group.
 
-The terms live in one table, [`src/search/terms.ts`](src/search/terms.ts), and the catalogue is rendered from it, so
+The terms live in one table, [`src/search/terms.ts`](src/search/terms.ts), and the completions are drawn from it, so
 adding or correcting one is still a single line.
 
 ### What a phrase can be
@@ -275,12 +275,12 @@ does not know, and so needs no kind of its own.
 
 The eighteen types are read four ways, which is four groups rather than a mode over one: `fire` is the type, `<fire`
 what hurts it, `>fire` what it can hurt and `@fire` a move it carries. The four share a hue, there being room on the
-wheel for fifteen and no more, so the operator in each chip's label is what says which group a pill came from.
+wheel for fifteen and no more, so the operator in each term's label is what says which group a pill came from.
 
-Two shapes the catalogue cannot hold get a box each: the `@` search, where a slot dropdown and one text box write
-`@3crunch` as well as `@weather`, and the tag, where only the reader knows what they called theirs. The game's own
-priority is what lets one box serve the whole `@` family — a type is read before a move of the same name — and it is
-also the catch, so the move Psychic answers to `@psychi`.
+Two shapes the catalogue cannot hold are typed as they are: a move behind `@` and its slot, `@3crunch`, for which the
+completions offer the four slots, and a tag behind `#`, where only the reader knows what they called theirs. The game's
+own priority is what lets one mark serve the whole `@` family — a type is read before a move of the same name — and it
+is also the catch, so the move Psychic answers to `@psychi`.
 
 **Four phrases are a span wearing a word**, which the list calls shortcuts: `mega` is `mega0-`, `count` is `count2-`,
 and `dynamax` and `gigantamax` are those ranges open at the top. Those are read on the way in, so the game's own
@@ -318,29 +318,34 @@ can be used multiple times in one search. Ambiguity is resolved by always consid
 that settles it. The page used to warn whenever a string mixed them and no longer does: there is nothing to warn about,
 and the caveat would have been up for nearly every query worth building in any case.
 
-[`src/search/tree.ts`](src/search/tree.ts) owns the arrangement itself: what a pill writes, and the three edits a drag
-makes. A node is named by its **path** — `[2, 0]` is the first part of the third part of the root — which is what a
-render already knows and what a drop target already is, so nothing has to mint an identity and keep it in step. The cost
-is that `move` is the one operation that invalidates its own argument, taking a pill out shifting every sibling after it
-along, so it corrects its destination rather than trusting callers to.
+[`src/search/tree.ts`](src/search/tree.ts) owns the arrangement itself: what a pill writes, and the one edit every press
+on a pill makes. A node is named by its **path** — `[2, 0]` is the first part of the third part of the root — which is
+what a render already knows, so nothing has to mint an identity and keep it in step. The cost is that a path goes stale
+the moment something before it is taken out.
 
 ### Typing one in
 
-A query can be written out rather than arranged, which is the editable box above the cards the rest of this section
-describes. [`src/search/parse.ts`](src/search/parse.ts) reads `(pikachu&shiny),(pumpkaboo&xxl)` into the tree the
-brackets describe and the canvas draws it, which is the inverse of the composer and the easy direction of the two: a
-reader can say what they mean with brackets, and the page writes out something the game will take.
+Pressed, the box turns into the search's own text, and [`src/search/parse.ts`](src/search/parse.ts) reads what is typed
+there once the reader pauses or leaves the box: `(pikachu&shiny),(pumpkaboo&xxl)` becomes the tree the brackets
+describe. That is the inverse of the composer and the easy direction of the two: a reader can say what they mean with
+brackets, and the page writes out something the game will take.
 
-The box and the cards are two views of one tree, and focus is the hinge: the box shows what the game would read when
-nobody is editing it, and whatever the reader is typing while their caret is in it. Nothing about focus is in the link
-or in storage — a link carries the arrangement, and the box seeds from it on the way in.
+The pills and the text are two views of one tree, and focus is the hinge: the box shows pills when nobody is typing in
+it, and the reader's own text, brackets and all, while they are. Nothing about focus is in the link or in storage — a
+link carries the arrangement, and the text seeds from it on the way in.
 
-It is an **import rather than a second composer**. Nothing in it writes a string — it writes a tree, the canvas draws
-it, and the one composer takes it from there, so the pills it leaves can be dragged about like any others. A word the
-catalogue knows arrives as its own pill, so `shiny` lights up the Status chip and `cp1500-3000` arrives as a span pill
-with its two ends set — boxes where the range counts, named dropdowns where it names, so `buddy2-5` arrives reading
-_Good Buddy_ to _Best Buddy_; `1-151` arrives as _Gen 1_, that being the chip which already spells it. Anything else is
-a name, which is what the game does with a word it does not know.
+While the reader types, [`src/search/complete.ts`](src/search/complete.ts) tints each word by what it reads as — a term
+in its group's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
+terms whose label, word or alias it matches, each range by its phrase, each named level, the move slots, and the species
+and their families. A word not yet started is offered the whole catalogue, which is how a reader who does not know what
+to type finds out what there is.
+
+It is an **import rather than a second composer**. Nothing in it writes a string — it writes a tree, the box draws it,
+and the one composer takes it from there, so the pills it leaves can be pressed and edited like any others. A word the
+catalogue knows arrives as its own pill, so `shiny` arrives as the Status term and `cp1500-3000` as a span pill with its
+two ends set — boxes where the range counts, named dropdowns where it names, so `buddy2-5` arrives reading _Good Buddy_
+to _Best Buddy_; `1-151` arrives as _Gen 1_, that being the term which already spells it. Anything else is a name, which
+is what the game does with a word it does not know.
 
 Both of the game's spellings of each operator are read: `&` and `|` are _and_, `,` and `;` and `:` are _or_, and `!`
 rules out what follows — a bracket included, which arrives as the other junction with its pills turned, De Morgan being
@@ -350,11 +355,11 @@ The test that matters is the round trip: **every string this page writes out of 
 reads back into the same string.** The composer writes on the assumption a comma binds tighter, and the reader has to
 make the same assumption to agree, so that one property holds the two halves to one language.
 
-The qualification is the name box, which splits on commas and leaves everything else a reader types alone — so a name
-can hold the punctuation this page gives a meaning the game does not have. The game has no brackets at all, so
-`Mr. Mime (shiny)` is a perfectly good name to send it and a string this reader refuses; a name holding a `|` comes back
-as the two pills that `|` asks for. A refusal the reader can act on is the better answer there than a quoting syntax the
-game would not read either, and [`src/search/parse.test.ts`](src/search/parse.test.ts) pins both sides of that line.
+The qualification is a name holding punctuation this page gives a meaning the game does not have. The game has no
+brackets at all, so `Mr. Mime (shiny)` is a perfectly good name to send it and a string this reader refuses; a name
+holding a `|` comes back as the two pills that `|` asks for. A refusal the reader can act on is the better answer there
+than a quoting syntax the game would not read either, and [`src/search/parse.test.ts`](src/search/parse.test.ts) pins
+both sides of that line.
 
 ### Shortening
 

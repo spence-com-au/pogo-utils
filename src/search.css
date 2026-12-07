@@ -11,14 +11,14 @@
  *
  * Each of these sheets was the only one in its document and could style `.chip`, `.name` and `.copy` as it liked. One
  * document loads every page's sheet, and between them the same class names mean something different per page —
- * `.chip` is a three-state term toggle here, a plain on/off filter on the Pokédex and a type legend on the Events
- * calendar. The wrapper is what keeps each sheet's meaning to its own page; `data-page` is set on the body by the
- * shell, from the same table the router validates a fragment against.
+ * `.chip` is a plain on/off filter on the Pokédex and a type legend on the Events calendar. The wrapper is what keeps
+ * each sheet's meaning to its own page; `data-page` is set on the body by the shell, from the same table the router
+ * validates a fragment against.
  */
 body[data-page='search'] {
   /**
-   * Wider than Integrations' 640px: the chips are the page, and at that width the type group wraps to five rows of
-   * four, which reads as a list rather than as a palette.
+   * Wider than Integrations' 640px, for the results' three columns of cards and a search of several clauses on one
+   * line of pills.
    *
    * On the wrapper rather than on `:root`, where these three were while this sheet was alone in its document: the pages
    * that set `--content-w` want different widths, so on `:root` they would be one declaration and whichever the bundler
@@ -100,52 +100,245 @@ body[data-page='search'] {
   }
 
   /**
-   * The output row: the one editable field the reader types into and the two buttons that act on what it holds. Laid
-   * out as a single stretch so Copy and Save line up against the right edge of the field however wide the card is.
+   * The output row: the box the search is built in and the two buttons that act on what it holds, which sit level with
+   * the box's first line rather than stretching down it as the pills wrap.
    */
 
   .output .string {
     display: flex;
-    align-items: stretch;
+    align-items: flex-start;
     gap: 10px;
   }
 
   /**
-   * The string is code and is read character by character — an l against a 1 decides whether a search works — so it is
-   * set in a mono face at a size that survives being read that way. The input scrolls rather than wraps: a wrapped
-   * search string invites copying half of it.
+   * The box, in both of the forms it takes: the pills while the reader is not typing and the text while they are. One
+   * frame for the two, so pressing into it changes what is inside rather than the box itself. The height is the text
+   * form's, the line of pills filling at least what the field does.
    */
 
-  .output input#query {
+  .output .pills,
+  .output .typed {
     flex: 1;
     min-width: 0;
-    padding: 10px 12px;
+    min-height: 43px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--bg);
-    color: var(--text);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 14px;
-    line-height: 1.5;
   }
 
-  .output input#query:focus-visible {
+  .output .pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 4px 8px;
+    cursor: text;
+  }
+
+  /** The `and` between two clauses and the `or` between two pills of one, said small so the pills stay the subject. */
+
+  .output .joint {
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /** A clause of alternatives, held together inside a dashed line so its `or` reads as belonging to it alone. */
+
+  .output .any {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 3px;
+    border: 1px dashed color-mix(in srgb, var(--muted) 45%, var(--border));
+    border-radius: 14px;
+  }
+
+  /** The press to type, which takes the rest of the line so the space after the last pill is a place to press too. */
+
+  .output button.add {
+    flex: 1 0 auto;
+    padding: 4px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    text-align: left;
+    cursor: text;
+  }
+
+  .output button.add:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
   }
 
-  .output input#query[aria-invalid='true'] {
+  /**
+   * The text form. The string is code and is read character by character — an l against a 1 decides whether a search
+   * works — so it is set in a mono face at a size that survives being read that way. It scrolls rather than wraps: a
+   * wrapped search string invites copying half of it.
+   *
+   * The input is drawn over a copy of its own text that carries the tints, an input having no way to colour part of its
+   * value. So the two share every measurement that places a character — face, size, padding and the absence of a
+   * border — and the input's own background is clear for the tints to show through.
+   */
+
+  .output .typed {
+    position: relative;
+  }
+
+  .output .typed:focus-within {
+    outline: 2px solid var(--track);
+    outline-offset: 1px;
+  }
+
+  .output .typed:has(input[aria-invalid='true']) {
     border-color: var(--accent);
+  }
+
+  .output .tints,
+  .output input#query {
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre;
+  }
+
+  .output .tints {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: transparent;
+    pointer-events: none;
+  }
+
+  .output input#query {
+    position: relative;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+  }
+
+  .output input#query:focus-visible {
+    outline: none;
   }
 
   /**
    * Nothing built yet is a state worth showing as words rather than as an empty box the reader wonders about. Keyed
-   * on the input itself rather than on a class, since `::placeholder` only draws when the field is empty anyway and a
-   * class gating the rule left this one at full strength where a cleared input and a non-empty tree disagreed.
+   * on the input itself rather than on a class, since `::placeholder` only draws when the field is empty anyway.
    */
 
   .output input#query::placeholder {
     color: var(--muted);
+  }
+
+  /**
+   * A word's tint: the colour its group is known by, faint enough to read the word through. A range has no group, so
+   * it falls back on 220, `--track`'s own hue and what this page already means by a value the reader has set; a name
+   * or an atom takes the page's grey, being words the catalogue does not own.
+   */
+
+  .output .tints mark {
+    --chip: hsl(var(--hue, 220) var(--chip-s) var(--chip-l));
+
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--chip) 24%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--chip) 24%, transparent);
+    color: transparent;
+  }
+
+  .output .tints mark[data-kind='name'],
+  .output .tints mark[data-kind='atom'] {
+    background: color-mix(in srgb, var(--muted) 16%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--muted) 16%, transparent);
+  }
+
+  /**
+   * What the word at the caret could become, floating over the page rather than pushing it down, which would move the
+   * results the reader was looking at with every key. A row is the label beside what it writes; the run of rows of one
+   * kind sits under the kind's name; the help of the row the keyboard is on is said beneath the list.
+   */
+
+  .output .popup {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 4px);
+    right: -1px;
+    left: -1px;
+    display: flex;
+    flex-direction: column;
+    max-height: 50vh;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .output .popup[hidden] {
+    display: none !important;
+  }
+
+  .suggestions {
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .suggestions li {
+    border-radius: 6px;
+    font-size: 13px;
+  }
+
+  .suggestions li[role='option'] {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+
+  .suggestions code {
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+  }
+
+  .suggestions .kind {
+    padding: 8px 10px 2px;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /**
+   * The row the keyboard is on and the row the pointer is over are painted the same, because they mean the same thing —
+   * the one Enter or a click would take.
+   */
+
+  .suggestions li[aria-selected='true'],
+  .suggestions li[role='option']:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .suggestions li[aria-selected='true'] code,
+  .suggestions li[role='option']:hover code {
+    color: var(--accent);
+  }
+
+  .output .popup .help {
+    margin: 0;
+    padding: 8px 10px;
+    border-top: 1px solid var(--border);
   }
 
   /**
@@ -156,15 +349,13 @@ body[data-page='search'] {
    *
    * *Save*, beside Copy, takes the same geometry and the outline: Copy stays the filled one, being the way out the
    * string has. Copy and Save draw icons rather than words, and take a square of their own below. The naming dialog's
-   * two buttons are the same pair again, Save the filled one, and the sheet's Done is filled too, being the one way out
-   * of it.
+   * two buttons are the same pair again, Save the filled one.
    */
 
   button.use,
   .output button.copy,
   .output button.save,
-  .naming button.confirm,
-  .sheet button.confirm {
+  .naming button.confirm {
     min-width: 5.75em;
     padding: 0 18px;
     border: 1px solid var(--accent);
@@ -185,8 +376,7 @@ body[data-page='search'] {
   button.use:hover:not(:disabled),
   .output button.copy:hover:not(:disabled),
   .output button.save:hover:not(:disabled),
-  .naming button.confirm:hover:not(:disabled),
-  .sheet button.confirm:hover {
+  .naming button.confirm:hover:not(:disabled) {
     filter: brightness(1.05);
   }
 
@@ -200,8 +390,7 @@ body[data-page='search'] {
 
   button.use:focus-visible,
   .output button.save:focus-visible,
-  .naming button.confirm:focus-visible,
-  .sheet button.confirm:focus-visible {
+  .naming button.confirm:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
   }
@@ -234,6 +423,7 @@ body[data-page='search'] {
 
   .output .buttons {
     display: flex;
+    min-height: 43px;
     gap: 10px;
   }
 
@@ -382,8 +572,7 @@ body[data-page='search'] {
     flex: 1 0 100%;
   }
 
-  .panel,
-  .group {
+  .panel {
     padding: 14px 16px;
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -417,7 +606,7 @@ body[data-page='search'] {
   }
 
   /**
-   * The Query and Favourites headings fold their panels through a `.fold` button from `src/chrome.css`. Full-row width
+   * The Favourites heading folds its panel through a `.fold` button from `src/chrome.css`. Full-row width
    * stays here so the whole heading is a click target rather than only the caret and the label.
    */
 
@@ -451,12 +640,7 @@ body[data-page='search'] {
   }
 
   /**
-   * The three boxes a reader types a search into: the name, the `@` search and the tag. Each carries its own border
-   * now that there is no field wrapped round one, a committed text leaving for a card as a pill, so what is left
-   * is an ordinary input holding at most the one being typed.
-   *
-   * A class rather than three ids, the look being the gesture and the gesture the same in all three. `#text` keeps its
-   * id all the same: the suggestion list below is wired to it by name.
+   * The box the naming dialog takes a favourite's name in.
    */
 
   .field {
@@ -473,100 +657,6 @@ body[data-page='search'] {
   .field:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
-  }
-
-  /**
-   * An operator search written as one row: the slot it asks about, the text, and the press that makes a pill of them.
-   * The slot belongs in the row rather than above it because `@3crunch` is one search and reads as one field.
-   *
-   * The box takes whatever the other two leave, down to a floor: a `select` is as wide as its longest option whatever
-   * is picked, so without one a narrow phone would have squeezed the box the row is actually for to nothing.
-   */
-
-  .marked {
-    display: flex;
-    gap: 8px;
-    align-items: stretch;
-  }
-
-  .marked .field {
-    flex: 1;
-    min-width: 6em;
-  }
-
-  .marked select,
-  .marked button {
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--bg);
-    color: var(--text);
-    font: inherit;
-    font-size: 13px;
-  }
-
-  .marked button:hover {
-    border-color: var(--track);
-  }
-
-  .marked select:focus-visible,
-  .marked button:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
-  }
-
-  /**
-   * The name box and the species it is offering. The list floats over what is beneath it rather than taking a place in
-   * the flow, because a list that pushes the page down as you type moves the chips you were about to click; that is
-   * what the wrapper is for, since an absolute position needs something to be absolute within.
-   */
-
-  .combobox {
-    position: relative;
-  }
-
-  .suggestions {
-    position: absolute;
-    z-index: 1;
-    top: calc(100% + 4px);
-    right: 0;
-    left: 0;
-    max-height: 50vh;
-    margin: 0;
-    padding: 4px;
-    overflow-y: auto;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--panel);
-    box-shadow: var(--shadow-lift);
-    list-style: none;
-  }
-
-  .suggestions li {
-    padding: 6px 10px;
-    border-radius: 6px;
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  /**
-   * The row the keyboard is on and the row the pointer is over are painted the same, because they mean the same thing —
-   * the one Enter or a click would take. Nothing else on the page marks a row this way, so the accent is enough.
-   */
-
-  .suggestions li[aria-selected='true'],
-  .suggestions li:hover {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  /**
-   * What tells a family row from the species row above it. Faded rather than recoloured, so it stays the quieter half
-   * of the row on the one the keyboard or the pointer has reached as well as on the seven it has not.
-   */
-
-  .suggestions .family {
-    opacity: 0.6;
   }
 
   .presets {
@@ -681,231 +771,6 @@ body[data-page='search'] {
   }
 
   /**
-   * The catalogue, as a dialog over the page. Its head holds still while the chips scroll beneath it, so *Done* is one
-   * press away however far down the ranges a reader has gone.
-   */
-
-  .sheet {
-    width: min(760px, calc(100vw - 32px));
-    max-height: min(720px, calc(100dvh - 48px));
-    padding: 0;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--bg);
-    color: var(--text);
-    box-shadow: var(--shadow-lift);
-  }
-
-  .sheet[open] {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .sheet::backdrop {
-    background: rgb(0 0 0 / 45%);
-  }
-
-  .sheet-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--border);
-    background: var(--panel);
-  }
-
-  .sheet-head h2 {
-    margin: 0;
-    font-size: 16px;
-  }
-
-  .sheet-head button.confirm {
-    padding: 9px 18px;
-  }
-
-  .sheet-body {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 14px 16px 24px;
-    overflow-y: auto;
-    font-size: 13px;
-  }
-
-  /**
-   * Two columns where there is room for them. The groups are short lists of chips, so one column leaves half the page
-   * empty and makes the reader scroll past sixty chips to reach the ranges.
-   */
-
-  .groups {
-    display: grid;
-    gap: 14px;
-    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-    align-items: start;
-  }
-
-  .group .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-
-  /**
-   * A catalogue chip, which says whether the card the sheet is open for holds it. The category's hue is here, so which
-   * category a chip came from reads without looking up the page.
-   */
-
-  .chip {
-    /**
-     * `--hue` is set per category section, so a chip outside one has none — those in the Ranges panel had `--chip`
-     * invalid at computed-value time, and their required state rendered with no tint at all: a `currentcolor` border
-     * and a transparent background, the two declarations that use it both thrown away. The fallback is on the hue
-     * rather than on each use, so `--chip` is a colour wherever a chip ends up and no future one can be caught by it.
-     *
-     * 220 is `--track`'s own hue, which is what this page already means by *a value the reader has set* — and the
-     * ranges want no sixteenth entry on a wheel this sheet says is full.
-     */
-    --chip: hsl(var(--hue, 220) var(--chip-s) var(--chip-l));
-
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--bg);
-    color: var(--muted);
-    font: inherit;
-    font-size: 12px;
-    cursor: pointer;
-  }
-
-  .chip:hover {
-    border-color: var(--chip);
-    color: var(--text);
-  }
-
-  .chip:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 2px;
-  }
-
-  /**
-   * A chip's two states, read against the card being filled. Off is the page's own furniture; on the card takes the
-   * category's colour, so which category a choice came from reads without looking up the page.
-   */
-
-  .chip[data-state='in'] {
-    border-color: var(--chip);
-    background: color-mix(in srgb, var(--chip) 16%, var(--panel));
-    color: var(--text);
-    font-weight: 600;
-  }
-
-  /**
-   * The state, said in a glyph as well as in colour — the two have to be tellable apart by someone who cannot see the
-   * difference between a grey chip and a teal one.
-   */
-
-  .chip .state {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-  }
-
-  .chip[data-state='off'] .state {
-    opacity: 0.45;
-  }
-
-  /**
-   * The cards, which are the page's subject: the sheet is a shelf, and these are the thing being built. A list down the
-   * column, every card a clause, with the *and* between two of them drawn in the gap rather than taking a row of its
-   * own — the gap is what it means, and the list's own label says it to a screen reader.
-   */
-
-  .cards {
-    display: flex;
-    flex-direction: column;
-    gap: 26px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 8px 10px 12px 12px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--bg);
-  }
-
-  .card + .card::before {
-    content: 'and';
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 50%;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    transform: translateX(-50%);
-  }
-
-  .card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    color: var(--muted);
-    font-size: 11.5px;
-    font-weight: 600;
-  }
-
-  .parts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-  }
-
-  /* The two ways onto a card: another alternative on one, and a card of its own, dashed as somewhere to put a pill. */
-
-  .card .or,
-  .add-card {
-    border: 1px dashed var(--border);
-    background: none;
-    color: var(--muted);
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .card .or {
-    padding: 4px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-  }
-
-  .add-card {
-    width: 100%;
-    margin-top: 12px;
-    padding: 12px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .card .or:hover,
-  .add-card:hover {
-    border-color: var(--track);
-    border-style: solid;
-    color: var(--track);
-  }
-
-  /**
    * A pill: the term, its state, and the control that takes it off. Built as a row of buttons rather than one button
    * holding others, which nothing is allowed to be — pressing the face turns the pill round, and the one beside it
    * takes it off.
@@ -957,8 +822,7 @@ body[data-page='search'] {
     text-decoration: none;
   }
 
-  .pill .drop,
-  .card-head .drop {
+  .pill .drop {
     padding: 0 6px;
     border: 0;
     background: none;
@@ -969,16 +833,12 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
-  .pill .drop:hover,
-  .card-head .drop:hover {
+  .pill .drop:hover {
     color: var(--accent);
   }
 
   .pill .drop:focus-visible,
-  .pill .face:focus-visible,
-  .card-head .drop:focus-visible,
-  .card .or:focus-visible,
-  .add-card:focus-visible {
+  .pill .face:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
   }
@@ -994,7 +854,7 @@ body[data-page='search'] {
    *
    * And no wrapping: a wrap puts the two ends on two lines and leaves the dash beside the label joining nothing,
    * where the stacking at the foot of this sheet is scoped to the width at which stacking is what a reader wants. So
-   * the pill is one line at any width, and a card too narrow to hold it overflows sideways as anything holding content
+   * the pill is one line at any width, and a box too narrow to hold it overflows sideways as anything holding content
    * wider than itself does.
    */
 
@@ -1375,6 +1235,7 @@ body[data-page='search'] {
 
     .output .string {
       flex-direction: column;
+      align-items: stretch;
       gap: 6px;
     }
 
@@ -1399,20 +1260,9 @@ body[data-page='search'] {
       flex-direction: column;
     }
 
-    /* The sheet rises from the foot of the screen, where the thumb that opened it already is, and takes its width. */
-
-    .sheet {
-      width: 100%;
-      max-width: 100%;
-      max-height: 88dvh;
-      margin: auto 0 0;
-      border-width: 1px 0 0;
-      border-radius: 16px 16px 0 0;
-    }
-
     /**
-     * A phone is pressed with a finger, so everything on a card and every chip in the sheet is sized up to around the
-     * 44px a fingertip wants. A pill's ✕ takes the pill's full height rather than the width of its glyph alone.
+     * A phone is pressed with a finger, so every pill and every row of the list is sized up to around the 44px a
+     * fingertip wants. A pill's ✕ takes the pill's full height rather than the width of its glyph alone.
      */
 
     .pill .face {
@@ -1425,19 +1275,9 @@ body[data-page='search'] {
       padding: 0 14px;
     }
 
-    .card-head .drop {
-      min-width: 44px;
-      min-height: 44px;
-    }
-
-    .card .or {
-      padding: 11px 16px;
-      font-size: 13px;
-    }
-
-    .chip {
-      padding: 11px 14px;
-      font-size: 13.5px;
+    .suggestions li[role='option'] {
+      padding: 11px 12px;
+      font-size: 15px;
     }
   }
 }

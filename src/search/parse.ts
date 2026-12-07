@@ -42,10 +42,17 @@ export const PUNCTUATION: Record<string, Punctuation> = {
   ')': 'close',
 };
 
-type Token =
+/**
+ * One piece of a typed query, and where it sits in the text: `start` and `end` count UTF-16 units, as a caret does, so
+ * the box can tint the very characters a token came from. An atom whose `(` is never closed is still a token, running
+ * to the end of the text, and it is the parser that refuses it — so a box half way through typing one still has every
+ * other word to tint.
+ */
+type Token = { start: number; end: number } & (
   | { kind: Punctuation; text: string }
   | { kind: 'term'; text: string }
-  | { kind: 'atom'; text: string; name: string; args: string };
+  | { kind: 'atom'; text: string; name: string; args: string; closed: boolean }
+);
 
 /** What a typed query came to, for the page to put on the cards or to complain about. */
 export interface Read {
@@ -227,13 +234,21 @@ function tokenise(text: string): Token[] {
   const chars = [...text];
   let word = '';
 
+  /** Where `word` begins, and where the character being read begins, both as `Token` counts them. */
+  let wordAt = 0;
+  let offset = 0;
+
+  /** Where the word being read starts once the spaces in front of it are left out, which is where its token does. */
+  const trimmedAt = () => wordAt + word.length - word.trimStart().length;
+
   const end = () => {
     const term = word.trim();
+    const start = trimmedAt();
 
     word = '';
 
     if (term) {
-      found.push({ kind: 'term', text: term });
+      found.push({ kind: 'term', text: term, start, end: start + term.length });
     }
   };
 
@@ -251,9 +266,11 @@ function tokenise(text: string): Token[] {
      */
     if (character === '(' && word.length > 0 && word === word.trimEnd() && isAtomName(word.trim())) {
       const name = word.trim().toLowerCase();
+      const start = trimmedAt();
 
       word = '';
       at += 1;
+      offset += 1;
 
       // Consume up to the matching `)`. Nested parens inside the argument string are tolerated — none of today's
       // costume names carry them, but the rule costs nothing and reads cleanly where a future atom's value needs
@@ -282,13 +299,10 @@ function tokenise(text: string): Token[] {
         }
 
         at += 1;
+        offset += nested.length;
       }
 
-      if (depth !== 0) {
-        throw new Error(`\`${name}(\` is never closed`);
-      }
-
-      found.push({ kind: 'atom', text: `${name}(${args})`, name, args });
+      found.push({ kind: 'atom', text: `${name}(${args})`, name, args, closed: depth === 0, start, end: offset });
       continue;
     }
 
@@ -296,12 +310,17 @@ function tokenise(text: string): Token[] {
 
     if (kind) {
       end();
-      found.push({ kind, text: character });
+      found.push({ kind, text: character, start: offset, end: offset + 1 });
     } else {
+      if (word === '') {
+        wordAt = offset;
+      }
+
       word += character;
     }
 
     at += 1;
+    offset += character.length;
   }
 
   end();
@@ -374,6 +393,10 @@ function parse(all: readonly Token[]): Node {
     }
 
     if (token.kind === 'atom') {
+      if (!token.closed) {
+        throw new Error(`\`${token.name}(\` is never closed`);
+      }
+
       return atomPill(token.name, token.args, negated);
     }
 
@@ -426,3 +449,25 @@ export function read(text: string): Read {
     return { tree: null, error: said(cause) };
   }
 }
+
+/**
+ * Each word of a typed query, where it sits in the text and the pill it reads as, which is what the box tints while a
+ * reader types. It reads the text however far it has got: a word is tinted by what it would be if the query around it
+ * were finished, `(pika` and `shiny&` both still having a word to show.
+ *
+ * An atom's arguments are split but not held to its arity, which is the parser's refusal to make and not the tint's.
+ */
+export const words = (text: string): { start: number; end: number; leaf: Leaf }[] =>
+  tokenise(text).flatMap((token) => {
+    if (token.kind === 'term') {
+      return [{ start: token.start, end: token.end, leaf: pill(token.text, false) }];
+    }
+
+    if (token.kind === 'atom') {
+      const leaf: Leaf = { kind: 'atom', name: token.name, args: splitArgs(token.args), negated: false };
+
+      return [{ start: token.start, end: token.end, leaf }];
+    }
+
+    return [];
+  });

@@ -1,76 +1,9 @@
 /**
- * What the Search page's boxes, chips and tooltips say, taken out of the page so they can be tested without a DOM: the
- * marks the `@` and `#` boxes put in front of what a reader types, a chip's tooltip and what a span pill's boxes show
- * and offer.
+ * What a span pill's boxes show and offer on the Search page, taken out of the page so it can be tested without a DOM.
  */
 
-import { names } from './query.js';
 import { bounded, type Range } from './terms.js';
-import { spanned, type Path } from './tree.js';
-
-/**
- * The reader's own text with a mark they typed themselves taken off the front, so a phrase pasted out of the reference
- * is not marked a second time: `#keepers` into the tag box composed `##keepers` and `@3crunch` into the move box
- * `@@3crunch`, neither of which matches anything or says so anywhere.
- *
- * **Digits go with an `@` and stay with a `#`.** A slot is part of the `@` mark, so the dropdown beside the box is
- * what settles which slot the pill ends up in and a pasted `@3` is dropped with the rest of the mark — which is the
- * one rule here that can ignore something the reader typed, and it is the rule that never writes a string the game
- * cannot read: taking the paste instead would make *First charged* and a pasted `@3` into `@23crunch`. A tag, on the
- * other hand, has every right to be called `3things`, and stripping its digits would search a tag nobody has.
- *
- * Exported for the test, which walks both marks over text that carries one and text that does not.
- */
-export const unmarked = (mark: string, text: string) => text.replace(mark.startsWith('@') ? /^@\d*/ : /^#/, '');
-
-/**
- * The pills one of the marked boxes makes of what a reader typed: the text split the way the name box splits it, each
- * part behind the mark the game reads it by.
- *
- * These are `name` pills, which is what they are: the game matches a word it does not know against the names in
- * storage, and `@hydro pump` and `#keepers` are two more texts the catalogue cannot hold. So they need no kind of
- * their own — they compose, read back and shorten as any name does, the mark being what keeps the shortener off them.
- *
- * **Split on the comma**, through the same `names` the name box uses. A pill is one alternative within a clause and a
- * comma inside one is the game's own *or*, so `crunch,bite` left whole composed `@3crunch,bite` out of a single pill:
- * the game reads two alternatives there, `parse.js` reads it back as an `any` of two, and the cards go on showing one
- * pill that asks neither.
- *
- * **Split first, unmark second**, which is the order and not an arrangement of it. Unmarking the string instead took
- * the mark off its head alone, so a pasted `#keepers,#dupes` came out `#keepers` and `##dupes` — the same silent miss
- * the unmarking was added to stop, one comma along. The two halves were each right and wrong together, which is why
- * this is one exported function rather than two: a test of the pieces passed over it.
- *
- * The rest of the game's punctuation is left alone, and **what that costs is a silent split rather than a refusal.**
- * `parse.js` reads four of those characters as operators and says nothing: `&` and `|` come back as two pills in an
- * `all`, `;` and `:` as two in an `any`, and in each the mark is lost off everything after the first — so a tag
- * genuinely called `a&b` composes `#a&b` and reads back as a pill asking for the ordinary word `b`. Only `!`, `(` and
- * `)` are refused. It is left alone because the game has no quoting syntax either and no string searches that tag, and
- * because it is a limitation of all three boxes rather than of these two; `parse.test.js` pins it from the other side,
- * `a|b` composing and reading back as `a&b`.
- *
- * Exported whole rather than in pieces, for the reason the ordering above gives: the test calls it as the page does.
- */
-export const marked = (mark: string, text: string) => names(text).map((part) => `${mark}${unmarked(mark, part)}`);
-
-/** What a term chip's tooltip says: the word the game reads, then what pressing it does. */
-export const chipTitle = (term: string) => `${term} — press to add to this card, again to remove`;
-
-/**
- * What a range chip's tooltip says: the shape a span of it is written in, then what pressing the chip does.
- *
- * The shape comes through `spanned`, the writer that owns which end of a span a phrase sits on, so `cp{N}` and
- * `{N}attack` are one answer rather than two spellings. The dex is the one range with no phrase at either end and so
- * nothing for that to show, which is what the words are for — and reaching them off an empty `prefix` is what gave
- * all three IVs the dex's tooltip, every one of them having an empty prefix too.
- *
- * The test holds every range in the table to naming its own phrase.
- */
-export const rangeTitle = (range: Range) => {
-  const shape = range.prefix === '' && range.suffix === undefined ? 'a dex span' : spanned(range, '{N}');
-
-  return `${shape} — press to add a range to this card, again to remove`;
-};
+import { type Path } from './tree.js';
 
 /** Whether two paths name the same node, which is how a span's box knows it is the one being typed in. */
 const same = (one: Path, two: Path) => one.length === two.length && one.every((index, at) => two[at] === index);
