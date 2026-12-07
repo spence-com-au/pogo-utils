@@ -416,6 +416,24 @@ body[data-page='search'] {
     line-height: 1;
   }
 
+  /**
+   * The Query and Favourites headings fold their panels through a `.fold` button from `src/chrome.css`. Full-row width
+   * stays here so the whole heading is a click target rather than only the caret and the label.
+   */
+
+  .label button.fold {
+    width: 100%;
+  }
+
+  /**
+   * Zero the heading's bottom margin when the body it introduces is hidden, so a folded panel closes up to the panel's
+   * own padding rather than carrying a dead 10px of air between the label and the panel's bottom edge.
+   */
+
+  .label:has(+ [hidden]) {
+    margin-bottom: 0;
+  }
+
   .help {
     margin: 10px 0 0;
     font-size: 11.5px;
