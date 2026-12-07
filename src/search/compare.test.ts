@@ -71,12 +71,13 @@ test('`field OP value` reads as a compare leaf carrying the three pieces', () =>
 
 test('every comparison operator is recognised', () => {
   // Each operator produces the compare with the same lhs — a pin against future refactors that collapse the list.
-  const operators: ReadonlyArray<['>' | '<' | '>=' | '<=' | '=', string]> = [
+  const operators: ReadonlyArray<['>' | '<' | '>=' | '<=' | '==' | '!=', string]> = [
     ['>', 'individualAttack > 10'],
     ['<', 'individualAttack < 10'],
     ['>=', 'individualAttack >= 10'],
     ['<=', 'individualAttack <= 10'],
-    ['=', 'individualAttack = 10'],
+    ['==', 'individualAttack == 10'],
+    ['!=', 'individualAttack != 10'],
   ];
 
   for (const [op, query] of operators) {
@@ -93,6 +94,65 @@ test('every comparison operator is recognised', () => {
       },
     });
   }
+});
+
+test('`!=` stays inside the word rather than splitting on `!` as a negation', () => {
+  /*
+   * Without the tokeniser's two-character look-ahead, `individualAttack != 15` would read as the compound
+   * `!(individualAttack) = 15` — a `!` token splitting off a stray `= 15` term. The compare pill below is the one
+   * grammar's own spelling of inequality.
+   */
+  const leaf = onlyLeaf('individualAttack != 15');
+
+  expect(leaf).toEqual({
+    kind: 'compare',
+    lhs: { kind: 'field', name: 'individualAttack' },
+    op: '!=',
+    value: 15,
+    negated: false,
+  });
+});
+
+test('a bare `!` outside `!=` still negates the following pill', () => {
+  // Regression guard: the look-ahead rule must not swallow a `!` in front of anything else. `!shiny` stays the
+  // negation it was before the compare grammar landed.
+  const { tree, error } = read('!shiny');
+
+  expect({ error }).toEqual({ error: null });
+
+  const root = tree && isGroup(tree) ? tree : null;
+  const only = root?.parts[0];
+
+  expect(only).toEqual({ kind: 'term', id: 'shiny', negated: true });
+});
+
+test('`!=` and the long-hand `!field == value` describe the same search', () => {
+  // Negation-normal form has these as the same tree: the compare pill with `op: '!='`, and the compare pill with
+  // `op: '=='` and `negated: true`. They are two typings of one question, and the judge below answers them the same.
+  const terse = onlyLeaf('individualAttack != 15');
+  const long = onlyLeaf('!individualAttack == 15');
+
+  expect(terse).toMatchObject({ op: '!=', negated: false });
+  expect(long).toMatchObject({ op: '==', negated: true });
+
+  const dragonite = ROWS.find((row) => row.raw.formName === 'DragoniteNormal');
+  const pikachu = ROWS.find((row) => row.raw.formName === 'PikachuNormal');
+
+  if (!dragonite || !pikachu) {
+    throw new Error('fixture missing a perfect-IV or low-IV row');
+  }
+
+  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+  const terseTree = group('all', [terse]);
+  const longTree = group('all', [long]);
+
+  // Dragonite has individualAttack 15, so != 15 is no for both forms.
+  expect(judge(terseTree, dragonite)).toBe('no');
+  expect(judge(longTree, dragonite)).toBe('no');
+
+  // Pikachu has individualAttack 1, so != 15 is yes for both forms.
+  expect(judge(terseTree, pikachu)).toBe('yes');
+  expect(judge(longTree, pikachu)).toBe('yes');
 });
 
 test('operators are read greedily so `>=` is one piece, not `>` then `=`', () => {
@@ -123,6 +183,17 @@ test('negative and decimal numbers are read as the compare value', () => {
   // integer spans, but the raw CP is still an integer so the decimal path is for future field additions.
   expect(onlyLeaf('individualAttack > -5')).toMatchObject({ value: -5 });
   expect(onlyLeaf('cp > 1500.5')).toMatchObject({ value: 1500.5 });
+});
+
+test('a single `=` is not an operator — falls through to a name pill', () => {
+  /*
+   * A reader who typed `cp = 2000` almost always meant `cp == 2000`; refusing the shape points at the typo rather
+   * than quietly reading it as a comparison the grammar does not have. The ordinary word reader picks the string up
+   * as a name, the game would do the same with it, and the reader sees that something is off.
+   */
+  const leaf = onlyLeaf('cp = 2000');
+
+  expect(leaf.kind).toBe('name');
 });
 
 test('a negated compare carries the `!` onto the pill', () => {
@@ -215,7 +286,7 @@ test('the single-field judge compares the field value strictly', () => {
 
   const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
   const above = group('all', [onlyLeaf('individualAttack > 10')]);
-  const equals = group('all', [onlyLeaf('individualAttack = 15')]);
+  const equals = group('all', [onlyLeaf('individualAttack == 15')]);
   const atMost = group('all', [onlyLeaf('individualAttack <= 1')]);
 
   expect(judge(above, dragonite)).toBe('yes');
@@ -243,12 +314,15 @@ test('the sum judge compares the sum of every named field', () => {
   expect(judge(tree, flabebe)).toBe('no');
   expect(judge(tree, pikachu)).toBe('no');
 
-  // The exact boundary: FlabebeBlue is 11+12+13 = 36 — strictly `> 36` is no, `>= 36` is yes.
+  // The exact boundary: FlabebeBlue is 11+12+13 = 36 — strictly `> 36` is no, `>= 36` is yes, `== 36` is yes.
   const strict = group('all', [onlyLeaf('sum(individualAttack, individualDefense, individualStamina) > 36')]);
   const inclusive = group('all', [onlyLeaf('sum(individualAttack, individualDefense, individualStamina) >= 36')]);
+  const equals = group('all', [onlyLeaf('sum(individualAttack, individualDefense, individualStamina) == 36')]);
 
   expect(judge(strict, flabebe)).toBe('no');
   expect(judge(inclusive, flabebe)).toBe('yes');
+  expect(judge(equals, flabebe)).toBe('yes');
+  expect(judge(equals, dragonite)).toBe('no');
 });
 
 test('a negated compare flips the verdict and leaves `unsure` as it is', () => {
@@ -335,7 +409,7 @@ test('a sum compare round-trips through a shared-link fragment', () => {
 });
 
 test('a negated compare round-trips through a shared-link fragment', () => {
-  const leaf = onlyLeaf('!individualAttack = 15');
+  const leaf = onlyLeaf('!individualAttack == 15');
   const state = { ...emptyState(), tree: group('all', [leaf]) };
 
   const round = fromFragment(toFragment(state));

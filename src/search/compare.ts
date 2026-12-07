@@ -9,10 +9,10 @@
  * Both land as `{ kind: 'compare'; lhs; op; value; negated }`, so the judge reads one path and `clauses.ts` names a
  * sum as `sum(…)` without listing every field.
  *
- * The operators are `>`, `<`, `>=`, `<=` and `=`. `!=` is left out deliberately: `!` is the parser's negation at word
- * level, so `individualAttack != 15` would tokenise as an unrelated negation and need a second grammar rule to put it
- * back together. A reader who wants inequality writes `!individualAttack = 15`, which composes with the negation
- * already there.
+ * The operators are `>`, `<`, `>=`, `<=`, `==` and `!=`. Equality is written `==` the way most programming languages
+ * do, which rules out the "typed one `=` when I meant assignment" misread. `!` is the parser's negation at word level
+ * everywhere else, so `individualAttack != 15` only reads as the inequality because the tokeniser treats `!=` as a
+ * two-character piece rather than a `!` followed by a `=`. See `parse.ts`'s tokeniser for the look-ahead rule.
  *
  * `asCompare` is the whole of what this file exports as a parser hook. `parse.ts`'s `pill()` calls it first on every
  * word, and a word that is neither a single-field nor a sum comparison falls through to the existing term / range /
@@ -23,10 +23,13 @@ import { fieldOf } from './fields.js';
 import { type CompareOp, type ComparisonLhs, type Leaf, type Node, isGroup } from './tree.js';
 
 /**
- * The operator pattern, multi-character alternatives first so greedy matching reads `>=` as one piece rather than `>`
- * followed by `=`. Shared with the sum regex below so one place carries the list of operators.
+ * The operator pattern, multi-character alternatives first so greedy matching reads `>=`, `<=`, `==` and `!=` each
+ * as one piece rather than as their first characters followed by `=`. Shared with the sum regex below so one place
+ * carries the list of operators. `=` alone is deliberately NOT accepted — a reader who typed one almost always meant
+ * `==`, and the alternative reading (assignment) does not exist in the grammar, so refusing the shape points at the
+ * typo rather than quietly answering a different question.
  */
-const OP = `(>=|<=|>|<|=)`;
+const OP = `(>=|<=|==|!=|>|<)`;
 
 /** The number pattern a comparison compares against: an optional sign, an integer, and an optional decimal tail. */
 const NUMBER = `(-?\\d+(?:\\.\\d+)?)`;

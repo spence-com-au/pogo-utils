@@ -344,6 +344,20 @@ function tokenise(text: string): Token[] {
       continue;
     }
 
+    /*
+     * `!=` stays inside the word rather than splitting on `!` the way an ordinary negation does, so the compare
+     * reader sees `individualAttack != 15` as the one expression the reader typed. Without this, `!` would end the
+     * current word, emit a negation token, and `=15` would come through as a separate term — the compare reader
+     * would never see it. Only `!=` in that order: a bare `!` still negates whatever follows, so `!shiny`,
+     * `!(lucky,shadow)` and `!individualAttack = 15` all keep their existing meanings (the last being the long-hand
+     * equivalent of `individualAttack != 15`).
+     */
+    if (character === '!' && chars[at + 1] === '=') {
+      word += '!=';
+      at += 2;
+      continue;
+    }
+
     const kind = PUNCTUATION[character];
 
     if (kind) {

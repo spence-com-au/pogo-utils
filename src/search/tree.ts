@@ -51,8 +51,9 @@ export type Leaf =
   | { kind: 'atom'; name: string; args: readonly string[]; negated: boolean }
   | { kind: 'compare'; lhs: ComparisonLhs; op: CompareOp; value: number; negated: boolean };
 
-/** The comparison operators a compare pill carries. `=` is equality; `!=` is left to a negated `=` (`!cp = 100`). */
-export type CompareOp = '>' | '<' | '>=' | '<=' | '=';
+/** The comparison operators a compare pill carries. `==` is equality, `!=` inequality — the double `=` matches how
+ *  most programming languages spell it and rules out the "typed one `=` when they meant to assign" misread. */
+export type CompareOp = '>' | '<' | '>=' | '<=' | '==' | '!=';
 
 /**
  * What a compare reads off the row: either one field by name, or the sum of several. Two kinds rather than one so a

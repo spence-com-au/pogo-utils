@@ -648,8 +648,10 @@ export function judging({ rows, data, now }: Collection) {
           return lhs >= node.value;
         case '<=':
           return lhs <= node.value;
-        case '=':
+        case '==':
           return lhs === node.value;
+        case '!=':
+          return lhs !== node.value;
       }
     }
 
