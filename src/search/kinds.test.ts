@@ -1,6 +1,6 @@
 /**
- * The value kinds a call's brackets are read as. Only `text` has an atom yet, so the two ranges are pinned here, every
- * spelling and every refusal, before an atom leans on them.
+ * The value kinds a call's brackets are read as. Every spelling and every refusal of the two ranges is pinned here, so
+ * an atom that leans on one, as `caught(…)` does on the dates, only has to pin what it makes of what the kind read.
  *
  * The dates are built with the local `Date` constructor rather than written as instants, since a date range is in the
  * reader's own time zone: the expectations move with the zone the suite runs in exactly as the reader does.

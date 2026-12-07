@@ -1,9 +1,9 @@
 /**
- * Export-only function atoms: `costume(…)`, `form(…)` and whatever `atoms.ts` grows to carry. The three things worth
- * pinning are that the parser reads the call exactly where it is meant to (and leaves `(` grouping everywhere else),
- * that the judge answers the row against the registered judge function, and that `clauses.js` lists the atom in its
- * `exportOnly` field so the page knows to disable Copy — three ends of the same wire, which is why they sit in one file
- * rather than threaded through three.
+ * Export-only function atoms: `costume(…)`, `form(…)`, `caught(…)` and whatever `atoms.ts` grows to carry. The three
+ * things worth pinning are that the parser reads the call exactly where it is meant to (and leaves `(` grouping
+ * everywhere else), that the judge answers the row against the registered judge function, and that `clauses.js` lists
+ * the atom in its `exportOnly` field so the page knows to disable Copy — three ends of the same wire, which is why they
+ * sit in one file rather than threaded through three.
  */
 
 import { expect, test } from 'vitest';
@@ -281,6 +281,89 @@ test('an ordinary form is no to every form, and an unresolved species is unsure'
   // form the export can say either way about.
   expect(judged('form', 'alola', byForm('CharmanderNormal'))).toBe(false);
   expect(judged('form', 'alola', { ...byForm('MarowakAlola'), species: null, form: null })).toBe(null);
+});
+
+/** A plain row caught at a moment of the reader's own clock, so a span's edges fall where the reader's calendar does. */
+const caughtAt = (moment: Date): Row => ({ ...byForm('CharmanderNormal'), caught: moment.getTime() });
+
+/** Local midnight at the start of a day. */
+const startOf = (year: number, month = 1, date = 1) => new Date(year, month - 1, date);
+
+/** The last millisecond of a day before the next one's midnight. */
+const endOf = (year: number, month: number, date: number) => new Date(year, month - 1, date, 23, 59, 59, 999);
+
+test('`caught(…)` reads every spelling of a date range as one pill holding the value as typed', () => {
+  for (const value of ['2024', '2024-06', '2024-06-15', '2024-06..2024-08', '2024-06-15..', '..2019']) {
+    expect(onlyLeaf(`caught(${value})`)).toEqual({ kind: 'atom', name: 'caught', value, negated: false });
+  }
+});
+
+test('`caught(…)` holds a catch from the first moment of its span to the last, where the reader is', () => {
+  /*
+   * Each span with the moments just inside its ends and just outside them. They are built on the local clock, as the
+   * reader's calendar is, so the edges hold in whatever zone the suite runs: the last millisecond of 2024 is in
+   * `caught(2024)` wherever the reader is, and the first of 2025 is not.
+   */
+  const spans: [value: string, inside: Date[], outside: Date[]][] = [
+    ['2024', [startOf(2024), endOf(2024, 12, 31)], [endOf(2023, 12, 31), startOf(2025)]],
+    ['2024-06', [startOf(2024, 6), endOf(2024, 6, 30)], [endOf(2024, 5, 31), startOf(2024, 7)]],
+    ['2024-06-15', [startOf(2024, 6, 15), endOf(2024, 6, 15)], [endOf(2024, 6, 14), startOf(2024, 6, 16)]],
+    [
+      '2024-06..2024-08',
+      [startOf(2024, 6), startOf(2024, 7, 15), endOf(2024, 8, 31)],
+      [endOf(2024, 5, 31), startOf(2024, 9)],
+    ],
+    ['2024-06-15..', [startOf(2024, 6, 15), startOf(2030)], [endOf(2024, 6, 14)]],
+    ['..2019', [startOf(2016, 7, 6), endOf(2019, 12, 31)], [startOf(2020)]],
+  ];
+
+  for (const [value, inside, outside] of spans) {
+    const answers = (moments: Date[]) => moments.map((moment) => judged('caught', value, caughtAt(moment)));
+
+    expect({ value, inside: answers(inside), outside: answers(outside) }).toEqual({
+      value,
+      inside: inside.map(() => true),
+      outside: outside.map(() => false),
+    });
+  }
+});
+
+test('a row with no catch date is unsure of `caught(…)`, and of `!caught(…)` as well', () => {
+  // `!` turns a yes into a no and back, but a row that cannot say whether it was caught in 2024 cannot say it was not.
+  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+  const undated = { ...byForm('CharmanderNormal'), caught: null };
+
+  for (const query of ['caught(2024)', '!caught(2024)', 'caught(2024-06-15..)', '!caught(..2019)']) {
+    const { tree } = read(query);
+
+    expect({ query, verdict: tree && judge(tree, undated) }).toEqual({ query, verdict: 'unsure' });
+  }
+});
+
+test('`caught(…)` refuses a value that is not a date range as the query is read', () => {
+  // The date range's own refusals, reaching the box rather than judging every row unsure. A relative `30d` is one:
+  // the game's own `age` searches that, and the box takes `age0-30` as it is.
+  expect(refusedFor('caught(2024-06-01-2024-06-30)')).toBe(
+    'A date range takes `..` between its dates, as in `2024-06-01..2024-06-30`',
+  );
+  expect(refusedFor('caught(30d)')).toMatch(/^`30d` is not a date or a range of them/);
+  expect(refusedFor('caught(2024-02-30)')).toBe('`2024-02-30` is not a date');
+  expect(refusedFor('caught(2024-08..2024-06)')).toBe('`2024-08..2024-06` runs backwards. Try `2024-06..2024-08`');
+  expect(refusedFor('caught(2024,2025)')).toBe('`caught(…)` takes one value. Try `caught(2024),caught(2025)`');
+});
+
+test('`caught(…)` turns Copy off and comes back through a link and the box as typed', () => {
+  const { tree } = read('caught(2024-06..2024-08)&!caught(2024-07)');
+
+  if (!tree) {
+    throw new Error('read returned null');
+  }
+
+  const { clauses, exportOnly } = clausesOf(tree);
+
+  expect(clauses).toEqual(['caught(2024-06..2024-08)', '!caught(2024-07)']);
+  expect(exportOnly).toEqual(['caught']);
+  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
 });
 
 test('`clausesOf` carries atoms into the clauses and names them in `exportOnly`', () => {

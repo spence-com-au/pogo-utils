@@ -911,7 +911,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            */}
           <p class="help" hidden={exportOnly.length === 0}>
             {ticked(
-              `This search uses ${exportOnly.map((name) => `\`${name}(…)\``).join(' and ')}, which ` +
+              `This search uses ${new Intl.ListFormat('en').format(exportOnly.map((name) => `\`${name}(…)\``))}, which ` +
                 `${exportOnly.length === 1 ? 'only works' : 'only work'} on your PGSharp export, so it can't be ` +
                 'copied into Pokémon GO. You can still save it.',
             )}
@@ -920,7 +920,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <p class="help" id="syntaxHelp" hidden={!editing}>
             <code>&amp;</code> means and, a comma means or, and <code>!</code> rules out. You can use brackets, which
             the game can't take. <code>costume(…)</code> and <code>form(…)</code> find a costume or a form by name, as
-            in <code>costume(gofest 2026)</code> or <code>form(alola)</code>, and take one name each.
+            in <code>costume(gofest 2026)</code> or <code>form(alola)</code>, and take one name each.{' '}
+            <code>caught(…)</code> finds when you caught it: a year, a month, a day, or a range with <code>..</code>, as
+            in <code>caught(2024-06..2024-08)</code>.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
