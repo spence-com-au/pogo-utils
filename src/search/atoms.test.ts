@@ -61,13 +61,22 @@ test('`name(args)` reads as an atom only where `name` is registered', () => {
   expect(leaf).toEqual({ kind: 'atom', name: 'costume', args: ['gofest 2026'], negated: false });
 });
 
-test('a space between the name and the open paren leaves `(` as a grouping bracket', () => {
+test('a space between the name and `(` falls through to the ordinary grammar, not the atom path', () => {
   /*
-   * `costume (x)` with a space is no function call: the atom check refuses a trailing-whitespace word. The token
-   * stays `costume` the term and `(x)` an ordinary group — which, since the grammar carries no implicit operator,
-   * reaches the parser as a missing-operator refusal rather than an AND. The point this test pins is that the error
-   * is the ordinary grammar's, not the atom path's.
+   * `costume (pikachu)` with a space is no function call: the atom check refuses a trailing-whitespace word. The
+   * token stays `costume` the term and `(pikachu)` is an ordinary group — which, since the grammar has no implicit
+   * AND, reaches the parser as a missing-operator refusal. What this pins is that the atom path did not fire: the
+   * refusal is the grammar's, not an atom arity or empty-value message.
    */
+  const refusal = refusedFor('costume (pikachu)');
+
+  expect(refusal).toMatch(/missing in front of `\(`/);
+  expect(refusal).not.toMatch(/costume\(/);
+});
+
+test('an explicit operator between the name and `(` keeps `(` as a grouping bracket', () => {
+  // The companion case: with an operator between them, `costume` is the chip term and `(pikachu)` is a group — a
+  // reader who wants both can combine them that way without triggering the atom rule.
   const { tree, error } = read('costume & (pikachu)');
 
   expect({ error }).toEqual({ error: null });
@@ -180,32 +189,79 @@ test('a row with no costume answers `no` to a specific-costume query', () => {
   expect(costume?.(['anything'], plain)).toBe(false);
 });
 
-test('`clausesOf` refuses a tree carrying an atom, naming each by its function', () => {
+test('a row with several costume candidates answers yes/no/unsure by all/none/some', () => {
   /*
-   * The atom cannot be spelled for the phone's search box, so a tree carrying one has no clauses. The refusal names
-   * the atom so a reader sees which clause pulled the string outside what the game can answer.
+   * The export can resolve a form enum to several candidate human names where the game master does not name one
+   * uniquely. The judge's rule: `yes` only when every candidate matches the substring (the Pokémon is one of these
+   * and they all match), `no` when none matches, and `unsure` when some match and some do not — the row does not
+   * say which candidate is the real costume.
+   */
+  const dressed = ROWS.find((row) => row.raw.formName === 'PikachuGofest2026CapRed');
+
+  if (!dressed || dressed.costume === null) {
+    throw new Error('fixture row missing a resolved costume');
+  }
+
+  const multi = { ...dressed, costume: ['Gofest 2026 Cap Red', 'Gofest 2026 Cap Yellow'] };
+  const costume = judgeOf('costume');
+
+  if (!costume) {
+    throw new Error('costume atom has no judge');
+  }
+
+  // Needle matches every candidate.
+  expect(costume(['Gofest 2026'], multi)).toBe(true);
+
+  // Needle matches none of the candidates.
+  expect(costume(['Halloween'], multi)).toBe(false);
+
+  // Needle matches one candidate but not the other — the Pokémon might be either, so the judge is unsure.
+  expect(costume(['Cap Red'], multi)).toBe(null);
+});
+
+test('a row whose costume is `null` reads as unsure for a specific-costume query', () => {
+  // The export named the costume by its enum alone and the game master has no human form for it, so a specific-
+  // substring query cannot settle whether it matches.
+  const unknown = ROWS.find((row) => row.raw.formName === 'PikachuGofest2026CapRed');
+
+  if (!unknown) {
+    throw new Error('fixture missing a dressed row to clone from');
+  }
+
+  const enumOnly = { ...unknown, costume: null };
+  const costume = judgeOf('costume');
+
+  expect(costume?.(['anything'], enumOnly)).toBe(null);
+});
+
+test('`clausesOf` carries atoms into the clauses and names them in `exportOnly`', () => {
+  /*
+   * The atom belongs in the composed string so the top input shows what the reader arranged, but the string is not
+   * sendable to the phone — `exportOnly` names each atom once so the page disables the Copy affordance while leaving
+   * Save on. `error` stays null: an export-only search is not a broken one.
    */
   const atom: Leaf = { kind: 'atom', name: 'costume', args: ['gofest 2026'], negated: false };
   const tree: Node = group('all', [atom, { kind: 'term', id: 'shiny', negated: false }]);
 
-  const { clauses, error } = clausesOf(tree);
+  const { clauses, error, exportOnly } = clausesOf(tree);
 
-  expect(clauses).toEqual([]);
-  expect(error).not.toBeNull();
-  expect(error).toMatch(/costume\(/);
+  expect(error).toBeNull();
+  expect(clauses).toEqual(['costume(gofest 2026)', 'shiny']);
+  expect(exportOnly).toEqual(['costume']);
 });
 
-test('`clausesOf` composes clauses as before when no atom is present', () => {
-  // Regression guard: adding atom detection must not change the normal path.
+test('`clausesOf` composes clauses as before and reports no exportOnly when no atom is present', () => {
+  // Regression guard: adding atom detection must not change the normal path or flag anything export-only.
   const tree: Node = group('all', [
     { kind: 'term', id: 'shiny', negated: false },
     { kind: 'term', id: 'lucky', negated: false },
   ]);
 
-  const { clauses, error } = clausesOf(tree);
+  const { clauses, error, exportOnly } = clausesOf(tree);
 
   expect(error).toBeNull();
   expect(clauses).toEqual(['shiny', 'lucky']);
+  expect(exportOnly).toEqual([]);
 });
 
 test('`isAtomName` is case-insensitive and only accepts registered names', () => {

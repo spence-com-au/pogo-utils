@@ -141,6 +141,14 @@ export interface Written {
 
   /** The phrases the game gets wrong or that rule nothing out, each named once however many clauses it reached. */
   mishandled: readonly Mishandled[];
+
+  /**
+   * Names of export-only atoms this query carries, each named once. Non-empty means the composed string is not
+   * sendable to Pokémon GO's search box — the page still shows the clauses so the reader can see what their
+   * arrangement means, but the Copy affordance is for the page to disable. Save stays enabled: an export-only
+   * search is still worth keeping and reloading.
+   */
+  exportOnly: readonly string[];
 }
 
 /**
@@ -491,24 +499,14 @@ export function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
  */
 export function clausesOf(node: Node): Written {
   /*
-   * Export-only atoms (`costume(…)` and whatever `atoms.ts` grows to carry) can't be spelled for Pokémon GO's search
-   * box — the game has no way to express them — so a tree carrying one refuses to compile. The refusal names each
-   * function once so a reader sees which clauses pulled it outside what the phone can answer: `costume(…), cpBetween(…)`
-   * rather than one error per call. The Search page's results still filter correctly client-side, since the judge
-   * reads these atoms off the export; it is the phone-bound string that has nowhere to put them.
+   * Export-only atoms (`costume(…)` and whatever `atoms.ts` grows to carry) flow through as their own text —
+   * `costume(gofest 2026)` becomes one clause of itself, so the top input shows the search the reader actually
+   * arranged. The string is not sendable to Pokémon GO: `exportOnly` names each atom once, and the page disables
+   * the Copy affordance while leaving Save alone — an export-only search is still worth keeping. Earlier revisions
+   * returned an `error` here and empty clauses; that blanked the top input and turned Save off too, both of which
+   * were wrong against what the user wanted to see.
    */
-  const atoms = atomsIn(node);
-
-  if (atoms.length > 0) {
-    const names = [...new Set(atoms.map((atom) => `\`${atom.name}(…)\``))];
-    const joined = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-
-    return {
-      clauses: [],
-      error: `${joined} is something Pokémon GO's search box cannot answer, so this search only runs against the export`,
-      mishandled: [],
-    };
-  }
+  const exportOnly = [...new Set(atomsIn(node).map((atom) => atom.name))];
 
   const kept = spreadOut(node);
 
@@ -517,6 +515,7 @@ export function clausesOf(node: Node): Written {
       clauses: [],
       error: `That spreads past ${CLAUSES} clauses, which is longer than any search box will take`,
       mishandled: [],
+      exportOnly,
     };
   }
 
@@ -524,5 +523,6 @@ export function clausesOf(node: Node): Written {
     clauses: kept.map((leaves) => leaves.map(written).join(',')),
     error: null,
     mishandled: [...mishandling(kept), ...swallowed(kept), ...inert(kept)],
+    exportOnly,
   };
 }

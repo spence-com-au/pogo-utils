@@ -299,7 +299,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const copyRef = useRef<HTMLElement>(null);
 
-  const { query, unshortened, rewrites, lossy, error, mishandled } = current(state);
+  const { query, unshortened, rewrites, lossy, error, exportOnly, mishandled } = current(state);
   const root = cardsOf(state.tree);
 
   /**
@@ -884,7 +884,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class={copyLabel === 'Copy' ? 'copy' : 'copy done'}
                 aria-label={copyLabel}
                 title={copyLabel}
-                disabled={!query || error !== null}
+                disabled={!query || error !== null || exportOnly.length > 0}
                 onClick={copy}
               >
                 {copyLabel === 'Copy' ? icon(COPY_ICON) : copyLabel === 'Copied' ? icon(DONE_ICON) : copyLabel}
@@ -924,6 +924,19 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            */}
           <p class="broken" role="alert" hidden={error === null && rawError === null}>
             {ticked(rawError ?? error ?? '')}
+          </p>
+
+          {/*
+           * An export-only note where an atom like `costume(…)` is on the cards. Not an alarm — the search still
+           * runs against the PGSharp export and the composed string still sits in the box so the reader can see
+           * their arrangement. The Copy button is off because Pokémon GO's search box has nothing to put the atom
+           * in; Save stays on because the search is still worth keeping.
+           */}
+          <p class="help" hidden={exportOnly.length === 0}>
+            {ticked(
+              `${exportOnly.map((name) => `\`${name}(…)\``).join(', ')} ` +
+                'only run against the PGSharp export, so the string above is not sendable to Pokémon GO.',
+            )}
           </p>
 
           <p class="help" id="syntaxHelp">

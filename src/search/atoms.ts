@@ -43,24 +43,39 @@ const JUDGES: Record<string, AtomJudge> = {
    * preserved on both sides, which is what the shared design settled: `costume(Gofest 2026)` matches `Gofest 2026 Cap
    * Red` and `costume(Gofest2026)` does not.
    *
-   * A row whose `costume` is null is one the export named by its enum alone, where the game master has no human name
-   * to match against — unknowable, so unsure. An empty array is no costume at all, which is `no`. The judge never
-   * sees a zero-length argument: `parse.ts` rejects `costume()` and `costume( )` before the tree is built.
+   * `row.costume` may be one name or several — several when the export's enum resolves to more than one candidate and
+   * the game master cannot pick between them. The three answers follow from that: **yes** when every candidate
+   * contains the needle (the Pokémon is one of these, and all of them match), **no** when none does (none of the
+   * candidates is the costume the reader asked for), and **unsure** when some match and some do not (one of the
+   * candidates is the real costume but the row does not say which). `null` costume is the same unknowable shape:
+   * the export named the costume by its enum alone and the game master has no human form for it.
+   *
+   * An empty array is no costume at all, which is `no`. The judge never sees a zero-length argument: `parse.ts`
+   * rejects `costume()` and `costume( )` before the tree is built.
    */
   costume: (args, row) => {
     const [needle] = args;
 
-    if (needle === undefined) {
+    if (needle === undefined || row.costume === null) {
       return null;
     }
 
-    if (row.costume === null) {
-      return null;
+    if (row.costume.length === 0) {
+      return false;
     }
 
     const asked = needle.toLowerCase();
+    const matches = row.costume.map((name) => name.toLowerCase().includes(asked));
 
-    return row.costume.some((name) => name.toLowerCase().includes(asked));
+    if (matches.every((hit) => hit)) {
+      return true;
+    }
+
+    if (matches.every((hit) => !hit)) {
+      return false;
+    }
+
+    return null;
   },
 };
 

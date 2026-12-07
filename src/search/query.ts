@@ -50,7 +50,7 @@ export const names = (text: string) =>
  * be worth showing (`optimise.js`).
  */
 export function compose(state: State) {
-  const { clauses, error, mishandled } = clausesOf(state.tree);
+  const { clauses, error, mishandled, exportOnly } = clausesOf(state.tree);
   const tight = clauses.join('&');
 
   return {
@@ -58,6 +58,7 @@ export function compose(state: State) {
     tight,
     clauses: clauses.length,
     error,
+    exportOnly,
     mishandled,
   };
 }
