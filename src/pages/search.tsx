@@ -282,13 +282,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const hidden = loadHidden();
 
   /**
-   * The ids of the panels the reader has folded shut, read off storage so a visit draws them the way the last one left
-   * them. Not state, for the reason `favourites` and `hidden` above are not: every write builds on what storage carries,
-   * so an import from Settings arrives in a later render without being overwritten by a copy held here. A first visit
-   * has no stored list at all — `loadCollapsed` answers `null` — and takes `DEFAULT_COLLAPSED`, so the top two panels
-   * arrive folded with the string builder front and centre.
+   * The ids of the panels the reader has folded shut. State, not storage-every-render as `favourites` and `hidden`
+   * above: storage that will not answer, as Safari private mode's does, answers every `loadCollapsed` the same, so a
+   * panel started folded could never be opened again. The list is seeded off the first `loadCollapsed` read — or off
+   * `DEFAULT_COLLAPSED` on a first visit — and each toggle writes through to storage so the next visit arrives on what
+   * the reader left. A refused write is silently ignored: the state carries the press for this visit, and the next one
+   * arrives on the default where storage is still refusing.
    */
-  const collapsed = loadCollapsed() ?? DEFAULT_COLLAPSED;
+  const [collapsed, setCollapsed] = useState<readonly string[]>(() => loadCollapsed() ?? DEFAULT_COLLAPSED);
 
   /**
    * Counted over the presets rather than the stored ids, as the Events page counts its dismissed events: an id whose
@@ -415,14 +416,19 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * A panel folded shut, or opened back up. Not through `written` — that flag drives the favourites "could not save"
-   * alerts, and a refused fold has nothing to do with saving a favourite: a wrong write there would raise the alert
-   * over an unrelated press, and a right one would clear a real alert about a favourite that is still unsaved. A
-   * refused write is silently ignored, as `storeCollapsed`'s doc says, and the next load draws the panel as it was.
+   * A panel folded shut, or opened back up. The state is what the panel reads on the next render, so the press always
+   * takes — even where storage refuses writes, as Safari private mode does. The write-through keeps the choice for the
+   * next visit where storage will take it, and is otherwise a no-op. Not through `written` — that flag drives the
+   * favourites "could not save" alerts, and a refused fold has nothing to do with saving a favourite.
    */
   function toggleCollapsed(id: string) {
-    storeCollapsed(toggled(loadCollapsed() ?? DEFAULT_COLLAPSED, id));
-    redraw((count) => count + 1);
+    setCollapsed((was) => {
+      const next = toggled(was, id);
+
+      storeCollapsed(next);
+
+      return next;
+    });
   }
 
   function written(stored: boolean) {

@@ -11,6 +11,7 @@
  */
 
 import { KEY_PREFIX } from '../storage-namespace.js';
+import { loadChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
 import type { Preset } from './terms.js';
 
@@ -56,25 +57,21 @@ export const loadHidden = (): string[] => load(HIDDEN_KEY, (value) => typeof val
 export const storeHidden = (ids: readonly string[]): boolean => store(HIDDEN_KEY, ids);
 
 /**
- * The folded panels, or `null` when the reader has never changed the default. The absent key is what the Search page
- * reads as "first visit", to arrive on `DEFAULT_COLLAPSED` rather than on an empty list that would wrongly say the
- * reader opened everything.
+ * The folded panels, or `null` when storage holds no choice the Search page can read: an absent key, malformed JSON, a
+ * value that is not an array, or storage that will not answer. `null` is what the page reads as "no choice to go on",
+ * to arrive on `DEFAULT_COLLAPSED` rather than on an empty list that would wrongly say the reader opened everything.
+ * On a well-formed array the ids are kept as the strings they must be; anything else in it is dropped.
  */
 export const loadCollapsed = (): string[] | null => {
-  try {
-    if (localStorage.getItem(COLLAPSED_KEY) === null) {
-      return null;
-    }
-  } catch {
-    return null;
-  }
+  const stored = loadChoice(COLLAPSED_KEY, (value): value is unknown[] => Array.isArray(value));
 
-  return load(COLLAPSED_KEY, (value) => typeof value === 'string');
+  return stored === null ? null : stored.filter((id): id is string => typeof id === 'string');
 };
 
 /**
- * Whether the ids were written. A refused write is silently ignored: the next render still reads the same list, so the
- * panel pops back open under the reader rather than looking folded and behaving otherwise.
+ * Whether the ids were written. The Search page holds the collapsed list in its own state and only writes through so
+ * the next visit arrives on it: a refused write therefore costs only the saved choice, not the press itself, and is
+ * silently ignored.
  */
 export const storeCollapsed = (ids: readonly string[]): boolean => store(COLLAPSED_KEY, ids);
 

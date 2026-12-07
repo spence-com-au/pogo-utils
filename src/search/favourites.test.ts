@@ -135,6 +135,16 @@ test('a storage that cannot be read reads as a first visit', () => {
   expect(loadCollapsed()).toBeNull();
 });
 
+test('corrupt storage reads as a first visit rather than as the reader opening everything', () => {
+  storage.setItem(COLLAPSED_KEY, 'not json');
+
+  expect(loadCollapsed()).toBeNull();
+
+  storage.setItem(COLLAPSED_KEY, JSON.stringify({ query: true }));
+
+  expect(loadCollapsed()).toBeNull();
+});
+
 test('presets and saved favourites are one list by name, whatever the case of the names', () => {
   const preset = (label: string): Preset => ({ id: label, label, note: '', exclude: [] });
   const saved = (label: string): Favourite => ({ label, fragment: '' });
