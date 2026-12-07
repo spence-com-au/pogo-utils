@@ -785,12 +785,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                  * The list floats over the page rather than pushing it down, and a press anywhere on it keeps the
                  * focus in the box: mousedown rather than click on a row, since a click arrives after the blur that
                  * closes the list, by which point there is no row left to have been clicked.
+                 *
+                 * A row is keyed by its kind and label rather than by what it writes, two ranges both writing `hp`;
+                 * `complete.test.ts` holds the pair unique.
                  */}
                 <div class="popup" hidden={offered.length === 0} onMouseDown={(event) => event.preventDefault()}>
                   {/* [html-validate-disable-next prefer-native-element -- a select cannot be a combobox's popup] */}
                   <ul class="suggestions" id="suggestions" role="listbox" aria-label="Completions">
                     {offered.map((row, index) => (
-                      <Fragment key={`${row.kind}:${row.writes}`}>
+                      <Fragment key={`${row.kind}:${row.label}`}>
                         {offered[index - 1]?.kind !== row.kind && (
                           <li class="kind" role="presentation">
                             {row.kind}

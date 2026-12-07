@@ -41,6 +41,23 @@ test('a word not yet started is offered every term, range, named level and move 
   expect(offered).toContain('@4');
 });
 
+test('no two rows share a kind and a label, which is what the list tells them apart by', () => {
+  /*
+   * Not what they write: the HP range and the HP IV range both write `hp`, the one with the caret after it and the
+   * other before. A pair the page keys two rows alike by would draw one of them in the other's place.
+   */
+  for (const typed of ['', 'hp', 'dra', 'bud', 'a']) {
+    const keys = completions(typed).map((row) => `${row.kind}:${row.label}`);
+
+    expect(
+      keys.filter((key, at) => keys.indexOf(key) !== at),
+      typed,
+    ).toEqual([]);
+  }
+
+  expect(completions('hp').filter((row) => row.writes === 'hp')).toHaveLength(2);
+});
+
 test('the rows leading with the word come first, then the species, then the rest', () => {
   expect(writes('dra').slice(0, 6)).toEqual(['dragon', '<dragon', '>dragon', '@dragon', 'dratini', '+dratini']);
 });
