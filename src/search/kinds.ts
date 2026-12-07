@@ -1,0 +1,146 @@
+/**
+ * The kinds of value a call's brackets hold, each read as the query is, so a malformed value is refused while the
+ * reader is still typing it rather than judged unsure against every row afterwards.
+ *
+ * Each kind is a reader that takes the value as typed, trimmed, and returns what an atom's judge works from, or throws
+ * the refusal the box shows. The value itself stays on the pill as typed: that is what the pill writes back, so the
+ * round trip never depends on a reader being able to spell its own result.
+ */
+
+import { fold } from '../pokemon/names.js';
+
+/** A span of whole numbers, both ends included. A null end is open. */
+export interface Span {
+  from: number | null;
+  to: number | null;
+}
+
+/** A span of time in milliseconds since 1970, from `from` up to but not including `before`. A null end is open. */
+export interface Period {
+  from: number | null;
+  before: number | null;
+}
+
+/**
+ * Text folded for matching: lower case and without accents, as `fold` does it, but word by word, so the spaces between
+ * words are kept. `gofest 2026` finds `Gofest 2026 Cap Red` and `gofest2026` does not, a space being one more thing a
+ * reader can mean.
+ */
+const folded = (typed: string) => typed.split(/\s+/u).map(fold).filter(Boolean).join(' ');
+
+/** A text value, as the needle it is matched by. One that folds to nothing would match every name, so it is refused. */
+export function text(value: string): string {
+  const needle = folded(value);
+
+  if (needle === '') {
+    throw new Error(`\`${value}\` has no letter or digit to look for`);
+  }
+
+  return needle;
+}
+
+/**
+ * Whether a needle is in the names a row could have. A row names several where the export does not settle which one it
+ * is, so this is yes when every one holds the needle, no when none does and unsure when only some do. No names at all
+ * is no, and null is a row that cannot say.
+ */
+export function among(needle: string, names: readonly string[] | null): boolean | null {
+  if (names === null) {
+    return null;
+  }
+
+  const hits = names.filter((name) => folded(name).includes(needle)).length;
+
+  return hits === 0 ? false : hits === names.length ? true : null;
+}
+
+/**
+ * `N`, `N-M`, `N-` and `-M` are the game's own spelling of a span, and `N..M`, `N..` and `..M` the one the dates have
+ * to use. Both are taken, so a reader need not remember which call takes which.
+ */
+const NUMBERS = /^(\d+)?(?:(-|\.\.)(\d+)?)?$/u;
+
+/**
+ * A number range. A reversed one is refused rather than turned round, as the game's own spans are: those have to read
+ * whatever the game reads, but a call is this page's own, and a reader who wrote the ends the wrong way round has
+ * probably mistyped one of them.
+ */
+export function numberRange(value: string): Span {
+  const [, low, dash, high] = NUMBERS.exec(value) ?? [];
+
+  if (low === undefined && high === undefined) {
+    throw new Error(`\`${value}\` is not a number or a range of them, such as \`40-45\` or \`40..\``);
+  }
+
+  const from = low === undefined ? null : Number(low);
+  const to = dash === undefined ? from : high === undefined ? null : Number(high);
+
+  if (from !== null && to !== null && from > to) {
+    throw new Error(`\`${value}\` runs backwards. Try \`${to}${dash}${from}\``);
+  }
+
+  return { from, to };
+}
+
+/** An ISO date at year, month or day precision. */
+const DATE = String.raw`\d{4}(?:-\d{2}(?:-\d{2})?)?`;
+
+/** A date, or `..` with a date on either side of it or both. */
+const DATES = new RegExp(String.raw`^(${DATE})?(?:(\.\.)(${DATE})?)?$`, 'u');
+
+/** Two dates with a `-` between them, which is the separator a number range takes and a date range cannot. */
+const DASHED = new RegExp(`^(${DATE})-(${DATE})$`, 'u');
+
+/**
+ * The whole of the time one date names, in the reader's own time zone: `2024` is the year and `2024-06` the month. A
+ * day that is not in its month is refused rather than rolled into the next, which is what the `Date` constructor would
+ * do with `2024-02-30`, and so is a year below 100, which it would read as the 1900s.
+ */
+function period(date: string): [number, number] {
+  const [year = 0, month, day] = date.split('-').map(Number);
+  const start = new Date(year, (month ?? 1) - 1, day ?? 1);
+
+  if (start.getFullYear() !== year || start.getMonth() !== (month ?? 1) - 1 || start.getDate() !== (day ?? 1)) {
+    throw new Error(`\`${date}\` is not a date`);
+  }
+
+  const end = new Date(start);
+
+  if (day !== undefined) {
+    end.setDate(day + 1);
+  } else if (month !== undefined) {
+    end.setMonth(month);
+  } else {
+    end.setFullYear(year + 1);
+  }
+
+  return [start.getTime(), end.getTime()];
+}
+
+/**
+ * A date range. Only `..` separates its ends, `-` being inside the dates themselves, and a partial date stands for its
+ * whole span at both ends: `2024..2024-06` is from the first of January to the end of June.
+ */
+export function dateRange(value: string): Period {
+  const match = DATES.exec(value);
+  const [, first, dots, last] = match ?? [];
+
+  if (first === undefined && last === undefined) {
+    const [, from, to] = DASHED.exec(value) ?? [];
+
+    throw new Error(
+      from !== undefined && to !== undefined
+        ? `A date range takes \`..\` between its dates, as in \`${from}..${to}\``
+        : `\`${value}\` is not a date or a range of them, such as \`2024-06\` or \`2024-06-01..2024-06-15\``,
+    );
+  }
+
+  const start = first === undefined ? null : period(first);
+  const end = dots === undefined ? start : last === undefined ? null : period(last);
+
+  if (start !== null && end !== null && start[0] >= end[1]) {
+    throw new Error(`\`${value}\` runs backwards. Try \`${last}..${first}\``);
+  }
+
+  return { from: start?.[0] ?? null, before: end?.[1] ?? null };
+}

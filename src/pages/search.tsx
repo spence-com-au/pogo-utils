@@ -919,7 +919,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
           <p class="help" id="syntaxHelp" hidden={!editing}>
             <code>&amp;</code> means and, a comma means or, and <code>!</code> rules out. You can use brackets, which
-            the game can't take.
+            the game can't take. <code>costume(…)</code> and <code>form(…)</code> find a costume or a form by name, as
+            in <code>costume(gofest 2026)</code> or <code>form(alola)</code>, and take one name each.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
