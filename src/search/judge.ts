@@ -39,11 +39,10 @@ const verdict = (answer: Answer): Verdict => (answer === null ? 'unsure' : answe
 type OriginTerm = 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 'postcard' | 'research';
 
 /**
- * The origin cases this reader can place, mapping `originDetailCase` to the Search page's origin term that answers
- * `yes` on it, or to `null` where the case is placed but no Search pill names it — Max Battle (case 13), which the
- * catalogue has not yet added a pill for. See `snapshot.mts` `Raw` for how each case was established. Cases left out
- * are the ones the user's export still leaves ambiguous (0, 10, null): a Pokémon in one of them answers unsure for
- * every origin term it could still be.
+ * Each `originDetailCase` mapped to the Search page's origin term that answers `yes` on it, or to `null` where no
+ * Search pill names the case: the tutorial starter, a Power Spot, an Incense or Lure encounter, a Max Battle. See
+ * `snapshot.mts` `Raw` for the game's own name of each. Left out are the two that record no origin at all, case 0
+ * and an export with no `originDetail`: a Pokémon in one of them answers unsure for every origin term.
  */
 const ORIGIN_TERM_BY_CASE: Record<number, OriginTerm | null> = {
   1: 'wild',
@@ -53,13 +52,17 @@ const ORIGIN_TERM_BY_CASE: Record<number, OriginTerm | null> = {
   5: 'gbl',
   6: 'rocket',
   7: 'snapshot',
+  8: null,
   9: 'postcard',
+  10: null,
+  11: null,
+  12: null,
   13: null,
 };
 
 /**
  * The answer an origin term reads off `originDetailCase`. `raid`, `rocket`, `gbl`, `snapshot` and `research` fall
- * straight out of the mapping — the case names one of them, or none of them for a Max Battle catch, which is `no`
+ * straight out of the mapping — the case names one of them, or none of them for a case no pill names, which is `no`
  * either way. The sub-raid terms (`remote`, `exraid`, `megaraid`, `primalraid`) stay unsure on a raid catch, since
  * the case does not say which kind of raid, and read `no` where the Pokémon is not from a raid at all.
  *
