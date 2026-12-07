@@ -7,11 +7,9 @@ import { type GameData, multiplierOf } from '../core/game-master.mts';
 import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
 import { fixture } from '../testing/fixture.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
-import { added } from './cards.js';
-import { marked } from './controls.js';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
-import { emptyTree, type Leaf, type Node } from './tree.js';
+import { type Leaf, type Node } from './tree.js';
 import { expect, test } from 'vitest';
 
 const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
@@ -50,14 +48,6 @@ function ask(query: string, row: Row): Verdict {
 
   return judge(tree, row);
 }
-
-/**
- * The tree the Move or Tag box makes of what was typed into it, built as `takeMarked` in `pages/search.tsx` does: each
- * part `marked` behind the mark, pushed onto the first card as a `name` pill. `read` never makes these, so a test that
- * only types a query leaves the pills the boxes make unasked.
- */
-const boxed = (mark: string, typed: string): Node =>
-  marked(mark, typed).reduce((tree, part) => added(tree, 0, named(part)), emptyTree());
 
 test('a pill nothing here can judge is unsure, and turning it round leaves it unsure', () => {
   // `evolve` and `evolvenew` lean on candy counts and the reader's Pokédex, neither of which the export carries; a
@@ -483,41 +473,38 @@ test('a move the game data does not number is unsure in its own slot and shifts 
   expect(ask('>water', unnamed)).toBe('unsure');
 });
 
-test('a move the Move box names is asked of the slot its dropdown picks', () => {
+test('a move typed behind a slot is asked of that slot', () => {
   // Pikachu has Quick Attack and Discharge, and Marowak a Focus Blast in the second charged slot besides.
-  expect(judge(boxed('@1', 'quick'), PIKACHU)).toBe('yes');
-  expect(judge(boxed('@1', 'disch'), PIKACHU)).toBe('no');
-  expect(judge(boxed('@2', 'disch'), PIKACHU)).toBe('yes');
-  expect(judge(boxed('@3', 'focus'), MAROWAK)).toBe('yes');
-  expect(judge(boxed('@3', 'focus'), PIKACHU)).toBe('no');
-  expect(judge(boxed('@', 'focus blast'), MAROWAK)).toBe('yes');
-  expect(judge(boxed('@', 'focus blast'), PIKACHU)).toBe('no');
+  expect(ask('@1quick', PIKACHU)).toBe('yes');
+  expect(ask('@1disch', PIKACHU)).toBe('no');
+  expect(ask('@2disch', PIKACHU)).toBe('yes');
+  expect(ask('@3focus', MAROWAK)).toBe('yes');
+  expect(ask('@3focus', PIKACHU)).toBe('no');
+  expect(ask('@focus blast', MAROWAK)).toBe('yes');
+  expect(ask('@focus blast', PIKACHU)).toBe('no');
 
-  // The dropdown replaces a slot pasted in, so this asks the fast move for Discharge and not the first charged.
-  expect(judge(boxed('@1', '@2discharge'), PIKACHU)).toBe('no');
-
-  // Commas are alternatives on the one card, any of which will do, and turning the card's pill round turns it.
-  expect(judge(boxed('@', 'hydro pump, disch'), PIKACHU)).toBe('yes');
-  expect(judge(boxed('@', 'hydro pump, solar beam'), PIKACHU)).toBe('no');
-  expect(judge(named('@1quick', true), PIKACHU)).toBe('no');
+  // Commas are alternatives in the one clause, any of which will do, and turning the pill round turns it.
+  expect(ask('@hydro pump, @disch', PIKACHU)).toBe('yes');
+  expect(ask('@hydro pump, @solar beam', PIKACHU)).toBe('no');
+  expect(ask('!@1quick', PIKACHU)).toBe('no');
 
   // A slot holding a move the game data has no name for is unsure, and one beside it is not.
-  expect(judge(boxed('@2', 'disch'), UNKNOWN)).toBe('unsure');
-  expect(judge(boxed('@1', 'disch'), UNKNOWN)).toBe('no');
+  expect(ask('@2disch', UNKNOWN)).toBe('unsure');
+  expect(ask('@1disch', UNKNOWN)).toBe('no');
 });
 
-test('a tag the Tag box names is one of the Pokémon’s own, whatever its case', () => {
-  expect(judge(boxed('#', 'keepers'), PIKACHU)).toBe('yes');
-  expect(judge(boxed('#', 'KEEPERS'), PIKACHU)).toBe('yes');
-  expect(judge(boxed('#', 'keepers'), MAROWAK)).toBe('no');
-  expect(judge(boxed('#', 'dupes, trade'), MAROWAK)).toBe('yes');
-  expect(judge(boxed('#', 'dupes, trade'), PIKACHU)).toBe('no');
+test('a tag typed by its name is one of the Pokémon’s own, whatever its case', () => {
+  expect(ask('#keepers', PIKACHU)).toBe('yes');
+  expect(ask('#KEEPERS', PIKACHU)).toBe('yes');
+  expect(ask('#keepers', MAROWAK)).toBe('no');
+  expect(ask('#dupes, #trade', MAROWAK)).toBe('yes');
+  expect(ask('#dupes, #trade', PIKACHU)).toBe('no');
 });
 
 test('a name pill whose text is a catalogue term reads as that term', () => {
-  // `IDS_BY_TERM`'s doc comment has it: a name pill holding `dark` is the Dark type, and the Move box stores
-  // `@fire`, `@special`, `@weather` and `@3move` unchanged for the chip it builds. The grid reads each the way a
-  // typed query of it does — otherwise the grid disagrees with itself.
+  // `IDS_BY_TERM`'s doc comment has it: a name pill holding `dark` is the Dark type, and a link can carry `@fire`,
+  // `@special`, `@weather` and `@3move` as name pills too. The grid reads each the way a typed query of it does —
+  // otherwise the grid disagrees with itself.
   expect(judge(named('electric'), PIKACHU)).toBe('yes');
   expect(judge(named('dark'), PIKACHU)).toBe('no');
   expect(judge(named('@electric'), PIKACHU)).toBe('yes');
@@ -526,7 +513,7 @@ test('a name pill whose text is a catalogue term reads as that term', () => {
   expect(judge(named('@weather'), PIKACHU)).toBe('unsure');
   expect(judge(named('@special', true), PIKACHU)).toBe('unsure');
 
-  // The slot wins over the move name where the rest is a type, per the Move panel's help: Pikachu's second
+  // The slot wins over the move name where the rest is a type, as the move slots' help says: Pikachu's second
   // charged move is Discharge, Electric. The fast move is Quick Attack, Normal, which is not Electric.
   expect(judge(named('@2electric'), PIKACHU)).toBe('yes');
   expect(judge(named('@1electric'), PIKACHU)).toBe('no');

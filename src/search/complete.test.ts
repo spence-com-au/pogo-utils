@@ -1,0 +1,157 @@
+/**
+ * What the Search box offers as a reader types, and what taking a row does to the text — read as the page reads it,
+ * the word at a caret first and the row taken in its place after.
+ */
+
+import { expect, test } from 'vitest';
+
+import { completions, finished, joined, taken, tints, wordAt } from './complete.js';
+import { read } from './parse.js';
+import { GROUPS, RANGES, TERMS_BY_ID } from './terms.js';
+import { isGroup, leafText } from './tree.js';
+
+/** The rows a word is offered, as what each writes. */
+const writes = (typed: string) => completions(typed).map((row) => row.writes);
+
+/** The text after the row writing `chosen` is taken at the caret, which `|` marks in `text`. */
+function take(text: string, chosen: string) {
+  const caret = text.indexOf('|');
+  const bare = text.replace('|', '');
+  const row = completions(wordAt(bare, caret).typed).find((one) => one.writes === chosen);
+
+  if (!row) {
+    throw new Error(`${chosen} is not offered at ${text}`);
+  }
+
+  const after = taken(bare, wordAt(bare, caret), row);
+
+  return `${after.text.slice(0, after.caret)}|${after.text.slice(after.caret)}`;
+}
+
+test('a word not yet started is offered every term, range, named level and move slot', () => {
+  const offered = new Set(writes(''));
+
+  for (const { term } of TERMS_BY_ID.values()) {
+    expect(offered).toContain(term);
+  }
+
+  expect(offered).toContain('cp');
+  expect(offered).toContain('attack');
+  expect(offered).toContain('buddy3');
+  expect(offered).toContain('@4');
+});
+
+test('the rows leading with the word come first, then the species, then the rest', () => {
+  expect(writes('dra').slice(0, 6)).toEqual(['dragon', '<dragon', '>dragon', '@dragon', 'dratini', '+dratini']);
+});
+
+test('a chip is found by a word it answers to as well as by its label', () => {
+  expect(writes('alolan')).toContain('alola');
+  expect(writes('Alolan')).toContain('alola');
+});
+
+test('a named level is found by its name and writes its number', () => {
+  expect(writes('great')).toContain('buddy3');
+  expect(completions('great').find((row) => row.writes === 'buddy3')).toMatchObject({ label: 'Great Buddy' });
+});
+
+test('a move slot is found by what it is called', () => {
+  expect(writes('fast')).toContain('@1');
+  expect(writes('@')).toEqual(expect.arrayContaining(['@special', '@3move', '@fire', '@1', '@4']));
+});
+
+test('a family row says what it adds to the species', () => {
+  expect(completions('pika').find((row) => row.writes === '+pikachu')?.help).toBe(
+    '`+pikachu` also matches its evolutions.',
+  );
+});
+
+test('a term row carries its group’s help, and a range row says how to write a span', () => {
+  const status = GROUPS.find((group) => group.id === 'status');
+
+  expect(completions('shiny').find((row) => row.writes === 'shiny')?.help).toBe(status?.help);
+  expect(completions('cp').find((row) => row.writes === 'cp')?.help).toMatch(/span/);
+  expect(completions('attack').find((row) => row.writes === 'attack')?.help).toMatch(/bars/);
+});
+
+test('every row that writes a whole search reads back as the pill it names', () => {
+  /*
+   * A range's own row writes its bare phrase for a reader to finish and a slot row its mark, so neither is a search
+   * yet. Everything else is text the box hands straight to the parser, and a row reading back as anything but its own
+   * pill would put a different search on the cards than the one the list said it would.
+   */
+  const whole = completions('').filter((row) => row.kind !== 'Ranges' && row.kind !== 'Move slots');
+
+  for (const row of whole) {
+    const { tree } = read(row.writes);
+    const only = tree && isGroup(tree) ? tree.parts : [];
+
+    expect(only, row.writes).toHaveLength(1);
+    expect(only[0] && !isGroup(only[0]) ? leafText(only[0]) : null, row.writes).toBe(row.writes);
+    expect(only[0]?.kind, row.writes).not.toBe('name');
+  }
+});
+
+test('the word at the caret runs between two pieces of punctuation, the spaces either side left out', () => {
+  expect(wordAt('shiny & dra', 11)).toEqual({ start: 8, end: 11, typed: 'dra' });
+  expect(wordAt('shiny & dragon,water', 10)).toEqual({ start: 8, end: 14, typed: 'dr' });
+  expect(wordAt('shiny & ', 8)).toEqual({ start: 8, end: 8, typed: '' });
+  expect(wordAt('', 0)).toEqual({ start: 0, end: 0, typed: '' });
+  expect(wordAt('!sh', 3)).toEqual({ start: 1, end: 3, typed: 'sh' });
+});
+
+test('a row takes the place of the whole word, leaving what is around it', () => {
+  expect(take('shiny & dra|', 'dragon')).toBe('shiny & dragon|');
+  expect(take('shiny & dr|a,water', 'dragon')).toBe('shiny & dragon|,water');
+  expect(take('!sh|', 'shiny')).toBe('!shiny|');
+  expect(take('|', 'cp')).toBe('cp|');
+});
+
+test('an IV range leaves the caret in front of its phrase, where the span is typed', () => {
+  expect(take('shiny & att|', 'attack')).toBe('shiny & |attack');
+});
+
+test('a joiner left at the end says nothing yet, and is dropped', () => {
+  expect(finished('shiny & ')).toBe('shiny');
+  expect(finished('fire,')).toBe('fire');
+  expect(finished('shiny|lucky;')).toBe('shiny|lucky');
+  expect(finished('!')).toBe('!');
+  expect(finished('')).toBe('');
+});
+
+test('text is made ready for another clause with one `&`, and an empty box with none', () => {
+  expect(joined('shiny')).toBe('shiny & ');
+  expect(joined('shiny & ')).toBe('shiny & ');
+  expect(joined('fire,')).toBe('fire & ');
+  expect(joined('  ')).toBe('');
+});
+
+test('each word is tinted by what it reads as, its group’s hue for a term', () => {
+  const text = 'shiny & !fire,pikachu & cp1500- & costume(gofest)';
+  const hue = (id: string) => GROUPS.find((group) => group.terms.some((term) => term.id === id))?.hue;
+
+  expect(tints(text).map(({ start, end, kind, hue: tint }) => [text.slice(start, end), kind, tint])).toEqual([
+    ['shiny', 'term', hue('shiny')],
+    ['fire', 'term', hue('fire')],
+    ['pikachu', 'name', undefined],
+    ['cp1500-', 'range', undefined],
+    ['costume(gofest)', 'atom', undefined],
+  ]);
+});
+
+test('a query half typed is still tinted, and its words are found where a caret would find them', () => {
+  const text = '🐉 nick, (shiny & costume(go';
+
+  expect(tints(text).map(({ start, end }) => text.slice(start, end))).toEqual(['🐉 nick', 'shiny', 'costume(go']);
+  expect(read(text).error).toMatch(/costume\(.*never closed/);
+});
+
+test('every range with a phrase has a row', () => {
+  const offered = new Set(writes(''));
+
+  for (const range of RANGES) {
+    expect(offered.has(`${range.prefix}${range.suffix ?? ''}`) || range.prefix + (range.suffix ?? '') === '').toBe(
+      true,
+    );
+  }
+});

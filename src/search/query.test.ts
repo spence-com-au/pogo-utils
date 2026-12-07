@@ -10,7 +10,7 @@
 import { expect, test } from 'vitest';
 
 import { all, any, named, no, shape, yes } from '../testing/search.js';
-import { compose, emptyState, fromFragment, nameFragment, names, presetTree, toFragment, type State } from './query.js';
+import { compose, emptyState, fromFragment, nameFragment, presetTree, toFragment, type State } from './query.js';
 import { group, isGroup, leafText, NESTING, type Node } from './tree.js';
 import { PRESETS, RANGES, TERMS_BY_ID } from './terms.js';
 
@@ -161,12 +161,6 @@ test("the Pokédex's link into this page arrives as the one name it asked for", 
       query: text,
     });
   }
-});
-
-test('names are split on the comma a reader types, and trimmed', () => {
-  expect(names('pikachu, eevee , snorlax')).toEqual(['pikachu', 'eevee', 'snorlax']);
-  expect(names('   ')).toEqual([]);
-  expect(names('+charmander')).toEqual(['+charmander']);
 });
 
 /*
