@@ -126,11 +126,13 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('item, tradeevolve', multiEevee)).toBe('no');
   expect(ask('evolvequest', multiEevee)).toBe('unsure');
 
-  // The enum-only path leaves `row.costume` as null: the export says a costume is worn but the game master has no
-  // non-form name to enumerate, so the costume must be one of the dex's form-costumes the formName did not match.
-  // Zubat's one Halloween 2026 01 form-costume evolves to Golbat by candy alone, so all three chips settle to `no`.
-  const enumZubat: Row = { ...eevee, dex: 41, form: null, costume: null };
-  expect(ask('item, tradeevolve, evolvequest', enumZubat)).toBe('no');
+  // An enum-only null row — `formName` named no form-costume and the game master had no non-form name to
+  // enumerate — is a costume the data does not describe. Nothing can be said about where it evolves, so every
+  // branch stays unsure.
+  const enumEevee: Row = { ...eevee, costume: null };
+  expect(ask('item', enumEevee)).toBe('unsure');
+  expect(ask('tradeevolve', enumEevee)).toBe('unsure');
+  expect(ask('evolvequest', enumEevee)).toBe('unsure');
 
   // The family is the same for every form of the species, costume included, so `+eevee` is still `yes` where
   // `evolvequest` is unsure.

@@ -2890,7 +2890,7 @@
     },
     {
       "dex": 29,
-      "species": "Nidoran\u2640",
+      "species": "Nidoran♀",
       "form": null,
       "costume": false,
       "icon": "pm29.icon.png",
@@ -2970,7 +2970,7 @@
     },
     {
       "dex": 32,
-      "species": "Nidoran\u2642",
+      "species": "Nidoran♂",
       "form": null,
       "costume": false,
       "icon": "pm32.icon.png",
@@ -25324,7 +25324,7 @@
     },
     {
       "dex": 669,
-      "species": "Flab\u00e9b\u00e9",
+      "species": "Flabébé",
       "form": "Blue",
       "costume": false,
       "icon": "pm669.fBLUE.icon.png",
@@ -25347,7 +25347,7 @@
     },
     {
       "dex": 669,
-      "species": "Flab\u00e9b\u00e9",
+      "species": "Flabébé",
       "form": "Orange",
       "costume": false,
       "icon": "pm669.fORANGE.icon.png",
@@ -25370,7 +25370,7 @@
     },
     {
       "dex": 669,
-      "species": "Flab\u00e9b\u00e9",
+      "species": "Flabébé",
       "form": "Red",
       "costume": false,
       "icon": "pm669.fRED.icon.png",
@@ -25393,7 +25393,7 @@
     },
     {
       "dex": 669,
-      "species": "Flab\u00e9b\u00e9",
+      "species": "Flabébé",
       "form": "White",
       "costume": false,
       "icon": "pm669.fWHITE.icon.png",
@@ -25416,7 +25416,7 @@
     },
     {
       "dex": 669,
-      "species": "Flab\u00e9b\u00e9",
+      "species": "Flabébé",
       "form": "Yellow",
       "costume": false,
       "icon": "pm669.fYELLOW.icon.png",
@@ -30222,7 +30222,7 @@
         { "name": "Dazzling Gleam", "fast": false },
         { "name": "Brave Bird", "fast": false },
         { "name": "Thunder", "fast": false },
-        { "name": "Nature\u2019s Madness", "fast": false }
+        { "name": "Nature’s Madness", "fast": false }
       ],
       "family": "FAMILY_TAPU_KOKO",
       "evolutions": [],
@@ -30249,7 +30249,7 @@
         { "name": "Focus Blast", "fast": false },
         { "name": "Future Sight", "fast": false },
         { "name": "Draining Kiss", "fast": false },
-        { "name": "Nature\u2019s Madness", "fast": false }
+        { "name": "Nature’s Madness", "fast": false }
       ],
       "family": "FAMILY_TAPU_LELE",
       "evolutions": [],
@@ -30275,7 +30275,7 @@
         { "name": "Dazzling Gleam", "fast": false },
         { "name": "Megahorn", "fast": false },
         { "name": "Solar Beam", "fast": false },
-        { "name": "Nature\u2019s Madness", "fast": false }
+        { "name": "Nature’s Madness", "fast": false }
       ],
       "family": "FAMILY_TAPU_BULU",
       "evolutions": [],
@@ -30301,7 +30301,7 @@
         { "name": "Moonblast", "fast": false },
         { "name": "Ice Beam", "fast": false },
         { "name": "Hydro Pump", "fast": false },
-        { "name": "Nature\u2019s Madness", "fast": false }
+        { "name": "Nature’s Madness", "fast": false }
       ],
       "family": "FAMILY_TAPU_FINI",
       "evolutions": [],
@@ -39271,7 +39271,7 @@
     { "name": "Geomancy", "fast": true },
     { "name": "Spacial Rend", "fast": false },
     { "name": "Oblivion Wing", "fast": false },
-    { "name": "Nature\u2019s Madness", "fast": false },
+    { "name": "Nature’s Madness", "fast": false },
     { "name": "Triple Axel", "fast": false },
     { "name": "Trailblaze", "fast": false },
     { "name": "Scorching Sands", "fast": false },
@@ -39623,7 +39623,7 @@
     "387": "Geomancy",
     "388": "Spacial Rend",
     "389": "Oblivion Wing",
-    "390": "Nature\u2019s Madness",
+    "390": "Nature’s Madness",
     "391": "Triple Axel",
     "392": "Trailblaze",
     "393": "Scorching Sands",
@@ -39703,10 +39703,10 @@
     "Raichu",
     "Sandshrew",
     "Sandslash",
-    "Nidoran\u2640",
+    "Nidoran♀",
     "Nidorina",
     "Nidoqueen",
-    "Nidoran\u2642",
+    "Nidoran♂",
     "Nidorino",
     "Nidoking",
     "Clefairy",
@@ -40343,7 +40343,7 @@
     "Vivillon",
     "Litleo",
     "Pyroar",
-    "Flab\u00e9b\u00e9",
+    "Flabébé",
     "Floette",
     "Florges",
     "Skiddo",
@@ -43298,7 +43298,7 @@
       "turns": 1,
       "buffs": { "chance": 1, "ownDefense": 1 }
     },
-    "Nature\u2019s Madness": {
+    "Nature’s Madness": {
       "type": "Fairy",
       "power": 80,
       "energy": -50,

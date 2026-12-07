@@ -258,25 +258,6 @@ export function judging({ rows, data, now }: Collection) {
     }
   }
 
-  // Every form-costume for each dex, for the enum-only costume case where the export says a costume is worn but the
-  // game master has no non-form name to enumerate: the Pokémon is wearing one of the dex's form-costumes we could
-  // not pick out. Aggregating their `evolutions` settles the chip where they all agree.
-  const formCostumesByDex = new Map<number, Form[]>();
-
-  for (const form of data.forms) {
-    if (!form.costume) {
-      continue;
-    }
-
-    const bucket = formCostumesByDex.get(form.dex);
-
-    if (bucket === undefined) {
-      formCostumesByDex.set(form.dex, [form]);
-    } else {
-      bucket.push(form);
-    }
-  }
-
   // Each evolution kind read off the branches the form carries: `item`'s a King's Rock or a Metal Coat, `trade`'s the
   // free-after-trade line Haunter to Gengar is on, `quest`'s a buddy task — hearts for Mantyke, kilometres and
   // buddy-time for Espeon. A form the game master records no branch for — a terminal evolution, as Vaporeon — is `no`
@@ -287,10 +268,11 @@ export function judging({ rows, data, now }: Collection) {
   // `pogo_assets` draws as `pm25.cHOLIDAY_2016.icon.png` — is either evolvable (the costume follows the base form's
   // chain) or `_NOEVOLVE` (nothing evolves at all), and a dex can have both variants of one costume name.
   //
-  // The three cases that could not settle before: the costume stated only by enum (`null`), a list of more than one
-  // candidate, and a single name the game master has no form for. Each candidate — non-form by name, or form-costume
-  // for the enum-only path — gives an answer: `_NOEVOLVE` says no, an evolvable non-form costume follows the base's
-  // chain, and a form-costume reads its own `evolutions`. The chip settles whenever every candidate agrees.
+  // Two of the cases that could not settle before: a list of more than one candidate, and a single name the game
+  // master has no form for. Each non-form candidate gives either `false` (if `_NOEVOLVE`) or the base form's
+  // answer (if evolvable); the chip settles whenever every candidate agrees. The third — a null `row.costume`, where
+  // `formName` named no form-costume and `enumCostumes` found no non-form candidate — is a costume the game master
+  // does not know, and nothing here can say what the game would do with it.
   const evolvesBy = (row: Row, kind: 'item' | 'trade' | 'quest'): Answer => {
     if (row.dex === null) {
       return null;
@@ -307,22 +289,10 @@ export function judging({ rows, data, now }: Collection) {
       return form === null ? null : form.evolutions.some((evolution) => evolution[kind]);
     }
 
-    const base = formByKey.get(`${row.dex}|${row.form ?? ''}`);
-    const baseAnswer = base === undefined ? null : base.evolutions.some((evolution) => evolution[kind]);
-
-    // Enum-only: no name in `row.costume`, so `enumCostumes` found no non-form candidates for the dex. The costume
-    // must then be one of the dex's form-costumes we could not pick out — read their `evolutions` and settle where
-    // they agree.
+    // Enum-only: the costume is one the game master has no form for and no non-form name to enumerate. Nothing to
+    // weigh, so the chip stays unsure.
     if (row.costume === null) {
-      const forms = formCostumesByDex.get(row.dex) ?? [];
-
-      if (forms.length === 0) {
-        return null;
-      }
-
-      const answers = new Set(forms.map((form) => form.evolutions.some((evolution) => evolution[kind])));
-
-      return answers.size === 1 ? ([...answers][0] ?? null) : null;
+      return null;
     }
 
     // Non-form variants: aggregate those matching any of the row's names.
@@ -333,6 +303,8 @@ export function judging({ rows, data, now }: Collection) {
       return null;
     }
 
+    const base = formByKey.get(`${row.dex}|${row.form ?? ''}`);
+    const baseAnswer = base === undefined ? null : base.evolutions.some((evolution) => evolution[kind]);
     const hasNoEvolve = candidates.some((variant) => !variant.evolves);
     const hasEvolvable = candidates.some((variant) => variant.evolves);
 
