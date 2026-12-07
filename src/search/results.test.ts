@@ -1,6 +1,6 @@
 /**
  * The results the Search page draws, from the made-up PGSharp export the converter is tested on: which Pokémon a search
- * finds, which it might, in the game's orders, with the picture each is drawn with.
+ * finds, or which pills it cannot check, in the game's orders, with the picture each is drawn with.
  */
 
 import { type GameData } from '../core/game-master.mts';
@@ -26,28 +26,35 @@ function results(query: string) {
     throw new Error(`${query} read as nothing`);
   }
 
-  const { sure, unsure, unchecked } = resultsOf(tree, ROWS, judge);
+  const found = resultsOf(tree, ROWS, judge);
 
-  return { sure: sure.map(shownName), unsure: unsure.map(shownName), unchecked };
+  return 'matches' in found ? { matches: found.matches.map(shownName) } : found;
 }
 
 const names = (sort: Sort) => sorted(ROWS, sort).map(shownName);
 
-test('a match is drawn as one, a Pokémon the search cannot settle as one that might be, the rest not', () => {
-  expect(results('cp1000- , evolve')).toEqual({
-    sure: ['Alolan Marowak', 'Sparky', 'Venusaur', 'Sylveon', 'Dragonite'],
-    unsure: ['Pikachu', 'Unown (R)', 'Charmander', 'Pikachu', 'Sinistea (Antique)', 'Flabébé (Blue)', 'Unknown'],
-    unchecked: ['evolve'],
-  });
-
-  expect(results('shiny')).toEqual({ sure: ['Alolan Marowak'], unsure: [], unchecked: [] });
+test('a match is drawn as one and the rest not, where the search settles every Pokémon', () => {
+  expect(results('shiny')).toEqual({ matches: ['Alolan Marowak'] });
+  expect(results('cp1000-')).toEqual({ matches: ['Alolan Marowak', 'Sparky', 'Venusaur', 'Sylveon', 'Dragonite'] });
 });
 
-test('a pill is named as unchecked only where it left a Pokémon unsure', () => {
-  // `evolve` cannot be judged of anything, but beside `shiny` only the one shiny Pokémon is left waiting on it.
-  expect(results('evolve & shiny')).toEqual({ sure: [], unsure: ['Alolan Marowak'], unchecked: ['evolve'] });
-  expect(results('evolve, shiny').unchecked).toEqual(['evolve']);
-  expect(results('legendary, shiny').unchecked).toEqual(['legendary']);
+test('a search that leaves any Pokémon unsure draws none, only the pills it could not check', () => {
+  // The same Pokémon match as above, and still none are drawn, since some of the rest might match too.
+  expect(results('cp1000- , evolve')).toEqual({ unchecked: ['evolve'] });
+
+  // `evolve` cannot be judged of anything, but beside `shiny` only the one shiny Pokémon is left waiting on it, which is
+  // still one too many.
+  expect(results('evolve & shiny')).toEqual({ unchecked: ['evolve'] });
+  expect(results('evolve, shiny')).toEqual({ unchecked: ['evolve'] });
+  expect(results('legendary, shiny')).toEqual({ unchecked: ['legendary'] });
+
+  // Every pill it could not check is named, in the order the search writes them.
+  expect(results('evolve, legendary')).toEqual({ unchecked: ['evolve', 'legendary'] });
+});
+
+test('a pill the export cannot answer holds nothing up where another pill rules the Pokémon out', () => {
+  // `legendary` cannot be judged of the Pokémon the game data does not know, but `shiny` already says it is not one.
+  expect(results('legendary & shiny')).toEqual({ matches: [] });
 });
 
 test('sorts as the game does, ties falling to the newest catch', () => {

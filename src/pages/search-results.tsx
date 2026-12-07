@@ -2,7 +2,8 @@
  * The reader's own Pokémon the search finds, drawn under the query as cards in a grid of three (two on a phone), the
  * way the game's storage screen lays them out: CP over the picture with the status marks in the corners round it, then
  * the name, the costume and the moves. Read from the PGSharp export the 📱 panel holds, so nothing shows until one is
- * read or opened there.
+ * read or opened there. A search the export cannot settle for every Pokémon draws no cards at all, only the pills it
+ * could not check, as `results.ts` says why.
  *
  * **Only the cards in view are drawn.** An account holds thousands of Pokémon, and every pill pressed judges them all
  * again, so a grid that drew each one would rebuild thousands of cards a press. Every card is the same height, which
@@ -397,8 +398,7 @@ export function Results({ tree }: { tree: Node }) {
   const judge = useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]);
   const spriteOf = useMemo(() => (data ? sprites(data) : null), [data]);
   const found = useMemo(() => (rows && judge ? resultsOf(tree, rows, judge) : null), [tree, rows, judge]);
-  const sure = useMemo(() => (found ? sorted(found.sure, sort) : []), [found, sort]);
-  const unsure = useMemo(() => (found ? sorted(found.unsure, sort) : []), [found, sort]);
+  const matches = useMemo(() => (found && 'matches' in found ? sorted(found.matches, sort) : []), [found, sort]);
 
   if (rows === null || found === null || spriteOf === null) {
     return (
@@ -408,11 +408,28 @@ export function Results({ tree }: { tree: Node }) {
     );
   }
 
+  /*
+   * The same heading as the count, so the live region a screen reader is following stays the one element and reads the
+   * refusal out as it would a new count.
+   */
+  if ('unchecked' in found) {
+    return (
+      <section class="results" aria-labelledby="resultsLabel">
+        <div class="results-head">
+          <h2 id="resultsLabel" aria-live="polite">
+            Can't check <Unchecked terms={found.unchecked} /> against your export
+          </h2>
+        </div>
+        <p class="empty">Run this search in the game instead.</p>
+      </section>
+    );
+  }
+
   return (
     <section class="results" aria-labelledby="resultsLabel">
       <div class="results-head">
         <h2 id="resultsLabel" aria-live="polite">
-          {sure.length} of {rows.length} match
+          {matches.length} of {rows.length} match
         </h2>
         <label class="sort">
           <span class="sr">Sort by</span>
@@ -434,17 +451,7 @@ export function Results({ tree }: { tree: Node }) {
         </label>
       </div>
 
-      <Grid rows={sure} spriteOf={spriteOf} label="Matches" />
-
-      {unsure.length > 0 && (
-        <div class="unsure">
-          <h3>Might match ({unsure.length})</h3>
-          <p class="help">
-            Can't check <Unchecked terms={found.unchecked} /> against the export.
-          </p>
-          <Grid rows={unsure} spriteOf={spriteOf} label="Might match" />
-        </div>
-      )}
+      <Grid rows={matches} spriteOf={spriteOf} label="Matches" />
     </section>
   );
 }
