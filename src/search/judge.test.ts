@@ -264,28 +264,46 @@ test('a span is read open at either end and the same whichever way round its end
   expect(judge(backwards, PIKACHU)).toBe('yes');
 });
 
-test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and unknown where it does not', () => {
+test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and there is none where it does not', () => {
   // The three Max Battle terms find everything useable in a Max Battle, per the community phrase list — a
   // Gigantamax species counts as a Dynamax one for these.
   for (const phrase of ['maxmove1-', 'maxguard1-', 'maxspirit1-']) {
     expect(ask(phrase, CHARMANDER), phrase).toBe('yes');
     expect(ask(phrase, VENUSAUR), phrase).toBe('yes');
-    expect(ask(phrase, PIKACHU), phrase).toBe('unsure');
+
+    // The export marks every Pokémon that can Dynamax, so an unmarked one holds no Max level, at any span.
+    expect(ask(phrase, PIKACHU), phrase).toBe('no');
+    expect(ask(`!${phrase}`, PIKACHU), phrase).toBe('yes');
   }
 
   // `dynamax1-` is the one span that does not: the same list has it as "only dynamax species", so a Gigantamax
   // Pokémon is a hard `no`, not caught by `shiny & dynamax` alongside the Dynamax ones.
   expect(ask('dynamax1-', CHARMANDER)).toBe('yes');
   expect(ask('dynamax1-', VENUSAUR)).toBe('no');
-  expect(ask('dynamax1-', PIKACHU)).toBe('unsure');
+  expect(ask('dynamax1-', PIKACHU)).toBe('no');
 
-  // Whether Charmander can Gigantamax is what the export does not say, and Venusaur's is.
+  // Only a Gigantamax Pokémon has Gigantamax moves: Venusaur is one, and Charmander is Dynamax alone.
   expect(ask('gigantamax1-', VENUSAUR)).toBe('yes');
-  expect(ask('gigantamax1-', CHARMANDER)).toBe('unsure');
-  expect(ask('gigantamax1-', PIKACHU)).toBe('unsure');
+  expect(ask('gigantamax1-', CHARMANDER)).toBe('no');
+  expect(ask('gigantamax1-', PIKACHU)).toBe('no');
 
   // It holds somewhere between 1 and 3, which no narrower span settles.
   expect(ask('maxmove2-', CHARMANDER)).toBe('unsure');
+});
+
+test('Can Dynamax and Can Gigantamax are the export’s own mark, as the shortcuts for the Max level spans', () => {
+  // Each answers for its own kind alone: Venusaur is Gigantamax, and Charmander is Dynamax.
+  expect(ask('gigantamax & !dynamax', VENUSAUR)).toBe('yes');
+  expect(ask('dynamax & !gigantamax', CHARMANDER)).toBe('yes');
+
+  // This Pikachu is unmarked, so it can do neither, whatever its species can.
+  expect(ask('dynamax, gigantamax', PIKACHU)).toBe('no');
+
+  // The chip and the span it is short for agree on every Pokémon.
+  for (const row of ROWS) {
+    expect(ask('dynamax', row)).toBe(ask('dynamax1-', row));
+    expect(ask('gigantamax', row)).toBe(ask('gigantamax1-', row));
+  }
 });
 
 test('how it was got and what it shows are the export’s own fields', () => {
@@ -388,21 +406,13 @@ test('types, what hurts them and what the moves hit are read off the game data',
   expect(ask('>water & !>rock & @electric & @normal & !@fire', PIKACHU)).toBe('yes');
 });
 
-test('Mega and Max read the species where the Pokémon itself says nothing', () => {
+test('Mega reads the species where the Pokémon itself says nothing', () => {
   expect(ask('megaevolve & mega2', VENUSAUR)).toBe('yes');
   expect(ask('mega1', VENUSAUR)).toBe('no');
   expect(ask('megaevolve', CHARMANDER)).toBe('no');
 
   // A species with no Mega holds no Mega level at all.
   expect(ask('mega0-', CHARMANDER)).toBe('no');
-
-  // The export says this Charmander is Dynamax, so its species can Dynamax; it cannot say whether Pikachu's can.
-  // The chip reads the same as the shortcut, so a Gigantamax Pokémon is a hard `no` here too — `shiny & dynamax`
-  // does not return a Gigantamax Pokémon.
-  expect(ask('dynamax', CHARMANDER)).toBe('yes');
-  expect(ask('dynamax', VENUSAUR)).toBe('no');
-  expect(ask('dynamax', PIKACHU)).toBe('unsure');
-  expect(ask('gigantamax', PIKACHU)).toBe('unsure');
 });
 
 test('a buddy that has walked has a buddy level, and one that has not may still have one', () => {

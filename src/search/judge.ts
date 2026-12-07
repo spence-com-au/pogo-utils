@@ -167,8 +167,8 @@ function anyMove(
 
 /**
  * The value a range reads of one Pokémon, as the lowest and highest it could be: one number where the export settles
- * it, a span where it only narrows it, and null where the Pokémon holds no value at all — a `sparse` range's species
- * that cannot hold one.
+ * it, a span where it only narrows it, and null where the Pokémon holds no value at all on a `sparse` range: a species
+ * that cannot hold one, or a Pokémon the export does not mark as able to Dynamax.
  */
 type Value = readonly [number, number] | null;
 
@@ -294,17 +294,19 @@ export function judging({ rows, data, now }: Collection) {
         return row.buddyKm !== null && row.buddyKm > 0 ? [1, 5] : unknown;
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
+
+      // The export marks every Pokémon that can Dynamax, so one it does not mark holds no Max level at all.
       case 'dynamaxmoves':
         // The community phrase list has `dynamax1-` as "only dynamax species", so a Gigantamax Pokémon is a hard
         // `no` here even though the game lets its species Dynamax too. `maxmove1-` is what finds everything useable
         // in a Max Battle, and stays with its two siblings below.
-        return row.max === null ? unknown : row.max === 'dynamax' ? [1, 3] : null;
+        return row.max === 'dynamax' ? [1, 3] : null;
       case 'maxmove':
       case 'maxguard':
       case 'maxspirit':
-        return row.max === null ? unknown : [1, 3];
+        return row.max === null ? null : [1, 3];
       case 'gigantamaxmoves':
-        return row.max === 'gigantamax' ? [1, 3] : unknown;
+        return row.max === 'gigantamax' ? [1, 3] : null;
       case 'count':
         return row.dex === null ? unknown : known(counts.get(row.dex));
       case 'age':
@@ -376,11 +378,14 @@ export function judging({ rows, data, now }: Collection) {
         return evolvesBy(row, 'trade');
       case 'evolvequest':
         return evolvesBy(row, 'quest');
+
+      // The game reads these two as the shortcuts for `dynamax1-` and `gigantamax1-`, which the export settles.
       case 'dynamax':
-        // Only pure-Dynamax species, per the community phrase list — `gigantamax` is the chip for the other kind.
-        return row.max === null ? null : row.max === 'dynamax';
+        // Only pure-Dynamax Pokémon, per the community phrase list — `gigantamax` is the chip for the other kind.
+        return row.max === 'dynamax';
       case 'gigantamax':
-        return row.max === 'gigantamax' || null;
+        return row.max === 'gigantamax';
+
       case 'star0':
       case 'star1':
       case 'star2':
