@@ -10,8 +10,9 @@
  *
  * **A call holds one value.** `,`, `&`, `|`, `!`, `;` and `:` mean the same inside brackets as outside them or nothing
  * at all, so they are refused inside a call and the outside form suggested: `costume(a),costume(b)` says what
- * `costume(a,b)` might have meant without a second meaning for a comma. None of the game master's form, costume or
- * species names holds one of them.
+ * `costume(a,b)` might have meant without a second meaning for a comma. Of the game master's form, costume and species
+ * names only Type: Null holds one, and a text value folds punctuation away, so `species(type null)` finds it. A
+ * nickname holding one can only be found by the words either side of it, as in the game.
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
@@ -92,6 +93,23 @@ const REGISTRY: readonly Atom[] = [
    */
   atom('form', 'Form (specific)', text, (needle, row) =>
     among(needle, row.species === null ? null : row.form === null ? [] : [row.form]),
+  ),
+
+  /*
+   * Anywhere in the nickname, where the game's bare word matches the start of a nickname or a species alike, so a tag
+   * kept in the middle of one — `Great PvP` — can be found. The export always carries the field, the schema refusing
+   * one without it, and keeps it empty for a Pokémon never given a nickname, which is no.
+   */
+  atom('nickname', 'Nickname (contains)', text, (needle, row) =>
+    among(needle, row.nickname === null ? [] : [row.nickname]),
+  ),
+
+  /*
+   * Anywhere in the species' English name and nowhere else: not its form, costume, dex number or family, which have
+   * terms of their own, nor its nickname. A species the game master could not resolve has no name to look in.
+   */
+  atom('species', 'Species (contains)', text, (needle, row) =>
+    among(needle, row.species === null ? null : [row.species]),
   ),
 
   /*
