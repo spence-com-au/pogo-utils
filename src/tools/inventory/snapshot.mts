@@ -162,32 +162,32 @@ export function trainerOf(snapshot: Snapshot): Trainer | null {
 /**
  * The raw game IDs a row was derived from, kept beside it so a resolution gone wrong is visible.
  *
- * `originDetailCase` is the game's enum for how the Pokémon was caught. Its values are not documented, so what each
- * one means has been read off the user's own export of 13486 Pokémon — every case against the other fields that
- * narrow it down, `hatchedFromEgg`, `pokemonDisplay.alignment`, `pokemonDisplay.breadModeEnum` and the species the
- * game only hands out through one path — and left unplaced otherwise, so the terms a case cannot speak for are
- * answered unsure.
+ * `originDetailCase` is the game's enum for how the Pokémon was caught: which branch of the oneof in
+ * `Holoholo.Rpc.PokemonCreateDetail` is set. Niantic does not document it. The names below are the ones a decompiled
+ * 0.433.1 client gives `PokemonCreateDetail.OriginDetailOneofCase`, and the user's own export of 13486 Pokémon agrees
+ * with every case it holds: the 752 in case 2 all have `hatchedFromEgg: true`, the 122 in case 6 are all Shadow or
+ * Purified, and the 341 in case 13 all have a `breadModeEnum` of 1 or 2. Bread is Niantic's name for Dynamax.
  *
- * | Case | Count | Meaning                                        | Established by                                                                 |
- * | ---- | ----- | ---------------------------------------------- | ------------------------------------------------------------------------------ |
- * |    1 |  5303 | Wild encounter (grass, lure, fromFort)         | Biggest bucket, every row unaligned, no hatched, no raid-only species          |
- * |    2 |   752 | Hatched from an egg                            | Every one of the 752 has `hatchedFromEgg: true`                                |
- * |    3 |  1993 | Raid boss catch (incl. Mega, Remote, Shadow)   | Dominated by raid-only legendaries; the shadows are Shadow Raid bosses         |
- * |    4 |  1923 | Field, Timed or Special Research reward        | Owner read; species dominated by Community Day targets with Pikachu the top    |
- * |    5 |    91 | GO Battle League encounter reward              | Pikachu VS 2019 + GBL Rank 24 encounters (Scraggy, Mienfoo, Frillish, Kyurem) |
- * |    6 |   122 | Team GO Rocket catch                           | Alignment is 1 or 2 on 122/122 (Shadow or Purified)                            |
- * |    7 |    42 | Photobomb (snapshot)                           | Smeargles share the case with no other, and Smeargle only comes from snapshots |
- * |    9 |    26 | Vivillon postcard unlock                       | Only Scatterbug, Spewpa and Vivillon; nothing else lands here                  |
- * |   13 |   341 | Max Battle catch (Dynamax or Gigantamax)       | Every row has `breadModeEnum` ∈ {1, 2}, all 2025-2026, Max-Battle-only species |
+ * | Case | Name          | Count | Meaning                                       |
+ * | ---- | ------------- | ----- | --------------------------------------------- |
+ * |    0 | `NONE`        |   195 | No branch set: the game recorded no origin    |
+ * |    1 | `WILD`        |  5303 | Wild encounter                                |
+ * |    2 | `EGG`         |   752 | Hatched from an egg                           |
+ * |    3 | `RAID`        |  1993 | Raid boss catch (incl. Mega, Remote, Shadow)  |
+ * |    4 | `QUEST`       |  1923 | Field, Timed or Special Research reward       |
+ * |    5 | `VSSEEKER`    |    91 | GO Battle League encounter reward             |
+ * |    6 | `INVASION`    |   122 | Team GO Rocket catch                          |
+ * |    7 | `PHOTOBOMB`   |    42 | Photobomb (snapshot)                          |
+ * |    8 | `TUTORIAL`    |     0 | The starter caught in the tutorial            |
+ * |    9 | `POSTCARD`    |    26 | Vivillon postcard unlock                      |
+ * |   10 | `STATION`     |     5 | Caught at a Power Spot                        |
+ * |   11 | `INCENSE`     |     0 | Incense encounter                             |
+ * |   12 | `DISK`        |     0 | Lure Module encounter                         |
+ * |   13 | `BREADBATTLE` |   341 | Max Battle catch (Dynamax or Gigantamax)      |
  *
- * Cases 0 and 10, and the null case the older exports leave, were not settled. Case 0's species list (the Eevee
- * family and starters pre-2021, event-costume Pikachu and Eevee from 2026) and case 10's five 2026 starters do not
- * yet line up with one origin alone, and `originDetail` was absent entirely on catches before late 2021 — the null
- * rows run from 2016 through 2020, dominated by Unown and other raid-era species. So the Search terms a case
- * 0/10/null Pokémon could answer stay `unsure`.
- *
- * Case 13 is placed but the Search catalogue has no pill for it yet; `judge.ts` maps it to `null` in the case table
- * so every current origin pill answers `no` for a Max Battle catch rather than unsure.
+ * Case 0 and a missing `originDetail` both mean no origin was recorded. The export's 195 case-0 Pokémon run from 2018
+ * to 2026. Its rows with no `originDetail` were caught between 2016 and 2020, before the game wrote one. Neither says
+ * how the Pokémon was caught, so the Search terms answer `unsure` on them.
  */
 export interface Raw {
   id: string;
