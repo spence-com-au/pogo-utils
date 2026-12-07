@@ -123,10 +123,17 @@ function text(leaf: Leaf): string | null {
   }
 
   if (leaf.kind === 'atom') {
-    // An atom is never written for the game: `clauses.js` refuses to compile a tree carrying one. Null here means the
-    // atom contributes nothing to the clauses, which is what keeps the writer from spelling `costume(…)` into a
-    // phone-bound string — the refusal upstream is what the reader sees instead.
-    return null;
+    /*
+     * The atom as it is written: `name(arg1, arg2, …)`. Non-null, since `judge()` reads a null as "this pill asks
+     * nothing" and answers `yes` for every row — a `costume(gofest)` seen that way would filter nothing. `spread()`
+     * drops null-text pills too, so `cards.js` laying out a typed query with an atom in it would lose the pill.
+     *
+     * The atom never reaches the game string: `clausesOf` refuses to compile a tree carrying one, so this text is
+     * never joined into a phone-bound clause — the refusal upstream is what keeps `costume(…)` out of the box.
+     */
+    const args = leaf.args.join(', ');
+
+    return `${leaf.name}(${args})`;
   }
 
   const range = RANGES_BY_ID.get(leaf.id);

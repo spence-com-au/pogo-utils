@@ -11,10 +11,12 @@ import { type GameData } from '../core/game-master.mts';
 import { fixture } from '../testing/fixture.js';
 import { parseSnapshot, rowsOf } from '../tools/inventory/snapshot.mts';
 import { atomsIn, ATOMS, isAtomName, judgeOf } from './atoms.js';
+import { cardsOf } from './cards.js';
 import { clausesOf } from './clauses.js';
+import { judging } from './judge.js';
 import { read } from './parse.js';
 import { emptyState, fromFragment, toFragment } from './query.js';
-import { group, isGroup, type Leaf, type Node } from './tree.js';
+import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 
 const decode = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
 const DATA = JSON.parse(decode('../../data/game-master.json')) as GameData;
@@ -241,6 +243,50 @@ test('an atom round-trips through a shared-link fragment', () => {
   const round = fromFragment(toFragment(state));
 
   expect(round.tree).toEqual(state.tree);
+});
+
+test('the whole-tree `judge` does not short-circuit atom pills to `yes`', () => {
+  /*
+   * Regression against a bug where `tree.ts::text` returned null for atoms: `judge()`'s own fast path reads a null-
+   * text leaf as "asks nothing" and answers `yes` for every row, so `costume(gofest 2026)` would have matched every
+   * Pokémon in the export. The fix is that an atom's text is `name(args)` — non-null — so `judge()` descends into
+   * the leaf and reaches the registered judge function.
+   */
+  const pikachu = ROWS.find((row) => row.raw.formName === 'PikachuGofest2026CapRed');
+  const plain = ROWS.find((row) => row.raw.formName === 'CharmanderNormal');
+
+  if (!pikachu || !plain) {
+    throw new Error('fixture missing a dressed or an undressed row');
+  }
+
+  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+  const tree = group('all', [{ kind: 'atom', name: 'costume', args: ['gofest 2026'], negated: false }]);
+
+  expect(judge(tree, pikachu)).toBe('yes');
+  expect(judge(tree, plain)).toBe('no');
+});
+
+test('an atom pill has non-null text so `spread` and `size` carry it', () => {
+  // Second half of the same regression: `spread()` and `size()` both read a null text as "nothing to write" and
+  // drop the pill, so `cards.ts` laying out a typed query with brackets would lose the atom from the cards.
+  const atom: Leaf = { kind: 'atom', name: 'costume', args: ['Gofest 2026'], negated: false };
+
+  expect(leafText(atom)).toBe('costume(Gofest 2026)');
+
+  // A typed query that needs to be spread into cards (brackets around an atom) still carries the atom to a pill.
+  const { tree } = read('(costume(Gofest 2026) & shiny) , lucky');
+
+  expect(tree).not.toBeNull();
+
+  if (!tree) {
+    throw new Error('read returned null');
+  }
+
+  // The atom shows up somewhere in the laid-out cards — walked here to tolerate however `asCards` arranges them.
+  const cards = cardsOf(tree);
+  const atoms = atomsIn(cards);
+
+  expect(atoms).toContainEqual({ name: 'costume', args: ['Gofest 2026'] });
 });
 
 test('a fragment with an unknown atom name drops that pill', () => {
