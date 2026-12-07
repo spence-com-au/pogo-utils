@@ -55,7 +55,22 @@ export const loadHidden = (): string[] => load(HIDDEN_KEY, (value) => typeof val
 /** Whether the ids were written: the panel reads them from storage as it draws, so a refused hide does nothing. */
 export const storeHidden = (ids: readonly string[]): boolean => store(HIDDEN_KEY, ids);
 
-export const loadCollapsed = (): string[] => load(COLLAPSED_KEY, (value) => typeof value === 'string');
+/**
+ * The folded panels, or `null` when the reader has never changed the default. The absent key is what the Search page
+ * reads as "first visit", to arrive on `DEFAULT_COLLAPSED` rather than on an empty list that would wrongly say the
+ * reader opened everything.
+ */
+export const loadCollapsed = (): string[] | null => {
+  try {
+    if (localStorage.getItem(COLLAPSED_KEY) === null) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+
+  return load(COLLAPSED_KEY, (value) => typeof value === 'string');
+};
 
 /**
  * Whether the ids were written. A refused write is silently ignored: the next render still reads the same list, so the

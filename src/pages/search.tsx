@@ -75,6 +75,15 @@ import {
 const SAVE_ICON = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z';
 
 /**
+ * The ids of the panels a first-time reader arrives with folded. The string builder at the top does enough on its own
+ * for someone who has a search in mind, and the cards and the presets both take the whole viewport on a phone — so the
+ * first visit answers "what is this page" with the input rather than with a two-screen scroll past everything the
+ * builder also lets them do. A reader who opens either keeps it that way: the next render reads storage, which the
+ * press has written.
+ */
+const DEFAULT_COLLAPSED: readonly string[] = ['query', 'favourites'];
+
+/**
  * What a chip in the sheet wears in each of its two states — the glyph, and the words a screen reader is given instead
  * of the colour. The state is whether the card the sheet was opened for already holds it.
  */
@@ -275,9 +284,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * The ids of the panels the reader has folded shut, read off storage so a visit draws them the way the last one left
    * them. Not state, for the reason `favourites` and `hidden` above are not: every write builds on what storage carries,
-   * so an import from Settings arrives in a later render without being overwritten by a copy held here.
+   * so an import from Settings arrives in a later render without being overwritten by a copy held here. A first visit
+   * has no stored list at all — `loadCollapsed` answers `null` — and takes `DEFAULT_COLLAPSED`, so the top two panels
+   * arrive folded with the string builder front and centre.
    */
-  const collapsed = loadCollapsed();
+  const collapsed = loadCollapsed() ?? DEFAULT_COLLAPSED;
 
   /**
    * Counted over the presets rather than the stored ids, as the Events page counts its dismissed events: an id whose
@@ -404,11 +415,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * A panel folded shut, or opened back up. A refused write draws the panel back as it was: the reader presses it,
-   * nothing persists, and the heading reports the unchanged `aria-expanded` rather than lying about the body under it.
+   * A panel folded shut, or opened back up. Not through `written` — that flag drives the favourites "could not save"
+   * alerts, and a refused fold has nothing to do with saving a favourite: a wrong write there would raise the alert
+   * over an unrelated press, and a right one would clear a real alert about a favourite that is still unsaved. A
+   * refused write is silently ignored, as `storeCollapsed`'s doc says, and the next load draws the panel as it was.
    */
   function toggleCollapsed(id: string) {
-    written(storeCollapsed(toggled(loadCollapsed(), id)));
+    storeCollapsed(toggled(loadCollapsed() ?? DEFAULT_COLLAPSED, id));
+    redraw((count) => count + 1);
   }
 
   function written(stored: boolean) {
@@ -983,6 +997,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <h2 class="label" id="cardsLabel">
             <button
               type="button"
+              class="fold"
               aria-controls="cardsBody"
               aria-expanded={!collapsed.includes('query')}
               onClick={() => toggleCollapsed('query')}
@@ -1010,6 +1025,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <h2 class="label" id="presetsLabel">
             <button
               type="button"
+              class="fold"
               aria-controls="presetsBody"
               aria-expanded={!collapsed.includes('favourites')}
               onClick={() => toggleCollapsed('favourites')}

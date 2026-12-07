@@ -110,7 +110,11 @@ test('a preset hidden is shown again by the same press', () => {
 });
 
 test('folded panels are kept by id beside the favourites, and a refusal says so', () => {
+  // A first visit has nothing stored at all, which `null` tells from a stored empty list (= reader opened everything).
+  expect(loadCollapsed()).toBeNull();
+  expect(storeCollapsed([])).toBe(true);
   expect(loadCollapsed()).toEqual([]);
+
   expect(storeCollapsed(['query', 'favourites'])).toBe(true);
   expect(loadCollapsed()).toEqual(['query', 'favourites']);
   expect(COLLAPSED_KEY.startsWith('pogo-utils:')).toBe(true);
@@ -123,6 +127,12 @@ test('folded panels are kept by id beside the favourites, and a refusal says so'
 
   expect(storeCollapsed([])).toBe(false);
   expect(loadCollapsed()).toEqual(['query']);
+});
+
+test('a storage that cannot be read reads as a first visit', () => {
+  storage.throws = true;
+
+  expect(loadCollapsed()).toBeNull();
 });
 
 test('presets and saved favourites are one list by name, whatever the case of the names', () => {

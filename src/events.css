@@ -323,48 +323,14 @@ body[data-page='events'] {
 
   /**
    * The whole row is the button, hairline included, so a click anywhere along the heading folds the bucket rather than
-   * only one on its words. The calendar's All month panel folds with the same button, so the two share these rules and
-   * the triangles and focus ring below.
+   * only one on its words. The calendar's All month panel folds with the same button, so the two share the fold base in
+   * `src/chrome.css` and keep only their differences here: the full-row width, the 10px gap and the hairline below.
    */
 
-  h2.group button,
-  .agenda-all button {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  h2.group button.fold,
+  .agenda-all button.fold {
     width: 100%;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    color: inherit;
-    cursor: pointer;
-  }
-
-  h2.group button:hover {
-    color: var(--text);
-  }
-
-  h2.group button:focus-visible,
-  .agenda-all button:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-
-  /* The caret turns on the button's reported expanded state: open folds the triangle down, closed points it right. */
-
-  h2.group button::before,
-  .agenda-all button::before {
-    content: '▾';
-    font-size: 9px;
-  }
-
-  h2.group button[aria-expanded='false']::before,
-  .agenda-all button[aria-expanded='false']::before {
-    content: '▸';
+    gap: 10px;
   }
 
   /**

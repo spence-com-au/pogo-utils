@@ -439,7 +439,7 @@ export function Results({ tree, folded, onFold }: { tree: Node; folded: boolean;
          * even while the grid is folded — a reader editing the query can tell what a change does without unfolding.
          */}
         <h2 id="resultsLabel" aria-live="polite">
-          <button type="button" aria-controls="resultsBody" aria-expanded={!folded} onClick={onFold}>
+          <button type="button" class="fold" aria-controls="resultsBody" aria-expanded={!folded} onClick={onFold}>
             {matches.length} of {rows.length} match
           </button>
         </h2>
