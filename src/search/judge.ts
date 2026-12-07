@@ -607,9 +607,9 @@ export function judging({ rows, data, now }: Collection) {
     }
 
     if (node.kind === 'atom') {
-      // Export-only atom: the registered judge decides, or unsure where the name is unknown — an atom reaches here
-      // only through the parser's registered-name rule, so this is the internal-inconsistency path rather than a
-      // reader's error.
+      // Local-only atom: the registered judge decides, or unsure where the name is unknown — an atom reaches here only
+      // through the parser's registered-name rule, so this is the internal-inconsistency path rather than a reader's
+      // error.
       return ATOMS.get(node.name)?.judge(node.value, row) ?? null;
     }
 

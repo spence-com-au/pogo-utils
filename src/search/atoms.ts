@@ -1,8 +1,8 @@
 /**
- * Export-only function atoms: pills written `name(value)` that ask something the game's own search cannot. Each entry
- * is a function the parser recognises by name, the judge answers client-side against the export, and `clauses.js`
- * reports as export-only so the page disables Copy — these never reach Pokémon GO's search box, though their text still
- * sits in the top input so the reader can see what their arrangement means.
+ * Local-only function atoms: pills written `name(value)` that ask something the game's own search cannot. Each entry is
+ * a function the parser recognises by name, the judge answers client-side against the export, and `clauses.js` reports
+ * as local-only so the page disables Copy — these never reach Pokémon GO's search box, though their text still sits in
+ * the top input so the reader can see what their arrangement means.
  *
  * Parsing a typed `costume(gofest 2026)` is a context-sensitive rule: `(` keeps its grouping meaning everywhere else,
  * and `name(` is a call only where the name is one of these entries. That is the whole of what lets `(pikachu&shiny)`
@@ -134,7 +134,7 @@ const REGISTRY: readonly Atom[] = [
   ),
 ];
 
-/** Every atom by its name, for the parser, the judge and `clausesOf`'s `exportOnly` listing. */
+/** Every atom by its name, for the parser, the judge and `clausesOf`'s `localOnly` listing. */
 export const ATOMS: ReadonlyMap<string, Atom> = new Map(REGISTRY.map((one) => [one.name, one]));
 
 /**
@@ -145,7 +145,7 @@ export const isAtomName = (name: string): boolean => ATOMS.has(name.toLowerCase(
 
 /**
  * Every atom pill in the tree, in the order a walk visits them. `clausesOf` names each function from these once in its
- * `exportOnly` field, which the page reads to disable Copy while leaving the composed string and Save alone.
+ * `localOnly` field, which the page reads to disable Copy while leaving the composed string and Save alone.
  */
 export function atomsIn(node: Node): Call[] {
   if (!isGroup(node)) {

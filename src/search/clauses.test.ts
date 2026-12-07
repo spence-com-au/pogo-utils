@@ -140,7 +140,7 @@ test('the clauses keep the order the pills were arranged in', () => {
 });
 
 test('no cards at all is a query for everything rather than a broken one', () => {
-  expect(clausesOf(all())).toEqual({ clauses: [], error: null, mishandled: [], exportOnly: [] });
+  expect(clausesOf(all())).toEqual({ clauses: [], error: null, mishandled: [], localOnly: [] });
 });
 
 /**
@@ -347,7 +347,7 @@ test('a negated IV span is named, which is the pill a chip now makes', () => {
       clauses: [written, 'shiny'],
       error: null,
       mishandled: [{ term: written, note: expect.stringContaining('ignores a negation') }],
-      exportOnly: [],
+      localOnly: [],
     });
   }
 
@@ -498,7 +498,7 @@ test('a swallowed phrase is named as the reader will see it, negation and all', 
     clauses: ['!counter', 'shiny'],
     error: null,
     mishandled: [{ term: '!counter', note: expect.stringContaining('`count2-`') }],
-    exportOnly: [],
+    localOnly: [],
   });
 
   // Both polarities of one word are two strings and two caveats, each naming the text that is actually in the query.
@@ -575,14 +575,14 @@ test('a negation the composed string does not carry is not named', () => {
     clauses: ['1hp,legendary'],
     error: null,
     mishandled: [],
-    exportOnly: [],
+    localOnly: [],
   });
 
   expect(clausesOf(all(yes('shiny'), any(yes('shiny'), named('1hp', true))))).toEqual({
     clauses: ['shiny'],
     error: null,
     mishandled: [],
-    exportOnly: [],
+    localOnly: [],
   });
 
   // The same term in a clause that does survive is still named, so this has not simply turned the warning off.
