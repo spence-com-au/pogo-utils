@@ -1,6 +1,6 @@
 /**
- * Export-only function atoms: `costume(…)`, `form(…)`, `caught(…)` and whatever `atoms.ts` grows to carry. The three
- * things worth pinning are that the parser reads the call exactly where it is meant to (and leaves `(` grouping
+ * Export-only function atoms: `costume(…)`, `form(…)`, the IVs, `caught(…)` and whatever `atoms.ts` grows to carry. The
+ * three things worth pinning are that the parser reads the call exactly where it is meant to (and leaves `(` grouping
  * everywhere else), that the judge answers the row against the registered judge function, and that `clauses.js` lists
  * the atom in its `exportOnly` field so the page knows to disable Copy — three ends of the same wire, which is why they
  * sit in one file rather than threaded through three.
@@ -281,6 +281,110 @@ test('an ordinary form is no to every form, and an unresolved species is unsure'
   // form the export can say either way about.
   expect(judged('form', 'alola', byForm('CharmanderNormal'))).toBe(false);
   expect(judged('form', 'alola', { ...byForm('MarowakAlola'), species: null, form: null })).toBe(null);
+});
+
+/** The plain Charmander with its IVs set, so each IV atom is judged against numbers the test names. */
+const withIVs = (attack: number, defense: number, stamina: number): Row => ({
+  ...byForm('CharmanderNormal'),
+  iv: { attack, defense, stamina },
+});
+
+test('the IV atoms read a number range, each spelling of it, and turn Copy off', () => {
+  for (const [query, name, value] of [
+    ['iv(44-)', 'iv', '44-'],
+    ['iv(44..)', 'iv', '44..'],
+    ['iv(37-44)', 'iv', '37-44'],
+    ['attack(0..1)', 'attack', '0..1'],
+    ['Defense(-1)', 'defense', '-1'],
+    ['stamina(15)', 'stamina', '15'],
+  ] as const) {
+    expect(onlyLeaf(query)).toEqual({ kind: 'atom', name, value, negated: false });
+
+    const { tree } = read(query);
+
+    expect(tree && clausesOf(tree).exportOnly).toEqual([name]);
+  }
+});
+
+test('`iv` judges the three IVs added up', () => {
+  // 15 + 14 + 15 is 44, which every spelling of "44 or more" takes and a span stopping short of it does not.
+  const row = withIVs(15, 14, 15);
+
+  expect(judged('iv', '44-', row)).toBe(true);
+  expect(judged('iv', '44..', row)).toBe(true);
+  expect(judged('iv', '37-44', row)).toBe(true);
+  expect(judged('iv', '44', row)).toBe(true);
+  expect(judged('iv', '45', row)).toBe(false);
+  expect(judged('iv', '37-43', row)).toBe(false);
+  expect(judged('iv', '-43', row)).toBe(false);
+
+  // Nothing of zero is lost to a falsy check.
+  expect(judged('iv', '0', withIVs(0, 0, 0))).toBe(true);
+  expect(judged('iv', '1-', withIVs(0, 0, 0))).toBe(false);
+});
+
+test('`attack`, `defense` and `stamina` each judge their own IV alone', () => {
+  // Each stat different, so an atom reading the wrong one fails.
+  const row = withIVs(0, 14, 15);
+
+  expect(judged('attack', '0..1', row)).toBe(true);
+  expect(judged('attack', '0', row)).toBe(true);
+  expect(judged('attack', '1-', row)).toBe(false);
+
+  expect(judged('defense', '14', row)).toBe(true);
+  expect(judged('defense', '15', row)).toBe(false);
+  expect(judged('defense', '..13', row)).toBe(false);
+
+  expect(judged('stamina', '15', row)).toBe(true);
+  expect(judged('stamina', '..14', row)).toBe(false);
+});
+
+test('a PvP search reads, judges through the tree and lists each IV atom it holds', () => {
+  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+  const { tree, error } = read('attack(0..1)&defense(14-)&stamina(14-)');
+
+  if (tree === null) {
+    throw new Error(`refused: ${error}`);
+  }
+
+  expect(judge(tree, withIVs(1, 15, 14))).toBe('yes');
+  expect(judge(tree, withIVs(2, 15, 14))).toBe('no');
+  expect(judge(tree, withIVs(0, 13, 15))).toBe('no');
+  expect(clausesOf(tree)).toMatchObject({
+    clauses: ['attack(0..1)', 'defense(14-)', 'stamina(14-)'],
+    error: null,
+    exportOnly: ['attack', 'defense', 'stamina'],
+  });
+});
+
+test('an IV value past what the stat can hold is refused with the range it has', () => {
+  expect(refusedFor('iv(46)')).toBe('An IV total runs from 0 to 45, so `46` is out of range');
+  expect(refusedFor('iv(40-50)')).toBe('An IV total runs from 0 to 45, so `40-50` is out of range');
+  expect(refusedFor('attack(16-)')).toBe('One IV runs from 0 to 15, so `16-` is out of range');
+  expect(refusedFor('defense(..16)')).toBe('One IV runs from 0 to 15, so `..16` is out of range');
+  expect(refusedFor('stamina(20)')).toBe('One IV runs from 0 to 15, so `20` is out of range');
+});
+
+test('an IV value that is no number range is refused as one', () => {
+  expect(refusedFor('iv(high)')).toBe('`high` is not a number or a range of them, such as `40-45` or `40..`');
+  expect(refusedFor('attack(1-0)')).toBe('`1-0` runs backwards. Try `0-1`');
+  expect(refusedFor('iv(44,45)')).toBe('`iv(…)` takes one value. Try `iv(44),iv(45)`');
+});
+
+test('the game’s own IV bars are untouched by the IV atoms', () => {
+  // `4attack` is a word that ends in `attack`, not `attack(`, so it is still the appraisal-bar range it always was.
+  expect(onlyLeaf('4attack')).toMatchObject({ kind: 'range', id: 'ivattack' });
+  expect(onlyLeaf('3-defense')).toMatchObject({ kind: 'range', id: 'ivdefense' });
+});
+
+test('an IV atom round-trips through a shared-link fragment', () => {
+  // Both of a number range's separators, `-` and `..`, are ones a link has to carry through unchanged.
+  const tree = group('all', [
+    { kind: 'atom', name: 'iv', value: '44-', negated: false },
+    { kind: 'atom', name: 'attack', value: '0..1', negated: true },
+  ]);
+
+  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
 });
 
 /** A plain row caught at a moment of the reader's own clock, so a span's edges fall where the reader's calendar does. */
