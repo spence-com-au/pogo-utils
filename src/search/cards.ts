@@ -53,8 +53,22 @@ export function asCards(tree: Node): Group | null {
  */
 export const cardsOf = (tree: Node): Group => asCards(tree) ?? emptyTree();
 
-/** Which catalogue entry a pill is, which two pills are compared by: a term or a range by id, a name by its text. */
-const entry = (leaf: Leaf) => (leaf.kind === 'name' ? `name:${leaf.text}` : `${leaf.kind}:${leaf.id}`);
+/**
+ * Which catalogue entry a pill is, which two pills are compared by: a term or a range by id, a name by its text, and
+ * an atom by its name plus its arguments — two `costume(…)` pills are the same pill only when they ask the same
+ * substring.
+ */
+const entry = (leaf: Leaf) => {
+  if (leaf.kind === 'name') {
+    return `name:${leaf.text}`;
+  }
+
+  if (leaf.kind === 'atom') {
+    return `atom:${leaf.name}(${leaf.args.join('|')})`;
+  }
+
+  return `${leaf.kind}:${leaf.id}`;
+};
 
 /** Whether the card at `at` holds a pill for the same entry as this one. A card past the end holds nothing. */
 export function holds(root: Group, at: number, leaf: Leaf) {
