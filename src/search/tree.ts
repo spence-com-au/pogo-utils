@@ -40,8 +40,8 @@ export type Junction = 'all' | 'any';
 /**
  * One pill. A term is a word the catalogue owns, a name is whatever the reader typed, a range is a span written from
  * its own prefix, and an atom is a function call the parser read as `name(value)` — a pill that asks something the
- * export can answer and the game's own search cannot. `clauses.js` lists an atom in `exportOnly` so the page
- * disables Copy on it; `judge.ts` reads one off the row through `atoms.ts`'s judges.
+ * export can answer and the game's own search cannot. `clauses.js` lists an atom in `localOnly` so the page disables
+ * Copy on it; `judge.ts` reads one off the row through `atoms.ts`'s judges.
  */
 export type Leaf =
   | { kind: 'term'; id: string; negated: boolean }
@@ -128,9 +128,9 @@ function text(leaf: Leaf): string | null {
      * for every row — a `costume(gofest)` seen that way would filter nothing. `spread()` drops null-text pills too,
      * so `cards.js` laying out a typed query with an atom in it would lose the pill.
      *
-     * The text sits in the top input so the reader sees what their arrangement means. It is never sent to the
-     * phone: `clausesOf` lists the atom in `exportOnly`, and the page uses that to disable Copy — the atom's text
-     * stays on screen but never reaches Pokémon GO's search box.
+     * The text sits in the top input so the reader sees what their arrangement means. It is never sent to the phone:
+     * `clausesOf` lists the atom in `localOnly`, and the page uses that to disable Copy — the atom's text stays on
+     * screen but never reaches Pokémon GO's search box.
      */
     return `${leaf.name}(${leaf.value})`;
   }

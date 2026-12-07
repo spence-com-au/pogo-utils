@@ -204,7 +204,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const copyRef = useRef<HTMLElement>(null);
 
-  const { query, unshortened, rewrites, lossy, error, exportOnly, mishandled } = current(state);
+  const { query, unshortened, rewrites, lossy, error, localOnly, mishandled } = current(state);
   const root = cardsOf(state.tree);
 
   /**
@@ -865,7 +865,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class={copyLabel === 'Copy' ? 'copy' : 'copy done'}
                 aria-label={copyLabel}
                 title={copyLabel}
-                disabled={!query || error !== null || exportOnly.length > 0}
+                disabled={!query || error !== null || localOnly.length > 0}
                 onClick={copy}
               >
                 {copyLabel === 'Copy' ? icon(COPY_ICON) : copyLabel === 'Copied' ? icon(DONE_ICON) : copyLabel}
@@ -908,14 +908,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           </p>
 
           {/*
-           * An export-only note where an atom like `costume(…)` is in the box. Not an alarm — the search still runs on
+           * A local-only note where an atom like `costume(…)` is in the box. Not an alarm — the search still runs on
            * the PGSharp export. The Copy button is off because Pokémon GO's search box has nothing to put the atom in;
            * Save stays on because the search is still worth keeping.
            */}
-          <p class="help" hidden={exportOnly.length === 0}>
+          <p class="help" hidden={localOnly.length === 0}>
             {ticked(
-              `This search uses ${LIST.format(exportOnly.map((name) => `\`${name}(…)\``))}, which ` +
-                `${exportOnly.length === 1 ? 'only works' : 'only work'} on your PGSharp export, so it can't be ` +
+              `This search uses ${LIST.format(localOnly.map((name) => `\`${name}(…)\``))}, which ` +
+                `${localOnly.length === 1 ? 'only works' : 'only work'} on your PGSharp export, so it can't be ` +
                 'copied into Pokémon GO. You can still save it.',
             )}
           </p>

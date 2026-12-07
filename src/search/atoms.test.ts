@@ -1,8 +1,8 @@
 /**
- * Export-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `caught(…)` and whatever
+ * Local-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `caught(…)` and whatever
  * `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call exactly where it is
  * meant to (and leaves `(` grouping everywhere else), that the judge answers the row against the registered judge
- * function, and that `clauses.js` lists the atom in its `exportOnly` field so the page knows to disable Copy — three
+ * function, and that `clauses.js` lists the atom in its `localOnly` field so the page knows to disable Copy — three
  * ends of the same wire, which is why they sit in one file rather than threaded through three.
  */
 
@@ -181,7 +181,7 @@ test('the atom composes with existing operators', () => {
   /*
    * `&` / `,` / `!` all work on the atom pill the same way they work on any other leaf. The tree holds the operators,
    * the composed string carries the atom through them as its own text, and the page handles sendability through
-   * `exportOnly` rather than through the arrangement itself.
+   * `localOnly` rather than through the arrangement itself.
    */
   const { tree, error } = read('costume(gofest 2026) & shiny,form(alola)');
 
@@ -377,7 +377,7 @@ test('the IV atoms read a number range, each spelling of it, and turn Copy off',
 
     const { tree } = read(query);
 
-    expect(tree && clausesOf(tree).exportOnly).toEqual([name]);
+    expect(tree && clausesOf(tree).localOnly).toEqual([name]);
   }
 });
 
@@ -428,7 +428,7 @@ test('a PvP search reads, judges through the tree and lists each IV atom it hold
   expect(clausesOf(tree)).toMatchObject({
     clauses: ['attack(0..1)', 'defense(14-)', 'stamina(14-)'],
     error: null,
-    exportOnly: ['attack', 'defense', 'stamina'],
+    localOnly: ['attack', 'defense', 'stamina'],
   });
 });
 
@@ -538,18 +538,18 @@ test('`caught(…)` turns Copy off and comes back through a link and the box as 
     throw new Error('read returned null');
   }
 
-  const { clauses, exportOnly } = clausesOf(tree);
+  const { clauses, localOnly } = clausesOf(tree);
 
   expect(clauses).toEqual(['caught(2024-06..2024-08)', '!caught(2024-07)']);
-  expect(exportOnly).toEqual(['caught']);
+  expect(localOnly).toEqual(['caught']);
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
 });
 
-test('`clausesOf` carries atoms into the clauses and names them in `exportOnly`', () => {
+test('`clausesOf` carries atoms into the clauses and names them in `localOnly`', () => {
   /*
    * The atom belongs in the composed string so the top input shows what the reader arranged, but the string is not
-   * sendable to the phone — `exportOnly` names each atom once so the page disables the Copy affordance while leaving
-   * Save on. `error` stays null: an export-only search is not a broken one.
+   * sendable to the phone — `localOnly` names each atom once so the page disables the Copy affordance while leaving
+   * Save on. `error` stays null: a local-only search is not a broken one.
    */
   const tree: Node = group('all', [
     { kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false },
@@ -558,25 +558,25 @@ test('`clausesOf` carries atoms into the clauses and names them in `exportOnly`'
     { kind: 'term', id: 'shiny', negated: false },
   ]);
 
-  const { clauses, error, exportOnly } = clausesOf(tree);
+  const { clauses, error, localOnly } = clausesOf(tree);
 
   expect(error).toBeNull();
   expect(clauses).toEqual(['costume(gofest 2026)', '!form(alola)', 'costume(holiday)', 'shiny']);
-  expect(exportOnly).toEqual(['costume', 'form']);
+  expect(localOnly).toEqual(['costume', 'form']);
 });
 
-test('`clausesOf` composes clauses as before and reports no exportOnly when no atom is present', () => {
-  // Regression guard: adding atom detection must not change the normal path or flag anything export-only.
+test('`clausesOf` composes clauses as before and reports no localOnly when no atom is present', () => {
+  // Regression guard: adding atom detection must not change the normal path or flag anything local-only.
   const tree: Node = group('all', [
     { kind: 'term', id: 'shiny', negated: false },
     { kind: 'term', id: 'lucky', negated: false },
   ]);
 
-  const { clauses, error, exportOnly } = clausesOf(tree);
+  const { clauses, error, localOnly } = clausesOf(tree);
 
   expect(error).toBeNull();
   expect(clauses).toEqual(['shiny', 'lucky']);
-  expect(exportOnly).toEqual([]);
+  expect(localOnly).toEqual([]);
 });
 
 test('`isAtomName` is case-insensitive and only accepts registered names', () => {
@@ -600,9 +600,9 @@ test('`atomsIn` walks a tree and returns every atom leaf in order', () => {
 test('an atom round-trips through a shared-link fragment', () => {
   /*
    * A costume search a reader copies as a link has to come back as the same atom at the other end — otherwise the
-   * clipboard button, the fragment encoder and the parser all know the atom but the link does not, and a shared
-   * search silently drops its one export-only clause. The `.` is the one the token's name ends at, and the `_` and `!`
-   * the ones the stream itself reads, so a value holding each is the one worth sending through.
+   * clipboard button, the fragment encoder and the parser all know the atom but the link does not, and a shared search
+   * silently drops its one local-only clause. The `.` is the one the token's name ends at, and the `_` and `!` the ones
+   * the stream itself reads, so a value holding each is the one worth sending through.
    */
   const tree = group('all', [
     { kind: 'atom', name: 'costume', value: 'Gofest 2026', negated: false },
