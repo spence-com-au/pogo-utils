@@ -1,10 +1,11 @@
 /**
- * What the Search page draws under the query: the reader's own Pokémon the search finds, the ones it might, and the
- * pills it could not check, sorted the way the game's storage screen sorts.
+ * What the Search page draws under the query: the reader's own Pokémon the search finds, sorted the way the game's
+ * storage screen sorts, or the pills it could not check.
  *
- * The verdicts are `judge.ts`'s, and the split follows them: a `yes` is a match, a `no` is left out, and an `unsure` is
- * drawn after the matches as one that might be. The pills named under them are the ones that left some Pokémon unsure,
- * which is the reader's cue that the answer is the export's limit and not the search's.
+ * The verdicts are `judge.ts`'s. A `yes` is a match and a `no` is left out, but a single `unsure` leaves no results at
+ * all: a list missing some of what the game would find, or holding some of what it would not, would be read as the
+ * game's own answer. So the page names the pills that left some Pokémon unsure instead, which is the reader's cue that
+ * the export cannot answer this search and the game can.
  */
 
 import type { GameData } from '../core/game-master.mts';
@@ -104,30 +105,33 @@ const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
 export const sorted = (rows: readonly Row[], sort: Sort): Row[] =>
   rows.toSorted((one, two) => ORDERS[sort](one, two) || recent(one, two));
 
-/** The matches, the Pokémon that might match, and the pills that could not be checked. */
-export interface Results {
-  sure: Row[];
-  unsure: Row[];
-  unchecked: string[];
-}
+/**
+ * The matches, or, where some Pokémon could not be judged, the pills that could not be checked and no matches at all.
+ * `unchecked` is never empty, as a Pokémon is unsure only through a pill that is.
+ */
+export type Results = { matches: Row[] } | { unchecked: string[] };
 
 function leavesOf(node: Node): Leaf[] {
   return isGroup(node) ? node.parts.flatMap(leavesOf) : [node];
 }
 
-/** `rows` split by what `judge` makes of `tree`. */
+/** The `rows` `judge` finds `tree` true of, or the pills it could not judge of some of them. */
 export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, row: Row) => Verdict): Results {
-  const sure: Row[] = [];
+  const matches: Row[] = [];
   const unsure: Row[] = [];
 
   for (const row of rows) {
     const verdict = judge(tree, row);
 
     if (verdict === 'yes') {
-      sure.push(row);
+      matches.push(row);
     } else if (verdict === 'unsure') {
       unsure.push(row);
     }
+  }
+
+  if (unsure.length === 0) {
+    return { matches };
   }
 
   const unchecked = new Set<string>();
@@ -140,7 +144,7 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
     }
   }
 
-  return { sure, unsure, unchecked: [...unchecked] };
+  return { unchecked: [...unchecked] };
 }
 
 /**

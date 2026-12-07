@@ -1057,6 +1057,20 @@ body[data-page='search'] {
     font-size: 18px;
   }
 
+  /**
+   * The pills a search could not be checked on, in the heading that says so: a chip as help text sets its code, in the
+   * panel colour and bordered, since the heading sits on the page's own background rather than in a panel.
+   */
+
+  .results-head code {
+    padding: 1px 5px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--panel);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+  }
+
   .sort select {
     min-height: 44px;
     padding: 0 14px;
@@ -1318,32 +1332,6 @@ body[data-page='search'] {
     color: var(--muted);
     font-size: 11px;
     font-style: normal;
-  }
-
-  .unsure {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 8px;
-  }
-
-  .unsure h3 {
-    margin: 0;
-    font-size: 15px;
-  }
-
-  .unsure .help {
-    margin: 0;
-    font-size: 13px;
-  }
-
-  /* Dimmed and dashed, so a Pokémon that might match is never read as one that does. */
-
-  .unsure .mon {
-    border-style: dashed;
-    background: transparent;
-    box-shadow: none;
-    opacity: 0.55;
   }
 
   @media (width <= 560px) {
