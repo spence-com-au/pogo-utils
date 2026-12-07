@@ -136,6 +136,15 @@ export interface Costume {
 
   icon: string;
   shiny: string | null;
+
+  /**
+   * Whether the game lets a Pokémon in this costume evolve, read off the icon's name: `pm25.cHOLIDAY_2016.icon.png`
+   * carries forward through evolution (the costume follows the base form's chain), `pm25.cJAN_2020_NOEVOLVE.icon.png`
+   * does not — the `_NOEVOLVE` suffix is how the game draws the costume-worn variant that cannot evolve at all. A
+   * costume name with both icons has both variants in the list, one per icon, so the chip reader can see both. Null
+   * on a form-costume, whose own `evolutions` on the Form are authoritative — the base chain does not apply there.
+   */
+  evolves: boolean | null;
 }
 
 /** A move as trainer battles have it, which is not as raids do: Aqua Tail is 55 power here and 50 there. */

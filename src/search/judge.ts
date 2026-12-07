@@ -27,7 +27,7 @@ export type Verdict = 'yes' | 'no' | 'unsure';
 /** What a search is judged against: every Pokémon the reader has, the game data and the time it is asked at. */
 export interface Collection {
   rows: readonly Row[];
-  data: Pick<GameData, 'combat' | 'cpm' | 'effectiveness' | 'forms' | 'megas' | 'moveNumbers'>;
+  data: Pick<GameData, 'combat' | 'costumes' | 'cpm' | 'effectiveness' | 'forms' | 'megas' | 'moveNumbers'>;
   now: number;
 }
 
@@ -219,8 +219,9 @@ export function judging({ rows, data, now }: Collection) {
   };
 
   // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
-  // the row's `form`. A costume named only by its enum, or by more than one candidate, cannot pick one out —
-  // `evolvesBy` answers unsure there, since the family is the one answer `row.form`'s base-form hit stands in for.
+  // the row's `form`. A costume named only by its enum, or by more than one candidate, or by a name the game master
+  // has no form for falls back to the base form, which `evolvesBy` then weighs against the non-form costume variants
+  // it could be wearing.
   const formOf = (row: Row): Form | null => {
     if (row.dex === null) {
       return null;
@@ -237,28 +238,115 @@ export function judging({ rows, data, now }: Collection) {
     return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? null;
   };
 
+  // Every non-form costume for each dex, by the name it is listed under: a costume with both an evolvable icon and a
+  // `_NOEVOLVE` one has two entries, one per variant. Form-costumes are left out (their `evolves` is null), since
+  // their own `evolutions` on the Form settle the chip without weighing variants.
+  const nonFormCostumesByDex = new Map<number, { name: string; evolves: boolean }[]>();
+
+  for (const costume of data.costumes) {
+    if (costume.evolves === null) {
+      continue;
+    }
+
+    const entry = { name: costume.name, evolves: costume.evolves };
+    const bucket = nonFormCostumesByDex.get(costume.dex);
+
+    if (bucket === undefined) {
+      nonFormCostumesByDex.set(costume.dex, [entry]);
+    } else {
+      bucket.push(entry);
+    }
+  }
+
+  // Every form-costume for each dex, for the enum-only costume case where the export says a costume is worn but the
+  // game master has no non-form name to enumerate: the Pokémon is wearing one of the dex's form-costumes we could
+  // not pick out. Aggregating their `evolutions` settles the chip where they all agree.
+  const formCostumesByDex = new Map<number, Form[]>();
+
+  for (const form of data.forms) {
+    if (!form.costume) {
+      continue;
+    }
+
+    const bucket = formCostumesByDex.get(form.dex);
+
+    if (bucket === undefined) {
+      formCostumesByDex.set(form.dex, [form]);
+    } else {
+      bucket.push(form);
+    }
+  }
+
   // Each evolution kind read off the branches the form carries: `item`'s a King's Rock or a Metal Coat, `trade`'s the
   // free-after-trade line Haunter to Gengar is on, `quest`'s a buddy task — hearts for Mantyke, kilometres and
   // buddy-time for Espeon. A form the game master records no branch for — a terminal evolution, as Vaporeon — is `no`
-  // for every kind, which is the right answer. A costume known only by its enum, or by more than one name, or by a
-  // name the game master has no form for leaves the branches ambiguous: the few costumes that evolve are far outnumbered
-  // by those that do not, so unsure beats guessing from the base.
+  // for every kind, which is the right answer.
+  //
+  // Costumes split two ways. A form-costume (the game master's own `isCostume` form) carries its own `evolutions`:
+  // the Mtiara Eevee has none, the Halloween 2026 01 Zubat evolves to Golbat. A non-form costume — one
+  // `pogo_assets` draws as `pm25.cHOLIDAY_2016.icon.png` — is either evolvable (the costume follows the base form's
+  // chain) or `_NOEVOLVE` (nothing evolves at all), and a dex can have both variants of one costume name.
+  //
+  // The three cases that could not settle before: the costume stated only by enum (`null`), a list of more than one
+  // candidate, and a single name the game master has no form for. Each candidate — non-form by name, or form-costume
+  // for the enum-only path — gives an answer: `_NOEVOLVE` says no, an evolvable non-form costume follows the base's
+  // chain, and a form-costume reads its own `evolutions`. The chip settles whenever every candidate agrees.
   const evolvesBy = (row: Row, kind: 'item' | 'trade' | 'quest'): Answer => {
     if (row.dex === null) {
       return null;
     }
 
-    if (row.costume === null || row.costume.length > 1) {
+    // A single known form-costume, or no costume at all: the form's own branches settle it.
+    const settled =
+      row.costume !== null &&
+      (row.costume.length === 0 || (row.costume.length === 1 && formByKey.has(`${row.dex}|${row.costume[0]}`)));
+
+    if (settled) {
+      const form = formOf(row);
+
+      return form === null ? null : form.evolutions.some((evolution) => evolution[kind]);
+    }
+
+    const base = formByKey.get(`${row.dex}|${row.form ?? ''}`);
+    const baseAnswer = base === undefined ? null : base.evolutions.some((evolution) => evolution[kind]);
+
+    // Enum-only: no name in `row.costume`, so `enumCostumes` found no non-form candidates for the dex. The costume
+    // must then be one of the dex's form-costumes we could not pick out — read their `evolutions` and settle where
+    // they agree.
+    if (row.costume === null) {
+      const forms = formCostumesByDex.get(row.dex) ?? [];
+
+      if (forms.length === 0) {
+        return null;
+      }
+
+      const answers = new Set(forms.map((form) => form.evolutions.some((evolution) => evolution[kind])));
+
+      return answers.size === 1 ? ([...answers][0] ?? null) : null;
+    }
+
+    // Non-form variants: aggregate those matching any of the row's names.
+    const variants = nonFormCostumesByDex.get(row.dex) ?? [];
+    const candidates = variants.filter((variant) => row.costume?.includes(variant.name));
+
+    if (candidates.length === 0) {
       return null;
     }
 
-    if (row.costume.length === 1 && !formByKey.has(`${row.dex}|${row.costume[0]}`)) {
-      return null;
+    const hasNoEvolve = candidates.some((variant) => !variant.evolves);
+    const hasEvolvable = candidates.some((variant) => variant.evolves);
+
+    if (!hasEvolvable) {
+      return false;
     }
 
-    const form = formOf(row);
+    if (!hasNoEvolve) {
+      return baseAnswer;
+    }
 
-    return form === null ? null : form.evolutions.some((evolution) => evolution[kind]);
+    // Both variants are possible: `_NOEVOLVE` says no, evolvable says baseAnswer, so the chip settles iff baseAnswer
+    // is also no.
+    return baseAnswer === false ? false : null;
   };
 
   // Every family a vended species' folded name starts with — Eevee's as `eevee`, `eeve`, `eev`, `ee`, `e` — so `+eev`
