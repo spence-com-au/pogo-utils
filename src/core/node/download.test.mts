@@ -834,14 +834,21 @@ test('a costume is a marked form with artwork or artwork alone, sorted by dex an
   );
 
   expect(costumes).toStrictEqual([
-    { dex: 10, name: 'Flower Crown', icon: 'pm10.cFLOWER_CROWN.icon.png', shiny: null },
-    { dex: 25, name: 'Holiday 2016', icon: 'pm25.cHOLIDAY_2016.icon.png', shiny: 'pm25.cHOLIDAY_2016.s.icon.png' },
+    { dex: 10, name: 'Flower Crown', icon: 'pm10.cFLOWER_CROWN.icon.png', shiny: null, evolves: true },
+    {
+      dex: 25,
+      name: 'Holiday 2016',
+      icon: 'pm25.cHOLIDAY_2016.icon.png',
+      shiny: 'pm25.cHOLIDAY_2016.s.icon.png',
+      evolves: true,
+    },
     {
       dex: 25,
       name: 'Gofest 2026 Cap Red',
       icon: 'pm25.fGOFEST_2026_CAP_RED.icon.png',
       shiny: 'pm25.fGOFEST_2026_CAP_RED.s.icon.png',
+      evolves: null,
     },
-    { dex: 172, name: 'Winter 2020', icon: 'pm172.cWINTER_2020_NOEVOLVE.icon.png', shiny: null },
+    { dex: 172, name: 'Winter 2020', icon: 'pm172.cWINTER_2020_NOEVOLVE.icon.png', shiny: null, evolves: false },
   ]);
 });

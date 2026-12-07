@@ -104,21 +104,39 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('item & !tradeevolve & !evolvequest', slowpoke)).toBe('yes');
   expect(ask('evolvequest & !item & !tradeevolve', eevee)).toBe('yes');
 
-  // A costume Eevee carries its own (empty) branches: the Mtiara costume evolves nowhere, so `evolvequest` is `no`
-  // where the ordinary form's three Eeveelutions would read `yes`. A costume known only by its enum, or by more than
-  // one candidate, is unsure instead: a handful of event costumes do evolve, so guessing from the base would answer
-  // wrongly on the many and rightly on the few.
+  // A form-costume Eevee carries its own (empty) branches: the Mtiara costume evolves nowhere, so `evolvequest` is
+  // `no` where the ordinary form's three Eeveelutions would read `yes`.
   const tiaraEevee: Row = { ...eevee, costume: ['Gofest 2024 Mtiara'] };
-  const enumEevee: Row = { ...eevee, costume: null };
-  const multiEevee: Row = { ...eevee, costume: ['Gofest 2024 Mtiara', 'Gofest 2024 Stiara'] };
-
   expect(ask('item, tradeevolve, evolvequest', tiaraEevee)).toBe('no');
-  expect(ask('item, tradeevolve, evolvequest', enumEevee)).toBe('unsure');
-  expect(ask('item, tradeevolve, evolvequest', multiEevee)).toBe('unsure');
+
+  // A non-form costume splits two ways. A `_NOEVOLVE` variant evolves nowhere, just like a form-costume with empty
+  // branches — Jan 2020's icon carries the suffix. An evolvable variant follows the base form's chain, so Holiday
+  // 2022's Eevee can still buddy-task into an Espeon.
+  const janEevee: Row = { ...eevee, costume: ['Jan 2020'] };
+  const holidayEevee: Row = { ...eevee, costume: ['Holiday 2022'] };
+  expect(ask('item, tradeevolve, evolvequest', janEevee)).toBe('no');
+  expect(ask('evolvequest & !item & !tradeevolve', holidayEevee)).toBe('yes');
+
+  // The multi-candidate path hands the row every non-form candidate for the dex — Eevee's are Holiday 2022, Jan
+  // 2020, November 2018 and Spring 2023, one of them `_NOEVOLVE` and the others evolvable. `item` and `tradeevolve`
+  // settle to `no` either way: a `_NOEVOLVE` variant cannot evolve, and an evolvable one follows a base with no
+  // item or trade branch. `evolvequest` stays unsure — an evolvable variant reads `yes` off Espeon or Umbreon and
+  // the `_NOEVOLVE` variant reads `no`, and the export does not say which the Pokémon wears.
+  const multiEevee: Row = { ...eevee, costume: ['Holiday 2022', 'Jan 2020', 'November 2018', 'Spring 2023'] };
+  expect(ask('item, tradeevolve', multiEevee)).toBe('no');
+  expect(ask('evolvequest', multiEevee)).toBe('unsure');
+
+  // An enum-only null row — `formName` named no form-costume and the game master had no non-form name to
+  // enumerate — is a costume the data does not describe. Nothing can be said about where it evolves, so every
+  // branch stays unsure.
+  const enumEevee: Row = { ...eevee, costume: null };
+  expect(ask('item', enumEevee)).toBe('unsure');
+  expect(ask('tradeevolve', enumEevee)).toBe('unsure');
+  expect(ask('evolvequest', enumEevee)).toBe('unsure');
 
   // The family is the same for every form of the species, costume included, so `+eevee` is still `yes` where
   // `evolvequest` is unsure.
-  expect(ask('+eevee', enumEevee)).toBe('yes');
+  expect(ask('+eevee', multiEevee)).toBe('yes');
 });
 
 test('a species’ category is the Pokédex’s', () => {
