@@ -28,6 +28,7 @@
  * normal form and De Morgan is the reader's own doing.
  */
 
+import { atomsIn } from './atoms.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
 import { group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
@@ -489,6 +490,26 @@ export function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
  * notes are for.
  */
 export function clausesOf(node: Node): Written {
+  /*
+   * Export-only atoms (`costume(…)` and whatever `atoms.ts` grows to carry) can't be spelled for Pokémon GO's search
+   * box — the game has no way to express them — so a tree carrying one refuses to compile. The refusal names each
+   * function once so a reader sees which clauses pulled it outside what the phone can answer: `costume(…), cpBetween(…)`
+   * rather than one error per call. The Search page's results still filter correctly client-side, since the judge
+   * reads these atoms off the export; it is the phone-bound string that has nowhere to put them.
+   */
+  const atoms = atomsIn(node);
+
+  if (atoms.length > 0) {
+    const names = [...new Set(atoms.map((atom) => `\`${atom.name}(…)\``))];
+    const joined = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
+    return {
+      clauses: [],
+      error: `${joined} is something Pokémon GO's search box cannot answer, so this search only runs against the export`,
+      mishandled: [],
+    };
+  }
+
   const kept = spreadOut(node);
 
   if (kept === null) {

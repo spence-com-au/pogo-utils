@@ -38,13 +38,16 @@ export const NESTING = 64;
 export type Junction = 'all' | 'any';
 
 /**
- * One pill. The three kinds are the three things in the catalogue that write differently: a term is a word the table
- * owns, a name is whatever the reader typed, and a range is a span written from its own prefix.
+ * One pill. A term is a word the catalogue owns, a name is whatever the reader typed, a range is a span written from
+ * its own prefix, and an atom is a function call the parser read as `name(args)` — a pill that asks something the
+ * export can answer and the game's own search cannot. `clauses.js` refuses to spell an atom for the phone; `judge.ts`
+ * reads one off the row through `atoms.ts`'s judges.
  */
 export type Leaf =
   | { kind: 'term'; id: string; negated: boolean }
   | { kind: 'name'; text: string; negated: boolean }
-  | { kind: 'range'; id: string; from: number | null; to: number | null; negated: boolean };
+  | { kind: 'range'; id: string; from: number | null; to: number | null; negated: boolean }
+  | { kind: 'atom'; name: string; args: readonly string[]; negated: boolean };
 
 /** Several nodes, joined. */
 export interface Group {
@@ -117,6 +120,13 @@ function text(leaf: Leaf): string | null {
 
   if (leaf.kind === 'name') {
     return leaf.text.trim() || null;
+  }
+
+  if (leaf.kind === 'atom') {
+    // An atom is never written for the game: `clauses.js` refuses to compile a tree carrying one. Null here means the
+    // atom contributes nothing to the clauses, which is what keeps the writer from spelling `costume(…)` into a
+    // phone-bound string — the refusal upstream is what the reader sees instead.
+    return null;
   }
 
   const range = RANGES_BY_ID.get(leaf.id);
@@ -192,6 +202,10 @@ export function leafLabel(leaf: Leaf): string {
 
   if (leaf.kind === 'name') {
     return leaf.text;
+  }
+
+  if (leaf.kind === 'atom') {
+    return `${leaf.name}(${leaf.args.join(', ')})`;
   }
 
   return RANGES_BY_ID.get(leaf.id)?.label ?? leaf.id;

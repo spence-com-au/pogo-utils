@@ -7,6 +7,7 @@
  * arrangement now being the reader's. Nothing here holds a node of the document.
  */
 
+import { ATOMS } from './atoms.js';
 import { clausesOf } from './clauses.js';
 import { read as readTyped } from './parse.js';
 import { emptyTree, group, isGroup, NESTING, type Leaf, type Node } from './tree.js';
@@ -132,6 +133,14 @@ export const presetTree = (preset: Preset): Node => {
 const encodeName = (text: string) => encodeURIComponent(text).replaceAll('_', '%5F').replaceAll('!', '%21');
 
 /**
+ * One argument of an atom, encoded so the three characters a link reserves — the `_` between tokens, the `!`
+ * negation prefix and the `.` between args and range bounds — all go through the escape rather than splitting the
+ * value. A costume name holds none of them today but the cost of handling them is a line.
+ */
+const encodeArg = (text: string) =>
+  encodeURIComponent(text).replaceAll('_', '%5F').replaceAll('!', '%21').replaceAll('.', '%2E');
+
+/**
  * The tree as tokens. A group writes how it joins and *how many parts it has*, rather than opening and closing a
  * bracket: an arity needs no matching, so the reader below is a descent with a counter where a bracketed form would
  * want a stack and a story about what an unbalanced link means.
@@ -153,6 +162,10 @@ function tokens(node: Node): string[] {
 
   if (node.kind === 'name') {
     return [`N${not}${encodeName(node.text)}`];
+  }
+
+  if (node.kind === 'atom') {
+    return [`X${not}${node.name}.${node.args.map(encodeArg).join('.')}`];
   }
 
   return [`R${not}${node.id}.${node.from ?? ''}.${node.to ?? ''}`];
@@ -245,7 +258,33 @@ function read(all: readonly string[], at: { index: number }, depth: number): Nod
       : null;
   }
 
+  if (kind === 'X') {
+    // An atom link carries its name then one value per argument, every piece joined by `.`. A name the registry no
+    // longer carries, a count that no longer fits the arity, or any value that decodes to blank drops the pill — the
+    // same "restore what still means something" rule the readers above follow for a term id or a range that got
+    // renamed.
+    const [name, ...rawArgs] = body.split('.');
+    const atom = name === undefined ? undefined : ATOMS.get(name);
+
+    if (!atom || rawArgs.length !== atom.arity) {
+      return null;
+    }
+
+    const args = rawArgs.map(decodeArg);
+
+    return args.some((value) => value === '') ? null : { kind: 'atom', name: atom.name, args, negated };
+  }
+
   return null;
+}
+
+/** An atom argument back out of a fragment, with the same forgiving decode `decodeName` uses. */
+function decodeArg(body: string) {
+  try {
+    return decodeURIComponent(body).trim();
+  } catch {
+    return '';
+  }
 }
 
 /** A name back out of a fragment. A stranger can write a `%` that decodes to nothing, which reads as no pill at all. */
