@@ -975,8 +975,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <p class="help">A Pokémon has to match every card, but only one pill on each.</p>
         </section>
 
-        <Results tree={state.tree} />
-
         <section class="panel" aria-labelledby="presetsLabel">
           <h2 class="label" id="presetsLabel">
             <span class="ico" aria-hidden="true">
@@ -1060,6 +1058,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             Settings.
           </p>
         </section>
+
+        <Results tree={state.tree} />
       </main>
 
       {/*
