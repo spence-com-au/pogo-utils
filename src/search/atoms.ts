@@ -1,109 +1,113 @@
 /**
- * Export-only function atoms: pills that read `name(args)` and ask something the game's own search cannot. Each entry
+ * Export-only function atoms: pills written `name(value)` that ask something the game's own search cannot. Each entry
  * is a function the parser recognises by name, the judge answers client-side against the export, and `clauses.js`
- * reports as export-only so the page disables Copy — the design settled is that these never reach Pokémon GO's
- * search box, though their text still sits in the top input so the reader can see what their arrangement means.
- *
- * The first entry is `costume`, which the game buckets as a single term where the export carries the specific name.
- * Future entries (`cpBetween(100, 200)` and the like) register the same way: a name, an arity, a label, and the judge
- * that reads one row off the export.
+ * reports as export-only so the page disables Copy — these never reach Pokémon GO's search box, though their text still
+ * sits in the top input so the reader can see what their arrangement means.
  *
  * Parsing a typed `costume(gofest 2026)` is a context-sensitive rule: `(` keeps its grouping meaning everywhere else,
- * and `name(` is a function call only where the name is one of these registry entries. That is the whole of what lets
- * `(pikachu&shiny)` go on grouping while `costume(gofest)` becomes an atom.
+ * and `name(` is a call only where the name is one of these entries. That is the whole of what lets `(pikachu&shiny)`
+ * go on grouping while `costume(gofest)` becomes an atom.
+ *
+ * **A call holds one value.** `,`, `&`, `|`, `!`, `;` and `:` mean the same inside brackets as outside them or nothing
+ * at all, so they are refused inside a call and the outside form suggested: `costume(a),costume(b)` says what
+ * `costume(a,b)` might have meant without a second meaning for a comma. None of the game master's form, costume or
+ * species names holds one of them.
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { isGroup, type Node } from './tree.js';
+import { among, text } from './kinds.js';
+import { isGroup, type Leaf, type Node } from './tree.js';
 
 /** True or false where the export settles the atom, null where the row cannot answer. Mirrors `judge.ts`'s `Answer`. */
 export type Answer = boolean | null;
-
-/** What each atom reads of one row, given its arguments. */
-export type AtomJudge = (args: readonly string[], row: Row) => Answer;
 
 /** One registered function atom. */
 export interface Atom {
   /** The function name as it is typed, lowercased. */
   name: string;
 
-  /** What the chip the catalogue will carry is called. Future-facing — not surfaced in V1. */
+  /** What the chip the catalogue will carry is called. Future-facing — not surfaced yet. */
   label: string;
 
-  /** The exact number of arguments the atom takes. `costume` takes one; `cpBetween` would take two. */
-  arity: number;
+  /** The value between the brackets as the pill keeps it, trimmed, or a throw saying why it cannot be read. */
+  value: (typed: string) => string;
+
+  /** What the atom answers of one row, given a value `value` accepted. */
+  judge: (value: string, row: Row) => Answer;
 }
 
+/** An atom pill. */
+type Call = Extract<Leaf, { kind: 'atom' }>;
+
+/** The punctuation that would mean something outside a call, and so is refused inside one. */
+const OUTSIDE = /([,&|!;:])/u;
+
 /**
- * The judges by name, kept apart from the registry so the registry can be read without the judges when all a reader
- * wants is the shape (the parser and the UI).
+ * An atom whose value is read as `kind` reads it. The kind runs on every row judged as well as on the way in, which
+ * keeps the tree holding nothing but the text the reader typed; a fold or a date is cheap beside the walk it sits in.
  */
-const JUDGES: Record<string, AtomJudge> = {
-  /**
-   * Case-insensitive substring match of the argument against each resolved human costume name on the row. Spaces are
-   * preserved on both sides, which is what the shared design settled: `costume(Gofest 2026)` matches `Gofest 2026 Cap
-   * Red` and `costume(Gofest2026)` does not.
-   *
-   * `row.costume` may be one name or several — several when the export's enum resolves to more than one candidate and
-   * the game master cannot pick between them. The three answers follow from that: **yes** when every candidate
-   * contains the needle (the Pokémon is one of these, and all of them match), **no** when none does (none of the
-   * candidates is the costume the reader asked for), and **unsure** when some match and some do not (one of the
-   * candidates is the real costume but the row does not say which). `null` costume is the same unknowable shape:
-   * the export named the costume by its enum alone and the game master has no human form for it.
-   *
-   * An empty array is no costume at all, which is `no`. The judge never sees a zero-length argument: `parse.ts`
-   * rejects `costume()` and `costume( )` before the tree is built.
+function atom<T>(name: string, label: string, kind: (value: string) => T, judge: (value: T, row: Row) => Answer): Atom {
+  return {
+    name,
+    label,
+    value: (typed) => {
+      const value = typed.trim();
+
+      if (value === '') {
+        throw new Error(`\`${name}(…)\` needs a value between its brackets`);
+      }
+
+      if (OUTSIDE.test(value)) {
+        // The reader's own pieces, each in a call of its own, with the punctuation between them where it means that.
+        const outside = value
+          .split(OUTSIDE)
+          .map((piece) => (OUTSIDE.test(piece) ? piece : piece.trim() && `${name}(${piece.trim()})`))
+          .join('');
+
+        throw new Error(`\`${name}(…)\` takes one value. Try \`${outside}\``);
+      }
+
+      kind(value);
+
+      return value;
+    },
+    judge: (value, row) => judge(kind(value), row),
+  };
+}
+
+const REGISTRY: readonly Atom[] = [
+  /*
+   * The costume names on the row, including the costume forms such as Bulbasaur's `Fall 2019`, which the export files
+   * under `costume` too. Several names are a costume the export named only by its enum, and null one the game master
+   * has no name for at all.
    */
-  costume: (args, row) => {
-    const [needle] = args;
+  atom('costume', 'Costume (specific)', text, (needle, row) => among(needle, row.costume)),
 
-    if (needle === undefined || row.costume === null) {
-      return null;
-    }
-
-    if (row.costume.length === 0) {
-      return false;
-    }
-
-    const asked = needle.toLowerCase();
-    const matches = row.costume.map((name) => name.toLowerCase().includes(asked));
-
-    if (matches.every((hit) => hit)) {
-      return true;
-    }
-
-    if (matches.every((hit) => !hit)) {
-      return false;
-    }
-
-    return null;
-  },
-};
-
-const REGISTRY: readonly Atom[] = [{ name: 'costume', label: 'Costume (specific)', arity: 1 }];
+  /*
+   * The form that is not a costume: Alola, Origin, an Unown's letter. An ordinary form has no name and so is no, while
+   * a species the game master could not resolve has no form to look at either way.
+   */
+  atom('form', 'Form (specific)', text, (needle, row) =>
+    among(needle, row.species === null ? null : row.form === null ? [] : [row.form]),
+  ),
+];
 
 /** Every atom by its name, for the parser, the judge and `clausesOf`'s `exportOnly` listing. */
-export const ATOMS: ReadonlyMap<string, Atom> = new Map(REGISTRY.map((atom) => [atom.name, atom]));
+export const ATOMS: ReadonlyMap<string, Atom> = new Map(REGISTRY.map((one) => [one.name, one]));
 
 /**
- * Whether a typed word names a registered atom. The parser consults this on `name(`: true turns it into a function
- * call, false lets `(` keep its grouping meaning. Case-insensitive, since the game and the rest of the catalogue are.
+ * Whether a typed word names a registered atom. The parser consults this on `name(`: true turns it into a call, false
+ * lets `(` keep its grouping meaning. Case-insensitive, since the game and the rest of the catalogue are.
  */
 export const isAtomName = (name: string): boolean => ATOMS.has(name.toLowerCase());
 
-/** The judge for a named atom, or null where the name is not registered. */
-export const judgeOf = (name: string): AtomJudge | null => JUDGES[name.toLowerCase()] ?? null;
-
 /**
- * Every atom leaf in the tree, in the order a walk visits them. `clausesOf` uses it to populate its `exportOnly`
- * field — the page reads that to disable Copy while leaving the composed string and Save alone.
- *
- * Returns the leaves themselves so a caller can name each one, since several atoms in one tree are a single note
- * listing each function once rather than one note per clause.
+ * Every atom pill in the tree, in the order a walk visits them. `clausesOf` names each function from these once in its
+ * `exportOnly` field, which the page reads to disable Copy while leaving the composed string and Save alone.
  */
-export function atomsIn(node: Node): { name: string; args: readonly string[] }[] {
+export function atomsIn(node: Node): Call[] {
   if (!isGroup(node)) {
-    return node.kind === 'atom' ? [{ name: node.name, args: node.args }] : [];
+    return node.kind === 'atom' ? [node] : [];
   }
 
   return node.parts.flatMap(atomsIn);

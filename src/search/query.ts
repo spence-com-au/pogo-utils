@@ -121,13 +121,6 @@ export const presetTree = (preset: Preset): Node => {
 const encodeName = (text: string) => encodeURIComponent(text).replaceAll('_', '%5F').replaceAll('!', '%21');
 
 /**
- * One argument of an atom, encoded through `encodeName` and with `.` escaped on top — the one further character
- * the atom token splits on. A costume name holds none of these today but the cost of handling them is a line, and
- * routing through `encodeName` means a later fix to the token escaping reaches atoms too.
- */
-const encodeArg = (text: string) => encodeName(text).replaceAll('.', '%2E');
-
-/**
  * The tree as tokens. A group writes how it joins and *how many parts it has*, rather than opening and closing a
  * bracket: an arity needs no matching, so the reader below is a descent with a counter where a bracketed form would
  * want a stack and a story about what an unbalanced link means.
@@ -152,7 +145,7 @@ function tokens(node: Node): string[] {
   }
 
   if (node.kind === 'atom') {
-    return [`X${not}${node.name}.${node.args.map(encodeArg).join('.')}`];
+    return [`X${not}${node.name}.${encodeName(node.value)}`];
   }
 
   return [`R${not}${node.id}.${node.from ?? ''}.${node.to ?? ''}`];
@@ -246,20 +239,24 @@ function read(all: readonly string[], at: { index: number }, depth: number): Nod
   }
 
   if (kind === 'X') {
-    // An atom link carries its name then one value per argument, every piece joined by `.`. A name the registry no
-    // longer carries, a count that no longer fits the arity, or any value that decodes to blank drops the pill — the
-    // same "restore what still means something" rule the readers above follow for a term id or a range that got
-    // renamed.
-    const [name, ...rawArgs] = body.split('.');
-    const atom = name === undefined ? undefined : ATOMS.get(name);
+    /*
+     * An atom link carries its name, a `.` and its value. No name holds a `.`, so the first one ends the name and the
+     * value can hold more. A name the registry no longer carries or a value its atom refuses drops the pill — the same
+     * "restore what still means something" rule the readers above follow for a term id or a range that got renamed,
+     * and the one that keeps a hand-written link from holding a pill the box could not have read.
+     */
+    const dot = body.indexOf('.');
+    const atom = dot === -1 ? undefined : ATOMS.get(body.slice(0, dot));
 
-    if (!atom || rawArgs.length !== atom.arity) {
+    if (!atom) {
       return null;
     }
 
-    const args = rawArgs.map(decodeName);
-
-    return args.some((value) => value === '') ? null : { kind: 'atom', name: atom.name, args, negated };
+    try {
+      return { kind: 'atom', name: atom.name, value: atom.value(decodeName(body.slice(dot + 1))), negated };
+    } catch {
+      return null;
+    }
   }
 
   return null;

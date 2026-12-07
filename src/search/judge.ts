@@ -19,7 +19,7 @@ import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { judgeOf } from './atoms.js';
+import { ATOMS } from './atoms.js';
 import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
@@ -610,9 +610,7 @@ export function judging({ rows, data, now }: Collection) {
       // Export-only atom: the registered judge decides, or unsure where the name is unknown — an atom reaches here
       // only through the parser's registered-name rule, so this is the internal-inconsistency path rather than a
       // reader's error.
-      const judge = judgeOf(node.name);
-
-      return judge === null ? null : judge(node.args, row);
+      return ATOMS.get(node.name)?.judge(node.value, row) ?? null;
     }
 
     if (whole(node)) {

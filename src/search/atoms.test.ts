@@ -1,17 +1,17 @@
 /**
- * Export-only function atoms: `costume(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are
- * that the parser reads the call exactly where it is meant to (and leaves `(` grouping everywhere else), that the
- * judge answers the row against the registered judge function, and that `clauses.js` lists the atom in its
- * `exportOnly` field so the page knows to disable Copy — three ends of the same wire, which is why they sit in one
- * file rather than threaded through three.
+ * Export-only function atoms: `costume(…)`, `form(…)` and whatever `atoms.ts` grows to carry. The three things worth
+ * pinning are that the parser reads the call exactly where it is meant to (and leaves `(` grouping everywhere else),
+ * that the judge answers the row against the registered judge function, and that `clauses.js` lists the atom in its
+ * `exportOnly` field so the page knows to disable Copy — three ends of the same wire, which is why they sit in one file
+ * rather than threaded through three.
  */
 
 import { expect, test } from 'vitest';
 
 import { type GameData } from '../core/game-master.mts';
 import { fixture } from '../testing/fixture.js';
-import { parseSnapshot, rowsOf } from '../tools/inventory/snapshot.mts';
-import { atomsIn, ATOMS, isAtomName, judgeOf } from './atoms.js';
+import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
+import { atomsIn, ATOMS, isAtomName } from './atoms.js';
 import { cardsOf } from './cards.js';
 import { clausesOf } from './clauses.js';
 import { judging } from './judge.js';
@@ -22,6 +22,28 @@ import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 const decode = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
 const DATA = JSON.parse(decode('../../data/game-master.json')) as GameData;
 const ROWS = rowsOf(parseSnapshot(decode('../tools/inventory/fixtures/snapshot.json')), DATA);
+
+/** The fixture's row for a form the export names, failing loudly rather than testing nothing where it has none. */
+function byForm(formName: string): Row {
+  const row = ROWS.find((one) => one.raw.formName === formName);
+
+  if (!row) {
+    throw new Error(`the fixture has no ${formName}`);
+  }
+
+  return row;
+}
+
+/** What the named atom answers of one row for a value as typed. */
+function judged(name: string, value: string, row: Row) {
+  const atom = ATOMS.get(name);
+
+  if (!atom) {
+    throw new Error(`\`${name}\` is not registered`);
+  }
+
+  return atom.judge(value, row);
+}
 
 /** The one pill a single-call query reads as, so each assertion names only the leaf it is about. */
 function onlyLeaf(query: string): Leaf {
@@ -55,11 +77,16 @@ function refusedFor(query: string): string {
   return error;
 }
 
-test('`name(args)` reads as an atom only where `name` is registered', () => {
-  // `costume` is registered; the pill is one atom with its substring argument, not a term plus a bracketed group.
-  const leaf = onlyLeaf('costume(gofest 2026)');
+test('`name(value)` reads as an atom only where `name` is registered', () => {
+  // `costume` is registered; the pill is one atom with its substring value, not a term plus a bracketed group.
+  expect(onlyLeaf('costume(gofest 2026)')).toEqual({
+    kind: 'atom',
+    name: 'costume',
+    value: 'gofest 2026',
+    negated: false,
+  });
 
-  expect(leaf).toEqual({ kind: 'atom', name: 'costume', args: ['gofest 2026'], negated: false });
+  expect(onlyLeaf('form(alola)')).toEqual({ kind: 'atom', name: 'form', value: 'alola', negated: false });
 });
 
 test('a space between the name and `(` falls through to the ordinary grammar, not the atom path', () => {
@@ -67,7 +94,7 @@ test('a space between the name and `(` falls through to the ordinary grammar, no
    * `costume (pikachu)` with a space is no function call: the atom check refuses a trailing-whitespace word. The
    * token stays `costume` the term and `(pikachu)` is an ordinary group — which, since the grammar has no implicit
    * AND, reaches the parser as a missing-operator refusal. What this pins is that the atom path did not fire: the
-   * refusal is the grammar's, not an atom arity or empty-value message.
+   * refusal is the grammar's, not one about the call's value.
    */
   const refusal = refusedFor('costume (pikachu)');
 
@@ -103,32 +130,51 @@ test('a bare `(x)` is still ordinary grouping', () => {
   expect(leaf).toEqual({ kind: 'term', id: 'shiny', negated: false });
 });
 
-test('`costume()` and whitespace-only args are a parse error', () => {
-  // `costume` takes one argument. Zero arguments and an all-whitespace argument both come out zero after trimming.
-  expect(refusedFor('costume()')).toMatch(/takes 1 argument.*not 0/);
-  expect(refusedFor('costume(   )')).toMatch(/takes 1 argument.*not 0/);
+test('an empty or blank value is a parse error', () => {
+  expect(refusedFor('costume()')).toBe('`costume(…)` needs a value between its brackets');
+  expect(refusedFor('form(   )')).toBe('`form(…)` needs a value between its brackets');
+});
+
+test('a text value with nothing to look for is a parse error', () => {
+  // A value that folds to nothing would be a substring of every name, which is no search at all.
+  expect(refusedFor('costume(-)')).toMatch(/`-` has no letter or digit/);
 });
 
 test('an unclosed `(` is a parse error named after the atom', () => {
   expect(refusedFor('costume(gofest 2026')).toMatch(/costume\(.*never closed/);
 });
 
-test('arity mismatches are refused', () => {
-  // `costume` is strictly one argument, so a second one is wrong even though the comma reads cleanly.
-  expect(refusedFor('costume(gofest, holiday)')).toMatch(/takes 1 argument.*not 2/);
+test('the value is kept as typed, trimmed at its ends', () => {
+  // The spaces inside are part of the value, so the pill writes back what was typed; the ones at its ends are not.
+  expect(onlyLeaf('costume(  Gofest  2026 )')).toMatchObject({ value: 'Gofest  2026' });
+});
+
+test('a call takes one value, and the refusal spells out the outside form', () => {
+  /*
+   * Every one of the game's operators means the same inside a call's brackets as outside them or nothing at all, so
+   * none is read there. The refusal rewrites the reader's own pieces each into a call of its own with the operator
+   * between them, which is the query they most likely meant.
+   */
+  expect(refusedFor('costume(gofest,halloween)')).toBe(
+    '`costume(…)` takes one value. Try `costume(gofest),costume(halloween)`',
+  );
+  expect(refusedFor('form(a&b)')).toBe('`form(…)` takes one value. Try `form(a)&form(b)`');
+  expect(refusedFor('costume(!gofest)')).toBe('`costume(…)` takes one value. Try `!costume(gofest)`');
+  expect(refusedFor('costume(a | b ; c : d)')).toBe(
+    '`costume(…)` takes one value. Try `costume(a)|costume(b);costume(c):costume(d)`',
+  );
 });
 
 test('a negated atom carries the `!` onto the pill', () => {
   const leaf = onlyLeaf('!costume(gofest 2026)');
 
-  expect(leaf).toEqual({ kind: 'atom', name: 'costume', args: ['gofest 2026'], negated: true });
+  expect(leaf).toEqual({ kind: 'atom', name: 'costume', value: 'gofest 2026', negated: true });
 });
 
 test('the name is matched case-insensitively', () => {
   // Registered as `costume` but typable as `Costume`; both reach the same atom.
-  const leaf = onlyLeaf('Costume(Gofest)');
-
-  expect(leaf.kind).toBe('atom');
+  expect(onlyLeaf('Costume(Gofest)')).toMatchObject({ kind: 'atom', name: 'costume' });
+  expect(onlyLeaf('FORM(Alola)')).toMatchObject({ kind: 'atom', name: 'form' });
 });
 
 test('the atom composes with existing operators', () => {
@@ -137,10 +183,29 @@ test('the atom composes with existing operators', () => {
    * the composed string carries the atom through them as its own text, and the page handles sendability through
    * `exportOnly` rather than through the arrangement itself.
    */
-  const { tree, error } = read('costume(gofest 2026) & shiny');
+  const { tree, error } = read('costume(gofest 2026) & shiny,form(alola)');
 
   expect({ error }).toEqual({ error: null });
   expect(tree && isGroup(tree) ? tree.parts.length : 0).toBe(2);
+});
+
+test('every string the page writes out of atom pills, it reads back into the same string', () => {
+  // The round trip `parse.test.ts` sweeps for the game's own pills, held to the calls as well: a call is written as the
+  // value it was typed with, so the box can always take back what the cards put in it.
+  const written = (query: string) => {
+    const { tree, error } = read(query);
+
+    return tree === null ? `refused: ${error}` : clausesOf(tree).clauses.join('&');
+  };
+
+  expect(written('costume(Gofest 2026)&!form(alola)')).toBe('costume(Gofest 2026)&!form(alola)');
+
+  for (const query of ['(costume(cap red)&shiny),form(alola)', '!(form(a),b)']) {
+    const once = written(query);
+
+    expect({ once, again: written(once) }).toEqual({ once, again: once });
+    expect(once).not.toMatch(/^refused/);
+  }
 });
 
 test('`(a&b),(c&d)` grouping still works beside the atom rule', () => {
@@ -150,45 +215,27 @@ test('`(a&b),(c&d)` grouping still works beside the atom rule', () => {
   expect(error).toBeNull();
 });
 
-test('the costume judge is a case-insensitive substring match on the resolved human name', () => {
+test('the costume judge is a folded substring match on the resolved human name, spaces kept', () => {
   // Pikachu Gofest 2026 Cap Red: the resolved costume name is `Gofest 2026 Cap Red`.
-  const pikachu = ROWS.find((row) => row.raw.formName === 'PikachuGofest2026CapRed');
+  const pikachu = byForm('PikachuGofest2026CapRed');
 
-  if (!pikachu) {
-    throw new Error('fixture has no PikachuGofest2026CapRed');
-  }
+  expect(pikachu.costume).toEqual(['Gofest 2026 Cap Red']);
 
-  expect(pikachu.costume).not.toBeNull();
+  // Matches: substring inside the name, case-insensitive, spaces kept on both sides however many were typed.
+  expect(judged('costume', 'Gofest 2026', pikachu)).toBe(true);
+  expect(judged('costume', 'gofest  2026', pikachu)).toBe(true);
+  expect(judged('costume', 'Cap Red', pikachu)).toBe(true);
 
-  const costume = judgeOf('costume');
-
-  if (!costume) {
-    throw new Error('costume atom has no judge');
-  }
-
-  // Matches: substring inside the name, case-insensitive, spaces preserved on both sides.
-  expect(costume(['Gofest 2026'], pikachu)).toBe(true);
-  expect(costume(['gofest 2026'], pikachu)).toBe(true);
-  expect(costume(['Cap Red'], pikachu)).toBe(true);
-
-  // Does not match per the design: spaces are not elided, so joining the words together misses.
-  expect(costume(['Gofest2026'], pikachu)).toBe(false);
+  // Does not match: spaces are not elided, so joining the words together misses.
+  expect(judged('costume', 'Gofest2026', pikachu)).toBe(false);
 
   // Does not match: a substring that is not inside the costume name.
-  expect(costume(['Halloween'], pikachu)).toBe(false);
+  expect(judged('costume', 'Halloween', pikachu)).toBe(false);
 });
 
 test('a row with no costume answers `no` to a specific-costume query', () => {
   // A plain Charmander: no costume at all. A specific substring is false, not unsure.
-  const plain = ROWS.find((row) => row.raw.formName === 'CharmanderNormal');
-
-  if (!plain) {
-    throw new Error('fixture has no CharmanderNormal');
-  }
-
-  const costume = judgeOf('costume');
-
-  expect(costume?.(['anything'], plain)).toBe(false);
+  expect(judged('costume', 'anything', byForm('CharmanderNormal'))).toBe(false);
 });
 
 test('a row with several costume candidates answers yes/no/unsure by all/none/some', () => {
@@ -198,42 +245,42 @@ test('a row with several costume candidates answers yes/no/unsure by all/none/so
    * and they all match), `no` when none matches, and `unsure` when some match and some do not — the row does not
    * say which candidate is the real costume.
    */
-  const dressed = ROWS.find((row) => row.raw.formName === 'PikachuGofest2026CapRed');
+  const multi = { ...byForm('PikachuGofest2026CapRed'), costume: ['Gofest 2026 Cap Red', 'Gofest 2026 Cap Yellow'] };
 
-  if (!dressed || dressed.costume === null) {
-    throw new Error('fixture row missing a resolved costume');
-  }
-
-  const multi = { ...dressed, costume: ['Gofest 2026 Cap Red', 'Gofest 2026 Cap Yellow'] };
-  const costume = judgeOf('costume');
-
-  if (!costume) {
-    throw new Error('costume atom has no judge');
-  }
-
-  // Needle matches every candidate.
-  expect(costume(['Gofest 2026'], multi)).toBe(true);
-
-  // Needle matches none of the candidates.
-  expect(costume(['Halloween'], multi)).toBe(false);
-
-  // Needle matches one candidate but not the other — the Pokémon might be either, so the judge is unsure.
-  expect(costume(['Cap Red'], multi)).toBe(null);
+  expect(judged('costume', 'Gofest 2026', multi)).toBe(true);
+  expect(judged('costume', 'Halloween', multi)).toBe(false);
+  expect(judged('costume', 'Cap Red', multi)).toBe(null);
 });
 
 test('a row whose costume is `null` reads as unsure for a specific-costume query', () => {
   // The export named the costume by its enum alone and the game master has no human form for it, so a specific-
   // substring query cannot settle whether it matches.
-  const unknown = ROWS.find((row) => row.raw.formName === 'PikachuGofest2026CapRed');
+  const enumOnly = { ...byForm('PikachuGofest2026CapRed'), costume: null };
 
-  if (!unknown) {
-    throw new Error('fixture missing a dressed row to clone from');
-  }
+  expect(judged('costume', 'anything', enumOnly)).toBe(null);
+});
 
-  const enumOnly = { ...unknown, costume: null };
-  const costume = judgeOf('costume');
+test('the form judge reads the form that is not a costume', () => {
+  // Marowak's Alola form is a form; folded, so the accents and case a reader types make no difference.
+  const marowak = byForm('MarowakAlola');
 
-  expect(costume?.(['anything'], enumOnly)).toBe(null);
+  expect(judged('form', 'alola', marowak)).toBe(true);
+  expect(judged('form', 'ALO', marowak)).toBe(true);
+  expect(judged('form', 'Alóla', marowak)).toBe(true);
+  expect(judged('form', 'galar', marowak)).toBe(false);
+
+  // Sinistea's costume sits on its Antique form, which is what `form` sees; the costume is `costume`'s alone.
+  const sinistea = byForm('SinisteaAHalloween202601');
+
+  expect(judged('form', 'antique', sinistea)).toBe(true);
+  expect(judged('form', 'halloween', sinistea)).toBe(false);
+});
+
+test('an ordinary form is no to every form, and an unresolved species is unsure', () => {
+  // The ordinary form has no name of its own, so nothing is in it; a Pokémon the game master could not resolve has no
+  // form the export can say either way about.
+  expect(judged('form', 'alola', byForm('CharmanderNormal'))).toBe(false);
+  expect(judged('form', 'alola', { ...byForm('MarowakAlola'), species: null, form: null })).toBe(null);
 });
 
 test('`clausesOf` carries atoms into the clauses and names them in `exportOnly`', () => {
@@ -242,14 +289,18 @@ test('`clausesOf` carries atoms into the clauses and names them in `exportOnly`'
    * sendable to the phone — `exportOnly` names each atom once so the page disables the Copy affordance while leaving
    * Save on. `error` stays null: an export-only search is not a broken one.
    */
-  const atom: Leaf = { kind: 'atom', name: 'costume', args: ['gofest 2026'], negated: false };
-  const tree: Node = group('all', [atom, { kind: 'term', id: 'shiny', negated: false }]);
+  const tree: Node = group('all', [
+    { kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false },
+    { kind: 'atom', name: 'form', value: 'alola', negated: true },
+    { kind: 'atom', name: 'costume', value: 'holiday', negated: false },
+    { kind: 'term', id: 'shiny', negated: false },
+  ]);
 
   const { clauses, error, exportOnly } = clausesOf(tree);
 
   expect(error).toBeNull();
-  expect(clauses).toEqual(['costume(gofest 2026)', 'shiny']);
-  expect(exportOnly).toEqual(['costume']);
+  expect(clauses).toEqual(['costume(gofest 2026)', '!form(alola)', 'costume(holiday)', 'shiny']);
+  expect(exportOnly).toEqual(['costume', 'form']);
 });
 
 test('`clausesOf` composes clauses as before and reports no exportOnly when no atom is present', () => {
@@ -269,89 +320,87 @@ test('`clausesOf` composes clauses as before and reports no exportOnly when no a
 test('`isAtomName` is case-insensitive and only accepts registered names', () => {
   expect(isAtomName('costume')).toBe(true);
   expect(isAtomName('COSTUME')).toBe(true);
+  expect(isAtomName('form')).toBe(true);
   expect(isAtomName('shiny')).toBe(false);
   expect(isAtomName('')).toBe(false);
 });
 
 test('`atomsIn` walks a tree and returns every atom leaf in order', () => {
-  const a: Leaf = { kind: 'atom', name: 'costume', args: ['one'], negated: false };
-  const b: Leaf = { kind: 'atom', name: 'costume', args: ['two'], negated: true };
+  const a: Leaf = { kind: 'atom', name: 'costume', value: 'one', negated: false };
+  const b: Leaf = { kind: 'atom', name: 'form', value: 'two', negated: true };
   const tree: Node = group('all', [a, { kind: 'term', id: 'shiny', negated: false }, group('any', [b])]);
 
-  expect(atomsIn(tree)).toEqual([
-    { name: 'costume', args: ['one'] },
-    { name: 'costume', args: ['two'] },
-  ]);
-});
-
-test('the costume atom is in the registry with arity 1', () => {
-  // A pin for the design decision that `costume` is strictly unary. Future atoms (`cpBetween(100, 200)`) land here.
-  expect(ATOMS.get('costume')).toMatchObject({ name: 'costume', arity: 1 });
+  expect(atomsIn(tree)).toEqual([a, b]);
 });
 
 test('an atom round-trips through a shared-link fragment', () => {
   /*
    * A costume search a reader copies as a link has to come back as the same atom at the other end — otherwise the
    * clipboard button, the fragment encoder and the parser all know the atom but the link does not, and a shared
-   * search silently drops its one export-only clause.
+   * search silently drops its one export-only clause. The `.` is the one the token's name ends at, and the `_` and `!`
+   * the ones the stream itself reads, so a value holding each is the one worth sending through.
    */
-  const atom: Leaf = { kind: 'atom', name: 'costume', args: ['Gofest 2026'], negated: false };
-  const state = { ...emptyState(), tree: group('all', [atom]) };
+  const tree = group('all', [
+    { kind: 'atom', name: 'costume', value: 'Gofest 2026', negated: false },
+    { kind: 'atom', name: 'form', value: 'a.b_c', negated: true },
+  ]);
+  const state = { ...emptyState(), tree };
 
-  const round = fromFragment(toFragment(state));
+  expect(fromFragment(toFragment(state)).tree).toEqual(tree);
+});
 
-  expect(round.tree).toEqual(state.tree);
+test('a fragment holding a value its atom refuses drops that pill', () => {
+  // A hand-written link is read by the same rule as the box, so it cannot hold a pill the box would have refused.
+  const fragment = toFragment({
+    ...emptyState(),
+    tree: group('all', [
+      { kind: 'atom', name: 'costume', value: 'a,b', negated: false },
+      { kind: 'atom', name: 'form', value: 'alola', negated: false },
+    ]),
+  });
+
+  expect(fromFragment(fragment).tree).toEqual(
+    group('all', [{ kind: 'atom', name: 'form', value: 'alola', negated: false }]),
+  );
 });
 
 test('the whole-tree `judge` does not short-circuit atom pills to `yes`', () => {
   /*
    * Regression against a bug where `tree.ts::text` returned null for atoms: `judge()`'s own fast path reads a null-
    * text leaf as "asks nothing" and answers `yes` for every row, so `costume(gofest 2026)` would have matched every
-   * Pokémon in the export. The fix is that an atom's text is `name(args)` — non-null — so `judge()` descends into
+   * Pokémon in the export. The fix is that an atom's text is `name(value)` — non-null — so `judge()` descends into
    * the leaf and reaches the registered judge function.
    */
-  const pikachu = ROWS.find((row) => row.raw.formName === 'PikachuGofest2026CapRed');
-  const plain = ROWS.find((row) => row.raw.formName === 'CharmanderNormal');
-
-  if (!pikachu || !plain) {
-    throw new Error('fixture missing a dressed or an undressed row');
-  }
-
   const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
-  const tree = group('all', [{ kind: 'atom', name: 'costume', args: ['gofest 2026'], negated: false }]);
+  const tree = group('all', [{ kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false }]);
 
-  expect(judge(tree, pikachu)).toBe('yes');
-  expect(judge(tree, plain)).toBe('no');
+  expect(judge(tree, byForm('PikachuGofest2026CapRed'))).toBe('yes');
+  expect(judge(tree, byForm('CharmanderNormal'))).toBe('no');
 });
 
 test('an atom pill has non-null text so `spread` and `size` carry it', () => {
   // Second half of the same regression: `spread()` and `size()` both read a null text as "nothing to write" and
   // drop the pill, so `cards.ts` laying out a typed query with brackets would lose the atom from the cards.
-  const atom: Leaf = { kind: 'atom', name: 'costume', args: ['Gofest 2026'], negated: false };
+  const atom: Leaf = { kind: 'atom', name: 'costume', value: 'Gofest 2026', negated: false };
 
   expect(leafText(atom)).toBe('costume(Gofest 2026)');
 
   // A typed query that needs to be spread into cards (brackets around an atom) still carries the atom to a pill.
   const { tree } = read('(costume(Gofest 2026) & shiny) , lucky');
 
-  expect(tree).not.toBeNull();
-
   if (!tree) {
     throw new Error('read returned null');
   }
 
   // The atom shows up somewhere in the laid-out cards — walked here to tolerate however `asCards` arranges them.
-  const cards = cardsOf(tree);
-  const atoms = atomsIn(cards);
-
-  expect(atoms).toContainEqual({ name: 'costume', args: ['Gofest 2026'] });
+  expect(atomsIn(cardsOf(tree))).toContainEqual(atom);
 });
 
 test('a fragment with an unknown atom name drops that pill', () => {
   // A link that rotted past a renamed atom restores what still means something, as the term/range readers do.
   const fragment = toFragment({
     ...emptyState(),
-    tree: group('all', [{ kind: 'atom', name: 'costume', args: ['x'], negated: false }]),
+    tree: group('all', [{ kind: 'atom', name: 'costume', value: 'x', negated: false }]),
   });
 
   // Hand-mangle the atom's name so the registry no longer recognises it. The `_` separates tokens in a fragment.

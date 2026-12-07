@@ -361,6 +361,15 @@ holding a `|` comes back as the two pills that `|` asks for. A refusal the reade
 than a quoting syntax the game would not read either, and [`src/search/parse.test.ts`](src/search/parse.test.ts) pins
 both sides of that line.
 
+**The box reads a superset of the game's syntax.** Every query the game takes means the same here, with the one
+exception above: a name holding brackets is read as grouping, or as a call, and matches no species. A call is a function
+atom from [`src/search/atoms.ts`](src/search/atoms.ts) written `name(value)`, the name touching its bracket —
+`costume(gofest 2026)`, `form(alola)` — and asks the export what the game's search cannot spell; a `(` anywhere else
+still groups. A call holds one value, so `, & | ! ; :` inside one is refused with the outside form suggested, as in
+`costume(a),costume(b)`, and _and_, _or_ and _not_ stay outside the brackets. Each atom reads its value as a kind from
+[`src/search/kinds.ts`](src/search/kinds.ts) — text, a number range or a date range — so a malformed value is refused as
+the query is read rather than judged unsure, and a call in the search turns Copy off, the game having nowhere to put it.
+
 ### Shortening
 
 **Compact**, beside _Clear_, says the same thing in fewer characters — worth having because the game's search box is a

@@ -51,7 +51,7 @@ export const PUNCTUATION: Record<string, Punctuation> = {
 type Token = { start: number; end: number } & (
   | { kind: Punctuation; text: string }
   | { kind: 'term'; text: string }
-  | { kind: 'atom'; text: string; name: string; args: string; closed: boolean }
+  | { kind: 'atom'; text: string; name: string; value: string; closed: boolean }
 );
 
 /** What a typed query came to, for the page to put on the cards or to complain about. */
@@ -155,78 +155,31 @@ function pill(text: string, negated: boolean): Leaf {
 }
 
 /**
- * The argument string inside a `name(...)` call, split on top-level commas and each argument trimmed. Nested parens
- * are respected: `cpBetween(100, (100+100))` splits into two arguments, not four. The whole string being blank — or
- * blank after trimming — gives no arguments, which the caller reads as the parse error `name()` is: an atom needs a
- * value in each slot.
+ * The atom pill a `name(value)` reads as, or the refusal the reader is owed when the value does not fit. An unknown
+ * name reaches here only through a tokeniser that treats the identifier as an atom, which it only does for registered
+ * names, so a missing registry entry is an internal inconsistency rather than a reader's error — still worth saying
+ * rather than throwing a bare TypeError.
  */
-function splitArgs(raw: string): string[] {
-  if (raw.trim() === '') {
-    return [];
-  }
-
-  const parts: string[] = [];
-  let current = '';
-  let depth = 0;
-
-  for (const ch of raw) {
-    if (ch === '(') {
-      depth += 1;
-    } else if (ch === ')') {
-      depth -= 1;
-    }
-
-    if (ch === ',' && depth === 0) {
-      parts.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-
-  parts.push(current.trim());
-
-  return parts;
-}
-
-/**
- * The atom pill a `name(args)` reads as, or the refusal the reader is owed when the call does not fit the registered
- * shape. An unknown name reaches here only through a tokeniser that treats the identifier as an atom, which it only
- * does for registered names, so a missing registry entry is an internal inconsistency rather than a reader's error —
- * still worth saying rather than throwing a bare TypeError. The arity and empty-value checks are the reader's errors,
- * said in the vocabulary the box's own refusal line uses.
- */
-function atomPill(name: string, raw: string, negated: boolean): Leaf {
+function atomPill(name: string, typed: string, negated: boolean): Leaf {
   const atom = ATOMS.get(name);
 
   if (!atom) {
     throw new Error(`\`${name}\` is not a known function`);
   }
 
-  const args = splitArgs(raw);
-  const plural = atom.arity === 1 ? '' : 's';
-
-  if (args.length !== atom.arity) {
-    throw new Error(`\`${atom.name}(…)\` takes ${atom.arity} argument${plural}, not ${args.length}`);
-  }
-
-  if (args.some((value) => value === '')) {
-    throw new Error(`\`${atom.name}(…)\` needs a value in each slot`);
-  }
-
-  return { kind: 'atom', name: atom.name, args, negated };
+  return { kind: 'atom', name: atom.name, value: atom.value(typed), negated };
 }
 
 /**
  * The query in pieces. A term is whatever sits between two bits of punctuation, trimmed — and kept in the reader's own
  * case, since the game is case-insensitive and a nickname they typed with capitals should read back as theirs.
  *
- * **One exception is `name(args)`, where `name` is a registered atom** (`atoms.ts`). `(` keeps its grouping meaning
+ * **One exception is `name(value)`, where `name` is a registered atom** (`atoms.ts`). `(` keeps its grouping meaning
  * everywhere else, but a registered name touching `(` with no space between it and the paren consumes the balanced
- * tail as the atom's arguments and emits one `atom` token. A space between the name and the paren falls through to
- * the ordinary rule, so `costume (x)` is still the costume term AND the bracketed group `x`.
+ * tail as the atom's value and emits one `atom` token. A space between the name and the paren falls through to the
+ * ordinary rule, so `costume (x)` is still the costume term AND the bracketed group `x`.
  *
- * Iterated by codepoint via `[...text]` so an astral character inside an atom's argument (or inside a nickname past
+ * Iterated by codepoint via `[...text]` so an astral character inside an atom's value (or inside a nickname past
  * it) is one step rather than two, matching how the rest of the parser reads a `for...of` string.
  */
 function tokenise(text: string): Token[] {
@@ -272,11 +225,10 @@ function tokenise(text: string): Token[] {
       at += 1;
       offset += 1;
 
-      // Consume up to the matching `)`. Nested parens inside the argument string are tolerated — none of today's
-      // costume names carry them, but the rule costs nothing and reads cleanly where a future atom's value needs
-      // them.
+      // Consume up to the matching `)`. Nested parens inside the value are tolerated — no name the atoms look for
+      // carries them, but the rule costs nothing and reads cleanly where a future atom's value needs them.
       let depth = 1;
-      let args = '';
+      let value = '';
 
       while (at < chars.length && depth > 0) {
         const nested = chars[at];
@@ -287,22 +239,22 @@ function tokenise(text: string): Token[] {
 
         if (nested === '(') {
           depth += 1;
-          args += nested;
+          value += nested;
         } else if (nested === ')') {
           depth -= 1;
 
           if (depth > 0) {
-            args += nested;
+            value += nested;
           }
         } else {
-          args += nested;
+          value += nested;
         }
 
         at += 1;
         offset += nested.length;
       }
 
-      found.push({ kind: 'atom', text: `${name}(${args})`, name, args, closed: depth === 0, start, end: offset });
+      found.push({ kind: 'atom', text: `${name}(${value})`, name, value, closed: depth === 0, start, end: offset });
       continue;
     }
 
@@ -397,7 +349,7 @@ function parse(all: readonly Token[]): Node {
         throw new Error(`\`${token.name}(\` is never closed`);
       }
 
-      return atomPill(token.name, token.args, negated);
+      return atomPill(token.name, token.value, negated);
     }
 
     if (token.kind !== 'term') {
@@ -455,7 +407,8 @@ export function read(text: string): Read {
  * reader types. It reads the text however far it has got: a word is tinted by what it would be if the query around it
  * were finished, `(pika` and `shiny&` both still having a word to show.
  *
- * An atom's arguments are split but not held to its arity, which is the parser's refusal to make and not the tint's.
+ * An atom's value is taken as typed rather than read as its kind, which is the parser's refusal to make and not the
+ * tint's.
  */
 export const words = (text: string): { start: number; end: number; leaf: Leaf }[] =>
   tokenise(text).flatMap((token) => {
@@ -464,7 +417,7 @@ export const words = (text: string): { start: number; end: number; leaf: Leaf }[
     }
 
     if (token.kind === 'atom') {
-      const leaf: Leaf = { kind: 'atom', name: token.name, args: splitArgs(token.args), negated: false };
+      const leaf: Leaf = { kind: 'atom', name: token.name, value: token.value.trim(), negated: false };
 
       return [{ start: token.start, end: token.end, leaf }];
     }
