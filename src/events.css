@@ -327,8 +327,15 @@ body[data-page='events'] {
    * `src/chrome.css` and keep only their differences here: the full-row width, the 10px gap and the hairline below.
    */
 
+  /**
+   * The `.fold` base is `inline-flex`; `display: flex` here keeps the Events fold buttons on their own block line.
+   * `.agenda-all h2` has no font-size set and inherits the browser's `1.5em` default, so an inline-flex button inside
+   * would sit on a 24px text line and shift the heading's visible height a few pixels against the rest of the page.
+   */
+
   h2.group button.fold,
   .agenda-all button.fold {
+    display: flex;
     width: 100%;
     gap: 10px;
   }
