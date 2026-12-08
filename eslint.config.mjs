@@ -1,16 +1,19 @@
+import { join } from 'node:path';
+
 import globals from 'globals';
+import { includeIgnoreFile } from 'eslint/config';
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier/flat';
 import stylistic from '@stylistic/eslint-plugin';
 import tseslint from 'typescript-eslint';
 
 export default [
-  {
-    // The build's output rather than anything anyone wrote: `dist/` would be linted as a second copy of every module,
-    // and `.types/` is generated declarations. `.claude/worktrees/` is another branch's checkout, which flat config
-    // lints too, a leading dot no longer being ignored.
-    ignores: ['dist/**', '.types/**', '.claude/worktrees/**'],
-  },
+  // Whatever the repository does not track goes unlinted, so a checkout lints as CI's fresh clone of it does: `dist/`
+  // would be a second copy of every module, `.types/` is generated declarations, `.claude/worktrees/` is another
+  // branch's checkout and `.cache/` holds whatever a run or a session left there. Flat config reads no ignore file of
+  // its own and lints a directory with a leading dot like any other, so the list is read from `.gitignore`, as Prettier
+  // reads it, rather than kept a second time here to drift from it.
+  includeIgnoreFile(join(import.meta.dirname, '.gitignore')),
 
   js.configs.recommended,
 
