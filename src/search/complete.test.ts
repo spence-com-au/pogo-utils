@@ -197,10 +197,17 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   expect(help('caught')).toMatch(/\.\./);
 });
 
-test('a caret in an empty call is awaiting its value, and nowhere else is', () => {
+test('a caret between the brackets of an empty call is awaiting its value, and nowhere else is', () => {
   expect(awaiting('shiny & costume()', 'shiny & costume('.length)).toBe(true);
   expect(awaiting('costume(  )', 'costume( '.length)).toBe(true);
+  expect(awaiting('costume(  )', 'costume(  '.length)).toBe(true);
   expect(awaiting('costume(', 'costume('.length)).toBe(true);
+  expect(awaiting('!iv()', '!iv('.length)).toBe(true);
+
+  // Past the `)` of a call typed whole, which is read on the pause, and on its name, up to the `(` itself.
+  expect(awaiting('shiny & iv()', 'shiny & iv()'.length)).toBe(false);
+  expect(awaiting('iv()', 'i'.length)).toBe(false);
+  expect(awaiting('iv()', 'iv'.length)).toBe(false);
 
   // A value typed, the caret gone on to another word, or no call at all.
   expect(awaiting('costume(g)', 'costume(g'.length)).toBe(false);

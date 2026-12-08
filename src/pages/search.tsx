@@ -489,8 +489,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   useEffect(() => settle, []);
 
   /**
-   * New text in the box, read once the reader pauses. A pause with the caret in an empty call waits for the next one,
-   * the reader having taken an atom's row and not yet typed its value; leaving the box reads it all the same.
+   * New text in the box, read once the reader pauses. A pause with the caret between the brackets of an empty call
+   * waits for the next one, the reader having taken an atom's row and not yet typed its value; leaving the box reads it
+   * all the same.
    */
   function typeText(text: string) {
     setRaw(text);

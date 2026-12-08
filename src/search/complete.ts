@@ -174,17 +174,28 @@ export interface Word {
  * one ends.
  */
 const callAt = (text: string, caret: number) =>
-  words(text).find(({ start, end, leaf }) => leaf.kind === 'atom' && start < caret && caret <= end)?.leaf;
+  words(text).find(({ start, end, leaf }) => leaf.kind === 'atom' && start < caret && caret <= end);
 
 /**
- * Whether the caret is in a call with nothing between its brackets yet, which is where taking an atom's row leaves it.
- * The page's read on a pause waits while this holds, or it would say the call needs a value before the reader has had
- * a chance to type one; leaving the box reads it all the same.
+ * Whether the caret is between the brackets of a call with nothing in them yet, which is where taking an atom's row
+ * leaves it. The page's read on a pause waits while this holds, or it would say the call needs a value before the
+ * reader has had a chance to type one; leaving the box reads it all the same.
+ *
+ * Only between the brackets: a caret on the name or past the `)` has moved on from the value, and an `iv()` typed whole
+ * and left that way is read on the pause as it always was.
  */
 export function awaiting(text: string, caret: number) {
   const call = callAt(text, caret);
+  const leaf = call?.leaf;
 
-  return call?.kind === 'atom' && call.value === '';
+  if (call === undefined || leaf?.kind !== 'atom' || leaf.value !== '') {
+    return false;
+  }
+
+  // A call with nothing in it holds only spaces after its `(`, so it is closed exactly where it ends in a `)`.
+  const inside = call.end - (text[call.end - 1] === ')' ? 1 : 0);
+
+  return caret > call.start + leaf.name.length && caret <= inside;
 }
 
 /**
