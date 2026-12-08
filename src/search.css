@@ -1006,6 +1006,97 @@ body[data-page='search'] {
     outline-offset: 1px;
   }
 
+  /* The Group button and the order sit together at the end of the heading, wrapping under the count on a phone. */
+
+  .arrange {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .grouping {
+    position: relative;
+  }
+
+  /**
+   * The Group button wears the order's pill, so the two read as one pair of controls. It names every field picked, cut
+   * short past a width the heading can spare, with the whole list in its title.
+   */
+
+  .group-by,
+  .results .back {
+    max-width: 20em;
+    min-height: 44px;
+    padding: 0 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .group-by:focus-visible,
+  .results .back:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 1px;
+  }
+
+  .results .back {
+    margin-bottom: 12px;
+  }
+
+  /* The list of fields hangs under the button, over the cards, as the top bar's menus hang from theirs. */
+
+  .group-fields {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 6px);
+    right: 0;
+    display: grid;
+    min-width: 13em;
+    gap: 2px;
+    margin: 0;
+    padding: 8px 12px 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+
+  .group-fields[hidden] {
+    display: none !important;
+  }
+
+  .group-fields legend {
+    float: left;
+    width: 100%;
+    padding: 4px 0 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .group-fields label {
+    display: flex;
+    min-height: 36px;
+    gap: 10px;
+    align-items: center;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .group-fields input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
   /* The block padding is the grid's own, standing in for the rows it has not drawn. */
 
   .mons {
@@ -1028,6 +1119,33 @@ body[data-page='search'] {
     border-radius: 12px;
     background: var(--panel);
     box-shadow: var(--shadow);
+  }
+
+  /**
+   * A group's card is a button, the whole card opening the group, so it sets aside a button's own font, colour and
+   * alignment for the card's and fills the grid's cell as a Pokémon's card does.
+   */
+
+  .slot {
+    display: flex;
+    min-width: 0;
+  }
+
+  button.mon.group {
+    width: 100%;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  button.mon.group:hover {
+    border-color: var(--track);
+  }
+
+  button.mon.group:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 2px;
   }
 
   /**

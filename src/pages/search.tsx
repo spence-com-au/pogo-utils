@@ -25,7 +25,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { useInventory } from '../inventory-store.js';
 import { copyHint } from '../platform.js';
-import { compose, emptyState, fromFragment, presetTree, toFragment, type State } from '../search/query.js';
+import { compose, emptyState, fromFragment, presetTree, presetView, toFragment, type State } from '../search/query.js';
+import { forgetStoredSort } from '../search/results.js';
+import { settled, withGroup, type View } from '../search/view.js';
 import {
   loadCollapsed,
   loadFavourites,
@@ -238,7 +240,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * The arrangement as a favourite carries it, which is the link without the Compact toggle: that is how this reader
    * likes their strings rather than part of what they searched for, so loading a favourite leaves it as it is, the way
-   * a preset does.
+   * a preset does. The grouping and the order go with it, being how this search's finds were being looked at.
    */
   const keeping = toFragment({ ...state, optimise: false });
 
@@ -259,6 +261,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   useEffect(() => {
     replaceQuery('search', mine);
   }, [mine]);
+
+  // The order an earlier visit kept in storage, which the link carries now.
+  useEffect(forgetStoredSort, []);
 
   useEffect(() => {
     document.getElementById(`suggestion-${active}`)?.scrollIntoView({ block: 'nearest' });
@@ -345,9 +350,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * each are, laid out as clauses on the way in. A span box being typed in names a path in the tree being replaced, and
    * `raw` is wiped because the reader's typed form no longer describes this tree. The refusal under the box goes too —
    * it was about text that no longer sits there.
+   *
+   * `view` is the grouping and order to lay the results out in, which a favourite always carries and a preset only
+   * sometimes does (`presetView`); without one, the reader's own stays.
    */
-  function arrange(tree: Node) {
-    setState((was) => ({ ...was, tree: cardsOf(tree) }));
+  function arrange(tree: Node, view?: View) {
+    setState((was) => settled({ ...was, ...view, tree: cardsOf(tree) }));
     setTypedBound(null);
     setRaw('');
     setRawError(null);
@@ -412,11 +420,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * Back to the blank page, which is the box's text as well as the pills: a typed query left behind would come back
    * full over a search that says nothing.
    *
-   * The Compact toggle is not cleared. It is a setting for whatever the reader does next rather than a leftover of
-   * what they did last, and it says on screen which way it is set.
+   * The Compact toggle is not cleared, and nor are the grouping and the order. Each is a setting for whatever the reader
+   * does next rather than a leftover of what they did last, and each says on screen which way it is set.
    */
   function clear() {
-    setState((was) => ({ ...emptyState(), optimise: was.optimise }));
+    setState((was) => ({ ...emptyState(), optimise: was.optimise, group: was.group, sort: was.sort }));
     resetBoxes();
   }
 
@@ -1082,7 +1090,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
                   return (
                     <span key={`preset:${preset.id}`} class={action === 'Hide' ? 'saved' : 'saved hidden'}>
-                      <button type="button" onClick={() => arrange(presetTree(preset))}>
+                      <button type="button" onClick={() => arrange(presetTree(preset), presetView(state, preset))}>
                         <span>{preset.label}</span>
                         <span class="note">{preset.note}</span>
                       </button>
@@ -1099,13 +1107,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   );
                 }
 
-                // A saved search notes the string it composes, which is the one thing about it a name cannot say.
+                // A saved search notes the string it composes, which is the one thing about it a name cannot say. It is a
+                // link, so it carries how its results were laid out as well, and one saved before links carried that
+                // opens ungrouped in Recent.
                 const { label, fragment: saved } = entry.favourite;
-                const { tree } = fromFragment(saved);
+                const { tree, group, sort } = fromFragment(saved);
 
                 return (
                   <span key={`saved:${label}`} class="saved">
-                    <button type="button" onClick={() => arrange(tree)}>
+                    <button type="button" onClick={() => arrange(tree, { group, sort })}>
                       <span>{label}</span>
                       <code class="note">{compose({ tree, optimise: false }).query}</code>
                     </button>
@@ -1145,7 +1155,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           </div>
         </section>
 
-        <Results tree={state.tree} folded={collapsed.includes('results')} onFold={() => toggleCollapsed('results')} />
+        <Results
+          tree={state.tree}
+          view={{ group: state.group, sort: state.sort }}
+          onGroup={(group) => setState((was) => withGroup(was, group))}
+          onSort={(sort) => setState((was) => settled({ ...was, sort }))}
+          folded={collapsed.includes('results')}
+          onFold={() => toggleCollapsed('results')}
+        />
       </main>
 
       {/*

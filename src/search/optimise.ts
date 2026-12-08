@@ -30,7 +30,7 @@ import POKEMON from '../pokemon/pokedex.js';
 import { GROUPS, IDS_BY_TERM, RANGES_BY_ID, SPAN, type Group as Category, type Term } from './terms.js';
 import { inGameTerms } from './clauses.js';
 import { isGroup, leafText, whole, type Group, type Leaf, type Node } from './tree.js';
-import { compose, type State } from './query.js';
+import { compose, type Search } from './query.js';
 
 /** A run of dex numbers, inclusive at both ends, which is every shape of number the game reads: `4` is `[4, 4]`. */
 type Span = [number, number];
@@ -564,7 +564,7 @@ function short(node: Node, told: Told): Node {
  * string to trust on a mass transfer with no way to check it. `lossy` marks the reductions that are not an
  * equivalence, both of them rewrites of a name, which is the one leaf matching nicknames as well as species.
  */
-export function optimise(state: State) {
+export function optimise<T extends Search>(state: T) {
   const told: Told = { rewrites: [], lossy: { narrowed: false, widened: false } };
 
   // An atom with a term in the game is that term before anything is shortened, so the `0*,1*,2*,3*` written for
@@ -593,7 +593,7 @@ const EXACT: Lossy = { narrowed: false, widened: false };
  * term for it. Named here because it is already composed, and composing it again in the page would be the same work
  * done a second time per keystroke.
  */
-export function current(state: State) {
+export function current(state: Search) {
   const plain = compose({ ...state, optimise: false });
   const untouched = { rewrites: [] as readonly [string, string][], lossy: EXACT };
 

@@ -10,7 +10,8 @@ import { installFakeStorage } from '../testing/storage.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging } from './judge.js';
 import { read } from './parse.js';
-import { loadSort, resultsOf, shownName, SORT_KEY, sorted, sprites, storeSort, type Sort } from './results.js';
+import { forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';
+import type { Sort } from './view.js';
 import { expect, test } from 'vitest';
 
 const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
@@ -70,24 +71,19 @@ test('sorts as the game does, ties falling to the newest catch', () => {
   expect(names('name').slice(0, 2)).toEqual(['Charmander', 'Dragonite']);
 });
 
-test('the order picked is kept, Recent standing in where storage holds none or will not answer', () => {
+test('Count leaves each Pokémon to the tie, as it is inside an opened group', () => {
+  expect(names('count')).toEqual(names('recent'));
+});
+
+test('the order an earlier visit kept in storage is cleared, the link carrying it now', () => {
   const storage = installFakeStorage();
 
-  expect(loadSort()).toBe('recent');
-  storeSort('cp');
-  expect(loadSort()).toBe('cp');
-
-  // JSON, as the backup carries only what parses, and writes it back through `JSON.stringify`.
-  expect(storage.getItem(SORT_KEY)).toBe('"cp"');
-
-  storage.setItem(SORT_KEY, '"sideways"');
-  expect(loadSort()).toBe('recent');
-  storage.setItem(SORT_KEY, 'cp');
-  expect(loadSort()).toBe('recent');
+  storage.setItem(STORED_SORT_KEY, '"cp"');
+  forgetStoredSort();
+  expect(storage.getItem(STORED_SORT_KEY)).toBeNull();
 
   storage.throws = true;
-  expect(() => storeSort('hp')).not.toThrow();
-  expect(loadSort()).toBe('recent');
+  expect(() => forgetStoredSort()).not.toThrow();
 });
 
 test("the card's name works in the form the game leaves to the sprite", () => {

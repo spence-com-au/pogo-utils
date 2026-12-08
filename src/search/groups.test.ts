@@ -1,0 +1,198 @@
+/**
+ * The matches gathered into groups, from the made-up PGSharp export the converter is tested on: which Pokémon share a
+ * card, what the card is called, the order the cards go in, and the picture each is drawn with.
+ */
+
+import { ICON_BASE } from '../pokedex/icons.js';
+import { fixture } from '../testing/fixture.mts';
+import { DATA } from '../testing/game-master.mts';
+import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
+import { groupsOf, labelOf, sampleOf, type Group } from './groups.js';
+import { sprites } from './results.js';
+import type { GroupField, Sort } from './view.js';
+import { expect, test } from 'vitest';
+
+const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
+const ROWS = rowsOf(parseSnapshot(text('../tools/inventory/fixtures/snapshot.json')), DATA);
+
+/** A group as its card reads: the label, then how many it holds. */
+const card = ({ label, rows }: Group) => `${label.map(({ text: word }) => word).join(' · ')} ×${rows.length}`;
+
+/** The cards the fixture groups into by `fields`, in `sort`'s order. */
+const cards = (fields: readonly GroupField[], sort: Sort = 'recent') => groupsOf(ROWS, fields, sort).map(card);
+
+/** The fixture's row at `index`, as the export numbers them from 1. */
+function row(index: number): Row {
+  const found = ROWS.find((one) => one.index === index);
+
+  if (!found) {
+    throw new Error(`the fixture has no row ${index}`);
+  }
+
+  return found;
+}
+
+/** A label as it reads, of a row with `fields` set over the fixture's first Pokémon, a plain male Pikachu. */
+const named = (fields: readonly GroupField[], over: Partial<Row> = {}) =>
+  labelOf({ ...row(1), ...over }, fields)
+    .map(({ text: word }) => word)
+    .join(' · ');
+
+test('the Pokémon that agree on every field picked share a card, which counts them', () => {
+  // Recent, the newest catch's group first: the two Pikachu share one, wherever the second sorts on its own.
+  expect(cards(['species'])).toEqual([
+    'Pikachu ×2',
+    'Marowak ×1',
+    'Venusaur ×1',
+    'Unown ×1',
+    'Deoxys ×1',
+    'Charmander ×1',
+    'Sylveon ×1',
+    'Sinistea ×1',
+    'Flabébé ×1',
+    'Unknown species ×1',
+    'Dragonite ×1',
+  ]);
+
+  // Adding the costume parts them: one wears none, so its card says nothing of it.
+  expect(cards(['species', 'costume']).slice(0, 1)).toEqual(['Pikachu ×1']);
+  expect(cards(['species', 'costume'])).toContain('Pikachu · Gofest 2026 Cap Red ×1');
+});
+
+test('an ordinary value says nothing unless the card would say nothing at all', () => {
+  expect(cards(['costume'])).toEqual([
+    'No costume ×9',
+    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×1',
+    'Gofest 2026 Cap Red ×1',
+    'A Halloween 2026 01 ×1',
+  ]);
+
+  expect(cards(['shiny'])).toEqual(['Not shiny ×11', 'Shiny ×1']);
+  expect(cards(['size'])).toEqual(['Average size ×8', 'XL ×2', 'XXL ×1', 'XXS ×1']);
+  expect(cards(['alignment'])).toEqual(['Not shadow or purified ×10', 'Shadow ×1', 'Purified ×1']);
+  expect(cards(['lucky'])).toEqual(['Not lucky ×11', 'Lucky ×1']);
+
+  // Every ordinary value picked is named where none of them says anything.
+  expect(named(['costume', 'shiny'])).toBe('No costume · Not shiny');
+  expect(named(['species', 'costume', 'shiny'])).toBe('Pikachu');
+  expect(named(['costume', 'shiny'], { shiny: true })).toBe('Shiny');
+});
+
+test('a form is worked into the name beside the species, and is a word of its own without it', () => {
+  expect(named(['species', 'form'], { species: 'Marowak', form: 'Alola' })).toBe('Alolan Marowak');
+  expect(named(['species', 'form'], { species: 'Unown', form: 'R' })).toBe('Unown (R)');
+  expect(named(['species'], { species: 'Marowak', form: 'Alola' })).toBe('Marowak');
+
+  expect(cards(['form'])).toEqual([
+    'Normal form ×6',
+    'Alola ×1',
+    'R ×1',
+    'Attack ×1',
+    'Antique ×1',
+    'Blue ×1',
+    'Unknown form ×1',
+  ]);
+});
+
+test('each field is read off the Pokémon in the words the card can hold', () => {
+  expect(named(['species', 'shiny', 'gender', 'size', 'alignment', 'lucky'], row(2))).toBe('Marowak · Shiny · ♀ · XL');
+  expect(named(['species', 'shiny', 'gender', 'size', 'alignment', 'lucky'], row(5))).toBe(
+    'Charmander · ♂ · XL · Shadow',
+  );
+  expect(named(['species', 'gender', 'lucky'], row(4))).toBe('Deoxys · Lucky');
+
+  // A mark is told to a screen reader in words.
+  expect(labelOf(row(2), ['gender'])).toEqual([{ text: '♀', spoken: 'Female' }]);
+  expect(labelOf(row(1), ['gender'])).toEqual([{ text: '♂', spoken: 'Male' }]);
+
+  // A species with no gender says nothing of it, as an ordinary value does, and names it only on a card of its own.
+  expect(named(['species', 'gender'], row(3))).toBe('Unown');
+  expect(named(['gender'], row(3))).toBe('Genderless');
+});
+
+test('what the export cannot settle is a group of its own rather than a guess', () => {
+  // The game master has no name for this costume.
+  expect(named(['costume'], { costume: null })).toBe('Unknown costume');
+  expect(named(['gender'], { gender: null })).toBe('Unknown gender');
+  expect(named(['species', 'form'], { species: null })).toBe('Unknown species');
+
+  // A costume the export gave only by its number is all the ones it might be, apart from each of them, and the same
+  // choice whichever order the names come in.
+  const sylveon = row(7);
+  const choice = sylveon.costume ?? [];
+  const settled: Row = { ...sylveon, index: 100, costume: ['Holiday 2022'] };
+  const shuffled: Row = { ...sylveon, index: 101, costume: choice.toReversed() };
+
+  expect(groupsOf([sylveon, settled, shuffled], ['costume'], 'recent').map(card)).toEqual([
+    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×2',
+    'Holiday 2022 ×1',
+  ]);
+});
+
+test('a group stands where its first Pokémon would, and keeps its Pokémon in that order', () => {
+  expect(cards(['species'], 'number').slice(0, 4)).toEqual([
+    'Venusaur ×1',
+    'Charmander ×1',
+    'Pikachu ×2',
+    'Marowak ×1',
+  ]);
+  expect(cards(['species'], 'number').at(-1)).toBe('Unknown species ×1');
+
+  const byCp = groupsOf(ROWS, ['costume'], 'cp');
+
+  expect(byCp.map(card)).toEqual([
+    'No costume ×9',
+    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×1',
+    'Gofest 2026 Cap Red ×1',
+    'A Halloween 2026 01 ×1',
+  ]);
+  expect(byCp[0]?.rows.map(({ cp }) => cp)).toEqual([3792, 3100, 2100, 1203, 764, 540, 421, 300, 100]);
+});
+
+test('Count puts the biggest group first, ties and the Pokémon inside each going newest first', () => {
+  expect(cards(['species'], 'count')).toEqual([
+    'Pikachu ×2',
+    'Marowak ×1',
+    'Venusaur ×1',
+    'Unown ×1',
+    'Deoxys ×1',
+    'Charmander ×1',
+    'Sylveon ×1',
+    'Sinistea ×1',
+    'Flabébé ×1',
+    'Unknown species ×1',
+    'Dragonite ×1',
+  ]);
+
+  expect(cards(['costume'], 'count')[0]).toBe('No costume ×9');
+  expect(groupsOf(ROWS, ['species'], 'count')[0]?.rows.map(({ index }) => index)).toEqual([1, 8]);
+});
+
+test("a group's card is drawn as what its Pokémon have in common", () => {
+  const spriteOf = sprites(DATA);
+
+  const drawn = (index: number, fields: readonly GroupField[]) => {
+    const [group] = groupsOf([row(index)], fields, 'recent');
+
+    if (!group) {
+      throw new Error(`row ${index} made no group`);
+    }
+
+    return sampleOf(group, fields);
+  };
+
+  // A shiny Alolan Marowak grouped by its species alone is drawn as a plain Marowak, and as itself once its form and
+  // colouring are picked too.
+  expect(spriteOf(drawn(2, ['species']))).toBe(`${ICON_BASE}pm105.icon.png`);
+  expect(spriteOf(drawn(2, ['species', 'form', 'shiny']))).toBe(`${ICON_BASE}pm105.fALOLA.s.icon.png`);
+
+  // A costume is drawn only where the costume is picked.
+  expect(spriteOf(drawn(8, ['species']))).toBe(`${ICON_BASE}pm25.icon.png`);
+  expect(spriteOf(drawn(8, ['species', 'costume']))).not.toBe(`${ICON_BASE}pm25.icon.png`);
+
+  // The marks and the lucky shimmer follow the same rule.
+  expect(drawn(4, ['species'])).toMatchObject({ lucky: false });
+  expect(drawn(4, ['species', 'lucky'])).toMatchObject({ lucky: true });
+  expect(drawn(5, ['species'])).toMatchObject({ shadow: false });
+  expect(drawn(5, ['alignment'])).toMatchObject({ shadow: true, species: 'Charmander' });
+});
