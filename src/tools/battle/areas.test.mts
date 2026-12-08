@@ -87,6 +87,11 @@ function masked(image: Image, areas: readonly Area[]): { image: Image; within: (
 
   const data = Uint8Array.from(image.data);
 
+  // A pixel at a time as a 32-bit word, each a copy's own buffer from its start: a subarray for each pixel's four bytes
+  // took three times as long, the most of any of this file's own work.
+  const pixels = new Uint32Array(data.buffer);
+  const was = new Uint32Array(Uint8Array.from(image.data).buffer);
+
   from.forEach((source, block) => {
     const [x, y] = [(block % across) * side, Math.floor(block / across) * side];
     const [sx, sy] = [(source % across) * side, Math.floor(source / across) * side];
@@ -97,8 +102,7 @@ function masked(image: Image, areas: readonly Area[]): { image: Image; within: (
 
         if (!kept[at]) {
           // The blocks on the right and bottom edges are cut short, so a pixel taken from past one wraps around.
-          const was = (((sy + row) % height) * width + ((sx + column) % width)) * 4;
-          data.set(image.data.subarray(was, was + 4), at * 4);
+          pixels[at] = was[((sy + row) % height) * width + ((sx + column) % width)] ?? 0;
         }
       }
     }
