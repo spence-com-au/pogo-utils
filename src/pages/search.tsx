@@ -9,7 +9,8 @@
  * pills, which is the form worth pressing: a press on one rules it out or back in, its ✕ takes it off and a span's ends
  * are boxes of their own. Pressed anywhere else, it turns into the text of the search, each word tinted by what it
  * reads as and the word at the caret offered whatever it could become (`complete.js`). Leaving it lays the text back
- * out as pills. A word not yet started is offered the whole catalogue, which is how a reader finds what there is.
+ * out as pills. A word not yet started is offered the catalogue's kinds, each opening its own rows, which is how a
+ * reader finds what there is.
  *
  * **The brackets the game has none of are typed here all the same**, because a search is often easier to say that way
  * and `parse.js` reads them either way. So the box keeps the reader's own text while it shows pills, and only on the
@@ -19,9 +20,10 @@
  */
 
 import { Fragment } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
+import { useInventory } from '../inventory-store.js';
 import { copyHint } from '../platform.js';
 import { compose, emptyState, fromFragment, presetTree, toFragment, type State } from '../search/query.js';
 import {
@@ -48,9 +50,12 @@ import { asCards, cardsOf, pillsOf } from '../search/cards.js';
 import { clausesOf } from '../search/clauses.js';
 import {
   awaiting,
-  completions,
+  browse,
   finished,
+  hint,
   joined,
+  offers,
+  ownedBy,
   taken,
   tints,
   wordAt,
@@ -163,6 +168,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const [caretAt, setCaretAt] = useState<number | null>(null);
 
   /**
+   * The costumes, forms and nicknames the export holds, which the values of the three atoms that look for a name are
+   * offered from. Nothing while no export is open, when there is nothing for those atoms to search either.
+   */
+  const { rows } = useInventory();
+  const owned = useMemo(() => ownedBy(rows ?? []), [rows]);
+
+  /**
    * The name being typed for the next favourite, and whether the last write of the list was refused. The list itself is
    * not state: it is read from storage on every render and every write, as `release-store.ts` reads its version, so an
    * import from Settings is what the next save builds on rather than something a copy held here would overwrite. The
@@ -198,6 +210,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   const inputRef = useRef<HTMLInputElement>(null);
   const tintsRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const namingRef = useRef<HTMLDialogElement>(null);
 
   /** *Type to add*, which a keyboard reader leaving the box with Enter or Escape lands back on. */
@@ -287,15 +300,32 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * The rows for the word at the caret. A word not yet started is only offered the catalogue when the reader asked —
-   * opening the box, or an arrow key — since otherwise every `&` typed would cover the page with it.
+   * The rows for the word at the caret. A word not yet started is only offered the kinds when the reader asked —
+   * opening the box, or an arrow key — since otherwise every `&` typed would cover the page with them.
    */
   function offer(text: string, caret: number, asked: boolean) {
     const at = wordAt(text, caret);
 
     setWord(at);
-    setOffered(at === null || (at.typed.trim() === '' && !asked) ? [] : completions(at.typed));
+    setOffered(offers(at, owned, asked));
     setActive(-1);
+  }
+
+  /**
+   * A kind's rows in place of the list of kinds, or the kinds back in place of a kind's rows, the word at the caret left
+   * as it is. Opened from the keyboard, the arrow keys go on from where they were: on a kind's first row going in, and
+   * on the kind just left coming back out. A pointer has nothing for the keyboard to go on from.
+   */
+  function show(kind: string, keyed: boolean) {
+    const left = offered[1]?.kind;
+    const next = browse(kind);
+
+    setOffered(next);
+    setActive(!keyed ? -1 : kind === '' ? next.findIndex((row) => row.opens === left) : 1);
+
+    if (listRef.current !== null) {
+      listRef.current.scrollTop = 0;
+    }
   }
 
   /**
@@ -546,16 +576,33 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     closeList();
   }
 
-  /** A row taken in place of the word it was offered for. */
-  function take(row: Completion) {
-    if (word !== null) {
-      const after = taken(raw, word, row);
+  /**
+   * A row taken in place of the word it was offered for, or the list a kind's row opens. An atom's row leaves the caret
+   * between its brackets, where the list goes straight on to the values it could hold, or says what goes there.
+   */
+  function take(row: Completion, keyed = false) {
+    if (row.opens !== undefined) {
+      show(row.opens, keyed);
 
-      typeText(after.text);
-      setCaretAt(after.caret);
+      return;
     }
 
-    closeList();
+    if (word === null) {
+      closeList();
+
+      return;
+    }
+
+    const after = taken(raw, word, row);
+
+    typeText(after.text);
+    setCaretAt(after.caret);
+
+    if (wordAt(after.text, after.caret)?.atom === undefined) {
+      closeList();
+    } else {
+      offer(after.text, after.caret, true);
+    }
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -579,7 +626,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       const row = offered[active];
 
       if (row) {
-        take(row);
+        take(row, true);
       } else {
         refocusRef.current = true;
         inputRef.current?.blur();
@@ -591,7 +638,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     if (event.key === 'Escape') {
       event.preventDefault();
 
-      if (offered.length > 0) {
+      // Out of a kind's rows and back to the kinds, before the list closes and the box is left.
+      if (offered[0]?.opens === '') {
+        show('', true);
+      } else if (offered.length > 0) {
         closeList();
       } else {
         refocusRef.current = true;
@@ -747,6 +797,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   const activeRow = offered[active];
 
+  /**
+   * What is said under the list: the help of the row the keyboard is on, or, between a call's brackets with no row to
+   * offer, what goes there.
+   */
+  const footer = activeRow?.help ?? (offered.length === 0 ? hint(word) : undefined);
+
   return (
     <>
       <header class="page">
@@ -813,14 +869,26 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                  * closes the list, by which point there is no row left to have been clicked.
                  *
                  * A row is keyed by its kind and label rather than by what it writes, two ranges both writing `hp`;
-                 * `complete.test.ts` holds the pair unique.
+                 * `complete.test.ts` holds the pair unique. A kind's rows are headed by the kind, under the row back
+                 * to the kinds; every other list says each row's kind beside it, if anything.
                  */}
-                <div class="popup" hidden={offered.length === 0} onMouseDown={(event) => event.preventDefault()}>
+                <div
+                  class="popup"
+                  hidden={offered.length === 0 && footer === undefined}
+                  onMouseDown={(event) => event.preventDefault()}
+                >
                   {/* [html-validate-disable-next prefer-native-element -- a select cannot be a combobox's popup] */}
-                  <ul class="suggestions" id="suggestions" role="listbox" aria-label="Completions">
+                  <ul
+                    ref={listRef}
+                    class="suggestions"
+                    id="suggestions"
+                    role="listbox"
+                    aria-label="Completions"
+                    hidden={offered.length === 0}
+                  >
                     {offered.map((row, index) => (
                       <Fragment key={`${row.kind}:${row.label}`}>
-                        {offered[index - 1]?.kind !== row.kind && (
+                        {index === 1 && offered[0]?.opens === '' && (
                           <li class="kind" role="presentation">
                             {row.kind}
                           </li>
@@ -828,17 +896,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                         <li
                           id={`suggestion-${index}`}
                           role="option"
+                          class={row.opens === '' ? 'back' : row.opens === undefined ? undefined : 'opens'}
                           aria-selected={index === active}
                           onMouseDown={() => take(row)}
                         >
-                          <span>{row.label}</span>
-                          <code>{row.writes}</code>
+                          <span class="called">{row.label}</span>
+                          {row.note !== undefined && <span class="note">{row.note}</span>}
                         </li>
                       </Fragment>
                     ))}
                   </ul>
-                  <p class="help" hidden={activeRow?.help === undefined}>
-                    {ticked(activeRow?.help ?? '')}
+                  <p class="help" hidden={footer === undefined}>
+                    {ticked(footer ?? '')}
                   </p>
                 </div>
               </div>
@@ -946,15 +1015,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
           <p class="help" id="syntaxHelp" hidden={!editing}>
             <code>&amp;</code> means and, a comma means or, and <code>!</code> rules out. You can use brackets, which
-            the game can't take. <code>costume(…)</code>, <code>form(…)</code>, <code>nickname(…)</code> and{' '}
-            <code>species(…)</code> find a name containing what you type, as in <code>costume(gofest 2026)</code>,{' '}
-            <code>form(alola)</code>, <code>nickname(pvp)</code> or <code>species(chu)</code>, and take one name each.{' '}
-            <code>iv(…)</code> finds the three IVs added up, from 0 to 45, and <code>attack(…)</code>,{' '}
-            <code>defense(…)</code> and <code>stamina(…)</code> one IV, from 0 to 15. Each takes a number or a range, as
-            in <code>iv(44-)</code> or <code>attack(0..1)</code>. <code>caught(…)</code> finds when you caught it: a
-            year, a month, a day, or a range with <code>..</code>, as in <code>caught(2024-06..2024-08)</code>. Where
-            the game has a search that means the same, Copy writes that instead: <code>iv(45)</code> is <code>4*</code>,{' '}
-            <code>attack(15)</code> is <code>4attack</code> and <code>caught(2024)</code> is <code>year2024</code>.
+            the game can't take. Functions such as <code>species(…)</code> and <code>iv(…)</code> search your PGSharp
+            export. Where the game has a search that means the same, Copy writes that instead, so <code>iv(45)</code>{' '}
+            copies as <code>4*</code>.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
