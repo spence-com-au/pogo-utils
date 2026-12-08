@@ -17,18 +17,19 @@
   squash commit. Check the PR with `gh pr view <n> --json headRefName,state` and reach for `-D` only once it shows
   `MERGED`.
 - **Show a change to a user interface in screenshots.** A pull request that changes anything a UI draws — a web page, an
-  app, a game — carries screenshots of it, so a reviewer can judge it without checking the branch out. One with no UI to
-  draw, such as a change to workflows or configuration, has nothing to show and carries none.
+  app, a game — carries screenshots of it, so a reviewer can judge it without checking the branch out, and the
+  `Check for visuals` check fails one that changes UI files without any. One with no UI to draw, such as a change to
+  workflows or configuration, has nothing to show and carries none, and one that touches UI files without changing what
+  they draw, such as a refactor, takes the `uploads:skip-verify` label instead.
   - **Where they come from.** The branch's come from a real build of it, served locally the way the repository's own
     instructions say, and `master`'s from wherever it is deployed, or a build of `master` where nothing serves it.
   - **What to show.** Show each state the change adds, and at phone width where the layout differs there. A change that
     reshapes something the UI already drew — a bug fix, a redesign, a restyle — shows the old state beside the new one,
     so a reviewer sees what changed without having to imagine either. A pure addition, where nothing was there before,
     shows the new state alone.
-  - **Where to put them.** Reference each image in the PR body by its local path, as `![Before](./before.png)`, and pass
-    the file to `gh pr create --attach`, which uploads it to GitHub and rewrites the reference to the uploaded URL, so
-    nothing lands on the branch. The body rather than a comment, because the body is what a reviewer reads first and the
-    one place that can always show the current state: when a later push changes what the UI draws, take the screenshots
-    again and replace them there, rather than leaving the old set in place or posting a new set in a comment. Pass the
-    whole body to `gh pr edit --body-file` alongside `--attach`, since `--attach` on its own appends the new set below
-    the old one.
+  - **Where to put them.** Upload them through the [uploads.sh](https://uploads.sh/docs/mcp) MCP server, whose GitHub
+    App lists them in one comment on the PR and keeps it current. Call `sign_upload_url` with `repo`, the filenames and
+    either `branch` before the PR exists or `pr` after, and run the `curl` line it returns for each file. Pass `state`
+    as `before` for `master`'s and `after` for the branch's, so the comment pairs them, and upload a retaken one under
+    the same filename, which replaces it in place. Then call `promote` when the PR opens, to move the staged ones onto
+    it, or `comment` after uploading to an open one, to list the new ones.
