@@ -28,7 +28,10 @@ export type Verdict = 'yes' | 'no' | 'unsure';
 /** What a search is judged against: every Pokémon the reader has, the game data and the time it is asked at. */
 export interface Collection {
   rows: readonly Row[];
-  data: Pick<GameData, 'combat' | 'costumes' | 'cpm' | 'effectiveness' | 'forms' | 'megas' | 'moveNumbers'>;
+  data: Pick<
+    GameData,
+    'adventure' | 'combat' | 'costumes' | 'cpm' | 'effectiveness' | 'forms' | 'megas' | 'moveNumbers'
+  >;
   now: number;
 }
 
@@ -238,6 +241,42 @@ export function judging({ rows, data, now }: Collection) {
 
     return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? null;
   };
+
+  // Whether a move in one of these slots is one no TM teaches the Pokémon's form, which is what `@special` asks: Niantic's
+  // help gives "a Mewtwo with Shadowball or a Purified Pokémon with Return", and the community phrase list Elite TM
+  // moves, legacy moves, Frustration and Return. A move missing from the form's pool altogether is legacy, as an Altered
+  // Forme Dialga's Roar of Time is.
+  //
+  // That every move no TM teaches is special, however the Pokémon came by it, is inferred rather than checked against the
+  // game: the game master marks nothing else a legacy move could be found by, and the Special moves preset rules out
+  // Smeargle, which no TM teaches anything, as though every one turned up. So this takes in Rayquaza's Dragon Ascent and
+  // what a change of form hands over, as Black Kyurem's Freeze Shock, as well.
+  const special = (row: Row, moves: readonly (string | null | undefined)[]): Answer => {
+    const form = formOf(row);
+    let unread = false;
+
+    for (const move of moves) {
+      if (move === null) {
+        continue;
+      }
+
+      if (move === undefined || form === null) {
+        unread = true;
+        continue;
+      }
+
+      const pooled = form.moves.find((one) => one.name === move);
+
+      if (pooled === undefined || pooled.special === true) {
+        return true;
+      }
+    }
+
+    return unread ? null : false;
+  };
+
+  // Every move with an Adventure Effect, by name.
+  const adventure = new Set(data.adventure);
 
   // Every non-form costume for each dex, by the name it is listed under: a costume with both an evolvable icon and a
   // `_NOEVOLVE` one has two entries, one per variant. Form-costumes are left out (their `evolves` is null), since
@@ -468,6 +507,19 @@ export function judging({ rows, data, now }: Collection) {
         return `star${stars}` === id;
       case 'secondmove':
         return row.raw.move3 === 0;
+      case 'special':
+        return special(row, slotsOf(data, row));
+
+      // The three moves the Pokémon holds, as `@special` and a type behind `@` read them. Mega Mewtwo X and Y's mega
+      // moves have an Adventure Effect too, but the community phrase list has `@4` working for a move's name and not
+      // for a type or `special`, so the game's own checks of a moveset look like they leave the mega move out. Inferred
+      // rather than checked, as is whether an Altered Forme Dialga's legacy Roar of Time counts as an Origin Forme's.
+      case 'adventureeffect': {
+        const slots = slotsOf(data, row);
+
+        return slots.some((move) => move != null && adventure.has(move)) || (slots.includes(undefined) ? null : false);
+      }
+
       case 'traded':
         return row.traded;
       case 'hatched':
@@ -573,12 +625,16 @@ export function judging({ rows, data, now }: Collection) {
 
       /*
        * A type, `special` or `weather` wins over a move of the same name, per the Move panel's help: `@3fire`
-       * asks for a Fire-type move in slot 3, not a move whose name starts with Fire. For a type (id `move<type>`),
-       * narrow to the picked slot; `special` and `weather` are not slot-based, so delegate to the term either way.
+       * asks for a Fire-type move in slot 3, not a move whose name starts with Fire. A type (id `move<type>`) and
+       * `special` narrow to the picked slot; `weather` cannot be judged in any slot, so it goes to the term.
        */
       const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
 
       if (typeTerm !== undefined) {
+        if (slot !== null && typeTerm === 'special') {
+          return special(row, [slotsOf(data, row)[slot - 1]]);
+        }
+
         if (slot === null || !typeTerm.startsWith('move')) {
           return term(typeTerm, row);
         }

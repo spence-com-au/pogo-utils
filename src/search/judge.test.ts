@@ -496,6 +496,73 @@ test('a move typed behind a slot is asked of that slot', () => {
   expect(ask('@1disch', UNKNOWN)).toBe('no');
 });
 
+/** The number the game gives a move, by its name, as the export names a Pokémon's moves. */
+function numbered(move: string) {
+  const entry = Object.entries(DATA.moveNumbers).find(([, name]) => name === move);
+
+  if (!entry) {
+    throw new Error(`the game data has no ${move}`);
+  }
+
+  return Number(entry[0]);
+}
+
+/** One of the fixture's Pokémon holding these moves instead, a fast one and one or two charged ones. */
+const holding = (row: Row, fast: string, charged: string, second?: string): Row => ({
+  ...row,
+  raw: { ...row.raw, move1: numbered(fast), move2: numbered(charged), move3: second ? numbered(second) : 0 },
+});
+
+test('a special move is one no TM teaches the Pokémon’s form', () => {
+  // Pikachu's Quick Attack and Discharge are both taught by a TM, Surf only by an Elite TM, and Grass Knot by nothing
+  // any more.
+  expect(ask('@special', PIKACHU)).toBe('no');
+  expect(ask('!@special', PIKACHU)).toBe('yes');
+  expect(ask('@special', holding(PIKACHU, 'Quick Attack', 'Surf'))).toBe('yes');
+  expect(ask('@special', holding(PIKACHU, 'Quick Attack', 'Discharge', 'Grass Knot'))).toBe('yes');
+
+  // A shadow's Frustration and a purified one's Return, as Niantic's help gives it.
+  expect(ask('@special', holding(CHARMANDER, 'Ember', 'Frustration'))).toBe('yes');
+  expect(ask('@special', holding(CHARMANDER, 'Ember', 'Flamethrower'))).toBe('no');
+
+  // What a change of form hands over: Origin Forme Dialga's Roar of Time.
+  const dialga: Row = { ...PIKACHU, dex: 483, species: 'Dialga', form: 'Origin', costume: [] };
+
+  expect(ask('@special', holding(dialga, 'Dragon Breath', 'Roar of Time'))).toBe('yes');
+  expect(ask('@special', holding(dialga, 'Dragon Breath', 'Draco Meteor'))).toBe('no');
+});
+
+test('a special move asked of a slot is asked of that slot alone', () => {
+  const surfer = holding(PIKACHU, 'Quick Attack', 'Discharge', 'Surf');
+
+  expect(ask('@3special', surfer)).toBe('yes');
+  expect(ask('@2special', surfer)).toBe('no');
+  expect(ask('@1special', surfer)).toBe('no');
+  expect(judge(named('@3special'), surfer)).toBe('yes');
+});
+
+test('a special move is unsure where the move or the form is one the game data does not know', () => {
+  const unnamed: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, move1: 99999, move3: numbered('Surf') } };
+
+  expect(ask('@special', unnamed)).toBe('yes');
+  expect(ask('@1special', unnamed)).toBe('unsure');
+  expect(ask('@special', { ...PIKACHU, raw: { ...PIKACHU.raw, move1: 99999 } })).toBe('unsure');
+  expect(ask('@special', UNKNOWN)).toBe('unsure');
+});
+
+test('an Adventure Effect is a move of the Pokémon’s that has one', () => {
+  const dialga: Row = { ...PIKACHU, dex: 483, species: 'Dialga', form: 'Origin', costume: [] };
+
+  expect(ask('adventureeffect', holding(dialga, 'Dragon Breath', 'Roar of Time'))).toBe('yes');
+  expect(ask('adventureeffect', holding(dialga, 'Dragon Breath', 'Draco Meteor', 'Roar of Time'))).toBe('yes');
+  expect(ask('adventureeffect', holding(dialga, 'Dragon Breath', 'Draco Meteor'))).toBe('no');
+  expect(ask('adventureeffect', PIKACHU)).toBe('no');
+  expect(ask('!adventureeffect', PIKACHU)).toBe('yes');
+
+  // A move the game data has no name for could be a new one with an effect.
+  expect(ask('adventureeffect', { ...PIKACHU, raw: { ...PIKACHU.raw, move2: 99999 } })).toBe('unsure');
+});
+
 test('a tag typed by its name is one of the Pokémon’s own, whatever its case', () => {
   expect(ask('#keepers', PIKACHU)).toBe('yes');
   expect(ask('#KEEPERS', PIKACHU)).toBe('yes');
@@ -512,9 +579,10 @@ test('a name pill whose text is a catalogue term reads as that term', () => {
   expect(judge(named('dark'), PIKACHU)).toBe('no');
   expect(judge(named('@electric'), PIKACHU)).toBe('yes');
   expect(judge(named('@fire'), PIKACHU)).toBe('no');
-  expect(judge(named('@special'), PIKACHU)).toBe('unsure');
+  expect(judge(named('@special'), PIKACHU)).toBe('no');
   expect(judge(named('@weather'), PIKACHU)).toBe('unsure');
-  expect(judge(named('@special', true), PIKACHU)).toBe('unsure');
+  expect(judge(named('@special', true), PIKACHU)).toBe('yes');
+  expect(judge(named('@weather', true), PIKACHU)).toBe('unsure');
 
   // The slot wins over the move name where the rest is a type, as the move slots' help says: Pikachu's second
   // charged move is Discharge, Electric. The fast move is Quick Attack, Normal, which is not Electric.
