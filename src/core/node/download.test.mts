@@ -707,6 +707,42 @@ test('a form is battle-only where a change of form mid-battle turns its species 
   ]);
 });
 
+/**
+ * Kyurem fuses with Zekrom into its Black form, which splits back into the two, and the dump names Zekrom on both
+ * changes. Zekrom, whose template names no change at all, is not a form that fuses: the game's `fusion` leaves it out.
+ */
+test('a form fuses where a change of form names the species it fuses with or splits from', async () => {
+  const change = (availableForm: string, formChangeType: string) => ({
+    availableForm: [availableForm],
+    componentPokemonSettings: { pokedexId: 'ZEKROM', formChangeType },
+  });
+  const forms = await formsOf([
+    species('V0644_POKEMON_ZEKROM_NORMAL', { pokemonId: 'ZEKROM', form: 'ZEKROM_NORMAL' }),
+    species('V0646_POKEMON_KYUREM_NORMAL', {
+      pokemonId: 'KYUREM',
+      form: 'KYUREM_NORMAL',
+      formChange: [change('KYUREM_BLACK', 'FUSE')],
+    }),
+    species('V0646_POKEMON_KYUREM_BLACK', {
+      pokemonId: 'KYUREM',
+      form: 'KYUREM_BLACK',
+      formChange: [change('KYUREM_NORMAL', 'UNFUSE')],
+    }),
+    species('V0718_POKEMON_ZYGARDE_COMPLETE', {
+      pokemonId: 'ZYGARDE',
+      form: 'ZYGARDE_COMPLETE',
+      formChange: [{ availableForm: ['ZYGARDE_TEN_PERCENT'] }],
+    }),
+  ]);
+
+  expect(forms.map((f) => [f.species, f.form, f.fusion ?? false])).toStrictEqual([
+    ['Zekrom', null, false],
+    ['Kyurem', null, true],
+    ['Kyurem', 'Black', true],
+    ['Zygarde', 'Complete', false],
+  ]);
+});
+
 /** Porygon's and Omanyte's spawns as the dump splits them, on the `SPAWN_` templates beside their own. */
 test('a form is genderless where its spawns are all genderless', async () => {
   const spawn = (templateId: string, gender: object) => ({ templateId, data: { genderSettings: { gender } } });

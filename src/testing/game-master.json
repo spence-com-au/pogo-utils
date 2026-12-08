@@ -23287,6 +23287,7 @@
       "family": "FAMILY_KYUREM",
       "evolutions": [],
       "shadowOnly": false,
+      "fusion": true,
       "genderless": true
     },
     {
@@ -23312,6 +23313,7 @@
       "family": "FAMILY_KYUREM",
       "evolutions": [],
       "shadowOnly": false,
+      "fusion": true,
       "genderless": true
     },
     {
@@ -23340,6 +23342,7 @@
       "family": "FAMILY_KYUREM",
       "evolutions": [],
       "shadowOnly": false,
+      "fusion": true,
       "genderless": true
     },
     {
@@ -30607,6 +30610,7 @@
       "family": "FAMILY_NECROZMA",
       "evolutions": [],
       "shadowOnly": false,
+      "fusion": true,
       "genderless": true
     },
     {
@@ -30634,6 +30638,7 @@
       "family": "FAMILY_NECROZMA",
       "evolutions": [],
       "shadowOnly": false,
+      "fusion": true,
       "genderless": true
     },
     {
@@ -30660,6 +30665,7 @@
       "family": "FAMILY_NECROZMA",
       "evolutions": [],
       "shadowOnly": false,
+      "fusion": true,
       "genderless": true
     },
     {

@@ -93,6 +93,13 @@ export interface Form {
   battleOnly?: true;
 
   /**
+   * Whether the form fuses with another species, or is one fused already and can split again: Kyurem and its Black and
+   * White forms, Necrozma and its Dusk Mane and Dawn Wings. What the game's `fusion` search finds, which the community
+   * phrase list has as these and not the Zekrom or Solgaleo they fuse with. Absent on every other form.
+   */
+  fusion?: true;
+
+  /**
    * Whether the form has no gender, as Porygon and Mew: the Pokédex draws it an empty ring where every other draws ♂,
    * ♀ or both. Absent on every other form, and on every Mega, which nothing reads it of.
    */

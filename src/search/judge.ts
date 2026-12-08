@@ -453,6 +453,12 @@ export function judging({ rows, data, now }: Collection) {
       case 'evolvequest':
         return evolvesBy(row, 'quest');
 
+      case 'fusion': {
+        const form = formOf(row);
+
+        return form === null ? null : form.fusion === true;
+      }
+
       // The game reads these two as the shortcuts for `dynamax1-` and `gigantamax1-`, which the export settles.
       case 'dynamax':
         // Only pure-Dynamax Pokémon, per the community phrase list — `gigantamax` is the chip for the other kind.
