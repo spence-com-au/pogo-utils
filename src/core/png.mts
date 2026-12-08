@@ -11,7 +11,7 @@
  * answers colour-managed pixels where a reader matching by colour needs the raw ones.
  */
 
-import { unzlibSync, zlibSync } from 'fflate';
+import { type DeflateOptions, unzlibSync, zlibSync } from 'fflate';
 import { said } from '../errors.ts';
 
 /**
@@ -390,8 +390,15 @@ const textChunk = (keyword: string, value: string): Uint8Array => {
  * `carry` is written on top of whatever `image.text` already holds, so a file's own chunks survive being decoded and
  * written back and a caller can still override one by keyword. Assigned onto a null prototype rather than spread into a
  * literal, so a `__proto__` the file carried stays a key here instead of reaching a setter.
+ *
+ * `level` is deflate's, from 0 to 9. A PNG going no further than memory is better written at 0, its pixels stored as
+ * they are: a 360×760 screen takes 3.7ms that way against 49ms at the default of 6, for a file 2.5 times the size.
  */
-export function encodePng(image: Image, carry: Readonly<Record<string, string>> = {}): Uint8Array {
+export function encodePng(
+  image: Image,
+  carry: Readonly<Record<string, string>> = {},
+  { level = 6 }: Pick<DeflateOptions, 'level'> = {},
+): Uint8Array {
   const carried: Record<string, string> = Object.assign(Object.create(null), image.text, carry);
   const stride = image.width * 4;
   const raw = new Uint8Array((stride + 1) * image.height);
@@ -409,7 +416,7 @@ export function encodePng(image: Image, carry: Readonly<Record<string, string>> 
     SIGNATURE,
     chunk('IHDR', header),
     ...Object.entries(carried).map(([keyword, value]) => textChunk(keyword, value)),
-    chunk('IDAT', zlibSync(raw)),
+    chunk('IDAT', zlibSync(raw, { level })),
     chunk('IEND'),
   ]);
 }

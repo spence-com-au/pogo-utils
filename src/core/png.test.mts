@@ -46,6 +46,14 @@ test('an image survives being encoded and decoded byte for byte', () => {
   expect(back.text, 'a file carrying no `tEXt` reads as carrying none, not as an empty one').toBeUndefined();
 });
 
+test('an image written at level 0 stores its pixels as they are and decodes the same', () => {
+  const image = ramp(7, 5);
+  const stored = encodePng(image, {}, { level: 0 });
+
+  expect(stored.length, 'every row and its filter byte are in it whole').toBeGreaterThan(7 * 5 * 4 + 5);
+  expect([...decodePng(stored).data]).toStrictEqual([...image.data]);
+});
+
 /**
  * A `tEXt` chunk round-trips, which is what a scroll capture records a stitch's `Viewport` in: a stitch is as many
  * frames tall as the screen took, so the height the phone drew is the one thing the file cannot say with its own `IHDR`.
