@@ -127,7 +127,9 @@ function pill(text: string, negated: boolean): Leaf {
     /*
      * Which ends the dash leaves open. One stays open rather than being filled from the range, which is what lets the
      * writer put the same string back: a `cp3000-` read as `cp3000-5000` would come out spelled the other way. Without
-     * a dash there is no open end at all — a bare `{phrase}{N}` is the one value, which is both bounds at once.
+     * a dash there is no open end at all — a bare `{phrase}{N}` is the one value, which is both bounds at once — but on
+     * a range that reads it as a ceiling, as distance does, it is the span open below: `distance1000` is
+     * `distance-1000`.
      *
      * A nought on the right of the dash opens the top too, that being the one irregularity the phrase list records:
      * "If `{M}` is 0, the search is treated as `{phrase}{N}-` instead". Read as the bound it looks like, `cp3000-0`
@@ -139,13 +141,16 @@ function pill(text: string, negated: boolean): Leaf {
      * it looks like, which `tree.js` then writes as the single value nothing sits below.
      */
     const opened = dash !== undefined && (high === undefined || (low !== undefined && Number(high) === 0));
+    const ceiling = dash === undefined && range.bareIsCeiling === true;
 
     /*
      * Bounded on the way in, so a typed span is a pill the number boxes could have made. A digit run of 22 or more is
      * a float `String` writes in exponential form, and `1e+21` went into the search box as the term it is not.
+     *
+     * A top that is not opened is the bound after the dash, or the bare `{N}` where there is no dash.
      */
-    const from = low === undefined ? null : bounded(Number(low), range);
-    const to = opened ? null : high === undefined ? from : bounded(Number(high), range);
+    const from = low === undefined || ceiling ? null : bounded(Number(low), range);
+    const to = opened ? null : bounded(Number(high ?? low), range);
     const turned = from !== null && to !== null && from > to;
 
     return { kind: 'range', id: range.id, from: turned ? to : from, to: turned ? from : to, negated };

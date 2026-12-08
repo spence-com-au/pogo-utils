@@ -179,6 +179,23 @@ test('a span arrives as the range pill it is', () => {
   expect([stringFor('cp3000-0'), stringFor('cp3000-')]).toEqual(['cp3000-', 'cp3000-']);
 });
 
+test('a bare distance arrives as everything within it, which is how the game reads one', () => {
+  // Niantic: "Type distance 1000 to find all your Pokémon caught within a 1,000 km radius", where `hp100` above is
+  // the one value.
+  expect(onlyPill('distance1000')).toEqual({ kind: 'range', id: 'distance', from: null, to: 1000, negated: false });
+  expect(stringFor('distance1000')).toBe('distance-1000');
+
+  // A dash means what it does on every other range.
+  expect(onlyPill('distance1000-')).toEqual({ kind: 'range', id: 'distance', from: 1000, to: null, negated: false });
+  expect(onlyPill('distance1000-1200')).toEqual({
+    kind: 'range',
+    id: 'distance',
+    from: 1000,
+    to: 1200,
+    negated: false,
+  });
+});
+
 test('an IV span carries its phrase behind the numbers, in each of the four shapes', () => {
   /*
    * The one range shape a prefix cannot write: `hp{N}` is the stat and `{N}hp` the IV, so the three IV ranges hold a

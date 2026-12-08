@@ -174,7 +174,12 @@ function text(leaf: Leaf): string | null {
   // A span whose ends meet is the one number it holds, which is how the game reads a bare `{phrase}{N}` and two
   // characters shorter than saying it twice. The optimiser's dex collapse reaches this often — `charmander` inside
   // Gen 1 is one species, and `4-4` is a clumsy way to write `4`.
-  return low === high ? spanned(range, `${low}`) : spanned(range, `${low}-${high}`);
+  //
+  // Not on a range whose bare `{N}` is a ceiling, where `distance100` is everything within 100 km and the one value is
+  // `distance100-100` — save on the floor, where a ceiling is the one value and `distance0-0` would be `distance0-`.
+  const single = low === high && (!range.bareIsCeiling || low === (range.min ?? 0));
+
+  return single ? spanned(range, `${low}`) : spanned(range, `${low}-${high}`);
 }
 
 /**

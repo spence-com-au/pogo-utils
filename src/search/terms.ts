@@ -82,6 +82,14 @@ export interface Range {
    * one every Pokémon has a value in, so there a span from the floor to the ceiling cannot change what a query matches.
    */
   sparse?: boolean;
+
+  /**
+   * Whether the game reads a bare `{phrase}{N}` as every value up to `{N}` rather than `{N}` alone, which both
+   * references say of distance: Niantic's "Type distance 1000 to find all your Pokémon caught within a 1,000 km
+   * radius" and the community phrase list's "'distance{N}' = 'distance-{N}'". So `parse.js` reads a bare one as the
+   * span open below, and `tree.js` writes a single value with both its ends.
+   */
+  bareIsCeiling?: boolean;
 }
 
 /**
@@ -509,7 +517,7 @@ const RANGE_TABLE = [
   { id: 'countcandy', prefix: 'countcandy', label: 'Candy', max: 99999 },
   { id: 'countcandyxl', prefix: 'countcandyxl', label: 'Candy XL', max: 99999 },
   { id: 'age', prefix: 'age', label: 'Age', max: 99999 },
-  { id: 'distance', prefix: 'distance', label: 'Kilometres From Home', max: 40000 },
+  { id: 'distance', prefix: 'distance', label: 'Kilometres From Home', max: 40000, bareIsCeiling: true },
   { id: 'year', prefix: 'year', label: 'Year Caught', min: 2016, max: 2030 },
 ] as const satisfies readonly Range[];
 
