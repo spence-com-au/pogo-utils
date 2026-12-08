@@ -10,7 +10,7 @@
  * Written unpruned. Dropping the per-form move pools would take it from 0.85 MB to 0.35 MB and is the one cut worth
  * refusing: a move read off the screen is matched against its form's pool.
  *
- * It writes `src/pokemon/families.ts` from the same forms as well, which is all the Search page needs of them.
+ * It writes `src/pokemon/evolutions.json` from the same forms as well, which is all the Search page needs of them.
  *
  * The tests read a frozen copy of this file instead, kept by `src/testing/game-master.mts`, so a re-vend that moves the
  * counts they pin fails none of them; only a test of this file itself still reads it. A re-vend still changes what the
@@ -43,21 +43,17 @@ const options = await prettier.resolveConfig(GAME_MASTER);
 
 writeFileSync(GAME_MASTER, await prettier.format(JSON.stringify(data), { ...options, filepath: GAME_MASTER }));
 
-// The families on their own, which the Search page's Compact folds `+charmander` into `4-6` with: a module it imports
-// rather than the whole game master for it to fetch, and written here so a re-vend cannot leave the two apart.
-// `families.test.ts` holds them together all the same, as `assets.test.mts` does the silhouettes.
-const FAMILIES = 'src/pokemon/families.ts';
+// The families on their own, each as the dex numbers of its species — `[4, 5, 6]` is the three the game's
+// `+charmander` finds — which the Search page's Compact folds `+charmander` into `4-6` with: a file the bundle inlines
+// rather than the whole game master for the page to fetch, and written here so a re-vend cannot leave the two apart.
+// In `src/` rather than beside the game master because `data/` is published whole for the pages to fetch, and nothing
+// fetches this. `families.test.ts` holds the two together all the same, as `assets.test.mts` does the silhouettes.
+const FAMILIES = 'src/pokemon/evolutions.json';
 
-const families = `/**
- * Every family the game master groups species into, as the dex numbers of its species: \`[4, 5, 6]\` is Charmander's,
- * the three the game's \`+charmander\` finds. Written by \`scripts/vend-game-master.mts\` out of the forms it vends.
- */
-const FAMILIES: readonly (readonly number[])[] = ${JSON.stringify(familiesOf(data.forms))};
-
-export default FAMILIES;
-`;
-
-writeFileSync(FAMILIES, await prettier.format(families, { ...options, filepath: FAMILIES }));
+writeFileSync(
+  FAMILIES,
+  await prettier.format(JSON.stringify(familiesOf(data.forms)), { ...options, filepath: FAMILIES }),
+);
 
 console.error(
   `${GAME_MASTER}: ${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +
