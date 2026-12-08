@@ -122,16 +122,17 @@ export interface Mon {
   originEvents?: readonly string[];
 
   /**
-   * The Max moves it has unlocked, each by its kind and level 1 to 3. Bread is Niantic's name for Dynamax. An Eternatus
-   * of the user's, whose attack is at level 3, carries `[{ moveType: 1, moveLevel: 3 }]` and nothing else.
+   * The Max moves it has unlocked, each by its kind and level 1 to 3, in no particular order. Bread is Niantic's name
+   * for Dynamax. Two of the user's: an Eternatus with its attack at 3 carries `[{ moveType: 1, moveLevel: 3 }]` and
+   * nothing else, and a Blissey with its attack at 1 and the other two at 3 lists types 1, 3 and 2 in that order.
    */
   breadMoves?: readonly BreadMove[];
 }
 
 /**
- * One Max move. `moveType` is which of the three: 1 the attack, 2 Max Guard and 3 Max Spirit. Only the 1 is seen in an
- * export so far. The 2 and 3 follow the game's own A, B and C order for the three, whose search keys are `maxmove`,
- * `maxguard` and `maxspirit` in that order.
+ * One Max move. `moveType` is which of the three: 1 the attack, 2 Max Guard and 3 Max Spirit. The 2 and 3 follow the
+ * game's own A, B and C order for the three, whose search keys are `maxmove`, `maxguard` and `maxspirit` in that order.
+ * The exports seen so far cannot tell them apart, since the one Pokémon in them with either has both at level 3.
  */
 export interface BreadMove {
   moveType: number;
