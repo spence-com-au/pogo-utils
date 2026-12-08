@@ -1,5 +1,5 @@
 /**
- * Our switches as a battle plays them out, against the vended game master: decided on, tapped, judged by the HUD after
+ * Our switches as a battle plays them out, against the tests' game master: decided on, tapped, judged by the HUD after
  * the tap, refused by the switch timer or dropped, and the energy each leaves banked on the bench, on the pairings the
  * strategy's own tests pin. Tyranitar is threatened by Salamence, which Kyogre counters and is safe from.
  */

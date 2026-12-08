@@ -100,7 +100,7 @@ afterAll(() => rmSync(bin, { recursive: true }));
 
 /**
  * The cache a run reads, so that it reaches no network and knows `species`, and a `--config` with nothing waited for:
- * a recording has no animation to let settle. The game master is the vended one cut back to those species and written
+ * a recording has no animation to let settle. The game master is the tests' copy cut back to those species and written
  * as the download is — a template for each form, each move it holds and a genderless form's spawns — so nothing in it
  * is transcribed, and what `loadGameData` makes of it is what the readers' own tests are given.
  *

@@ -1,5 +1,5 @@
 /**
- * The arithmetic and the fuzzy matching, against the vended game master rather than the live one, a test of a reader
+ * The arithmetic and the fuzzy matching, against the tests' game master rather than the live one, a test of a reader
  * not being allowed to reach the network. `loadGameData` is therefore untested here; everything downstream of it is,
  * which is where the pipeline's claims live — CP is a pure function of a form, three IVs and a level's multiplier.
  *
@@ -15,7 +15,7 @@ const form = (species: string, name: string | null = null) => {
   const found = DATA.forms.find((f) => f.species === species && f.form === name && !f.costume);
 
   if (!found) {
-    throw new Error(`${species} ${name} is not in the vended game master`);
+    throw new Error(`${species} ${name} is not in the tests' game master`);
   }
 
   return found;
@@ -31,7 +31,7 @@ const iv = (attack: number, defense: number, stamina: number) => ({ attack, defe
  * They move only when the tests' copy is refreshed from `data/game-master.json`, whose re-vend prints these six
  * figures as `pnpm vend:game-master` writes it: read a change here as the refresh being reviewed.
  */
-test('the vended game master is the shape the readers are asserted against', () => {
+test('the tests’ game master is the shape the readers are asserted against', () => {
   expect({
     forms: DATA.forms.length,
     species: DATA.species.length,

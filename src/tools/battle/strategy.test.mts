@@ -1,5 +1,5 @@
 /**
- * The choice of move against the vended game master, on the pairings the committed footage holds: Kyogre's Hydro Pump
+ * The choice of move against the tests' game master, on the pairings the committed footage holds: Kyogre's Hydro Pump
  * and Avalanche, against the Entei and the Salamence it met.
  */
 

@@ -1,5 +1,5 @@
 /**
- * The damage model against the vended game master, on the pairing that asked for it: a CP 2495 Charizard of ours
+ * The damage model against the tests' game master, on the pairing that asked for it: a CP 2495 Charizard of ours
  * against a CP 1826 Magmar in Ultra League.
  */
 
