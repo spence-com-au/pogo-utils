@@ -248,7 +248,8 @@ test('dimensions the pixel stream cannot fill are refused before anything is all
 });
 
 test('a pixel stream that inflates past what the header needs is read only as far as that', () => {
-  const bomb = withPixels(new Array<number>(64 * 1024 * 1024).fill(0));
+  // Zeros straight into a `Buffer`: through an array of 64M numbers, as `withPixels` takes, it took 8 seconds to build.
+  const bomb = withIdat(deflateSync(Buffer.alloc(64 * 1024 * 1024)));
 
   expect(bomb.length, 'the stream really is a bomb').toBeLessThan(128 * 1024);
   expect([...decodePng(bomb).data]).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
