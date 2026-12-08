@@ -414,6 +414,7 @@
       "moves": [
         { "name": "Water Gun", "fast": true },
         { "name": "Bite", "fast": true },
+        { "name": "Waterfall", "fast": true },
         { "name": "Aqua Jet", "fast": false },
         { "name": "Ice Beam", "fast": false },
         { "name": "Hydro Pump", "fast": false },
@@ -2073,6 +2074,98 @@
     {
       "dex": 25,
       "species": "Pikachu",
+      "form": "Gotour 2027 A",
+      "costume": true,
+      "icon": null,
+      "shiny": null,
+      "types": ["Electric"],
+      "attack": 112,
+      "defense": 96,
+      "stamina": 111,
+      "heights": [0.196, 0.2, 0.3, 0.5, 0.6, 0.7],
+      "moves": [
+        { "name": "Thunder Shock", "fast": true },
+        { "name": "Quick Attack", "fast": true },
+        { "name": "Discharge", "fast": false },
+        { "name": "Thunderbolt", "fast": false },
+        { "name": "Wild Charge", "fast": false }
+      ],
+      "family": "FAMILY_PIKACHU",
+      "evolutions": [],
+      "shadowOnly": false
+    },
+    {
+      "dex": 25,
+      "species": "Pikachu",
+      "form": "Gotour 2027 A 02",
+      "costume": true,
+      "icon": null,
+      "shiny": null,
+      "types": ["Electric"],
+      "attack": 112,
+      "defense": 96,
+      "stamina": 111,
+      "heights": [0.196, 0.2, 0.3, 0.5, 0.6, 0.7],
+      "moves": [
+        { "name": "Thunder Shock", "fast": true },
+        { "name": "Quick Attack", "fast": true },
+        { "name": "Discharge", "fast": false },
+        { "name": "Thunderbolt", "fast": false },
+        { "name": "Wild Charge", "fast": false }
+      ],
+      "family": "FAMILY_PIKACHU",
+      "evolutions": [],
+      "shadowOnly": false
+    },
+    {
+      "dex": 25,
+      "species": "Pikachu",
+      "form": "Gotour 2027 B",
+      "costume": true,
+      "icon": null,
+      "shiny": null,
+      "types": ["Electric"],
+      "attack": 112,
+      "defense": 96,
+      "stamina": 111,
+      "heights": [0.196, 0.2, 0.3, 0.5, 0.6, 0.7],
+      "moves": [
+        { "name": "Thunder Shock", "fast": true },
+        { "name": "Quick Attack", "fast": true },
+        { "name": "Discharge", "fast": false },
+        { "name": "Thunderbolt", "fast": false },
+        { "name": "Wild Charge", "fast": false }
+      ],
+      "family": "FAMILY_PIKACHU",
+      "evolutions": [],
+      "shadowOnly": false
+    },
+    {
+      "dex": 25,
+      "species": "Pikachu",
+      "form": "Gotour 2027 B 02",
+      "costume": true,
+      "icon": null,
+      "shiny": null,
+      "types": ["Electric"],
+      "attack": 112,
+      "defense": 96,
+      "stamina": 111,
+      "heights": [0.196, 0.2, 0.3, 0.5, 0.6, 0.7],
+      "moves": [
+        { "name": "Thunder Shock", "fast": true },
+        { "name": "Quick Attack", "fast": true },
+        { "name": "Discharge", "fast": false },
+        { "name": "Thunderbolt", "fast": false },
+        { "name": "Wild Charge", "fast": false }
+      ],
+      "family": "FAMILY_PIKACHU",
+      "evolutions": [],
+      "shadowOnly": false
+    },
+    {
+      "dex": 25,
+      "species": "Pikachu",
       "form": "Halloween 2026",
       "costume": true,
       "icon": "pm25.fHALLOWEEN_2026.icon.png",
@@ -3097,7 +3190,8 @@
         { "name": "Moonblast", "fast": false },
         { "name": "Meteor Mash", "fast": false },
         { "name": "Swift", "fast": false },
-        { "name": "Draining Kiss", "fast": false }
+        { "name": "Draining Kiss", "fast": false },
+        { "name": "Mystical Fire", "fast": false }
       ],
       "family": "FAMILY_CLEFAIRY",
       "evolutions": [],
@@ -4511,6 +4605,8 @@
         { "name": "Thunderbolt", "fast": false },
         { "name": "Stone Edge", "fast": false },
         { "name": "Rock Blast", "fast": false },
+        { "name": "Rock Slide", "fast": false },
+        { "name": "Earth Power", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -4564,6 +4660,8 @@
         { "name": "Stone Edge", "fast": false },
         { "name": "Rock Blast", "fast": false },
         { "name": "Wild Charge", "fast": false },
+        { "name": "Rock Slide", "fast": false },
+        { "name": "Brick Break", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -6039,6 +6137,32 @@
       "shadowOnly": false
     },
     {
+      "dex": 114,
+      "species": "Tangela",
+      "form": "Winter 2026 01",
+      "costume": true,
+      "icon": null,
+      "shiny": null,
+      "types": ["Grass"],
+      "attack": 183,
+      "defense": 169,
+      "stamina": 163,
+      "heights": [0.49, 0.5, 0.75, 1.25, 1.5, 2],
+      "moves": [
+        { "name": "Vine Whip", "fast": true },
+        { "name": "Infestation", "fast": true },
+        { "name": "Grass Knot", "fast": false },
+        { "name": "Sludge Bomb", "fast": false },
+        { "name": "Solar Beam", "fast": false },
+        { "name": "Power Whip", "fast": false },
+        { "name": "Frustration", "fast": false },
+        { "name": "Return", "fast": false }
+      ],
+      "family": "FAMILY_TANGELA",
+      "evolutions": [{ "species": "Tangrowth", "item": true, "trade": false, "quest": false }],
+      "shadowOnly": false
+    },
+    {
       "dex": 115,
       "species": "Kangaskhan",
       "form": null,
@@ -6217,6 +6341,7 @@
         { "name": "Psybeam", "fast": false },
         { "name": "Surf", "fast": false },
         { "name": "Aqua Jet", "fast": false },
+        { "name": "Triple Axel", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -6347,9 +6472,12 @@
       "moves": [
         { "name": "Thunder Shock", "fast": true },
         { "name": "Low Kick", "fast": true },
+        { "name": "Karate Chop", "fast": true },
         { "name": "Thunder Punch", "fast": false },
         { "name": "Thunderbolt", "fast": false },
         { "name": "Thunder", "fast": false },
+        { "name": "Cross Chop", "fast": false },
+        { "name": "Wild Charge", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -6921,6 +7049,7 @@
         { "name": "Ancient Power", "fast": false },
         { "name": "Hydro Pump", "fast": false },
         { "name": "Rock Blast", "fast": false },
+        { "name": "Scald", "fast": false },
         { "name": "Rock Slide", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
@@ -8262,6 +8391,7 @@
       "moves": [
         { "name": "Tackle", "fast": true },
         { "name": "Charge Beam", "fast": true },
+        { "name": "Thunder Shock", "fast": true },
         { "name": "Power Gem", "fast": false },
         { "name": "Thunderbolt", "fast": false },
         { "name": "Discharge", "fast": false },
@@ -8391,6 +8521,7 @@
       "moves": [
         { "name": "Rock Throw", "fast": true },
         { "name": "Counter", "fast": true },
+        { "name": "Low Kick", "fast": true },
         { "name": "Stone Edge", "fast": false },
         { "name": "Earthquake", "fast": false },
         { "name": "Rock Slide", "fast": false },
@@ -8419,6 +8550,7 @@
       "moves": [
         { "name": "Rock Throw", "fast": true },
         { "name": "Counter", "fast": true },
+        { "name": "Low Kick", "fast": true },
         { "name": "Stone Edge", "fast": false },
         { "name": "Earthquake", "fast": false },
         { "name": "Rock Slide", "fast": false },
@@ -8666,6 +8798,31 @@
       "costume": false,
       "icon": "pm194.fPALDEA.icon.png",
       "shiny": "pm194.fPALDEA.s.icon.png",
+      "types": ["Poison", "Ground"],
+      "attack": 75,
+      "defense": 66,
+      "stamina": 146,
+      "heights": [0.2009, 0.205, 0.3075, 0.5125, 0.615, 0.7175],
+      "moves": [
+        { "name": "Poison Jab", "fast": true },
+        { "name": "Mud Shot", "fast": true },
+        { "name": "Sludge Wave", "fast": false },
+        { "name": "Dig", "fast": false },
+        { "name": "Body Slam", "fast": false },
+        { "name": "Frustration", "fast": false },
+        { "name": "Return", "fast": false }
+      ],
+      "family": "FAMILY_WOOPER",
+      "evolutions": [{ "species": "Clodsire", "item": false, "trade": false, "quest": false }],
+      "shadowOnly": false
+    },
+    {
+      "dex": 194,
+      "species": "Wooper",
+      "form": "Paldea Winter 2026 01",
+      "costume": true,
+      "icon": null,
+      "shiny": null,
       "types": ["Poison", "Ground"],
       "attack": 75,
       "defense": 66,
@@ -12319,6 +12476,7 @@
         { "name": "Dynamic Punch", "fast": false },
         { "name": "Superpower", "fast": false },
         { "name": "Upper Hand", "fast": false },
+        { "name": "Chilling Water", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -14106,6 +14264,7 @@
         { "name": "Water Pulse", "fast": false },
         { "name": "Rock Blast", "fast": false },
         { "name": "Liquidation", "fast": false },
+        { "name": "Rock Slide", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -14909,6 +15068,7 @@
         { "name": "Stone Edge", "fast": false },
         { "name": "Zap Cannon", "fast": false },
         { "name": "Focus Blast", "fast": false },
+        { "name": "Meteor Beam", "fast": false },
         { "name": "Earthquake", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
@@ -14937,6 +15097,7 @@
         { "name": "Blizzard", "fast": false },
         { "name": "Earthquake", "fast": false },
         { "name": "Focus Blast", "fast": false },
+        { "name": "Ice Beam", "fast": false },
         { "name": "Thunder", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
@@ -15596,6 +15757,7 @@
         { "name": "Heat Wave", "fast": false },
         { "name": "Close Combat", "fast": false },
         { "name": "Fly", "fast": false },
+        { "name": "Blaze Kick", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -17317,6 +17479,7 @@
         { "name": "Outrage", "fast": false },
         { "name": "Weather Ball", "fast": false },
         { "name": "Icy Wind", "fast": false },
+        { "name": "Chilling Water", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -17444,6 +17607,33 @@
       "costume": false,
       "icon": "pm465.icon.png",
       "shiny": "pm465.s.icon.png",
+      "types": ["Grass"],
+      "attack": 207,
+      "defense": 184,
+      "stamina": 225,
+      "heights": [0.98, 1, 1.5, 2.5, 3, 3.5],
+      "moves": [
+        { "name": "Vine Whip", "fast": true },
+        { "name": "Infestation", "fast": true },
+        { "name": "Ancient Power", "fast": false },
+        { "name": "Sludge Bomb", "fast": false },
+        { "name": "Solar Beam", "fast": false },
+        { "name": "Power Whip", "fast": false },
+        { "name": "Rock Slide", "fast": false },
+        { "name": "Frustration", "fast": false },
+        { "name": "Return", "fast": false }
+      ],
+      "family": "FAMILY_TANGELA",
+      "evolutions": [],
+      "shadowOnly": false
+    },
+    {
+      "dex": 465,
+      "species": "Tangrowth",
+      "form": "Winter 2026 01",
+      "costume": true,
+      "icon": null,
+      "shiny": null,
       "types": ["Grass"],
       "attack": 207,
       "defense": 184,
@@ -20831,10 +21021,12 @@
       "moves": [
         { "name": "Water Gun", "fast": true },
         { "name": "Rock Throw", "fast": true },
+        { "name": "Low Kick", "fast": true },
         { "name": "Surf", "fast": false },
         { "name": "Ancient Power", "fast": false },
         { "name": "Body Slam", "fast": false },
         { "name": "Liquidation", "fast": false },
+        { "name": "Rock Slide", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -22017,9 +22209,12 @@
       "moves": [
         { "name": "Acid", "fast": true },
         { "name": "Spark", "fast": true },
+        { "name": "Volt Switch", "fast": true },
         { "name": "Crunch", "fast": false },
         { "name": "Thunderbolt", "fast": false },
-        { "name": "Discharge", "fast": false }
+        { "name": "Discharge", "fast": false },
+        { "name": "Aqua Tail", "fast": false },
+        { "name": "Lunge", "fast": false }
       ],
       "family": "FAMILY_TYNAMO",
       "evolutions": [{ "species": "Eelektross", "item": true, "trade": false, "quest": false }],
@@ -22045,7 +22240,9 @@
         { "name": "Thunderbolt", "fast": false },
         { "name": "Acid Spray", "fast": false },
         { "name": "Dragon Claw", "fast": false },
-        { "name": "Liquidation", "fast": false }
+        { "name": "Liquidation", "fast": false },
+        { "name": "Lunge", "fast": false },
+        { "name": "Psychic Fangs", "fast": false }
       ],
       "family": "FAMILY_TYNAMO",
       "evolutions": [],
@@ -22318,7 +22515,8 @@
         { "name": "Ice Punch", "fast": false },
         { "name": "Surf", "fast": false },
         { "name": "Play Rough", "fast": false },
-        { "name": "Liquidation", "fast": false }
+        { "name": "Liquidation", "fast": false },
+        { "name": "Brick Break", "fast": false }
       ],
       "family": "FAMILY_CUBCHOO",
       "evolutions": [],
@@ -22342,7 +22540,8 @@
         { "name": "Ice Punch", "fast": false },
         { "name": "Surf", "fast": false },
         { "name": "Play Rough", "fast": false },
-        { "name": "Liquidation", "fast": false }
+        { "name": "Liquidation", "fast": false },
+        { "name": "Brick Break", "fast": false }
       ],
       "family": "FAMILY_CUBCHOO",
       "evolutions": [],
@@ -25261,7 +25460,8 @@
         { "name": "Incinerate", "fast": true },
         { "name": "Flame Charge", "fast": false },
         { "name": "Flamethrower", "fast": false },
-        { "name": "Crunch", "fast": false }
+        { "name": "Crunch", "fast": false },
+        { "name": "Swift", "fast": false }
       ],
       "family": "FAMILY_LITLEO",
       "evolutions": [
@@ -25290,7 +25490,8 @@
         { "name": "Flame Charge", "fast": false },
         { "name": "Solar Beam", "fast": false },
         { "name": "Dark Pulse", "fast": false },
-        { "name": "Overheat", "fast": false }
+        { "name": "Overheat", "fast": false },
+        { "name": "Swift", "fast": false }
       ],
       "family": "FAMILY_LITLEO",
       "evolutions": [],
@@ -25316,7 +25517,8 @@
         { "name": "Flame Charge", "fast": false },
         { "name": "Solar Beam", "fast": false },
         { "name": "Dark Pulse", "fast": false },
-        { "name": "Overheat", "fast": false }
+        { "name": "Overheat", "fast": false },
+        { "name": "Swift", "fast": false }
       ],
       "family": "FAMILY_LITLEO",
       "evolutions": [],
@@ -26573,6 +26775,7 @@
         { "name": "Ancient Power", "fast": false },
         { "name": "Dragon Claw", "fast": false },
         { "name": "Rock Tomb", "fast": false },
+        { "name": "Psychic Fangs", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -27224,7 +27427,8 @@
         { "name": "Earthquake", "fast": false },
         { "name": "Body Slam", "fast": false },
         { "name": "Mirror Coat", "fast": false },
-        { "name": "Icy Wind", "fast": false }
+        { "name": "Icy Wind", "fast": false },
+        { "name": "Chilling Water", "fast": false }
       ],
       "family": "FAMILY_BERGMITE",
       "evolutions": [],
@@ -29052,6 +29256,7 @@
         { "name": "Shadow Ball", "fast": false },
         { "name": "Earth Power", "fast": false },
         { "name": "Scorching Sands", "fast": false },
+        { "name": "Chilling Water", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -29073,6 +29278,7 @@
       "heights": [0.147, 0.15, 0.225, 0.375, 0.45, 0.525],
       "moves": [
         { "name": "Counter", "fast": true },
+        { "name": "Soak", "fast": true },
         { "name": "Mirror Coat", "fast": false }
       ],
       "family": "FAMILY_PYUKUMUKU",
@@ -29099,7 +29305,7 @@
         { "name": "Aerial Ace", "fast": false }
       ],
       "family": "FAMILY_TYPE_NULL",
-      "evolutions": [{ "species": "Silvally", "item": false, "trade": false, "quest": false }],
+      "evolutions": [{ "species": "Silvally", "item": false, "trade": false, "quest": true }],
       "shadowOnly": false,
       "genderless": true
     },
@@ -30095,7 +30301,8 @@
         { "name": "Outrage", "fast": false },
         { "name": "Dragon Pulse", "fast": false },
         { "name": "Fly", "fast": false },
-        { "name": "Swift", "fast": false }
+        { "name": "Swift", "fast": false },
+        { "name": "Heat Wave", "fast": false }
       ],
       "family": "FAMILY_DRAMPA",
       "evolutions": [],
@@ -31547,8 +31754,11 @@
       "moves": [
         { "name": "Spark", "fast": true },
         { "name": "Bite", "fast": true },
+        { "name": "Volt Switch", "fast": true },
         { "name": "Crunch", "fast": false },
-        { "name": "Thunder", "fast": false }
+        { "name": "Thunder", "fast": false },
+        { "name": "Dig", "fast": false },
+        { "name": "Psychic Fangs", "fast": false }
       ],
       "family": "FAMILY_YAMPER",
       "evolutions": [],
@@ -34516,7 +34726,8 @@
         { "name": "Mud Shot", "fast": true },
         { "name": "Rock Blast", "fast": false },
         { "name": "Rock Tomb", "fast": false },
-        { "name": "Ancient Power", "fast": false }
+        { "name": "Ancient Power", "fast": false },
+        { "name": "Dynamic Punch", "fast": false }
       ],
       "family": "FAMILY_NACLI",
       "evolutions": [],
@@ -35463,7 +35674,8 @@
         { "name": "Peck", "fast": true },
         { "name": "Aerial Ace", "fast": false },
         { "name": "Brave Bird", "fast": false },
-        { "name": "Upper Hand", "fast": false }
+        { "name": "Upper Hand", "fast": false },
+        { "name": "Triple Axel", "fast": false }
       ],
       "family": "FAMILY_FLAMIGO",
       "evolutions": [],
@@ -35674,6 +35886,32 @@
       "costume": false,
       "icon": "pm980.icon.png",
       "shiny": "pm980.s.icon.png",
+      "types": ["Poison", "Ground"],
+      "attack": 127,
+      "defense": 151,
+      "stamina": 277,
+      "heights": [0.882, 0.9, 1.35, 2.25, 2.7, 2.79],
+      "moves": [
+        { "name": "Poison Sting", "fast": true },
+        { "name": "Mud Shot", "fast": true },
+        { "name": "Sludge Bomb", "fast": false },
+        { "name": "Earthquake", "fast": false },
+        { "name": "Stone Edge", "fast": false },
+        { "name": "Acid Spray", "fast": false },
+        { "name": "Water Pulse", "fast": false },
+        { "name": "Megahorn", "fast": false }
+      ],
+      "family": "FAMILY_WOOPER",
+      "evolutions": [],
+      "shadowOnly": false
+    },
+    {
+      "dex": 980,
+      "species": "Clodsire",
+      "form": "Winter 2026 01",
+      "costume": true,
+      "icon": null,
+      "shiny": null,
       "types": ["Poison", "Ground"],
       "attack": 127,
       "defense": 151,
@@ -39319,11 +39557,30 @@
     { "name": "Dive", "fast": false },
     { "name": "Gulp Missile Gulping", "fast": false },
     { "name": "Gulp Missile Gorging", "fast": false },
+    { "name": "Multi Attack Normal", "fast": false },
+    { "name": "Multi Attack Fighting", "fast": false },
+    { "name": "Multi Attack Flying", "fast": false },
+    { "name": "Multi Attack Poison", "fast": false },
+    { "name": "Multi Attack Ground", "fast": false },
+    { "name": "Multi Attack Rock", "fast": false },
+    { "name": "Multi Attack Bug", "fast": false },
+    { "name": "Multi Attack Ghost", "fast": false },
+    { "name": "Multi Attack Steel", "fast": false },
+    { "name": "Multi Attack Fire", "fast": false },
+    { "name": "Multi Attack Water", "fast": false },
+    { "name": "Multi Attack Grass", "fast": false },
+    { "name": "Multi Attack Electric", "fast": false },
+    { "name": "Multi Attack Psychic", "fast": false },
+    { "name": "Multi Attack Ice", "fast": false },
+    { "name": "Multi Attack Dragon", "fast": false },
+    { "name": "Multi Attack Dark", "fast": false },
+    { "name": "Multi Attack Fairy", "fast": false },
     { "name": "Kowtow Cleave", "fast": false },
     { "name": "Soak", "fast": true },
     { "name": "Fell Stinger+", "fast": false },
     { "name": "Moonblast+", "fast": false },
     { "name": "Acid Spray+", "fast": false },
+    { "name": "Chilling Water+", "fast": false },
     { "name": "Liquidation+", "fast": false },
     { "name": "Outrage+", "fast": false },
     { "name": "Drill Peck+", "fast": false },
@@ -39671,6 +39928,24 @@
     "593": "Dive",
     "594": "Gulp Missile Gulping",
     "595": "Gulp Missile Gorging",
+    "597": "Multi Attack Normal",
+    "598": "Multi Attack Fighting",
+    "599": "Multi Attack Flying",
+    "600": "Multi Attack Poison",
+    "601": "Multi Attack Ground",
+    "602": "Multi Attack Rock",
+    "603": "Multi Attack Bug",
+    "604": "Multi Attack Ghost",
+    "605": "Multi Attack Steel",
+    "606": "Multi Attack Fire",
+    "607": "Multi Attack Water",
+    "608": "Multi Attack Grass",
+    "609": "Multi Attack Electric",
+    "610": "Multi Attack Psychic",
+    "611": "Multi Attack Ice",
+    "612": "Multi Attack Dragon",
+    "613": "Multi Attack Dark",
+    "614": "Multi Attack Fairy",
     "615": "Kowtow Cleave",
     "616": "Soak"
   },
@@ -40988,6 +41263,7 @@
         { "name": "Meteor Mash", "fast": false },
         { "name": "Swift", "fast": false },
         { "name": "Draining Kiss", "fast": false },
+        { "name": "Mystical Fire", "fast": false },
         { "name": "Moonblast+", "fast": false }
       ],
       "family": "FAMILY_CLEFAIRY",
@@ -41077,11 +41353,13 @@
         { "name": "Drain Punch", "fast": false },
         { "name": "Surf", "fast": false },
         { "name": "Frustration", "fast": false },
-        { "name": "Return", "fast": false }
+        { "name": "Return", "fast": false },
+        { "name": "Chilling Water+", "fast": false }
       ],
       "family": "FAMILY_SLOWPOKE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "megaMove": "Chilling Water+"
     },
     {
       "dex": 94,
@@ -41168,6 +41446,7 @@
         { "name": "Psybeam", "fast": false },
         { "name": "Surf", "fast": false },
         { "name": "Aqua Jet", "fast": false },
+        { "name": "Triple Axel", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false },
         { "name": "Liquidation+", "fast": false }
@@ -42192,6 +42471,7 @@
         { "name": "Heat Wave", "fast": false },
         { "name": "Close Combat", "fast": false },
         { "name": "Fly", "fast": false },
+        { "name": "Blaze Kick", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false },
         { "name": "Brave Bird+", "fast": false }
@@ -42307,6 +42587,7 @@
         { "name": "Outrage", "fast": false },
         { "name": "Weather Ball", "fast": false },
         { "name": "Icy Wind", "fast": false },
+        { "name": "Chilling Water", "fast": false },
         { "name": "Frustration", "fast": false },
         { "name": "Return", "fast": false }
       ],
@@ -42683,8 +42964,8 @@
     "Flame Wheel": { "type": "Fire", "power": 80, "energy": -45, "turns": 1 },
     "Megahorn": { "type": "Bug", "power": 110, "energy": -55, "turns": 1 },
     "Flamethrower": { "type": "Fire", "power": 90, "energy": -55, "turns": 1 },
-    "Dig": { "type": "Ground", "power": 70, "energy": -50, "turns": 1 },
-    "Cross Chop": { "type": "Fighting", "power": 55, "energy": -35, "turns": 1 },
+    "Dig": { "type": "Ground", "power": 70, "energy": -45, "turns": 1 },
+    "Cross Chop": { "type": "Fighting", "power": 60, "energy": -35, "turns": 1 },
     "Psybeam": { "type": "Psychic", "power": 70, "energy": -60, "turns": 1 },
     "Earthquake": { "type": "Ground", "power": 120, "energy": -65, "turns": 1 },
     "Stone Edge": { "type": "Rock", "power": 100, "energy": -55, "turns": 1 },
@@ -42695,7 +42976,7 @@
     "Drill Peck": { "type": "Flying", "power": 70, "energy": -40, "turns": 1 },
     "Ice Beam": { "type": "Ice", "power": 90, "energy": -55, "turns": 1 },
     "Blizzard": { "type": "Ice", "power": 140, "energy": -75, "turns": 1 },
-    "Heat Wave": { "type": "Fire", "power": 75, "energy": -45, "turns": 1 },
+    "Heat Wave": { "type": "Fire", "power": 85, "energy": -45, "turns": 1 },
     "Aerial Ace": { "type": "Flying", "power": 60, "energy": -45, "turns": 1 },
     "Drill Run": { "type": "Ground", "power": 70, "energy": -40, "turns": 1 },
     "Petal Blizzard": { "type": "Grass", "power": 110, "energy": -65, "turns": 1 },
@@ -42748,7 +43029,7 @@
       "turns": 1,
       "buffs": { "chance": 1, "theirAttack": -1 }
     },
-    "Rock Slide": { "type": "Rock", "power": 75, "energy": -45, "turns": 1 },
+    "Rock Slide": { "type": "Rock", "power": 70, "energy": -40, "turns": 1 },
     "Power Gem": { "type": "Rock", "power": 85, "energy": -50, "turns": 1 },
     "Shadow Sneak": { "type": "Ghost", "power": 75, "energy": -50, "turns": 1 },
     "Shadow Punch": { "type": "Ghost", "power": 55, "energy": -35, "turns": 1 },
@@ -42810,7 +43091,7 @@
       "turns": 1,
       "buffs": { "chance": 1, "theirDefense": -1 }
     },
-    "Mud Bomb": { "type": "Ground", "power": 65, "energy": -45, "turns": 1 },
+    "Mud Bomb": { "type": "Ground", "power": 75, "energy": -50, "turns": 1 },
     "Signal Beam": {
       "type": "Bug",
       "power": 75,
@@ -42839,7 +43120,7 @@
       "turns": 1,
       "buffs": { "chance": 0.1, "theirDefense": -1 }
     },
-    "Psystrike": { "type": "Psychic", "power": 90, "energy": -45, "turns": 1 },
+    "Psystrike": { "type": "Psychic", "power": 90, "energy": -50, "turns": 1 },
     "Icy Wind": { "type": "Ice", "power": 60, "energy": -45, "turns": 1, "buffs": { "chance": 1, "theirAttack": -1 } },
     "Giga Drain": { "type": "Grass", "power": 50, "energy": -80, "turns": 1 },
     "Fire Punch": { "type": "Fire", "power": 60, "energy": -40, "turns": 1 },
@@ -42895,7 +43176,7 @@
     "Poison Jab": { "type": "Poison", "power": 7, "energy": 7, "turns": 2 },
     "Acid": { "type": "Poison", "power": 6, "energy": 8, "turns": 2 },
     "Psycho Cut": { "type": "Psychic", "power": 4, "energy": 9, "turns": 2 },
-    "Rock Throw": { "type": "Rock", "power": 8, "energy": 5, "turns": 2 },
+    "Rock Throw": { "type": "Rock", "power": 8, "energy": 4, "turns": 2 },
     "Metal Claw": { "type": "Steel", "power": 5, "energy": 7, "turns": 2 },
     "Bullet Punch": { "type": "Steel", "power": 7, "energy": 7, "turns": 2 },
     "Water Gun": { "type": "Water", "power": 3, "energy": 3, "turns": 1 },
@@ -43124,7 +43405,7 @@
     "Giga Impact": { "type": "Normal", "power": 150, "energy": -80, "turns": 1 },
     "Frustration": { "type": "Normal", "power": 10, "energy": -70, "turns": 1 },
     "Return": { "type": "Normal", "power": 130, "energy": -70, "turns": 1 },
-    "Synchronoise": { "type": "Psychic", "power": 80, "energy": -50, "turns": 1 },
+    "Synchronoise": { "type": "Psychic", "power": 65, "energy": -35, "turns": 1 },
     "Lock-On": { "type": "Normal", "power": 1, "energy": 5, "turns": 1 },
     "Thunder Fang": { "type": "Electric", "power": 8, "energy": 6, "turns": 2 },
     "Ice Fang": { "type": "Ice", "power": 8, "energy": 6, "turns": 2 },
@@ -43227,7 +43508,7 @@
       "turns": 1,
       "buffs": { "chance": 0.5, "theirAttack": -1 }
     },
-    "Brutal Swing": { "type": "Dark", "power": 55, "energy": -35, "turns": 1 },
+    "Brutal Swing": { "type": "Dark", "power": 60, "energy": -35, "turns": 1 },
     "Rollout": { "type": "Rock", "power": 7, "energy": 13, "turns": 3 },
     "Seed Flare": {
       "type": "Grass",
@@ -43305,7 +43586,7 @@
       "turns": 1,
       "buffs": { "chance": 1, "theirDefense": -1 }
     },
-    "Triple Axel": { "type": "Ice", "power": 60, "energy": -45, "turns": 1, "buffs": { "chance": 1, "ownAttack": 1 } },
+    "Triple Axel": { "type": "Ice", "power": 60, "energy": -40, "turns": 1, "buffs": { "chance": 1, "ownAttack": 1 } },
     "Trailblaze": { "type": "Grass", "power": 65, "energy": -45, "turns": 1, "buffs": { "chance": 1, "ownAttack": 1 } },
     "Scorching Sands": {
       "type": "Ground",
@@ -43317,21 +43598,21 @@
     "Roar of Time": { "type": "Dragon", "power": 150, "energy": -65, "turns": 1 },
     "Bleakwind Storm": {
       "type": "Flying",
-      "power": 60,
+      "power": 70,
       "energy": -45,
       "turns": 1,
       "buffs": { "chance": 1, "theirAttack": -1 }
     },
     "Sandsear Storm": {
       "type": "Ground",
-      "power": 60,
+      "power": 70,
       "energy": -45,
       "turns": 1,
       "buffs": { "chance": 1, "theirAttack": -1 }
     },
     "Wildbolt Storm": {
       "type": "Electric",
-      "power": 60,
+      "power": 70,
       "energy": -45,
       "turns": 1,
       "buffs": { "chance": 1, "theirAttack": -1 }
@@ -43483,6 +43764,24 @@
       "turns": 1,
       "buffs": { "chance": 1, "theirAttack": -2 }
     },
+    "Multi Attack Normal": { "type": "Normal", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Fighting": { "type": "Fighting", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Flying": { "type": "Flying", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Poison": { "type": "Poison", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Ground": { "type": "Ground", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Rock": { "type": "Rock", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Bug": { "type": "Bug", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Ghost": { "type": "Ghost", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Steel": { "type": "Steel", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Fire": { "type": "Fire", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Water": { "type": "Water", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Grass": { "type": "Grass", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Electric": { "type": "Electric", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Psychic": { "type": "Psychic", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Ice": { "type": "Ice", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Dragon": { "type": "Dragon", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Dark": { "type": "Dark", "power": 75, "energy": -40, "turns": 1 },
+    "Multi Attack Fairy": { "type": "Fairy", "power": 75, "energy": -40, "turns": 1 },
     "Kowtow Cleave": { "type": "Dark", "power": 75, "energy": -40, "turns": 1 },
     "Soak": { "type": "Water", "power": 6, "energy": 8, "turns": 2 },
     "Fell Stinger+": {
@@ -43505,6 +43804,13 @@
       "energy": -40,
       "turns": 1,
       "buffs": { "chance": 1, "theirDefense": -2 }
+    },
+    "Chilling Water+": {
+      "type": "Water",
+      "power": 45,
+      "energy": -40,
+      "turns": 1,
+      "buffs": { "chance": 1, "theirAttack": -1 }
     },
     "Liquidation+": {
       "type": "Water",
