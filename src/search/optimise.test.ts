@@ -14,7 +14,7 @@
 import { expect, test } from 'vitest';
 
 import { nameOf } from '../pokemon/names.js';
-import FAMILIES from '../pokemon/families.js';
+import FAMILIES from '../pokemon/evolutions.json' with { type: 'json' };
 import POKEMON from '../pokemon/pokedex.js';
 import { all, any, named, no, yes } from '../testing/search.js';
 import { compose, emptyState, fromFragment, nameFragment, type State } from './query.js';

@@ -1,8 +1,4 @@
-/**
- * Every family the game master groups species into, as the dex numbers of its species: `[4, 5, 6]` is Charmander's,
- * the three the game's `+charmander` finds. Written by `scripts/vend-game-master.mts` out of the forms it vends.
- */
-const FAMILIES: readonly (readonly number[])[] = [
+[
   [1, 2, 3],
   [4, 5, 6],
   [7, 8, 9],
@@ -543,7 +539,5 @@ const FAMILIES: readonly (readonly number[])[] = [
   [1022],
   [1023],
   [1024],
-  [1025],
-];
-
-export default FAMILIES;
+  [1025]
+]
