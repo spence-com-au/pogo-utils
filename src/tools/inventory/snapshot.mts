@@ -120,6 +120,22 @@ export interface Mon {
    * case they are, a wild catch during GO Fest as much as a Community Day research reward.
    */
   originEvents?: readonly string[];
+
+  /**
+   * The Max moves it has unlocked, each by its kind and level 1 to 3. Bread is Niantic's name for Dynamax. An Eternatus
+   * of the user's, whose attack is at level 3, carries `[{ moveType: 1, moveLevel: 3 }]` and nothing else.
+   */
+  breadMoves?: readonly BreadMove[];
+}
+
+/**
+ * One Max move. `moveType` is which of the three: 1 the attack, 2 Max Guard and 3 Max Spirit. Only the 1 is seen in an
+ * export so far. The 2 and 3 follow the game's own A, B and C order for the three, whose search keys are `maxmove`,
+ * `maxguard` and `maxspirit` in that order.
+ */
+export interface BreadMove {
+  moveType: number;
+  moveLevel: number;
 }
 
 /** A tag the account named, which a Pokémon points at by `id`. */
@@ -221,6 +237,13 @@ export type Gender = 'male' | 'female' | 'genderunknown';
 
 export type Max = 'dynamax' | 'gigantamax';
 
+/** The level of each of the three Max moves, 0 for one the export does not list as unlocked. */
+export interface MaxMoves {
+  attack: number;
+  guard: number;
+  spirit: number;
+}
+
 /**
  * The row for one stored Pokémon. A field the schema check in `schema.mts` requires of every Pokémon is never null here;
  * one the export may leave out, or that the game master may not resolve, is.
@@ -273,6 +296,9 @@ export interface Row {
 
   /** How far it has walked as a buddy. */
   buddyKm: number | null;
+
+  /** Its Max move levels, all 0 for a Pokémon with none. */
+  maxMoves: MaxMoves | null;
 
   raw: Raw;
 }
@@ -405,6 +431,14 @@ function movesOf(moveNumbers: GameData['moveNumbers'], mon: Mon): Moves {
   return { fast: (mon.move1 ? moveNumbers[mon.move1] : undefined) ?? null, charged };
 }
 
+/** The Max move levels `breadMoves` lists, by `BreadMove`'s numbering. A kind past the three is left out. */
+function maxMovesOf(slots: readonly BreadMove[]): MaxMoves {
+  const level = (kind: number) =>
+    Math.max(0, ...slots.filter((slot) => slot.moveType === kind).map((s) => s.moveLevel));
+
+  return { attack: level(1), guard: level(2), spirit: level(3) };
+}
+
 /**
  * The costumes a dex could be wearing when the export gives one only by its enum, which has no name of its own: the
  * game master's costumes for the dex, minus the ones that are costume forms, since `formName` would have named those.
@@ -471,6 +505,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     background: display?.locationCard === undefined ? null : display.locationCard !== null,
     megaLevel: display?.megaEvolutionLevel === undefined ? null : (display.megaEvolutionLevel?.level ?? 0),
     buddyKm: mon.buddyKmWalked ?? null,
+    maxMoves: mon.breadMoves === undefined ? null : maxMovesOf(mon.breadMoves),
     raw: {
       id: mon.id,
       pokemonId: mon.pokemonId,

@@ -143,12 +143,27 @@ test('an optional Mon field is checked when present, left alone when absent', ()
     'buddyKmWalked',
     'originDetail',
     'originEvents',
+    'breadMoves',
   ]);
   expect(pathFor(absent)).toBeNull();
 
   const bad = sample();
   firstMon(bad).originDetail = { originDetailCase: 'wild' };
   expect(pathFor(bad)).toBe('$.pokemons[0].originDetail.originDetailCase');
+});
+
+test('breadMoves is a list of Max moves, each a kind and a level by number', () => {
+  const notList = sample();
+  firstMon(notList).breadMoves = { moveType: 1, moveLevel: 2 };
+  expect(pathFor(notList)).toBe('$.pokemons[0].breadMoves');
+
+  const named = sample();
+  firstMon(named).breadMoves = [{ moveType: 'MAX_ATTACK', moveLevel: 2 }];
+  expect(pathFor(named)).toBe('$.pokemons[0].breadMoves[0].moveType');
+
+  const unlevelled = sample();
+  firstMon(unlevelled).breadMoves = [{ moveType: 1 }];
+  expect(pathFor(unlevelled)).toBe('$.pokemons[0].breadMoves[0].moveLevel');
 });
 
 test('originDetail may be null, as the real export has it on some rows', () => {

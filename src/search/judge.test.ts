@@ -272,31 +272,57 @@ test('a span is read open at either end and the same whichever way round its end
   expect(judge(backwards, PIKACHU)).toBe('yes');
 });
 
-test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and there is none where it does not', () => {
-  // The three Max Battle terms find everything useable in a Max Battle, per the community phrase list — a
-  // Gigantamax species counts as a Dynamax one for these.
-  for (const phrase of ['maxmove1-', 'maxguard1-', 'maxspirit1-']) {
-    expect(ask(phrase, CHARMANDER), phrase).toBe('yes');
-    expect(ask(phrase, VENUSAUR), phrase).toBe('yes');
+test('a Max move’s level, and how many of the three are unlocked, are read off the export’s `breadMoves`', () => {
+  // This Charmander has its attack at level 2 and Max Spirit at 1, and Max Guard still locked.
+  expect(ask('maxmove2 & maxspirit1', CHARMANDER)).toBe('yes');
+  expect(ask('maxmove3, maxspirit2-', CHARMANDER)).toBe('no');
+  expect(ask('maxguard1-', CHARMANDER)).toBe('no');
+  expect(ask('!maxguard1-', CHARMANDER)).toBe('yes');
 
-    // The export marks every Pokémon that can Dynamax, so an unmarked one holds no Max level, at any span.
+  // So two of its three are unlocked.
+  expect(ask('dynamax2', CHARMANDER)).toBe('yes');
+  expect(ask('dynamax1, dynamax3', CHARMANDER)).toBe('no');
+
+  // `dynamax{N}` is "only dynamax species", per the community phrase list, and `gigantamax{N}` only Gigantamax ones.
+  const gigantamax: Row = { ...CHARMANDER, max: 'gigantamax', maxMoves: { attack: 3, guard: 1, spirit: 2 } };
+
+  expect(ask('gigantamax3 & maxmove3 & maxguard1 & maxspirit2', gigantamax)).toBe('yes');
+  expect(ask('dynamax1-', gigantamax)).toBe('no');
+  expect(ask('gigantamax1-', CHARMANDER)).toBe('no');
+
+  // Every Max Pokémon has its attack from the start, so one the export leaves out is level 1.
+  const untrained: Row = { ...CHARMANDER, maxMoves: { attack: 0, guard: 0, spirit: 0 } };
+
+  expect(ask('maxmove1 & dynamax1', untrained)).toBe('yes');
+
+  // The export does not mark an Eternatus as able to Dynamax, but does list its Max attack, so `maxmove1-` finds it as
+  // the phrase list says it does. Neither `dynamax1-` nor `gigantamax1-` does.
+  const eternatus: Row = {
+    ...PIKACHU,
+    maxMoves: { attack: 3, guard: 0, spirit: 0 },
+    raw: { ...PIKACHU.raw, breadMode: 4 },
+  };
+
+  expect(ask('maxmove3', eternatus)).toBe('yes');
+  expect(ask('dynamax1-, gigantamax1-', eternatus)).toBe('no');
+
+  // Pikachu has no Max moves, so it holds no Max level at any span.
+  for (const phrase of ['maxmove1-', 'maxguard1-', 'maxspirit1-', 'dynamax1-', 'gigantamax1-']) {
     expect(ask(phrase, PIKACHU), phrase).toBe('no');
     expect(ask(`!${phrase}`, PIKACHU), phrase).toBe('yes');
   }
+});
 
-  // `dynamax1-` is the one span that does not: the same list has it as "only dynamax species", so a Gigantamax
-  // Pokémon is a hard `no`, not caught by `shiny & dynamax` alongside the Dynamax ones.
-  expect(ask('dynamax1-', CHARMANDER)).toBe('yes');
+test('without `breadMoves`, a Max Pokémon’s attack is at 1 to 3 and its Guard and Spirit may still be locked', () => {
+  // This Venusaur comes from an export older than `breadMoves`, which says only that it can Gigantamax.
+  expect(ask('maxmove1- & gigantamax1-', VENUSAUR)).toBe('yes');
+  expect(ask('maxmove2-', VENUSAUR)).toBe('unsure');
+  expect(ask('gigantamax2', VENUSAUR)).toBe('unsure');
+  expect(ask('maxguard1-', VENUSAUR)).toBe('unsure');
+  expect(ask('maxspirit1-', VENUSAUR)).toBe('unsure');
+
+  // It is Gigantamax all the same, so no count of Dynamax moves finds it.
   expect(ask('dynamax1-', VENUSAUR)).toBe('no');
-  expect(ask('dynamax1-', PIKACHU)).toBe('no');
-
-  // Only a Gigantamax Pokémon has Gigantamax moves: Venusaur is one, and Charmander is Dynamax alone.
-  expect(ask('gigantamax1-', VENUSAUR)).toBe('yes');
-  expect(ask('gigantamax1-', CHARMANDER)).toBe('no');
-  expect(ask('gigantamax1-', PIKACHU)).toBe('no');
-
-  // It holds somewhere between 1 and 3, which no narrower span settles.
-  expect(ask('maxmove2-', CHARMANDER)).toBe('unsure');
 });
 
 test('Can Dynamax and Can Gigantamax are the export’s own mark, as the shortcuts for the Max level spans', () => {

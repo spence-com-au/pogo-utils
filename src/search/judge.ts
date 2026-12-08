@@ -18,7 +18,7 @@ import { BANDS, bandOf, effectiveness, type Form, type GameData } from '../core/
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
-import { type Row } from '../tools/inventory/snapshot.mts';
+import { type MaxMoves, type Row } from '../tools/inventory/snapshot.mts';
 import { ATOMS } from './atoms.js';
 import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -180,9 +180,54 @@ function anyMove(
 /**
  * The value a range reads of one Pokémon, as the lowest and highest it could be: one number where the export settles
  * it, a span where it only narrows it, and null where the Pokémon holds no value at all on a `sparse` range: a species
- * that cannot hold one, or a Pokémon the export does not mark as able to Dynamax.
+ * that cannot hold one, or a Pokémon with no Max moves.
  */
 type Value = readonly [number, number] | null;
+
+/**
+ * A Pokémon's Max move levels, `none` for one with no Max moves, or `unknown` for an export without `breadMoves`.
+ *
+ * Every Max Pokémon has its attack from the start, as the community phrase list says, so an attack the export leaves
+ * out is level 1 all the same. The export does not mark a Crowned Zacian, Crowned Zamazenta or Eternatus as able to
+ * Dynamax but does list its Max moves, which is how `maxmove1-` finds them, as the list says it does.
+ */
+function maxMovesOf(row: Row): MaxMoves | 'none' | 'unknown' {
+  const moves = row.maxMoves;
+
+  if (moves === null) {
+    return row.max === null ? 'none' : 'unknown';
+  }
+
+  if (row.max === null && moves.attack === 0 && moves.guard === 0 && moves.spirit === 0) {
+    return 'none';
+  }
+
+  return { ...moves, attack: Math.max(moves.attack, 1) };
+}
+
+/** The level of one Max move, 0 where it is still locked. Without `breadMoves`, Guard and Spirit may be either. */
+function maxLevel(row: Row, kind: keyof MaxMoves): Value {
+  const moves = maxMovesOf(row);
+
+  if (moves === 'unknown') {
+    return kind === 'attack' ? [1, 3] : [0, 3];
+  }
+
+  return moves === 'none' ? null : [moves[kind], moves[kind]];
+}
+
+/** How many of the three Max moves are unlocked, which `dynamax{N}` and `gigantamax{N}` count. */
+function unlocked(row: Row): Value {
+  const moves = maxMovesOf(row);
+
+  if (moves === 'unknown') {
+    return [1, 3];
+  }
+
+  const count = moves === 'none' ? 0 : [moves.attack, moves.guard, moves.spirit].filter((level) => level > 0).length;
+
+  return [count, count];
+}
 
 /** Every Pokémon judged against one collection. */
 export function judging({ rows, data, now }: Collection) {
@@ -367,18 +412,20 @@ export function judging({ rows, data, now }: Collection) {
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
 
-      // The export marks every Pokémon that can Dynamax, so one it does not mark holds no Max level at all.
+      // The export marks every Pokémon that can Dynamax, so one it does not mark holds no count of Max moves at all.
       case 'dynamaxmoves':
         // The community phrase list has `dynamax1-` as "only dynamax species", so a Gigantamax Pokémon is a hard
         // `no` here even though the game lets its species Dynamax too. `maxmove1-` is what finds everything useable
         // in a Max Battle, and stays with its two siblings below.
-        return row.max === 'dynamax' ? [1, 3] : null;
-      case 'maxmove':
-      case 'maxguard':
-      case 'maxspirit':
-        return row.max === null ? null : [1, 3];
+        return row.max === 'dynamax' ? unlocked(row) : null;
       case 'gigantamaxmoves':
-        return row.max === 'gigantamax' ? [1, 3] : null;
+        return row.max === 'gigantamax' ? unlocked(row) : null;
+      case 'maxmove':
+        return maxLevel(row, 'attack');
+      case 'maxguard':
+        return maxLevel(row, 'guard');
+      case 'maxspirit':
+        return maxLevel(row, 'spirit');
       case 'count':
         return row.dex === null ? unknown : known(counts.get(row.dex));
       case 'age':
