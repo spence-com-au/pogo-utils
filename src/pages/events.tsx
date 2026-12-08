@@ -1,8 +1,8 @@
 /**
  * The events calendar page. Draws Leek Duck's event list from `data/events-feed.json` — the copy of ScrapedDuck's JSON
- * mirror that `scripts/vend-feed.mts` refreshes hourly — merged with `data/events.json`, a repo-defined list in the
- * same shape whose entries override a feed event of the same `eventID` or add one the feed does not carry. `EventStore`
- * in `src/event-store.ts` loads and merges the two, and either source failing still renders the other.
+ * mirror that `scripts/vend-feed.mts` refreshes on a schedule — merged with `data/events.json`, a repo-defined list in
+ * the same shape whose entries override a feed event of the same `eventID` or add one the feed does not carry.
+ * `EventStore` in `src/event-store.ts` loads and merges the two, and either source failing still renders the other.
  * `data/entries-by-event.json` says which events have routes here, so a card can link through to them on the map.
  *
  * Three views over the same data: a card list grouped by status, a month listed as the days events start and end on,
@@ -1227,8 +1227,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           <a href="https://github.com/bigfoott/ScrapedDuck" target="_blank" rel="noopener">
             ScrapedDuck
           </a>
-          , updated hourly, plus some of our own. Times are in your timezone.{' '}
-          <a href={EVENTS_FEED}>Subscribe in your calendar</a>.
+          , plus some of our own. Times are in your timezone. <a href={EVENTS_FEED}>Subscribe in your calendar</a>.
         </p>
       </footer>
     </>

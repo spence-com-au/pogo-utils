@@ -13,8 +13,9 @@ description: >-
 The Events page merges two sources, and this skill audits the gap between them and Niantic's own announcements.
 
 - **The ScrapedDuck feed** mirrors Leek Duck and covers the game's scheduled content thoroughly. It is the bulk of the
-  page and needs no help. The page reads it from `data/events-feed.json`, an hourly copy, where `compare-sources.mts`
-  below reads the live mirror — which is the right source for an audit, the copy being at most an hour behind it.
+  page and needs no help. The page reads it from `data/events-feed.json`, a copy the Vend workflow refreshes on a
+  schedule, where `compare-sources.mts` below reads the live mirror — which is the right source for an audit, the copy
+  lagging it by hours.
 - **`data/events.json`** is the repository's own list, for events the feed does not carry. Every entry in it is a
   `regional-event` — a type ScrapedDuck never emits, registered locally in `src/pages/events.tsx` — because what Leek
   Duck systematically omits is the region-locked, in-person kind: City Safari, a campus festival, a mall tour, a
@@ -247,5 +248,5 @@ Once the proposal is approved:
    change lands, rather than from a copy of its rules here that would drift.
 
 **Do not run `pnpm vend:events`.** It rewrites `data/events-feed.json` from the live mirror, which the Vend workflow
-refreshes hourly anyway — so running it now sweeps unrelated feed drift into a commit that should carry one entry.
+refreshes on its own anyway — so running it now sweeps unrelated feed drift into a commit that should carry one entry.
 `pnpm lint` is safe: it builds the calendar feed and the two indexes, and all three are generated rather than tracked.
