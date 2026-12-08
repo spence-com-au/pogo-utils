@@ -14,7 +14,7 @@
  * runs `vend-silhouettes.mts` when their icons no longer match `data/silhouettes.json`, the outlines the battle tool
  * reads a party card against in a page. Only then, since that downloads some 1,300 icons.
  *
- * `vend.yaml` runs this every hour and pushes what moved straight to `master`. The tests read a frozen copy of this
+ * `vend.yaml` runs this on a schedule and pushes what moved straight to `master`. The tests read a frozen copy of this
  * file instead, kept by `src/testing/game-master.mts`, so a re-vend that moves the counts they pin fails none of them;
  * only a test of this file itself still reads it. A re-vend still changes what the pages read: a form that shares a
  * dex, types and stamina with one already here changes which forms an HP can tell apart.

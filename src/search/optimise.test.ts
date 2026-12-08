@@ -367,20 +367,29 @@ test('an any of every term of an exhaustive category asks for nothing at all', (
 });
 
 test('an any holding every term of an exhaustive category asks nothing, whatever else is beside them', () => {
-  const gender = category('gender');
   const type = category('type');
   const appraisal = category('appraisal');
 
-  expect([gender.exhaustive, type.exhaustive, appraisal.exhaustive]).toEqual([true, true, true]);
+  expect([type.exhaustive, appraisal.exhaustive]).toEqual([true, true]);
   expect(TERMS_BY_ID.has('shiny')).toBe(true);
 
   // Everything OR'd with Shiny is still everything, where splicing the category away alone would leave `shiny`.
-  expect(short(any(...gender.terms.map((one) => yes(one.id)), yes('shiny')))).toBe('');
   expect(short(any(yes('shiny'), ...type.terms.map((one) => yes(one.id))))).toBe('');
   expect(short(any(...appraisal.terms.map((one) => yes(one.id)), named('pikachu')))).toBe('');
 
   // Nested, the group goes and the `all` around it keeps the rest of what it asks.
-  expect(short(all(yes('lucky'), any(...gender.terms.map((one) => yes(one.id)), yes('shiny'))))).toBe('lucky');
+  expect(short(all(yes('lucky'), any(...appraisal.terms.map((one) => yes(one.id)), yes('shiny'))))).toBe('lucky');
+});
+
+test('every gender is not every Pokémon, so no choice of them is rewritten', () => {
+  const gender = category('gender');
+
+  // The community phrase list has Eternatus as none of the three.
+  expect([gender.exclusive, gender.exhaustive]).toEqual([true, undefined]);
+
+  // `!female` is shorter, and takes in the Eternatus this leaves out.
+  expect(short(any(yes('male'), yes('genderunknown')))).toBe('male,genderunknown');
+  expect(short(any(...gender.terms.map((one) => yes(one.id))))).toBe('male,female,genderunknown');
 });
 
 test('copies of one chip are one term, not every term of its category', () => {
@@ -592,8 +601,8 @@ test('a reduction to nothing is not taken, a blank box beside cards full of pill
   });
 
   // Untaken, it still leaves out the spaces between the clauses, which are Compact's to drop either way.
-  const genders = any(...category('gender').terms.map((one) => yes(one.id)));
-  const both = all(everything, genders);
+  const types = any(...category('type').terms.map((one) => yes(one.id)));
+  const both = all(everything, types);
   const spaced = compose(state(both)).query;
 
   expect(short(both)).toBe('');

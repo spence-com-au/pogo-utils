@@ -93,6 +93,13 @@ export interface Form {
   battleOnly?: true;
 
   /**
+   * Whether the form fuses with another species, or is one fused already and can split again: Kyurem and its Black and
+   * White forms, Necrozma and its Dusk Mane and Dawn Wings. What the game's `fusion` search finds, which the community
+   * phrase list has as these and not the Zekrom or Solgaleo they fuse with. Absent on every other form.
+   */
+  fusion?: true;
+
+  /**
    * Whether the form has no gender, as Porygon and Mew: the Pokédex draws it an empty ring where every other draws ♂,
    * ♀ or both. Absent on every other form, and on every Mega, which nothing reads it of.
    */
@@ -102,6 +109,13 @@ export interface Form {
 export interface Move {
   name: string;
   fast: boolean;
+
+  /**
+   * In a form's `moves`, that no TM teaches it the move: an Elite TM move, the Frustration and Return a shadow or
+   * purified one has, Rayquaza's Dragon Ascent, and what a change into the form hands over, as Crowned Sword Zacian's
+   * Behemoth Blade. A move the form's TMs teach has none, and so does every move in `GameData.moves`.
+   */
+  special?: true;
 }
 
 /**
@@ -213,6 +227,13 @@ export interface GameData {
    * pools repeat 10,000 times over in the vended copy.
    */
   combat: Record<string, CombatMove>;
+
+  /**
+   * The name of every move with an Adventure Effect, the power a Pokémon holding it can use out on the map: Origin Forme
+   * Dialga's Roar of Time pausing an Incense, Ice Burn slowing the target ring. Mega Mewtwo X and Y's mega moves are
+   * here too. A list of its own rather than a field on `Move`, for the reason `combat` is.
+   */
+  adventure: string[];
 
   /** What a move of the first type multiplies its damage by against a Pokémon of the second, by type name. */
   effectiveness: Record<string, Record<string, number>>;

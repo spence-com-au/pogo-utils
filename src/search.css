@@ -260,8 +260,9 @@ body[data-page='search'] {
 
   /**
    * What the word at the caret could become, floating over the page rather than pushing it down, which would move the
-   * results the reader was looking at with every key. A row is the label beside what it writes; the run of rows of one
-   * kind sits under the kind's name; the help of the row the keyboard is on is said beneath the list.
+   * results the reader was looking at with every key. A row is its label, with its kind or a kind's first few rows
+   * beside it in grey; a kind's own rows sit under the kind's name; the help of the row the keyboard is on is said
+   * beneath the list, and between a call's brackets with nothing to offer, what goes there.
    */
 
   .output .popup {
@@ -298,16 +299,52 @@ body[data-page='search'] {
   .suggestions li[role='option'] {
     display: flex;
     gap: 12px;
-    justify-content: space-between;
     align-items: baseline;
     padding: 6px 10px;
     cursor: pointer;
   }
 
-  .suggestions code {
+  .suggestions .called {
+    flex: none;
+  }
+
+  /**
+   * Beside the label, and the first thing to give way: a kind's preview trails off rather than wrapping the row onto a
+   * second line.
+   */
+
+  .suggestions .note {
+    overflow: hidden;
+    min-width: 0;
+    margin-left: auto;
     color: var(--muted);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /**
+   * A row that opens a list points the way it goes, into a kind or back out to them all. The arrow sits after the note
+   * rather than in it, so a preview trailing off on a phone does not take the arrow with it.
+   */
+
+  .suggestions .opens::after {
+    margin-left: -6px;
+    color: var(--muted);
+    content: '›';
+  }
+
+  .suggestions .opens[aria-selected='true']::after,
+  .suggestions .opens:hover::after {
+    color: var(--accent);
+  }
+
+  .suggestions .back {
+    color: var(--muted);
+  }
+
+  .suggestions .back .called::before {
+    content: '‹ ';
   }
 
   .suggestions .kind {
@@ -330,8 +367,8 @@ body[data-page='search'] {
     color: var(--accent);
   }
 
-  .suggestions li[aria-selected='true'] code,
-  .suggestions li[role='option']:hover code {
+  .suggestions li[aria-selected='true'] .note,
+  .suggestions li[role='option']:hover .note {
     color: var(--accent);
   }
 
@@ -339,6 +376,10 @@ body[data-page='search'] {
     margin: 0;
     padding: 8px 10px;
     border-top: 1px solid var(--border);
+  }
+
+  .output .popup .suggestions[hidden] + .help {
+    border-top: 0;
   }
 
   /**

@@ -129,6 +129,24 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('+eevee', multiEevee)).toBe('yes');
 });
 
+test('fusion finds Kyurem and Necrozma, fused or not, and not what they fuse with', () => {
+  const kyurem: Row = { ...PIKACHU, dex: 646, form: null };
+  const blackKyurem: Row = { ...kyurem, form: 'Black' };
+  const duskManeNecrozma: Row = { ...PIKACHU, dex: 800, form: 'Dusk Mane' };
+  const zekrom: Row = { ...PIKACHU, dex: 644, form: null };
+  const solgaleo: Row = { ...PIKACHU, dex: 791, form: null };
+
+  expect(ask('fusion', kyurem)).toBe('yes');
+  expect(ask('fusion', blackKyurem)).toBe('yes');
+  expect(ask('fusion', duskManeNecrozma)).toBe('yes');
+  expect(ask('fusion', zekrom)).toBe('no');
+  expect(ask('fusion', solgaleo)).toBe('no');
+  expect(ask('!fusion', PIKACHU)).toBe('yes');
+
+  // A species the game master has no form of may fuse for all this can say.
+  expect(ask('fusion', UNKNOWN)).toBe('unsure');
+});
+
 test('a species’ category is the Pokédex’s', () => {
   expect(ask('mythical & !legendary & !ultrabeast', byForm('DeoxysAttack'))).toBe('yes');
   expect(ask('legendary, mythical, ultrabeast, eggsonly', PIKACHU)).toBe('no');
@@ -272,31 +290,65 @@ test('a span is read open at either end and the same whichever way round its end
   expect(judge(backwards, PIKACHU)).toBe('yes');
 });
 
-test('a Max level is 1 to 3 where the export says the Pokémon can Dynamax, and there is none where it does not', () => {
-  // The three Max Battle terms find everything useable in a Max Battle, per the community phrase list — a
-  // Gigantamax species counts as a Dynamax one for these.
-  for (const phrase of ['maxmove1-', 'maxguard1-', 'maxspirit1-']) {
-    expect(ask(phrase, CHARMANDER), phrase).toBe('yes');
-    expect(ask(phrase, VENUSAUR), phrase).toBe('yes');
+test('a Max move’s level, and how many of the three are unlocked, are read off the export’s `breadMoves`', () => {
+  // This Charmander has its attack at level 2 and Max Spirit at 1, and Max Guard still locked.
+  expect(ask('maxmove2 & maxspirit1', CHARMANDER)).toBe('yes');
+  expect(ask('maxmove3, maxspirit2-', CHARMANDER)).toBe('no');
+  expect(ask('maxguard1-', CHARMANDER)).toBe('no');
+  expect(ask('!maxguard1-', CHARMANDER)).toBe('yes');
 
-    // The export marks every Pokémon that can Dynamax, so an unmarked one holds no Max level, at any span.
+  // A locked move holds no level, so a span open below finds it no more than the `maxguard1` the page writes it as.
+  expect(ask('maxguard-1', CHARMANDER)).toBe('no');
+  expect(ask('maxguard1', CHARMANDER)).toBe('no');
+  expect(ask('maxspirit-1', CHARMANDER)).toBe('yes');
+
+  // So two of its three are unlocked.
+  expect(ask('dynamax2', CHARMANDER)).toBe('yes');
+  expect(ask('dynamax1, dynamax3', CHARMANDER)).toBe('no');
+
+  // `dynamax{N}` is "only dynamax species", per the community phrase list, and `gigantamax{N}` only Gigantamax ones.
+  const gigantamax: Row = { ...CHARMANDER, max: 'gigantamax', maxMoves: { attack: 3, guard: 1, spirit: 2 } };
+
+  expect(ask('gigantamax3 & maxmove3 & maxguard1 & maxspirit2', gigantamax)).toBe('yes');
+  expect(ask('dynamax1-', gigantamax)).toBe('no');
+  expect(ask('gigantamax1-', CHARMANDER)).toBe('no');
+
+  // Every Max Pokémon has its attack from the start, so one the export leaves out is level 1.
+  const untrained: Row = { ...CHARMANDER, maxMoves: { attack: 0, guard: 0, spirit: 0 } };
+
+  expect(ask('maxmove1 & dynamax1', untrained)).toBe('yes');
+
+  // The export does not mark an Eternatus as able to Dynamax, but does list its Max attack, so `maxmove1-` finds it as
+  // the phrase list says it does. Neither `dynamax1-` nor `gigantamax1-` does.
+  const eternatus: Row = {
+    ...PIKACHU,
+    maxMoves: { attack: 3, guard: 0, spirit: 0 },
+    raw: { ...PIKACHU.raw, breadMode: 4 },
+  };
+
+  expect(ask('maxmove3', eternatus)).toBe('yes');
+  expect(ask('dynamax1-, gigantamax1-', eternatus)).toBe('no');
+
+  // Pikachu has no Max moves, so it holds no Max level at any span.
+  for (const phrase of ['maxmove1-', 'maxguard1-', 'maxspirit1-', 'dynamax1-', 'gigantamax1-']) {
     expect(ask(phrase, PIKACHU), phrase).toBe('no');
     expect(ask(`!${phrase}`, PIKACHU), phrase).toBe('yes');
   }
+});
 
-  // `dynamax1-` is the one span that does not: the same list has it as "only dynamax species", so a Gigantamax
-  // Pokémon is a hard `no`, not caught by `shiny & dynamax` alongside the Dynamax ones.
-  expect(ask('dynamax1-', CHARMANDER)).toBe('yes');
+test('without `breadMoves`, a Max Pokémon’s attack is at 1 to 3 and its Guard and Spirit may still be locked', () => {
+  // This Venusaur comes from an export older than `breadMoves`, which says only that it can Gigantamax.
+  expect(ask('maxmove1- & gigantamax1-', VENUSAUR)).toBe('yes');
+  expect(ask('maxmove2-', VENUSAUR)).toBe('unsure');
+  expect(ask('gigantamax2', VENUSAUR)).toBe('unsure');
+  expect(ask('maxguard1-', VENUSAUR)).toBe('unsure');
+  expect(ask('maxspirit1-', VENUSAUR)).toBe('unsure');
+
+  // Locked, either holds no level, so a span open below is unsure too.
+  expect(ask('maxguard-3', VENUSAUR)).toBe('unsure');
+
+  // It is Gigantamax all the same, so no count of Dynamax moves finds it.
   expect(ask('dynamax1-', VENUSAUR)).toBe('no');
-  expect(ask('dynamax1-', PIKACHU)).toBe('no');
-
-  // Only a Gigantamax Pokémon has Gigantamax moves: Venusaur is one, and Charmander is Dynamax alone.
-  expect(ask('gigantamax1-', VENUSAUR)).toBe('yes');
-  expect(ask('gigantamax1-', CHARMANDER)).toBe('no');
-  expect(ask('gigantamax1-', PIKACHU)).toBe('no');
-
-  // It holds somewhere between 1 and 3, which no narrower span settles.
-  expect(ask('maxmove2-', CHARMANDER)).toBe('unsure');
 });
 
 test('Can Dynamax and Can Gigantamax are the export’s own mark, as the shortcuts for the Max level spans', () => {
@@ -429,9 +481,12 @@ test('types, what hurts them and what the moves hit are read off the game data',
 });
 
 test('Mega reads the species where the Pokémon itself says nothing', () => {
-  expect(ask('megaevolve & mega2', VENUSAUR)).toBe('yes');
+  expect(ask('mega2', VENUSAUR)).toBe('yes');
   expect(ask('mega1', VENUSAUR)).toBe('no');
   expect(ask('megaevolve', CHARMANDER)).toBe('no');
+
+  // Whether it can Mega Evolve now turns on Mega Energy, which the export does not carry.
+  expect(ask('megaevolve', VENUSAUR)).toBe('unsure');
 
   // A species with no Mega holds no Mega level at all.
   expect(ask('mega0-', CHARMANDER)).toBe('no');
@@ -495,6 +550,73 @@ test('a move typed behind a slot is asked of that slot', () => {
   expect(ask('@1disch', UNKNOWN)).toBe('no');
 });
 
+/** The number the game gives a move, by its name, as the export names a Pokémon's moves. */
+function numbered(move: string) {
+  const entry = Object.entries(DATA.moveNumbers).find(([, name]) => name === move);
+
+  if (!entry) {
+    throw new Error(`the game data has no ${move}`);
+  }
+
+  return Number(entry[0]);
+}
+
+/** One of the fixture's Pokémon holding these moves instead, a fast one and one or two charged ones. */
+const holding = (row: Row, fast: string, charged: string, second?: string): Row => ({
+  ...row,
+  raw: { ...row.raw, move1: numbered(fast), move2: numbered(charged), move3: second ? numbered(second) : 0 },
+});
+
+test('a special move is one no TM teaches the Pokémon’s form', () => {
+  // Pikachu's Quick Attack and Discharge are both taught by a TM, Surf only by an Elite TM, and Grass Knot by nothing
+  // any more.
+  expect(ask('@special', PIKACHU)).toBe('no');
+  expect(ask('!@special', PIKACHU)).toBe('yes');
+  expect(ask('@special', holding(PIKACHU, 'Quick Attack', 'Surf'))).toBe('yes');
+  expect(ask('@special', holding(PIKACHU, 'Quick Attack', 'Discharge', 'Grass Knot'))).toBe('yes');
+
+  // A shadow's Frustration and a purified one's Return, as Niantic's help gives it.
+  expect(ask('@special', holding(CHARMANDER, 'Ember', 'Frustration'))).toBe('yes');
+  expect(ask('@special', holding(CHARMANDER, 'Ember', 'Flamethrower'))).toBe('no');
+
+  // What a change of form hands over: Origin Forme Dialga's Roar of Time.
+  const dialga: Row = { ...PIKACHU, dex: 483, species: 'Dialga', form: 'Origin', costume: [] };
+
+  expect(ask('@special', holding(dialga, 'Dragon Breath', 'Roar of Time'))).toBe('yes');
+  expect(ask('@special', holding(dialga, 'Dragon Breath', 'Draco Meteor'))).toBe('no');
+});
+
+test('a special move asked of a slot is asked of that slot alone', () => {
+  const surfer = holding(PIKACHU, 'Quick Attack', 'Discharge', 'Surf');
+
+  expect(ask('@3special', surfer)).toBe('yes');
+  expect(ask('@2special', surfer)).toBe('no');
+  expect(ask('@1special', surfer)).toBe('no');
+  expect(judge(named('@3special'), surfer)).toBe('yes');
+});
+
+test('a special move is unsure where the move or the form is one the game data does not know', () => {
+  const unnamed: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, move1: 99999, move3: numbered('Surf') } };
+
+  expect(ask('@special', unnamed)).toBe('yes');
+  expect(ask('@1special', unnamed)).toBe('unsure');
+  expect(ask('@special', { ...PIKACHU, raw: { ...PIKACHU.raw, move1: 99999 } })).toBe('unsure');
+  expect(ask('@special', UNKNOWN)).toBe('unsure');
+});
+
+test('an Adventure Effect is a move of the Pokémon’s that has one', () => {
+  const dialga: Row = { ...PIKACHU, dex: 483, species: 'Dialga', form: 'Origin', costume: [] };
+
+  expect(ask('adventureeffect', holding(dialga, 'Dragon Breath', 'Roar of Time'))).toBe('yes');
+  expect(ask('adventureeffect', holding(dialga, 'Dragon Breath', 'Draco Meteor', 'Roar of Time'))).toBe('yes');
+  expect(ask('adventureeffect', holding(dialga, 'Dragon Breath', 'Draco Meteor'))).toBe('no');
+  expect(ask('adventureeffect', PIKACHU)).toBe('no');
+  expect(ask('!adventureeffect', PIKACHU)).toBe('yes');
+
+  // A move the game data has no name for could be a new one with an effect.
+  expect(ask('adventureeffect', { ...PIKACHU, raw: { ...PIKACHU.raw, move2: 99999 } })).toBe('unsure');
+});
+
 test('a tag typed by its name is one of the Pokémon’s own, whatever its case', () => {
   expect(ask('#keepers', PIKACHU)).toBe('yes');
   expect(ask('#KEEPERS', PIKACHU)).toBe('yes');
@@ -511,9 +633,10 @@ test('a name pill whose text is a catalogue term reads as that term', () => {
   expect(judge(named('dark'), PIKACHU)).toBe('no');
   expect(judge(named('@electric'), PIKACHU)).toBe('yes');
   expect(judge(named('@fire'), PIKACHU)).toBe('no');
-  expect(judge(named('@special'), PIKACHU)).toBe('unsure');
+  expect(judge(named('@special'), PIKACHU)).toBe('no');
   expect(judge(named('@weather'), PIKACHU)).toBe('unsure');
-  expect(judge(named('@special', true), PIKACHU)).toBe('unsure');
+  expect(judge(named('@special', true), PIKACHU)).toBe('yes');
+  expect(judge(named('@weather', true), PIKACHU)).toBe('unsure');
 
   // The slot wins over the move name where the rest is a type, as the move slots' help says: Pikachu's second
   // charged move is Discharge, Electric. The fast move is Quick Attack, Normal, which is not Electric.

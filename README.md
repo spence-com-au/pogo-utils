@@ -35,7 +35,7 @@ the saved event filters on whichever tab the reader opens, once per page load. T
 record of what has been seen, so clearing either clears both. [`src/event-store.ts`](src/event-store.ts) holds it, and
 [`src/notices.tsx`](src/notices.tsx) is where another kind of notice would join the list.
 
-The list's second kind is a new PGSharp release. The Vend workflow's hourly run saves the current APK to
+The list's second kind is a new PGSharp release. The Vend workflow's scheduled run saves the current APK to
 `data/pgsharp-release.json`, committing only when it changes, and every tab reads that file too. It is compared with the
 last version this browser cleared, stored under `pogo-utils:pgsharp:acknowledged`. A first visit stores the current
 version as the baseline instead of reporting it, as `settleSeen` does for events.
@@ -167,7 +167,7 @@ visit. That is what holds the two in step — a browser reading the mirror live 
 earlier could disagree — and it gives the feed a history, ScrapedDuck's own being a single commit force-pushed on every
 scrape, so `git log -p data/events-feed.json` says when an event appeared, was renamed, moved or lost its dates.
 [`scripts/vend-feed.mts`](scripts/vend-feed.mts) takes the copy and the [Vend workflow](.github/workflows/vend.yaml)
-runs it hourly:
+runs it on a schedule:
 
 ```sh
 pnpm vend:events
@@ -203,8 +203,8 @@ pnpm prune:events
 ```
 
 GitHub's 60-day rule applies to both scheduled workflows: a schedule is disabled after 60 days with no commit to the
-repository. The Vend workflow's hourly commits are what keep them alive, which holds as long as the events keep moving;
-if everything here goes stale at once, re-enable them from the Actions tab.
+repository. The Vend workflow's commits are what keep them alive, which holds as long as the events keep moving; if
+everything here goes stale at once, re-enable them from the Actions tab.
 
 A calendar app fetches a URL and cannot run the page's JavaScript, so the merge the browser does has to happen ahead of
 time. [`scripts/build-ics.mts`](scripts/build-ics.mts) does it, as a step of the build rather than after one:
@@ -224,9 +224,9 @@ Nothing is on a timer. The [Pages workflow](.github/workflows/pages.yaml) deploy
 workflows commit with a GitHub App's installation token rather than the default `GITHUB_TOKEN` — which raises no
 workflow run at all, and so would leave the site at whatever a human push last built. So a quiet stretch upstream
 deploys nothing rather than republishing identical bytes, and the page and the subscription are always siblings of one
-deploy. Two things follow: data on the page is up to an hour old where it had been live, and a deploy lost to a failed
-run waits for the next change to the feed rather than for the next tick — **Run workflow** on any of the three closes
-that by hand.
+deploy. Two things follow: data on the page is as old as the last Vend run where it had been live, and a deploy lost to
+a failed run waits for the next change to the feed rather than for the next tick — **Run workflow** on any of the three
+closes that by hand.
 
 An event's times are carried the way Leek Duck gives them. Most are _local_ events — 6am wherever you are — which is
 exactly an iCalendar floating time: a `DTSTART` carrying neither a `TZID` nor a trailing `Z`. The ones that are a single
@@ -337,9 +337,15 @@ link carries the arrangement, and the text seeds from it on the way in.
 While the reader types, [`src/search/complete.ts`](src/search/complete.ts) tints each word by what it reads as — a term
 in its group's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
 terms whose label, word or alias it matches, each range by its phrase, each atom as an empty call with the caret between
-its brackets, each named level, the move slots, and the species and their families. A word not yet started is offered
-the whole catalogue, which is how a reader who does not know what to type finds out what there is. An empty call is not
-refused while the caret is still between its brackets, so taking an atom's row leaves time to type its value.
+its brackets, each named level, the move slots, and the species, the first of them with its family. That list is eight
+rows at most, with each row's kind beside it, so a reader who has not found theirs types on rather than reads on. A word
+not yet started is offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each opening its own
+rows, which is how a reader who does not know what to type finds out what there is.
+
+Between a call's brackets the box offers its value: the species for `species(…)`, and for `costume(…)`, `form(…)` and
+`nickname(…)` the names in the open export, the one on the most Pokémon first. A call with nothing to offer, such as
+`iv(…)`, says what goes there instead. An empty call is not refused while the caret is still between its brackets, so
+taking an atom's row leaves time to type its value.
 
 It is an **import rather than a second composer**. Nothing in it writes a string — it writes a tree, the box draws it,
 and the one composer takes it from there, so the pills it leaves can be pressed and edited like any others. A word the
@@ -530,10 +536,10 @@ light theme's dark colour every time, rather than whenever the person rendering 
 ## Pokémon inventory
 
 `pnpm inventory scan` lists every Pokémon in storage as [JSON Lines](https://jsonlines.org/), one object per Pokémon
-(species, nickname, form, costume, shiny, lucky, XXL/XXS, Dynamax or Gigantamax, CP, HP, level, IVs and moves, with the
-raw game IDs each was derived from beside it), read off PGSharp's export rather than the screen. PGSharp writes the
-whole account, decoded, to a file on the phone when its inventory export is switched on; the scan pulls it over `adb`
-and turns it into rows. `adb` has to be on `PATH`:
+(species, nickname, form, costume, shiny, lucky, XXL/XXS, Dynamax or Gigantamax and the Max move levels, CP, HP, level,
+IVs and moves, with the raw game IDs each was derived from beside it), read off PGSharp's export rather than the screen.
+PGSharp writes the whole account, decoded, to a file on the phone when its inventory export is switched on; the scan
+pulls it over `adb` and turns it into rows. `adb` has to be on `PATH`:
 
 ```sh
 brew install android-platform-tools   # or: apt install adb

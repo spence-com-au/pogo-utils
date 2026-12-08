@@ -18,7 +18,7 @@ import { BANDS, bandOf, effectiveness, type Form, type GameData } from '../core/
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
-import { type Row } from '../tools/inventory/snapshot.mts';
+import { type MaxMoves, type Row } from '../tools/inventory/snapshot.mts';
 import { ATOMS } from './atoms.js';
 import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -28,7 +28,10 @@ export type Verdict = 'yes' | 'no' | 'unsure';
 /** What a search is judged against: every Pokémon the reader has, the game data and the time it is asked at. */
 export interface Collection {
   rows: readonly Row[];
-  data: Pick<GameData, 'combat' | 'costumes' | 'cpm' | 'effectiveness' | 'forms' | 'megas' | 'moveNumbers'>;
+  data: Pick<
+    GameData,
+    'adventure' | 'combat' | 'costumes' | 'cpm' | 'effectiveness' | 'forms' | 'megas' | 'moveNumbers'
+  >;
   now: number;
 }
 
@@ -180,9 +183,60 @@ function anyMove(
 /**
  * The value a range reads of one Pokémon, as the lowest and highest it could be: one number where the export settles
  * it, a span where it only narrows it, and null where the Pokémon holds no value at all on a `sparse` range: a species
- * that cannot hold one, or a Pokémon the export does not mark as able to Dynamax.
+ * that cannot hold one, a Pokémon with no Max moves, or a Max move still locked.
  */
 type Value = readonly [number, number] | null;
+
+/**
+ * A Pokémon's Max move levels, `none` for one with no Max moves, or `unknown` for an export without `breadMoves`.
+ *
+ * Every Max Pokémon has its attack from the start, as the community phrase list says, so an attack the export leaves
+ * out is level 1 all the same. The export does not mark a Crowned Zacian, Crowned Zamazenta or Eternatus as able to
+ * Dynamax but does list its Max moves, which is how `maxmove1-` finds them, as the list says it does.
+ */
+function maxMovesOf(row: Row): MaxMoves | 'none' | 'unknown' {
+  const moves = row.maxMoves;
+
+  if (moves === null) {
+    return row.max === null ? 'none' : 'unknown';
+  }
+
+  if (row.max === null && moves.attack === 0 && moves.guard === 0 && moves.spirit === 0) {
+    return 'none';
+  }
+
+  return { ...moves, attack: Math.max(moves.attack, 1) };
+}
+
+/**
+ * The level of one Max move, or null while it is still locked: a level runs from 1, as its range does, so a locked move
+ * holds none and no span finds it, `maxguard-1` no more than the `maxguard1` it is written as. Without `breadMoves`,
+ * Guard and Spirit may be locked or at any level, which no span settles.
+ */
+function maxLevel(row: Row, kind: keyof MaxMoves): Value {
+  const moves = maxMovesOf(row);
+
+  if (moves === 'unknown') {
+    return kind === 'attack' ? [1, 3] : [-Infinity, Infinity];
+  }
+
+  const level = moves === 'none' ? 0 : moves[kind];
+
+  return level === 0 ? null : [level, level];
+}
+
+/** How many of the three Max moves are unlocked, which `dynamax{N}` and `gigantamax{N}` count. */
+function unlocked(row: Row): Value {
+  const moves = maxMovesOf(row);
+
+  if (moves === 'unknown') {
+    return [1, 3];
+  }
+
+  const count = moves === 'none' ? 0 : [moves.attack, moves.guard, moves.spirit].filter((level) => level > 0).length;
+
+  return [count, count];
+}
 
 /** Every Pokémon judged against one collection. */
 export function judging({ rows, data, now }: Collection) {
@@ -238,6 +292,42 @@ export function judging({ rows, data, now }: Collection) {
 
     return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? null;
   };
+
+  // Whether a move in one of these slots is one no TM teaches the Pokémon's form, which is what `@special` asks: Niantic's
+  // help gives "a Mewtwo with Shadowball or a Purified Pokémon with Return", and the community phrase list Elite TM
+  // moves, legacy moves, Frustration and Return. A move missing from the form's pool altogether is legacy, as an Altered
+  // Forme Dialga's Roar of Time is.
+  //
+  // That every move no TM teaches is special, however the Pokémon came by it, is inferred rather than checked against the
+  // game: the game master marks nothing else a legacy move could be found by, and the Special moves preset rules out
+  // Smeargle, which no TM teaches anything, as though every one turned up. So this takes in Rayquaza's Dragon Ascent and
+  // what a change of form hands over, as Black Kyurem's Freeze Shock, as well.
+  const special = (row: Row, moves: readonly (string | null | undefined)[]): Answer => {
+    const form = formOf(row);
+    let unread = false;
+
+    for (const move of moves) {
+      if (move === null) {
+        continue;
+      }
+
+      if (move === undefined || form === null) {
+        unread = true;
+        continue;
+      }
+
+      const pooled = form.moves.find((one) => one.name === move);
+
+      if (pooled === undefined || pooled.special === true) {
+        return true;
+      }
+    }
+
+    return unread ? null : false;
+  };
+
+  // Every move with an Adventure Effect, by name.
+  const adventure = new Set(data.adventure);
 
   // Every non-form costume for each dex, by the name it is listed under: a costume with both an evolvable icon and a
   // `_NOEVOLVE` one has two entries, one per variant. Form-costumes are left out (their `evolves` is null), since
@@ -367,18 +457,20 @@ export function judging({ rows, data, now }: Collection) {
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
 
-      // The export marks every Pokémon that can Dynamax, so one it does not mark holds no Max level at all.
+      // The export marks every Pokémon that can Dynamax, so one it does not mark holds no count of Max moves at all.
       case 'dynamaxmoves':
         // The community phrase list has `dynamax1-` as "only dynamax species", so a Gigantamax Pokémon is a hard
         // `no` here even though the game lets its species Dynamax too. `maxmove1-` is what finds everything useable
         // in a Max Battle, and stays with its two siblings below.
-        return row.max === 'dynamax' ? [1, 3] : null;
-      case 'maxmove':
-      case 'maxguard':
-      case 'maxspirit':
-        return row.max === null ? null : [1, 3];
+        return row.max === 'dynamax' ? unlocked(row) : null;
       case 'gigantamaxmoves':
-        return row.max === 'gigantamax' ? [1, 3] : null;
+        return row.max === 'gigantamax' ? unlocked(row) : null;
+      case 'maxmove':
+        return maxLevel(row, 'attack');
+      case 'maxguard':
+        return maxLevel(row, 'guard');
+      case 'maxspirit':
+        return maxLevel(row, 'spirit');
       case 'count':
         return row.dex === null ? unknown : known(counts.get(row.dex));
       case 'age':
@@ -443,13 +535,21 @@ export function judging({ rows, data, now }: Collection) {
       case 'purified':
         return row.purified;
       case 'megaevolve':
-        return row.dex === null ? null : megas.has(row.dex);
+        // The game asks whether there is the Mega Energy to evolve this one now, which the export does not carry, so
+        // only a species with no Mega is a settled no.
+        return row.dex === null || megas.has(row.dex) ? null : false;
       case 'item':
         return evolvesBy(row, 'item');
       case 'tradeevolve':
         return evolvesBy(row, 'trade');
       case 'evolvequest':
         return evolvesBy(row, 'quest');
+
+      case 'fusion': {
+        const form = formOf(row);
+
+        return form === null ? null : form.fusion === true;
+      }
 
       // The game reads these two as the shortcuts for `dynamax1-` and `gigantamax1-`, which the export settles.
       case 'dynamax':
@@ -466,6 +566,19 @@ export function judging({ rows, data, now }: Collection) {
         return `star${stars}` === id;
       case 'secondmove':
         return row.raw.move3 === 0;
+      case 'special':
+        return special(row, slotsOf(data, row));
+
+      // The three moves the Pokémon holds, as `@special` and a type behind `@` read them. Mega Mewtwo X and Y's mega
+      // moves have an Adventure Effect too, but the community phrase list has `@4` working for a move's name and not
+      // for a type or `special`, so the game's own checks of a moveset look like they leave the mega move out. Inferred
+      // rather than checked, as is whether an Altered Forme Dialga's legacy Roar of Time counts as an Origin Forme's.
+      case 'adventureeffect': {
+        const slots = slotsOf(data, row);
+
+        return slots.some((move) => move != null && adventure.has(move)) || (slots.includes(undefined) ? null : false);
+      }
+
       case 'traded':
         return row.traded;
       case 'hatched':
@@ -571,12 +684,16 @@ export function judging({ rows, data, now }: Collection) {
 
       /*
        * A type, `special` or `weather` wins over a move of the same name, per the Move panel's help: `@3fire`
-       * asks for a Fire-type move in slot 3, not a move whose name starts with Fire. For a type (id `move<type>`),
-       * narrow to the picked slot; `special` and `weather` are not slot-based, so delegate to the term either way.
+       * asks for a Fire-type move in slot 3, not a move whose name starts with Fire. A type (id `move<type>`) and
+       * `special` narrow to the picked slot; `weather` cannot be judged in any slot, so it goes to the term.
        */
       const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
 
       if (typeTerm !== undefined) {
+        if (slot !== null && typeTerm === 'special') {
+          return special(row, [slotsOf(data, row)[slot - 1]]);
+        }
+
         if (slot === null || !typeTerm.startsWith('move')) {
           return term(typeTerm, row);
         }
