@@ -45,8 +45,6 @@ import {
 } from './pokedex.mts';
 import { DATA } from '../../testing/game-master.mts';
 
-/** The game master the readers are asserted against, vended beside the captures. */
-
 beforeAll(() => useEngine(tesseractCli));
 
 const capture = (name: string): Image =>
