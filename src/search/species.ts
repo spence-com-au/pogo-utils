@@ -60,7 +60,7 @@ const SPECIES = offerable(POKEMON);
 
 /**
  * How many rows are offered at once, the list being a shortcut past spelling a name rather than a way to read the dex.
- * A family takes a row of its own, so eight rows is four species.
+ * Only the first species carries its family's row, so eight rows is seven species.
  */
 const LIMIT = 8;
 
@@ -77,21 +77,11 @@ export interface Offer {
 }
 
 /**
- * What the list offers for the name being typed. Prefixes first — `char` offers Charmander before Hitmonchan — and
- * each of the two groups keeps its dex order.
- *
- * A family is a row of its own rather than a mode over the list, so which of the two searches a row writes is settled
- * by taking that row and nothing else, and it sits directly beside the species it came from. Every match gets one, and
- * three can be the same search: collapsing them would need to know which species share a family, which nothing here
- * does.
- *
- * The marker is not part of the name, so `+charm` offers what `charm` offers — as families alone, a reader who typed
- * the marker having already said which of the two they mean.
+ * The species a name being typed matches, prefixes first — `char` finds Charmander before Hitmonchan — and each of the
+ * two groups in dex order. None for a fragment under `SHORTEST`.
  */
-export function suggestions(value: string, species: readonly Species[] = SPECIES): Offer[] {
-  const typed = value.trim();
-  const family = typed.startsWith(FAMILY);
-  const needle = fold(family ? typed.slice(FAMILY.length) : typed);
+export function matching(value: string, species: readonly Species[] = SPECIES): string[] {
+  const needle = fold(value);
 
   if (needle.length < SHORTEST) {
     return [];
@@ -110,14 +100,26 @@ export function suggestions(value: string, species: readonly Species[] = SPECIES
     }
   }
 
-  const matched = [...starting, ...containing];
+  return [...starting, ...containing];
+}
+
+/**
+ * What the list offers for the name being typed, in the order `matching` finds them.
+ *
+ * A family is a row of its own rather than a mode over the list, so which of the two searches a row writes is settled
+ * by taking that row and nothing else. **Only the first species has one**, directly beneath it: a family row under
+ * every species doubled the list, and the reader after another species' family narrows to it by typing on, at which
+ * point it is first. The `+` marker asks for families alone, every match its family and none its species, as a reader
+ * who typed it has already said which of the two they mean.
+ */
+export function suggestions(value: string, species: readonly Species[] = SPECIES): Offer[] {
+  const typed = value.trim();
+  const family = typed.startsWith(FAMILY);
+  const matched = matching(family ? typed.slice(FAMILY.length) : typed, species);
 
   const offers = family
     ? matched.map((name) => ({ name, family: true }))
-    : matched.flatMap((name) => [
-        { name, family: false },
-        { name, family: true },
-      ]);
+    : matched.flatMap((name, at) => [{ name, family: false }, ...(at === 0 ? [{ name, family: true }] : [])]);
 
   return offers.slice(0, LIMIT);
 }

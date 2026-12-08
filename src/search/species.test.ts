@@ -46,7 +46,7 @@ test("only a species the game has put out is offered, the search running over a 
   const released = ['Manaa', 'Manab', 'Manad', 'Manae', 'Manaf', 'Manag', 'Manah', 'Manai'];
 
   expect(suggestions('+man', offerable(dex)).map((offer) => offer.name)).toEqual(released);
-  expect([...new Set(suggestions('man', offerable(dex)).map((offer) => offer.name))]).toEqual(released.slice(0, 4));
+  expect([...new Set(suggestions('man', offerable(dex)).map((offer) => offer.name))]).toEqual(released.slice(0, 7));
 });
 
 test('a name a species begins is offered ahead of one that merely carries it, whatever the dex says', () => {
@@ -55,7 +55,7 @@ test('a name a species begins is offered ahead of one that merely carries it, wh
   // the middle of one, and the two groups are what say so.
   expect([Number(POKEMON.MR_MIME), Number(POKEMON.MIME_JR)]).toEqual([122, 439]);
   expect(reach('mime')).toEqual({ begins: 1, carries: 1 });
-  expect(suggestions('mime').map(written)).toEqual(['mime jr.', '+mime jr.', 'mr. mime', '+mr. mime']);
+  expect(suggestions('mime').map(written)).toEqual(['mime jr.', '+mime jr.', 'mr. mime']);
 
   // And each group keeps the dex order inside it, which `char` shows in both halves at once: Chimchar carries the
   // fragment and so comes last, behind two species numbered far above it.
@@ -71,17 +71,16 @@ test('a name a species begins is offered ahead of one that merely carries it, wh
   ]);
 });
 
-test('a family is a row of its own, directly beneath the species it came from', () => {
+test('the first species has its family as a row of its own, directly beneath it, and the others have none', () => {
   // Adjacent rather than appended as a second block, so one `↓` from a species reaches its family and which of the two
-  // searches a row writes is settled by taking that row and by nothing else.
+  // searches a row writes is settled by taking that row and by nothing else. Only the first, because a family under
+  // every species doubled the list: Sirfetch'd's family is a letter or two more typing away, when it is first.
   expect(reach('fetchd')).toEqual({ begins: 0, carries: 2 });
-  expect(suggestions('fetchd').map(written)).toEqual(["farfetch'd", "+farfetch'd", "sirfetch'd", "+sirfetch'd"]);
+  expect(suggestions('fetchd').map(written)).toEqual(["farfetch'd", "+farfetch'd", "sirfetch'd"]);
+  expect(suggestions('sirfetchd').map(written)).toEqual(["sirfetch'd", "+sirfetch'd"]);
 });
 
 test('the marker asks for families alone, which changes what is reachable and not only what is written', () => {
-  // Eight rows is four species while a family takes a row, so the cap bites twice as soon — `+char` reaches Charcadet
-  // and Chimchar where `char` spends the whole list on the first four. That is the cost of a family being a row rather
-  // than a mode, and it is worth seeing rather than inferring.
   // Every one of those rows is a family and not the species beside it, which is the whole of what the marker asked for:
   // a row writing `charmander` to a reader who typed `+char` hands back the one search they have said they do not want,
   // and it would read as the right row on the page.
@@ -94,17 +93,21 @@ test('the marker asks for families alone, which changes what is reachable and no
     '+chimchar',
   ]);
 
-  expect(suggestions('char')).toHaveLength(8);
-  expect(suggestions('char').map((offer) => offer.name)).not.toContain('Charcadet');
-
-  // The cap counts rows, so a value reaching seventeen names is cut to four of them rather than to eight.
-  expect(reach('ch')).toEqual({ begins: 17, carries: 35 });
-  expect([...new Set(suggestions('ch').map((offer) => offer.name))]).toEqual([
-    'Charmander',
-    'Charmeleon',
-    'Charizard',
-    'Chansey',
+  // Without it, the first species alone has its family, so the same six species are reached either way.
+  expect(suggestions('char').map(written)).toEqual([
+    'charmander',
+    '+charmander',
+    'charmeleon',
+    'charizard',
+    'charjabug',
+    'charcadet',
+    'chimchar',
   ]);
+
+  // The cap counts rows, so a value reaching seventeen names is cut to seven of them, the eighth row a family.
+  expect(reach('ch')).toEqual({ begins: 17, carries: 35 });
+  expect(suggestions('ch')).toHaveLength(8);
+  expect(new Set(suggestions('ch').map((offer) => offer.name)).size).toBe(7);
 });
 
 test('a row writes the name the game shows rather than the one that was typed to reach it', () => {
@@ -116,7 +119,8 @@ test('a row writes the name the game shows rather than the one that was typed to
 
   // Nidoran is the sharpest of the three, the symbol being the species' whole distinguishing mark: writing the folded
   // name would collapse these two rows into one search reaching both, which is the one thing the list is asked for.
-  expect(suggestions('nidoran').map(written)).toEqual(['nidoran♀', '+nidoran♀', 'nidoran♂', '+nidoran♂']);
+  expect(suggestions('nidoran').map(written)).toEqual(['nidoran♀', '+nidoran♀', 'nidoran♂']);
+  expect(suggestions('+nidoran').map(written)).toEqual(['+nidoran♀', '+nidoran♂']);
 });
 
 test('every row the list can offer goes to the game as the one term it shows', () => {

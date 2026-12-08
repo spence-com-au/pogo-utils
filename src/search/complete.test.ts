@@ -6,7 +6,20 @@
 import { expect, test } from 'vitest';
 
 import { ATOMS } from './atoms.js';
-import { awaiting, completions, finished, joined, taken, tints, wordAt } from './complete.js';
+import {
+  awaiting,
+  browse,
+  completions,
+  finished,
+  hint,
+  joined,
+  offers,
+  ownedBy,
+  taken,
+  tints,
+  wordAt,
+  type Owned,
+} from './complete.js';
 import { read } from './parse.js';
 import { GROUPS, RANGES, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText } from './tree.js';
@@ -14,12 +27,29 @@ import { isGroup, leafText } from './tree.js';
 /** The rows a word is offered, as what each writes. */
 const writes = (typed: string) => completions(typed).map((row) => row.writes);
 
-/** The text after the row writing `chosen` is taken at the caret, which `|` marks in `text`. */
-function take(text: string, chosen: string) {
+/** Every row of every kind, which is the whole catalogue: what a reader can reach without typing a letter. */
+const catalogue = () => browse('').flatMap((kind) => browse(kind.opens ?? '').slice(1));
+
+/** What an export with nothing in it holds, for a test the export plays no part in. */
+const NOTHING: Owned = {};
+
+/** The rows the caret is offered, which `|` marks in `text`, as the page asks for them. */
+function offeredAt(text: string, owned = NOTHING) {
+  const caret = text.indexOf('|');
+
+  return offers(wordAt(text.replace('|', ''), caret), owned, true);
+}
+
+/**
+ * The text after the row writing `chosen` is taken at the caret, which `|` marks in `text`. A word not yet started is
+ * offered the kinds, so its row is the one in whichever kind holds it.
+ */
+function take(text: string, chosen: string, owned = NOTHING) {
   const caret = text.indexOf('|');
   const bare = text.replace('|', '');
   const word = wordAt(bare, caret);
-  const row = word && completions(word.typed).find((one) => one.writes === chosen);
+  const rows = word === null ? [] : [...offers(word, owned, true), ...(word.typed.trim() === '' ? catalogue() : [])];
+  const row = rows.find((one) => one.writes === chosen);
 
   if (!word || !row) {
     throw new Error(`${chosen} is not offered at ${text}`);
@@ -30,8 +60,28 @@ function take(text: string, chosen: string) {
   return `${after.text.slice(0, after.caret)}|${after.text.slice(after.caret)}`;
 }
 
-test('a word not yet started is offered every term, range, atom, named level and move slot', () => {
-  const offered = new Set(writes(''));
+test('a word not yet started is offered a row for each kind, each opening the rows of that kind', () => {
+  const kinds = completions('');
+
+  expect(kinds.map((row) => row.label).slice(0, 3)).toEqual(['Status', 'Rarity', 'Team GO Rocket']);
+  expect(kinds.map((row) => row.label)).toEqual(expect.arrayContaining(['Type', 'Ranges', 'Local only', 'Move slots']));
+  expect(kinds.every((row) => row.writes === '' && row.opens === row.label)).toBe(true);
+
+  // A kind names its first few rows, trailing off where there are more.
+  expect(kinds.find((row) => row.label === 'Status')?.note).toBe('Shiny, Lucky, Costume…');
+  expect(kinds.find((row) => row.label === 'Team GO Rocket')?.note).toBe('Shadow, Purified');
+
+  // A kind's rows are headed by the row back to the kinds.
+  expect(browse('Team GO Rocket').map((row) => [row.label, row.opens])).toEqual([
+    ['All filters', ''],
+    ['Shadow', undefined],
+    ['Purified', undefined],
+  ]);
+  expect(browse('')).toEqual(kinds);
+});
+
+test('the kinds between them hold every term, range, atom, named level and move slot', () => {
+  const offered = new Set(catalogue().map((row) => row.writes));
 
   for (const { term } of TERMS_BY_ID.values()) {
     expect(offered).toContain(term);
@@ -52,13 +102,10 @@ test('no two rows share a kind and a label, which is what the list tells them ap
    * Not what they write: the HP range and the HP IV range both write `hp`, the one with the caret after it and the
    * other before. A pair the page keys two rows alike by would draw one of them in the other's place.
    */
-  for (const typed of ['', 'hp', 'dra', 'bud', 'a']) {
-    const keys = completions(typed).map((row) => `${row.kind}:${row.label}`);
+  for (const rows of [...['', 'hp', 'dra', 'bud', 'a'].map(completions), catalogue()]) {
+    const keys = rows.map((row) => `${row.kind}:${row.label}`);
 
-    expect(
-      keys.filter((key, at) => keys.indexOf(key) !== at),
-      typed,
-    ).toEqual([]);
+    expect(keys.filter((key, at) => keys.indexOf(key) !== at)).toEqual([]);
   }
 
   expect(completions('hp').filter((row) => row.writes === 'hp')).toHaveLength(2);
@@ -66,6 +113,31 @@ test('no two rows share a kind and a label, which is what the list tells them ap
 
 test('the rows leading with the word come first, then the species, then the rest', () => {
   expect(writes('dra').slice(0, 6)).toEqual(['dragon', '<dragon', '>dragon', '@dragon', 'dratini', '+dratini']);
+
+  // A text that starts with the word goes ahead of one with a later word that does.
+  expect(writes('a').slice(0, 2)).toEqual(['adventureeffect', 'background']);
+
+  // Only what nothing better fills the list with is found inside a word: `background` reaches the two backdrops whose
+  // terms end in it, and `ch` offers species rather than Psychic.
+  expect(writes('background')).toEqual(['background', 'locationbackground', 'specialbackground', 'profilebackground']);
+  expect(writes('ch')).not.toContain('psychic');
+});
+
+test('a word begun is offered a few rows at most, each saying its kind beside it', () => {
+  for (const typed of ['s', 'a', '@', 'ch', '<']) {
+    expect(completions(typed).length, typed).toBeLessThanOrEqual(8);
+  }
+
+  expect(completions('dra').map((row) => row.note)).toEqual([
+    'Type',
+    'Weak to',
+    'Strong against',
+    'Move type',
+    'Pokémon',
+    'Pokémon',
+    'Pokémon',
+    'Pokémon',
+  ]);
 });
 
 test('a chip is found by a word it answers to as well as by its label', () => {
@@ -80,7 +152,9 @@ test('a named level is found by its name and writes its number', () => {
 
 test('a move slot is found by what it is called', () => {
   expect(writes('fast')).toContain('@1');
-  expect(writes('@')).toEqual(expect.arrayContaining(['@special', '@3move', '@fire', '@1', '@4']));
+  expect(writes('@')).toEqual(expect.arrayContaining(['@special', '@3move', '@fire']));
+  expect(writes('@4')).toEqual(['@4']);
+  expect(browse('Move slots').map((row) => row.writes)).toEqual(['', '@1', '@2', '@3', '@4']);
 });
 
 test('a family row says what it adds to the species', () => {
@@ -105,7 +179,7 @@ test('every row that writes a whole search reads back as the pill it names', () 
    * would.
    */
   const unfinished = new Set(['Ranges', 'Local only', 'Move slots']);
-  const whole = completions('').filter((row) => !unfinished.has(row.kind));
+  const whole = catalogue().filter((row) => !unfinished.has(row.kind));
 
   for (const row of whole) {
     const { tree } = read(row.writes);
@@ -125,14 +199,24 @@ test('the word at the caret runs between two pieces of punctuation, the spaces e
   expect(wordAt('!sh', 3)).toEqual({ start: 1, end: 3, typed: 'sh' });
 });
 
-test('a caret inside an atom is in no word, the call’s brackets and commas being its own', () => {
+test('a caret between a call’s brackets is in its value, the call’s commas being its own, and on its name in nothing', () => {
   const half = 'shiny & costume(go';
   const whole = 'costume(gofest, x) & dra';
 
-  // Half typed, and with the caret on the name, in the arguments or past a comma inside them.
-  expect(wordAt(half, half.length)).toBeNull();
+  // Half typed, the value running to the end; and closed, the value running to its `)` past a comma inside it.
+  expect(wordAt(half, half.length)).toEqual({ start: 16, end: 18, typed: 'go', atom: 'costume', closed: false });
+  expect(wordAt(whole, 'costume(gofest, '.length)).toEqual({
+    start: 8,
+    end: 17,
+    typed: 'gofest, ',
+    atom: 'costume',
+    closed: true,
+  });
+  expect(wordAt('iv()', 'iv('.length)).toEqual({ start: 3, end: 3, typed: '', atom: 'iv', closed: true });
+
+  // On the name, and past the `)`.
   expect(wordAt(half, 'shiny & cost'.length)).toBeNull();
-  expect(wordAt(whole, 'costume(gofest, '.length)).toBeNull();
+  expect(wordAt('iv()', 'iv()'.length)).toBeNull();
 
   // Once the call is closed, the words around it are words again.
   expect(wordAt(whole, whole.length)).toEqual({ start: 21, end: 24, typed: 'dra' });
@@ -174,12 +258,13 @@ test('a typed word finds an atom’s row beside the term it shares letters with,
     writes: 'costume',
     label: 'Costume',
     kind: status?.label,
+    note: status?.label,
     help: status?.help,
   });
 });
 
 test('an atom’s row carries its own label, is headed as local-only, and says what goes between the brackets', () => {
-  const rows = completions('');
+  const rows = browse('Local only');
 
   for (const atom of ATOMS.values()) {
     expect(rows.find((row) => row.writes === `${atom.name}()`)).toMatchObject({
@@ -195,6 +280,75 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   expect(help('iv')).toMatch(/0 to 45/);
   expect(help('attack')).toMatch(/0 to 15/);
   expect(help('caught')).toMatch(/\.\./);
+});
+
+test('a species call is offered the species, and taking one closes the call with the caret past it', () => {
+  expect(offeredAt('species(Pika|').map((row) => [row.label, row.writes])).toEqual([['Pikachu', 'pikachu)']]);
+  expect(take('shiny & species(Pika|', 'pikachu)')).toBe('shiny & species(pikachu)|');
+
+  // A call already closed keeps its `)`, the whole value swapped and the caret put past it all the same.
+  expect(take('species(Pi|ka) & shiny', 'pikachu')).toBe('species(pikachu)| & shiny');
+
+  // The species and nothing else, a family being no name a species call can find.
+  expect(offeredAt('species(char|').map((row) => row.writes)).toEqual([
+    'charmander)',
+    'charmeleon)',
+    'charizard)',
+    'charjabug)',
+    'charcadet)',
+    'chimchar)',
+  ]);
+
+  // What a row writes reads back as the call it says.
+  const { tree } = read(take('species(pika|', 'pikachu)').replace('|', ''));
+
+  expect(tree && isGroup(tree) ? tree.parts[0] : null).toMatchObject({
+    kind: 'atom',
+    name: 'species',
+    value: 'pikachu',
+  });
+});
+
+test('the calls that look for a costume, a form or a nickname are offered what the export holds', () => {
+  const owned = ownedBy([
+    { costume: ['Gofest 2026 Cap Red'], form: null, nickname: 'Great PvP' },
+    { costume: ['Holiday 2022'], form: 'Alola', nickname: '' },
+    { costume: ['Holiday 2022'], form: 'Alola', nickname: 'pvp: ultra' },
+    { costume: null, form: 'Origin', nickname: null },
+  ] as unknown as Parameters<typeof ownedBy>[0]);
+
+  // The one on the most Pokémon first, and an empty nickname is none.
+  expect(owned).toEqual({
+    costume: ['Holiday 2022', 'Gofest 2026 Cap Red'],
+    form: ['Alola', 'Origin'],
+    nickname: ['Great PvP', 'pvp: ultra'],
+  });
+
+  // All of them before anything is typed; then those starting with what was, ahead of those that hold it.
+  expect(offeredAt('costume(|', owned).map((row) => row.label)).toEqual(['Holiday 2022', 'Gofest 2026 Cap Red']);
+  expect(offeredAt('costume(2026|', owned).map((row) => row.label)).toEqual(['Gofest 2026 Cap Red']);
+  expect(offeredAt('nickname(pv|', owned).map((row) => row.label)).toEqual(['pvp: ultra', 'Great PvP']);
+
+  // Written as a call can hold it: in lower case, with the punctuation a call refuses turned to a space.
+  expect(take('nickname(ul|)', 'pvp ultra', owned)).toBe('nickname(pvp ultra)|');
+  expect(read('nickname(pvp ultra)').error).toBeNull();
+
+  // Nothing for a call that takes no name, nor for a name the export does not hold.
+  expect(offeredAt('iv(4|', owned)).toEqual([]);
+  expect(offeredAt('costume(|')).toEqual([]);
+});
+
+test('between the brackets of a call, what goes there is said, and nowhere else', () => {
+  expect(hint(wordAt('iv(', 3))).toBe(ATOMS.get('iv')?.help);
+  expect(hint(wordAt('shiny & caught(20', 17))).toBe(ATOMS.get('caught')?.help);
+  expect(hint(wordAt('shiny', 5))).toBeUndefined();
+  expect(hint(null)).toBeUndefined();
+});
+
+test('a word not yet started is offered the kinds only where the reader asked for them', () => {
+  expect(offers(wordAt('shiny & ', 8), NOTHING, false)).toEqual([]);
+  expect(offers(wordAt('shiny & ', 8), NOTHING, true)).toEqual(browse(''));
+  expect(offers(null, NOTHING, true)).toEqual([]);
 });
 
 test('a caret between the brackets of an empty call is awaiting its value, and nowhere else is', () => {
@@ -251,7 +405,7 @@ test('a query half typed is still tinted, and its words are found where a caret 
 });
 
 test('every range with a phrase has a row', () => {
-  const offered = new Set(writes(''));
+  const offered = new Set(catalogue().map((row) => row.writes));
 
   for (const range of RANGES) {
     expect(offered.has(`${range.prefix}${range.suffix ?? ''}`) || range.prefix + (range.suffix ?? '') === '').toBe(

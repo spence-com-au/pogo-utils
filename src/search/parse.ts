@@ -408,9 +408,9 @@ export function read(text: string): Read {
  * were finished, `(pika` and `shiny&` both still having a word to show.
  *
  * An atom's value is taken as typed rather than read as its kind, which is the parser's refusal to make and not the
- * tint's.
+ * tint's. Whether it has its `)` yet is said beside it, which is where the box's completions find a value's end.
  */
-export const words = (text: string): { start: number; end: number; leaf: Leaf }[] =>
+export const words = (text: string): { start: number; end: number; leaf: Leaf; closed?: boolean }[] =>
   tokenise(text).flatMap((token) => {
     if (token.kind === 'term') {
       return [{ start: token.start, end: token.end, leaf: pill(token.text, false) }];
@@ -419,7 +419,7 @@ export const words = (text: string): { start: number; end: number; leaf: Leaf }[
     if (token.kind === 'atom') {
       const leaf: Leaf = { kind: 'atom', name: token.name, value: token.value.trim(), negated: false };
 
-      return [{ start: token.start, end: token.end, leaf }];
+      return [{ start: token.start, end: token.end, leaf, closed: token.closed }];
     }
 
     return [];
