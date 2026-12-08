@@ -450,6 +450,7 @@ export function judging({ rows, data, now }: Collection) {
         return evolvesBy(row, 'trade');
       case 'evolvequest':
         return evolvesBy(row, 'quest');
+
       case 'fusion': {
         const form = formOf(row);
 
