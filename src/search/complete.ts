@@ -3,11 +3,12 @@
  * what taking one does to the text, and the tint each word of the query wears. Kept out of the page for the reason
  * `species.js` is: what a row writes is the part worth checking without a DOM around it.
  *
- * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every named level by its own
- * word and the move slots — with the species list behind them. A word not yet started is offered the lot, which is how
- * a reader who does not know what to type finds out what there is.
+ * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
+ * an empty call, every named level by its own word and the move slots — with the species list behind them. A word not
+ * yet started is offered the lot, which is how a reader who does not know what to type finds out what there is.
  */
 
+import { ATOMS } from './atoms.js';
 import { PUNCTUATION, words } from './parse.js';
 import { suggestions, written as speciesTerm } from './species.js';
 import { GROUPS, RANGES, wanted } from './terms.js';
@@ -27,7 +28,10 @@ export interface Completion {
   /** What is worth knowing about the row, said under the list while it is the one the keyboard is on. */
   help?: string;
 
-  /** Where in `writes` the caret lands where that is not its end: in front of an IV's phrase, the span going first. */
+  /**
+   * Where in `writes` the caret lands where that is not its end: in front of an IV's phrase, the span going first, and
+   * between an atom's brackets, where its value goes.
+   */
   caret?: number;
 }
 
@@ -72,10 +76,13 @@ const SLOT_HELP =
 
 /**
  * The rows a word not yet started is offered, in the catalogue's own order: the terms by group, then the ranges, the
- * named levels and the slots.
+ * atoms, the named levels and the slots.
  *
  * A range whose phrase is empty has no row, there being nothing for it to write: that is the dex, whose spans a reader
  * types as the numbers they are and whose common ones the Generation terms already are.
+ *
+ * The atoms are headed apart, since only the export can answer them and a typed `cost` offers `costume()` beside the
+ * `costume` term the game reads.
  */
 const CATALOGUE: readonly Entry[] = [
   ...GROUPS.flatMap((group) =>
@@ -92,6 +99,9 @@ const CATALOGUE: readonly Entry[] = [
       help: range.suffix === undefined ? RANGE_HELP : `${RANGE_HELP} ${IV_HELP}`,
       caret: range.prefix.length,
     },
+  })),
+  ...[...ATOMS.values()].map(({ name, label, help }) => ({
+    row: { writes: `${name}()`, label, kind: 'PGSharp export only', help, caret: name.length + 1 },
   })),
   ...RANGES.flatMap((range) =>
     (range.levels ?? []).map((name, level) => ({
@@ -160,6 +170,24 @@ export interface Word {
 }
 
 /**
+ * The call the caret is in, if any. Found through `words`, as the tints find it, so the two cannot disagree about where
+ * one ends.
+ */
+const callAt = (text: string, caret: number) =>
+  words(text).find(({ start, end, leaf }) => leaf.kind === 'atom' && start < caret && caret <= end)?.leaf;
+
+/**
+ * Whether the caret is in a call with nothing between its brackets yet, which is where taking an atom's row leaves it.
+ * The page's read on a pause waits while this holds, or it would say the call needs a value before the reader has had
+ * a chance to type one; leaving the box reads it all the same.
+ */
+export function awaiting(text: string, caret: number) {
+  const call = callAt(text, caret);
+
+  return call?.kind === 'atom' && call.value === '';
+}
+
+/**
  * The word the caret is in: the run of text between two pieces of punctuation, without the spaces either side of it.
  * The caret is never left outside it, so a caret in the spaces after `&` is at the start of an empty word, and a caret
  * after `dra ` is in a word running up to it.
@@ -169,10 +197,9 @@ export interface Word {
  *
  * **A caret inside an atom is in no word.** `parse.js` reads `costume(go` whole, the `(` and any comma in it being the
  * call's rather than the query's, so cutting at them here would offer `dragon` for `go` and write `costume(dragon`.
- * The atom is found through `words`, as the tints find it, so the two cannot disagree about where one ends.
  */
 export function wordAt(text: string, caret: number): Word | null {
-  if (words(text).some((one) => one.leaf.kind === 'atom' && one.start < caret && caret <= one.end)) {
+  if (callAt(text, caret) !== undefined) {
     return null;
   }
 

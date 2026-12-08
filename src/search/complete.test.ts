@@ -5,7 +5,8 @@
 
 import { expect, test } from 'vitest';
 
-import { completions, finished, joined, taken, tints, wordAt } from './complete.js';
+import { ATOMS } from './atoms.js';
+import { awaiting, completions, finished, joined, taken, tints, wordAt } from './complete.js';
 import { read } from './parse.js';
 import { GROUPS, RANGES, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText } from './tree.js';
@@ -29,11 +30,15 @@ function take(text: string, chosen: string) {
   return `${after.text.slice(0, after.caret)}|${after.text.slice(after.caret)}`;
 }
 
-test('a word not yet started is offered every term, range, named level and move slot', () => {
+test('a word not yet started is offered every term, range, atom, named level and move slot', () => {
   const offered = new Set(writes(''));
 
   for (const { term } of TERMS_BY_ID.values()) {
     expect(offered).toContain(term);
+  }
+
+  for (const name of ATOMS.keys()) {
+    expect(offered).toContain(`${name}()`);
   }
 
   expect(offered).toContain('cp');
@@ -94,11 +99,13 @@ test('a term row carries its group’s help, and a range row says how to write a
 
 test('every row that writes a whole search reads back as the pill it names', () => {
   /*
-   * A range's own row writes its bare phrase for a reader to finish and a slot row its mark, so neither is a search
-   * yet. Everything else is text the box hands straight to the parser, and a row reading back as anything but its own
-   * pill would put a different search on the cards than the one the list said it would.
+   * A range's own row writes its bare phrase for a reader to finish, an atom's row its empty call and a slot row its
+   * mark, so none of them is a search yet. Everything else is text the box hands straight to the parser, and a row
+   * reading back as anything but its own pill would put a different search on the cards than the one the list said it
+   * would.
    */
-  const whole = completions('').filter((row) => row.kind !== 'Ranges' && row.kind !== 'Move slots');
+  const unfinished = new Set(['Ranges', 'PGSharp export only', 'Move slots']);
+  const whole = completions('').filter((row) => !unfinished.has(row.kind));
 
   for (const row of whole) {
     const { tree } = read(row.writes);
@@ -141,6 +148,64 @@ test('a row takes the place of the whole word, leaving what is around it', () =>
 
 test('an IV range leaves the caret in front of its phrase, where the span is typed', () => {
   expect(take('shiny & att|', 'attack')).toBe('shiny & |attack');
+});
+
+test('an atom’s row writes its empty call with the caret between the brackets, and a value typed there reads', () => {
+  const after = take('shiny & cost|', 'costume()');
+
+  expect(after).toBe('shiny & costume(|)');
+  expect(take('|', 'caught()')).toBe('caught(|)');
+
+  const { tree } = read(after.replace('|', 'gofest'));
+
+  expect(tree && isGroup(tree) ? tree.parts[1] : null).toMatchObject({
+    kind: 'atom',
+    name: 'costume',
+    value: 'gofest',
+  });
+});
+
+test('a typed word finds an atom’s row beside the term it shares letters with, which is left as it was', () => {
+  const status = GROUPS.find((group) => group.id === 'status');
+
+  expect(writes('cost')).toEqual(expect.arrayContaining(['costume', 'costume()']));
+  expect(writes('iv')).toContain('iv()');
+  expect(completions('cost').find((row) => row.writes === 'costume')).toEqual({
+    writes: 'costume',
+    label: 'Costume',
+    kind: status?.label,
+    help: status?.help,
+  });
+});
+
+test('an atom’s row carries its own label, is headed as the export’s, and says what goes between the brackets', () => {
+  const rows = completions('');
+
+  for (const atom of ATOMS.values()) {
+    expect(rows.find((row) => row.writes === `${atom.name}()`)).toMatchObject({
+      label: atom.label,
+      kind: 'PGSharp export only',
+      help: atom.help,
+    });
+  }
+
+  const help = (name: string) => ATOMS.get(name)?.help;
+
+  expect(help('costume')).toMatch(/part of a name/);
+  expect(help('iv')).toMatch(/0 to 45/);
+  expect(help('attack')).toMatch(/0 to 15/);
+  expect(help('caught')).toMatch(/\.\./);
+});
+
+test('a caret in an empty call is awaiting its value, and nowhere else is', () => {
+  expect(awaiting('shiny & costume()', 'shiny & costume('.length)).toBe(true);
+  expect(awaiting('costume(  )', 'costume( '.length)).toBe(true);
+  expect(awaiting('costume(', 'costume('.length)).toBe(true);
+
+  // A value typed, the caret gone on to another word, or no call at all.
+  expect(awaiting('costume(g)', 'costume(g'.length)).toBe(false);
+  expect(awaiting('costume() & shiny', 'costume() & shiny'.length)).toBe(false);
+  expect(awaiting('shiny', 3)).toBe(false);
 });
 
 test('a joiner left at the end says nothing yet, and is dropped', () => {

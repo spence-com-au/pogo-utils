@@ -46,7 +46,17 @@ import { PRESETS, RANGES_BY_ID, type Range } from '../search/terms.js';
 import { boxText, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
 import { asCards, cardsOf, pillsOf } from '../search/cards.js';
 import { clausesOf } from '../search/clauses.js';
-import { completions, finished, joined, taken, tints, wordAt, type Completion, type Word } from '../search/complete.js';
+import {
+  awaiting,
+  completions,
+  finished,
+  joined,
+  taken,
+  tints,
+  wordAt,
+  type Completion,
+  type Word,
+} from '../search/complete.js';
 import { Results } from './search-results.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
 
@@ -478,15 +488,27 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   // A pause outliving the page would read a query into a box nobody is looking at.
   useEffect(() => settle, []);
 
-  /** New text in the box, read once the reader pauses. */
+  /**
+   * New text in the box, read once the reader pauses. A pause with the caret in an empty call waits for the next one,
+   * the reader having taken an atom's row and not yet typed its value; leaving the box reads it all the same.
+   */
   function typeText(text: string) {
     setRaw(text);
     setRawError(null);
     settle();
-    idleRef.current = setTimeout(() => {
-      idleRef.current = null;
-      importTyped(text);
-    }, IDLE);
+
+    const pause = () => {
+      idleRef.current = setTimeout(() => {
+        if (awaiting(text, inputRef.current?.selectionStart ?? text.length)) {
+          pause();
+        } else {
+          idleRef.current = null;
+          importTyped(text);
+        }
+      }, IDLE);
+    };
+
+    pause();
   }
 
   /**
