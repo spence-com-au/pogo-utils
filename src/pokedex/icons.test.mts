@@ -6,18 +6,21 @@
  * not hold. Neither stops the page.
  *
  * `build:sprites` is run for real rather than its rule re-implemented here, which is the only way the fixture's shape
- * is actually read. It writes the same gitignored file the build does.
+ * is actually read.
  */
 
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 
 import { ICON_BASE, ordinaryIcon, spriteOf, type Icons } from './icons.js';
-import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
+import { GAME_MASTER, POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
+import { GAME_MASTER_FIXTURE } from '../testing/game-master.mts';
 import { TYPE_PAINT, type Types } from './types.js';
 
 const run = promisify(execFile);
@@ -60,12 +63,24 @@ test('a species the game has no artwork for falls back to a pixel sprite', () =>
  */
 let stderr = '';
 
+/**
+ * Where `build:sprites` runs: a tree whose `src` is this one's and whose game master is the tests' copy, the script
+ * reading both and writing its tables relative to the directory it runs in. So the counts below hold however far
+ * `data/game-master.json` has followed upstream, and the run leaves the tables the build wrote alone.
+ */
+const TREE = mkdtempSync(join(tmpdir(), 'build-sprites-'));
+
 beforeAll(async () => {
-  ({ stderr } = await run('node', ['scripts/build-sprites.mts'], { cwd: ROOT }));
+  symlinkSync(join(ROOT, 'src'), join(TREE, 'src'));
+  mkdirSync(join(TREE, dirname(GAME_MASTER)));
+  symlinkSync(fileURLToPath(GAME_MASTER_FIXTURE), join(TREE, GAME_MASTER));
+  ({ stderr } = await run('node', [join(ROOT, 'scripts/build-sprites.mts')], { cwd: TREE }));
 }, 60_000);
 
+afterAll(() => rmSync(TREE, { recursive: true }));
+
 test('`build:sprites` names every species whose icon the dex number cannot derive', () => {
-  const icons: Icons = JSON.parse(readFileSync(new URL(POKEMON_ICONS, new URL('../../', import.meta.url)), 'utf8'));
+  const icons: Icons = JSON.parse(readFileSync(join(TREE, POKEMON_ICONS), 'utf8'));
   const rows = Object.entries(icons);
 
   /*
@@ -80,9 +95,9 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
   );
 
   /*
-   * The counts a re-vend of `game-master.json` moves, pinned for the reason that file's own counts are: a species
-   * released upstream changes which of these three a dex number falls in, and that is a reviewed commit rather than a
-   * refresh. 962 of the 1025 draw the game's own render, 50 of them under a name only this table holds.
+   * The counts the game master decides, pinned for the reason its own are in `game-master.test.mts`: a species
+   * released upstream changes which of these three a dex number falls in, which refreshing the tests' copy then shows.
+   * 962 of the 1025 draw the game's own render, 50 of them under a name only this table holds.
    */
   expect(rows).toHaveLength(113);
   expect(rows.filter(([, icon]) => icon === null)).toHaveLength(63);
@@ -152,7 +167,7 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
  * whose ordinary form and regional one differ is drawn in the colour of the one shown.
  */
 test('`build:sprites` writes the types of every species the game master holds, from the form its picture is', () => {
-  const types: Types = JSON.parse(readFileSync(new URL(POKEMON_TYPES, new URL('../../', import.meta.url)), 'utf8'));
+  const types: Types = JSON.parse(readFileSync(join(TREE, POKEMON_TYPES), 'utf8'));
 
   // Every type named is one the page has a colour for, or that entry would be drawn in the page's fallback colour.
   expect([...new Set(Object.values(types).flat())].sort()).toEqual(Object.keys(TYPE_PAINT).sort());

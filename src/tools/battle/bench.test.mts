@@ -1,20 +1,17 @@
 /**
- * Our switches as a battle plays them out, against the vended game master: decided on, tapped, judged by the HUD after
+ * Our switches as a battle plays them out, against the tests' game master: decided on, tapped, judged by the HUD after
  * the tap, refused by the switch timer or dropped, and the energy each leaves banked on the bench, on the pairings the
  * strategy's own tests pin. Tyranitar is threatened by Salamence, which Kyogre counters and is safe from.
  */
 
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { type GameData } from '../../core/game-master.mts';
 import { Bench, type Field } from './bench.mts';
 import { NO_STAGE_PAIR, NO_STAGES } from './damage.mts';
 import { place } from './layout.mts';
 import { type Card } from './party.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
 import { nextOut } from './strategy.mts';
-
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+import { DATA } from '../../testing/game-master.mts';
 
 /** A stream frame's size, which the bench's cards are placed on. */
 const SCREEN = { width: 360, height: 760 };

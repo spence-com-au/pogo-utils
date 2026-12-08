@@ -290,10 +290,12 @@ nothing measurable. `--no-graphics` rules the picture out when chasing a timing 
 
 - **The game master,** from [`../../core/node/download.mts`](../../core/node/download.mts): every form's types, stats
   and move pool, and every move's trainer-battle power, energy, duration in turns, and stat changes. It is downloaded
-  and cached for a week; tests read the vended [`../../../data/game-master.json`](../../../data/game-master.json). Megas
-  and Primals are species of their own, named as the HUD names them, `Mega Mewtwo Y`, with their own stats and types,
-  and the mega move a Mega holds as a third charged move, `Future Sight+`: `fielded` in [`strategy.mts`](strategy.mts)
-  puts them beside the game master's forms.
+  and cached for a week; tests read a frozen copy of it,
+  [`../../testing/game-master.json`](../../testing/game-master.json), rather than the site's
+  [`../../../data/game-master.json`](../../../data/game-master.json), which follows upstream. Megas and Primals are
+  species of their own, named as the HUD names them, `Mega Mewtwo Y`, with their own stats and types, and the mega move
+  a Mega holds as a third charged move, `Future Sight+`: `fielded` in [`strategy.mts`](strategy.mts) puts them beside
+  the game master's forms.
 - **[`meta.mts`](meta.mts)** reads [PvPoke](https://pvpoke.com)'s rankings for the league being played in GO Battle
   League. It matches `--league` to PvPoke's cup by title before the run, then the title of the league card the run taps,
   which can be a different cup: `--league master` taps Master League: Mega Edition while it is on. A cup PvPoke doesn't

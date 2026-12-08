@@ -2,7 +2,8 @@
  * What the game itself knows about every species, form and move, from its decoded game master and English string table.
  *
  * The tables and the arithmetic over them, which a browser runs as readily as Node. Where the tables come from is
- * `node/download.mts` for the CLIs and the vended `data/game-master.json` for the corpus and the pages.
+ * `node/download.mts` for the CLIs, the vended `data/game-master.json` for the pages, and a frozen copy of it,
+ * `src/testing/game-master.json`, for the tests.
  */
 
 import { fold } from './ocr.mts';

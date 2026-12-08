@@ -76,9 +76,17 @@
   // Everything in `src/`, what the shared project owns included: the reference below has the compiler read that
   // project's declarations in place of its sources, so `tsconfig.shared.json`'s `include` is the one list of them.
   //
-  // And by directory, the `.mts` modules a page runs as well as Node: `src/core/` and the battle and inventory tools.
-  // Each keeps its Node-only modules apart in a `node/` beneath it, and its tests, Node's as well, are excluded below.
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/core/*.mts", "src/tools/battle/*.mts", "src/tools/inventory/*.mts"],
+  // And by directory, the `.mts` modules the Node project checks as well: `src/core/` and the battle and inventory
+  // tools, which a page runs too, and `src/testing/`, which tests of both kinds read their fixtures through. The first
+  // three keep their Node-only modules in a `node/` beneath each, and the tests, Node's as well, are excluded below.
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "src/core/*.mts",
+    "src/testing/*.mts",
+    "src/tools/battle/*.mts",
+    "src/tools/inventory/*.mts"
+  ],
   "exclude": ["src/**/*.test.mts"],
 
   "references": [{ "path": "tsconfig.shared.json" }]

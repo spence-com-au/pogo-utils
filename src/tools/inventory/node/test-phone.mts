@@ -13,7 +13,7 @@
 import { GAME_MASTER_CACHE, ICON_CACHE } from '../../../core/node/download.mts';
 import { tesseractCli } from '../../../core/node/ocr-cli.mts';
 import { useEngine } from '../../../core/ocr.mts';
-import { type GameData } from '../../../core/game-master.mts';
+import { DATA } from '../../../testing/game-master.mts';
 import { execFile, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,9 +28,6 @@ const run = promisify(execFile);
 
 const SCRIPT = fileURLToPath(new URL('../../../../scripts/inventory.mts', import.meta.url));
 const FIXTURES = new URL('../fixtures/', import.meta.url);
-const DATA = JSON.parse(
-  readFileSync(new URL('../../../../data/game-master.json', import.meta.url), 'utf8'),
-) as GameData;
 
 /** Four minutes where the default is one, a run reading a dozen screens and sharing the machine with the others. */
 export const SLOW = 240_000;
@@ -103,7 +100,7 @@ afterAll(() => rmSync(bin, { recursive: true }));
 
 /**
  * The cache a run reads, so that it reaches no network and knows `species`, and a `--config` with nothing waited for:
- * a recording has no animation to let settle. The game master is the vended one cut back to those species and written
+ * a recording has no animation to let settle. The game master is the tests' copy cut back to those species and written
  * as the download is — a template for each form, each move it holds and a genderless form's spawns — so nothing in it
  * is transcribed, and what `loadGameData` makes of it is what the readers' own tests are given.
  *

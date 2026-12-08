@@ -1,7 +1,7 @@
 /**
- * Writes the game master fixture the corpus tests read their forms, moves, type names and CP multipliers out of. It
- * exists because a test of a reader must not reach the network, and the two files upstream are 22 MB for the 0.85 MB
- * anything here consults.
+ * Writes the site's game master: the forms, moves, type names and CP multipliers the battle tool reads the screen
+ * against, and that the export and the Search page name their rows and pictures from. A page fetches this rather than
+ * the two files upstream, which are 22 MB for the 0.85 MB anything here consults.
  *
  * Nothing reads the clock, so the output is a pure function of the three things `loadGameData` downloads and
  * `git diff --quiet` after a run answers exactly "has the game master moved?". That holds only if all three are
@@ -12,9 +12,10 @@
  *
  * It writes `src/pokemon/families.ts` from the same forms as well, which is all the Search page needs of them.
  *
- * `vend.yaml` runs this every hour and pushes what moved straight to `master`. The counts the test pins move when
- * upstream releases a species, and a form that shares a dex, types and stamina with one already here changes which
- * forms an HP can tell apart, so a re-vend can leave the suite failing until someone looks. One that adds a form is
+ * `vend.yaml` runs this every hour and pushes what moved straight to `master`. The tests read a frozen copy of this
+ * file instead, kept by `src/testing/game-master.mts`, so a re-vend that moves the counts they pin fails none of them;
+ * only a test of this file itself still reads it. A re-vend still changes what the pages read: a form that shares a
+ * dex, types and stamina with one already here changes which forms an HP can tell apart. One that adds a form is
  * followed by `pnpm vend:silhouettes`, which outlines this file's forms for the battle tool in a page and which
  * `assets.test.mts` holds to them; `vend.yaml` runs that too.
  */

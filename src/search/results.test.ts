@@ -3,9 +3,9 @@
  * finds, or which pills it cannot check, in the game's orders, with the picture each is drawn with.
  */
 
-import { type GameData } from '../core/game-master.mts';
 import { ICON_BASE } from '../pokedex/icons.js';
-import { fixture } from '../testing/fixture.js';
+import { fixture } from '../testing/fixture.mts';
+import { DATA } from '../testing/game-master.mts';
 import { installFakeStorage } from '../testing/storage.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging } from './judge.js';
@@ -14,7 +14,6 @@ import { loadSort, resultsOf, shownName, SORT_KEY, sorted, sprites, storeSort, t
 import { expect, test } from 'vitest';
 
 const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
-const DATA = JSON.parse(text('../../data/game-master.json')) as GameData;
 const ROWS = rowsOf(parseSnapshot(text('../tools/inventory/fixtures/snapshot.json')), DATA);
 const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
 

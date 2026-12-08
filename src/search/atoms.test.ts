@@ -8,8 +8,8 @@
 
 import { expect, test } from 'vitest';
 
-import { type GameData } from '../core/game-master.mts';
-import { fixture } from '../testing/fixture.js';
+import { fixture } from '../testing/fixture.mts';
+import { DATA } from '../testing/game-master.mts';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { atomsIn, ATOMS, isAtomName, NATIVE } from './atoms.js';
 import { cardsOf } from './cards.js';
@@ -21,7 +21,6 @@ import { emptyState, fromFragment, toFragment } from './query.js';
 import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 
 const decode = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
-const DATA = JSON.parse(decode('../../data/game-master.json')) as GameData;
 const ROWS = rowsOf(parseSnapshot(decode('../tools/inventory/fixtures/snapshot.json')), DATA);
 
 /** The fixture's row for a form the export names, failing loudly rather than testing nothing where it has none. */
