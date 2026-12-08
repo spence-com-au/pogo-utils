@@ -159,6 +159,9 @@ interface Template {
     /** The animation the move plays, which a mega move shares with the move it is a stronger copy of. */
     moveSettings?: { vfxName?: string };
 
+    /** A move's Adventure Effect, which only the moves that have one carry a template of. */
+    nonCombatMoveSettings?: object;
+
     combatMove?: CombatTemplate;
     pokemonExtendedSettings?: {
       sizeSettings: {
@@ -392,6 +395,21 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
+  // A move with an Adventure Effect has a `NON_COMBAT_` template beside its others, numbered as the move is, and a mega
+  // move has one under the mega move's own id: `NON_COMBAT_V0394_MOVE_ROAR_OF_TIME`, and Mega Mewtwo Y's
+  // `NON_COMBAT_VM_MOVE_TEMP_EVOLUTION_MEGA_Y_V0150_POKEMON_MEWTWO`.
+  const adventure = new Set<string>();
+
+  for (const { templateId, data } of templates) {
+    const number = /^NON_COMBAT_V(\d{4})_MOVE_/.exec(templateId)?.[1];
+    const mega = /^NON_COMBAT_VM_MOVE_(\w+)$/.exec(templateId)?.[1];
+    const name = number === undefined ? megaMoves.get(mega ?? '')?.name : moveNumbers[Number(number)];
+
+    if (data.nonCombatMoveSettings && name !== undefined) {
+      adventure.add(name);
+    }
+  }
+
   const effectiveness: GameData['effectiveness'] = {};
 
   for (const { data } of templates) {
@@ -488,6 +506,9 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     const suffix = name?.startsWith(prefix) ? name.slice(prefix.length) : (name ?? '');
     const icon = iconName(index, dex, suffix, name);
     const shiny = icon === null ? null : shinyIcon(icon);
+
+    // What a TM teaches the form, which is every move the game's `@special` leaves out.
+    const taught = new Set([...(settings.quickMoves ?? []), ...(settings.cinematicMoves ?? [])]);
     const form: Form = {
       dex,
       species: strings.get(`pokemon_name_${match[1]}`) ?? titleise(settings.pokemonId),
@@ -519,9 +540,11 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
           ...[settings.shadow?.shadowChargeMove, settings.shadow?.purifiedChargeMove].filter((m) => m !== undefined),
           ...(granted.get(name ?? '') ?? []),
         ]),
-      ]
-        .map((id) => byId.get(id))
-        .filter((m) => m !== undefined),
+      ].flatMap((id) => {
+        const move = byId.get(id);
+
+        return move === undefined ? [] : [taught.has(id) ? move : { ...move, special: true as const }];
+      }),
 
       // The game master gives every species template a `familyId`, so a form without one is a species the dump has
       // dropped a field from. Keep the species' id as the fallback, since the form's own identity is more useful than
@@ -664,6 +687,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     megas: megas.sort((a, b) => a.dex - b.dex),
     cpm,
     combat,
+    adventure: [...adventure],
     effectiveness,
   };
 }
