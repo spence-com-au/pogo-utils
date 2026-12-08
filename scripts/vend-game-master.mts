@@ -14,6 +14,9 @@
  * species, and a form that shares a dex, types and stamina with one already here changes which forms an HP can tell
  * apart. One that adds a form is followed by `pnpm vend:silhouettes`, which outlines this file's forms for the battle
  * tool in a page and which `assets.test.mts` holds to them.
+ *
+ * `game-master.yaml` runs both every day and opens what moved as a pull request, so the review still happens but
+ * nobody has to remember to start it.
  */
 
 import { GAME_MASTER } from '../src/generated.ts';

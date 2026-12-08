@@ -1,0 +1,146 @@
+---
+name: 'Game master'
+
+on:
+  push:
+    branches: ['master']
+    paths:
+      - '.github/actions/committer/action.yaml'
+      - '.github/workflows/game-master.yaml'
+      - 'scripts/vend-game-master.mts'
+      - 'scripts/vend-silhouettes.mts'
+      - 'src/core/node/download.mts'
+      - 'src/tools/battle/assets.mts'
+
+  # alexelgt's bot dumps the game master about once a day, so a daily run is as current as upstream gets. 18:25 UTC is
+  # early morning in Australia, so a pull request is waiting at the start of the day.
+  schedule:
+    - cron: '25 18 * * *'
+
+  workflow_dispatch: {}
+
+# The default `GITHUB_TOKEN` only reads here. A pull request opened with it would run no workflows, since GitHub raises
+# no events for what that token does, so `Lint` and `Unit Test` would never report on it and it could never merge. The
+# app's token opens it instead, as it pushes in `vend.yaml`.
+permissions: {}
+
+# Two runs at once would both find no pull request open, and both push the branch and try to open one.
+concurrency:
+  group: 'game-master'
+  cancel-in-progress: false
+
+jobs:
+  # A re-vend is a reviewed commit rather than a refresh, as `vend-game-master.mts` says: one often moves a count or a
+  # move's power that a test pins, and the fix for that is pushed to the pull request's branch. So while one is open the
+  # branch is left alone, since the force-push below would throw that fix away. The next run after it merges or closes
+  # opens another, from what upstream has by then.
+  open:
+    name: 'Look for an open pull request'
+    runs-on: 'ubuntu-latest'
+    permissions:
+      pull-requests: 'read'
+    outputs:
+      count: '${{ steps.open.outputs.count }}'
+    steps:
+      - id: 'open'
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          BRANCH: 'vend/game-master'
+        run: |
+          count="$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}" --jq 'length')"
+          echo "count=${count}" >> "${GITHUB_OUTPUT}"
+
+  vend:
+    name: 'Vend'
+    needs: 'open'
+    if: "needs.open.outputs.count == '0'"
+    runs-on: 'ubuntu-latest'
+    env:
+      BRANCH: 'vend/game-master'
+    steps:
+      # The app's installation token opens the pull request, so its checks run, and lifts the artwork listing's limit
+      # below.
+      - name: 'Mint an installation token'
+        id: 'token'
+        uses: 'actions/create-github-app-token@v3.4.0'
+        with:
+          client-id: '${{ vars.APP_CLIENT_ID }}'
+          private-key: '${{ secrets.APP_PRIVATE_KEY }}'
+
+      - uses: 'actions/checkout@v7.0.1'
+        with:
+          ref: 'master'
+          token: '${{ steps.token.outputs.token }}'
+
+      - uses: 'pnpm/setup@v3.2.0'
+        with:
+          cache: true
+
+      # `download.mts` sends `GITHUB_TOKEN` to GitHub's API alone, which answers the artwork listing an address only 60
+      # times an hour without one. Its last line gives the six figures `game-master.test.mts` pins, for the pull request
+      # to quote.
+      - name: 'Vend the game master'
+        id: 'vend'
+        shell: 'bash'
+        env:
+          GITHUB_TOKEN: '${{ steps.token.outputs.token }}'
+        run: |
+          pnpm vend:game-master 2>&1 | tee "${RUNNER_TEMP}/vend.log"
+
+          if git diff --quiet -- data/game-master.json; then
+            echo 'changed=false' >> "${GITHUB_OUTPUT}"
+          else
+            echo 'changed=true' >> "${GITHUB_OUTPUT}"
+            echo "figures=$(grep '^data/game-master.json:' "${RUNNER_TEMP}/vend.log")" >> "${GITHUB_OUTPUT}"
+          fi
+
+      # A form the re-vend added has no outline until this runs, and `assets.test.mts` fails until it has one.
+      - name: 'Vend the silhouettes'
+        if: "steps.vend.outputs.changed == 'true'"
+        run: 'pnpm vend:silhouettes'
+
+      - name: 'Name the committer after the app'
+        id: 'committer'
+        if: "steps.vend.outputs.changed == 'true'"
+        uses: './.github/actions/committer'
+        with:
+          token: '${{ steps.token.outputs.token }}'
+          slug: '${{ steps.token.outputs.app-slug }}'
+
+      # Forced, since a branch left from a pull request that closed without merging is one nobody is working on: the
+      # job above found none open.
+      - name: 'Commit and push'
+        if: "steps.vend.outputs.changed == 'true'"
+        env:
+          AUTHOR: '${{ steps.committer.outputs.author }}'
+        run: |
+          name="${AUTHOR% <*}"
+          email="${AUTHOR##*<}"
+          git switch --create "${BRANCH}"
+          git add data/game-master.json data/silhouettes.json
+          git -c user.name="${name}" -c user.email="${email%>}" commit --message 'Update the game master'
+          git push --force origin "${BRANCH}"
+
+      - name: 'Open a pull request'
+        if: "steps.vend.outputs.changed == 'true'"
+        env:
+          GH_TOKEN: '${{ steps.token.outputs.token }}'
+          FIGURES: '${{ steps.vend.outputs.figures }}'
+          RUN: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
+        run: |
+          body="$(cat <<EOF
+          The game master has changed upstream. [This run](${RUN}) ran \`pnpm vend:game-master\`, then \`pnpm vend:silhouettes\`.
+
+              ${FIGURES}
+
+          A test that pins a count or a move's numbers may fail here. That's the change to review, not a broken suite. Update the counts in \`src/core/game-master.test.mts\` to the figures above, and check any other failure against the move or form that changed.
+
+          This branch is left alone while this pull request is open.
+          EOF
+          )"
+          gh api "repos/${GITHUB_REPOSITORY}/pulls" \
+            -f title='Update the game master' \
+            -f head="${BRANCH}" \
+            -f base='master' \
+            -f body="${body}" \
+            --jq '.html_url'
