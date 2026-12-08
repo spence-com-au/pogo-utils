@@ -29,7 +29,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The suite in three, each runner taking a third of the files, since a few of them read for minutes apiece.
+          # The suite in three, since a few of its files read for a minute or more apiece: each runner takes a third of
+          # the suite's time, as `vitest.config.mjs` shares the files out, rather than a third of the files.
           - name: 'Tesseract CLI (1/3)'
             test: 'test --shard=1/3'
           - name: 'Tesseract CLI (2/3)'
