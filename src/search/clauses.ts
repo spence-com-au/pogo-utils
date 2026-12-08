@@ -183,9 +183,8 @@ const misread = (leaf: Leaf) => MISHANDLED.some(({ pattern }) => pattern.test(wr
  * bar, so a negated IV is written as the bars left over instead: `!attack(15)` is `0-3attack`. That takes rows that
  * cover every value the atom can hold, which the IV atoms' do.
  *
- * A value taking in every Pokémon, or none, stays as typed. So does one whose span takes in the range's every value:
- * `judge.ts` answers such a span yes without reading the row, where `caught(…)` is unsure of a Pokémon the export
- * gives no catch date.
+ * A value taking in every Pokémon, or none, stays as typed. So does one whose span takes in the range's every value,
+ * which cannot change what a query matches: `judge.ts` answers it yes without reading the row.
  */
 function nativeOf(call: Call): Leaf[] | null {
   const atom = ATOMS.get(call.name);

@@ -474,9 +474,9 @@ export function judging({ rows, data, now }: Collection) {
       case 'count':
         return row.dex === null ? unknown : known(counts.get(row.dex));
       case 'age':
-        return row.caught === null ? unknown : known(dayOf(now) - dayOf(row.caught));
+        return known(dayOf(now) - dayOf(row.caught));
       case 'year':
-        return row.caught === null ? unknown : known(new Date(row.caught).getFullYear());
+        return known(new Date(row.caught).getFullYear());
       default:
         return unknown;
     }

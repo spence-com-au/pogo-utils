@@ -122,6 +122,17 @@ function asStringArray(value: unknown, path: string): void {
   list.forEach((entry, index) => asString(entry, `${path}[${index}]`));
 }
 
+/** A background: null for none, or the card it shows. */
+function asLocationCard(value: unknown, path: string): void {
+  if (value === null) {
+    return;
+  }
+
+  const card = asObject(value, path);
+
+  asNumber(card.locationCard, `${path}.locationCard`);
+}
+
 /** A per-field runtime check, as the Mon/Display/Tag tables hold. */
 type Check = (value: unknown, path: string) => void;
 
@@ -145,7 +156,7 @@ const REQUIRED_TAG_FIELDS: Record<RequiredKeys<Tag>, Check> = {
   name: asString,
 };
 
-/** The required fields of a `pokemonDisplay`. Optional fields are handled inside `validateDisplay`. */
+/** The required fields of a `pokemonDisplay`. The optional `megaEvolutionLevel` is handled inside `validateDisplay`. */
 const REQUIRED_DISPLAY_FIELDS: Record<RequiredKeys<Display>, Check> = {
   form: asNumber,
   formName: asString,
@@ -154,6 +165,7 @@ const REQUIRED_DISPLAY_FIELDS: Record<RequiredKeys<Display>, Check> = {
   shiny: asBoolean,
   alignment: asNumber,
   breadModeEnum: asNumber,
+  locationCard: asLocationCard,
 };
 
 /**
@@ -183,6 +195,11 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
   favorite: asBoolean,
   isLucky: asBoolean,
   pokemonTagIds: asStringArray,
+  creationTimeMs: asNumber,
+  tradedTimeMs: asNumber,
+  hatchedFromEgg: asBoolean,
+  caughtInParty: asBoolean,
+  deployedFortId: asString,
 };
 
 /**
@@ -191,11 +208,6 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
  * check matches.
  */
 const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
-  creationTimeMs: asNumber,
-  tradedTimeMs: asNumber,
-  hatchedFromEgg: asBoolean,
-  caughtInParty: asBoolean,
-  deployedFortId: asString,
   buddyKmWalked: asNumber,
   originEvents: asStringArray,
   originDetail: (value, path) => {
@@ -226,7 +238,7 @@ const OPTIONAL_MON_ENTRIES = entriesOf(OPTIONAL_MON_FIELDS);
 
 /**
  * Validate a `pokemonDisplay` object. The caller handles null — a null display is not an object and is not walked.
- * The two optional subfields distinguish undefined (older export without the field) from null (field present, nothing
+ * `megaEvolutionLevel` is optional and tells undefined (an export without the field) from null (field present, nothing
  * to say), so both are permitted here and the row converter decides what the row says for each.
  */
 function validateDisplay(value: unknown, path: string): void {
@@ -240,12 +252,6 @@ function validateDisplay(value: unknown, path: string): void {
     const mega = asObject(display.megaEvolutionLevel, `${path}.megaEvolutionLevel`);
 
     asNumber(mega.level, `${path}.megaEvolutionLevel.level`);
-  }
-
-  if (display.locationCard !== undefined && display.locationCard !== null) {
-    const card = asObject(display.locationCard, `${path}.locationCard`);
-
-    asNumber(card.locationCard, `${path}.locationCard.locationCard`);
   }
 }
 

@@ -123,8 +123,14 @@
         "gender": 3,
         "shiny": false,
         "alignment": 0,
-        "breadModeEnum": 0
-      }
+        "breadModeEnum": 0,
+        "locationCard": null
+      },
+      "creationTimeMs": 1553047200000,
+      "tradedTimeMs": 0,
+      "hatchedFromEgg": false,
+      "caughtInParty": false,
+      "deployedFortId": ""
     },
     {
       "id": "1000000000000000004",
@@ -154,8 +160,14 @@
         "gender": 3,
         "shiny": false,
         "alignment": 0,
-        "breadModeEnum": 0
+        "breadModeEnum": 0,
+        "locationCard": null
       },
+      "creationTimeMs": 1652148000000,
+      "tradedTimeMs": 1673056800000,
+      "hatchedFromEgg": false,
+      "caughtInParty": false,
+      "deployedFortId": "",
       "originDetail": { "originDetailCase": 5 },
       "originEvents": []
     },
@@ -187,8 +199,14 @@
         "gender": 1,
         "shiny": false,
         "alignment": 1,
-        "breadModeEnum": 1
+        "breadModeEnum": 1,
+        "locationCard": null
       },
+      "creationTimeMs": 1581732000000,
+      "tradedTimeMs": 0,
+      "hatchedFromEgg": false,
+      "caughtInParty": false,
+      "deployedFortId": "",
       "originDetail": { "originDetailCase": 6 },
       "originEvents": [],
       "breadMoves": [
@@ -267,8 +285,14 @@
         "gender": 2,
         "shiny": false,
         "alignment": 2,
-        "breadModeEnum": 0
+        "breadModeEnum": 0,
+        "locationCard": null
       },
+      "creationTimeMs": 1627783200000,
+      "tradedTimeMs": 0,
+      "hatchedFromEgg": false,
+      "caughtInParty": false,
+      "deployedFortId": "",
       "originDetail": { "originDetailCase": 6 },
       "originEvents": []
     },
@@ -300,8 +324,14 @@
         "gender": 1,
         "shiny": false,
         "alignment": 0,
-        "breadModeEnum": 0
+        "breadModeEnum": 0,
+        "locationCard": null
       },
+      "creationTimeMs": 1782525600000,
+      "tradedTimeMs": 0,
+      "hatchedFromEgg": false,
+      "caughtInParty": false,
+      "deployedFortId": "",
       "originDetail": { "originDetailCase": 7 },
       "originEvents": ["safari_city_2026_brisbane_title"]
     },
@@ -333,8 +363,14 @@
         "gender": 3,
         "shiny": false,
         "alignment": 0,
-        "breadModeEnum": 0
+        "breadModeEnum": 0,
+        "locationCard": null
       },
+      "creationTimeMs": 1792893600000,
+      "tradedTimeMs": 0,
+      "hatchedFromEgg": false,
+      "caughtInParty": false,
+      "deployedFortId": "",
       "originDetail": { "originDetailCase": 4 },
       "originEvents": ["community_day_snivy_event_name"]
     },
@@ -366,8 +402,14 @@
         "gender": 2,
         "shiny": false,
         "alignment": 0,
-        "breadModeEnum": 0
-      }
+        "breadModeEnum": 0,
+        "locationCard": null
+      },
+      "creationTimeMs": 1661479200000,
+      "tradedTimeMs": 0,
+      "hatchedFromEgg": false,
+      "caughtInParty": false,
+      "deployedFortId": ""
     },
     {
       "id": "1000000000000000008",
@@ -397,8 +439,14 @@
         "gender": 1,
         "shiny": false,
         "alignment": 0,
-        "breadModeEnum": 0
-      }
+        "breadModeEnum": 0,
+        "locationCard": null
+      },
+      "creationTimeMs": 1795140000000,
+      "tradedTimeMs": 0,
+      "hatchedFromEgg": false,
+      "caughtInParty": false,
+      "deployedFortId": ""
     },
     {
       "id": "1000000000000000013",
@@ -428,8 +476,14 @@
         "gender": 1,
         "shiny": false,
         "alignment": 0,
-        "breadModeEnum": 0
+        "breadModeEnum": 0,
+        "locationCard": null
       },
+      "creationTimeMs": 1757469600000,
+      "tradedTimeMs": 0,
+      "hatchedFromEgg": false,
+      "caughtInParty": false,
+      "deployedFortId": "",
       "originDetail": { "originDetailCase": 13 },
       "originEvents": []
     },

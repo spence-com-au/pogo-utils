@@ -431,7 +431,9 @@ test('the catch date is counted in days where the reader is, and in the year it 
   // Caught on 14 November 2023 (UTC), which is 1,113 days or so before the clock above, depending on the zone.
   expect(ask('age1000-1200 & year2023', PIKACHU)).toBe('yes');
   expect(ask('age0', PIKACHU)).toBe('no');
-  expect(ask('age0', byForm('UnownR'))).toBe('unsure');
+
+  // The export dates every Pokémon, so a catch with no origin recorded, as Unown's from 2019, still has a year.
+  expect(ask('year2019 & !age0', byForm('UnownR'))).toBe('yes');
 });
 
 test('a regional form is its region and not Kanto’s', () => {
