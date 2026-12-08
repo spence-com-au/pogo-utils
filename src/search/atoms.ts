@@ -16,7 +16,7 @@
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { among, dateRange, holds, numberRangeUpTo, text } from './kinds.js';
+import { among, dateRange, holds, numberRangeUpTo, text, type Kind } from './kinds.js';
 import { isGroup, type Leaf, type Node } from './tree.js';
 
 /** True or false where the export settles the atom, null where the row cannot answer. Mirrors `judge.ts`'s `Answer`. */
@@ -27,8 +27,11 @@ export interface Atom {
   /** The function name as it is typed, lowercased. */
   name: string;
 
-  /** What the chip the catalogue will carry is called. Future-facing — not surfaced yet. */
+  /** What the atom's row in the Search box's list is called. */
   label: string;
+
+  /** What goes between the brackets, which the Search box says under the atom's row. */
+  help: string;
 
   /** The value between the brackets as the pill keeps it, trimmed, or a throw saying why it cannot be read. */
   value: (typed: string) => string;
@@ -47,10 +50,11 @@ const OUTSIDE = /([,&|!;:])/u;
  * An atom whose value is read as `kind` reads it. The kind runs on every row judged as well as on the way in, which
  * keeps the tree holding nothing but the text the reader typed; a fold or a date is cheap beside the walk it sits in.
  */
-function atom<T>(name: string, label: string, kind: (value: string) => T, judge: (value: T, row: Row) => Answer): Atom {
+function atom<T>(name: string, label: string, kind: Kind<T>, judge: (value: T, row: Row) => Answer): Atom {
   return {
     name,
     label,
+    help: kind.help,
     value: (typed) => {
       const value = typed.trim();
 

@@ -336,9 +336,10 @@ link carries the arrangement, and the text seeds from it on the way in.
 
 While the reader types, [`src/search/complete.ts`](src/search/complete.ts) tints each word by what it reads as — a term
 in its group's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
-terms whose label, word or alias it matches, each range by its phrase, each named level, the move slots, and the species
-and their families. A word not yet started is offered the whole catalogue, which is how a reader who does not know what
-to type finds out what there is.
+terms whose label, word or alias it matches, each range by its phrase, each atom as an empty call with the caret between
+its brackets, each named level, the move slots, and the species and their families. A word not yet started is offered
+the whole catalogue, which is how a reader who does not know what to type finds out what there is. An empty call is not
+refused while the caret is still between its brackets, so taking an atom's row leaves time to type its value.
 
 It is an **import rather than a second composer**. Nothing in it writes a string — it writes a tree, the box draws it,
 and the one composer takes it from there, so the pills it leaves can be pressed and edited like any others. A word the

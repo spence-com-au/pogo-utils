@@ -9,6 +9,9 @@
 
 import { fold } from '../pokemon/names.js';
 
+/** A kind's reader, and what to type for it, which the Search box says under the row of each atom reading it. */
+export type Kind<T> = ((value: string) => T) & { help: string };
+
 /** A span of whole numbers, both ends included. A null end is open. */
 export interface Span {
   from: number | null;
@@ -38,6 +41,8 @@ export function text(value: string): string {
 
   return needle;
 }
+
+text.help = 'Type part of a name between the brackets.';
 
 /**
  * Whether a needle is in the names a row could have. A row names several where the export does not settle which one it
@@ -87,8 +92,8 @@ export function numberRange(value: string): Span {
  * An end past it asks after a number no Pokémon has, so it is refused rather than read as asking for nothing. There is
  * no floor to check, a number range having no way to spell one below 0: `-5` is up to 5.
  */
-export function numberRangeUpTo(most: number, what: string): (value: string) => Span {
-  return (value) => {
+export function numberRangeUpTo(most: number, what: string): Kind<Span> {
+  const read = (value: string) => {
     const span = numberRange(value);
 
     if ((span.from ?? 0) > most || (span.to ?? 0) > most) {
@@ -97,6 +102,10 @@ export function numberRangeUpTo(most: number, what: string): (value: string) => 
 
     return span;
   };
+
+  return Object.assign(read, {
+    help: `Type a number from 0 to ${most} between the brackets, or a span such as \`${most - 5}-${most}\`.`,
+  });
 }
 
 /** Whether a number is in a span, both ends included. */
@@ -165,3 +174,6 @@ export function dateRange(value: string): Period {
 
   return { from: start?.[0] ?? null, before: end?.[1] ?? null };
 }
+
+dateRange.help =
+  'Type a date between the brackets, such as `2024`, `2024-06` or `2024-06-15`, or a span such as `2024-06..2024-08`.';
