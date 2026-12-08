@@ -398,8 +398,8 @@ through the same distribution and the same clause writer as the long one — and
 carrying what was actually arranged, so switching the toggle back off restores the original rather than leaving a
 rewrite to undo. The substitutions are listed under the string, because one of them is not an equivalence: a name
 matches nicknames as well as species, where a dex number matches the species alone. Which species share a family comes
-from [`src/pokemon/families.ts`](src/pokemon/families.ts), which `pnpm vend:game-master` writes beside the game master;
-a species that game master does not hold, as Basculegion, keeps the shortening a name gets.
+from [`data/evolutions.json`](data/evolutions.json), which `pnpm vend:game-master` writes beside the game master; a
+species that game master does not hold, as Basculegion, keeps the shortening a name gets.
 
 ## Pokédex
 

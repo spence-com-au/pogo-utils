@@ -18,13 +18,13 @@
  * beside `!purified` is `!purified`, and goes out as it came in. The facts in `terms.js` are stated for the reading
  * where a category's choices sit on one side.
  *
- * A family is shortened as a name is, against the families `pokemon/families.js` holds. `+charmander` asks for the
+ * A family is shortened as a name is, against the families `data/evolutions.json` holds. `+charmander` asks for the
  * three species of the Charizard line, so it can go out as `4-6`, or behind a fragment of its name reaching others of
  * that line and of no other — `charm` reaches Charmeleon as well — whichever is shorter. A species the vended game
  * master has no family for keeps the fragment that reaches it alone.
  */
 
-import FAMILIES from '../pokemon/families.js';
+import FAMILIES from '../../data/evolutions.json' with { type: 'json' };
 import { nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { GROUPS, IDS_BY_TERM, RANGES_BY_ID, SPAN, type Group as Category, type Term } from './terms.js';
