@@ -13,6 +13,7 @@
 import { beforeAll, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { tesseractCli } from '../../core/node/ocr-cli.mts';
+import { remembered } from '../../core/node/test-reads.mts';
 import { useEngine, type Line } from '../../core/ocr.mts';
 import { decodePng, type Image } from '../../core/png.mts';
 import {
@@ -45,7 +46,7 @@ import {
 } from './pokedex.mts';
 import { DATA } from '../../testing/game-master.mts';
 
-beforeAll(() => useEngine(tesseractCli));
+beforeAll(() => useEngine(remembered(tesseractCli, 'cli')));
 
 const capture = (name: string): Image =>
   decodePng(readFileSync(new URL(`fixtures/pokedex/${name}.png`, import.meta.url)));

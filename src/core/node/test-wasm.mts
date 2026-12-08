@@ -5,10 +5,13 @@
  * The build is handed the CLI's own model rather than a download, so a test reaches no network. The two engines are
  * comparable only where they hold the same file, and `tesseractWasm` refuses any but the one the page fetches, so a CLI
  * installed with another model fails here rather than comparing two different readers.
+ *
+ * Its reads are `remembered` for the run, since the readers' tests read the same screens and bands again and again.
  */
 
 import { useEngine } from '../ocr.mts';
 import { tesseractWasm } from '../ocr-wasm.mts';
+import { remembered } from './test-reads.mts';
 import { execFileSync } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 
@@ -28,7 +31,8 @@ export function tessdata(): string {
  * The WebAssembly build whatever the environment asks for, which is what the battle readers' tests run under: `pnpm
  * battle` and the Battle tab both read with it, so the CLI's answers are no reader's to keep.
  */
-export const wasmEngine = () => tesseractWasm({ langPath: tessdata(), workers: availableParallelism(), cache: false });
+export const wasmEngine = () =>
+  remembered(tesseractWasm({ langPath: tessdata(), workers: availableParallelism(), cache: false }), 'wasm');
 
 /** Installs `wasmEngine`, and answers what to call once the file's reads are done. */
 export function useWasmEngine(): () => Promise<void> {

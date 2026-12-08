@@ -10,6 +10,7 @@
  */
 
 import { tesseractCli } from './ocr-cli.mts';
+import { remembered } from './test-reads.mts';
 import { useWasmEngine } from './test-wasm.mts';
 import { useEngine } from '../ocr.mts';
 
@@ -19,7 +20,7 @@ export const ON_WASM = process.env['INVENTORY_OCR'] === 'wasm';
 /** Installs the engine the environment asks for, and answers what to call once the file's reads are done. */
 export function useTestEngine(): () => Promise<void> {
   if (!ON_WASM) {
-    useEngine(tesseractCli);
+    useEngine(remembered(tesseractCli, 'cli'));
 
     return () => Promise.resolve();
   }

@@ -1,8 +1,8 @@
 /**
  * `pnpm inventory` driven as a subprocess, against a phone that is recordings: the script is run as a person runs it,
- * with only the `adb` on its `PATH` replaced. `phone.test.mts` reaches the row a scan writes off the export it pulls,
- * and the `phone-dex-*.test.mts` the walk a dex makes, which the script wires together from parts the other suites test
- * one at a time.
+ * with only the `adb` on its `PATH` replaced and its Tesseract reads remembered for the run, as the tests' own are.
+ * `phone.test.mts` reaches the row a scan writes off the export it pulls, and the `phone-dex-*.test.mts` the walk a dex
+ * makes, which the script wires together from parts the other suites test one at a time.
  *
  * The phone lives in the test's process and the `adb` is a stub forwarding to it, so a test sees every call the script
  * made and decides what the phone does next. A held shell is the one thing it refuses, there being no `/dev/uhid` on a
@@ -12,6 +12,7 @@
 
 import { GAME_MASTER_CACHE, ICON_CACHE } from '../../../core/node/download.mts';
 import { tesseractCli } from '../../../core/node/ocr-cli.mts';
+import { remembered } from '../../../core/node/test-reads.mts';
 import { useEngine } from '../../../core/ocr.mts';
 import { DATA } from '../../../testing/game-master.mts';
 import { execFile, type ChildProcess } from 'node:child_process';
@@ -27,6 +28,7 @@ import { afterAll, beforeAll, type TestContext } from 'vitest';
 const run = promisify(execFile);
 
 const SCRIPT = fileURLToPath(new URL('../../../../scripts/inventory.mts', import.meta.url));
+const READS = fileURLToPath(new URL('../../../core/node/test-cli-reads.mts', import.meta.url));
 const FIXTURES = new URL('../fixtures/', import.meta.url);
 
 /** Four minutes where the default is one, a run reading a dozen screens and sharing the machine with the others. */
@@ -90,7 +92,7 @@ let bin: string;
 // Called as the module is imported, so each test file importing it is given a `bin` of its own and clears it away.
 beforeAll(() => {
   // For what the test reads itself, a Pokédex's lists; the runs read with the CLI's own.
-  useEngine(tesseractCli);
+  useEngine(remembered(tesseractCli, 'cli'));
   bin = mkdtempSync(join(tmpdir(), 'inventory-phone-'));
   writeFileSync(join(bin, 'adb'), STUB);
   chmodSync(join(bin, 'adb'), 0o755);
@@ -247,7 +249,7 @@ export async function harness(
 
     // `scan` reads the export in one pull and takes no `--config`; the walk commands lay their taps over `DEFAULTS`.
     const config = args[0] === 'scan' ? [] : ['--config', 'config.json'];
-    const pending = run(process.execPath, [SCRIPT, ...args, ...config], { cwd, env });
+    const pending = run(process.execPath, ['--import', READS, SCRIPT, ...args, ...config], { cwd, env });
 
     started.push(pending.child);
 
