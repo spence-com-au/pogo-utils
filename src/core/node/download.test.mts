@@ -330,6 +330,95 @@ function species(templateId: string, settings: object) {
   };
 }
 
+/**
+ * A TM teaches a form what its `quickMoves` and `cinematicMoves` list, which is all the game's `@special` leaves out. An
+ * Elite TM move, a move no TM teaches, a shadow's Frustration, a purified one's Return and what a change of form hands
+ * over are special, unless the form's TMs teach it as well: Resolute Keldeo's change back hands over Sacred Sword, which
+ * its TMs also teach.
+ */
+test('a move no TM teaches the form is marked special', async () => {
+  const move = (templateId: string) => ({ templateId, data: { moveSettings: {} } });
+  const forms = await formsOf([
+    move('V0001_MOVE_QUICK_ATTACK_FAST'),
+    move('V0002_MOVE_PRESENT_FAST'),
+    move('V0003_MOVE_THUNDERBOLT'),
+    move('V0004_MOVE_SURF'),
+    move('V0005_MOVE_DRAGON_ASCENT'),
+    move('V0006_MOVE_FRUSTRATION'),
+    move('V0007_MOVE_RETURN'),
+    move('V0008_MOVE_FREEZE_SHOCK'),
+    species('V0001_POKEMON_FOO_NORMAL', {
+      quickMoves: ['QUICK_ATTACK_FAST'],
+      eliteQuickMove: ['PRESENT_FAST'],
+      cinematicMoves: ['THUNDERBOLT'],
+      eliteCinematicMove: ['SURF'],
+      nonTmCinematicMoves: ['DRAGON_ASCENT'],
+      shadow: { shadowChargeMove: 'FRUSTRATION', purifiedChargeMove: 'RETURN' },
+    }),
+    species('V0002_POKEMON_BAR_NORMAL', {
+      pokemonId: 'BAR',
+      form: 'BAR_NORMAL',
+      formChange: [
+        {
+          availableForm: ['BAR_BLACK'],
+          moveReassignment: { cinematicMoves: [{ replacementMoves: ['FREEZE_SHOCK', 'THUNDERBOLT'] }] },
+        },
+      ],
+    }),
+    species('V0002_POKEMON_BAR_BLACK', { pokemonId: 'BAR', form: 'BAR_BLACK', cinematicMoves: ['THUNDERBOLT'] }),
+  ]);
+
+  expect(forms.map(({ species: name, form, moves }) => [name, form, moves])).toStrictEqual([
+    [
+      'Foo',
+      null,
+      [
+        { name: 'Quick Attack', fast: true },
+        { name: 'Present', fast: true, special: true },
+        { name: 'Thunderbolt', fast: false },
+        { name: 'Surf', fast: false, special: true },
+        { name: 'Dragon Ascent', fast: false, special: true },
+        { name: 'Frustration', fast: false, special: true },
+        { name: 'Return', fast: false, special: true },
+      ],
+    ],
+    ['Bar', null, []],
+    [
+      'Bar',
+      'Black',
+      [
+        { name: 'Thunderbolt', fast: false },
+        { name: 'Freeze Shock', fast: false, special: true },
+      ],
+    ],
+  ]);
+});
+
+/**
+ * A move with an Adventure Effect has a `NON_COMBAT_` template beside its others, numbered as the move is, and a mega
+ * move has one under its own id: Origin Forme Dialga's Roar of Time, and Mega Mewtwo Y's Future Sight+.
+ */
+test('the moves with an Adventure Effect are those with a non-combat template, a mega move’s included', async () => {
+  const mega = 'TEMP_EVOLUTION_MEGA_Y_V0150_POKEMON_MEWTWO';
+  const { adventure } = await load(
+    [
+      PLAYER_LEVEL,
+      { templateId: 'V0058_MOVE_AQUA_TAIL', data: { moveSettings: {} } },
+      { templateId: 'V0270_MOVE_FUTURESIGHT', data: { moveSettings: { vfxName: 'futuresight' } } },
+      { templateId: 'V0394_MOVE_ROAR_OF_TIME', data: { moveSettings: {} } },
+      { templateId: 'NON_COMBAT_V0394_MOVE_ROAR_OF_TIME', data: { nonCombatMoveSettings: {} } },
+      {
+        templateId: `COMBAT_VM_MOVE_${mega}`,
+        data: { combatMove: { type: 'POKEMON_TYPE_PSYCHIC', vfxName: 'futuresight' } },
+      },
+      { templateId: `NON_COMBAT_VM_MOVE_${mega}`, data: { nonCombatMoveSettings: {} } },
+    ],
+    { strings: ['move_name_0270', 'Future Sight', 'move_name_0394', 'Roar of Time'] },
+  );
+
+  expect(adventure).toStrictEqual(['Roar of Time', 'Future Sight+']);
+});
+
 test('a half level holds the root mean square of the whole levels either side', async () => {
   const table = [0.1, 0.3, ...Array.from({ length: 49 }, () => 0.5)];
   const { cpm } = await load([{ templateId: 'PLAYER_LEVEL_SETTINGS', data: { playerLevel: { cpMultiplier: table } } }]);
