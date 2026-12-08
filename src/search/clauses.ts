@@ -26,9 +26,11 @@
  *
  * Nothing here pushes a negation anywhere, `tree.js` keeping negation on the pills: the tree arrives in negation
  * normal form and De Morgan is the reader's own doing.
+ *
+ * The one pill written as something else is an atom the game has a term for, which `nativeOf` writes as that term.
  */
 
-import { atomsIn } from './atoms.js';
+import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
 import { group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
@@ -136,6 +138,13 @@ export interface Written {
   /** Each a comma-separated list of alternatives, for the page to join with `&`. */
   clauses: readonly string[];
 
+  /**
+   * The same clauses with each atom as the reader typed it, where `clauses` has the game's term for the ones it can
+   * write. The top input seeds from these, so that reading the box again keeps the reader's `iv(45)` rather than
+   * swapping it for a `4*` pill.
+   */
+  typed: readonly string[];
+
   /** Why nothing came back, in words for the reader under the box rather than for a log. */
   error: string | null;
 
@@ -143,13 +152,110 @@ export interface Written {
   mishandled: readonly Mishandled[];
 
   /**
-   * Names of local-only atoms this query carries, each named once. Non-empty means the composed string is not sendable
-   * to Pokémon GO's search box — the page still shows the clauses so the reader can see what their arrangement means,
-   * but the Copy affordance is for the page to disable. Save stays enabled: a local-only search is still worth keeping
-   * and reloading.
+   * The atoms this query carries that the game has no term for, each written once without its negation. Non-empty
+   * means the composed string is not sendable to Pokémon GO's search box — the page still shows the clauses so the
+   * reader can see what their arrangement means, but the Copy affordance is for the page to disable. Save stays
+   * enabled: a local-only search is still worth keeping and reloading.
    */
   localOnly: readonly string[];
 }
+
+/** An atom pill. */
+type Call = Extract<Leaf, { kind: 'atom' }>;
+
+/** `NATIVE`'s rows for each atom, in the order the table lists them. */
+const NATIVE_BY_ATOM = new Map<string, Native[]>();
+
+for (const row of NATIVE) {
+  NATIVE_BY_ATOM.set(row.atom, [...(NATIVE_BY_ATOM.get(row.atom) ?? []), row]);
+}
+
+/** Whether the game gets a negation of this pill wrong, as `MISHANDLED` records. */
+const misread = (leaf: Leaf) => MISHANDLED.some(({ pattern }) => pattern.test(written(leaf)));
+
+/**
+ * An atom as the game's own pills, which are one clause's alternatives, or null where the game has nothing that finds
+ * exactly the same Pokémon. `NATIVE` lists each value the game has a term for; a value written here starts where one
+ * of those rows starts and ends where one ends, and comes out as the rows between: `attack(11-14)` is `3attack`,
+ * `iv(37-)` is `3*,4*` and `caught(2019..2021)` is `year2019-2021`. An end the atom leaves open is open in the span too.
+ *
+ * **A negation goes on the pill where the game reads one**, as `!4*` and `!year2019-2021`. The game ignores it on an IV
+ * bar, so a negated IV is written as the bars left over instead: `!attack(15)` is `0-3attack`. That takes rows that
+ * cover every value the atom can hold, which the IV atoms' do.
+ *
+ * A value taking in every Pokémon, or none, stays as typed. So does one whose span takes in the range's every value:
+ * `judge.ts` answers such a span yes without reading the row, where `caught(…)` is unsure of a Pokémon the export
+ * gives no catch date.
+ */
+function nativeOf(call: Call): Leaf[] | null {
+  const atom = ATOMS.get(call.name);
+  const rows = NATIVE_BY_ATOM.get(call.name);
+
+  if (atom?.stretch === undefined || atom.every === undefined || rows === undefined) {
+    return null;
+  }
+
+  const { stretch, every } = atom;
+  const asked = stretch(call.value);
+  const edges = rows.map((row) => stretch(row.value));
+  const last = rows.length - 1;
+  const covers = edges[0]?.from === every.from && edges[last]?.before === every.before;
+  const start = asked.from === null ? 0 : edges.findIndex((edge) => edge.from === asked.from);
+  const end = asked.before === null ? last : edges.findIndex((edge) => edge.before === asked.before);
+
+  if (start < 0 || end < 0 || (covers && start === 0 && end === last)) {
+    return null;
+  }
+
+  /*
+   * The rows from `first` to `final` as pills. A range writes them as one span, which is open at an end the atom
+   * leaves open, while terms can only be listed — so an open end there is written only where the rows reach the end
+   * of everything the atom can hold, and there is nothing past it to leave out.
+   *
+   * `tree.ts` writes a span open below the range's floor as the floor alone, `year-2016` as `year2016`, which loses
+   * whatever the atom holds below the floor. Nothing is below it where the rows cover everything, as an IV's do; a
+   * catch date can be anything, so `caught(..2016)` stays as typed.
+   */
+  const run = (first: number, final: number, below: boolean, above: boolean): Leaf[] | null => {
+    const low = rows[first]?.pill;
+    const high = rows[final]?.pill;
+
+    if (low?.kind === 'range' && high?.kind === 'range') {
+      const floor = RANGES_BY_ID.get(high.id)?.min ?? 0;
+
+      return below && !covers && (high.to === 0 || high.to === floor)
+        ? null
+        : [{ ...low, from: below ? null : low.from, to: above ? null : high.to }];
+    }
+
+    return (below || above) && !covers ? null : rows.slice(first, final + 1).map((row) => row.pill);
+  };
+
+  const pills = run(start, end, asked.from === null, asked.before === null);
+
+  if (pills === null || pills.some((pill) => whole(pill) || leafText(pill) === null)) {
+    return null;
+  }
+
+  if (!call.negated) {
+    return pills;
+  }
+
+  const [one] = pills;
+
+  if (pills.length === 1 && one !== undefined && !misread(one)) {
+    return [{ ...one, negated: true }];
+  }
+
+  // The rows either side of the run, which the shortcut above has already made sure leave something.
+  const lower = start > 0 ? run(0, start - 1, false, false) : [];
+  const upper = end < last ? run(end + 1, last, false, false) : [];
+
+  return covers && lower !== null && upper !== null ? [...lower, ...upper] : null;
+}
+
+/** A pill as what the game reads, which is itself unless it is an atom `nativeOf` can write. */
+const native = (leaf: Leaf): Leaf[] => (leaf.kind === 'atom' ? nativeOf(leaf) : null) ?? [leaf];
 
 /**
  * A node said as one string, so two parts of a junction can be compared for asking the same thing. Structural rather
@@ -499,30 +605,44 @@ export function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
  */
 export function clausesOf(node: Node): Written {
   /*
-   * Local-only atoms (`costume(…)` and whatever `atoms.ts` grows to carry) flow through as their own text —
-   * `costume(gofest 2026)` becomes one clause of itself, so the top input shows the search the reader actually
-   * arranged. The string is not sendable to Pokémon GO: `localOnly` names each atom once, and the page disables the
-   * Copy affordance while leaving Save alone — a local-only search is still worth keeping. Earlier revisions returned
-   * an `error` here and empty clauses; that blanked the top input and turned Save off too, both of which were wrong
-   * against what the user wanted to see.
+   * An atom the game has a term for is written as that term in `clauses` and as typed in `typed`. Any other atom
+   * (`costume(…)`, `attack(14)`) flows through both as its own text — `costume(gofest 2026)` becomes one clause of
+   * itself, so the top input shows the search the reader actually arranged. Such a string is not sendable to Pokémon
+   * GO: `localOnly` names each of those atoms once, and the page disables the Copy affordance while leaving Save alone
+   * — a local-only search is still worth keeping. Earlier revisions returned an `error` here and empty clauses; that
+   * blanked the top input and turned Save off too, both of which were wrong against what the user wanted to see.
    */
-  const localOnly = [...new Set(atomsIn(node).map((atom) => atom.name))];
+  const calls = atomsIn(node);
+  const local = calls.filter((call) => nativeOf(call) === null);
+  const localOnly = [...new Set(local.map((call) => written({ ...call, negated: false })))];
 
   const kept = spreadOut(node);
 
   if (kept === null) {
     return {
       clauses: [],
+      typed: [],
       error: `That spreads past ${CLAUSES} clauses, which is longer than any search box will take`,
       mishandled: [],
       localOnly,
     };
   }
 
+  /*
+   * Written in after the distribution, which is all it takes: each atom is one clause's alternatives, so a clause
+   * stays a clause, and the terms are put through the same tidying again in case one now repeats another — `iv(45)`
+   * beside a `4*` the reader typed is one alternative.
+   */
+  const game =
+    local.length === calls.length
+      ? kept
+      : absorbed(kept.map((leaves) => clause(leaves.flatMap(native))).filter((one) => one !== null));
+
   return {
-    clauses: kept.map((leaves) => leaves.map(written).join(',')),
+    clauses: game.map((leaves) => leaves.map(written).join(',')),
+    typed: kept.map((leaves) => leaves.map(written).join(',')),
     error: null,
-    mishandled: [...mishandling(kept), ...swallowed(kept), ...inert(kept)],
+    mishandled: [...mishandling(game), ...swallowed(game), ...inert(game)],
     localOnly,
   };
 }

@@ -11,10 +11,11 @@ import { expect, test } from 'vitest';
 import { type GameData } from '../core/game-master.mts';
 import { fixture } from '../testing/fixture.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
-import { atomsIn, ATOMS, isAtomName } from './atoms.js';
+import { atomsIn, ATOMS, isAtomName, NATIVE } from './atoms.js';
 import { cardsOf } from './cards.js';
 import { clausesOf } from './clauses.js';
 import { judging } from './judge.js';
+import { current } from './optimise.js';
 import { read } from './parse.js';
 import { emptyState, fromFragment, toFragment } from './query.js';
 import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
@@ -364,20 +365,21 @@ const withIVs = (attack: number, defense: number, stamina: number): Row => ({
   iv: { attack, defense, stamina },
 });
 
-test('the IV atoms read a number range, each spelling of it, and turn Copy off', () => {
-  for (const [query, name, value] of [
-    ['iv(44-)', 'iv', '44-'],
-    ['iv(44..)', 'iv', '44..'],
-    ['iv(37-44)', 'iv', '37-44'],
-    ['attack(0..1)', 'attack', '0..1'],
-    ['Defense(-1)', 'defense', '-1'],
-    ['stamina(15)', 'stamina', '15'],
+test('the IV atoms read a number range in each spelling, and turn Copy off where the game has no term for it', () => {
+  // `iv(37-44)` is the game's `3*` and `stamina(15)` its `4hp`, so those two copy; the rest are named as local-only.
+  for (const [query, name, value, local] of [
+    ['iv(44-)', 'iv', '44-', ['iv(44-)']],
+    ['iv(44..)', 'iv', '44..', ['iv(44..)']],
+    ['iv(37-44)', 'iv', '37-44', []],
+    ['attack(0..1)', 'attack', '0..1', ['attack(0..1)']],
+    ['Defense(-1)', 'defense', '-1', ['defense(-1)']],
+    ['stamina(15)', 'stamina', '15', []],
   ] as const) {
     expect(onlyLeaf(query)).toEqual({ kind: 'atom', name, value, negated: false });
 
     const { tree } = read(query);
 
-    expect(tree && clausesOf(tree).localOnly).toEqual([name]);
+    expect({ query, local: tree && clausesOf(tree).localOnly }).toEqual({ query, local });
   }
 });
 
@@ -428,7 +430,7 @@ test('a PvP search reads, judges through the tree and lists each IV atom it hold
   expect(clausesOf(tree)).toMatchObject({
     clauses: ['attack(0..1)', 'defense(14-)', 'stamina(14-)'],
     error: null,
-    localOnly: ['attack', 'defense', 'stamina'],
+    localOnly: ['attack(0..1)', 'defense(14-)', 'stamina(14-)'],
   });
 });
 
@@ -541,28 +543,32 @@ test('`caught(…)` turns Copy off and comes back through a link and the box as 
   const { clauses, localOnly } = clausesOf(tree);
 
   expect(clauses).toEqual(['caught(2024-06..2024-08)', '!caught(2024-07)']);
-  expect(localOnly).toEqual(['caught']);
+  expect(localOnly).toEqual(['caught(2024-06..2024-08)', 'caught(2024-07)']);
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
 });
 
 test('`clausesOf` carries atoms into the clauses and names them in `localOnly`', () => {
   /*
    * The atom belongs in the composed string so the top input shows what the reader arranged, but the string is not
-   * sendable to the phone — `localOnly` names each atom once so the page disables the Copy affordance while leaving
-   * Save on. `error` stays null: a local-only search is not a broken one.
+   * sendable to the phone — `localOnly` names each atom once, without its negation, so the page disables the Copy
+   * affordance while leaving Save on. `error` stays null: a local-only search is not a broken one.
    */
   const tree: Node = group('all', [
     { kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false },
     { kind: 'atom', name: 'form', value: 'alola', negated: true },
     { kind: 'atom', name: 'costume', value: 'holiday', negated: false },
     { kind: 'term', id: 'shiny', negated: false },
+    group('any', [
+      { kind: 'atom', name: 'form', value: 'alola', negated: false },
+      { kind: 'term', id: 'lucky', negated: false },
+    ]),
   ]);
 
   const { clauses, error, localOnly } = clausesOf(tree);
 
   expect(error).toBeNull();
-  expect(clauses).toEqual(['costume(gofest 2026)', '!form(alola)', 'costume(holiday)', 'shiny']);
-  expect(localOnly).toEqual(['costume', 'form']);
+  expect(clauses).toEqual(['costume(gofest 2026)', '!form(alola)', 'costume(holiday)', 'shiny', 'form(alola),lucky']);
+  expect(localOnly).toEqual(['costume(gofest 2026)', 'form(alola)', 'costume(holiday)']);
 });
 
 test('`clausesOf` composes clauses as before and reports no localOnly when no atom is present', () => {
@@ -673,4 +679,272 @@ test('a fragment with an unknown atom name drops that pill', () => {
 
   // The tree's single atom is dropped, leaving an empty `all`.
   expect(round.tree).toEqual(group('all', []));
+});
+
+/*
+ * The game's own terms an atom is written as where one means the same (#1312). `NATIVE` is the table, and each of its
+ * rows is held to the claim it makes: against every Pokémon the export can describe on that one field, the atom and the
+ * term answer alike, ruled out as well as asked for. The sweeps after it hold `clausesOf` to the same claim for every
+ * value it writes natively, through the string the page would copy and the reader that takes it back.
+ */
+
+const JUDGE = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+
+/**
+ * Every Pokémon that matters to an atom's field, as rows: each IV from 0 to 15 for a stat, each of the 4096 sets of
+ * IVs for the total, and for the catch date the first, middle and last moment of every year either side of the ones
+ * the game's `year` takes, beside one the export gives no date.
+ */
+function sweep(atom: string): Row[] {
+  const ivs = Array.from({ length: 16 }, (_, iv) => iv);
+
+  switch (atom) {
+    case 'attack':
+      return ivs.map((iv) => withIVs(iv, 7, 12));
+    case 'defense':
+      return ivs.map((iv) => withIVs(7, iv, 12));
+    case 'stamina':
+      return ivs.map((iv) => withIVs(7, 12, iv));
+    case 'iv':
+      return ivs.flatMap((attack) => ivs.flatMap((defense) => ivs.map((stamina) => withIVs(attack, defense, stamina))));
+    case 'caught':
+      return [
+        { ...byForm('CharmanderNormal'), caught: null },
+        ...Array.from({ length: 19 }, (_, step) => 2014 + step).flatMap((year) =>
+          [startOf(year), startOf(year, 7, 2), endOf(year, 12, 31)].map(caughtAt),
+        ),
+      ];
+    default:
+      throw new Error(`nothing to sweep for \`${atom}\``);
+  }
+}
+
+/** The verdicts a node gives over rows, for comparing two of them at once. */
+const verdicts = (node: Node, rows: readonly Row[]) => rows.map((row) => JUDGE(node, row));
+
+/** A typed query's tree, failing loudly where it does not read. */
+function treeOf(query: string): Node {
+  const { tree, error } = read(query);
+
+  if (tree === null) {
+    throw new Error(`\`${query}\` refused: ${error}`);
+  }
+
+  return tree;
+}
+
+/** What `clausesOf` writes for a typed query, and which of its atoms it left local-only. */
+function copied(query: string) {
+  const { clauses, localOnly } = clausesOf(treeOf(query));
+
+  return { game: clauses.join('&'), localOnly };
+}
+
+test.for(NATIVE.map((row) => ({ ...row, game: leafText(row.pill) })))(
+  '`$atom($value)` and `$game` judge every Pokémon alike',
+  ({ atom, value, pill }) => {
+    const rows = sweep(atom);
+
+    for (const negated of [false, true]) {
+      const call: Leaf = { kind: 'atom', name: atom, value, negated };
+      const term: Leaf = { ...pill, negated };
+
+      expect({ negated, verdicts: verdicts(call, rows) }).toEqual({ negated, verdicts: verdicts(term, rows) });
+    }
+
+    // And the atom is written as the term, which is what the agreement above is for.
+    expect(copied(`${atom}(${value})`)).toEqual({ game: leafText(pill), localOnly: [] });
+  },
+);
+
+test('each atom’s rows of `NATIVE` run on from one another, as one kind of pill', () => {
+  // `nativeOf` joins neighbouring rows into a span, so a gap or an overlap between two would write a span that is
+  // not the value asked for.
+  for (const [name, atom] of ATOMS) {
+    const rows = NATIVE.filter((row) => row.atom === name);
+    const stretch = atom.stretch;
+
+    if (rows.length === 0) {
+      continue;
+    }
+
+    if (stretch === undefined) {
+      throw new Error(`\`${name}\` has rows in \`NATIVE\` and no stretch to match them by`);
+    }
+
+    const edges = rows.map((row) => stretch(row.value));
+
+    expect({ name, gaps: edges.slice(1).filter((edge, at) => edge.from !== edges[at]?.before) }).toEqual({
+      name,
+      gaps: [],
+    });
+    expect({ name, kinds: new Set(rows.map((row) => row.pill.kind)).size }).toEqual({ name, kinds: 1 });
+  }
+});
+
+test('an atom whose value starts and ends where the game’s terms do is written as them', () => {
+  for (const [query, game] of [
+    // One IV, against the bars: a span of them, open where the atom is, and a negation the game ignores on a bar
+    // written as the bars left over.
+    ['attack(15)', '4attack'],
+    ['attack(11-15)', '3-4attack'],
+    ['attack(11-)', '3-attack'],
+    ['attack(..5)', '-1attack'],
+    ['defense(0)', '0defense'],
+    ['stamina(6..10)', '2hp'],
+    ['!attack(15)', '0-3attack'],
+    ['!attack(6-10)', '0-1attack,3-4attack'],
+    ['!stamina(0)', '1-4hp'],
+    ['!defense(11-)', '0-2defense'],
+
+    // The total, against the stars, which the game has no span of.
+    ['iv(45)', '4*'],
+    ['iv(37-)', '3*,4*'],
+    ['iv(..22)', '0*'],
+    ['iv(23-36)', '1*,2*'],
+    ['!iv(45)', '!4*'],
+    ['!iv(37-)', '0*,1*,2*'],
+
+    // A catch date, against the year, however the dates at its ends are spelled.
+    ['caught(2019)', 'year2019'],
+    ['caught(2019..2021)', 'year2019-2021'],
+    ['caught(2019-01..2020-12)', 'year2019-2020'],
+    ['caught(2019-01-01..2019-12-31)', 'year2019'],
+    ['caught(..2020)', 'year-2020'],
+    ['caught(2020..)', 'year2020-'],
+    ['!caught(2019..2021)', '!year2019-2021'],
+
+    // Beside everything else, in the clause it was arranged in.
+    ['shiny & iv(45),lucky & !attack(15)', 'shiny&4*,lucky&0-3attack'],
+  ] as const) {
+    expect({ query, ...copied(query) }).toEqual({ query, game, localOnly: [] });
+  }
+});
+
+test('an atom the game has no term for stays as typed and turns Copy off', () => {
+  for (const query of [
+    // Ends that fall inside a bar, a star or a year.
+    'attack(14)',
+    'attack(0..1)',
+    'iv(44-)',
+    'caught(2024-06)',
+    'caught(2019-02..2021)',
+
+    // Years the game's `year` does not take, and one it would write as only its first year.
+    'caught(2015)',
+    'caught(2031..)',
+    'caught(..2016)',
+
+    // Every Pokémon, or none: the game has no term for none, and `judge.ts` answers a span over the whole range
+    // without reading the row, where `caught(…)` is unsure of a Pokémon the export gives no catch date.
+    'attack(0-15)',
+    '!attack(..15)',
+    'iv(0..)',
+    'caught(2016..)',
+    '!caught(..2030)',
+    'caught(2016..2030)',
+
+    // And the text atoms, which no term matches exactly.
+    'costume(gofest)',
+    'form(alola)',
+    'nickname(pvp)',
+    'species(chu)',
+  ]) {
+    const atom = query.replace(/^!/, '');
+
+    expect({ query, ...copied(query) }).toEqual({ query, game: query, localOnly: [atom] });
+  }
+});
+
+/**
+ * Every value of an atom made of `numbers`, as each spelling of a span the kinds read, so a sweep reaches open ends as
+ * well as closed ones.
+ */
+function valuesOf(numbers: readonly number[]): string[] {
+  return numbers.flatMap((low, at) => [
+    `${low}`,
+    `${low}..`,
+    `..${low}`,
+    ...numbers.slice(at + 1).map((high) => `${low}..${high}`),
+  ]);
+}
+
+test('every value an atom is written natively as finds what the atom finds, through the string Copy hands over', () => {
+  /*
+   * The table's rows are checked above one at a time. This is the writer: every span of every atom `NATIVE` reaches,
+   * either polarity, and wherever it comes out as the game's terms, the page reading that string back judges every
+   * Pokémon as the atom did. That it writes as many as it should is the count at the end.
+   */
+  const ivs = Array.from({ length: 16 }, (_, iv) => iv);
+  const totals = Array.from({ length: 46 }, (_, total) => total);
+  const years = Array.from({ length: 19 }, (_, step) => 2014 + step);
+  let written = 0;
+
+  for (const [atom, values] of [
+    ['attack', valuesOf(ivs)],
+    ['defense', valuesOf(ivs)],
+    ['stamina', valuesOf(ivs)],
+    ['iv', valuesOf(totals)],
+    ['caught', valuesOf(years)],
+  ] as const) {
+    // One set of IVs per total for `iv`, the stars reading nothing else, which keeps 2000-odd spans quick to judge.
+    const rows =
+      atom === 'iv'
+        ? totals.map((total) =>
+            withIVs(Math.min(total, 15), Math.min(Math.max(total - 15, 0), 15), Math.max(total - 30, 0)),
+          )
+        : sweep(atom);
+
+    for (const value of values) {
+      for (const query of [`${atom}(${value})`, `!${atom}(${value})`]) {
+        const { game, localOnly } = copied(query);
+
+        if (localOnly.length === 0) {
+          expect({ query, game, verdicts: verdicts(treeOf(game), rows) }).toEqual({
+            query,
+            game,
+            verdicts: verdicts(treeOf(query), rows),
+          });
+          written += 1;
+        }
+      }
+    }
+  }
+
+  /*
+   * Worked out by hand, and the same for either polarity. Of five bars or five stars, the closed spans that are not
+   * all five are 14 and the open ones 8, missing the two open spans of all five: 22 for each stat and for the total.
+   * Of the fifteen years, the closed spans that are not all of them are 119 and the open ones 27, missing the two
+   * that take in every year and the `..2016` that `tree.ts` would close: 146.
+   */
+  expect(written).toBe(2 * (22 * 4 + 146));
+});
+
+test('Copy is on where every atom has a term, and the box seeds from the atoms as typed', () => {
+  // The string a reader copies is the game's; the one they go back to edit is their own, so reading it again keeps
+  // `iv(45)` an atom rather than swapping it for a `4*` pill.
+  const tree = treeOf('iv(45) & !attack(15) & caught(2024)');
+  const shown = current({ tree, optimise: false });
+
+  expect(shown).toMatchObject({
+    query: '4* & 0-3attack & year2024',
+    unshortened: 'iv(45) & !attack(15) & caught(2024)',
+    localOnly: [],
+  });
+  expect(treeOf(shown.unshortened)).toEqual(tree);
+
+  // One atom without a term is enough to turn Copy off, and only that one is named.
+  expect(current({ tree: treeOf('iv(45) & attack(14)'), optimise: false })).toMatchObject({
+    query: '4* & attack(14)',
+    localOnly: ['attack(14)'],
+  });
+});
+
+test('an atom written natively is tidied with the terms beside it', () => {
+  // `iv(45)` beside the `4*` it is written as is one alternative, and beside a `!4*` a clause asking nothing.
+  expect(copied('iv(45),4*&shiny')).toEqual({ game: '4*&shiny', localOnly: [] });
+  expect(copied('iv(45),!4*&shiny')).toEqual({ game: 'shiny', localOnly: [] });
+
+  // A clause the native one now covers goes, as one written that way would have.
+  expect(copied('iv(45)&4*,lucky')).toEqual({ game: '4*', localOnly: [] });
 });

@@ -34,14 +34,16 @@ export const emptyState = (): State => ({ tree: emptyTree(), optimise: false });
  * *Compact* writes them tight, being the toggle that spends no character it can do without.
  *
  * `tight` is the same clauses written tight whatever the toggle, the length *Compact* has to beat for its rewrite to
- * be worth showing (`optimise.js`).
+ * be worth showing (`optimise.js`). `typed` is them spaced with each atom as typed, where `query` writes the game's
+ * term for one that has it.
  */
 export function compose(state: State) {
-  const { clauses, error, mishandled, localOnly } = clausesOf(state.tree);
+  const { clauses, typed, error, mishandled, localOnly } = clausesOf(state.tree);
   const tight = clauses.join('&');
 
   return {
     query: state.optimise ? tight : clauses.join(' & '),
+    typed: typed.join(' & '),
     tight,
     clauses: clauses.length,
     error,

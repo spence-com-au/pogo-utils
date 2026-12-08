@@ -140,7 +140,7 @@ test('the clauses keep the order the pills were arranged in', () => {
 });
 
 test('no cards at all is a query for everything rather than a broken one', () => {
-  expect(clausesOf(all())).toEqual({ clauses: [], error: null, mishandled: [], localOnly: [] });
+  expect(clausesOf(all())).toEqual({ clauses: [], typed: [], error: null, mishandled: [], localOnly: [] });
 });
 
 /**
@@ -345,6 +345,7 @@ test('a negated IV span is named, which is the pill a chip now makes', () => {
   for (const [written, pill] of spans) {
     expect(clausesOf(all(pill, yes('shiny')))).toEqual({
       clauses: [written, 'shiny'],
+      typed: [written, 'shiny'],
       error: null,
       mishandled: [{ term: written, note: expect.stringContaining('ignores a negation') }],
       localOnly: [],
@@ -496,6 +497,7 @@ test('a swallowed phrase is named as the reader will see it, negation and all', 
    */
   expect(clausesOf(all(named('counter', true), yes('shiny')))).toEqual({
     clauses: ['!counter', 'shiny'],
+    typed: ['!counter', 'shiny'],
     error: null,
     mishandled: [{ term: '!counter', note: expect.stringContaining('`count2-`') }],
     localOnly: [],
@@ -573,6 +575,7 @@ test('a negation the composed string does not carry is not named', () => {
   // and with it the only clause that held the negation.
   expect(clausesOf(any(named('1hp'), all(named('1hp', true), yes('legendary'))))).toEqual({
     clauses: ['1hp,legendary'],
+    typed: ['1hp,legendary'],
     error: null,
     mishandled: [],
     localOnly: [],
@@ -580,6 +583,7 @@ test('a negation the composed string does not carry is not named', () => {
 
   expect(clausesOf(all(yes('shiny'), any(yes('shiny'), named('1hp', true))))).toEqual({
     clauses: ['shiny'],
+    typed: ['shiny'],
     error: null,
     mishandled: [],
     localOnly: [],
