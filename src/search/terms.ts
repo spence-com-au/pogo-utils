@@ -193,7 +193,9 @@ export const GROUPS: readonly Group[] = [
     id: 'mega',
     label: 'Mega and Max',
     hue: 95,
-    help: 'Can Mega Evolve matches by species, not by what your own Pokémon can do. `dynamax` leaves out Gigantamax.',
+    help:
+      'Can Mega Evolve needs enough Mega Energy to evolve now, which the page cannot check. `dynamax` leaves out ' +
+      'Gigantamax.',
     terms: [
       { id: 'megaevolve', term: 'megaevolve', label: 'Can Mega Evolve' },
       { id: 'dynamax', term: 'dynamax', label: 'Can Dynamax' },
