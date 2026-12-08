@@ -89,6 +89,19 @@ test('a span pill leaves an empty bound open rather than filling it from its own
   expect(leafText({ kind: 'range', id: 'hp', from: 0, to: null, negated: false })).toBe('hp0-');
 });
 
+test('one distance is written with both its ends, the game reading a bare one as everything nearer', () => {
+  expect(range('distance').bareIsCeiling).toBe(true);
+
+  // `distance100` is everything within 100 km, so the one value says its top as well as its bottom.
+  expect(leafText({ kind: 'range', id: 'distance', from: 100, to: 100, negated: false })).toBe('distance100-100');
+
+  // Save on the floor, where everything within nought is nought, and `distance0-0` would be `distance0-`: everything.
+  expect(leafText({ kind: 'range', id: 'distance', from: 0, to: 0, negated: false })).toBe('distance0');
+
+  // The span open below is what the bare spelling meant all along, and keeps its dash.
+  expect(leafText({ kind: 'range', id: 'distance', from: null, to: 100, negated: false })).toBe('distance-100');
+});
+
 test('a pill says the label its chip said, so a card and the catalogue agree', () => {
   expect(leafLabel(yes('star4'))).toBe(TERMS_BY_ID.get('star4')?.label);
   expect(leafLabel(named('pikachu'))).toBe('pikachu');

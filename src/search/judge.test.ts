@@ -427,9 +427,12 @@ test('types, what hurts them and what the moves hit are read off the game data',
 });
 
 test('Mega reads the species where the Pokémon itself says nothing', () => {
-  expect(ask('megaevolve & mega2', VENUSAUR)).toBe('yes');
+  expect(ask('mega2', VENUSAUR)).toBe('yes');
   expect(ask('mega1', VENUSAUR)).toBe('no');
   expect(ask('megaevolve', CHARMANDER)).toBe('no');
+
+  // Whether it can Mega Evolve now turns on Mega Energy, which the export does not carry.
+  expect(ask('megaevolve', VENUSAUR)).toBe('unsure');
 
   // A species with no Mega holds no Mega level at all.
   expect(ask('mega0-', CHARMANDER)).toBe('no');

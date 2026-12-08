@@ -57,7 +57,10 @@ Work through all four. Each ends when every row on both sides is accounted for ‚
    site writes assumes it.
 2. **The terms.** Compare every term in `phraseData` and FAQ 1486 with the terms, prefixes and shortcuts in `terms.ts`,
    both ways. A source term the site lacks is a candidate. A site term a source now says is gone, renamed or broken is a
-   defect.
+   defect. Then read the notes beside every term the site already has, which is where a matched term hides a defect: a
+   note can break a fact its group declares (Eternatus is no gender, so Gender is not `exhaustive`), a reading the
+   writer or `parse.ts` assumes (a bare `distance{N}` is a ceiling) or a claim the page's help or `judge.ts` makes
+   (`megaevolve` weighs the Pok√©mon's own Mega Energy).
 3. **The levels.** Compare the mega levels FAQ 3331 names with `megalevel`'s `max`, and the buddy levels FAQ 1486 and
    `phraseData` give with `buddylevel`'s `max` and `BUDDY_LEVELS`. The doc comment above `RANGE_TABLE` says why each
    ceiling is what it is; a source that now settles what it left open is a proposal.

@@ -443,7 +443,9 @@ export function judging({ rows, data, now }: Collection) {
       case 'purified':
         return row.purified;
       case 'megaevolve':
-        return row.dex === null ? null : megas.has(row.dex);
+        // The game asks whether there is the Mega Energy to evolve this one now, which the export does not carry, so
+        // only a species with no Mega is a settled no.
+        return row.dex === null || megas.has(row.dex) ? null : false;
       case 'item':
         return evolvesBy(row, 'item');
       case 'tradeevolve':
