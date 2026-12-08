@@ -10,22 +10,24 @@
  * Written unpruned. Dropping the per-form move pools would take it from 0.85 MB to 0.35 MB and is the one cut worth
  * refusing: a move read off the screen is matched against its form's pool.
  *
- * It writes `src/pokemon/families.ts` from the same forms as well, which is all the Search page needs of them.
+ * It writes `src/pokemon/families.ts` from the same forms as well, which is all the Search page needs of them, and runs
+ * `vend-silhouettes.mts` when their icons no longer match `data/silhouettes.json`, the outlines the battle tool reads a
+ * party card against in a page. Only then, since that downloads some 1,300 icons.
  *
  * `vend.yaml` runs this every hour and pushes what moved straight to `master`. The tests read a frozen copy of this
  * file instead, kept by `src/testing/game-master.mts`, so a re-vend that moves the counts they pin fails none of them;
  * only a test of this file itself still reads it. A re-vend still changes what the pages read: a form that shares a
- * dex, types and stamina with one already here changes which forms an HP can tell apart. One that adds a form is
- * followed by `pnpm vend:silhouettes`, which outlines this file's forms for the battle tool in a page and which
- * `assets.test.mts` holds to them; `vend.yaml` runs that too.
+ * dex, types and stamina with one already here changes which forms an HP can tell apart.
  */
 
-import { GAME_MASTER } from '../src/generated.ts';
+import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
 import { familiesOf } from '../src/core/game-master.mts';
 import { loadGameData } from '../src/core/node/download.mts';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { formIcons, type Silhouettes } from '../src/tools/battle/assets.mts';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import prettier from 'prettier';
 
 const dir = mkdtempSync(join(tmpdir(), 'game-master-'));
@@ -64,3 +66,12 @@ console.error(
   `${GAME_MASTER}: ${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +
     `${data.moves.length} moves, ${data.types.length} types, ${data.cpm.length} levels`,
 );
+
+// Whether the silhouettes still cover this file's form icons, by `assets.test.mts`'s own check, which needs only the
+// icons' names. `vend-silhouettes.mts` reads the game master from disk, so it outlines the one just written.
+const silhouettes = JSON.parse(readFileSync(SILHOUETTES, 'utf8')) as Silhouettes;
+const outlined = Object.entries(silhouettes).map(([icon, [species]]) => [icon, species]);
+
+if (!isDeepStrictEqual(outlined, [...formIcons(data)])) {
+  await import('./vend-silhouettes.mts');
+}

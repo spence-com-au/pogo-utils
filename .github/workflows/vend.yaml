@@ -94,15 +94,6 @@ jobs:
         env:
           GITHUB_TOKEN: '${{ steps.token.outputs.token }}'
 
-      # A form the game master gained has no outline until this runs, and `assets.test.mts` fails until it has one. Only
-      # when the game master moved, since it downloads some 1,300 icons.
-      - name: 'Vend the silhouettes'
-        if: "matrix.vend == 'game-master'"
-        run: |
-          if ! git diff --quiet -- data/game-master.json; then
-            pnpm vend:silhouettes
-          fi
-
       - name: 'Name the committer after the app'
         id: 'committer'
         uses: './.github/actions/committer'
