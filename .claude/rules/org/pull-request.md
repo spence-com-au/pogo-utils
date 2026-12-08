@@ -25,19 +25,10 @@
     reshapes something the UI already drew — a bug fix, a redesign, a restyle — shows the old state beside the new one,
     so a reviewer sees what changed without having to imagine either. A pure addition, where nothing was there before,
     shows the new state alone.
-  - **Where to put them.** Upload each image through the undocumented endpoint GitHub's web editor uses,
-    [described here](https://island94.org/2026/08/programmatically-upload-attachments-to-github-issues-pull-requests-comments),
-    and embed the URL it returns in the PR body, so nothing lands on the branch. The body rather than a comment, because
-    the body is what a reviewer reads first and the one place that can always show the current state: when a later push
-    changes what the UI draws, take the screenshots again and replace them there, rather than leaving the old set in
-    place or posting a new set in a comment.
-
-    ```bash
-    curl \
-      --data-binary "@${FILE}" \
-      --header "Authorization: Bearer $(gh auth token)" \
-      --no-progress-meter \
-      --request POST \
-      "https://uploads.github.com/user-attachments/assets?name=$(basename "${FILE}")&content_type=image/png&repository_id=$(gh api repos/{owner}/{repo} --jq .id)" \
-    | jq --exit-status --raw-output .url
-    ```
+  - **Where to put them.** Reference each image in the PR body by its local path, as `![Before](./before.png)`, and pass
+    the file to `gh pr create --attach`, which uploads it to GitHub and rewrites the reference to the uploaded URL, so
+    nothing lands on the branch. The body rather than a comment, because the body is what a reviewer reads first and the
+    one place that can always show the current state: when a later push changes what the UI draws, take the screenshots
+    again and replace them there, rather than leaving the old set in place or posting a new set in a comment. Pass the
+    whole body to `gh pr edit --body-file` alongside `--attach`, since `--attach` on its own appends the new set below
+    the old one.
