@@ -237,6 +237,23 @@ export function effectiveness(data: Pick<GameData, 'effectiveness'>, type: strin
   return defender.reduce((product, against) => product * (data.effectiveness[type]?.[against] ?? 1), 1);
 }
 
+/**
+ * Every family the forms fall into, as the dex numbers of its species in order, each family placed by its first:
+ * `[4, 5, 6]` is Charmander's and `[25, 26, 172]` Pikachu's. Every form of a species shares one family, so a species
+ * is listed once however many forms it has.
+ */
+export function familiesOf(forms: readonly Pick<Form, 'dex' | 'family'>[]): number[][] {
+  const byFamily = new Map<string, Set<number>>();
+
+  for (const { dex, family } of forms) {
+    byFamily.set(family, (byFamily.get(family) ?? new Set()).add(dex));
+  }
+
+  return [...byFamily.values()]
+    .map((species) => [...species].sort((one, two) => one - two))
+    .sort((one, two) => (one[0] ?? 0) - (two[0] ?? 0));
+}
+
 /** The CP multiplier for a level, or null where nothing is at that level — the half steps stop at 51. */
 export function multiplierOf(data: GameData, level: number): number | null {
   return data.cpm.find(([l]) => l === level)?.[1] ?? null;
