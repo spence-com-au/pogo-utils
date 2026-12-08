@@ -129,6 +129,24 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('+eevee', multiEevee)).toBe('yes');
 });
 
+test('fusion finds Kyurem and Necrozma, fused or not, and not what they fuse with', () => {
+  const kyurem: Row = { ...PIKACHU, dex: 646, form: null };
+  const blackKyurem: Row = { ...kyurem, form: 'Black' };
+  const duskManeNecrozma: Row = { ...PIKACHU, dex: 800, form: 'Dusk Mane' };
+  const zekrom: Row = { ...PIKACHU, dex: 644, form: null };
+  const solgaleo: Row = { ...PIKACHU, dex: 791, form: null };
+
+  expect(ask('fusion', kyurem)).toBe('yes');
+  expect(ask('fusion', blackKyurem)).toBe('yes');
+  expect(ask('fusion', duskManeNecrozma)).toBe('yes');
+  expect(ask('fusion', zekrom)).toBe('no');
+  expect(ask('fusion', solgaleo)).toBe('no');
+  expect(ask('!fusion', PIKACHU)).toBe('yes');
+
+  // A species the game master has no form of may fuse for all this can say.
+  expect(ask('fusion', UNKNOWN)).toBe('unsure');
+});
+
 test('a species’ category is the Pokédex’s', () => {
   expect(ask('mythical & !legendary & !ultrabeast', byForm('DeoxysAttack'))).toBe('yes');
   expect(ask('legendary, mythical, ultrabeast, eggsonly', PIKACHU)).toBe('no');

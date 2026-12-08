@@ -125,10 +125,15 @@ interface Template {
        */
       form?: string | number;
 
-      /** The forms this one changes into, and the charged moves each change hands over: Kyurem's Freeze Shock. */
+      /**
+       * The forms this one changes into, and the charged moves each change hands over: Kyurem's Freeze Shock. A change
+       * that fuses with another species, or splits from one, names it in `componentPokemonSettings`: Zekrom on
+       * Kyurem's change into its Black form, as `FUSE`, and on the Black form's change back, as `UNFUSE`.
+       */
       formChange?: {
         availableForm: string[];
         moveReassignment?: { cinematicMoves?: { replacementMoves?: string[] }[] };
+        componentPokemonSettings?: { pokedexId?: string; formChangeType?: string };
       }[];
 
       /** The change of form mid-battle, by the forms it turns into: Minior's `MINIOR_METEOR`, Cramorant's two. */
@@ -548,6 +553,9 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
       // and Sacred Fire+. `RAIKOU_S` and its kind keep Frustration, and nothing in the data says they are shadows.
       shadowOnly: (settings.shadow?.shadowChargeMove ?? 'FRUSTRATION') !== 'FRUSTRATION',
       ...(battleOnly.has(name ?? '') && { battleOnly: true }),
+
+      // A fused form carries the change that splits it as surely as the unfused one carries the change that fuses it.
+      ...(settings.formChange?.some((change) => change.componentPokemonSettings !== undefined) && { fusion: true }),
       ...(genderless.has(templateId) && { genderless: true }),
     };
 
