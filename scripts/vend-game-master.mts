@@ -12,13 +12,11 @@
  *
  * It writes `src/pokemon/families.ts` from the same forms as well, which is all the Search page needs of them.
  *
- * Re-vending is a reviewed commit rather than a refresh — the counts the test pins move when upstream releases a
- * species, and a form that shares a dex, types and stamina with one already here changes which forms an HP can tell
- * apart. One that adds a form is followed by `pnpm vend:silhouettes`, which outlines this file's forms for the battle
- * tool in a page and which `assets.test.mts` holds to them.
- *
- * `vend.yaml` runs both every hour and opens what moved as a pull request, so the review still happens but nobody has
- * to remember to start it.
+ * `vend.yaml` runs this every hour and pushes what moved straight to `master`. The counts the test pins move when
+ * upstream releases a species, and a form that shares a dex, types and stamina with one already here changes which
+ * forms an HP can tell apart, so a re-vend can leave the suite failing until someone looks. One that adds a form is
+ * followed by `pnpm vend:silhouettes`, which outlines this file's forms for the battle tool in a page and which
+ * `assets.test.mts` holds to them; `vend.yaml` runs that too.
  */
 
 import { GAME_MASTER } from '../src/generated.ts';

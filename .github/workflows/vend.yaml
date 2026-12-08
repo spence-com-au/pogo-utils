@@ -55,6 +55,10 @@ jobs:
             vend: 'events'
             message: 'Update the Leek Duck feed'
             files: 'data/events-feed.json data/events.json'
+          - name: 'Game master'
+            vend: 'game-master'
+            message: 'Update the game master'
+            files: 'data/game-master.json data/silhouettes.json src/pokemon/families.ts'
           - name: 'PGSharp'
             vend: 'pgsharp'
             message: 'Update the PGSharp release'
@@ -83,7 +87,21 @@ jobs:
       - uses: 'pnpm/setup@v3.2.0'
         with:
           cache: true
+
+      # `download.mts` sends `GITHUB_TOKEN` to GitHub's API alone, which answers the game master's artwork listing an
+      # address only 60 times an hour without one.
       - run: 'pnpm vend:${{ matrix.vend }}'
+        env:
+          GITHUB_TOKEN: '${{ steps.token.outputs.token }}'
+
+      # A form the game master gained has no outline until this runs, and `assets.test.mts` fails until it has one. Only
+      # when the game master moved, since it downloads some 1,300 icons.
+      - name: 'Vend the silhouettes'
+        if: "matrix.vend == 'game-master'"
+        run: |
+          if ! git diff --quiet -- data/game-master.json; then
+            pnpm vend:silhouettes
+          fi
 
       - name: 'Name the committer after the app'
         id: 'committer'
@@ -98,125 +116,3 @@ jobs:
           commit_author: '${{ steps.committer.outputs.author }}'
           commit_message: '${{ matrix.message }}'
           file_pattern: '${{ matrix.files }}'
-
-  # A re-vend of the game master is a reviewed commit rather than a refresh, as `vend-game-master.mts` says: one often
-  # moves a count or a move's power that a test pins, and the fix for that is pushed to the pull request's branch. So
-  # while one is open the branch is left alone, since the force-push below would throw that fix away, and the next run
-  # after it merges or closes opens another from what upstream has by then. Beside `vend` rather than a leg of it, since
-  # it pushes a branch of its own and never `master`; the workflow's `concurrency` still keeps two runs from both
-  # finding no pull request and both opening one.
-  game-master-open:
-    name: 'Game master: look for an open pull request'
-    runs-on: 'ubuntu-latest'
-    outputs:
-      count: '${{ steps.open.outputs.count }}'
-    steps:
-      - name: 'Mint an installation token'
-        id: 'token'
-        uses: 'actions/create-github-app-token@v3.4.0'
-        with:
-          client-id: '${{ vars.APP_CLIENT_ID }}'
-          private-key: '${{ secrets.APP_PRIVATE_KEY }}'
-
-      - id: 'open'
-        env:
-          GH_TOKEN: '${{ steps.token.outputs.token }}'
-          BRANCH: 'vend/game-master'
-        run: |
-          count="$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}" --jq 'length')"
-          echo "count=${count}" >> "${GITHUB_OUTPUT}"
-
-  game-master:
-    name: 'Game master'
-    needs: 'game-master-open'
-    if: "needs.game-master-open.outputs.count == '0'"
-    runs-on: 'ubuntu-latest'
-    env:
-      BRANCH: 'vend/game-master'
-    steps:
-      - name: 'Mint an installation token'
-        id: 'token'
-        uses: 'actions/create-github-app-token@v3.4.0'
-        with:
-          client-id: '${{ vars.APP_CLIENT_ID }}'
-          private-key: '${{ secrets.APP_PRIVATE_KEY }}'
-
-      - uses: 'actions/checkout@v7.0.1'
-        with:
-          ref: 'master'
-          token: '${{ steps.token.outputs.token }}'
-
-      - uses: 'pnpm/setup@v3.2.0'
-        with:
-          cache: true
-
-      # `download.mts` sends `GITHUB_TOKEN` to GitHub's API alone, which answers the artwork listing an address only 60
-      # times an hour without one. Its last line gives the six figures `game-master.test.mts` pins, for the pull request
-      # to quote.
-      - name: 'Vend the game master'
-        id: 'vend'
-        shell: 'bash'
-        env:
-          GITHUB_TOKEN: '${{ steps.token.outputs.token }}'
-        run: |
-          pnpm vend:game-master 2>&1 | tee "${RUNNER_TEMP}/vend.log"
-
-          if git diff --quiet -- data/game-master.json; then
-            echo 'changed=false' >> "${GITHUB_OUTPUT}"
-          else
-            echo 'changed=true' >> "${GITHUB_OUTPUT}"
-            echo "figures=$(grep '^data/game-master.json:' "${RUNNER_TEMP}/vend.log")" >> "${GITHUB_OUTPUT}"
-          fi
-
-      # A form the re-vend added has no outline until this runs, and `assets.test.mts` fails until it has one.
-      - name: 'Vend the silhouettes'
-        if: "steps.vend.outputs.changed == 'true'"
-        run: 'pnpm vend:silhouettes'
-
-      - name: 'Name the committer after the app'
-        id: 'committer'
-        if: "steps.vend.outputs.changed == 'true'"
-        uses: './.github/actions/committer'
-        with:
-          token: '${{ steps.token.outputs.token }}'
-          slug: '${{ steps.token.outputs.app-slug }}'
-
-      # Forced, since a branch left from a pull request that closed without merging is one nobody is working on: the
-      # job above found none open.
-      - name: 'Commit and push'
-        if: "steps.vend.outputs.changed == 'true'"
-        env:
-          AUTHOR: '${{ steps.committer.outputs.author }}'
-        run: |
-          name="${AUTHOR% <*}"
-          email="${AUTHOR##*<}"
-          git switch --create "${BRANCH}"
-          git add data/game-master.json data/silhouettes.json src/pokemon/families.ts
-          git -c user.name="${name}" -c user.email="${email%>}" commit --message 'Update the game master'
-          git push --force origin "${BRANCH}"
-
-      # With the app's token, since GitHub raises no events for what the default `GITHUB_TOKEN` does: a pull request it
-      # opened would run no workflows, so `Lint` and `Unit Test` would never report on it.
-      - name: 'Open a pull request'
-        if: "steps.vend.outputs.changed == 'true'"
-        env:
-          GH_TOKEN: '${{ steps.token.outputs.token }}'
-          FIGURES: '${{ steps.vend.outputs.figures }}'
-          RUN: '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'
-        run: |
-          body="$(cat <<EOF
-          The game master has changed upstream. [This run](${RUN}) ran \`pnpm vend:game-master\`, then \`pnpm vend:silhouettes\`.
-
-              ${FIGURES}
-
-          A test that pins a count or a move's numbers may fail here. That's the change to review, not a broken suite. Update the counts in \`src/core/game-master.test.mts\` to the figures above, and check any other failure against the move or form that changed.
-
-          This branch is left alone while this pull request is open.
-          EOF
-          )"
-          gh api "repos/${GITHUB_REPOSITORY}/pulls" \
-            -f title='Update the game master' \
-            -f head="${BRANCH}" \
-            -f base='master' \
-            -f body="${body}" \
-            --jq '.html_url'
