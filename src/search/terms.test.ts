@@ -23,6 +23,7 @@ import POKEMON from '../pokemon/pokedex.js';
 import {
   bounded,
   GROUPS,
+  IDS_BY_TERM,
   isLegacyMove,
   LEGACY_MOVES,
   RANGES,
@@ -95,6 +96,22 @@ test('no range is named the same as a term, and no two terms the same as each ot
     counted: TERMS_BY_ID.size,
     ranged: RANGES_BY_ID.size,
   }).toEqual({ shared: [], duplicated: 0, counted: terms.length, ranged: RANGES.length });
+});
+
+test('every word the game reads as a term is one term’s alone, and lower case', () => {
+  /*
+   * `IDS_BY_TERM` keys a term by its `term` and each of its `spellings`, and a `Map` keeps the last of a repeated key:
+   * a spelling that is also another chip's word would move that word onto this chip without a sound. The reader folds
+   * what was typed before looking it up, so a word with a capital in it would never be found at all.
+   */
+  const words = GROUPS.flatMap((category) => category.terms).flatMap((term) => [term.term, ...(term.spellings ?? [])]);
+
+  // Whether any term has a second spelling is the other half, as with the ticks above.
+  expect({
+    repeated: words.length - IDS_BY_TERM.size,
+    capitals: words.filter((word) => word !== word.toLowerCase()),
+    spelt: GROUPS.some((category) => category.terms.some((term) => (term.spellings ?? []).length > 0)),
+  }).toEqual({ repeated: 0, capitals: [], spelt: true });
 });
 
 test('every shortcut stands for a span of a range that exists, within that range', () => {
