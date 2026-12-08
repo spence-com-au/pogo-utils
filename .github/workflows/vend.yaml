@@ -46,8 +46,6 @@ jobs:
             vend: 'events'
             message: 'Update the Leek Duck feed'
             files: 'data/events-feed.json data/events.json'
-
-          # The releases the Integrations page names on its download buttons.
           - name: 'PGSharp'
             vend: 'pgsharp'
             message: 'Update the PGSharp release'
