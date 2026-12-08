@@ -10,7 +10,7 @@ import type { FeedEvent, RouteCounts } from './types.js';
 
 /**
  * ScrapedDuck's JSON mirror of Leek Duck. `scripts/vend-feed.mts` fetches it, and so does the `find-missing-events`
- * skill, which audits the live mirror rather than the hourly copy; no browser reaches it.
+ * skill, which audits the live mirror rather than the vended copy; no browser reaches it.
  */
 export const UPSTREAM_URL = 'https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/events.json';
 
