@@ -231,15 +231,19 @@ export function completions(typed: string): Completion[] {
  */
 export type Owned = Readonly<Record<string, readonly string[]>>;
 
-/** What a call refuses or would end at, which a name the export holds can carry: a nickname can be anything. */
-const UNCALLABLE = /[,&|!;:()]+/gu;
-
 /**
- * A name as a call's value can hold it: lower case, as every row writes, with the punctuation a call cannot take
- * turned to spaces. A text value is matched with its punctuation folded away anyway, so `pvp: great` and `pvp great`
- * find the same Pokémon.
+ * A name as a call's value can hold it: lower case, as every row writes, with the game's punctuation turned to spaces,
+ * which a name the export holds can carry — a nickname can be anything — and a call refuses or would end at. Read off
+ * `parse.js`'s own list, so a mark added there is kept out of a value without a second edit here. A text value is
+ * matched with its punctuation folded away anyway, so `pvp: great` and `pvp great` find the same Pokémon.
  */
-const callable = (name: string) => name.replace(UNCALLABLE, ' ').replace(/\s+/gu, ' ').trim().toLowerCase();
+const callable = (name: string) =>
+  [...name]
+    .map((character) => (Object.hasOwn(PUNCTUATION, character) ? ' ' : character))
+    .join('')
+    .replace(/\s+/gu, ' ')
+    .trim()
+    .toLowerCase();
 
 /**
  * The names on the rows, the one on the most rows first. Two that a call would write alike are one name, spelt the way
@@ -363,17 +367,10 @@ const callAt = (text: string, caret: number) =>
  * and left that way is read on the pause as it always was.
  */
 export function awaiting(text: string, caret: number) {
-  const call = callAt(text, caret);
-  const leaf = call?.leaf;
+  const word = wordAt(text, caret);
 
-  if (call === undefined || leaf?.kind !== 'atom' || leaf.value !== '') {
-    return false;
-  }
-
-  // A call with nothing in it holds only spaces after its `(`, so it is closed exactly where it ends in a `)`.
-  const inside = call.end - (text[call.end - 1] === ')' ? 1 : 0);
-
-  return caret > call.start + leaf.name.length && caret <= inside;
+  // `wordAt` says where a call's value runs, so the two cannot disagree about what is between its brackets.
+  return word?.atom !== undefined && text.slice(word.start, word.end).trim() === '';
 }
 
 /**
@@ -384,20 +381,43 @@ export function awaiting(text: string, caret: number) {
  * `typed` is only what is in front of the caret, which is what a reader has typed so far; taking a row replaces the
  * whole word, so a caret put back into the middle of `dragon` swaps all of it.
  *
- * **A caret between a call's brackets is in its value**, which runs from the `(` to the `)` or to the end of the text
- * where there is none yet. `parse.js` reads `costume(go` whole, the `(` and any comma in it being the call's rather than
- * the query's, so cutting at them here would offer `dragon` for `go` and write `costume(dragon`. A caret on the call's
- * name is in no word at all.
+ * **A caret between a call's brackets is in its value**, which runs from the `(` to the `)`. `parse.js` reads
+ * `costume(go` whole, the `(` and any comma in it being the call's rather than the query's, so cutting at them here
+ * would offer `dragon` for `go` and write `costume(dragon`. A caret on the call's name is in no word at all.
+ *
+ * A call with no `)` yet runs to the end of the text, the clauses after it included, so there the value is only the
+ * run up to the first piece of punctuation, without the spaces in front of it, and a caret past that is in no word.
+ * Taking a row then closes the call and keeps `& shiny` after `species(pi & shiny`, where swapping the call's whole
+ * reach would have dropped it.
  */
 export function wordAt(text: string, caret: number): Word | null {
   const call = callAt(text, caret);
 
   if (call !== undefined) {
     const { leaf, closed } = call;
-    const from = call.start + (leaf.kind === 'atom' ? leaf.name.length + 1 : 0);
-    const to = closed ? call.end - 1 : call.end;
 
-    return leaf.kind === 'atom' && caret >= from && caret <= to
+    if (leaf.kind !== 'atom') {
+      return null;
+    }
+
+    const from = call.start + leaf.name.length + 1;
+    let to = closed ? call.end - 1 : from;
+
+    if (!closed) {
+      while (to < call.end && !breaks(text[to])) {
+        to += 1;
+      }
+
+      if (caret > to) {
+        return null;
+      }
+
+      while (to > caret && space(text[to - 1])) {
+        to -= 1;
+      }
+    }
+
+    return caret >= from && caret <= to
       ? { start: from, end: to, typed: text.slice(from, caret), atom: leaf.name, closed }
       : null;
   }

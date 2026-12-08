@@ -218,6 +218,14 @@ test('a caret between a call’s brackets is in its value, the call’s commas b
   expect(wordAt(half, 'shiny & cost'.length)).toBeNull();
   expect(wordAt('iv()', 'iv()'.length)).toBeNull();
 
+  // A call never closed runs to the end of the text, so its value stops at the first punctuation, and past that the
+  // caret is in no word.
+  const open = 'species(pi  & shiny';
+
+  expect(wordAt(open, 'species(pi'.length)).toEqual({ start: 8, end: 10, typed: 'pi', atom: 'species', closed: false });
+  expect(wordAt(open, 'species(p'.length)).toEqual({ start: 8, end: 10, typed: 'p', atom: 'species', closed: false });
+  expect(wordAt(open, open.length)).toBeNull();
+
   // Once the call is closed, the words around it are words again.
   expect(wordAt(whole, whole.length)).toEqual({ start: 21, end: 24, typed: 'dra' });
   expect(wordAt(half, 'shi'.length)).toEqual({ start: 0, end: 5, typed: 'shi' });
@@ -288,6 +296,10 @@ test('a species call is offered the species, and taking one closes the call with
 
   // A call already closed keeps its `)`, the whole value swapped and the caret put past it all the same.
   expect(take('species(Pi|ka) & shiny', 'pikachu')).toBe('species(pikachu)| & shiny');
+
+  // A call never closed is closed, and the query after it kept.
+  expect(take('species(pi| & shiny', 'pikachu)')).toBe('species(pikachu)| & shiny');
+  expect(take('species(pi|ka,lucky', 'pikachu)')).toBe('species(pikachu)|,lucky');
 
   // The species and nothing else, a family being no name a species call can find.
   expect(offeredAt('species(char|').map((row) => row.writes)).toEqual([
@@ -362,6 +374,10 @@ test('a caret between the brackets of an empty call is awaiting its value, and n
   expect(awaiting('shiny & iv()', 'shiny & iv()'.length)).toBe(false);
   expect(awaiting('iv()', 'i'.length)).toBe(false);
   expect(awaiting('iv()', 'iv'.length)).toBe(false);
+
+  // A call never closed with the query going on after it, the caret still in front of the punctuation.
+  expect(awaiting('costume( & shiny', 'costume('.length)).toBe(true);
+  expect(awaiting('costume( & shiny', 'costume( & shiny'.length)).toBe(false);
 
   // A value typed, the caret gone on to another word, or no call at all.
   expect(awaiting('costume(g)', 'costume(g'.length)).toBe(false);
