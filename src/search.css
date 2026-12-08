@@ -1113,6 +1113,12 @@ body[data-page='search'] {
     list-style: none;
   }
 
+  /* The groups behind an opened group, kept to scroll back to. */
+
+  .mons[hidden] {
+    display: none !important;
+  }
+
   .mon {
     display: flex;
     min-width: 0;

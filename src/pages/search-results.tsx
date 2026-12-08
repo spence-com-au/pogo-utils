@@ -290,17 +290,23 @@ export function linesInView(top: number, tall: number, height: number, lines: nu
  * A grid of `items` that draws only the rows of cards near the window. It measures a card rather than knowing its size,
  * since the stylesheet sizes cards to the column, and measures again whenever the window scrolls or resizes or the
  * items change, which is when the cards near the window can.
+ *
+ * A `hidden` grid stops measuring, since a hidden list has no rows to measure and would read a card's height as 0 and
+ * its columns off an unresolved `repeat(…)`. It keeps the rows it last drew instead, and measures again when it is shown,
+ * so it comes back as tall as it was and the page can be scrolled back to where it stood.
  */
 function Grid<T>({
   items,
   keyOf,
   card,
   label,
+  hidden = false,
 }: {
   items: readonly T[];
   keyOf: (item: T) => string | number;
   card: (item: T, place: number, of: number) => VNode;
   label: string;
+  hidden?: boolean;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   const [view, setView] = useState<Lines>({ first: 0, last: FIRST_ROWS, height: 0, columns: COLUMNS });
@@ -309,7 +315,7 @@ function Grid<T>({
   useLayoutEffect(() => {
     const list = listRef.current;
 
-    if (list === null) {
+    if (list === null || hidden) {
       return;
     }
 
@@ -349,7 +355,7 @@ function Grid<T>({
       removeEventListener('scroll', later);
       removeEventListener('resize', later);
     };
-  }, [items, lines, view.height, view.columns]);
+  }, [items, lines, view.height, view.columns, hidden]);
 
   const start = Math.min(view.first, Math.max(0, lines - 1));
   const end = Math.min(lines, Math.max(start + 1, view.last));
@@ -363,7 +369,13 @@ function Grid<T>({
   const below = (lines - end) * view.height;
 
   return (
-    <ul ref={listRef} class="mons" aria-label={label} style={{ paddingTop: `${above}px`, paddingBottom: `${below}px` }}>
+    <ul
+      ref={listRef}
+      class="mons"
+      aria-label={label}
+      hidden={hidden}
+      style={{ paddingTop: `${above}px`, paddingBottom: `${below}px` }}
+    >
       {shown.map((item, index) => (
         <Fragment key={keyOf(item)}>{card(item, start * view.columns + index + 1, items.length)}</Fragment>
       ))}
@@ -689,7 +701,10 @@ export function Results({
        * body `<div>` stays with its id so `aria-controls="resultsBody"` keeps pointing at a real node.
        *
        * Each grid is keyed by what it holds, so moving between the groups and a group's Pokémon starts the one arrived
-       * at from the top rather than from where the other was scrolled to.
+       * at from the top rather than from where the other was scrolled to. The groups' grid stays mounted, hidden, while
+       * a group is open: remounted, it would start short, with no card measured, and the scroll back to a group far down
+       * the list would stop at the bottom of that short page. Hidden, it keeps the rows it last drew and measures again
+       * once it is shown.
        */}
       <div id="resultsBody" hidden={folded}>
         {!folded && opened !== null && (
@@ -706,9 +721,10 @@ export function Results({
             />
           </>
         )}
-        {!folded && opened === null && groups !== null && (
+        {!folded && groups !== null && (
           <Grid
             key="groups"
+            hidden={opened !== null}
             items={groups}
             keyOf={({ key }) => key}
             card={(one, place, of) => {
