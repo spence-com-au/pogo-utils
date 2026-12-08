@@ -990,7 +990,11 @@ body[data-page='search'] {
     font-size: 0.85em;
   }
 
-  .sort select {
+  /* The order's pill, which the Group button and the way back from a group wear too, so they read as one set. */
+
+  .sort select,
+  .group-by,
+  .results .back {
     min-height: 44px;
     padding: 0 14px;
     border: 1px solid var(--border);
@@ -1001,7 +1005,9 @@ body[data-page='search'] {
     font-size: 14px;
   }
 
-  .sort select:focus-visible {
+  .sort select:focus-visible,
+  .group-by:focus-visible,
+  .results .back:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
   }
@@ -1025,31 +1031,17 @@ body[data-page='search'] {
   }
 
   /**
-   * The Group button wears the order's pill, so the two read as one pair of controls. It names every field picked, cut
-   * short past a width the heading can spare, with the whole list in its title.
+   * The Group button names every field picked, cut short past a width the heading can spare, with the whole list in its
+   * title.
    */
 
   .group-by,
   .results .back {
     max-width: min(20em, 100%);
-    min-height: 44px;
-    padding: 0 14px;
     overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--panel);
-    color: var(--text);
-    font: inherit;
-    font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
     cursor: pointer;
-  }
-
-  .group-by:focus-visible,
-  .results .back:focus-visible {
-    outline: 2px solid var(--track);
-    outline-offset: 1px;
   }
 
   .results .back {

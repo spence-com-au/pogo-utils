@@ -226,6 +226,37 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
   );
 }
 
+/**
+ * The middle of a card: the picture, between the marks that go in its bottom corners, with the Gigantamax clouds behind
+ * it where `clouds` asks for them. Both cards draw it, so a group's card stays a Pokémon card's height.
+ */
+function Stage({
+  marks,
+  sprite,
+  clouds = false,
+}: {
+  marks: { kind: string; label: string }[];
+  sprite: string | null;
+  clouds?: boolean;
+}) {
+  return (
+    <span class="stage">
+      <Overlays marks={marks} corner="bottom-left" />
+      <span class="portrait">
+        {clouds && CLOUDS}
+        {sprite === null ? (
+          <span class="unknown" aria-hidden="true">
+            ?
+          </span>
+        ) : (
+          <Sprite src={sprite} size={256} />
+        )}
+      </span>
+      <Overlays marks={marks} corner="bottom-right" />
+    </span>
+  );
+}
+
 function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; place: number; of: number }) {
   // Lucky stays as the sprite's gold ring, so it is not drawn in the overlays beside it.
   const marks = badgesOf(row).filter(({ kind }) => kind in CORNERS);
@@ -240,20 +271,7 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
         </span>
         {row.favourite && STAR}
       </span>
-      <span class="stage">
-        <Overlays marks={marks} corner="bottom-left" />
-        <span class="portrait">
-          {row.max === 'gigantamax' && CLOUDS}
-          {sprite === null ? (
-            <span class="unknown" aria-hidden="true">
-              ?
-            </span>
-          ) : (
-            <Sprite src={sprite} size={256} />
-          )}
-        </span>
-        <Overlays marks={marks} corner="bottom-right" />
-      </span>
+      <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} />
       <span class="name">{shownName(row)}</span>
       {/* Only a costume the export settled on: an enum it gives without a name lists every candidate, as the sprite
        * and the judge both read it. The line stays, empty, without one, so every card keeps the same height. */}
@@ -284,6 +302,20 @@ export function linesInView(top: number, tall: number, height: number, lines: nu
   const last = Math.min(lines, Math.max(first + 1, Math.ceil((tall - top) / height) + OVERSCAN));
 
   return { first, last };
+}
+
+/**
+ * How tall a shown grid's row is, the gap under it included, and how many columns it lays out, read off the page. Either
+ * is 0 when the page cannot tell: the height while no card is drawn.
+ */
+function shapeOf(list: HTMLElement) {
+  const one = list.querySelector('li');
+  const style = getComputedStyle(list);
+
+  return {
+    height: one === null ? 0 : one.offsetHeight + (parseFloat(style.rowGap) || 0),
+    columns: style.gridTemplateColumns.split(/\s+/).filter(Boolean).length,
+  };
 }
 
 /**
@@ -322,10 +354,9 @@ function Grid<T>({
     let frame = 0;
 
     const measure = () => {
-      const one = list.querySelector('li');
-      const style = getComputedStyle(list);
-      const columns = style.gridTemplateColumns.split(/\s+/).filter(Boolean).length || view.columns;
-      const height = one === null ? view.height : one.offsetHeight + (parseFloat(style.rowGap) || 0);
+      const shape = shapeOf(list);
+      const columns = shape.columns || view.columns;
+      const height = shape.height || view.height;
 
       if (height === 0) {
         return;
@@ -411,7 +442,7 @@ function GroupCard({
   sprite: string | null;
   place: number;
   of: number;
-  onOpen: () => void;
+  onOpen: (card: HTMLElement) => void;
 }) {
   const marks = badgesOf(sample).filter(({ kind }) => kind in CORNERS);
   const [first, ...rest] = group.label;
@@ -423,25 +454,13 @@ function GroupCard({
         class={sample.lucky ? 'mon group lucky' : 'mon group'}
         aria-label={`${spokenOf(group.label)}: ${counted(group.rows.length)}`}
         title={textOf(group.label)}
-        onClick={onOpen}
+        onClick={(event) => onOpen(event.currentTarget)}
       >
         <span class="top">
           <Overlays marks={marks} corner="top-left" />
           <span class="count">{group.rows.length}</span>
         </span>
-        <span class="stage">
-          <Overlays marks={marks} corner="bottom-left" />
-          <span class="portrait">
-            {sprite === null ? (
-              <span class="unknown" aria-hidden="true">
-                ?
-              </span>
-            ) : (
-              <Sprite src={sprite} size={256} />
-            )}
-          </span>
-          <Overlays marks={marks} corner="bottom-right" />
-        </span>
+        <Stage marks={marks} sprite={sprite} />
         <span class="name">{first?.text ?? ''}</span>
         <span class="costume">{textOf(rest)}</span>
         <span class="moves none" />
@@ -539,11 +558,12 @@ export function Results({
   const held = rows !== null;
 
   /*
-   * The group open, by its key, and where the page stood when it was opened, so going back lands on the card that was
-   * pressed. A key rather than the group, since every new search or order builds the groups afresh.
+   * The group open, by its key, and how far down the window its card sat when it was pressed, so going back lands on
+   * that card. A key rather than the group or its place, since every new search or order builds the groups afresh and
+   * can move the open one while it is open.
    */
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const cameFrom = useRef<{ place: number; y: number } | null>(null);
+  const cameFrom = useRef<{ key: string; top: number } | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
 
@@ -580,10 +600,13 @@ export function Results({
 
   /*
    * Opening a group brings the top of the panel into view, the group's few cards sitting where the first groups did,
-   * and puts focus on the way back, the card pressed being gone. Going back puts the page where it stood and focus on
-   * that card again, once the grid has drawn it: the grid draws by where the window is, so it draws the card a frame
-   * after the scroll that brings it back. A group shut by a new grouping or a search that no longer finds it has no
-   * card to go back to, so the page stays where it is.
+   * and puts focus on the way back, the card pressed being gone. Going back puts the group's card where it sat in the
+   * window and focus on it again, once the grid has drawn it. Its row is worked out from where the group is in the list
+   * now and the grid's rows as they are now, so a new order, search or width while it was open still finds it. The grid
+   * draws by where the window is, so it draws the card a frame or two after the scroll that brings it back, and a grid
+   * whose rows changed while hidden is the right height only once it has drawn again, so the scroll is checked each of
+   * those frames. A group shut by a new grouping or a search that no longer finds it has no card to go back to, so the
+   * page stays where it is.
    */
   useLayoutEffect(() => {
     if (openKey !== null) {
@@ -604,21 +627,42 @@ export function Results({
     }
 
     const back = cameFrom.current;
+    const index = back === null ? -1 : (groups?.findIndex(({ key }) => key === back.key) ?? -1);
+    const list = sectionRef.current?.querySelector<HTMLElement>('ul.mons') ?? null;
 
-    if (back === null) {
+    cameFrom.current = null;
+
+    if (back === null || index < 0 || list === null) {
       return;
     }
 
-    cameFrom.current = null;
-    scrollTo({ top: back.y });
+    const reveal = () => {
+      const { height, columns } = shapeOf(list);
 
-    let frame = requestAnimationFrame(() => {
+      if (height > 0 && columns > 0) {
+        scrollBy({ top: list.getBoundingClientRect().top + Math.floor(index / columns) * height - back.top });
+      }
+    };
+
+    reveal();
+
+    let frame = 0;
+
+    const settle = (tries: number) => {
       frame = requestAnimationFrame(() => {
-        sectionRef.current?.querySelector<HTMLElement>(`li[aria-posinset="${back.place}"] button`)?.focus({
-          preventScroll: true,
-        });
+        reveal();
+
+        const card = list.querySelector<HTMLElement>(`li[aria-posinset="${index + 1}"] button`);
+
+        if (card !== null) {
+          card.focus({ preventScroll: true });
+        } else if (tries > 1) {
+          settle(tries - 1);
+        }
       });
-    });
+    };
+
+    settle(4);
 
     return () => cancelAnimationFrame(frame);
   }, [openKey]);
@@ -737,8 +781,8 @@ export function Results({
                   sprite={spriteOf(sample)}
                   place={place}
                   of={of}
-                  onOpen={() => {
-                    cameFrom.current = { place, y: scrollY };
+                  onOpen={(card) => {
+                    cameFrom.current = { key: one.key, top: card.getBoundingClientRect().top };
                     setOpenKey(one.key);
                   }}
                 />
