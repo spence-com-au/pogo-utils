@@ -790,8 +790,8 @@ test('a form takes the shiny the listing names beside its artwork, and none wher
 
 /**
  * The `isCostume` forms that have artwork, beside the costumes only the artwork knows (`pm25.cHOLIDAY_2016.icon.png`).
- * `costume.test.mts` reads the vended fixture, which is this function's own output, so a change here would move the two
- * together and pass.
+ * A test that reads costumes off a vended game master is reading this function's output from whenever that was vended,
+ * so it passes whatever this does now.
  */
 test('a costume is a marked form with artwork or artwork alone, sorted by dex and then icon', async () => {
   const pikachu = (name: string) =>
