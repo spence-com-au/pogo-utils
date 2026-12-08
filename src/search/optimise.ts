@@ -18,11 +18,13 @@
  * beside `!purified` is `!purified`, and goes out as it came in. The facts in `terms.js` are stated for the reading
  * where a category's choices sit on one side.
  *
- * What is not here at all is folding `+charmander` into `4,5,6`, which needs to know which species share a family —
- * nothing in this repository holds that. So a `+` keeps its name and gets the name shortening alone, which widens it as
- * it does any name: a shorter fragment reaches more nicknames, and a family search takes their families too.
+ * A family is shortened as a name is, against the families `pokemon/families.js` holds. `+charmander` asks for the
+ * three species of the Charizard line, so it can go out as `4-6`, or behind a fragment of its name reaching others of
+ * that line and of no other — `charm` reaches Charmeleon as well — whichever is shorter. A species the vended game
+ * master has no family for keeps the fragment that reaches it alone.
  */
 
+import FAMILIES from '../pokemon/families.js';
 import { nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { GROUPS, IDS_BY_TERM, RANGES_BY_ID, SPAN, type Group as Category, type Term } from './terms.js';
@@ -174,10 +176,38 @@ function dexOf(fragment: string): number[] | null {
   return contains.map((species) => species.dex);
 }
 
+/** Each species by dex number, to the family it is in. */
+const FAMILY_BY_DEX = new Map(FAMILIES.flatMap((family) => family.map((dex) => [dex, family] as const)));
+
+/**
+ * Every species in the families of the ones given, as dex numbers in order, which is what a `+` before a name asks for.
+ * Null where one of them is in no family the vended game master knows — Basculegion, which it has not put out, say —
+ * since the game's own family for it is not something to guess at.
+ */
+function kinOf(dex: readonly number[]): number[] | null {
+  const kin = new Set<number>();
+
+  for (const number of dex) {
+    const family = FAMILY_BY_DEX.get(number);
+
+    if (!family) {
+      return null;
+    }
+
+    for (const member of family) {
+      kin.add(member);
+    }
+  }
+
+  return [...kin].sort((one, two) => one - two);
+}
+
 /**
  * One name written as short as it goes. The name itself, the shortest leading fragment of it that still reaches the
  * same species, and those species as dex numbers are three spellings of one search *as far as species go* — the game
- * matches a name against nicknames too, which the fragment widens and the numbers drop, and `short` says so.
+ * matches a name against nicknames too, which the fragment widens and the numbers drop, and `short` says so. Behind a
+ * `+` the species asked for are every one in the families the name reaches, so a fragment reaching others of those
+ * families is as good, and the numbers are the families'.
  *
  * Leading fragments rather than fragments from anywhere, for the reason `dexOf` gives, which also keeps what is
  * written recognisable as the name it came from. A name resolving to nothing is passed through untouched.
@@ -199,6 +229,12 @@ function shortName(token: string, negated: boolean): { text: string; spans: Span
     return { text: token, spans: null, numbered: false };
   }
 
+  // The species the text asks for, which a fragment has to ask for too: the ones the name reaches, or behind a `+`
+  // every one in their families. A family the game master has no word on is matched species for species, as a name
+  // is, and has no numbers to offer.
+  const kin = family ? kinOf(dex) : null;
+  const asks = (reached: readonly number[]) => (kin ? kinOf(reached) : reached)?.join();
+  const wanted = asks(dex);
   let shortest = name;
 
   for (let length = 1; length < name.length; length += 1) {
@@ -211,27 +247,31 @@ function shortName(token: string, negated: boolean): { text: string; spans: Span
       continue;
     }
 
-    if (dexOf(fragment)?.join() === dex.join()) {
+    const reached = dexOf(fragment);
+
+    if (reached && asks(reached) === wanted) {
       shortest = fragment;
       break;
     }
   }
 
-  // Which species share a family is the thing not known here, so the numbers are not on offer and a `+` keeps a name.
-  if (family) {
-    return { text: `+${shortest}`, spans: null, numbered: false };
+  const written = family ? `+${shortest}` : shortest;
+  const species = family ? kin : dex;
+
+  if (!species) {
+    return { text: written, spans: null, numbered: false };
   }
 
-  const spans = merged(dex.map((number) => [number, number] as Span));
+  const spans = merged(species.map((number) => [number, number] as Span));
   const numbers = spansText(spans);
 
   // A comma is the game's OR within a clause, so a ruled-out `nidoran` written as `29,32` would compose `!29,32` — not
   // 29, *or* 32, which is every Pokémon. Ruling out each span is `!29&!32`, an `all` that an enclosing `any` spreads
   // into a clause per span with every neighbour copied into each, a length nothing here measures. So a ruled-out name
   // reaching several spans keeps its fragment.
-  const numbered = numbers.length < shortest.length && (spans.length === 1 || !negated);
+  const numbered = numbers.length < written.length && (spans.length === 1 || !negated);
 
-  return numbered ? { text: numbers, spans, numbered: true } : { text: shortest, spans: null, numbered: false };
+  return numbered ? { text: numbers, spans, numbered: true } : { text: written, spans: null, numbered: false };
 }
 
 /** Every category a term belongs to, by term id, so a junction's parts can be sorted into the ones they came from. */

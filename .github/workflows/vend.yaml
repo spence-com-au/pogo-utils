@@ -14,6 +14,7 @@ on:
       - 'scripts/vend-pgsharp.mts'
       - 'scripts/vend-silhouettes.mts'
       - 'src/coin-bag/release.ts'
+      - 'src/core/game-master.mts'
       - 'src/core/node/download.mts'
       - 'src/event-feed.ts'
       - 'src/pgsharp/release.ts'
@@ -35,9 +36,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  events:
-    name: 'Events'
+  vend:
+    name: '${{ matrix.name }}'
     runs-on: 'ubuntu-latest'
+    strategy:
+      # One leg at a time, since each pushes to `master` without pulling and the second of two at once would be
+      # rejected; and every leg whether or not another failed, since none reads another's file.
+      fail-fast: false
+      max-parallel: 1
+
+      matrix:
+        include:
+          - name: 'Coin Bag'
+            vend: 'coin-bag'
+            message: 'Update the Coin Bag release'
+            files: 'data/coin-bag-release.json'
+          - name: 'Events'
+            vend: 'events'
+            message: 'Update the Leek Duck feed'
+            files: 'data/events-feed.json data/events.json'
+          - name: 'PGSharp'
+            vend: 'pgsharp'
+            message: 'Update the PGSharp release'
+            files: 'data/pgsharp-release.json'
     steps:
       # A commit pushed with the default `GITHUB_TOKEN` raises no `push` event, which is why this used to dispatch
       # `pages.yaml` by hand. An app's installation token does raise one, so the deploy follows from the push.
@@ -48,9 +69,10 @@ jobs:
           client-id: '${{ vars.APP_CLIENT_ID }}'
           private-key: '${{ secrets.APP_PRIVATE_KEY }}'
 
-      # `master` rather than the default `github.sha`, which is fixed when the run is created rather than when it
-      # starts: a run that waited in the `master` group behind one that pushed, or whose own commit was overtaken,
-      # would build on a commit behind `master` and have its push rejected as a non-fast-forward.
+      # `master` rather than the default `github.sha`, which is fixed when the run is created rather than when a leg
+      # starts: a leg after one that pushed, a run that waited in the `master` group behind one that pushed or one whose
+      # own commit was overtaken would build on a commit behind `master` and have its push rejected as a
+      # non-fast-forward.
       - uses: 'actions/checkout@v7.0.1'
         with:
           ref: 'master'
@@ -61,50 +83,7 @@ jobs:
       - uses: 'pnpm/setup@v3.2.0'
         with:
           cache: true
-      - run: 'pnpm vend:events'
-
-      - name: 'Name the committer after the app'
-        id: 'committer'
-        uses: './.github/actions/committer'
-        with:
-          token: '${{ steps.token.outputs.token }}'
-          slug: '${{ steps.token.outputs.app-slug }}'
-
-      - name: 'Commit'
-        id: 'commit'
-        uses: 'stefanzweifel/git-auto-commit-action@v7.2.1'
-        with:
-          commit_author: '${{ steps.committer.outputs.author }}'
-          commit_message: 'Update the Leek Duck feed'
-          file_pattern: 'data/events-feed.json data/events.json'
-
-  # The PGSharp release the Integrations page names on its download button. After `events` rather than beside it,
-  # since both push to `master` without pulling and the second would be rejected; and run whether or not `events`
-  # failed, since neither reads the other's file.
-  pgsharp:
-    name: 'PGSharp'
-    needs: 'events'
-    if: '${{ !cancelled() }}'
-    runs-on: 'ubuntu-latest'
-    steps:
-      - name: 'Mint an installation token'
-        id: 'token'
-        uses: 'actions/create-github-app-token@v3.4.0'
-        with:
-          client-id: '${{ vars.APP_CLIENT_ID }}'
-          private-key: '${{ secrets.APP_PRIVATE_KEY }}'
-
-      # `master` rather than `github.sha`, as in `events`: if `events` has just pushed, building on the run's commit
-      # would make this job's push the rejected non-fast-forward `needs` is here to avoid.
-      - uses: 'actions/checkout@v7.0.1'
-        with:
-          ref: 'master'
-          token: '${{ steps.token.outputs.token }}'
-
-      - uses: 'pnpm/setup@v3.2.0'
-        with:
-          cache: true
-      - run: 'pnpm vend:pgsharp'
+      - run: 'pnpm vend:${{ matrix.vend }}'
 
       - name: 'Name the committer after the app'
         id: 'committer'
@@ -117,55 +96,15 @@ jobs:
         uses: 'stefanzweifel/git-auto-commit-action@v7.2.1'
         with:
           commit_author: '${{ steps.committer.outputs.author }}'
-          commit_message: 'Update the PGSharp release'
-          file_pattern: 'data/pgsharp-release.json'
-
-  # The Coin Bag release the Integrations page names on its download buttons. After `pgsharp`, for the reason that job
-  # follows `events`, and run whether or not either failed.
-  coin-bag:
-    name: 'Coin Bag'
-    needs: 'pgsharp'
-    if: '${{ !cancelled() }}'
-    runs-on: 'ubuntu-latest'
-    steps:
-      - name: 'Mint an installation token'
-        id: 'token'
-        uses: 'actions/create-github-app-token@v3.4.0'
-        with:
-          client-id: '${{ vars.APP_CLIENT_ID }}'
-          private-key: '${{ secrets.APP_PRIVATE_KEY }}'
-
-      # `master` rather than `github.sha`, as in `pgsharp`: either job before this one may have just pushed.
-      - uses: 'actions/checkout@v7.0.1'
-        with:
-          ref: 'master'
-          token: '${{ steps.token.outputs.token }}'
-
-      - uses: 'pnpm/setup@v3.2.0'
-        with:
-          cache: true
-      - run: 'pnpm vend:coin-bag'
-
-      - name: 'Name the committer after the app'
-        id: 'committer'
-        uses: './.github/actions/committer'
-        with:
-          token: '${{ steps.token.outputs.token }}'
-          slug: '${{ steps.token.outputs.app-slug }}'
-
-      - name: 'Commit'
-        uses: 'stefanzweifel/git-auto-commit-action@v7.2.1'
-        with:
-          commit_author: '${{ steps.committer.outputs.author }}'
-          commit_message: 'Update the Coin Bag release'
-          file_pattern: 'data/coin-bag-release.json'
+          commit_message: '${{ matrix.message }}'
+          file_pattern: '${{ matrix.files }}'
 
   # A re-vend of the game master is a reviewed commit rather than a refresh, as `vend-game-master.mts` says: one often
   # moves a count or a move's power that a test pins, and the fix for that is pushed to the pull request's branch. So
   # while one is open the branch is left alone, since the force-push below would throw that fix away, and the next run
-  # after it merges or closes opens another from what upstream has by then. Beside the jobs above rather than after
-  # them, since it pushes a branch of its own and never `master`; the workflow's `concurrency` still keeps two runs
-  # from both finding no pull request and both opening one.
+  # after it merges or closes opens another from what upstream has by then. Beside `vend` rather than a leg of it, since
+  # it pushes a branch of its own and never `master`; the workflow's `concurrency` still keeps two runs from both
+  # finding no pull request and both opening one.
   game-master-open:
     name: 'Game master: look for an open pull request'
     runs-on: 'ubuntu-latest'
@@ -252,7 +191,7 @@ jobs:
           name="${AUTHOR% <*}"
           email="${AUTHOR##*<}"
           git switch --create "${BRANCH}"
-          git add data/game-master.json data/silhouettes.json
+          git add data/game-master.json data/silhouettes.json src/pokemon/families.ts
           git -c user.name="${name}" -c user.email="${email%>}" commit --message 'Update the game master'
           git push --force origin "${BRANCH}"
 

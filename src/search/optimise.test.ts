@@ -14,6 +14,7 @@
 import { expect, test } from 'vitest';
 
 import { nameOf } from '../pokemon/names.js';
+import FAMILIES from '../pokemon/families.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { all, any, named, no, yes } from '../testing/search.js';
 import { compose, emptyState, fromFragment, nameFragment, type State } from './query.js';
@@ -106,15 +107,63 @@ test('a ruled-out name reaching several species keeps its fragment rather than a
   expect(short(all({ kind: 'name', text: 'charmander', negated: true }))).toBe('!4');
 });
 
-test('a family keeps its name, there being no family data here to turn it into numbers', () => {
-  // `+charmander` is the Charmander family, and which species share one is not something this repository holds. A
-  // family is the families of everything the name reaches, nicknames included, so the shorter fragment widens it as it
-  // would a bare name.
+test('a family is written as the dex numbers of its species where that is shorter', () => {
+  // `+charmander` is the Charmander family, which the game master has as the three species of the Charizard line. The
+  // numbers drop the nicknames the name would also match, as `charmander` written `4` does.
+  expect(FAMILIES).toContainEqual([4, 5, 6]);
   expect(told(all(named('+charmander')))).toEqual({
-    query: '+charma',
-    rewrites: [['+charmander', '+charma']],
+    query: '4-6',
+    rewrites: [['+charmander', '4-6']],
+    lossy: { narrowed: true, widened: false },
+  });
+
+  // Ruled out it is still one span, and so still the numbers.
+  expect(short(all(named('+charmander', true)))).toBe('!4-6');
+
+  // Once numbers, a family joins the arithmetic a name's numbers do: the Charizard line inside Gen 1 is just that line.
+  expect(short(all(named('+charmander'), yes('gen1')))).toBe('4-6');
+
+  // Steelix's family is Onix too, two spans apart, which is still shorter than `+steeli`, `steel` being the Steel type.
+  // Ruled out, the comma would be the game's OR, so it keeps the fragment for the reason a ruled-out `nidoran` does.
+  expect(FAMILIES).toContainEqual([95, 208]);
+  expect(short(all(named('+steelix')))).toBe('95,208');
+  expect(short(all(named('+steelix', true)))).toBe('!+steeli');
+});
+
+test('a family is written as a fragment that reaches others of it, where that is shorter', () => {
+  // `slowb` is the shortest fragment reaching Slowbro alone, but `slo` reaches Slowpoke and Slowking as well, the same
+  // one family, and fewer characters than its three numbers spread over two spans. A shorter fragment of the same name
+  // matches more nicknames, as `eevee` cut to `eev` does.
+  expect(FAMILIES).toContainEqual([79, 80, 199]);
+  expect(told(all(named('+slowbro')))).toEqual({
+    query: '+slo',
+    rewrites: [['+slowbro', '+slo']],
     lossy: { narrowed: false, widened: true },
   });
+
+  // Eevee's nine are 27 characters as numbers, where `eev` already reaches Eevee alone, so the fragment is taken.
+  expect(FAMILIES).toContainEqual([133, 134, 135, 136, 196, 197, 470, 471, 700]);
+  expect(told(all(named('+eevee')))).toEqual({
+    query: '+eev',
+    rewrites: [['+eevee', '+eev']],
+    lossy: { narrowed: false, widened: true },
+  });
+});
+
+test('a family the game master does not hold keeps the fragment that reaches its species alone', () => {
+  // Basculegion is not in the game, so neither its family nor its number can be had from the game master. `bascule`
+  // reaches it and nothing else, where `bascul` would take Basculin too.
+  expect(Number(POKEMON.BASCULEGION)).toBe(902);
+  expect(FAMILIES.flat()).not.toContain(902);
+  expect(told(all(named('+basculegion')))).toEqual({
+    query: '+bascule',
+    rewrites: [['+basculegion', '+bascule']],
+    lossy: { narrowed: false, widened: true },
+  });
+
+  // Basculin's family is Basculin alone in the game master, so it has a number, and no fragment reaching Basculegion
+  // can stand for it.
+  expect(short(all(named('+basculin')))).toBe(`${Number(POKEMON.BASCULIN)}`);
 });
 
 test('a name is matched as the game spells it, punctuation and all', () => {
@@ -123,9 +172,10 @@ test('a name is matched as the game spells it, punctuation and all', () => {
   expect(short(all(named('farfetch')))).toBe(`${Number(POKEMON.FARFETCHD)}`);
   expect(told(all(named('farfetchd')))).toEqual({ query: 'farfetchd', rewrites: [], lossy: EXACT });
 
-  // A fragment never ends on the space inside a name: `sandy ` reaches Sandy Shocks alone, but goes out trimmed to
-  // `sandy`, which takes Sandygast too.
-  expect(short(all(named('+sandy shocks')))).toBe('+sandy s');
+  // A fragment never ends on the space inside a name: `mime ` reaches Mime Jr. alone, but goes out trimmed to `mime`,
+  // which Mr. Mime holds too. Their family's numbers are three spans, longer than the name.
+  expect(FAMILIES).toContainEqual([122, 439, 866]);
+  expect(short(all(named('+mime jr.')))).toBe('+mime j');
 });
 
 test('a name pill holding a catalogue term is that term to the game, and is not shortened as a name', () => {
@@ -141,23 +191,29 @@ test('a name pill holding a catalogue term is that term to the game, and is not 
 });
 
 test('a name is never shortened to a catalogue term', () => {
-  // `dark` is the shortest fragment reaching Darkrai alone, and being the Dark type's text, `+dark` is that text behind
-  // a `+`, which nothing says the game reads as Darkrai's family. The next fragment up is a name and nothing else.
+  // `dark` is the shortest fragment reaching Darkrai alone, and being the Dark type's text, `+dark` would be that text
+  // behind a `+`, which nothing says the game reads as Darkrai's family. Darkrai's family is Darkrai alone, so it goes
+  // out as its number: half the length of `+darkr`, the fragment it took before the families were known here, and
+  // narrowed rather than widened into every Pokémon nicknamed *Darkr…*.
   expect(term('dark')).toBe('dark');
+  expect(FAMILIES).toContainEqual([Number(POKEMON.DARKRAI)]);
   expect(told(all(named('+darkrai')))).toEqual({
-    query: '+darkr',
-    rewrites: [['+darkrai', '+darkr']],
-    lossy: { narrowed: false, widened: true },
+    query: `${Number(POKEMON.DARKRAI)}`,
+    rewrites: [['+darkrai', `${Number(POKEMON.DARKRAI)}`]],
+    lossy: { narrowed: true, widened: false },
   });
 
-  // A family keeps the fragment every species name is cut to, where a bare name might turn into its number instead, so
-  // a `+` in front of each is every fragment there is. A term or a species added later can meet another the same way.
+  // Wherever a family keeps a fragment, it is no term behind the `+`. Ruled out as well, where a family over several
+  // spans keeps its fragment however long its numbers are. A term or a species added later can meet another the same
+  // way.
   const terms = new Set(GROUPS.flatMap((entry) => entry.terms).map((entry) => entry.term));
 
   for (const constant of Object.keys(POKEMON)) {
-    const family = short(all(named(`+${nameOf(constant).toLowerCase()}`)));
+    for (const negated of [false, true]) {
+      const family = short(all(named(`+${nameOf(constant).toLowerCase()}`, negated))).replace(/^!/, '');
 
-    expect(terms.has(family.slice(1)), family).toBe(false);
+      expect(family.startsWith('+') && terms.has(family.slice(1)), family).toBe(false);
+    }
   }
 });
 
@@ -466,6 +522,8 @@ test('the arrangement the reader made is never the one that was shortened', () =
 test('shortening an already shortened arrangement changes nothing further', () => {
   const cases: Node[] = [
     all(named('charmander'), yes('gen1')),
+    all(named('+charmander'), yes('shiny')),
+    all(named('+slowbro'), yes('shiny')),
     any(yes('star0'), yes('star1'), yes('star2'), yes('star3')),
     any(yes('locationbackground'), yes('specialbackground')),
     all(yes('shadow'), no('purified')),

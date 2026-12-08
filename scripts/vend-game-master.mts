@@ -10,6 +10,8 @@
  * Written unpruned. Dropping the per-form move pools would take it from 0.85 MB to 0.35 MB and is the one cut worth
  * refusing: a move read off the screen is matched against its form's pool.
  *
+ * It writes `src/pokemon/families.ts` from the same forms as well, which is all the Search page needs of them.
+ *
  * Re-vending is a reviewed commit rather than a refresh — the counts the test pins move when upstream releases a
  * species, and a form that shares a dex, types and stamina with one already here changes which forms an HP can tell
  * apart. One that adds a form is followed by `pnpm vend:silhouettes`, which outlines this file's forms for the battle
@@ -20,6 +22,7 @@
  */
 
 import { GAME_MASTER } from '../src/generated.ts';
+import { familiesOf } from '../src/core/game-master.mts';
 import { loadGameData } from '../src/core/node/download.mts';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -41,6 +44,22 @@ if (data.forms.every((form) => form.icon === null)) {
 const options = await prettier.resolveConfig(GAME_MASTER);
 
 writeFileSync(GAME_MASTER, await prettier.format(JSON.stringify(data), { ...options, filepath: GAME_MASTER }));
+
+// The families on their own, which the Search page's Compact folds `+charmander` into `4-6` with: a module it imports
+// rather than the whole game master for it to fetch, and written here so a re-vend cannot leave the two apart.
+// `families.test.ts` holds them together all the same, as `assets.test.mts` does the silhouettes.
+const FAMILIES = 'src/pokemon/families.ts';
+
+const families = `/**
+ * Every family the game master groups species into, as the dex numbers of its species: \`[4, 5, 6]\` is Charmander's,
+ * the three the game's \`+charmander\` finds. Written by \`scripts/vend-game-master.mts\` out of the forms it vends.
+ */
+const FAMILIES: readonly (readonly number[])[] = ${JSON.stringify(familiesOf(data.forms))};
+
+export default FAMILIES;
+`;
+
+writeFileSync(FAMILIES, await prettier.format(families, { ...options, filepath: FAMILIES }));
 
 console.error(
   `${GAME_MASTER}: ${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +

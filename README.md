@@ -380,10 +380,11 @@ Pokémon where the call is asked for and fewer where it is ruled out, on a page 
 **Compact**, beside _Clear_, says the same thing in fewer characters — worth having because the game's search box is a
 small one and a long string is pasted with half of it out of sight. The three reductions are the ones where the reader
 has named a species at more length than the game needs, or a category has said what its own terms already settle: a name
-can lose its tail, since `charmander` and `charma` reach the same one species and so does the dex number `4`; dex spans
-collapse, into their overlap where they are AND'd and their union where they are OR'd; and `terms.ts`'s `exclusive`,
-`exhaustive` and `covers` make `shadow&!purified` say `shadow`, every star rating at once say nothing at all, and the
-two backdrops say `background`.
+can lose its tail, since `charmander` and `charma` reach the same one species and so does the dex number `4`, and a
+family can be written as its species' numbers or a shorter fragment, `+charmander` as `4-6` and `+slowbro` as `+slo`;
+dex spans collapse, into their overlap where they are AND'd and their union where they are OR'd; and `terms.ts`'s
+`exclusive`, `exhaustive` and `covers` make `shadow&!purified` say `shadow`, every star rating at once say nothing at
+all, and the two backdrops say `background`.
 
 **Every one of them is local to one group.** That is the whole of what the canvas changed about
 [`src/search/optimise.ts`](src/search/optimise.ts): the earlier page AND'd one clause per category, so "this category's
@@ -396,9 +397,9 @@ It rewrites the _tree_ rather than the string, handing a second tree to the same
 through the same distribution and the same clause writer as the long one — and the canvas and the link never stop
 carrying what was actually arranged, so switching the toggle back off restores the original rather than leaving a
 rewrite to undo. The substitutions are listed under the string, because one of them is not an equivalence: a name
-matches nicknames as well as species, where a dex number matches the species alone. What it will not do is turn
-`+charmander` into `4,5,6`, or shorten it to `+charm` by reaching the family through another of its members; both need
-to reach from the typed tree into the data behind each pill, which the rewrite stays away from.
+matches nicknames as well as species, where a dex number matches the species alone. Which species share a family comes
+from [`src/pokemon/families.ts`](src/pokemon/families.ts), which `pnpm vend:game-master` writes beside the game master;
+a species that game master does not hold, as Basculegion, keeps the shortening a name gets.
 
 ## Pokédex
 
