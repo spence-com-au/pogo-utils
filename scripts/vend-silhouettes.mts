@@ -1,8 +1,8 @@
 /**
  * Writes `data/silhouettes.json`, every form's outline that `pnpm battle` reads a party card against, for a page to
  * fetch once rather than fetching some 1,300 form icons and 40 MB to outline them itself. The forms are the vended game
- * master's, which is the one a page reads, and `assets.test.mts` fails where the two have drifted apart, so a re-vend
- * of the game master that adds a form is followed by this.
+ * master's, which is the one a page reads, and `assets.test.mts` fails where the two have drifted apart, so
+ * `vend-game-master.mts` runs this when its forms' icons move.
  *
  * Vended rather than built, for the reason `build-ics.mts` gives: the build touches nothing on the network, and this
  * would be 1,300 downloads on every deploy and on every pull request's `lint:types`. As with the game master, the icons

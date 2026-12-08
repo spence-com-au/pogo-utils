@@ -8,21 +8,22 @@ on:
       - '.github/actions/committer/action.yaml'
       - '.github/workflows/vend.yaml'
       - 'data/events.json'
-      - 'scripts/vend-coin-bag.mts'
-      - 'scripts/vend-feed.mts'
-      - 'scripts/vend-pgsharp.mts'
+      - 'scripts/vend-*.mts'
       - 'src/coin-bag/release.ts'
+      - 'src/core/game-master.mts'
+      - 'src/core/node/download.mts'
       - 'src/event-feed.ts'
       - 'src/pgsharp/release.ts'
       - 'src/release.ts'
+      - 'src/tools/battle/assets.mts'
 
   schedule:
     - cron: '40 * * * *'
 
   workflow_dispatch: {}
 
-# Nothing here uses the default `GITHUB_TOKEN`: the app's installation token does the clone and the push, and no
-# other step calls the API.
+# Nothing here uses the default `GITHUB_TOKEN`: the app's installation token does the clone and the push, and is what
+# the vend step sends to GitHub's API for the game master's artwork listing.
 permissions: {}
 
 # Shared with `prune.yaml`: both push to `master` without pulling first, so the second of two at once is rejected.
@@ -50,6 +51,10 @@ jobs:
             vend: 'events'
             message: 'Update the Leek Duck feed'
             files: 'data/events-feed.json data/events.json'
+          - name: 'Game Master'
+            vend: 'game-master'
+            message: 'Update the game master'
+            files: 'data/game-master.json data/silhouettes.json src/pokemon/evolutions.json'
           - name: 'PGSharp'
             vend: 'pgsharp'
             message: 'Update the PGSharp release'
@@ -78,7 +83,12 @@ jobs:
       - uses: 'pnpm/setup@v3.2.0'
         with:
           cache: true
+
+      # `download.mts` sends `GITHUB_TOKEN` to GitHub's API alone, which answers the game master's artwork listing an
+      # address only 60 times an hour without one.
       - run: 'pnpm vend:${{ matrix.vend }}'
+        env:
+          GITHUB_TOKEN: '${{ steps.token.outputs.token }}'
 
       - name: 'Name the committer after the app'
         id: 'committer'
