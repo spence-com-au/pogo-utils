@@ -26,6 +26,7 @@
 import { nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { GROUPS, IDS_BY_TERM, RANGES_BY_ID, SPAN, type Group as Category, type Term } from './terms.js';
+import { inGameTerms } from './clauses.js';
 import { isGroup, leafText, whole, type Group, type Leaf, type Node } from './tree.js';
 import { compose, type State } from './query.js';
 
@@ -525,7 +526,11 @@ function short(node: Node, told: Told): Node {
  */
 export function optimise(state: State) {
   const told: Told = { rewrites: [], lossy: { narrowed: false, widened: false } };
-  const tree = short(state.tree, told);
+
+  // An atom with a term in the game is that term before anything is shortened, so the `0*,1*,2*,3*` written for
+  // `iv(..44)` folds into `!4*` as the four stars typed would. The swap is exact and the help says so, so it is no
+  // rewrite worth listing.
+  const tree = short(inGameTerms(state.tree), told);
 
   return { state: { ...state, tree }, rewrites: told.rewrites, lossy: told.lossy };
 }

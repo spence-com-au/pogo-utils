@@ -27,7 +27,7 @@
  * Nothing here pushes a negation anywhere, `tree.js` keeping negation on the pills: the tree arrives in negation
  * normal form and De Morgan is the reader's own doing.
  *
- * The one pill written as something else is an atom the game has a term for, which `nativeOf` writes as that term.
+ * The one pill written as something else is an atom the game has a term for, which `inGameTerms` writes as that term.
  */
 
 import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
@@ -254,8 +254,31 @@ function nativeOf(call: Call): Leaf[] | null {
   return covers && lower !== null && upper !== null ? [...lower, ...upper] : null;
 }
 
-/** A pill as what the game reads, which is itself unless it is an atom `nativeOf` can write. */
-const native = (leaf: Leaf): Leaf[] => (leaf.kind === 'atom' ? nativeOf(leaf) : null) ?? [leaf];
+/**
+ * The tree with each atom `nativeOf` can write as the game's own pills: one pill in the atom's place, or an `any` of
+ * them, which goes in flat where the atom sat in an `any` already. Every other part stays as it is.
+ *
+ * Rewritten on the tree rather than on the clauses so that Compact, which only ever reads the tree, sees these pills
+ * as it sees typed ones: `iv(..44)` is `0*,1*,2*,3*`, which it folds into `!4*`. And the clauses come out the same in
+ * number, an atom having been one alternative where its pills are now several.
+ */
+export function inGameTerms(node: Node): Node {
+  if (!isGroup(node)) {
+    const pills = (node.kind === 'atom' ? nativeOf(node) : null) ?? [node];
+    const [only] = pills;
+
+    return pills.length === 1 && only !== undefined ? only : group('any', pills);
+  }
+
+  return {
+    ...node,
+    parts: node.parts.flatMap((part) => {
+      const rewritten = inGameTerms(part);
+
+      return node.junction === 'any' && !isGroup(part) && isGroup(rewritten) ? rewritten.parts : [rewritten];
+    }),
+  };
+}
 
 /**
  * A node said as one string, so two parts of a junction can be compared for asking the same thing. Structural rather
@@ -618,7 +641,11 @@ export function clausesOf(node: Node): Written {
 
   const kept = spreadOut(node);
 
-  if (kept === null) {
+  // The game's clauses come from the tree with its terms written in, so a term that now repeats one beside it is
+  // tidied as any would be: `iv(45)` next to a `4*` the reader typed is one alternative.
+  const game = local.length === calls.length ? kept : spreadOut(inGameTerms(node));
+
+  if (kept === null || game === null) {
     return {
       clauses: [],
       typed: [],
@@ -627,16 +654,6 @@ export function clausesOf(node: Node): Written {
       localOnly,
     };
   }
-
-  /*
-   * Written in after the distribution, which is all it takes: each atom is one clause's alternatives, so a clause
-   * stays a clause, and the terms are put through the same tidying again in case one now repeats another — `iv(45)`
-   * beside a `4*` the reader typed is one alternative.
-   */
-  const game =
-    local.length === calls.length
-      ? kept
-      : absorbed(kept.map((leaves) => clause(leaves.flatMap(native))).filter((one) => one !== null));
 
   return {
     clauses: game.map((leaves) => leaves.map(written).join(',')),

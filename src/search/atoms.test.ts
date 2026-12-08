@@ -900,10 +900,15 @@ test('every value an atom is written natively as finds what the atom finds, thro
         const { game, localOnly } = copied(query);
 
         if (localOnly.length === 0) {
-          expect({ query, game, verdicts: verdicts(treeOf(game), rows) }).toEqual({
+          // And with Compact on, which reads the terms the atom was written as and can fold them further.
+          const compact = current({ tree: treeOf(query), optimise: true }).query;
+          const asked = verdicts(treeOf(query), rows);
+
+          expect({ query, game, verdicts: verdicts(treeOf(game), rows) }).toEqual({ query, game, verdicts: asked });
+          expect({ query, compact, verdicts: verdicts(treeOf(compact), rows) }).toEqual({
             query,
-            game,
-            verdicts: verdicts(treeOf(query), rows),
+            compact,
+            verdicts: asked,
           });
           written += 1;
         }
@@ -938,6 +943,25 @@ test('Copy is on where every atom has a term, and the box seeds from the atoms a
     query: '4* & attack(14)',
     localOnly: ['attack(14)'],
   });
+});
+
+test('Compact shortens the terms an atom is written as, as it would the same terms typed', () => {
+  // Four stars of five OR'd are the fifth ruled out, the stars being exclusive and exhaustive. The box still seeds
+  // from the atom.
+  expect(current({ tree: treeOf('iv(..44)'), optimise: true })).toMatchObject({
+    query: '!4*',
+    unshortened: 'iv(..44)',
+    localOnly: [],
+  });
+
+  // The stars go in flat beside a star the reader typed, so the five are folded together.
+  expect(current({ tree: treeOf('iv(..36),3*'), optimise: true })).toMatchObject({ query: '!4*' });
+
+  // Beside a star asked for, a star ruled out says nothing.
+  expect(current({ tree: treeOf('4* & !iv(..22)'), optimise: true })).toMatchObject({ query: '4*' });
+
+  // Two stars left out would want an `all` of their own, so three stars stay three stars.
+  expect(current({ tree: treeOf('iv(..36)'), optimise: true })).toMatchObject({ query: '0*,1*,2*' });
 });
 
 test('an atom written natively is tidied with the terms beside it', () => {
