@@ -279,6 +279,11 @@ test('a Max move’s level, and how many of the three are unlocked, are read off
   expect(ask('maxguard1-', CHARMANDER)).toBe('no');
   expect(ask('!maxguard1-', CHARMANDER)).toBe('yes');
 
+  // A locked move holds no level, so a span open below finds it no more than the `maxguard1` the page writes it as.
+  expect(ask('maxguard-1', CHARMANDER)).toBe('no');
+  expect(ask('maxguard1', CHARMANDER)).toBe('no');
+  expect(ask('maxspirit-1', CHARMANDER)).toBe('yes');
+
   // So two of its three are unlocked.
   expect(ask('dynamax2', CHARMANDER)).toBe('yes');
   expect(ask('dynamax1, dynamax3', CHARMANDER)).toBe('no');
@@ -320,6 +325,9 @@ test('without `breadMoves`, a Max Pokémon’s attack is at 1 to 3 and its Guard
   expect(ask('gigantamax2', VENUSAUR)).toBe('unsure');
   expect(ask('maxguard1-', VENUSAUR)).toBe('unsure');
   expect(ask('maxspirit1-', VENUSAUR)).toBe('unsure');
+
+  // Locked, either holds no level, so a span open below is unsure too.
+  expect(ask('maxguard-3', VENUSAUR)).toBe('unsure');
 
   // It is Gigantamax all the same, so no count of Dynamax moves finds it.
   expect(ask('dynamax1-', VENUSAUR)).toBe('no');

@@ -180,7 +180,7 @@ function anyMove(
 /**
  * The value a range reads of one Pokémon, as the lowest and highest it could be: one number where the export settles
  * it, a span where it only narrows it, and null where the Pokémon holds no value at all on a `sparse` range: a species
- * that cannot hold one, or a Pokémon with no Max moves.
+ * that cannot hold one, a Pokémon with no Max moves, or a Max move still locked.
  */
 type Value = readonly [number, number] | null;
 
@@ -205,15 +205,21 @@ function maxMovesOf(row: Row): MaxMoves | 'none' | 'unknown' {
   return { ...moves, attack: Math.max(moves.attack, 1) };
 }
 
-/** The level of one Max move, 0 where it is still locked. Without `breadMoves`, Guard and Spirit may be either. */
+/**
+ * The level of one Max move, or null while it is still locked: a level runs from 1, as its range does, so a locked move
+ * holds none and no span finds it, `maxguard-1` no more than the `maxguard1` it is written as. Without `breadMoves`,
+ * Guard and Spirit may be locked or at any level, which no span settles.
+ */
 function maxLevel(row: Row, kind: keyof MaxMoves): Value {
   const moves = maxMovesOf(row);
 
   if (moves === 'unknown') {
-    return kind === 'attack' ? [1, 3] : [0, 3];
+    return kind === 'attack' ? [1, 3] : [-Infinity, Infinity];
   }
 
-  return moves === 'none' ? null : [moves[kind], moves[kind]];
+  const level = moves === 'none' ? 0 : moves[kind];
+
+  return level === 0 ? null : [level, level];
 }
 
 /** How many of the three Max moves are unlocked, which `dynamax{N}` and `gigantamax{N}` count. */
