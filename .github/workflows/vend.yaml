@@ -17,8 +17,8 @@ on:
       - 'src/release.ts'
       - 'src/tools/battle/assets.mts'
 
-  # Every three hours, since GitHub starts a scheduled run hours late and folds the slots it missed into that one run:
-  # an hourly cron ran about three times a day all the same (#1330).
+  # Every three hours, since the hourly cron started only about three runs a day: GitHub appeared to fold the slots it
+  # missed into one late run (#1330, read from this repository's runs alone).
   schedule:
     - cron: '40 */3 * * *'
 
