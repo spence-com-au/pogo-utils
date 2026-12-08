@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 
 import { familiesOf, type GameData } from '../core/game-master.mts';
 import { fixture } from '../testing/fixture.mts';
-import FAMILIES from '../../data/evolutions.json' with { type: 'json' };
+import FAMILIES from './evolutions.json' with { type: 'json' };
 
 /**
  * The site's game master rather than the tests' copy in `testing/game-master.mts`: the families are vended from it, so

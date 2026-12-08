@@ -10,7 +10,7 @@
  * Written unpruned. Dropping the per-form move pools would take it from 0.85 MB to 0.35 MB and is the one cut worth
  * refusing: a move read off the screen is matched against its form's pool.
  *
- * It writes `data/evolutions.json` from the same forms as well, which is all the Search page needs of them.
+ * It writes `src/pokemon/evolutions.json` from the same forms as well, which is all the Search page needs of them.
  *
  * The tests read a frozen copy of this file instead, kept by `src/testing/game-master.mts`, so a re-vend that moves the
  * counts they pin fails none of them; only a test of this file itself still reads it. A re-vend still changes what the
@@ -46,8 +46,9 @@ writeFileSync(GAME_MASTER, await prettier.format(JSON.stringify(data), { ...opti
 // The families on their own, each as the dex numbers of its species — `[4, 5, 6]` is the three the game's
 // `+charmander` finds — which the Search page's Compact folds `+charmander` into `4-6` with: a file the bundle inlines
 // rather than the whole game master for the page to fetch, and written here so a re-vend cannot leave the two apart.
-// `families.test.ts` holds them together all the same, as `assets.test.mts` does the silhouettes.
-const FAMILIES = 'data/evolutions.json';
+// In `src/` rather than beside the game master because `data/` is published whole for the pages to fetch, and nothing
+// fetches this. `families.test.ts` holds the two together all the same, as `assets.test.mts` does the silhouettes.
+const FAMILIES = 'src/pokemon/evolutions.json';
 
 writeFileSync(
   FAMILIES,
