@@ -315,7 +315,13 @@ export const GROUPS: readonly Group[] = [
     label: 'Gender',
     hue: 344,
     exclusive: true,
-    exhaustive: true,
+
+    /*
+     * No `exhaustive`, though the three read as though every Pokémon were one of them. The community phrase list says
+     * "Eternatus is not considered to be any of the three options", so declaring the fact would license `optimise.js`
+     * to write `male,genderunknown` as the shorter `!female` — taking in the Eternatus the reader's own search left
+     * out. Unchecked against the game, but leaving the fact undeclared only forgoes a rewrite.
+     */
     terms: [
       { id: 'male', term: 'male', label: 'Male' },
       { id: 'female', term: 'female', label: 'Female' },
