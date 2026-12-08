@@ -104,7 +104,7 @@ test('every row that writes a whole search reads back as the pill it names', () 
    * reading back as anything but its own pill would put a different search on the cards than the one the list said it
    * would.
    */
-  const unfinished = new Set(['Ranges', 'PGSharp export only', 'Move slots']);
+  const unfinished = new Set(['Ranges', 'Local only', 'Move slots']);
   const whole = completions('').filter((row) => !unfinished.has(row.kind));
 
   for (const row of whole) {
@@ -178,13 +178,13 @@ test('a typed word finds an atom’s row beside the term it shares letters with,
   });
 });
 
-test('an atom’s row carries its own label, is headed as the export’s, and says what goes between the brackets', () => {
+test('an atom’s row carries its own label, is headed as local-only, and says what goes between the brackets', () => {
   const rows = completions('');
 
   for (const atom of ATOMS.values()) {
     expect(rows.find((row) => row.writes === `${atom.name}()`)).toMatchObject({
       label: atom.label,
-      kind: 'PGSharp export only',
+      kind: 'Local only',
       help: atom.help,
     });
   }

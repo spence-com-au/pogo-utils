@@ -81,8 +81,8 @@ const SLOT_HELP =
  * A range whose phrase is empty has no row, there being nothing for it to write: that is the dex, whose spans a reader
  * types as the numbers they are and whose common ones the Generation terms already are.
  *
- * The atoms are headed apart, since only the export can answer them and a typed `cost` offers `costume()` beside the
- * `costume` term the game reads.
+ * The atoms are headed apart as local-only, since the game's search cannot take them and a typed `cost` offers
+ * `costume()` beside the `costume` term it can.
  */
 const CATALOGUE: readonly Entry[] = [
   ...GROUPS.flatMap((group) =>
@@ -101,7 +101,7 @@ const CATALOGUE: readonly Entry[] = [
     },
   })),
   ...[...ATOMS.values()].map(({ name, label, help }) => ({
-    row: { writes: `${name}()`, label, kind: 'PGSharp export only', help, caret: name.length + 1 },
+    row: { writes: `${name}()`, label, kind: 'Local only', help, caret: name.length + 1 },
   })),
   ...RANGES.flatMap((range) =>
     (range.levels ?? []).map((name, level) => ({
