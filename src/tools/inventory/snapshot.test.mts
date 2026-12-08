@@ -91,6 +91,13 @@ test('shadow, purified, Dynamax and Gigantamax come off their enums', () => {
   expect(byDex(3)?.max).toBe('gigantamax');
 });
 
+test('the Max move levels come off breadMoves, 0 for one not listed, and null where an older export leaves it out', () => {
+  // Charmander has its attack at 2 and Max Spirit at 1, Pikachu has none, and Venusaur's export predates the field.
+  expect(byDex(4)?.maxMoves).toEqual({ attack: 2, guard: 0, spirit: 1 });
+  expect(byDex(25)?.maxMoves).toEqual({ attack: 0, guard: 0, spirit: 0 });
+  expect(byDex(3)?.maxMoves).toBeNull();
+});
+
 test('size is the recorded enum, or the height band where the game recorded none', () => {
   expect(byDex(105)?.size).toBe('XL');
   expect(byDex(3)?.size).toBe('XXL');

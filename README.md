@@ -536,10 +536,10 @@ light theme's dark colour every time, rather than whenever the person rendering 
 ## Pokémon inventory
 
 `pnpm inventory scan` lists every Pokémon in storage as [JSON Lines](https://jsonlines.org/), one object per Pokémon
-(species, nickname, form, costume, shiny, lucky, XXL/XXS, Dynamax or Gigantamax, CP, HP, level, IVs and moves, with the
-raw game IDs each was derived from beside it), read off PGSharp's export rather than the screen. PGSharp writes the
-whole account, decoded, to a file on the phone when its inventory export is switched on; the scan pulls it over `adb`
-and turns it into rows. `adb` has to be on `PATH`:
+(species, nickname, form, costume, shiny, lucky, XXL/XXS, Dynamax or Gigantamax and the Max move levels, CP, HP, level,
+IVs and moves, with the raw game IDs each was derived from beside it), read off PGSharp's export rather than the screen.
+PGSharp writes the whole account, decoded, to a file on the phone when its inventory export is switched on; the scan
+pulls it over `adb` and turns it into rows. `adb` has to be on `PATH`:
 
 ```sh
 brew install android-platform-tools   # or: apt install adb

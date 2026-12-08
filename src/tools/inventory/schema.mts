@@ -207,6 +207,14 @@ const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
 
     asNumber(detail.originDetailCase, `${path}.originDetailCase`);
   },
+  breadMoves: (value, path) => {
+    asArray(value, path).forEach((entry, index) => {
+      const slot = asObject(entry, `${path}[${index}]`);
+
+      asNumber(slot.moveType, `${path}[${index}].moveType`);
+      asNumber(slot.moveLevel, `${path}[${index}].moveLevel`);
+    });
+  },
 };
 
 /** Walk a table of `Record<K, Check>` as `[path, check]` pairs, once at module load. */

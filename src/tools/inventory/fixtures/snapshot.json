@@ -48,6 +48,7 @@
       "caughtInParty": false,
       "deployedFortId": "",
       "buddyKmWalked": 0.0,
+      "breadMoves": [],
       "originDetail": { "originDetailCase": 1 },
       "originEvents": ["gofest2026"]
     },
@@ -189,7 +190,11 @@
         "breadModeEnum": 1
       },
       "originDetail": { "originDetailCase": 6 },
-      "originEvents": []
+      "originEvents": [],
+      "breadMoves": [
+        { "moveLevel": 2, "moveType": 1 },
+        { "moveLevel": 1, "moveType": 3 }
+      ]
     },
     {
       "id": "1000000000000000006",
