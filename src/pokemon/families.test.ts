@@ -1,9 +1,13 @@
 import { expect, test } from 'vitest';
 
 import { familiesOf, type GameData } from '../core/game-master.mts';
-import { fixture } from '../testing/fixture.js';
+import { fixture } from '../testing/fixture.mts';
 import FAMILIES from './families.js';
 
+/**
+ * The site's game master rather than the tests' copy in `testing/game-master.mts`: the families are vended from it, so
+ * they are held to the file they came from, which a re-vend writes together with them.
+ */
 const DATA = JSON.parse(
   new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
 ) as GameData;

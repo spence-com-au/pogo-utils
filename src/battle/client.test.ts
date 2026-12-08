@@ -10,10 +10,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import type { Phone as Connection } from '../core/browser/webusb.js';
 import { DEMO_SERIAL, PhoneStore } from '../phone-store.js';
-import { fixture } from '../testing/fixture.js';
+import { fixture } from '../testing/fixture.mts';
+import { DATA } from '../testing/game-master.mts';
 import { type Status } from '../tools/battle/reporter.mts';
 import { Screen } from '../tools/battle/screen.mts';
-import { type GameData } from '../core/game-master.mts';
 import { putBack } from './awake.js';
 import { lend, type Endpoint } from './client.js';
 import { host } from './host.js';
@@ -26,9 +26,7 @@ const H264 = fixture(new URL('../tools/battle/fixtures/charge.h264', import.meta
 const PLAY: Play = {
   battle: {
     mode: { mode: 'training', leader: 'spark', league: 'great' },
-    data: JSON.parse(
-      new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
-    ) as GameData,
+    data: DATA,
     icons: [],
     typeIcons: {},
     meta: { cup: 'all', cap: 1500, movesets: new Map() },

@@ -8,7 +8,6 @@
  * wholly inside its areas, as though everything else were covered.
  */
 
-import { type GameData } from '../../core/game-master.mts';
 import { decodePng, type Image } from '../../core/png.mts';
 import { ocr, type Line } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
@@ -33,6 +32,7 @@ import {
 } from './recognise.mts';
 import { areas as selectionAreas, isSelection, pinkCell, readPanel } from './selection.mts';
 import { areas as typingAreas, iconColour, readTypes } from './typing.mts';
+import { DATA } from '../../testing/game-master.mts';
 
 afterAll(useWasmEngine());
 
@@ -42,8 +42,6 @@ const fixtures = (pattern: RegExp) =>
   readdirSync(dir)
     .map((file) => file.replace(/[.]png$/, ''))
     .filter((name) => pattern.test(name));
-
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
 
 const ICONS = readdirSync(new URL('fixtures/icons/', import.meta.url)).map((icon) => ({
   species: DATA.forms.find((form) => form.icon === icon)?.species ?? icon,

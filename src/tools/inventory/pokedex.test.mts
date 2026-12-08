@@ -43,10 +43,7 @@ import {
   type Genders,
   type Look,
 } from './pokedex.mts';
-import { type GameData } from '../../core/game-master.mts';
-
-/** The game master the readers are asserted against, vended beside the captures. */
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+import { DATA } from '../../testing/game-master.mts';
 
 beforeAll(() => useEngine(tesseractCli));
 
@@ -104,8 +101,8 @@ test('a four-digit counter with no species beside it is not a dex number', () =>
 test('both Nidoran are told apart by the number, which is the only thing that can', () => {
   expect(dexOn(lines('0029 NIDORAN'), DATA)).toBe(29);
   expect(dexOn(lines('0032 NIDORAN'), DATA)).toBe(32);
-  expect(DATA.forms.find((f) => f.dex === 29)?.species, 'the vended game master has moved').toBe('Nidoran♀');
-  expect(DATA.forms.find((f) => f.dex === 32)?.species, 'the vended game master has moved').toBe('Nidoran♂');
+  expect(DATA.forms.find((f) => f.dex === 29)?.species, 'the tests’ game master has moved').toBe('Nidoran♀');
+  expect(DATA.forms.find((f) => f.dex === 32)?.species, 'the tests’ game master has moved').toBe('Nidoran♂');
 });
 
 /**

@@ -18,7 +18,7 @@
 import { expect, test } from 'vitest';
 
 import { type GameData } from '../core/game-master.mts';
-import { fixture } from '../testing/fixture.js';
+import { fixture } from '../testing/fixture.mts';
 import POKEMON from '../pokemon/pokedex.js';
 import {
   bounded,
@@ -32,6 +32,11 @@ import {
   wanted,
 } from './terms.js';
 
+/**
+ * The site's game master rather than the tests' copy in `testing/game-master.mts`: the legacy moves are checked
+ * against what upstream says now, a move a re-vend adds that a legacy term also reaches being a term the Search page
+ * has wrong.
+ */
 const DATA = JSON.parse(
   new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
 ) as GameData;

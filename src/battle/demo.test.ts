@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { DEMO_SERIAL } from '../phone-store.js';
-import { fixture } from '../testing/fixture.js';
+import { fixture } from '../testing/fixture.mts';
 import { Pictures, type Picture } from '../tools/battle/pictures.mts';
 import { decodePng, type Image } from '../core/png.mts';
 import { demoConnection } from './demo.js';

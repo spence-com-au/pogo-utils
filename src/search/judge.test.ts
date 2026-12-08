@@ -3,9 +3,10 @@
  * reader types them and read through `parse.js` into the tree the page holds.
  */
 
-import { type GameData, multiplierOf } from '../core/game-master.mts';
+import { multiplierOf } from '../core/game-master.mts';
 import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
-import { fixture } from '../testing/fixture.js';
+import { fixture } from '../testing/fixture.mts';
+import { DATA } from '../testing/game-master.mts';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
@@ -13,7 +14,6 @@ import { type Leaf, type Node } from './tree.js';
 import { expect, test } from 'vitest';
 
 const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
-const DATA = JSON.parse(text('../../data/game-master.json')) as GameData;
 const ROWS = rowsOf(parseSnapshot(text('../tools/inventory/fixtures/snapshot.json')), DATA);
 
 /** Noon on 1 December 2026, where the suite runs. */
