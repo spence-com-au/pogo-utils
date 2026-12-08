@@ -57,6 +57,9 @@ export function direction([x1 = 0, y1 = 0, x2 = 0, y2 = 0]: readonly number[]) {
 /**
  * An `adb` that hands each call to the phone listening on `FAKE_PHONE`, and answers a held shell itself: as a shell
  * with no `/dev/uhid` does, failing each command at the marker line `held-shell.mts` writes after it.
+ *
+ * It asks with `node:http` rather than `fetch`, which a walk's two hundred calls each paid to load: 60ms a call that
+ * way against 33ms this way, of which 19ms is starting Node at all.
  */
 const STUB = `#!/usr/bin/env node
 const args = process.argv.slice(2);
@@ -78,12 +81,15 @@ if (args.length === 1 && args[0] === 'shell') {
     }
   });
 } else {
-  fetch(process.env.FAKE_PHONE, { method: 'POST', body: JSON.stringify(args) }).then(async (response) => {
-    const status = Number(response.headers.get('x-status'));
+  const http = process.getBuiltinModule('node:http');
+  const asked = http.request(process.env.FAKE_PHONE, { method: 'POST' }, (response) => {
+    const status = Number(response.headers['x-status']);
 
-    (status === 0 ? process.stdout : process.stderr).write(Buffer.from(await response.arrayBuffer()));
-    process.exitCode = status;
+    response.pipe(status === 0 ? process.stdout : process.stderr);
+    response.on('end', () => (process.exitCode = status));
   });
+
+  asked.end(JSON.stringify(args));
 }
 `;
 

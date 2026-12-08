@@ -77,6 +77,33 @@ const capture = (path: string) =>
     ? (meowthPlain ??= lowered(recording('pokedex/meowth-1.png'), 60))
     : recording(path);
 
+/** The capture `screencap` handed over last, and how. */
+let handed = { path: '', raw: new Uint8Array() };
+
+/**
+ * The capture at `path` as `screencap` hands a screen over without `-p`, which is how the CLI asks a phone for one: its
+ * width, height, pixel format — `RGBA_8888` — and colour space as little-endian words, then its pixels. Handed the PNG,
+ * the script would inflate one at every screenshot, as it never does against a phone: 162ms a screenshot through the
+ * stub that way, against 83ms for the pixels' 17MB. The last is kept, most of a walk's screenshots being of the screen
+ * it took before, to see that it has settled: four in five over the walks, where keeping every one would make it nine
+ * in ten, at 17MB a screen.
+ */
+const screencap = (path: string) => {
+  if (handed.path !== path) {
+    const { width, height, data } = decodePng(capture(path));
+    const raw = new Uint8Array(16 + data.length);
+    const words = new DataView(raw.buffer);
+
+    words.setUint32(0, width, true);
+    words.setUint32(4, height, true);
+    words.setUint32(8, 1, true);
+    raw.set(data, 16);
+    handed = { path, raw };
+  }
+
+  return handed.raw;
+};
+
 /**
  * The tiles of an entry the game selects at a tap, and the screenshot it shows then: Ekans's SHINY, which it draws as a
  * silhouette though the shiny is registered, and back from there the form's own; and Meowth's Alolan and Galarian
@@ -167,7 +194,7 @@ export class Pokedex {
     const [command, ...rest] = args;
 
     if (command === 'exec-out') {
-      return { status: 0, out: capture(this.#shown()) };
+      return { status: 0, out: screencap(this.#shown()) };
     }
 
     this.calls.push(args.join(' '));
