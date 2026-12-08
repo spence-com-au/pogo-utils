@@ -25,9 +25,8 @@ on:
 
   workflow_dispatch: {}
 
-# The app's installation token does the clones, the pushes and opens the game master's pull request. The default
-# `GITHUB_TOKEN` only looks for that pull request: one opened with it would run no workflows, since GitHub raises no
-# events for what that token does, so `Lint` and `Unit Test` would never report on it and it could never merge.
+# Nothing here uses the default `GITHUB_TOKEN`: the app's installation token does the clone and the push, and no
+# other step calls the API.
 permissions: {}
 
 # Shared with `prune.yaml`: both push to `master` without pulling first, so the second of two at once is rejected.
@@ -170,14 +169,19 @@ jobs:
   game-master-open:
     name: 'Game master: look for an open pull request'
     runs-on: 'ubuntu-latest'
-    permissions:
-      pull-requests: 'read'
     outputs:
       count: '${{ steps.open.outputs.count }}'
     steps:
+      - name: 'Mint an installation token'
+        id: 'token'
+        uses: 'actions/create-github-app-token@v3.4.0'
+        with:
+          client-id: '${{ vars.APP_CLIENT_ID }}'
+          private-key: '${{ secrets.APP_PRIVATE_KEY }}'
+
       - id: 'open'
         env:
-          GH_TOKEN: '${{ github.token }}'
+          GH_TOKEN: '${{ steps.token.outputs.token }}'
           BRANCH: 'vend/game-master'
         run: |
           count="$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}" --jq 'length')"
@@ -252,6 +256,8 @@ jobs:
           git -c user.name="${name}" -c user.email="${email%>}" commit --message 'Update the game master'
           git push --force origin "${BRANCH}"
 
+      # With the app's token, since GitHub raises no events for what the default `GITHUB_TOKEN` does: a pull request it
+      # opened would run no workflows, so `Lint` and `Unit Test` would never report on it.
       - name: 'Open a pull request'
         if: "steps.vend.outputs.changed == 'true'"
         env:
