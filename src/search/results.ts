@@ -83,14 +83,8 @@ const sortName = (row: Row) => row.nickname ?? row.species ?? 'Unknown';
 /** A missing number sorts after every number, as a species the game data does not know sorts last by dex. */
 const last = (value: number | null) => value ?? Infinity;
 
-/** Newest catch first, a Pokémon with no catch time after them in the export's own order. */
-function recent(one: Row, two: Row) {
-  if (one.caught === two.caught) {
-    return one.index - two.index;
-  }
-
-  return one.caught === null ? 1 : two.caught === null ? -1 : two.caught - one.caught;
-}
+/** Newest catch first, two caught at the same moment in the export's own order. */
+const recent = (one: Row, two: Row) => two.caught - one.caught || one.index - two.index;
 
 const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
   recent,

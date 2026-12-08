@@ -146,11 +146,14 @@ const REGISTRY: readonly Atom[] = [
 
   /*
    * When it was caught, against a span of the reader's own calendar: `caught(2024)` runs from midnight on New Year's
-   * Day to the last moment of New Year's Eve where the reader is. A row the export gives no catch date cannot say,
-   * either way round.
+   * Day to the last moment of New Year's Eve where the reader is. The export dates every Pokémon, so this always
+   * answers.
    */
-  atom('caught', 'Catch date', dateRange, ({ from, before }, row) =>
-    row.caught === null ? null : (from === null || row.caught >= from) && (before === null || row.caught < before),
+  atom(
+    'caught',
+    'Catch date',
+    dateRange,
+    ({ from, before }, row) => (from === null || row.caught >= from) && (before === null || row.caught < before),
   ),
 ];
 

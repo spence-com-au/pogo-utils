@@ -92,6 +92,14 @@ test('a missing required Mon field fails at the index and field name', () => {
   expect(pathFor(bad)).toBe('$.pokemons[0].cpMultiplier');
 });
 
+test('the catch, trade, hatch, Party Play and gym fields are required', () => {
+  for (const field of ['creationTimeMs', 'tradedTimeMs', 'hatchedFromEgg', 'caughtInParty', 'deployedFortId']) {
+    const bad = sample();
+    (bad.pokemons as Bag[])[0] = drop(firstMon(bad), [field]);
+    expect(pathFor(bad)).toBe(`$.pokemons[0].${field}`);
+  }
+});
+
 test('a Mon field of the wrong type fails there', () => {
   const bad = sample();
   firstMon(bad).individualAttack = '15';
@@ -130,20 +138,21 @@ test('megaEvolutionLevel and locationCard are both nullable objects', () => {
   const bad = sample();
   firstDisplay(bad).megaEvolutionLevel = { level: 'three' };
   expect(pathFor(bad)).toBe('$.pokemons[0].pokemonDisplay.megaEvolutionLevel.level');
+
+  const badCard = sample();
+  firstDisplay(badCard).locationCard = { locationCard: 'park' };
+  expect(pathFor(badCard)).toBe('$.pokemons[0].pokemonDisplay.locationCard.locationCard');
+});
+
+test('locationCard has to be there, null for a Pokémon with no background', () => {
+  const bad = sample();
+  (bad.pokemons as Bag[])[0] = { ...firstMon(bad), pokemonDisplay: drop(firstDisplay(bad), ['locationCard']) };
+  expect(pathFor(bad)).toBe('$.pokemons[0].pokemonDisplay.locationCard');
 });
 
 test('an optional Mon field is checked when present, left alone when absent', () => {
   const absent = sample();
-  (absent.pokemons as Bag[])[0] = drop(firstMon(absent), [
-    'creationTimeMs',
-    'tradedTimeMs',
-    'hatchedFromEgg',
-    'caughtInParty',
-    'deployedFortId',
-    'buddyKmWalked',
-    'originDetail',
-    'originEvents',
-  ]);
+  (absent.pokemons as Bag[])[0] = drop(firstMon(absent), ['buddyKmWalked', 'originDetail', 'originEvents']);
   expect(pathFor(absent)).toBeNull();
 
   const bad = sample();

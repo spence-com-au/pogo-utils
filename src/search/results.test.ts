@@ -57,7 +57,7 @@ test('a pill the export cannot answer holds nothing up where another pill rules 
 });
 
 test('sorts as the game does, ties falling to the newest catch', () => {
-  expect(names('recent').slice(0, 3)).toEqual(['Pikachu', 'Alolan Marowak', 'Venusaur']);
+  expect(names('recent').slice(0, 3)).toEqual(['Unknown', 'Sinistea (Antique)', 'Pikachu']);
   expect(names('favourite')[0]).toBe('Pikachu');
   expect(names('number').slice(0, 3)).toEqual(['Venusaur', 'Charmander', 'Pikachu']);
   expect(names('number').at(-1)).toBe('Unknown');

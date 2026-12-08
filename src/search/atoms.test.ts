@@ -508,18 +508,6 @@ test('`caught(…)` holds a catch from the first moment of its span to the last,
   }
 });
 
-test('a row with no catch date is unsure of `caught(…)`, and of `!caught(…)` as well', () => {
-  // `!` turns a yes into a no and back, but a row that cannot say whether it was caught in 2024 cannot say it was not.
-  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
-  const undated = { ...byForm('CharmanderNormal'), caught: null };
-
-  for (const query of ['caught(2024)', '!caught(2024)', 'caught(2024-06-15..)', '!caught(..2019)']) {
-    const { tree } = read(query);
-
-    expect({ query, verdict: tree && judge(tree, undated) }).toEqual({ query, verdict: 'unsure' });
-  }
-});
-
 test('`caught(…)` refuses a value that is not a date range as the query is read', () => {
   // The date range's own refusals, reaching the box rather than judging every row unsure. A relative `30d` is one:
   // the game's own `age` searches that, and the box takes `age0-30` as it is.
@@ -692,7 +680,7 @@ const JUDGE = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).g
 /**
  * Every Pokémon that matters to an atom's field, as rows: each IV from 0 to 15 for a stat, each of the 4096 sets of
  * IVs for the total, and for the catch date the first, middle and last moment of every year either side of the ones
- * the game's `year` takes, beside one the export gives no date.
+ * the game's `year` takes.
  */
 function sweep(atom: string): Row[] {
   const ivs = Array.from({ length: 16 }, (_, iv) => iv);
@@ -707,12 +695,9 @@ function sweep(atom: string): Row[] {
     case 'iv':
       return ivs.flatMap((attack) => ivs.flatMap((defense) => ivs.map((stamina) => withIVs(attack, defense, stamina))));
     case 'caught':
-      return [
-        { ...byForm('CharmanderNormal'), caught: null },
-        ...Array.from({ length: 19 }, (_, step) => 2014 + step).flatMap((year) =>
-          [startOf(year), startOf(year, 7, 2), endOf(year, 12, 31)].map(caughtAt),
-        ),
-      ];
+      return Array.from({ length: 19 }, (_, step) => 2014 + step).flatMap((year) =>
+        [startOf(year), startOf(year, 7, 2), endOf(year, 12, 31)].map(caughtAt),
+      );
     default:
       throw new Error(`nothing to sweep for \`${atom}\``);
   }

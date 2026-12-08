@@ -40,7 +40,7 @@ export interface Display {
   megaEvolutionLevel?: { level: number } | null;
 
   /** The background it shows, a location's or an event's, null for none. */
-  locationCard?: { locationCard: number } | null;
+  locationCard: { locationCard: number } | null;
 }
 
 /** The fields this reads of one Pokémon in the export. `id` and `pokemonTagIds` are the 64-bit IDs kept as strings. */
@@ -86,22 +86,22 @@ export interface Mon {
   pokemonTagIds: string[];
   pokemonDisplay: Display | null;
 
-  /**
-   * The fields below are optional because the made-up export the tests and the demo phone read predates them, and a
-   * row says null for each one missing rather than guessing.
-   */
-
   /** When it was caught, in milliseconds since 1970. */
-  creationTimeMs?: number;
+  creationTimeMs: number;
 
   /** When it was traded, 0 for one never traded. */
-  tradedTimeMs?: number;
+  tradedTimeMs: number;
 
-  hatchedFromEgg?: boolean;
-  caughtInParty?: boolean;
+  hatchedFromEgg: boolean;
+  caughtInParty: boolean;
 
   /** The gym it is defending, empty when it is in none. */
-  deployedFortId?: string;
+  deployedFortId: string;
+
+  /**
+   * The fields below are optional, and a row says null or empty for each one missing rather than guessing. The made-up
+   * export the tests and the demo phone read leaves them out on some Pokémon.
+   */
 
   buddyKmWalked?: number;
 
@@ -251,22 +251,22 @@ export interface Row {
   notes: string[];
   costume: string[] | null;
 
-  /** The fields below are optional in the export, as `Mon` says, and each is null for an export that does not carry it. */
-
   /** When it was caught, in milliseconds since 1970. */
-  caught: number | null;
+  caught: number;
 
-  traded: boolean | null;
-  hatched: boolean | null;
+  traded: boolean;
+  hatched: boolean;
 
   /** Caught in Party Play. */
-  party: boolean | null;
+  party: boolean;
 
   /** Defending a gym. */
-  defender: boolean | null;
+  defender: boolean;
 
   /** Whether it shows a background. The export does not say whether a location's or an event's. */
-  background: boolean | null;
+  background: boolean;
+
+  /** The fields below are optional in the export, as `Mon` says, and each is null for an export that does not carry it. */
 
   /** Its Mega level, 0 for one never Mega Evolved. */
   megaLevel: number | null;
@@ -463,12 +463,12 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     height: mon.heightM,
     types: form?.types ?? [],
     notes: note === null ? [] : [note],
-    caught: mon.creationTimeMs ?? null,
-    traded: mon.tradedTimeMs === undefined ? null : mon.tradedTimeMs > 0,
-    hatched: mon.hatchedFromEgg ?? null,
-    party: mon.caughtInParty ?? null,
-    defender: mon.deployedFortId === undefined ? null : mon.deployedFortId !== '',
-    background: display?.locationCard === undefined ? null : display.locationCard !== null,
+    caught: mon.creationTimeMs,
+    traded: mon.tradedTimeMs > 0,
+    hatched: mon.hatchedFromEgg,
+    party: mon.caughtInParty,
+    defender: mon.deployedFortId !== '',
+    background: (display?.locationCard ?? null) !== null,
     megaLevel: display?.megaEvolutionLevel === undefined ? null : (display.megaEvolutionLevel?.level ?? 0),
     buddyKm: mon.buddyKmWalked ?? null,
     raw: {

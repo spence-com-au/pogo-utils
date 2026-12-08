@@ -134,7 +134,7 @@ test('a species the game master does not know is left null with a note, not file
   expect(byDex(9999)?.notes).toContain('species 9999 is not in the game master');
 });
 
-test('what only the export knows is read off it, and null where an export leaves it out', () => {
+test('what only the export knows is read off it, and null where an export leaves out an optional field', () => {
   expect(byDex(105)).toMatchObject({
     caught: 1600000000000,
     traded: true,
@@ -149,12 +149,12 @@ test('what only the export knows is read off it, and null where an export leaves
   expect(byDex(3)).toMatchObject({ traded: false, hatched: true, defender: true, background: false, megaLevel: 2 });
 
   expect(byDex(201)).toMatchObject({
-    caught: null,
-    traded: null,
-    hatched: null,
-    party: null,
-    defender: null,
-    background: null,
+    caught: 1553047200000,
+    traded: false,
+    hatched: false,
+    party: false,
+    defender: false,
+    background: false,
     megaLevel: null,
     buddyKm: null,
   });
