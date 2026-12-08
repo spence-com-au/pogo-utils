@@ -1006,17 +1006,22 @@ body[data-page='search'] {
     outline-offset: 1px;
   }
 
-  /* The Group button and the order sit together at the end of the heading, wrapping under the count on a phone. */
+  /**
+   * The Group button and the order sit together at the end of the heading, under the count on a phone, where the Group
+   * button gives up width to keep the order beside it.
+   */
 
   .arrange {
     display: flex;
-    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
     gap: 8px;
     align-items: center;
   }
 
   .grouping {
     position: relative;
+    min-width: 0;
   }
 
   /**
@@ -1026,7 +1031,7 @@ body[data-page='search'] {
 
   .group-by,
   .results .back {
-    max-width: 20em;
+    max-width: min(20em, 100%);
     min-height: 44px;
     padding: 0 14px;
     overflow: hidden;
