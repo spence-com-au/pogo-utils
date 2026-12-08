@@ -931,13 +931,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           </p>
 
           {/*
-           * A local-only note where an atom like `costume(…)` is in the box. Not an alarm — the search still runs on
-           * the PGSharp export. The Copy button is off because Pokémon GO's search box has nothing to put the atom in;
-           * Save stays on because the search is still worth keeping.
+           * A local-only note where an atom the game has no term for, like `costume(…)`, is in the box. Not an alarm —
+           * the search still runs on the PGSharp export. The Copy button is off because Pokémon GO's search box has
+           * nothing to put the atom in; Save stays on because the search is still worth keeping. Each atom is named
+           * with its value, since `attack(15)` copies where `attack(14)` does not.
            */}
           <p class="help" hidden={localOnly.length === 0}>
             {ticked(
-              `This search uses ${LIST.format(localOnly.map((name) => `\`${name}(…)\``))}, which ` +
+              `This search uses ${LIST.format(localOnly.map((atom) => `\`${atom}\``))}, which ` +
                 `${localOnly.length === 1 ? 'only works' : 'only work'} on your PGSharp export, so it can't be ` +
                 'copied into Pokémon GO. You can still save it.',
             )}
@@ -951,7 +952,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             <code>iv(…)</code> finds the three IVs added up, from 0 to 45, and <code>attack(…)</code>,{' '}
             <code>defense(…)</code> and <code>stamina(…)</code> one IV, from 0 to 15. Each takes a number or a range, as
             in <code>iv(44-)</code> or <code>attack(0..1)</code>. <code>caught(…)</code> finds when you caught it: a
-            year, a month, a day, or a range with <code>..</code>, as in <code>caught(2024-06..2024-08)</code>.
+            year, a month, a day, or a range with <code>..</code>, as in <code>caught(2024-06..2024-08)</code>. Where
+            the game has a search that means the same, Copy writes that instead: <code>iv(45)</code> is <code>4*</code>,{' '}
+            <code>attack(15)</code> is <code>4attack</code> and <code>caught(2024)</code> is <code>year2024</code>.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>

@@ -369,7 +369,11 @@ atom from [`src/search/atoms.ts`](src/search/atoms.ts) written `name(value)`, th
 still groups. A call holds one value, so `, & | ! ; :` inside one is refused with the outside form suggested, as in
 `costume(a),costume(b)`, and _and_, _or_ and _not_ stay outside the brackets. Each atom reads its value as a kind from
 [`src/search/kinds.ts`](src/search/kinds.ts) — text, a number range or a date range — so a malformed value is refused as
-the query is read rather than judged unsure, and a call in the search turns Copy off, the game having nowhere to put it.
+the query is read rather than judged unsure. Where the game has a term that finds exactly the same Pokémon, Copy writes
+that term instead — `iv(45)` is `4*`, `attack(11-15)` is `3-4attack` and `caught(2019..2021)` is `year2019-2021`, the
+whole list being `NATIVE` in `atoms.ts` — and the box keeps the call as typed. Any other call turns Copy off, the game
+having nowhere to put it. A looser term is never used in its place: `costume` for `costume(gofest)` would find more
+Pokémon where the call is asked for and fewer where it is ruled out, on a page whose output ends up in a mass transfer.
 
 ### Shortening
 

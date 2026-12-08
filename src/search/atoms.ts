@@ -1,8 +1,9 @@
 /**
- * Local-only function atoms: pills written `name(value)` that ask something the game's own search cannot. Each entry is
- * a function the parser recognises by name, the judge answers client-side against the export, and `clauses.js` reports
- * as local-only so the page disables Copy — these never reach Pokémon GO's search box, though their text still sits in
- * the top input so the reader can see what their arrangement means.
+ * Function atoms: pills written `name(value)` that ask something the game's own search mostly cannot. Each entry is a
+ * function the parser recognises by name and the judge answers client-side against the export. Where the game has a
+ * term meaning exactly the same as an atom's value, `NATIVE` below says so and `clauses.ts` writes that term, so
+ * `attack(15)` is copied as `4attack`. Any other atom is local-only: `clauses.ts` names it and the page disables Copy,
+ * though its text still sits in the top input so the reader can see what their arrangement means.
  *
  * Parsing a typed `costume(gofest 2026)` is a context-sensitive rule: `(` keeps its grouping meaning everywhere else,
  * and `name(` is a call only where the name is one of these entries. That is the whole of what lets `(pikachu&shiny)`
@@ -16,7 +17,8 @@
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { among, dateRange, holds, numberRangeUpTo, text, type Kind } from './kinds.js';
+import { among, dateRange, holds, numberRangeUpTo, text, type Kind, type Stretch } from './kinds.js';
+import { RANGES_BY_ID, type RangeId } from './terms.js';
 import { isGroup, type Leaf, type Node } from './tree.js';
 
 /** True or false where the export settles the atom, null where the row cannot answer. Mirrors `judge.ts`'s `Answer`. */
@@ -38,6 +40,16 @@ export interface Atom {
 
   /** What the atom answers of one row, given a value `value` accepted. */
   judge: (value: string, row: Row) => Answer;
+
+  /**
+   * The stretch of numbers a value takes in, for an atom whose value is a span: `attack(11-14)` is the IVs 11 up to 15,
+   * `attack(11-)` the IVs from 11 with no end, and `caught(2024)` the moments from the first of 2024 up to the first of
+   * 2025. `clauses.ts` matches it against the stretches of `NATIVE`'s values. None for a text value.
+   */
+  stretch?: (value: string) => Stretch;
+
+  /** The stretch every value of the atom falls in: 0 up to 16 for one IV, and no end either way for a date. */
+  every?: Stretch;
 }
 
 /** An atom pill. */
@@ -51,6 +63,8 @@ const OUTSIDE = /([,&|!;:])/u;
  * keeps the tree holding nothing but the text the reader typed; a fold or a date is cheap beside the walk it sits in.
  */
 function atom<T>(name: string, label: string, kind: Kind<T>, judge: (value: T, row: Row) => Answer): Atom {
+  const { stretch, every } = kind;
+
   return {
     name,
     label,
@@ -77,6 +91,8 @@ function atom<T>(name: string, label: string, kind: Kind<T>, judge: (value: T, r
       return value;
     },
     judge: (value, row) => judge(kind(value), row),
+    stretch: stretch && ((value) => stretch(kind(value))),
+    every,
   };
 }
 
@@ -141,6 +157,73 @@ const REGISTRY: readonly Atom[] = [
 /** Every atom by its name, for the parser, the judge and `clausesOf`'s `localOnly` listing. */
 export const ATOMS: ReadonlyMap<string, Atom> = new Map(REGISTRY.map((one) => [one.name, one]));
 
+/** One value of an atom, and the game's own pill that finds exactly the same Pokémon. */
+export interface Native {
+  /** The atom's name. */
+  atom: string;
+
+  /** Its value, as typed between the brackets. */
+  value: string;
+
+  /** The pill the game reads, never negated. */
+  pill: Leaf;
+}
+
+/** A range pill holding the one value. */
+const only = (id: RangeId, value: number): Leaf => ({ kind: 'range', id, from: value, to: value, negated: false });
+
+/**
+ * One IV against the appraisal bar it fills, which the game searches as `{N}attack`, `{N}defense` and `{N}hp`. The bar
+ * is empty at 0, has a segment for each 5 points after that, and is full only at 15, as `barOf` in `judge.ts` draws it.
+ */
+const bars = (name: string, id: RangeId): Native[] =>
+  (
+    [
+      ['0', 0],
+      ['1-5', 1],
+      ['6-10', 2],
+      ['11-14', 3],
+      ['15', 4],
+    ] as const
+  ).map(([value, bar]) => ({ atom: name, value, pill: only(id, bar) }));
+
+/** The `year` range, whose bounds are the years the game's search takes. */
+const YEAR = RANGES_BY_ID.get('year');
+
+if (!YEAR) {
+  throw new Error('`terms.ts` carries no `year` range');
+}
+
+/**
+ * Every value of an atom that the game has a term for, beside that term. Each atom's rows run on from one another in
+ * order, and `clauses.ts` writes an atom whose value starts where one row does and ends where one row does as the
+ * rows between: `attack(11-15)` is `3-4attack`, and `iv(37-45)` is `3*,4*`. A value that starts or ends anywhere
+ * else, such as `attack(14)` or `caught(2024-06)`, has no term and stays local-only.
+ *
+ * Only exact matches are here, so Copy never finds more or fewer Pokémon than the page shows. A looser term, such as
+ * `costume` for `costume(gofest)`, would find more where the atom is wanted and fewer where it is ruled out, and this
+ * page's output ends up in a mass transfer.
+ */
+export const NATIVE: readonly Native[] = [
+  ...bars('attack', 'ivattack'),
+  ...bars('defense', 'ivdefense'),
+  ...bars('stamina', 'ivhp'),
+
+  // The IV total against the appraisal's stars, as `starsOf` in `judge.ts` counts them.
+  { atom: 'iv', value: '0-22', pill: { kind: 'term', id: 'star0', negated: false } },
+  { atom: 'iv', value: '23-29', pill: { kind: 'term', id: 'star1', negated: false } },
+  { atom: 'iv', value: '30-36', pill: { kind: 'term', id: 'star2', negated: false } },
+  { atom: 'iv', value: '37-44', pill: { kind: 'term', id: 'star3', negated: false } },
+  { atom: 'iv', value: '45', pill: { kind: 'term', id: 'star4', negated: false } },
+
+  // A calendar year against the game's `year`, over the years that range takes. Both read the year where the reader is.
+  ...Array.from({ length: YEAR.max - (YEAR.min ?? 0) + 1 }, (_, step) => (YEAR.min ?? 0) + step).map((year) => ({
+    atom: 'caught',
+    value: `${year}`,
+    pill: only('year', year),
+  })),
+];
+
 /**
  * Whether a typed word names a registered atom. The parser consults this on `name(`: true turns it into a call, false
  * lets `(` keep its grouping meaning. Case-insensitive, since the game and the rest of the catalogue are.
@@ -148,8 +231,9 @@ export const ATOMS: ReadonlyMap<string, Atom> = new Map(REGISTRY.map((one) => [o
 export const isAtomName = (name: string): boolean => ATOMS.has(name.toLowerCase());
 
 /**
- * Every atom pill in the tree, in the order a walk visits them. `clausesOf` names each function from these once in its
- * `localOnly` field, which the page reads to disable Copy while leaving the composed string and Save alone.
+ * Every atom pill in the tree, in the order a walk visits them. `clausesOf` names each of these the game has no term
+ * for once in its `localOnly` field, which the page reads to disable Copy while leaving the composed string and Save
+ * alone.
  */
 export function atomsIn(node: Node): Call[] {
   if (!isGroup(node)) {

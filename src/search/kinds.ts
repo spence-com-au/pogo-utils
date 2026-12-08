@@ -9,8 +9,22 @@
 
 import { fold } from '../pokemon/names.js';
 
-/** A kind's reader, and what to type for it, which the Search box says under the row of each atom reading it. */
-export type Kind<T> = ((value: string) => T) & { help: string };
+/**
+ * Numbers from `from` up to but not including `before`, a null end open: whole numbers from 11 to 15 are 11 up to 16.
+ * Two kinds that read different things, IVs and moments, are compared with the game's spans in this one shape.
+ */
+export interface Stretch {
+  from: number | null;
+  before: number | null;
+}
+
+/**
+ * A kind's reader, and what to type for it, which the Search box says under the row of each atom reading it.
+ *
+ * A kind whose values are spans also says what stretch of numbers each takes in, and the stretch every value falls in,
+ * which is what `clauses.ts` matches against the game's own spans to write an atom as one.
+ */
+export type Kind<T> = ((value: string) => T) & { help: string; stretch?: (read: T) => Stretch; every?: Stretch };
 
 /** A span of whole numbers, both ends included. A null end is open. */
 export interface Span {
@@ -105,6 +119,9 @@ export function numberRangeUpTo(most: number, what: string): Kind<Span> {
 
   return Object.assign(read, {
     help: `Type a number from 0 to ${most} between the brackets, or a span such as \`${most - 5}-${most}\`.`,
+
+    stretch: ({ from, to }: Span): Stretch => ({ from, before: to === null ? null : to + 1 }),
+    every: { from: 0, before: most + 1 },
   });
 }
 
@@ -177,3 +194,7 @@ export function dateRange(value: string): Period {
 
 dateRange.help =
   'Type a date between the brackets, such as `2024`, `2024-06` or `2024-06-15`, or a span such as `2024-06..2024-08`.';
+
+/** A period is already its stretch, and time has no first or last moment, so an open end stays open. */
+dateRange.stretch = (span: Period): Stretch => span;
+dateRange.every = { from: null, before: null } satisfies Stretch;

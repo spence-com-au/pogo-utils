@@ -26,6 +26,7 @@
 import { nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { GROUPS, IDS_BY_TERM, RANGES_BY_ID, SPAN, type Group as Category, type Term } from './terms.js';
+import { inGameTerms } from './clauses.js';
 import { isGroup, leafText, whole, type Group, type Leaf, type Node } from './tree.js';
 import { compose, type State } from './query.js';
 
@@ -525,7 +526,11 @@ function short(node: Node, told: Told): Node {
  */
 export function optimise(state: State) {
   const told: Told = { rewrites: [], lossy: { narrowed: false, widened: false } };
-  const tree = short(state.tree, told);
+
+  // An atom with a term in the game is that term before anything is shortened, so the `0*,1*,2*,3*` written for
+  // `iv(..44)` folds into `!4*` as the four stars typed would. The swap is exact and the help says so, so it is no
+  // rewrite worth listing.
+  const tree = short(inGameTerms(state.tree), told);
 
   return { state: { ...state, tree }, rewrites: told.rewrites, lossy: told.lossy };
 }
@@ -544,15 +549,16 @@ const EXACT: Lossy = { narrowed: false, widened: false };
  *
  * `unshortened` is the arrangement written out as it stands, which is what the top input seeds from when the reader
  * focuses an empty box: handed `query` with the toggle on, the next keystroke parses the shortened form and quietly
- * replaces every pill it rewrote. Named here because it is already composed, and composing it again in the page would
- * be the same work done a second time per keystroke.
+ * replaces every pill it rewrote. Each atom is as the reader typed it for the same reason, where `query` has the game's
+ * term for it. Named here because it is already composed, and composing it again in the page would be the same work
+ * done a second time per keystroke.
  */
 export function current(state: State) {
   const plain = compose({ ...state, optimise: false });
   const untouched = { rewrites: [] as readonly [string, string][], lossy: EXACT };
 
   if (!state.optimise) {
-    return { ...plain, unshortened: plain.query, ...untouched };
+    return { ...plain, unshortened: plain.typed, ...untouched };
   }
 
   const { state: shortened, rewrites, lossy } = optimise(state);
@@ -560,5 +566,5 @@ export function current(state: State) {
   const worth = shorter.query.length > 0 && shorter.query.length < plain.tight.length;
   const shown = worth ? { ...shorter, rewrites, lossy } : { ...plain, query: plain.tight, ...untouched };
 
-  return { ...shown, unshortened: plain.query };
+  return { ...shown, unshortened: plain.typed };
 }
