@@ -381,9 +381,10 @@ const spokenOf = (label: readonly Word[]) => label.map(({ spoken: word }) => wor
 const counted = (count: number) => `${count} Pokémon`;
 
 /**
- * One group's card, the same lines as a Pokémon's: how many it holds where the CP would be, the picture of what the
- * group has in common, the first word of its label as the name and the rest where a costume goes. The moves line stays,
- * empty, so the card is a Pokémon card's height. The whole card is the button that opens the group.
+ * One group's card, the same lines as a Pokémon's: how many it holds in a badge where a favourite's star would be, the
+ * CP left out, the picture of what the group has in common, the first word of its label as the name and the rest where
+ * a costume goes. The moves line stays, empty, so the card is a Pokémon card's height. The whole card is the button that
+ * opens the group, its label telling a screen reader the count the badge shows.
  */
 function GroupCard({
   group,
@@ -414,10 +415,7 @@ function GroupCard({
       >
         <span class="top">
           <Overlays marks={marks} corner="top-left" />
-          <span class="cp">
-            <small>×</small>
-            {group.rows.length}
-          </span>
+          <span class="count">{group.rows.length}</span>
         </span>
         <span class="stage">
           <Overlays marks={marks} corner="bottom-left" />
@@ -641,7 +639,7 @@ export function Results({
   const total = `${found.matches.length} of ${rows.length} match`;
   const heading =
     opened !== null
-      ? `${opened.rows.length} × ${textOf(opened.label)}`
+      ? `${textOf(opened.label)} · ${counted(opened.rows.length)}`
       : groups !== null
         ? `${total} · ${groups.length} ${groups.length === 1 ? 'group' : 'groups'}`
         : total;
