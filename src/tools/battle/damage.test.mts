@@ -3,9 +3,8 @@
  * against a CP 1826 Magmar in Ultra League.
  */
 
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { cpOf, multiplierOf, type Form, type GameData } from '../../core/game-master.mts';
+import { cpOf, multiplierOf, type Form } from '../../core/game-master.mts';
 import {
   afterThrow,
   buildsOf,
@@ -23,8 +22,7 @@ import {
   type Stages,
 } from './damage.mts';
 import { type Meta } from './meta.mts';
-
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+import { DATA } from '../../testing/game-master.mts';
 
 const ULTRA = 2500;
 const CHARIZARD = { species: 'Charizard', cp: 2495 };

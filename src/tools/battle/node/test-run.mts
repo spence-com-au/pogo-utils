@@ -8,7 +8,6 @@
  * side rather than one file's worth of scripted battles one after another.
  */
 
-import { type GameData } from '../../../core/game-master.mts';
 import { decodePng, type Image } from '../../../core/png.mts';
 import { useEngine, type Engine } from '../../../core/ocr.mts';
 import { wasmEngine } from '../../../core/node/test-wasm.mts';
@@ -22,6 +21,7 @@ import { type Point } from '../layout.mts';
 import { type Fight, type Reporter } from '../reporter.mts';
 import { type Phone } from '../phone.mts';
 import { GAME_ALONE } from '../overlay.mts';
+import { DATA } from '../../../testing/game-master.mts';
 import { LOST_MS, run, type Clock, type Options } from '../run.mts';
 
 /**
@@ -54,9 +54,7 @@ const tsv: Engine['tsv'] = (image, psm, whitelist) => {
   return read;
 };
 
-export const DATA = JSON.parse(
-  readFileSync(new URL('../../../../data/game-master.json', import.meta.url), 'utf8'),
-) as GameData;
+export { DATA };
 
 export const fixture = (name: string) =>
   decodePng(readFileSync(fileURLToPath(new URL(`../fixtures/${name}.png`, import.meta.url))));

@@ -8,7 +8,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { afterAll, expect, test } from 'vitest';
-import { type GameData } from '../../core/game-master.mts';
 import { decodePng, type Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { type Point } from './layout.mts';
@@ -17,10 +16,9 @@ import { type Menu, type Mode } from './menus.mts';
 import { cardAt, silhouetteOfIcon } from './party.mts';
 import { type Phone } from './phone.mts';
 import { type Options } from './run.mts';
+import { DATA } from '../../testing/game-master.mts';
 
 afterAll(useWasmEngine());
-
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
 
 const fixture = (name: string) =>
   decodePng(readFileSync(fileURLToPath(new URL(`fixtures/${name}.png`, import.meta.url))));

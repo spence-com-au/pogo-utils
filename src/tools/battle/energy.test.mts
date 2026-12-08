@@ -3,9 +3,7 @@
  * Registeel's 132 HP a hit and gains 9, Counter takes 6 and gains 6, so the size of the steps says which it has.
  */
 
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { type GameData } from '../../core/game-master.mts';
 import { NO_STAGES, type Verdict, wouldFaint, wouldShield } from './damage.mts';
 import {
   Energy,
@@ -19,8 +17,7 @@ import {
   type Standing,
 } from './energy.mts';
 import { type Meta } from './meta.mts';
-
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+import { DATA } from '../../testing/game-master.mts';
 
 const MATCHUP: Matchup = {
   own: { species: 'Registeel', cp: 1497 },

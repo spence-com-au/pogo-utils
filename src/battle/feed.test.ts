@@ -6,7 +6,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { fixture } from '../testing/fixture.js';
+import { fixture } from '../testing/fixture.mts';
 import { type Image } from '../core/png.mts';
 import { codecOf, decodeFrames, feed } from './feed.js';
 import { FakeChunk, FakeDecoder } from './test-phone.js';

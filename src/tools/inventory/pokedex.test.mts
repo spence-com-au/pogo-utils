@@ -43,10 +43,9 @@ import {
   type Genders,
   type Look,
 } from './pokedex.mts';
-import { type GameData } from '../../core/game-master.mts';
+import { DATA } from '../../testing/game-master.mts';
 
 /** The game master the readers are asserted against, vended beside the captures. */
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
 
 beforeAll(() => useEngine(tesseractCli));
 

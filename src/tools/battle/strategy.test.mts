@@ -3,9 +3,7 @@
  * and Avalanche, against the Entei and the Salamence it met.
  */
 
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { type GameData } from '../../core/game-master.mts';
 import { type Meta } from './meta.mts';
 import { type Card } from './party.mts';
 import {
@@ -26,8 +24,7 @@ import {
   typesOf,
   worth,
 } from './strategy.mts';
-
-const DATA = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+import { DATA } from '../../testing/game-master.mts';
 
 /** A party of cards whose silhouettes named `species`, and of which nothing else was read. */
 const cards = (species: readonly (string | null)[]): Card[] => species.map((name) => ({ species: name, cp: null }));

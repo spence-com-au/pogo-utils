@@ -7,11 +7,9 @@
  * from a run of the code, which would pass whatever the code did.
  */
 
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { closest, cpOf, distance, multiplierOf, type Form, type GameData } from './game-master.mts';
-
-const DATA = JSON.parse(readFileSync(new URL('../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+import { closest, cpOf, distance, multiplierOf, type Form } from './game-master.mts';
+import { DATA } from '../testing/game-master.mts';
 
 const form = (species: string, name: string | null = null) => {
   const found = DATA.forms.find((f) => f.species === species && f.form === name && !f.costume);
@@ -30,8 +28,8 @@ const iv = (attack: number, defense: number, stamina: number) => ({ attack, defe
  * would otherwise surface as arithmetic that has stopped agreeing with the game. `JSON.parse` answers `any`, so the
  * cast above is unchecked and this is the only thing standing behind it.
  *
- * Expect these to move when upstream releases a species, and read that as the vend being reviewed rather than as the
- * suite breaking: `pnpm vend:game-master` prints exactly these six figures as it writes the file.
+ * They move only when the tests' copy is refreshed from `data/game-master.json`, whose re-vend prints these six
+ * figures as `pnpm vend:game-master` writes it: read a change here as the refresh being reviewed.
  */
 test('the vended game master is the shape the readers are asserted against', () => {
   expect({

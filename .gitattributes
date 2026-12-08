@@ -1,5 +1,6 @@
 /data/events-feed.json linguist-vendored
 /data/game-master.json linguist-vendored
+/src/testing/game-master.json linguist-vendored
 /data/silhouettes.json linguist-vendored
 /pnpm-lock.yaml linguist-generated
 /resources/gpx.xsd linguist-vendored
