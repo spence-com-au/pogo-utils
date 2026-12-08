@@ -245,6 +245,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const keeping = toFragment({ ...state, optimise: false });
 
   /**
+   * Whether there is a search to keep. Save wants one: a grouping or an order on its own is a way of looking at the
+   * finds rather than a search, and a favourite of nothing would copy nothing.
+   */
+  const searching = toFragment({ ...emptyState(), tree: state.tree }) !== '';
+
+  /**
    * A link pasted into the address bar of a page already open changes the fragment without reloading, and the shell
    * hands the new query down as a prop. Reading it again here is what stops the pills describing the previous visit.
    */
@@ -976,7 +982,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class="save"
                 aria-label="Save"
                 title="Save this search as a favourite"
-                disabled={keeping === '' || error !== null}
+                disabled={!searching || error !== null}
                 onClick={openNaming}
               >
                 {icon(SAVE_ICON)}

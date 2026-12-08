@@ -43,9 +43,6 @@ const OVERSCAN = 4;
 /** The rows drawn before the first card has been measured: enough to fill a tall window. */
 const FIRST_ROWS = 8;
 
-/** The gap `search.css` leaves under the string stuck to the top of the window, which a heading scrolled to clears. */
-const STUCK_GAP = 14;
-
 const STAR = (
   <svg class="fav" viewBox="0 0 24 24" width="18" height="18" role="img" aria-label="Favourite">
     <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.5L12 17.3 6.1 20.5l1.3-6.5L2.5 9.4l6.6-.8z" />
@@ -582,9 +579,12 @@ export function Results({
     if (openKey !== null) {
       backRef.current?.focus({ preventScroll: true });
 
-      // Below the string the page keeps stuck to the top of the window, which would otherwise cover the heading.
-      const top = sectionRef.current?.getBoundingClientRect().top ?? 0;
-      const covered = (document.querySelector('.output')?.getBoundingClientRect().bottom ?? 0) + STUCK_GAP;
+      // Below the string the page keeps stuck to the top of the window, which would otherwise cover the heading, and
+      // the gap the page leaves under it, read off the page rather than copied out of the stylesheet.
+      const section = sectionRef.current;
+      const top = section?.getBoundingClientRect().top ?? 0;
+      const gap = section?.parentElement ? parseFloat(getComputedStyle(section.parentElement).rowGap) || 0 : 0;
+      const covered = (document.querySelector('.output')?.getBoundingClientRect().bottom ?? 0) + gap;
 
       if (top < covered) {
         scrollBy({ top: top - covered });
