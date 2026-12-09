@@ -7,6 +7,7 @@
  */
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -21,6 +22,7 @@ import {
   GAME_MASTER_CACHE,
   ICON_CACHE,
   loadGameData,
+  UNNUMBERED_CARDS,
 } from './download.mts';
 
 afterEach(() => {
@@ -283,14 +285,52 @@ test('a background is special where its name says so, unless the game master sta
 test('typings that give no card are refused, not read as an empty table', () => {
   const typings = (body: string) => `namespace Rpc {\n  enum LocationCard {\n${body}\n  }\n}`;
 
-  expect(backgroundsOf(typings('    LOCATION_CARD_UNSET = 0,\n    LC_SPECIALBACKGROUND_X = 2'))).toEqual({
-    2: 'special',
-  });
+  expect(backgroundsOf(typings('    LOCATION_CARD_UNSET = 0,\n    LC_SPECIALBACKGROUND_X = 2'))[2]).toBe('special');
   expect(() => backgroundsOf('namespace Rpc {\n  enum LocationCardType {\n    UNSET = 0\n  }\n}')).toThrow(
     'no `LocationCard` enum',
   );
   expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET: 0,\n    LC_2023_X: 1'))).toThrow('names nothing');
   expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET = 0'))).toThrow('names nothing');
+});
+
+/**
+ * Checked against the installed package, so a new version that numbers a card matched by hand fails here in its
+ * Dependabot pull request: with the same number, the entry can go, and with another, the match was wrong.
+ */
+test('a card numbered by hand fills a gap the protocol package leaves, and the package wins once it fills it', async () => {
+  const typings = readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.d.ts'), 'utf8');
+  const enumerated = /\benum LocationCard \{([^}]*)\}/.exec(typings)?.[1] ?? '';
+
+  for (const [name, number] of Object.entries(UNNUMBERED_CARDS)) {
+    expect(enumerated, name).not.toMatch(new RegExp(`\\b${name} =`));
+    expect(enumerated, name).not.toMatch(new RegExp(` = ${number}\\b`));
+  }
+
+  // What the game master states of the Día de Muertos 2026 card reaches both tables under that number. The real one is
+  // a special background the profile cannot show; this one is marked eligible as well, to show it reaches that list too.
+  const card = 'LC_SPECIALBACKGROUND_DIA_DE_LOS_MUERTOS_2026';
+  const { backgrounds, profileBackgrounds } = await load([
+    PLAYER_LEVEL,
+    {
+      templateId: card,
+      data: {
+        locationCardSettings: {
+          locationCard: card,
+          cardType: 'SPECIAL_BACKGROUND',
+          backgroundEligibilityStatus: 'ELIGIBLE',
+        },
+      },
+    },
+  ]);
+
+  expect(backgrounds[340]).toBe('special');
+  expect(profileBackgrounds).toEqual([340]);
+
+  // A package that numbers the card, or gives its number to another, is read as it says.
+  const own = (body: string) => backgroundsOf(`namespace Rpc {\n  enum LocationCard {\n${body}\n  }\n}`);
+
+  expect(own(`    LOCATION_CARD_UNSET = 0,\n    ${card} = 500`)).toEqual({ 500: 'special' });
+  expect(own('    LOCATION_CARD_UNSET = 0,\n    LC_2027_X = 340')).toEqual({ 340: 'location' });
 });
 
 /**
