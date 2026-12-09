@@ -71,9 +71,9 @@ describe.concurrent('scan', () => {
     async (context) => {
       const phone = new Phone();
 
-      // One Elgyem and an egg, written with bare strings for the 64-bit ids so the parse keeps them exact. The moves are
-      // left at 0: the seeded game master numbers its moves from 1000, so a real move number would not resolve here, and
-      // `snapshot.test.mts` holds the number-to-name mapping against the whole game master instead.
+      // One Elgyem and an egg, written with bare strings for the 64-bit ids so the parse keeps them exact. The moves
+      // are left at 0: the seeded game master numbers its moves from 1000, so a real move number would not resolve
+      // here, and `snapshot.test.mts` holds the number-to-name mapping against the whole game master instead.
       phone.export = new TextEncoder().encode(
         JSON.stringify({
           tags: [{ id: '111', name: 'Keepers' }],

@@ -1,8 +1,8 @@
 /**
  * Every page the site has and the fragment that opens one: the half of `src/router.ts` that touches neither the DOM nor
  * Node, so that the build can read it as well as the browser. `scripts/build-manifest.mts` writes the web app
- * manifest's `start_url` and launcher shortcuts out of this table, where they used to be a second copy of it in
- * `manifest.json` that nothing checked — renaming a page turned its shortcut into a silent redirect to `HOME`.
+ * manifest's `start_url` and launcher shortcuts out of this table, so renaming a page cannot leave a shortcut that
+ * silently redirects to `HOME`.
  */
 
 /**

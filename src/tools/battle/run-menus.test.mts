@@ -12,7 +12,6 @@ import {
   battleAndBack,
   fixture,
   GBL,
-  ICONS,
   league,
   MASTER_CP_UNREAD,
   masterParty,
@@ -23,6 +22,7 @@ import {
   scripted,
   SELECTION,
   ULTRA,
+  withSpecies,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
@@ -199,7 +199,7 @@ test('stops rather than battle where no party has the name', async () => {
 });
 
 /** The committed icons with Palkia's outlines taken for Mamoswine's, so as to misread Palkia's card. */
-const MISREAD = ICONS.map((icon) => (icon.species === 'Palkia' ? { ...icon, species: 'Mamoswine' } : icon));
+const MISREAD = withSpecies({ Palkia: 'Mamoswine' });
 
 // The second time round, Xerneas's CP unread, its card is still the one read: none is read again.
 test('reads each card’s moves off the selection screen before using the party, and only once', async () => {

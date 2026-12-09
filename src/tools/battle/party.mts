@@ -187,7 +187,10 @@ export async function readCps(image: Image, read = ocrLine): Promise<(number | n
 
 const SIDES = ['left', 'middle', 'right'];
 
-/** What the party screen is read off, for `overlay.mts`: each card, its outline and the CP over it, tapped at its middle. */
+/**
+ * What the party screen is read off, for `overlay.mts`: each card, its outline and the CP over it, tapped at its
+ * middle.
+ */
 export function areas(screen: Size): Area[] {
   return CARD_XS.map((x, card) => {
     const cp = down(CARD_Y + CP_ABOVE, CARD_ANCHOR, screen);

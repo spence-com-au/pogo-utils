@@ -127,8 +127,8 @@ function panel(image: Image, y: number): number | undefined {
  * The round button at the foot of the screen: ✓ on the result, ✗ on the Battle tab and under the leader's speech. The ✗
  * closes the menu, so this is only ever tapped where nothing else has claimed the screen.
  *
- * Its teal is translucent, and only its red follows what is behind it: 27/132/146 over the result's forest and Blanche's
- * mountains, 64/131/146 over Spark's lit city. So green and blue are held to the teal, and red only kept low.
+ * Its teal is translucent, and only its red follows what is behind it: 27/132/146 over the result's forest and
+ * Blanche's mountains, 64/131/146 over Spark's lit city. So green and blue are held to the teal, and red only kept low.
  */
 const FOOT: Point = [0.5, -0.1372];
 
@@ -140,8 +140,9 @@ const CLEAR_OF_FOOT = 0.0844;
 
 /**
  * How far above `FOOT` its teal is looked for, in widths, clear of the ✓ or ✗ drawn across its middle. At its middle a
- * 360-wide screen samples the glyph's edge, which the demo battle's held result drew one way for 2s and then, re-encoded,
- * the other: 0/88/93, read as no result at all. Here it is teal on every button committed, at 360 to 1440 wide.
+ * 360-wide screen samples the glyph's edge, which the demo battle's held result drew one way for 2s and then,
+ * re-encoded, the other: 0/88/93, read as no result at all. Here it is teal on every button committed, at 360 to 1440
+ * wide.
  */
 const TEAL_ABOVE = 0.016;
 
@@ -214,10 +215,10 @@ function portraits(image: Image): number | undefined {
 
 /**
  * GO Battle League's BATTLE, on its card at the top of the Battle tab: the first run of the buttons' green down the
- * card from its heading, sampled left of the label, which OCR reads only as `GO BATTLE LEAGUE` above and `3/5 battles
- * played` below it. Measured at 122/202/152 on a Pixel 4 XL's full-size screenshot. A run shorter than `BUTTON` is a
- * speck of the same green in the reward track's artwork. Tapped where it was sampled rather than at its middle: before a
- * set, with a line more on the card, the button sits low enough that the ✗ covers its middle.
+ * card from its heading, sampled left of the label, which OCR reads only as `GO BATTLE LEAGUE` above and
+ * `3/5 battles played` below it. Measured at 122/202/152 on a Pixel 4 XL's full-size screenshot. A run shorter than
+ * `BUTTON` is a speck of the same green in the reward track's artwork. Tapped where it was sampled rather than at its
+ * middle: before a set, with a line more on the card, the button sits low enough that the ✗ covers its middle.
  */
 const GBL_BUTTON_X = 0.3;
 const BUTTON = 0.02;
@@ -256,8 +257,8 @@ const MAX_CP = 'max cp per pokemon';
 /**
  * The title of the party in front on GO Battle League's party screen, a carousel of the league's saved parties: its
  * name, centred on the card a line or two under `CHOOSE YOUR PARTY` — `test 4` 0.068 under it on a Pixel 8 Pro, `gbl`
- * 0.070. Folded as OCR read it, the league's badge beside it sometimes run on, `pgs recommended battle party v`, so it is
- * matched by its words rather than whole. `undefined` where the heading or the title went unread.
+ * 0.070. Folded as OCR read it, the league's badge beside it sometimes run on, `pgs recommended battle party v`, so it
+ * is matched by its words rather than whole. `undefined` where the heading or the title went unread.
  */
 const TITLE_BELOW = { least: 0.03, most: 0.1 } as const;
 
@@ -303,11 +304,11 @@ export const carousel = (): Carousel => ({ way: 'next', turned: false, retried: 
 const CAROUSEL_STEPS = 26;
 
 /**
- * What to do next about the party carousel showing `title`, to use the party named `name`: use it, swipe on, or wait for
- * a read that names it. The search goes one way until two swipes in a row leave the same party in front — that end of
- * the carousel, where one alone could be a swipe the phone dropped — then the other, and throws, naming the parties it
- * passed, once both ends are reached without it: a party the run was told to use and cannot find is no reason to battle
- * with another.
+ * What to do next about the party carousel showing `title`, to use the party named `name`: use it, swipe on, or wait
+ * for a read that names it. The search goes one way until two swipes in a row leave the same party in front — that end
+ * of the carousel, where one alone could be a swipe the phone dropped — then the other, and throws, naming the parties
+ * it passed, once both ends are reached without it: a party the run was told to use and cannot find is no reason to
+ * battle with another.
  */
 export function searchParty(
   search: Carousel,
@@ -464,9 +465,9 @@ export function onParty(image: Image): boolean {
  * a portrait scrolled into view on the Battle tab is not to be tapped for GO Battle League.
  *
  * `result` says whether a battle has ended with its ✓ not yet tapped. The teal button at the foot is read as the
- * result's then, or where the result's verdict reads, as on one left over from an earlier run. Anywhere else it is the ✗
- * that closes the menu, and a Battle tab whose portraits were not found would otherwise have been taken for the result
- * and closed.
+ * result's then, or where the result's verdict reads, as on one left over from an earlier run. Anywhere else it is the
+ * ✗ that closes the menu, and a Battle tab whose portraits were not found would otherwise have been taken for the
+ * result and closed.
  *
  * Throws where the GO Battle League chooser lists leagues and none is the one asked for.
  */

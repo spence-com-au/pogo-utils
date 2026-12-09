@@ -10,7 +10,6 @@ import {
   DATA,
   fightThen,
   fixture,
-  ICONS,
   minigameNoneFainted,
   OCR_MS,
   painted,
@@ -20,13 +19,14 @@ import {
   scripted,
   ULTRA,
   unnamed,
+  withSpecies,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
 /**
- * The opponent throws, and its move plays out after the shield prompt, the HUD up and none of our buttons drawn: nothing
- * is touched, and our energy is counted no further. In a kept run, swipes landed through Garchomp's Sand Tomb and the
- * `Get Ready!` of ours after it, and our energy was counted from 52 to 91 through them.
+ * The opponent throws, and its move plays out after the shield prompt, the HUD up and none of our buttons drawn:
+ * nothing is touched, and our energy is counted no further. In a kept run, swipes landed through Garchomp's Sand Tomb
+ * and the `Get Ready!` of ours after it, and our energy was counted from 52 to 91 through them.
  */
 test('touches nothing and counts none of our energy through the opponent’s charged move', async () => {
   const { strokes, told } = await fightThen({
@@ -73,10 +73,10 @@ const ENTEI_STRONGER: GameData = {
  * painted unlit: Hydro Pump is held for, worth more per energy into Entei, with Avalanche lit. Giratina's icon stands
  * for Kyogre on the party screen, as `mirror`'s does for Entei, so that the card the moves under the buttons fit names
  * ours. Our bar, repainted, loses 4 points to each of Entei's fast moves, counted as Fire Spin's 10 energy, 200ms apart
- * once the battle's first read has named it, from 60%. Overheat, 55 energy, would take ~42% of a rank-1 Kyogre, fainting
- * us from 46% down; Scorching Sands, 50, ~35%, from 38%. After 4 hits, at 44%, 40 energy and one more for the count
- * afford only Scorching Sands, and Overheat only with one more again; after 5, at 40%, Overheat. Losing CMP, Avalanche
- * goes after 4; winning it, after 5, the throw it saved told after 4.
+ * once the battle's first read has named it, from 60%. Overheat, 55 energy, would take ~42% of a rank-1 Kyogre,
+ * fainting us from 46% down; Scorching Sands, 50, ~35%, from 38%. After 4 hits, at 44%, 40 energy and one more for the
+ * count afford only Scorching Sands, and Overheat only with one more again; after 5, at 40%, Overheat. Losing CMP,
+ * Avalanche goes after 4; winning it, after 5, the throw it saved told after 4.
  */
 test.each([
   [
@@ -97,7 +97,7 @@ test.each([
     ],
   ],
 ])('where ours %s CMP, a fainting move is feared a fast move sooner', async (_, data, tapped, said) => {
-  const icons = ICONS.map((icon) => ({ ...icon, species: icon.species === 'Giratina' ? 'Kyogre' : icon.species }));
+  const icons = withSpecies({ Giratina: 'Kyogre' });
   const spent = painted(
     fixture('charged-two-both'),
     [111, 81, 118],
@@ -162,8 +162,8 @@ test('reads none of the opponent’s bar through the countdown drawn over it', a
 });
 
 /**
- * The opponent sends in another Pokémon with the HUD up throughout: Entei at 28% gives way to Salamence at 43%. A bar of
- * theirs fuller than before is a newcomer's, HP never coming back, so its name is read again at once rather than the
+ * The opponent sends in another Pokémon with the HUD up throughout: Entei at 28% gives way to Salamence at 43%. A bar
+ * of theirs fuller than before is a newcomer's, HP never coming back, so its name is read again at once rather than the
  * departed Entei's standing for up to `READ_MS`, its hits counted to Entei's energy. Until that read is back, as at the
  * battle's start, the opponent is named as nobody.
  */
@@ -336,7 +336,7 @@ test.each([
   ],
 ])('switches to a counter once the opponent switched in has flown in: %s', async (_, flying, dropped, told) => {
   const bench: Point = [0.903, 0.608];
-  const icons = ICONS.map((icon) => ({ ...icon, species: icon.species === 'Zeraora' ? 'Gengar' : icon.species }));
+  const icons = withSpecies({ Zeraora: 'Gengar' });
   const golem = painted(fixture('battle-gengar-label-short'), [244, 249, 251], [0.27, 0.148, 0.315, 0.185]);
   const { phone, clock, taps } = scripted(
     {

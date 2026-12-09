@@ -15,8 +15,8 @@ import { relative, type ParsedEvent } from './event-schedule.js';
 import { eventStore, useEventStore } from './event-store.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
 import { useDismiss } from './popover.js';
-import { useReleaseStore } from './release-store.js';
 import { toHash } from './router.js';
+import { useStore } from './store.js';
 
 /** One entry in the list, whatever kind of thing it reports. */
 export interface Notice {
@@ -122,8 +122,8 @@ interface Source {
   clearAll: () => void;
 }
 
-/** Every kind of notice, in the order the list shows them. */
-const SOURCES: readonly Source[] = [
+/** Every kind of notice, in the order the list shows them. Exported for the test that holds each to its own store. */
+export const SOURCES: readonly Source[] = [
   { notices: pgsharpNotices, clearAll: () => pgsharpReleaseStore.acknowledge() },
   { notices: coinBagNotices, clearAll: () => coinBagReleaseStore.acknowledge() },
   { notices: eventNotices, clearAll: () => eventStore.acknowledge(eventStore.newlyVisible()) },
@@ -132,8 +132,8 @@ const SOURCES: readonly Source[] = [
 export function Notices() {
   // Each redraws this whenever its store changes; the stores themselves are read through `SOURCES`.
   useEventStore();
-  useReleaseStore(pgsharpReleaseStore);
-  useReleaseStore(coinBagReleaseStore);
+  useStore(pgsharpReleaseStore);
+  useStore(coinBagReleaseStore);
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 

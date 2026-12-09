@@ -7,11 +7,12 @@
  *
  * ## What the export carries
  *
- * Ten top-level sections, of which only two are read. The right-hand column states whether the check pins the section:
+ * Ten top-level sections, of which three are read: `pokemons` and `tags` by `rowsOf`, and `account` by `trainerOf` for
+ * its `name` alone. The right-hand column states whether the check pins the section:
  *
  * | Section    | Pinned?            | Notes                                                               |
  * | ---------- | ------------------ | ------------------------------------------------------------------- |
- * | `account`  | no                 | Buddy stats, walk souvenirs, map progress, account-level IDs        |
+ * | `account`  | no                 | Trainer `name`, buddy stats, walk souvenirs, map progress, IDs      |
  * | `friends`  | no                 | Null on every export seen so far                                    |
  * | `gifting`  | no                 | Null on every export seen so far                                    |
  * | `items`    | no                 | Bag contents, item by item                                          |
@@ -22,14 +23,15 @@
  * | `time`     | no                 | When PGSharp wrote the export, e.g. `2026-12-04 09:53:26 AEDT`      |
  * | `trading`  | no                 | Trade-history counters                                              |
  *
- * ## Why only two
+ * ## Why only two are pinned
  *
- * The check pins what the code depends on, not what the export happens to carry. A PGSharp release that adds a field
+ * The check pins what the rows depend on, not what the export happens to carry. A PGSharp release that adds a field
  * under `account` or reshapes a `pokedex` entry passes silently; a rename like `pokemonDisplay.alignment` → `.align`
- * fails at the first Pokémon that hits it. Pinning the eight sections nothing reads would make the check fire on every
- * cosmetic release — today's two-sample diff (v1 → v2) shows no field-level drift in the sections we read, only new
- * data filling previously empty maps in `account` and a handful of consumables used — and would add maintenance cost
- * for a signal we do not need.
+ * fails at the first Pokémon that hits it. `account` stays unpinned although `trainerOf` reads its `name`: a missing or
+ * non-string name only leaves the trainer unnamed, as an export older than the block does anyway. Pinning the seven
+ * sections nothing reads would make the check fire on every cosmetic release — today's two-sample diff (v1 → v2) shows
+ * no field-level drift in the sections we read, only new data filling previously empty maps in `account` and a handful
+ * of consumables used — and would add maintenance cost for a signal we do not need.
  *
  * ## After the reviver
  *
@@ -308,8 +310,9 @@ function validateTag(value: unknown, path: string): void {
 /**
  * The parsed export's shape matches `Snapshot`, or a `SchemaError` naming the first field that failed. Called from
  * `parseSnapshot` after the reviver has run, so the IDs the reviver converts to strings arrive as the strings `Mon`
- * and `Tag` declare. The eight top-level sections `rowsOf` does not read — `account`, `friends`, `gifting`, `items`,
- * `player`, `pokedex`, `time`, `trading` — are not inspected: see the module doc for why.
+ * and `Tag` declare. The other eight top-level sections — `account`, `friends`, `gifting`, `items`, `player`,
+ * `pokedex`, `time`, `trading` — are not inspected, `account` although `trainerOf` reads its `name`: see the module doc
+ * for why.
  */
 export function validateSnapshot(value: unknown): asserts value is Snapshot {
   const root = asObject(value, '$');

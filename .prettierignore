@@ -1,5 +1,2 @@
-/.claude/worktrees/
-/dist/
 /pnpm-lock.yaml
 /resources/gpx.xsd
-/.types/

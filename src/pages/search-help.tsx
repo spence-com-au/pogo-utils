@@ -53,7 +53,8 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
         }
       }}
     >
-      {/* `method="dialog"` closes it on Close with nothing to write, and the form carries the padding `.modal` wants. */}
+      {/* `method="dialog"` closes it on Close with nothing to write, and the form carries the padding `.modal` wants.
+       */}
       <form method="dialog">
         <h2 id="syntaxLabel">How to write a search</h2>
         <p class="lead">Every filter is in the list that opens as you type, with what it means.</p>
@@ -154,7 +155,7 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
           <dt>
             <code>pika</code>
           </dt>
-          <dd>A word finds Pokémon whose species or nickname starts with it.</dd>
+          <dd>A word finds Pokémon whose species, nickname or tag starts with it.</dd>
         </dl>
 
         <h3>Functions</h3>

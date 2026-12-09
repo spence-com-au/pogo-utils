@@ -8,20 +8,19 @@
  * side rather than one file's worth of scripted battles one after another.
  */
 
-import { decodePng, type Image } from '../../../core/png.mts';
+import { type Image } from '../../../core/png.mts';
 import { useEngine } from '../../../core/ocr.mts';
 import { wasmEngine } from '../../../core/node/test-wasm.mts';
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { setImmediate } from 'node:timers/promises';
 import { afterAll } from 'vitest';
-import { silhouetteOfIcon } from '../party.mts';
 import { type Point } from '../layout.mts';
 import { type Fight, type Reporter } from '../reporter.mts';
 import { type Phone } from '../phone.mts';
 import { GAME_ALONE } from '../overlay.mts';
+import { BALLS } from '../recognise.mts';
 import { DATA } from '../../../testing/game-master.mts';
 import { LOST_MS, run, type Clock, type Options } from '../run.mts';
+import { fixture, ICONS, TYPE_ICONS } from './test-fixtures.mts';
 
 /**
  * How long Tesseract takes over a band of a battle's frame, in milliseconds: 33 on average over 112 bands of two live
@@ -38,10 +37,7 @@ export const OCR_MS = 35;
 const engine = wasmEngine();
 afterAll(() => engine.terminate());
 
-export { DATA };
-
-export const fixture = (name: string) =>
-  decodePng(readFileSync(fileURLToPath(new URL(`../fixtures/${name}.png`, import.meta.url))));
+export { DATA, fixture, ICONS };
 
 /**
  * The first of `scenes` showing what a kept frame does. A kept frame is a copy, a stream's frame lasting only until the
@@ -63,16 +59,9 @@ export function recorder(): Reporter & { events: string[]; fights: Fight[] } {
   };
 }
 
-/** The icons `party.test.mts` reads the party screens against. */
-export const ICONS = readdirSync(new URL('../fixtures/icons/', import.meta.url)).map((icon) => ({
-  species: DATA.forms.find((form) => form.icon === icon)?.species ?? icon,
-  silhouette: silhouetteOfIcon(fixture(`icons/${icon.replace(/[.]png$/, '')}`)),
-}));
-
-/** The game's icon for each type, by the game master's type names. */
-const TYPE_ICONS = Object.fromEntries(
-  DATA.types.map((type) => [type, fixture(`types/POKEMON_TYPE_${type.toUpperCase()}`)]),
-);
+/** `ICONS` with each species in `standing` read as the one it maps to, as an icon standing for another Pokémon. */
+export const withSpecies = (standing: Readonly<Record<string, string>>) =>
+  ICONS.map((icon) => ({ ...icon, species: standing[icon.species] ?? icon.species }));
 
 export interface Scene {
   frame: Image;
@@ -362,8 +351,13 @@ export function pasted(
 /** Where our first Poké Ball is on the Pixel 4 XL's frames, as a box for `painted`. */
 export const FIRST_BALL = [0.045, 0.19, 0.071, 0.215];
 
+const ballBox = (x: number) => [x - 0.01, 0.192, x + 0.01, 0.213];
+
 /** Where the opponent's Poké Balls are on the Pixel 4 XL's frames, as boxes for `painted`. */
-export const THEIR_BALLS = [0.842, 0.892, 0.944].map((x) => [x - 0.01, 0.192, x + 0.01, 0.213]);
+export const THEIR_BALLS = BALLS.opponent.map(ballBox);
+
+/** Where both sides' Poké Balls are on the Pixel 4 XL's frames, as boxes for `painted`. */
+export const ALL_BALLS = [...BALLS.own, ...BALLS.opponent].map(ballBox);
 
 /** Where the banner is on the Pixel 8 Pro's frames, Charizard's in full, as a box for `pasted`. */
 export const PILL = [0.15, 0.6, 0.85, 0.82];

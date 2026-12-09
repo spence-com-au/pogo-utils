@@ -88,7 +88,9 @@ export class InventoryStore extends Store {
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
 
-  /** The open prompt's resolver, called by `answerReplace` with the reader's choice, or by cancellation with `false`. */
+  /**
+   * The open prompt's resolver, called by `answerReplace` with the reader's choice, or by cancellation with `false`.
+   */
   #pendingResolve: ((approved: boolean) => void) | null = null;
 
   /** Reads each phone `phones` comes to hold, unless it is the one last read. */
