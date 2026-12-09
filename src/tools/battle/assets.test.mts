@@ -1,6 +1,6 @@
 /**
  * The vended silhouettes against the icons they were outlined from, and against the vended game master whose forms
- * they are for; and the type icons read through a `Download`.
+ * they are for; and the type icons and silhouettes read through a `Download`.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -8,7 +8,8 @@ import { expect, test, vi } from 'vitest';
 import { GAME_MASTER, SILHOUETTES } from '../../generated.ts';
 import { type GameData } from '../../core/game-master.mts';
 import { decodePng } from '../../core/png.mts';
-import { decodeSilhouettes, formIcons, typeIcons, type Download, type Silhouettes } from './assets.mts';
+import { FETCH_BATCH, ICON_BASE } from '../../pokedex/icons.ts';
+import { decodeSilhouettes, formIcons, silhouettesFor, typeIcons, type Download, type Silhouettes } from './assets.mts';
 import { silhouetteOfIcon } from './party.mts';
 
 const root = new URL('../../../', import.meta.url);
@@ -65,4 +66,50 @@ test('each type is read off its icon, and one whose icon cannot be had is left o
   expect(Object.keys(icons).sort()).toStrictEqual(DATA.types.filter((type) => type !== 'Fairy').sort());
   expect(icons.Water?.width).toBeGreaterThan(0);
   expect(console.error).toHaveBeenCalledWith(expect.stringContaining('FAIRY.png: 404 Not Found'));
+});
+
+// Two batches and a part, each batch's downloads finishing in the reverse of their order, so that a result in
+// download-completion order, or batches that did not wait for one another, would show.
+test('each form is outlined in the game master order, `FETCH_BATCH` at a time, and one that cannot be had is left out', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  const count = FETCH_BATCH * 2 + 3;
+  const icons = Array.from({ length: count }, (_, at) => `pm${count - at}.icon.png`);
+  const data = {
+    forms: icons.map((icon, at) => ({ icon, species: `Species ${at}` })),
+    megas: [],
+    species: [],
+  } as unknown as GameData;
+  const bytes = readFileSync(new URL(`fixtures/icons/${ICONS[0]}`, import.meta.url));
+  const missing = icons[1];
+  const undecodable = icons[2];
+  const started: string[] = [];
+  let running = 0;
+  let most = 0;
+
+  const download: Download = async (file, url, decode) => {
+    expect(url).toBe(ICON_BASE + file);
+    started.push(file);
+    running++;
+    most = Math.max(most, running);
+
+    await new Promise((resolve) => setTimeout(resolve, FETCH_BATCH - ((started.length - 1) % FETCH_BATCH)));
+
+    running--;
+
+    if (file === missing) {
+      throw new Error(`${url}: 404 Not Found`);
+    }
+
+    return decode(file === undecodable ? new Uint8Array(4) : bytes);
+  };
+
+  const read = await silhouettesFor(data, download);
+
+  expect(most).toBe(FETCH_BATCH);
+  expect(started).toStrictEqual(icons);
+  expect([...read.keys()]).toStrictEqual(icons.filter((icon) => icon !== missing && icon !== undecodable));
+  expect(read.get(icons[0] ?? '')?.species).toBe('Species 0');
+  expect(console.error).toHaveBeenCalledTimes(2);
+  expect(console.error).toHaveBeenCalledWith(expect.stringContaining('404 Not Found; its forms are left out'));
 });
