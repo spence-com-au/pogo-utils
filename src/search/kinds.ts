@@ -7,6 +7,7 @@
  * round trip never depends on a reader being able to spell its own result.
  */
 
+import { MAX_LEVEL } from '../core/game-master.mts';
 import { fold } from '../pokemon/names.js';
 
 /**
@@ -159,11 +160,8 @@ export function numberRangeUpTo(most: number, what: string): Kind<Span> {
   });
 }
 
-/**
- * The lowest level and the highest, which are the first and last the game master gives a CP multiplier for. Candy takes
- * a Pokémon to 50, and a Best Buddy's boost one past that.
- */
-export const LEVEL_SPAN = { from: 1, to: 51 } as const;
+/** The lowest level and the highest, which is a Best Buddy's at `MAX_LEVEL`. */
+export const LEVEL_SPAN = { from: 1, to: MAX_LEVEL } as const;
 
 /**
  * A level, or a span of them, in the halves a power-up moves a Pokémon by: `20.5`, `40-` or `30..35.5`. An end outside

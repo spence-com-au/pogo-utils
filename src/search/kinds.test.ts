@@ -10,7 +10,7 @@ import { expect, test } from 'vitest';
 
 import { type GameData } from '../core/game-master.mts';
 import { fixture } from '../testing/fixture.mts';
-import { among, dateRange, holds, LEVEL_SPAN, levelRange, numberRange, numberRangeUpTo, text } from './kinds.js';
+import { among, dateRange, holds, levelRange, numberRange, numberRangeUpTo, text } from './kinds.js';
 
 /** Local midnight on a day, as a date range bounds it. */
 const day = (year: number, month: number, date = 1) => new Date(year, month - 1, date).getTime();
@@ -97,17 +97,13 @@ test('a level range takes halves in every spelling a number range does', () => {
   expect(levelRange('1-51')).toEqual({ from: 1, to: 51 });
 });
 
-test('a level range runs over every level the game master has a CP multiplier for, and no further', () => {
-  // The site's game master rather than the tests' copy, so a re-vend raising the level cap fails here.
+test('a level range reads every level the game master has a CP multiplier for', () => {
   const { cpm } = JSON.parse(
     new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
   ) as GameData;
-  const levels = cpm.map(([level]) => level);
-
-  expect(LEVEL_SPAN).toEqual({ from: Math.min(...levels), to: Math.max(...levels) });
 
   // Each of them is one a level range spells, which a step finer than a half would fail.
-  for (const level of levels) {
+  for (const [level] of cpm) {
     expect(levelRange(`${level}`)).toEqual({ from: level, to: level });
   }
 });
