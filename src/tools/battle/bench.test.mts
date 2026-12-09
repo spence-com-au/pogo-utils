@@ -55,6 +55,13 @@ function fieldOf(party: readonly string[], slot: number, over: Partial<Field> = 
   };
 }
 
+/** A read of our HUD naming `own`, at `ownCp`, with `moves` under the buttons. */
+const hud = (own: string | null, ownCp: number | null = null, moves = new Map<number, string>()) => ({
+  own,
+  ownCp,
+  moves,
+});
+
 /** A bench and what it tells, each event after the side it is of. */
 function benchOf(): { bench: Bench; events: string[] } {
   const events: string[] = [];
@@ -130,7 +137,7 @@ test('tries a dropped tap once more, then nothing more for `REFUSED_MS`', () => 
   const { bench, events } = benchOf();
   const party = ['Tyranitar', 'Kyogre', 'Giratina'];
   const field = fieldOf(party, 0, { moves: new Map([[0.31, 'Stone Edge']]), lit: [0.31] });
-  const tyranitar = { own: 'Tyranitar', ownCp: null };
+  const tyranitar = hud('Tyranitar');
 
   bench.newcomer(0, true);
   bench.decide({ ...field, now: 3_000 });
@@ -177,7 +184,7 @@ test('takes a tap refused within `TIMER_MS` of a switch that went through as the
   bench.newcomer(0, true);
   bench.decide({ ...field, now: 3_000 });
   bench.tapped({ ...field, now: 3_000 });
-  expect(bench.judge({ own: 'Kyogre', ownCp: null }, 5_000, field.party, 5_000)).toEqual({ kind: 'took' });
+  expect(bench.judge(hud('Kyogre'), 5_000, field.party, 5_000)).toEqual({ kind: 'took' });
 
   bench.sentIn(0);
   bench.newcomer(10_000, true);
@@ -188,7 +195,7 @@ test('takes a tap refused within `TIMER_MS` of a switch that went through as the
   expect(bench.chosen?.slot).toBe(2);
 
   bench.tapped(after);
-  expect(bench.judge({ own: 'Tyranitar', ownCp: null }, 14_000, field.party, 14_000)?.kind).toBe('refused');
+  expect(bench.judge(hud('Tyranitar'), 14_000, field.party, 14_000)?.kind).toBe('refused');
   expect(events.at(-1)).toBe('own: Kyogre not sent in: the switch timer is running');
 });
 
@@ -205,11 +212,51 @@ test('records a tap made while ours out is unread against the slot the switch wa
 
   expect(bench.chosen).toBe(undefined);
   expect(bench.switching).toBe(true);
-  expect(bench.judge({ own: 'Tyranitar', ownCp: null }, 5_000, field.party, 5_000)).toMatchObject({
+  expect(bench.judge(hud('Tyranitar'), 5_000, field.party, 5_000)).toMatchObject({
     kind: 'refused',
     from: 0,
   });
   expect(events[0]).toMatch(/^own: switching to Kyogre against Salamence/);
+});
+
+/**
+ * Tyranitar, nicknamed so the HUD names no species of ours, tapped away from to Kyogre, their cards showing `cps`, our
+ * CP read as `tappedAt` as the card is tapped.
+ */
+function nicknamed(cps: readonly number[], tappedAt: number | null) {
+  const { bench } = benchOf();
+  const field = fieldOf(['Tyranitar', 'Kyogre', 'Giratina'], 0);
+  const party = field.party.map((card, i) => ({ ...card, cp: cps[i] ?? null }));
+  const tapped = { ...field, party, facing: { ...field.facing, own: { ...field.facing.own, cp: tappedAt } } };
+
+  bench.newcomer(0, true);
+  bench.decide({ ...tapped, now: 3_000 });
+  bench.tapped({ ...tapped, now: 3_000 });
+
+  return { bench, party };
+}
+
+// Near a league's cap, two of ours can share a CP, which then tells neither: the labels do.
+test.each([
+  ['Kyogre’s', 'Blizzard', 'took'],
+  ['Tyranitar’s', 'Stone Edge', 'refused'],
+] as const)('judges a switch between two of the same CP by %s label', (_, label, kind) => {
+  const { bench, party } = nicknamed([2400, 2400], 2400);
+
+  expect(bench.judge(hud(null, 2400), 5_000, party, 5_000), 'no label read').toBe(undefined);
+  expect(bench.switching).toBe(true);
+  expect(bench.judge(hud(null, 2400, new Map([[0.31, label]])), 6_000, party, 6_000)?.kind).toBe(kind);
+});
+
+// Our CP unread as the card is tapped, as Palkia's `CP 44673` was, the cards' CPs stand for it.
+test.each([
+  [2350, 'took'],
+  [2400, 'refused'],
+  [2380, undefined],
+] as const)('judges a switch tapped with our CP unread by the card showing CP %i', (cp, kind) => {
+  const { bench, party } = nicknamed([2400, 2350], null);
+
+  expect(bench.judge(hud(null, cp), 5_000, party, 5_000)?.kind).toBe(kind);
 });
 
 /** Giratina out against Salamence, Dragon Pulse lit, switched to Kyogre and banking Dragon Pulse on the bench. */
@@ -232,7 +279,7 @@ const SALAMENCE_LOW: Partial<Field> = { hp: { own: 1, opponent: 0.05 }, shields:
 test('sends in after a faint the slot whose banked energy finishes the opponent', () => {
   const { bench, party } = giratinaBanked();
 
-  expect(bench.judge({ own: 'Kyogre', ownCp: null }, 5_000, cards(party), 5_000)).toEqual({ kind: 'took' });
+  expect(bench.judge(hud('Kyogre'), 5_000, cards(party), 5_000)).toEqual({ kind: 'took' });
   expect(bench.next(fieldOf(party, 1, SALAMENCE_LOW), new Set([1]))).toEqual({
     slot: 0,
     why: 'its banked Dragon Pulse finishes Salamence',
@@ -261,7 +308,7 @@ test('draws a shield with energy banked on the bench once the switch timer allow
     lit: [0.31],
   });
 
-  expect(bench.judge({ own: 'Kyogre', ownCp: null }, 5_000, field.party, 5_000)).toEqual({ kind: 'took' });
+  expect(bench.judge(hud('Kyogre'), 5_000, field.party, 5_000)).toEqual({ kind: 'took' });
 
   bench.decide({ ...field, now: 47_999 });
   expect(bench.chosen, 'the switch timer from Kyogre going in').toBe(undefined);

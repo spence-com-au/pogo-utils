@@ -12,8 +12,9 @@ import { place, type Point, type Size } from './layout.mts';
 import { type Meta } from './meta.mts';
 import { type Card } from './party.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
+import { type Sighting } from './read.mts';
 import { type Reporter } from './reporter.mts';
-import { clearerOf, counterOf, nextOut, refugeOf, resisterOf, stripperOf, type Switch } from './strategy.mts';
+import { activeOf, clearerOf, counterOf, nextOut, refugeOf, resisterOf, stripperOf, type Switch } from './strategy.mts';
 
 /**
  * How long after a bench card's tap our HUD is read again to see whether the switch took, in milliseconds. Recorded on
@@ -199,12 +200,12 @@ export class Bench {
 
   /**
    * The switch under way judged by our HUD as a read begun at `at` shows it, at `now`: by which of the two it names,
-   * where it names either and they differ, before our CP. Palkia's `CP 4673` read as `CP 44673`, and so as no CP at
-   * all, for 16s after its switch was dropped, its name read throughout. Undefined where nothing is under way, or the
-   * read tells neither.
+   * where it names either and they differ, before our CP, and that before the labels. Palkia's `CP 4673` read as
+   * `CP 44673`, and so as no CP at all, for 16s after its switch was dropped, its name read throughout; a nickname
+   * names neither. Undefined where nothing is under way, or the read tells neither.
    */
   judge(
-    { own, ownCp }: { own: string | null; ownCp: number | null },
+    { own, ownCp, moves }: Pick<Sighting, 'own' | 'ownCp' | 'moves'>,
     at: number,
     party: readonly Card[],
     now: number,
@@ -221,7 +222,28 @@ export class Bench {
 
     const was = party[switching.from]?.species;
     const byName = own !== null && was !== switching.to && (own === was || own === switching.to);
-    const stayed = byName ? own === was : ownCp === null || switching.cp === null ? undefined : ownCp === switching.cp;
+
+    // Our CP as read before the tap, or failing that as its card shows it, tells only where the card switched to shows
+    // another, which two near the league's cap may not. Any CP but the one read before the tap is the newcomer's, but a
+    // card's is read off another screen, so a CP that differs from it is taken as the newcomer's only where it is its
+    // card's.
+    const wasCp = switching.cp ?? party[switching.from]?.cp ?? null;
+    const toCp = party[switching.slot]?.cp ?? null;
+    const byCp =
+      ownCp === null || wasCp === toCp
+        ? undefined
+        : ownCp === wasCp
+          ? true
+          : switching.cp !== null || ownCp === toCp
+            ? false
+            : undefined;
+
+    // The labels read, held by one of the two cards and not the other, tell where the names and CPs do not.
+    const fits = (slot: number) => activeOf(this.#data, party, new Set(), moves.values(), slot) === slot;
+    const fitsWas = fits(switching.from);
+    const byMoves = fitsWas === fits(switching.slot) ? undefined : fitsWas;
+
+    const stayed = byName ? own === was : (byCp ?? byMoves);
 
     if (stayed === undefined) {
       return undefined;
