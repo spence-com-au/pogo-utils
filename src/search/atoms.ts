@@ -35,6 +35,15 @@ export interface Atom {
   /** What goes between the brackets, which the Search box says under the atom's row. */
   help: string;
 
+  /** What the atom finds, in a sentence, which the Search page's help dialog says beside its name. */
+  description: string;
+
+  /**
+   * A call as a reader would type it, shown under the description. Where some of the atom's values are in `NATIVE`,
+   * it is one of them, so the dialog can show what Copy writes for it as well: `atoms.test.ts` holds both.
+   */
+  example: string;
+
   /** The value between the brackets as the pill keeps it, trimmed, or a throw saying why it cannot be read. */
   value: (typed: string) => string;
 
@@ -58,16 +67,19 @@ type Call = Extract<Leaf, { kind: 'atom' }>;
 /** The punctuation that would mean something outside a call, and so is refused inside one. */
 const OUTSIDE = /([,&|!;:])/u;
 
+/** What an atom says of itself, as against what its kind and judge do. */
+type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'>;
+
 /**
  * An atom whose value is read as `kind` reads it. The kind runs on every row judged as well as on the way in, which
  * keeps the tree holding nothing but the text the reader typed; a fold or a date is cheap beside the walk it sits in.
  */
-function atom<T>(name: string, label: string, kind: Kind<T>, judge: (value: T, row: Row) => Answer): Atom {
+function atom<T>(about: About, kind: Kind<T>, judge: (value: T, row: Row) => Answer): Atom {
+  const { name } = about;
   const { stretch, every } = kind;
 
   return {
-    name,
-    label,
+    ...about,
     help: kind.help,
     value: (typed) => {
       const value = typed.trim();
@@ -105,14 +117,30 @@ const REGISTRY: readonly Atom[] = [
    * under `costume` too. Several names are a costume the export named only by its enum, and null one the game master
    * has no name for at all.
    */
-  atom('costume', 'Costume (specific)', text, (needle, row) => among(needle, row.costume)),
+  atom(
+    {
+      name: 'costume',
+      label: 'Costume (specific)',
+      description: 'A costume, by part of its name.',
+      example: 'costume(holiday)',
+    },
+    text,
+    (needle, row) => among(needle, row.costume),
+  ),
 
   /*
    * The form that is not a costume: Alola, Origin, an Unown's letter. An ordinary form has no name and so is no, while
    * a species the game master could not resolve has no form to look at either way.
    */
-  atom('form', 'Form (specific)', text, (needle, row) =>
-    among(needle, row.species === null ? null : row.form === null ? [] : [row.form]),
+  atom(
+    {
+      name: 'form',
+      label: 'Form (specific)',
+      description: 'A form such as Alola or Origin, by part of its name.',
+      example: 'form(alola)',
+    },
+    text,
+    (needle, row) => among(needle, row.species === null ? null : row.form === null ? [] : [row.form]),
   ),
 
   /*
@@ -120,16 +148,30 @@ const REGISTRY: readonly Atom[] = [
    * kept in the middle of one — `Great PvP` — can be found. The export always carries the field, the schema refusing
    * one without it, and keeps it empty for a Pokémon never given a nickname, which is no.
    */
-  atom('nickname', 'Nickname (contains)', text, (needle, row) =>
-    among(needle, row.nickname === null ? [] : [row.nickname]),
+  atom(
+    {
+      name: 'nickname',
+      label: 'Nickname (contains)',
+      description: 'Part of a nickname, anywhere in it.',
+      example: 'nickname(pvp)',
+    },
+    text,
+    (needle, row) => among(needle, row.nickname === null ? [] : [row.nickname]),
   ),
 
   /*
    * Anywhere in the species' English name and nowhere else: not its form, costume, dex number or family, which have
    * terms of their own, nor its nickname. A species the game master could not resolve has no name to look in.
    */
-  atom('species', 'Species (contains)', text, (needle, row) =>
-    among(needle, row.species === null ? null : [row.species]),
+  atom(
+    {
+      name: 'species',
+      label: 'Species (contains)',
+      description: 'Part of a species name, anywhere in it. Nicknames are left out.',
+      example: 'species(saur)',
+    },
+    text,
+    (needle, row) => among(needle, row.species === null ? null : [row.species]),
   ),
 
   /*
@@ -137,12 +179,31 @@ const REGISTRY: readonly Atom[] = [
    * up, and each on its own for a PvP search such as `attack(0)`. The export carries every IV of every Pokémon, so
    * these always answer. `stamina` rather than `hp`, which the game already reads as the HP range.
    */
-  atom('iv', 'IV total', numberRangeUpTo(45, 'An IV total'), (span, { iv }) =>
-    holds(span, iv.attack + iv.defense + iv.stamina),
+  atom(
+    { name: 'iv', label: 'IV total', description: 'The three IVs added up, from 0 to 45.', example: 'iv(37-45)' },
+    numberRangeUpTo(45, 'An IV total'),
+    (span, { iv }) => holds(span, iv.attack + iv.defense + iv.stamina),
   ),
-  atom('attack', 'Attack IV (exact)', IV, (span, row) => holds(span, row.iv.attack)),
-  atom('defense', 'Defence IV (exact)', IV, (span, row) => holds(span, row.iv.defense)),
-  atom('stamina', 'HP IV (exact)', IV, (span, row) => holds(span, row.iv.stamina)),
+  atom(
+    { name: 'attack', label: 'Attack IV (exact)', description: 'The Attack IV, from 0 to 15.', example: 'attack(0)' },
+    IV,
+    (span, row) => holds(span, row.iv.attack),
+  ),
+  atom(
+    {
+      name: 'defense',
+      label: 'Defence IV (exact)',
+      description: 'The Defence IV, from 0 to 15.',
+      example: 'defense(15)',
+    },
+    IV,
+    (span, row) => holds(span, row.iv.defense),
+  ),
+  atom(
+    { name: 'stamina', label: 'HP IV (exact)', description: 'The HP IV, from 0 to 15.', example: 'stamina(15)' },
+    IV,
+    (span, row) => holds(span, row.iv.stamina),
+  ),
 
   /*
    * When it was caught, against a span of the reader's own calendar: `caught(2024)` runs from midnight on New Year's
@@ -150,8 +211,12 @@ const REGISTRY: readonly Atom[] = [
    * answers.
    */
   atom(
-    'caught',
-    'Catch date',
+    {
+      name: 'caught',
+      label: 'Catch date',
+      description: 'When you caught it: a year, a month or a day. Put `..` between two dates for a span.',
+      example: 'caught(2024)',
+    },
     dateRange,
     ({ from, before }, row) => (from === null || row.caught >= from) && (before === null || row.caught < before),
   ),

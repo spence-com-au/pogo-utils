@@ -17,7 +17,7 @@ import { clausesOf } from './clauses.js';
 import { judging } from './judge.js';
 import { current } from './optimise.js';
 import { read } from './parse.js';
-import { emptyState, fromFragment, toFragment } from './query.js';
+import { copiesAs, emptyState, fromFragment, toFragment } from './query.js';
 import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 
 const decode = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
@@ -76,6 +76,23 @@ function refusedFor(query: string): string {
 
   return error;
 }
+
+test.for([...ATOMS.values()])(
+  '`$name(…)` says what it finds, with an example calling it',
+  ({ name, description, example }) => {
+    // The help dialog lists every atom this way, so one without either would show a gap there.
+    expect(description).toMatch(/^[A-Z].*\.$/u);
+    expect(onlyLeaf(example)).toMatchObject({ kind: 'atom', name, negated: false });
+  },
+);
+
+test.for([...ATOMS.values()])(
+  '`$name(…)`’s example copies exactly where some of its values do',
+  ({ name, example }) => {
+    // So the dialog can show what Copy writes beside the example, wherever there is anything to show.
+    expect(copiesAs(example) !== null).toBe(NATIVE.some((row) => row.atom === name));
+  },
+);
 
 test('`name(value)` reads as an atom only where `name` is registered', () => {
   // `costume` is registered; the pill is one atom with its substring value, not a term plus a bracketed group.

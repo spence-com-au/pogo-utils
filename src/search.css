@@ -389,14 +389,17 @@ body[data-page='search'] {
    * between its enabled and disabled weights.
    *
    * *Save*, beside Copy, takes the same geometry and the outline: Copy stays the filled one, being the way out the
-   * string has. Copy and Save draw icons rather than words, and take a square of their own below. The naming dialog's
-   * two buttons are the same pair again, Save the filled one.
+   * string has. The `?` after them that opens the help dialog is outlined as Save is. All three draw icons rather than
+   * words, and take a square of their own below. The naming dialog's two buttons are the same pair again, Save the
+   * filled one, and the help dialog's Close is that filled one alone.
    */
 
   button.use,
   .output button.copy,
   .output button.save,
-  .naming button.confirm {
+  .output button.guide,
+  .naming button.confirm,
+  .syntax button.confirm {
     min-width: 5.75em;
     padding: 0 18px;
     border: 1px solid var(--accent);
@@ -409,7 +412,8 @@ body[data-page='search'] {
   }
 
   button.use,
-  .output button.save {
+  .output button.save,
+  .output button.guide {
     background: transparent;
     color: var(--accent);
   }
@@ -417,7 +421,9 @@ body[data-page='search'] {
   button.use:hover:not(:disabled),
   .output button.copy:hover:not(:disabled),
   .output button.save:hover:not(:disabled),
-  .naming button.confirm:hover:not(:disabled) {
+  .output button.guide:hover,
+  .naming button.confirm:hover:not(:disabled),
+  .syntax button.confirm:hover {
     filter: brightness(1.05);
   }
 
@@ -431,7 +437,9 @@ body[data-page='search'] {
 
   button.use:focus-visible,
   .output button.save:focus-visible,
-  .naming button.confirm:focus-visible {
+  .output button.guide:focus-visible,
+  .naming button.confirm:focus-visible,
+  .syntax button.confirm:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
   }
@@ -460,7 +468,7 @@ body[data-page='search'] {
     background: var(--start);
   }
 
-  /* Copy and Save side by side even in a phone's column, where stacked they would add a row to a card that sticks. */
+  /* The three side by side even in a phone's column, where stacked they would add a row to a card that sticks. */
 
   .output .buttons {
     display: flex;
@@ -471,7 +479,8 @@ body[data-page='search'] {
   /* A square for an icon, where the hold above is for a word. The clipboard fallback's words still widen Copy. */
 
   .output button.copy,
-  .output button.save {
+  .output button.save,
+  .output button.guide {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -807,8 +816,85 @@ body[data-page='search'] {
     margin-top: 14px;
   }
 
-  .naming .buttons button {
+  .naming .buttons button,
+  .syntax .buttons button {
     padding: 9px 18px;
+  }
+
+  /**
+   * The help dialog: a reference read top to bottom, so wider than the naming dialog and as tall as the window lets
+   * it be. The dialog scrolls rather than the form, and Close sticks to its foot so it is in reach wherever the reader
+   * has got to. Each example sits in a column of its own beside what it does, and above it on a phone. The column is
+   * one width in every section, so the sections line up, and wide enough for the longest example and `nickname(…)`.
+   */
+
+  .syntax {
+    width: min(620px, calc(100vw - 32px));
+  }
+
+  .syntax h2 {
+    margin: 0 0 6px;
+  }
+
+  .syntax h3 {
+    margin: 18px 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .syntax p,
+  .syntax dl {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .syntax .lead {
+    color: var(--muted);
+  }
+
+  .syntax p + dl {
+    margin-top: 10px;
+  }
+
+  .syntax dl {
+    display: grid;
+    grid-template-columns: 12.5em minmax(0, 1fr);
+    gap: 8px 16px;
+  }
+
+  .syntax dt,
+  .syntax dd {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .syntax code {
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--bg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .syntax .example {
+    display: block;
+    color: var(--muted);
+  }
+
+  .syntax .buttons {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    margin: 14px -16px -16px;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
   }
 
   /**
@@ -1416,12 +1502,30 @@ body[data-page='search'] {
 
     button.use,
     .output button.copy,
-    .output button.save {
+    .output button.save,
+    .output button.guide {
       padding: 9px 18px;
     }
 
     .output .buttons > button {
       flex: 1;
+    }
+
+    /* The `?` opens help rather than acting on the search, so it keeps its square rather than taking a share. */
+
+    .output .buttons > button.guide {
+      flex: none;
+    }
+
+    /* An example above what it does, the two columns leaving neither enough room on a phone. */
+
+    .syntax dl {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+    }
+
+    .syntax dd + dt {
+      margin-top: 10px;
     }
 
     /**

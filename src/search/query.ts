@@ -58,6 +58,23 @@ export function compose(state: Search) {
 }
 
 /**
+ * What Copy writes for a search typed into the box as it stands, or null where Copy is off: the text does not read, or
+ * it holds a function the game has no search for. The help dialog shows this beside each function's example, so what
+ * it says Copy writes is what Copy writes.
+ */
+export function copiesAs(typed: string): string | null {
+  const { tree } = readTyped(typed);
+
+  if (tree === null) {
+    return null;
+  }
+
+  const { query, error, localOnly } = compose({ tree, optimise: false });
+
+  return error === null && localOnly.length === 0 ? query : null;
+}
+
+/**
  * A link into the Search page asking for one name, which is what the Pokédex offers for a species and for its family.
  *
  * Built by writing a state out rather than by spelling the fragment, so the one place that knows the encoding is the
