@@ -11,8 +11,14 @@
  * tests `INVENTORY_OCR` changes, those `vitest related` finds importing `test-engine.mts`, which holds only while that
  * is the one module reading it. That leg is the one a drop would quietly stop covering, since the CLI is the default a
  * bare run takes, so it is held here too.
+ *
+ * `vend.yaml` and `prune.yaml` name files by hand: the `paths:` that trigger them, the `files:` each leg of `vend.yaml`
+ * commits and the `file_pattern` `prune.yaml` commits. A name left behind by a rename merges clean and fails only on a
+ * scheduled run, where `git add` refuses a path that matches nothing, so each is held to match a tracked file. Each
+ * leg's `vend:` value is held to a `vend:*` script for the same reason.
  */
 
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -61,6 +67,23 @@ const scriptsOf = (prefix: string) =>
     .map((script) => new RegExp(`^${prefix}:([\\w-]+)$`).exec(script)?.[1])
     .filter((name) => name !== undefined && name !== 'fix');
 
+/** The pathspecs of `.github/workflows/<workflow>`'s `push` trigger, which Git matches the way `git add` does. */
+const triggers = (workflow: string) => {
+  const block = /^ +paths:\n((?: +- '.+'\n)+)/m.exec(read(workflow))?.[1];
+
+  expect(block, `\`paths\` in ${workflow}`).toBeDefined();
+
+  return [...(block ?? '').matchAll(/'(.+)'/g)].map(([, path = '']) => path);
+};
+
+/** The pathspecs a workflow commits, each `files:` or `file_pattern:` line holding several, separated by spaces. */
+const committed = (workflow: string) =>
+  [...read(workflow).matchAll(/^ +(?:files|file_pattern): '([^$']+)'$/gm)].flatMap(([, line = '']) => line.split(' '));
+
+/** The pathspecs among `specs` that match no tracked file. */
+const untracked = (specs: string[]) =>
+  specs.filter((spec) => execFileSync('git', ['ls-files', '--', spec], { cwd: ROOT, encoding: 'utf8' }) === '');
+
 test('`lint.yaml` runs every `lint:*` check `package.json` defines', () => {
   expect(new Set(matrix('.github/workflows/lint.yaml', 'check'))).toStrictEqual(new Set(scriptsOf('lint')));
 });
@@ -84,4 +107,21 @@ test('`test-engine.mts` is the one module reading `INVENTORY_OCR`', () => {
     .filter((path) => /env(?:\.|\[')INVENTORY_OCR/.test(read(join('src', path))));
 
   expect(reading).toStrictEqual([join('core', 'node', 'test-engine.mts')]);
+});
+
+test.each(['vend', 'prune'])('`%s.yaml` names only paths that match a tracked file', (name) => {
+  const workflow = `.github/workflows/${name}.yaml`;
+  const specs = [...triggers(workflow), ...committed(workflow)];
+
+  expect(specs.length).toBeGreaterThan(0);
+  expect(untracked(specs)).toStrictEqual([]);
+});
+
+test('`vend.yaml` runs only `vend:*` scripts `package.json` defines', () => {
+  const vended = [...read('.github/workflows/vend.yaml').matchAll(/^ +vend: '([\w-]+)'$/gm)].map(
+    ([, name = '']) => name,
+  );
+
+  expect(vended.length).toBeGreaterThan(0);
+  expect(vended.filter((name) => !scriptsOf('vend').includes(name))).toStrictEqual([]);
 });
