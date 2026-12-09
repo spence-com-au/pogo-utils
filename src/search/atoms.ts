@@ -2,7 +2,8 @@
  * Function atoms: pills written `name(value)` that ask something the game's own search mostly cannot. Each entry is a
  * function the parser recognises by name and the judge answers client-side against the export. Where the game has a
  * term meaning exactly the same as an atom's value, `NATIVE` below says so and `clauses.ts` writes that term, so
- * `attack(15)` is copied as `4attack`. Any other atom is local-only: `clauses.ts` names it and the page disables Copy,
+ * `attack(15)` is copied as `4attack`, and an atom the game can always spell says how with `native`, so `tag(keep)` is
+ * copied as `#keep`. Any other atom is local-only: `clauses.ts` names it and the page disables Copy,
  * though its text still sits in the top input so the reader can see what their arrangement means.
  *
  * Parsing a typed `costume(gofest 2026)` is a context-sensitive rule: `(` keeps its grouping meaning everywhere else,
@@ -17,7 +18,18 @@
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { among, dateRange, holds, levelRange, numberRangeUpTo, text, type Kind, type Stretch } from './kinds.js';
+import {
+  among,
+  dateRange,
+  holds,
+  levelRange,
+  numberRangeUpTo,
+  prefix,
+  starts,
+  text,
+  type Kind,
+  type Stretch,
+} from './kinds.js';
 import { RANGES_BY_ID, type RangeId } from './terms.js';
 import { isGroup, type Leaf, type Node } from './tree.js';
 
@@ -50,7 +62,26 @@ export interface Atom {
 
   /** The stretch every value of the atom falls in: 0 up to 16 for one IV, and no end either way for a date. */
   every?: Stretch;
+
+  /**
+   * The name the game reads as this atom, for one whose every value has one: `tag(keep)` is `#keep`. `clauses.ts`
+   * writes that in its place, as it writes `NATIVE`'s terms for the atoms with only some values the game can take.
+   */
+  native?: (value: string) => string;
+
+  /**
+   * The id of the group in `terms.ts` the Search box lists the atom's row under, for one the game can always spell:
+   * `tag(…)` sits with Tagged. The rest are listed as local-only.
+   */
+  group?: string;
 }
+
+/**
+ * Whether a Pokémon carries a tag starting with `typed`. The game completes a tag's name, per the Tag panel's help, so
+ * `#keep` finds a tag called `Keepers`. `judge.ts` reads `#keep` by this too, which keeps `tag(keep)` and the `#keep`
+ * Copy writes for it finding the same Pokémon.
+ */
+export const tagged = (typed: string, row: Row): boolean => row.tags.some((tag) => starts(tag, typed));
 
 /** An atom pill. */
 type Call = Extract<Leaf, { kind: 'atom' }>;
@@ -131,6 +162,16 @@ const REGISTRY: readonly Atom[] = [
   atom('species', 'Species (contains)', text, (needle, row) =>
     among(needle, row.species === null ? null : [row.species]),
   ),
+
+  /*
+   * A tag the reader gave the Pokémon, which is the game's `#{tag}` spelt as a call: `tag(keep)` is `#keep`, judged by
+   * the same `tagged` and copied as it. The export names every tag on every Pokémon, so this always answers.
+   */
+  {
+    ...atom('tag', 'Tag (specific)', prefix, (needle, row) => tagged(needle, row)),
+    native: (value) => `#${value}`,
+    group: 'kept',
+  },
 
   /*
    * The IVs as numbers, where the game's search only has appraisal bars (`4attack`) and stars (`3*`): the three added
