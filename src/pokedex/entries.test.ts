@@ -219,7 +219,7 @@ test('a hunt is watched for exactly the species the PGSharp feed built from its 
   for (const { id, members, watched } of HUNTS) {
     const feed = PGSHARP_FILTERS.find(({ name }) => name === feeds[id]);
 
-    expect(feed, id).toBeDefined();
+    // A hunt whose species are all caught has no feed, and then it must watch for nothing too.
     expect(dexes([...members].filter(watched)), id).toEqual(dexes(feed?.pokemons ?? []));
   }
 });

@@ -246,9 +246,11 @@ export class MenuReader {
       this.#noBattle = 0;
     }
 
-    const silhouettes = menu.screen === 'party' && 'tap' in menu ? readParty(screenshot, this.#icons) : [];
+    let silhouettes: (string | null)[] = [];
 
     if (menu.screen === 'party' && 'tap' in menu) {
+      silhouettes = readParty(screenshot, this.#icons);
+
       if (mode.mode === 'gbl' && menu.cap !== undefined) {
         this.#cap = menu.cap;
       }

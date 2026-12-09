@@ -10,9 +10,10 @@ import { type GameData } from '../../core/game-master.mts';
 import { decodePng } from '../../core/png.mts';
 import { decodeSilhouettes, formIcons, typeIcons, type Download, type Silhouettes } from './assets.mts';
 import { silhouetteOfIcon } from './party.mts';
+import { DATA } from '../../testing/game-master.mts';
 
 const root = new URL('../../../', import.meta.url);
-const DATA = JSON.parse(readFileSync(new URL(GAME_MASTER, root), 'utf8')) as GameData;
+const LIVE = JSON.parse(readFileSync(new URL(GAME_MASTER, root), 'utf8')) as GameData;
 const ASSET = JSON.parse(readFileSync(new URL(SILHOUETTES, root), 'utf8')) as Silhouettes;
 const DECODED = decodeSilhouettes(ASSET);
 
@@ -33,7 +34,7 @@ test('the silhouettes are for every form icon of the vended game master, by its 
   expect(
     [...DECODED].map(([icon, { species }]) => [icon, species]),
     'the vended game master has moved: run `pnpm vend:silhouettes`',
-  ).toStrictEqual([...formIcons(DATA)]);
+  ).toStrictEqual([...formIcons(LIVE)]);
 });
 
 // A party card of a Mega is drawn as the Mega, so the card is read against its artwork and named for it: Mega Mewtwo Y
