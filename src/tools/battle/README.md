@@ -1,4 +1,4 @@
-# Trainer battles
+# Trainer Battles
 
 `pnpm battle` plays Pokémon GO's trainer battles on an Android phone over `adb`: Team Leader training, or GO Battle
 League against other trainers. How to run it is in the [root README](../../../README.md#trainer-battles) and in the
