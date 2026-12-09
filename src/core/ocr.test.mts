@@ -41,10 +41,10 @@ test('a move keeps its pluses through a fold', () => {
 /**
  * A Tesseract that cannot load its model exits before it reads its input, and an image bigger than a pipe holds then
  * fails to write. Without a guard on stdin that EPIPE is an unhandled error that kills the whole process rather than a
- * rejection the caller can catch, so the image here is noise: incompressible, it encodes to far more than 64 KiB.
+ * rejection the caller can catch, so the image here is 640 kB of raw pixels, far more than the 64 KiB a pipe holds.
  */
 test('a Tesseract that fails to start is a rejection naming why, however large the image', async () => {
-  const data = new Uint8Array(400 * 400 * 4).map(() => Math.floor(Math.random() * 256));
+  const data = new Uint8Array(400 * 400 * 4);
   const previous = process.env['TESSDATA_PREFIX'];
 
   // A folder that exists but is empty: Tesseract 5.5 ignores one that does not exist and falls back to its own.

@@ -202,9 +202,7 @@ test('puts the phone back as found once the page takes it back, where the Worker
   run.stop();
   await run.ended;
 
-  expect(events).toContain(
-    'stay_on_while_plugged_in not put back to 1 until the phone is next connected: the shell has gone',
-  );
+  expect(events).toContain('Stay-awake setting not put back until the phone is next connected: the shell has gone');
   expect(store.phone).toBe(back.connection);
   expect(back.ran).toEqual(['settings put global stay_on_while_plugged_in 1']);
 

@@ -47,7 +47,8 @@ export async function* decodeFrames(h264: Readable, { width, height }: Size): As
   });
 
   // Ended rather than piped through `pipe`'s own `end`, so that a source destroyed mid-stream — a recording `Screen`
-  // has stopped — still lets `ffmpeg` flush what it has and exit, rather than leaving it waiting on a stdin nobody ends.
+  // has stopped — still lets `ffmpeg` flush what it has and exit, rather than leaving it waiting on a stdin nobody
+  // ends.
   h264.on('error', () => ffmpeg.stdin.end());
   h264.on('close', () => ffmpeg.stdin.end());
   ffmpeg.stdin.on('error', () => {});

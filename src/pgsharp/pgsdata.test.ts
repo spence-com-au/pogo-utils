@@ -134,7 +134,7 @@ test('the opening bytes are the HLXBKUP magic and the password flag the app impo
   const backup = await buildBackup({ points: [], routes: [], hidden: 0 }, PASSWORD);
 
   // Version 2, flag 1: the password-protected flavour, since the app refuses the plain one on import and an empty
-  // password at its import prompt. `pgsdata.ts` says why the reader picks the password themselves.
+  // password at its import prompt. `pgsdata.ts` says why the panel hands in a fixed one.
   expect([...backup.bytes.subarray(0, 10)]).toEqual([0x48, 0x4c, 0x58, 0x42, 0x4b, 0x55, 0x50, 0x00, 2, 1]);
 });
 
