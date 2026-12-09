@@ -79,6 +79,7 @@ test("answers the opponent's switch with a counter, tapped once the newcomer has
     why: COUNTER,
     at: place(BENCH[0] ?? [0, 0], BENCH_ANCHOR, SCREEN),
     strip: false,
+    from: 0,
   });
   expect(bench.flying(1_500)).toBe(true);
   expect(bench.flying(3_000)).toBe(false);
@@ -189,6 +190,26 @@ test('takes a tap refused within `TIMER_MS` of a switch that went through as the
   bench.tapped(after);
   expect(bench.judge({ own: 'Tyranitar', ownCp: null }, 14_000, field.party, 14_000)?.kind).toBe('refused');
   expect(events.at(-1)).toBe('own: Kyogre not sent in: the switch timer is running');
+});
+
+// A move label misread as one none of ours holds, as `TIVE` read as Dive, leaves ours out unread as the card is tapped.
+test('records a tap made while ours out is unread against the slot the switch was decided from', () => {
+  const { bench, events } = benchOf();
+  const field = fieldOf(['Tyranitar', 'Kyogre', 'Giratina'], 0);
+
+  bench.newcomer(0, true);
+  bench.decide({ ...field, now: 3_000 });
+  expect(bench.chosen).toMatchObject({ slot: 1, from: 0 });
+
+  bench.tapped({ ...field, slot: undefined, now: 3_000 });
+
+  expect(bench.chosen).toBe(undefined);
+  expect(bench.switching).toBe(true);
+  expect(bench.judge({ own: 'Tyranitar', ownCp: null }, 5_000, field.party, 5_000)).toMatchObject({
+    kind: 'refused',
+    from: 0,
+  });
+  expect(events[0]).toMatch(/^own: switching to Kyogre against Salamence/);
 });
 
 /** Giratina out against Salamence, Dragon Pulse lit, switched to Kyogre and banking Dragon Pulse on the bench. */

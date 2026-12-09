@@ -74,6 +74,11 @@ test("a best buddy's level is its base multiplier and boost together, not the ba
   expect(byDex(149)).toMatchObject({ species: 'Dragonite', levels: [50] });
 });
 
+test('a Best Buddy is the one Pokémon the export badges', () => {
+  expect(byForm('DragoniteNormal')?.bestBuddy).toBe(true);
+  expect(rows.filter((row) => row.bestBuddy)).toHaveLength(1);
+});
+
 test('Normal and Unset fall back to the ordinary form', () => {
   expect(byDex(3)?.form).toBeNull();
   expect(byDex(700)).toMatchObject({ species: 'Sylveon', form: null });
@@ -91,11 +96,11 @@ test('shadow, purified, Dynamax and Gigantamax come off their enums', () => {
   expect(byDex(3)?.max).toBe('gigantamax');
 });
 
-test('the Max move levels come off breadMoves, 0 for one not listed, and null where an older export leaves it out', () => {
-  // Charmander has its attack at 2 and Max Spirit at 1, Pikachu has none, and Venusaur's export predates the field.
+test('the Max move levels come off breadMoves, 0 for one not listed', () => {
+  // Charmander has its attack at 2 and Max Spirit at 1, Venusaur its attack at 1, and Pikachu has none.
   expect(byDex(4)?.maxMoves).toEqual({ attack: 2, guard: 0, spirit: 1 });
+  expect(byDex(3)?.maxMoves).toEqual({ attack: 1, guard: 0, spirit: 0 });
   expect(byDex(25)?.maxMoves).toEqual({ attack: 0, guard: 0, spirit: 0 });
-  expect(byDex(3)?.maxMoves).toBeNull();
 });
 
 test('size is the recorded enum, or the height band where the game recorded none', () => {
@@ -161,7 +166,7 @@ test('a species the game master does not know is left null with a note, not file
   expect(byDex(9999)?.notes).toContain('species 9999 is not in the game master');
 });
 
-test('what only the export knows is read off it, and null where an export leaves out an optional field', () => {
+test('what only the export knows is read off it, and null where an export leaves out how far it walked', () => {
   expect(byDex(105)).toMatchObject({
     caught: 1600000000000,
     traded: true,
@@ -182,7 +187,7 @@ test('what only the export knows is read off it, and null where an export leaves
     party: false,
     defender: false,
     background: 'none',
-    megaLevel: null,
+    megaLevel: 0,
     buddyKm: null,
   });
 });
@@ -227,6 +232,7 @@ test('the raw game IDs are kept beside the row', () => {
     additionalCpMultiplier: 0,
     originDetailCase: 3,
     originEvents: [],
+    locationCard: 7,
   });
 });
 
