@@ -347,11 +347,11 @@ not yet started is offered the catalogue's kinds instead — Status, Type, Range
 rows, which is how a reader who does not know what to type finds out what there is.
 
 Between a call's brackets the box offers its value: the species for `species(…)`, and for `costume(…)`, `form(…)`,
-`nickname(…)`, `tag(…)` and `event(…)` the names in the open export, the one on the most Pokémon first. An event is
-offered by the game's own key for it with its underscores as spaces, as in `community day snivy event name`, since the
-game's English names cover only the older events. A call with nothing to offer, such as `iv(…)`, says what goes there
-instead. An empty call is not refused while the caret is still between its brackets, so taking an atom's row leaves time
-to type its value.
+`nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one on the most Pokémon first. An
+event is offered by the game's own key for it with its underscores as spaces, as in `community day snivy event name`,
+since the game's English names cover only the older events. A call with nothing to offer, such as `iv(…)`, says what
+goes there instead. An empty call is not refused while the caret is still between its brackets, so taking an atom's row
+leaves time to type its value.
 
 The `?` beside Copy and Save opens **How to write a search**, [`src/pages/search-help.tsx`](src/pages/search-help.tsx):
 the operators, the spans, the `+ @ # < >` marks and what a bare word matches, then every atom in `ATOMS` with its

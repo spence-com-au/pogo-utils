@@ -221,6 +221,7 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
   isLucky: asBoolean,
   pokemonTagIds: asStringArray,
   creationTimeMs: asNumber,
+  pokeball: asNumber,
   tradedTimeMs: asNumber,
   hatchedFromEgg: asBoolean,
   caughtInParty: asBoolean,

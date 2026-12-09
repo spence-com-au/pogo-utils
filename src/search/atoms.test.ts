@@ -1,6 +1,6 @@
 /**
  * Local-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `level(…)`, `caught(…)`,
- * `event(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call
+ * `event(…)`, `ball(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call
  * exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge answers the row against the
  * registered judge function, and that `clauses.js` lists the atom in its `localOnly` field so the page knows to disable
  * Copy — three ends of the same wire, which is why they sit in one file rather than threaded through three.
@@ -878,6 +878,78 @@ test('`event(…)` turns Copy off and comes back through a link and the box as t
 
   expect(clauses).toEqual(['shiny', 'event(gofest 2026)', '!event(community_day)']);
   expect(localOnly).toEqual(['event(gofest 2026)', 'event(community_day)']);
+  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+  expect(read(clauses.join('&')).tree).toEqual(tree);
+});
+
+/** The plain Charmander caught in the ball given. */
+const inBall = (ball: Row['ball']): Row => ({ ...byForm('CharmanderNormal'), ball });
+
+test('`ball(…)` reads as one pill holding the value as typed', () => {
+  expect(onlyLeaf('ball(master)')).toEqual({ kind: 'atom', name: 'ball', value: 'master', negated: false });
+  expect(onlyLeaf('!Ball( Poké Ball )')).toEqual({ kind: 'atom', name: 'ball', value: 'Poké Ball', negated: true });
+});
+
+test('`ball(…)` finds part of the ball’s name, folded as the other names are', () => {
+  // The fixture's Unown was caught in a Master Ball, and its Dragonite in the GO Safari Ball a Max Battle gives.
+  expect(judged('ball', 'master', byForm('UnownR'))).toBe(true);
+  expect(judged('ball', 'MASTER BALL', byForm('UnownR'))).toBe(true);
+  expect(judged('ball', 'ultra', byForm('UnownR'))).toBe(false);
+  expect(judged('ball', 'safari', byForm('DragoniteNormal'))).toBe(true);
+  expect(judged('ball', 'go safari', byForm('DragoniteNormal'))).toBe(true);
+  expect(judged('ball', 'premier', byForm('DragoniteNormal'))).toBe(false);
+
+  // `poke` and `poké` are the Poké Ball alone, no other ball's name holding the word.
+  expect(judged('ball', 'poke', inBall('Poké Ball'))).toBe(true);
+  expect(judged('ball', 'poké', inBall('Poké Ball'))).toBe(true);
+  expect(judged('ball', 'poke', inBall('Premier Ball'))).toBe(false);
+  expect(judged('ball', 'beast', inBall('Beast Ball'))).toBe(true);
+});
+
+test('`ball(…)` is no where the export records no ball, and unsure only of a ball newer than its names', () => {
+  expect(judged('ball', 'poke', inBall('none'))).toBe(false);
+  expect(judged('ball', 'none', inBall('none'))).toBe(false);
+  expect(judged('ball', 'poke', inBall(null))).toBe(null);
+});
+
+test('`ball(…)` answers every Pokémon in the export yes or no', () => {
+  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+
+  const answers = (query: string) => {
+    const { tree } = read(query);
+
+    if (tree === null) {
+      throw new Error(`\`${query}\` read as nothing`);
+    }
+
+    return ROWS.map((row) => [row.raw.formName, judge(tree, row)]);
+  };
+
+  const found = (query: string) => answers(query).flatMap(([form, answer]) => (answer === 'yes' ? [form] : []));
+
+  expect(found('ball(master)')).toEqual(['UnownR']);
+  expect(found('ball(safari)')).toEqual(['PikachuGofest2026CapRed', 'DragoniteNormal']);
+  expect(found('!ball(premier)')).toHaveLength(ROWS.length - 3);
+  expect(answers('ball(ball)').filter(([, answer]) => answer !== 'yes')).toEqual([]);
+});
+
+test('`ball(…)` refuses a value it cannot look for as the query is read', () => {
+  expect(refusedFor('ball()')).toBe('`ball(…)` needs a value between its brackets');
+  expect(refusedFor('ball(-)')).toBe('`-` has no letter or digit to look for');
+  expect(refusedFor('ball(great,ultra)')).toBe('`ball(…)` takes one value. Try `ball(great),ball(ultra)`');
+});
+
+test('`ball(…)` turns Copy off and comes back through a link and the box as typed', () => {
+  const { tree } = read('shiny&ball(master)&!ball(poké ball)');
+
+  if (!tree) {
+    throw new Error('read returned null');
+  }
+
+  const { clauses, localOnly } = clausesOf(tree);
+
+  expect(clauses).toEqual(['shiny', 'ball(master)', '!ball(poké ball)']);
+  expect(localOnly).toEqual(['ball(master)', 'ball(poké ball)']);
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
   expect(read(clauses.join('&')).tree).toEqual(tree);
 });
