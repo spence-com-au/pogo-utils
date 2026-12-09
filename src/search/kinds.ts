@@ -59,6 +59,29 @@ export function text(value: string): string {
 text.help = 'Type part of a name between the brackets.';
 
 /**
+ * A text value matched against the start of a name, as the game's `#keep` finds a tag called `Keepers`. Handed on as
+ * typed, for `starts` to fold as it folds a typed `#keep`, so a value the fold leaves nothing of, such as an emoji, is
+ * compared as typed rather than refused as `text` refuses it.
+ */
+export function prefix(value: string): string {
+  return value;
+}
+
+prefix.help = 'Type a name, or the start of one, between the brackets.';
+
+/**
+ * Whether a name starts with what was typed, folded as the Search page's suggestions fold a name, so `mrmime` finds Mr.
+ * Mime. Text the fold leaves nothing of, a Japanese nickname say, is compared as typed instead: folded to nothing, it
+ * would be the start of every name.
+ */
+export function starts(name: string, typed: string, exactly = false) {
+  const asked = fold(typed);
+  const [one, other] = asked === '' ? [name.toLowerCase(), typed.toLowerCase()] : [fold(name), asked];
+
+  return exactly ? one === other : one.startsWith(other);
+}
+
+/**
  * Whether a needle is in the names a row could have. A row names several where the export does not settle which one it
  * is, so this is yes when every one holds the needle, no when none does and unsure when only some do. No names at all
  * is no, and null is a row that cannot say.
