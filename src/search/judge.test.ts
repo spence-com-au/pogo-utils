@@ -11,6 +11,7 @@ import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
 import { type Leaf, type Node } from './tree.js';
+import { testEveryZone } from '../testing/zones.js';
 import { expect, test } from 'vitest';
 
 const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
@@ -434,6 +435,36 @@ test('the catch date is counted in days where the reader is, and in the year it 
 
   // The export dates every Pokémon, so a catch with no origin recorded, as Unown's from 2019, still has a year.
   expect(ask('year2019 & !age0', byForm('UnownR'))).toBe('yes');
+});
+
+/**
+ * Two moments by the local clock, built inside the swept body, because a date built at module scope is in whatever zone
+ * the machine is in. The pairs straddle midnight by an hour, so only a count of calendar days where the reader is can
+ * tell a day old from a same-day catch; and each runs across a clock change in one of the swept zones, so a count of
+ * 86,400,000ms spans is a day out there as well.
+ */
+testEveryZone('the catch date is a calendar day old past midnight, whatever the zone and its clock changes', () => {
+  const askAt = (query: string, caught: Date, now: Date) =>
+    judging({ rows: ROWS, data: DATA, now: now.getTime() })(read(query).tree as Node, {
+      ...PIKACHU,
+      caught: caught.getTime(),
+    });
+
+  // Yesterday evening is a day old an hour into today, and the same evening is not yet.
+  expect(askAt('age1', new Date(2026, 5, 10, 23, 30), new Date(2026, 5, 11, 0, 30))).toBe('yes');
+  expect(askAt('age0', new Date(2026, 5, 10, 23, 30), new Date(2026, 5, 11, 0, 30))).toBe('no');
+  expect(askAt('age0', new Date(2026, 5, 11, 0, 30), new Date(2026, 5, 11, 23, 30))).toBe('yes');
+
+  // New York's clocks go back on 1 November 2026 and Sydney's forward on 4 October, so those days are 25 and 23 hours
+  // long: 23:30 the evening before to 00:30 is one day either way, and 00:30 to 23:30 is none.
+  for (const [month, day] of [
+    [10, 1],
+    [9, 4],
+  ] as const) {
+    expect(askAt('age1', new Date(2026, month, day - 1, 23, 30), new Date(2026, month, day, 0, 30))).toBe('yes');
+    expect(askAt('age2', new Date(2026, month, day - 1, 23, 30), new Date(2026, month, day + 1, 0, 30))).toBe('yes');
+    expect(askAt('age0', new Date(2026, month, day, 0, 30), new Date(2026, month, day, 23, 30))).toBe('yes');
+  }
 });
 
 test('a regional form is its region and not Kanto’s', () => {
