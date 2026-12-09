@@ -235,15 +235,19 @@ test('shadow, purified and costume are the export’s own flags', () => {
   expect(ask('costume', { ...PIKACHU, costume: null })).toBe('yes');
 });
 
-test('powered past 40 is a multiplier above level 40’s, and level 40 itself is not', () => {
-  const at = (level: number): Row => ({
-    ...PIKACHU,
-    raw: { ...PIKACHU.raw, cpMultiplier: multiplierOf(DATA, level) ?? NaN },
-  });
+test('powered past 40 is a level above 40, and level 40 itself is not', () => {
+  const at = (level: number): Row => ({ ...PIKACHU, levels: [level] });
 
-  expect(ask('candyxl', at(41))).toBe('yes');
+  expect(ask('candyxl', at(40.5))).toBe('yes');
   expect(ask('candyxl', at(40))).toBe('no');
   expect(ask('candyxl', PIKACHU)).toBe('no');
+});
+
+test('powered past 40 counts the power-ups the export keeps apart from the rest of the multiplier', () => {
+  // The fixture's Dragonite is at 20 on its `cpMultiplier` alone and at 50 with `additionalCpMultiplier` added (#1351).
+  expect(DRAGONITE.raw.cpMultiplier).toBeLessThan(multiplierOf(DATA, 40) ?? NaN);
+  expect(DRAGONITE.levels).toEqual([50]);
+  expect(ask('candyxl', DRAGONITE)).toBe('yes');
 });
 
 test('a size is the band its badge draws, and the ordinary size draws none', () => {
