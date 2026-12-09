@@ -5,17 +5,25 @@
  * USB and a device stood in for, Tango's side of the connection being no claim of this module's.
  */
 
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi, type Mock } from 'vitest';
 
+import { AdbDaemonWebUsbDevice } from '@yume-chan/adb-daemon-webusb';
 import { answered, connect, reconnect, release, statusCut, within } from './webusb.js';
 
 const mocks = vi.hoisted(() => ({
   authenticate: vi.fn(),
   usb: { requestDevice: vi.fn(), getDevices: vi.fn() },
+
+  // What `adb.subprocess` is, set by each test: a phone with no shell protocol has `shellProtocol` undefined.
+  subprocess: {} as {
+    shellProtocol?: { spawnWait: Mock; spawn: Mock };
+    noneProtocol: { spawnWait: Mock };
+  },
 }));
 
 vi.mock('@yume-chan/adb', () => ({
   Adb: class {
+    subprocess = mocks.subprocess;
     disconnected = new Promise<void>(() => undefined);
   },
   AdbDaemonTransport: { authenticate: mocks.authenticate },
@@ -155,4 +163,113 @@ test('a phone is reconnected to by its serial, without the chooser, though other
   expect(two.connect).toHaveBeenCalledOnce();
   expect(one.connect).not.toHaveBeenCalled();
   expect(mocks.usb.requestDevice).not.toHaveBeenCalled();
+});
+
+/** A phone connected to and authenticated, with `subprocess` as its `adb.subprocess`. */
+async function phone(subprocess: typeof mocks.subprocess) {
+  mocks.subprocess = subprocess;
+  mocks.usb.requestDevice.mockResolvedValue(device('ABC123'));
+  mocks.authenticate.mockResolvedValue({});
+
+  const connected = await connect();
+
+  if (connected === null) {
+    throw new Error('the phone was not connected to');
+  }
+
+  return connected;
+}
+
+test('a phone in use fails saying so in full, keeping what Tango threw as the cause', async () => {
+  const busy = new AdbDaemonWebUsbDevice.DeviceBusyError();
+  const picked = device('ABC123');
+
+  picked.connect.mockRejectedValue(busy);
+  mocks.usb.requestDevice.mockResolvedValue(picked);
+
+  await expect(connect()).rejects.toThrow(/^the phone is in use, most likely by an adb server/);
+  await expect(connect()).rejects.toMatchObject({ cause: busy });
+  expect(mocks.authenticate).not.toHaveBeenCalled();
+});
+
+test('any other failure to connect is thrown as it came', async () => {
+  const failed = new Error('the interface is gone');
+  const picked = device('ABC123');
+
+  picked.connect.mockRejectedValue(failed);
+  mocks.usb.requestDevice.mockResolvedValue(picked);
+
+  await expect(connect()).rejects.toBe(failed);
+});
+
+test('a phone that refuses the key lets go of its connection, so the interface is not left claimed', async () => {
+  const refused = new Error('the user rejected the key');
+  const connection = {
+    readable: { cancel: vi.fn(() => Promise.resolve()) },
+    writable: { close: vi.fn(() => Promise.resolve()) },
+  };
+  const picked = device('ABC123');
+
+  picked.connect.mockResolvedValue(connection);
+  mocks.usb.requestDevice.mockResolvedValue(picked);
+  mocks.authenticate.mockRejectedValue(refused);
+
+  await expect(connect()).rejects.toBe(refused);
+  expect(connection.writable.close).toHaveBeenCalledOnce();
+  expect(connection.readable.cancel).toHaveBeenCalledOnce();
+});
+
+test('a phone with no shell protocol runs a command through the old one, its status printed and cut back off', async () => {
+  const spawnWait = vi.fn();
+  const { transport } = await phone({ noneProtocol: { spawnWait } });
+
+  spawnWait.mockResolvedValueOnce(bytes('out', '\npogo-utils-exit:0'));
+  await expect(transport.shell(['ls', '/sdcard'])).resolves.toStrictEqual(bytes('out'));
+  expect(spawnWait).toHaveBeenCalledWith("ls /sdcard 2>/dev/null; printf '\\npogo-utils-exit:%d' $?");
+
+  spawnWait.mockResolvedValueOnce(bytes('', '\npogo-utils-exit:3'));
+  await expect(transport.shell(['false'])).rejects.toThrow(/^false exited 3$/);
+});
+
+test('a phone with the shell protocol runs a command through it, and screencap asks for a PNG', async () => {
+  const spawnWait = vi.fn();
+  const none = vi.fn();
+  const { transport } = await phone({
+    shellProtocol: { spawnWait, spawn: vi.fn() },
+    noneProtocol: { spawnWait: none },
+  });
+
+  spawnWait.mockResolvedValue({ stdout: bytes('png'), stderr: bytes(''), exitCode: 0 });
+  await expect(transport.screencap()).resolves.toStrictEqual(bytes('png'));
+  expect(spawnWait).toHaveBeenCalledWith(['screencap', '-p']);
+
+  spawnWait.mockResolvedValue({ stdout: bytes(''), stderr: bytes('nope\n'), exitCode: 1 });
+  await expect(transport.shell(['ls'])).rejects.toThrow(/^ls exited 1: nope$/);
+  expect(none).not.toHaveBeenCalled();
+});
+
+test('spawning on a phone with no shell protocol fails, saying it needs Android 7', async () => {
+  const { spawn } = await phone({ noneProtocol: { spawnWait: vi.fn() } });
+
+  await expect(spawn(['screenrecord', '-'])).rejects.toThrow(/needs Android 7 or later$/);
+});
+
+test('a spawned process hands over its streams, and killing it swallows a failure to', async () => {
+  const process = {
+    stdin: new WritableStream(),
+    stdout: new ReadableStream(),
+    stderr: new ReadableStream(),
+    kill: vi.fn(() => Promise.reject(new Error('already gone'))),
+  };
+  const spawn = vi.fn(() => Promise.resolve(process));
+  const phoneWith = await phone({ shellProtocol: { spawnWait: vi.fn(), spawn }, noneProtocol: { spawnWait: vi.fn() } });
+
+  const started = await phoneWith.spawn(['screenrecord', '-']);
+
+  expect(spawn).toHaveBeenCalledWith(['screenrecord', '-']);
+  expect(started).toMatchObject({ stdin: process.stdin, stdout: process.stdout, stderr: process.stderr });
+
+  started.kill();
+  await Promise.resolve();
+  expect(process.kill).toHaveBeenCalledOnce();
 });
