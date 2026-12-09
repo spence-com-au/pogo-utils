@@ -22,7 +22,17 @@
  */
 
 import { spawn, type ChildProcess } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  closeSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readlinkSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
@@ -97,8 +107,7 @@ const workspace = (dist = true) => {
 
   /*
    * Unreadable rather than absent, so `statSync` succeeds and the failure lands in the stream — the case the handler
-   * writes its head on `'open'` for. A root runner could read it anyway and see a 200; GitHub's is not root, and
-   * failing on one that is beats a skip that reads like a pass.
+   * writes its head on `'open'` for. Only the mode makes it unreadable, and root reads past a mode.
    */
   chmodSync(join(directory, 'dist', 'locked.json'), 0o000);
 
@@ -250,8 +259,31 @@ test('survives a NUL byte in the path', async () => {
   expect(await raw(port, '/index.html')).toBe(200);
 });
 
-test('survives a file it cannot read, and answers before a status is committed', async () => {
-  const { port } = await serve(workspace());
+/** Whether this process can open `file` after all, as root can whatever its mode says. */
+const opens = (file: string) => {
+  try {
+    closeSync(openSync(file, 'r'));
+
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/*
+ * Where the suite runs as root, `locked.json` is not locked and the server is right to answer 200, so that skips
+ * rather than fails. Not in CI, though: its runner is not root, so a skip there would mean the check had quietly
+ * stopped running anywhere, and failing says so.
+ */
+test('survives a file it cannot read, and answers before a status is committed', async ({ skip }) => {
+  const directory = workspace();
+
+  skip(
+    process.env['CI'] === undefined && opens(join(directory, 'dist', 'locked.json')),
+    'this user can read a file of mode 000, as root can',
+  );
+
+  const { port } = await serve(directory);
 
   expect(await raw(port, '/locked.json')).toBe(500);
   expect(await raw(port, '/index.html')).toBe(200);
