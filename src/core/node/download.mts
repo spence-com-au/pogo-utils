@@ -299,7 +299,7 @@ async function iconIndex(dir: string, refresh: boolean): Promise<ReadonlySet<str
  * cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card it does not state goes by its
  * name, as every special background it states is named `LC_SPECIAL…` and no location card is.
  */
-function locationCardsOf(protos: string, templates: readonly Template[]): Record<number, Background> {
+function backgroundsOf(protos: string, templates: readonly Template[]): Record<number, Background> {
   const body = /\benum LocationCard \{([^}]*)\}/.exec(protos)?.[1];
 
   if (body === undefined) {
@@ -335,11 +335,9 @@ function locationCardsOf(protos: string, templates: readonly Template[]): Record
  * The backgrounds' kinds, or none where the protocol cannot be read: a scan reads which of its Pokémon show a background
  * without them, and only the Search page's kinds of background go unanswered.
  */
-async function locationCards(dir: string, refresh: boolean, templates: readonly Template[]) {
+async function backgrounds(dir: string, refresh: boolean, templates: readonly Template[]) {
   try {
-    return await cachedAs(dir, 'pogo-protos.d.ts', PROTOS, refresh, (bytes) =>
-      locationCardsOf(String(bytes), templates),
-    );
+    return await cachedAs(dir, 'pogo-protos.d.ts', PROTOS, refresh, (bytes) => backgroundsOf(String(bytes), templates));
   } catch (error) {
     console.error(`  ${said(error)}; no background's kind is known`);
 
@@ -746,7 +744,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     costumes: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
     moves,
     moveNumbers,
-    locationCards: await locationCards(cacheDir, refresh, templates),
+    backgrounds: await backgrounds(cacheDir, refresh, templates),
     species: [...new Set(forms.map((f) => f.species))],
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),

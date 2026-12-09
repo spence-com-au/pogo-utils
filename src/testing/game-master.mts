@@ -5,7 +5,7 @@
  * would fail on a re-vend that broke nothing. Keeping the two apart is what lets a re-vend land on `master` unreviewed.
  *
  * Refresh it by copying `data/game-master.json` over it when a test needs something newer, and fix whatever pins move
- * in the same commit. A table the copy predates can be copied in on its own, which moves no pin, as `locationCards`
+ * in the same commit. A table the copy predates can be copied in on its own, which moves no pin, as `backgrounds`
  * was. A test of the site's file itself — that every form has a silhouette, that a legacy move reaches
  * only itself — reads that file instead, since its point is to fail when upstream moves.
  */

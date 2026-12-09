@@ -40,7 +40,7 @@ if (data.forms.every((form) => form.icon === null)) {
 }
 
 // Nor would a page know any background's kind, for the same reason.
-if (Object.keys(data.locationCards).length === 0) {
+if (Object.keys(data.backgrounds).length === 0) {
   throw new Error('the protocol could not be read, so no background has a kind');
 }
 
@@ -66,7 +66,7 @@ writeFileSync(
 console.error(
   `${GAME_MASTER}: ${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +
     `${data.moves.length} moves, ${data.types.length} types, ${data.cpm.length} levels, ` +
-    `${Object.keys(data.locationCards).length} backgrounds`,
+    `${Object.keys(data.backgrounds).length} backgrounds`,
 );
 
 // Whether the silhouettes still cover this file's form icons, by `assets.test.mts`'s own check, which needs only the
