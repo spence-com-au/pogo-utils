@@ -1,7 +1,7 @@
 /**
- * The phone, driven over ADB. Everything a scan, a battle or the phone button asks of it is twelve methods over one
- * `Transport`, the only part that differs between the CLI and the pages: `node/adb-cli.mts` runs the `adb` binary, and
- * `src/core/browser/webusb.ts` speaks the protocol over WebUSB from the browser.
+ * The phone, driven over ADB. Everything a scan, a battle or the phone button asks of it is a method of `Device` over
+ * one `Transport`, the only part that differs between the CLI and the pages: `node/adb-cli.mts` runs the `adb` binary
+ * and `src/core/browser/webusb.ts` speaks the protocol over WebUSB from the browser.
  */
 
 import { decodeScreencap, type Image } from './png.mts';
