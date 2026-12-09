@@ -461,6 +461,10 @@ export function judging({ rows, data, now }: Collection) {
           : row.buddyKm !== null && row.buddyKm > 0
             ? [1, BEST_BUDDY - 1]
             : [0, BEST_BUDDY - 1];
+      case 'candykm':
+        // The game master's distance for the form, which the community phrase list says buddy excitement and the other
+        // bonuses to the distance do not change.
+        return known(formOf(row)?.candyKm);
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
 

@@ -118,6 +118,9 @@ interface Template {
       /** The family the species sits in, which every form shares with every other form in the same evolution line. */
       familyId?: string;
 
+      /** How far the form walks as a buddy for each candy, in kilometres: 1, 3, 5 or 20. */
+      kmBuddyDistance?: number;
+
       /**
        * Each evolution: the id of the target species, and what gates it where the game asks for more than candy. A mega
        * evolution is a branch too, where the `temporaryEvolution` names the kind and no `evolution` the target.
@@ -680,6 +683,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
       defense: baseDefense,
       stamina: baseStamina,
       heights: heights.get(templateId) ?? null,
+      candyKm: settings.kmBuddyDistance ?? null,
 
       // A handful of pool entries are bare numbers where every move template is named, so some do not resolve; the
       // reader falls back on the whole list when nothing in the pool fits, which is also what covers a move the game
@@ -763,6 +767,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
         defense: stats?.baseDefense ?? 0,
         stamina: stats?.baseStamina ?? 0,
         heights: null,
+        candyKm: form.candyKm,
         moves: megaMove ? [...form.moves, megaMove] : form.moves,
         family: form.family,
         evolutions: [],
