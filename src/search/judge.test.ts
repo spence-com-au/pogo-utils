@@ -344,16 +344,10 @@ test('a Max move’s level, and how many of the three are unlocked, are read off
   }
 });
 
-test('without `breadMoves`, a Max Pokémon’s attack is at 1 to 3 and its Guard and Spirit may still be locked', () => {
-  // This Venusaur comes from an export older than `breadMoves`, which says only that it can Gigantamax.
-  expect(ask('maxmove1- & gigantamax1-', VENUSAUR)).toBe('yes');
-  expect(ask('maxmove2-', VENUSAUR)).toBe('unsure');
-  expect(ask('gigantamax2', VENUSAUR)).toBe('unsure');
-  expect(ask('maxguard1-', VENUSAUR)).toBe('unsure');
-  expect(ask('maxspirit1-', VENUSAUR)).toBe('unsure');
-
-  // Locked, either holds no level, so a span open below is unsure too.
-  expect(ask('maxguard-3', VENUSAUR)).toBe('unsure');
+test('every Max level is yes or no, since the export lists every Max Pokémon’s moves', () => {
+  // This Venusaur can Gigantamax, with its attack at 1 and Max Guard and Max Spirit still locked.
+  expect(ask('maxmove1 & gigantamax1', VENUSAUR)).toBe('yes');
+  expect(ask('maxmove2-, maxguard1-, maxspirit1-, gigantamax2-', VENUSAUR)).toBe('no');
 
   // It is Gigantamax all the same, so no count of Dynamax moves finds it.
   expect(ask('dynamax1-', VENUSAUR)).toBe('no');

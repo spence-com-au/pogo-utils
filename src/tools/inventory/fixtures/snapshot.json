@@ -95,7 +95,8 @@
       "deployedFortId": "",
       "buddyKmWalked": 4.2,
       "originDetail": { "originDetailCase": 3 },
-      "originEvents": []
+      "originEvents": [],
+      "breadMoves": []
     },
     {
       "id": "1000000000000000003",
@@ -126,6 +127,7 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
+        "megaEvolutionLevel": null,
         "locationCard": null,
         "pokemonBadge": 0
       },
@@ -133,7 +135,8 @@
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
-      "deployedFortId": ""
+      "deployedFortId": "",
+      "breadMoves": []
     },
     {
       "id": "1000000000000000004",
@@ -164,6 +167,7 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
+        "megaEvolutionLevel": null,
         "locationCard": null,
         "pokemonBadge": 0
       },
@@ -173,7 +177,8 @@
       "caughtInParty": false,
       "deployedFortId": "",
       "originDetail": { "originDetailCase": 5 },
-      "originEvents": []
+      "originEvents": [],
+      "breadMoves": []
     },
     {
       "id": "1000000000000000005",
@@ -204,6 +209,7 @@
         "shiny": false,
         "alignment": 1,
         "breadModeEnum": 1,
+        "megaEvolutionLevel": null,
         "locationCard": null,
         "pokemonBadge": 0
       },
@@ -261,7 +267,8 @@
       "deployedFortId": "0f1e2d3c4b5a.16",
       "buddyKmWalked": 0.0,
       "originDetail": { "originDetailCase": 2 },
-      "originEvents": []
+      "originEvents": [],
+      "breadMoves": [{ "moveLevel": 1, "moveType": 1 }]
     },
     {
       "id": "1000000000000000007",
@@ -292,6 +299,7 @@
         "shiny": false,
         "alignment": 2,
         "breadModeEnum": 0,
+        "megaEvolutionLevel": null,
         "locationCard": null,
         "pokemonBadge": 0
       },
@@ -301,7 +309,8 @@
       "caughtInParty": false,
       "deployedFortId": "",
       "originDetail": { "originDetailCase": 6 },
-      "originEvents": []
+      "originEvents": [],
+      "breadMoves": []
     },
     {
       "id": "1000000000000000010",
@@ -332,6 +341,7 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
+        "megaEvolutionLevel": null,
         "locationCard": null,
         "pokemonBadge": 0
       },
@@ -341,7 +351,8 @@
       "caughtInParty": false,
       "deployedFortId": "",
       "originDetail": { "originDetailCase": 7 },
-      "originEvents": ["safari_city_2026_brisbane_title"]
+      "originEvents": ["safari_city_2026_brisbane_title"],
+      "breadMoves": []
     },
     {
       "id": "1000000000000000011",
@@ -372,6 +383,7 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
+        "megaEvolutionLevel": null,
         "locationCard": null,
         "pokemonBadge": 0
       },
@@ -381,7 +393,8 @@
       "caughtInParty": false,
       "deployedFortId": "",
       "originDetail": { "originDetailCase": 4 },
-      "originEvents": ["community_day_snivy_event_name"]
+      "originEvents": ["community_day_snivy_event_name"],
+      "breadMoves": []
     },
     {
       "id": "1000000000000000012",
@@ -412,6 +425,7 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
+        "megaEvolutionLevel": null,
         "locationCard": null,
         "pokemonBadge": 0
       },
@@ -419,7 +433,8 @@
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
-      "deployedFortId": ""
+      "deployedFortId": "",
+      "breadMoves": []
     },
     {
       "id": "1000000000000000008",
@@ -450,6 +465,7 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
+        "megaEvolutionLevel": null,
         "locationCard": null,
         "pokemonBadge": 0
       },
@@ -457,7 +473,8 @@
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
-      "deployedFortId": ""
+      "deployedFortId": "",
+      "breadMoves": []
     },
     {
       "id": "1000000000000000013",
@@ -488,6 +505,7 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
+        "megaEvolutionLevel": null,
         "locationCard": {
           "locationCard": 108
         },
@@ -499,7 +517,8 @@
       "caughtInParty": false,
       "deployedFortId": "",
       "originDetail": { "originDetailCase": 13 },
-      "originEvents": []
+      "originEvents": [],
+      "breadMoves": []
     },
     {
       "id": "1000000000000000009",

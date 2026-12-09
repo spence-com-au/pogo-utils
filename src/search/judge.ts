@@ -189,18 +189,14 @@ function anyMove(
 type Value = readonly [number, number] | null;
 
 /**
- * A Pokémon's Max move levels, `none` for one with no Max moves, or `unknown` for an export without `breadMoves`.
+ * A Pokémon's Max move levels, or `none` for one with no Max moves.
  *
  * Every Max Pokémon has its attack from the start, as the community phrase list says, so an attack the export leaves
  * out is level 1 all the same. The export does not mark a Crowned Zacian, Crowned Zamazenta or Eternatus as able to
  * Dynamax but does list its Max moves, which is how `maxmove1-` finds them, as the list says it does.
  */
-function maxMovesOf(row: Row): MaxMoves | 'none' | 'unknown' {
+function maxMovesOf(row: Row): MaxMoves | 'none' {
   const moves = row.maxMoves;
-
-  if (moves === null) {
-    return row.max === null ? 'none' : 'unknown';
-  }
 
   if (row.max === null && moves.attack === 0 && moves.guard === 0 && moves.spirit === 0) {
     return 'none';
@@ -211,16 +207,10 @@ function maxMovesOf(row: Row): MaxMoves | 'none' | 'unknown' {
 
 /**
  * The level of one Max move, or null while it is still locked: a level runs from 1, as its range does, so a locked move
- * holds none and no span finds it, `maxguard-1` no more than the `maxguard1` it is written as. Without `breadMoves`,
- * Guard and Spirit may be locked or at any level, which no span settles.
+ * holds none and no span finds it, `maxguard-1` no more than the `maxguard1` it is written as.
  */
 function maxLevel(row: Row, kind: keyof MaxMoves): Value {
   const moves = maxMovesOf(row);
-
-  if (moves === 'unknown') {
-    return kind === 'attack' ? [1, 3] : [-Infinity, Infinity];
-  }
-
   const level = moves === 'none' ? 0 : moves[kind];
 
   return level === 0 ? null : [level, level];
@@ -229,11 +219,6 @@ function maxLevel(row: Row, kind: keyof MaxMoves): Value {
 /** How many of the three Max moves are unlocked, which `dynamax{N}` and `gigantamax{N}` count. */
 function unlocked(row: Row): Value {
   const moves = maxMovesOf(row);
-
-  if (moves === 'unknown') {
-    return [1, 3];
-  }
-
   const count = moves === 'none' ? 0 : [moves.attack, moves.guard, moves.spirit].filter((level) => level > 0).length;
 
   return [count, count];
