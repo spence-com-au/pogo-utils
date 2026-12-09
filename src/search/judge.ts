@@ -19,7 +19,8 @@ import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { type MaxMoves, type Row } from '../tools/inventory/snapshot.mts';
-import { ATOMS } from './atoms.js';
+import { ATOMS, tagged } from './atoms.js';
+import { starts } from './kinds.js';
 import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
@@ -134,18 +135,6 @@ const barOf = (iv: number) => (iv === 0 ? 0 : iv === 15 ? 4 : Math.min(Math.ceil
 
 /** The calendar day a moment falls on where the reader is, so a Pokémon caught yesterday evening is a day old. */
 const dayOf = (time: number) => Math.floor((time - new Date(time).getTimezoneOffset() * 60_000) / 86_400_000);
-
-/**
- * Whether a name starts with what was typed, folded as the Search page's suggestions fold a name, so `mrmime` finds Mr.
- * Mime. Text the fold leaves nothing of, a Japanese nickname say, is compared as typed instead: folded to nothing, it
- * would be the start of every name.
- */
-function starts(name: string, typed: string, exactly = false) {
-  const asked = fold(typed);
-  const [one, other] = asked === '' ? [name.toLowerCase(), typed.toLowerCase()] : [fold(name), asked];
-
-  return exactly ? one === other : one.startsWith(other);
-}
 
 /**
  * The fast move and the two charged moves by slot, from the export's own numbers: null for an empty slot, and
@@ -600,7 +589,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'remotetrade':
         // The game completes a tag name, as `#keep` finds `keepers` below, so a tag of the reader's own called
         // `Remote Trades` answers too.
-        return row.tags.some((tag) => starts(tag, 'remote trade'));
+        return tagged('remote trade', row);
       case 'male':
       case 'female':
       case 'genderunknown':
@@ -669,8 +658,7 @@ export function judging({ rows, data, now }: Collection) {
     }
 
     if (text.startsWith('#')) {
-      // The game completes a tag name, per the Tag panel's help, so `#keep` finds a tag called `keepers`.
-      return row.tags.some((tag) => starts(tag, text.slice(1)));
+      return tagged(text.slice(1), row);
     }
 
     if (text.startsWith('@')) {

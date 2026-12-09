@@ -174,8 +174,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const [caretAt, setCaretAt] = useState<number | null>(null);
 
   /**
-   * The costumes, forms and nicknames the export holds, which the values of the three atoms that look for a name are
-   * offered from. Nothing while no export is open, when there is nothing for those atoms to search either.
+   * The costumes, forms, nicknames and tags the export holds, which the values of the four atoms that look for a name
+   * are offered from. Nothing while no export is open, when there is nothing for those atoms to search either.
    */
   const { rows } = useInventory();
   const owned = useMemo(() => ownedBy(rows ?? []), [rows]);

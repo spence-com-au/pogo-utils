@@ -375,6 +375,110 @@ test('a nickname and a species are searched apart, where a bare word finds both'
   expect([asked('nickname(oxy)'), asked('species(oxy)')]).toEqual(['no', 'yes']);
 });
 
+test('`tag(…)` reads as an atom of its own', () => {
+  expect(onlyLeaf('tag(Keepers)')).toEqual({ kind: 'atom', name: 'tag', value: 'Keepers', negated: false });
+  expect(onlyLeaf('!TAG( pvp great )')).toEqual({ kind: 'atom', name: 'tag', value: 'pvp great', negated: true });
+});
+
+test('the tag judge completes a tag’s name as the game’s `#` does, and an untagged Pokémon is no', () => {
+  // The fixture's Pikachu carries the export's `Keepers` tag, read through `pokemonTagIds` into the row.
+  const pikachu = byForm('PikachuNormal');
+
+  expect(pikachu.tags).toEqual(['Keepers']);
+  expect(judged('tag', 'keepers', pikachu)).toBe(true);
+  expect(judged('tag', 'KÉEP', pikachu)).toBe(true);
+  expect(judged('tag', 'eepers', pikachu)).toBe(false);
+  expect(judged('tag', 'keepers 2', pikachu)).toBe(false);
+
+  // Any one of several tags is enough, spaces and punctuation folded away as the game folds them.
+  const pvp = { ...pikachu, tags: ['Keepers', 'PvP:Great'] };
+
+  expect(judged('tag', 'pvp great', pvp)).toBe(true);
+  expect(judged('tag', 'pvpg', pvp)).toBe(true);
+  expect(judged('tag', 'great', pvp)).toBe(false);
+
+  // Not the nickname, which has an atom of its own.
+  expect(judged('tag', 'keepers', { ...byForm('CharmanderNormal'), nickname: 'Keepers' })).toBe(false);
+
+  // A Pokémon with no tag is no, and so is one the game master could not resolve: its tags are still in the export.
+  expect(byForm('CharmanderNormal').tags).toEqual([]);
+  expect(judged('tag', 'keepers', byForm('CharmanderNormal'))).toBe(false);
+  expect(judged('tag', 'keepers', { ...pikachu, species: null, form: null })).toBe(true);
+});
+
+test('`tag(…)` finds what `#` finds, and Copy writes it as `#`', () => {
+  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+  const rows = [...ROWS, { ...byForm('CharmanderNormal'), tags: ['Remote Trade', 'PvP:Great'] }];
+
+  /** The rows a query finds, by where each sits, so two queries' answers can be compared whole. */
+  const found = (query: string) => {
+    const { tree } = read(query);
+
+    if (tree === null) {
+      throw new Error(`\`${query}\` read as nothing`);
+    }
+
+    return rows.map((row) => judge(tree, row));
+  };
+
+  for (const [call, game] of [
+    ['tag(keepers)', '#keepers'],
+    ['tag(keep)', '#keep'],
+    ['tag(Trade)', '#Trade'],
+    ['tag(remote trade)', '#remote trade'],
+    ['tag(pvp great)', '#pvp great'],
+    ['!tag(keep)', '!#keep'],
+    ['shiny & tag(keep),tag(trade)', 'shiny & #keep,#trade'],
+  ] as const) {
+    const { tree } = read(call);
+    const written = tree && clausesOf(tree);
+
+    expect({ call, clauses: written?.clauses.join(' & '), localOnly: written?.localOnly }).toEqual({
+      call,
+      clauses: game,
+      localOnly: [],
+    });
+    expect({ call, found: found(call) }).toEqual({ call, found: found(game) });
+  }
+
+  // The fixture's two tags, each on the one Pokémon carrying it.
+  const tagged = (query: string) => {
+    const { tree } = read(query);
+
+    return tree === null ? [] : ROWS.filter((row) => judge(tree, row) === 'yes').map((row) => row.raw.formName);
+  };
+
+  expect(tagged('tag(keep)')).toEqual(['PikachuNormal']);
+  expect(tagged('tag(trade)')).toEqual(['MarowakAlola']);
+});
+
+test('`tag(…)` copies as `#`, and the box and a link keep the call as typed', () => {
+  const tree = group('all', [
+    { kind: 'term', id: 'shiny', negated: false },
+    { kind: 'atom', name: 'tag', value: 'Keepers', negated: true },
+  ]);
+  const state = { ...emptyState(), tree };
+
+  expect(current(state)).toMatchObject({ query: 'shiny & !#Keepers', localOnly: [] });
+  expect(clausesOf(tree).typed).toEqual(['shiny', '!tag(Keepers)']);
+  expect(fromFragment(toFragment(state)).tree).toEqual(tree);
+});
+
+test('a tag value is refused only where the call cannot hold it, and an emoji is a tag’s start as typed', () => {
+  expect(read('tag(!!)').error).toMatch(/takes one value/);
+  expect(read('tag( )').error).toMatch(/needs a value/);
+
+  // The game's `#🔥` finds a tag starting with the emoji, which folds to nothing, so it is compared as typed.
+  const fiery = { ...byForm('PikachuNormal'), tags: ['🔥 Keep'] };
+
+  expect(judged('tag', '🔥', fiery)).toBe(true);
+  expect(judged('tag', '💧', fiery)).toBe(false);
+
+  const { tree } = read('tag(🔥)');
+
+  expect(tree && clausesOf(tree).clauses).toEqual(['#🔥']);
+});
+
 /** The plain Charmander with its IVs set, so each IV atom is judged against numbers the test names. */
 const withIVs = (attack: number, defense: number, stamina: number): Row => ({
   ...byForm('CharmanderNormal'),
@@ -595,6 +699,7 @@ test('`isAtomName` is case-insensitive and only accepts registered names', () =>
   expect(isAtomName('form')).toBe(true);
   expect(isAtomName('Nickname')).toBe(true);
   expect(isAtomName('species')).toBe(true);
+  expect(isAtomName('Tag')).toBe(true);
   expect(isAtomName('shiny')).toBe(false);
   expect(isAtomName('')).toBe(false);
 });
