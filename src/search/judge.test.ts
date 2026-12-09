@@ -266,6 +266,12 @@ test('gender and tags are the export’s own', () => {
   expect(ask('female, genderunknown', PIKACHU)).toBe('no');
   expect(ask('male, female, genderunknown', { ...PIKACHU, gender: null })).toBe('unsure');
 
+  // The Eternatus the export leaves without a gender is none of the three, as the community phrase list has it.
+  const eternatus = { ...byForm('UnownR'), gender: 'none' as const };
+
+  expect(ask('male, female, genderunknown', eternatus)).toBe('no');
+  expect(ask('!male & !female & !genderunknown', eternatus)).toBe('yes');
+
   expect(ask('#', PIKACHU)).toBe('yes');
   expect(ask('#', CHARMANDER)).toBe('no');
 });

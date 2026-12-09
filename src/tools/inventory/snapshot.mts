@@ -251,9 +251,10 @@ export interface Raw {
 
 /**
  * A Pokémon's gender in the game's own search terms: `genderunknown` is what the game calls a species with no gender,
- * so each value is the search that finds the Pokémon it describes.
+ * so each value but `none` is the search that finds the Pokémon it describes. `none` is a Pokémon none of the three
+ * finds, as the community phrase list has Eternatus, whose gender the export leaves unset.
  */
-export type Gender = 'male' | 'female' | 'genderunknown';
+export type Gender = 'male' | 'female' | 'genderunknown' | 'none';
 
 export type Max = 'dynamax' | 'gigantamax';
 
@@ -438,13 +439,14 @@ function levelsOf(data: GameData, multiplier: number): number[] {
 }
 
 /**
- * The gender the game draws, or null where neither the export nor the game master can say. The export leaves a gender
- * unset on some genderless Pokémon (the user's one Eternatus), which the game master marks genderless all the same.
+ * The gender the game draws, or null where neither the export nor the game master can say. The export leaves the
+ * gender unset (0) on Eternatus, which the game master marks genderless and the community phrase list has as none of
+ * the three, so an unset gender on a genderless form is `none`. One on a form with genders stays unknown.
  */
 function genderOf(code: number, form: Form | null): Gender | null {
   const stated = code === 1 ? 'male' : code === 2 ? 'female' : code === 3 ? 'genderunknown' : null;
 
-  return stated ?? (form?.genderless === true ? 'genderunknown' : null);
+  return stated ?? (code === 0 && form?.genderless === true ? 'none' : null);
 }
 
 /** The fast move and the charged moves, by name, a move the game master does not number left out. */
