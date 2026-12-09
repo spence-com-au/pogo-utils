@@ -3,8 +3,8 @@
  * directory, so the first two hand a page what it could otherwise only learn by fetching every GPX file, and
  * `EVENTS_FEED` is the iCalendar feed a calendar app subscribes to.
  *
- * Named here because eight places read them. Renaming the pair once already broke the calendar generator, which
- * spelled the old name in a script `pnpm lint` does not run: the build was dead for a commit and nothing said so.
+ * Named here because several scripts and pages read them. Renaming the pair once already broke the calendar generator,
+ * which spelled the old name in a script `pnpm lint` does not run: the build was dead for a commit and nothing said so.
  *
  * One relative path serves both kinds of consumer — a page resolves one against its own URL, and the pages sit at the
  * repository root, which is also where a script is run from.
@@ -62,8 +62,8 @@ export const SILHOUETTES = 'data/silhouettes.json';
 
 /**
  * The artifact each step of `pnpm build` writes its part of the site into, and the one tree `pnpm serve` serves.
- * `package.json`'s scripts and the ignore lists in `.gitignore`, `.htmlvalidateignore`, `.prettierignore` and
- * `stylelint.config.mjs` spell it as well, being configuration rather than modules. `eslint.config.mjs` reads it from
- * `.gitignore`.
+ * `package.json`'s scripts, `.github/workflows/pages.yaml` and the ignore lists in `.gitignore`, `.htmlvalidateignore`,
+ * `.prettierignore` and `stylelint.config.mjs` spell it as well, being configuration rather than modules.
+ * `eslint.config.mjs` reads it from `.gitignore`.
  */
 export const DIST = 'dist';
