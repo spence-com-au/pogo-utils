@@ -385,3 +385,12 @@ test('refuses a --keep-video it cannot open before the phone is changed', async 
   expect(stderr).toContain('could not write bin/adb/video.ts');
   expect(changes).toEqual([]);
 });
+
+test('refuses a --keep-frames it cannot make before the phone is changed, in a line', async () => {
+  // Under the fake `adb`, which is no directory.
+  const { code, stderr, changes } = await drive('2', ['--keep-frames', 'bin/adb/frames']).result;
+
+  expect(code).toBe(1);
+  expect(stderr).toMatch(/^could not keep frames in bin\/adb\/frames: ENOTDIR\b[^\n]*\n$/);
+  expect(changes).toEqual([]);
+});

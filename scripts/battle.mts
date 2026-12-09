@@ -270,7 +270,16 @@ if (command === 'run') {
       : undefined);
 
   const dir = options['keep-frames'];
-  const frames = dir === undefined ? undefined : keepFrames(dir, started, clock.now);
+  let frames: ReturnType<typeof keepFrames> | undefined;
+
+  if (dir !== undefined) {
+    try {
+      frames = keepFrames(dir, started, clock.now);
+    } catch (error) {
+      console.error(`could not keep frames in ${dir}: ${said(error)}`);
+      process.exit(1);
+    }
+  }
 
   const videoFile = options['keep-video'];
   let kept: ReturnType<typeof keepVideo> | undefined;
