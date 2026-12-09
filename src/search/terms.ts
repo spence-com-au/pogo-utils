@@ -362,9 +362,10 @@ export const GROUPS: readonly Group[] = [
 
     /*
      * No `exhaustive`, though the three read as though every Pokémon were one of them. The community phrase list says
-     * "Eternatus is not considered to be any of the three options", so declaring the fact would license `optimise.js`
-     * to write `male,genderunknown` as the shorter `!female` — taking in the Eternatus the reader's own search left
-     * out. Unchecked against the game, but leaving the fact undeclared only forgoes a rewrite.
+     * "Eternatus is not considered to be any of the three options", and the game bears it out: `eternatus & male`,
+     * `eternatus & female` and `eternatus & genderunknown` each find nothing. So declaring the fact would license
+     * `optimise.js` to write `male,genderunknown` as the shorter `!female` — taking in the Eternatus the reader's own
+     * search left out.
      */
     terms: [
       { id: 'male', term: 'male', label: 'Male' },
