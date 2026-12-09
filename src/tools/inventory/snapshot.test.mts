@@ -207,6 +207,7 @@ test('the raw game IDs are kept beside the row', () => {
     additionalCpMultiplier: 0,
     originDetailCase: 3,
     originEvents: [],
+    locationCard: 7,
   });
 });
 

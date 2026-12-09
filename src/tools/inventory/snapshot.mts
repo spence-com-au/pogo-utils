@@ -236,6 +236,9 @@ export interface Raw {
 
   /** The event badges `originEvents` gave, the empty list for a Pokémon caught outside any event. */
   originEvents: readonly string[];
+
+  /** The background's number in the game's `LocationCard` enum, 0 for none. */
+  locationCard: number;
 }
 
 /**
@@ -476,6 +479,7 @@ function backgroundOf(data: GameData, card: number): Row['background'] {
 function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string, string>): Row {
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
+  const card = display?.locationCard?.locationCard ?? 0;
 
   // A form-named costume (`worn`) is exact, one named only by an enum is every costume the dex could be wearing, and the
   // empty list is a Pokémon wearing none.
@@ -516,7 +520,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     hatched: mon.hatchedFromEgg,
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',
-    background: backgroundOf(data, display?.locationCard?.locationCard ?? 0),
+    background: backgroundOf(data, card),
     megaLevel: display?.megaEvolutionLevel === undefined ? null : (display.megaEvolutionLevel?.level ?? 0),
     buddyKm: mon.buddyKmWalked ?? null,
     maxMoves: mon.breadMoves === undefined ? null : maxMovesOf(mon.breadMoves),
@@ -537,6 +541,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       additionalCpMultiplier: mon.additionalCpMultiplier,
       originDetailCase: mon.originDetail?.originDetailCase ?? null,
       originEvents: mon.originEvents ?? [],
+      locationCard: card,
     },
   };
 }
