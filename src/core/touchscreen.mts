@@ -150,9 +150,9 @@ export function swipe(from: readonly [number, number], to: readonly [number, num
 /**
  * Whether `dumpsys input` lists the device as a touchscreen, `AINPUT_SOURCE_TOUCHSCREEN` among its sources: as a mask,
  * `Sources: 0x00001002`, on a Pixel 4 XL with Android 13, and by name, `Sources: TOUCHSCREEN`, on a Pixel 8 Pro with
- * Android 17. Read a line at a time, the entry ending at the first line indented no deeper than its heading, rather than
- * by one pattern over the dump, which where the sources do not match backtracks through every way of splitting each
- * line's indent: on a Pixel 8 Pro's dump of 1,325 lines, it does not return.
+ * Android 17. Read a line at a time, the entry ending at the first line indented no deeper than its heading, rather
+ * than by one pattern over the dump, which where the sources do not match backtracks through every way of splitting
+ * each line's indent: on a Pixel 8 Pro's dump of 1,325 lines, it does not return.
  */
 export function listed(dump: string): boolean {
   const lines = dump.split('\n');

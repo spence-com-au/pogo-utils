@@ -66,7 +66,7 @@ test('an ordinary value says nothing unless the card would say nothing at all', 
     'No costume ×9',
     'A Halloween 2026 01 ×1',
     'Gofest 2026 Cap Red ×1',
-    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×1',
+    'November 2018 ×1',
   ]);
 
   expect(cards(['shiny'])).toEqual(['Not shiny ×11', 'Shiny ×1']);
@@ -128,10 +128,10 @@ test('what the export cannot settle is a group of its own rather than a guess', 
   // A background card too new for the game data to say which kind it is.
   expect(named(['background'], { background: null })).toBe('Unknown background');
 
-  // A costume the export gave only by its number is all the ones it might be, apart from each of them, and the same
-  // choice whichever order the names come in.
-  const sylveon = row(7);
-  const choice = sylveon.costume ?? [];
+  // A costume the export gave by a number newer than the game master is all the ones it might be, apart from each of
+  // them, and the same choice whichever order the names come in.
+  const choice = ['Holiday 2022', 'May 2023', 'November 2018', 'Spring 2023'];
+  const sylveon: Row = { ...row(7), costume: choice };
   const settled: Row = { ...sylveon, index: 100, costume: ['Holiday 2022'] };
   const shuffled: Row = { ...sylveon, index: 101, costume: choice.toReversed() };
 
@@ -154,7 +154,7 @@ test('a group stands where its first Pokémon would, and keeps its Pokémon in t
 
   expect(byCp.map(card)).toEqual([
     'No costume ×9',
-    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×1',
+    'November 2018 ×1',
     'Gofest 2026 Cap Red ×1',
     'A Halloween 2026 01 ×1',
   ]);
