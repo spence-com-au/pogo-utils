@@ -12,6 +12,8 @@ import { expect, test } from 'vitest';
 import { all, any, named, no, shape, yes } from '../testing/search.js';
 import {
   compose,
+  copiesAs,
+  copyable,
   emptyState,
   fromFragment,
   nameFragment,
@@ -62,6 +64,26 @@ test('a comma binds tighter than an ampersand, which is the one thing the string
   expect(compose(state(all(yes('shiny'), any(yes('fire'), yes('water'))))).query).toBe('shiny & fire,water');
   expect(compose(state(all(yes('shiny'), yes('lucky')))).query).toBe('shiny & lucky');
   expect(compose(state(any(yes('fire'), yes('water')))).query).toBe('fire,water');
+});
+
+test('`copiesAs` is what Copy writes for typed text, and nothing where Copy is off', () => {
+  expect(copiesAs('iv(37-45)')).toBe('3*,4*');
+  expect(copiesAs('shiny&(fire,water)')).toBe('shiny & fire,water');
+
+  // A function the game has no search for, and text that does not read, both leave Copy off.
+  expect(copiesAs('species(saur)')).toBeNull();
+  expect(copiesAs('shiny&(fire')).toBeNull();
+  expect(copiesAs('')).toBeNull();
+});
+
+test('Copy is on only for a string that composes and holds nothing only the export can answer', () => {
+  const at = (query: string, error: string | null = null, localOnly: readonly string[] = []) =>
+    copyable({ query, error, localOnly });
+
+  expect(at('shiny')).toBe(true);
+  expect(at('')).toBe(false);
+  expect(at('shiny', 'too wide')).toBe(false);
+  expect(at('species(saur)', null, ['species(saur)'])).toBe(false);
 });
 
 test('a query too wide to write says so and composes nothing', () => {

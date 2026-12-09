@@ -25,7 +25,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { useInventory } from '../inventory-store.js';
 import { copyHint } from '../platform.js';
-import { compose, emptyState, fromFragment, presetTree, presetView, toFragment, type State } from '../search/query.js';
+import {
+  compose,
+  copyable,
+  emptyState,
+  fromFragment,
+  presetTree,
+  presetView,
+  toFragment,
+  type State,
+} from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import {
@@ -64,10 +73,14 @@ import {
   type Completion,
   type Word,
 } from '../search/complete.js';
+import { SearchHelp } from './search-help.js';
 import { Results } from './search-results.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
 
 const SAVE_ICON = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z';
+
+/** A question mark in a ring, for the help dialog. */
+const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01';
 
 /**
  * The ids of the panels a first-time reader arrives with folded. The box at the top does enough on its own for someone
@@ -214,6 +227,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const tintsRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const namingRef = useRef<HTMLDialogElement>(null);
+  const helpRef = useRef<HTMLDialogElement>(null);
 
   /** *Type to add*, which a keyboard reader leaving the box with Enter or Escape lands back on. */
   const addRef = useRef<HTMLButtonElement>(null);
@@ -860,7 +874,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   aria-autocomplete="list"
                   aria-activedescendant={activeRow ? `suggestion-${active}` : undefined}
                   aria-invalid={rawError !== null}
-                  aria-describedby="syntaxHelp"
                   onInput={(event) => {
                     const { value, selectionStart } = event.currentTarget;
 
@@ -971,7 +984,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class={copyLabel === 'Copy' ? 'copy' : 'copy done'}
                 aria-label={copyLabel}
                 title={copyLabel}
-                disabled={!query || error !== null || localOnly.length > 0}
+                disabled={!copyable({ query, error, localOnly })}
                 onClick={copy}
               >
                 {copyLabel === 'Copy' ? icon(COPY_ICON) : copyLabel === 'Copied' ? icon(DONE_ICON) : copyLabel}
@@ -986,6 +999,16 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 onClick={openNaming}
               >
                 {icon(SAVE_ICON)}
+              </button>
+
+              <button
+                type="button"
+                class="guide"
+                aria-label="How to write a search"
+                title="How to write a search"
+                onClick={() => helpRef.current?.showModal()}
+              >
+                {icon(HELP_ICON)}
               </button>
             </span>
           </div>
@@ -1025,13 +1048,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 `${localOnly.length === 1 ? 'only works' : 'only work'} on your PGSharp export, so it can't be ` +
                 'copied into Pokémon GO. You can still save it.',
             )}
-          </p>
-
-          <p class="help" id="syntaxHelp" hidden={!editing}>
-            <code>&amp;</code> means and, a comma means or, and <code>!</code> rules out. You can use brackets, which
-            the game can't take. Functions such as <code>species(…)</code> and <code>iv(…)</code> search your PGSharp
-            export. Where the game has a search that means the same, Copy writes that instead, so <code>iv(45)</code>{' '}
-            copies as <code>4*</code>.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>
@@ -1170,6 +1186,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           onFold={() => toggleCollapsed('results')}
         />
       </main>
+
+      <SearchHelp dialogRef={helpRef} />
 
       {/*
        * The name to save the search under. A modal <dialog> brings the focus trap and Escape, as the Pokédex's does,
