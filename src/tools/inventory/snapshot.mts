@@ -309,7 +309,6 @@ export interface Row {
   shiny: boolean;
   lucky: boolean;
   bestBuddy: boolean;
-  size: Size | null;
   shadow: boolean;
   purified: boolean;
   max: Max | null;
@@ -323,6 +322,9 @@ export interface Row {
   types: string[];
   notes: string[];
   costume: string[] | null;
+
+  /** Its size badge, `average` for the middle band, which draws none, and null for a size the export cannot settle. */
+  size: Size | 'average' | null;
 
   /** When it was caught, in milliseconds since 1970. */
   caught: number;
@@ -442,15 +444,15 @@ function resolveForm(data: GameData, mon: Mon): Resolved {
 }
 
 /**
- * The size badge the game draws: its own `size` enum, or the height band for the Pokémon caught before it recorded one.
+ * The size the game records: its own `size` enum, 1 to 5, or the height band for a Pokémon caught before it recorded
+ * one, which the export marks 0. The middle band is `average`. A form with no bounds, as the Minior Meteor forms have
+ * none, a height outside them, a species the game master lacks and an enum past 5 leave the size unknown.
  */
-function sizeOf(form: Form | null, mon: Mon): Size | null {
-  if (mon.size >= 1 && mon.size <= 5) {
-    return BANDS[mon.size - 1] ?? null;
-  }
+function sizeOf(form: Form | null, mon: Mon): Row['size'] {
+  const recorded = mon.size >= 1 && mon.size <= 5;
+  const band = recorded ? mon.size - 1 : mon.size === 0 && form !== null ? bandOf(form, mon.heightM) : -1;
 
-  // A height in the middle band, or in none, has no badge to draw; `judge.ts` tells the two apart with `bandOf`.
-  return form === null ? null : (BANDS[bandOf(form, mon.heightM)] ?? null);
+  return band === -1 ? null : (BANDS[band] ?? 'average');
 }
 
 /**

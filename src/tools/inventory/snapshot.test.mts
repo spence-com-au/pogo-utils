@@ -9,7 +9,7 @@
  * made up here, the loader that reads the real one living in the scan script.
  */
 
-import { BALLS, parseSnapshot, rowsOf, trainerOf, type Display, type Snapshot } from './snapshot.mts';
+import { BALLS, parseSnapshot, rowsOf, trainerOf, type Display, type Mon, type Snapshot } from './snapshot.mts';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test } from 'vitest';
@@ -48,7 +48,7 @@ test('an ordinary Pokémon reads straight off the export', () => {
     tags: ['Keepers'],
     shiny: false,
     lucky: false,
-    size: null,
+    size: 'average',
     shadow: false,
     purified: false,
     max: null,
@@ -122,6 +122,32 @@ test('size is the recorded enum, or the height band where the game recorded none
 
   // Size 0 (unrecorded) at 0.8 m falls in Charmander's XL band of [0.75, 0.9].
   expect(byDex(4)?.size).toBe('XL');
+
+  // 3 is the middle band, which draws no badge, even on a species the game master lacks.
+  expect(byDex(25)?.size).toBe('average');
+  expect(byDex(9999)?.size).toBe('average');
+});
+
+test('a size the game recorded none of is average in the middle band and unknown where no band holds it', () => {
+  const pikachu = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 25);
+
+  if (!pikachu?.pokemonDisplay) {
+    throw new Error('the fixture has no Pikachu');
+  }
+
+  const display = pikachu.pokemonDisplay;
+  const sized = (fields: Partial<Mon>) => rowsOf({ ...SNAPSHOT, pokemons: [{ ...pikachu, ...fields }] }, DATA)[0]?.size;
+
+  // Pikachu's middle band runs from 0.3 m to 0.5 m, and its bands stop at 0.7 m.
+  expect(sized({ size: 0, heightM: 0.4 })).toBe('average');
+  expect(sized({ size: 0, heightM: 0.9 })).toBeNull();
+
+  // The Minior Meteor forms have no bands at all, and a species the game master lacks has no form to take them from.
+  expect(sized({ size: 0, pokemonId: 774, pokemonDisplay: { ...display, formName: 'MiniorMeteorBlue' } })).toBeNull();
+  expect(sized({ size: 0, pokemonId: 9999 })).toBeNull();
+
+  // An enum past the five is a size newer than this reader, whatever band the height is in.
+  expect(sized({ size: 6, heightM: 0.4 })).toBeNull();
 });
 
 test('a costume named by a form is written under costume, with the base form kept, not under form', () => {

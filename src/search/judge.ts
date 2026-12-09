@@ -14,7 +14,7 @@
  * the fast move and the first charged move only, as the community phrase list reports.
  */
 
-import { BANDS, bandOf, effectiveness, type Form, type GameData } from '../core/game-master.mts';
+import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
@@ -240,19 +240,6 @@ export function judging({ rows, data, now }: Collection) {
   for (const form of data.forms) {
     formByKey.set(`${form.dex}|${form.form ?? ''}`, form);
   }
-
-  // Whether a Pokémon with no badge is the ordinary size, which has none to draw, rather than one whose badge was not
-  // read. A size of 3 says so outright. One caught before the game stored a size, as 0, takes the band its height falls
-  // in by its form's bounds, as `sizeOf` in `snapshot.mts` reads it: the middle band is the ordinary size.
-  const ordinary = (row: Row): boolean => {
-    if (row.raw.size === 3) {
-      return true;
-    }
-
-    const form = row.dex === null ? undefined : formByKey.get(`${row.dex}|${row.form ?? ''}`);
-
-    return row.raw.size === 0 && form !== undefined && BANDS[bandOf(form, row.height)] === null;
-  };
 
   // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
   // the row's `form`. A costume with more than one candidate, as one numbered past the vended `costumes` table has, or
@@ -611,7 +598,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'xs':
       case 'xl':
       case 'xxl':
-        return row.size !== null ? row.size === id.toUpperCase() : ordinary(row) ? false : null;
+        return row.size === null ? null : row.size === id.toUpperCase();
       case 'kanto':
       case 'johto':
       case 'hoenn':
