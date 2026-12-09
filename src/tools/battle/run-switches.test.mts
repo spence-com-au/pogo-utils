@@ -187,10 +187,10 @@ test('aims the swipes of a throw after our switch was dropped at its bubbles', a
 });
 
 /**
- * Giratina switches to Umbreon to bank Shadow Sneak, as above with our shields held, and the tap goes nowhere: the frame
- * stays as it was, Shadow Sneak lit and labelled. The tap forgot our moves, so the button is not thrown on the next
- * frame, unnamed, but waits for the read that judges the switch, which gives them back. Thrown once the switch has been
- * dropped twice, its minigame's Ghost bubbles are swiped through rather than swept across in rows.
+ * Giratina switches to Umbreon to bank Shadow Sneak, as above with our shields held, and the tap goes nowhere: the
+ * frame stays as it was, Shadow Sneak lit and labelled. The tap forgot our moves, so the button is not thrown on the
+ * next frame, unnamed, but waits for the read that judges the switch, which gives them back. Thrown once the switch has
+ * been dropped twice, its minigame's Ghost bubbles are swiped through rather than swept across in rows.
  */
 test('throws nothing lit while a switch of ours is still to be judged', async () => {
   const stand = { Zeraora: 'Umbreon', Gyarados: 'Giratina' } as Record<string, string>;
@@ -579,13 +579,13 @@ const THEIR_PANEL = [0.58, 0.13, 1, 0.225];
 
 /**
  * The same five hits, with either side's lead gone before them: the opponent's, by Mamoswine's panel pasted over with
- * Glaceon's from `battle-latias` for its first 2s, all three of its Poké Balls red, so that Mamoswine, two of them grey,
- * is read as sent in after Glaceon fainted, its count not anchored, and nothing switched; or ours, by our grey Poké
- * Ball left grey, the faint counted off it, and the party Giratina, Glaceon and Giratina, the second of whom is out.
- * Their lead never gone and a faint starting no switch timer, the second Giratina switches to Glaceon as the first
- * would. The hits wait 2.5s, so that Mamoswine has flown in by the last, `FLY_IN_MS` after it is named, a switch decided
- * on before then being given up for Giratina doomed. Shadow Sneak, lit once the hits are over, is tapped and goes
- * nowhere, the scene having no minigame to go to.
+ * Glaceon's from `battle-latias` for its first 2s, all three of its Poké Balls red, so that Mamoswine, two of them
+ * grey, is read as sent in after Glaceon fainted, its count not anchored, and nothing switched; or ours, by our grey
+ * Poké Ball left grey, the faint counted off it, and the party Giratina, Glaceon and Giratina, the second of whom is
+ * out. Their lead never gone and a faint starting no switch timer, the second Giratina switches to Glaceon as the first
+ * would. The hits wait 2.5s, so that Mamoswine has flown in by the last, `FLY_IN_MS` after it is named, a switch
+ * decided on before then being given up for Giratina doomed. Shadow Sneak, lit once the hits are over, is tapped and
+ * goes nowhere, the scene having no minigame to go to.
  */
 test.each([
   [

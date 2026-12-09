@@ -62,8 +62,8 @@ export type Chosen = Switch & { at: Point; strip: boolean; from: number };
 
 /**
  * A switch of ours tapped, as `judge` finds it: `early` where the read began too soon after the tap to tell, the next
- * being due at `due`; `took` where ours went in; and `refused` where the one tapped away from is still out, `from`, with
- * the stages it had and its charged moves as read before the tap, which forgot them for the newcomer.
+ * being due at `due`; `took` where ours went in; and `refused` where the one tapped away from is still out, `from`,
+ * with the stages it had and its charged moves as read before the tap, which forgot them for the newcomer.
  */
 export type Judged =
   | { kind: 'early'; due: number }
