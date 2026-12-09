@@ -40,8 +40,9 @@ export interface Atom {
   description: string;
 
   /**
-   * A call as a reader would type it, shown under the description. Where some of the atom's values are in `NATIVE`,
-   * it is one of them, so the dialog can show what Copy writes for it as well: `atoms.test.ts` holds both.
+   * A call as a reader would type it, shown under the description. Where the game can take any of the atom's values,
+   * through `native` or `NATIVE`, it is one of those, so the dialog can show what Copy writes for it as well:
+   * `atoms.test.ts` holds both.
    */
   example: string;
 
@@ -199,7 +200,16 @@ const REGISTRY: readonly Atom[] = [
    * the same `tagged` and copied as it. The export names every tag on every Pokémon, so this always answers.
    */
   {
-    ...atom('tag', 'Tag (specific)', prefix, (needle, row) => tagged(needle, row)),
+    ...atom(
+      {
+        name: 'tag',
+        label: 'Tag (specific)',
+        description: 'A tag you gave it, by the start of its name.',
+        example: 'tag(keep)',
+      },
+      prefix,
+      (needle, row) => tagged(needle, row),
+    ),
     native: (value) => `#${value}`,
     group: 'kept',
   },

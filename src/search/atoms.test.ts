@@ -88,9 +88,9 @@ test.for([...ATOMS.values()])(
 
 test.for([...ATOMS.values()])(
   '`$name(…)`’s example copies exactly where some of its values do',
-  ({ name, example }) => {
+  ({ name, example, native }) => {
     // So the dialog can show what Copy writes beside the example, wherever there is anything to show.
-    expect(copiesAs(example) !== null).toBe(NATIVE.some((row) => row.atom === name));
+    expect(copiesAs(example) !== null).toBe(native !== undefined || NATIVE.some((row) => row.atom === name));
   },
 );
 
