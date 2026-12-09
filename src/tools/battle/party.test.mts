@@ -13,21 +13,16 @@
  * it, Falinks and Avalugg beside Metagross, Wyrdeer and Tapu Bulu beside Xerneas.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
 import { decodePng } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
-import { readCps, readParty, silhouetteOfIcon } from './party.mts';
-import { DATA } from '../../testing/game-master.mts';
+import { readCps, readParty } from './party.mts';
+import { ICONS } from './node/test-fixtures.mts';
 
 afterAll(useWasmEngine());
 
 const png = (path: string) => decodePng(readFileSync(new URL(path, import.meta.url)));
-
-const ICONS = readdirSync(new URL('fixtures/icons/', import.meta.url)).map((icon) => ({
-  species: DATA.forms.find((form) => form.icon === icon)?.species ?? icon,
-  silhouette: silhouetteOfIcon(png(`fixtures/icons/${icon}`)),
-}));
 
 test.each([
   ['menu-party', ['Latias', 'Mamoswine', 'Giratina']],

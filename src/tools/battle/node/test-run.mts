@@ -8,20 +8,18 @@
  * side rather than one file's worth of scripted battles one after another.
  */
 
-import { decodePng, type Image } from '../../../core/png.mts';
+import { type Image } from '../../../core/png.mts';
 import { useEngine } from '../../../core/ocr.mts';
 import { wasmEngine } from '../../../core/node/test-wasm.mts';
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { setImmediate } from 'node:timers/promises';
 import { afterAll } from 'vitest';
-import { silhouetteOfIcon } from '../party.mts';
 import { type Point } from '../layout.mts';
 import { type Fight, type Reporter } from '../reporter.mts';
 import { type Phone } from '../phone.mts';
 import { GAME_ALONE } from '../overlay.mts';
 import { DATA } from '../../../testing/game-master.mts';
 import { LOST_MS, run, type Clock, type Options } from '../run.mts';
+import { fixture, ICONS, TYPE_ICONS } from './test-fixtures.mts';
 
 /**
  * How long Tesseract takes over a band of a battle's frame, in milliseconds: 33 on average over 112 bands of two live
@@ -38,10 +36,7 @@ export const OCR_MS = 35;
 const engine = wasmEngine();
 afterAll(() => engine.terminate());
 
-export { DATA };
-
-export const fixture = (name: string) =>
-  decodePng(readFileSync(fileURLToPath(new URL(`../fixtures/${name}.png`, import.meta.url))));
+export { DATA, fixture, ICONS };
 
 /**
  * The first of `scenes` showing what a kept frame does. A kept frame is a copy, a stream's frame lasting only until the
@@ -62,17 +57,6 @@ export function recorder(): Reporter & { events: string[]; fights: Fight[] } {
     status: ({ fight }) => fight && fights.push(fight),
   };
 }
-
-/** The icons `party.test.mts` reads the party screens against. */
-export const ICONS = readdirSync(new URL('../fixtures/icons/', import.meta.url)).map((icon) => ({
-  species: DATA.forms.find((form) => form.icon === icon)?.species ?? icon,
-  silhouette: silhouetteOfIcon(fixture(`icons/${icon.replace(/[.]png$/, '')}`)),
-}));
-
-/** The game's icon for each type, by the game master's type names. */
-const TYPE_ICONS = Object.fromEntries(
-  DATA.types.map((type) => [type, fixture(`types/POKEMON_TYPE_${type.toUpperCase()}`)]),
-);
 
 export interface Scene {
   frame: Image;

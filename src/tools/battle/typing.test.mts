@@ -11,13 +11,9 @@ import { decodePng, type Image } from '../../core/png.mts';
 import { down, TOP } from './layout.mts';
 import { type Colour } from './minigame.mts';
 import { iconColour, readTypes } from './typing.mts';
-import { DATA } from '../../testing/game-master.mts';
+import { TYPE_COLOURS } from './node/test-fixtures.mts';
 
 const png = (name: string) => decodePng(readFileSync(new URL(`fixtures/${name}.png`, import.meta.url)));
-
-const COLOURS = Object.fromEntries(
-  DATA.types.map((type) => [type, iconColour(png(`types/POKEMON_TYPE_${type.toUpperCase()}`))]),
-);
 
 const KYOGRE = ['Water'];
 const ENTEI = ['Fire'];
@@ -76,12 +72,12 @@ test.each([
   ['charged-pixel8', ['Normal'], COMBUSKEN],
   ['playing-minigame-pixel8-dark', ['Normal'], COMBUSKEN],
 ])('%s: %j against %j', (name, own, opponent) => {
-  expect(readTypes(png(name), COLOURS)).toEqual({ own, opponent });
+  expect(readTypes(png(name), TYPE_COLOURS)).toEqual({ own, opponent });
 });
 
 test('a screen without the HUD reads neither side', () => {
   for (const name of ['shield-glaceon', 'shield-sneasel', 'other-win', 'other-vs-fade', 'menu-main']) {
-    expect(readTypes(png(name), COLOURS), name).toEqual({ own: null, opponent: null });
+    expect(readTypes(png(name), TYPE_COLOURS), name).toEqual({ own: null, opponent: null });
   }
 });
 
@@ -110,7 +106,7 @@ test('an icon neither clearly a type nor clearly absent leaves its whole side un
   const frame = png('battle-crunch-entei');
   const dark = iconColour(png('types/POKEMON_TYPE_DARK'));
   const nearest = ([r, g, b]: Colour) =>
-    Math.min(...Object.values(COLOURS).map((type) => Math.hypot(type[0] - r, type[1] - g, type[2] - b)));
+    Math.min(...Object.values(TYPE_COLOURS).map((type) => Math.hypot(type[0] - r, type[1] - g, type[2] - b)));
 
   // Dark, shifted a little over `NEAR` from itself, and so from every other type too: between `NEAR` and `FAR` of all.
   const between = [
@@ -125,10 +121,10 @@ test('an icon neither clearly a type nor clearly absent leaves its whole side un
     .find((colour) => nearest(colour) > 38 && nearest(colour) < 47);
 
   expect(between).toBeDefined();
-  expect(readTypes(redraw(frame, 0.094, dark), COLOURS).own).toEqual(TYRANITAR);
+  expect(readTypes(redraw(frame, 0.094, dark), TYPE_COLOURS).own).toEqual(TYRANITAR);
 
   // Far from every type is an empty place, which a two-type side leaves out; in between is a guess that it does not
   // make.
-  expect(readTypes(redraw(frame, 0.094, [0, 0, 0]), COLOURS).own).toEqual(['Rock']);
-  expect(readTypes(redraw(frame, 0.094, between ?? dark), COLOURS)).toEqual({ own: null, opponent: ENTEI });
+  expect(readTypes(redraw(frame, 0.094, [0, 0, 0]), TYPE_COLOURS).own).toEqual(['Rock']);
+  expect(readTypes(redraw(frame, 0.094, between ?? dark), TYPE_COLOURS)).toEqual({ own: null, opponent: ENTEI });
 });
