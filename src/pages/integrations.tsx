@@ -245,7 +245,9 @@ export default function IntegrationsPage({ query }: { query: string }) {
               Download
             </button>
 
-            <div class={statusClass(status)}>{status?.message ?? ''}</div>
+            <div class={statusClass(status)} role="status">
+              {status?.message ?? ''}
+            </div>
           </div>
         </div>
 
@@ -271,7 +273,9 @@ export default function IntegrationsPage({ query }: { query: string }) {
               Copy to clipboard
             </button>
 
-            <div class={statusClass(filterStatus)}>{filterStatus?.message ?? ''}</div>
+            <div class={statusClass(filterStatus)} role="status">
+              {filterStatus?.message ?? ''}
+            </div>
           </div>
         </div>
 
