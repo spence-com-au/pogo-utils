@@ -110,6 +110,16 @@ test('the ball has to be there, by its number', () => {
   expect(pathFor(named)).toBe('$.pokemons[0].pokeball');
 });
 
+test('whether a Pokémon is in Hyper Training has to be there, as true or false', () => {
+  const missing = sample();
+  (missing.pokemons as Bag[])[0] = drop(firstMon(missing), ['isActivelyTraining']);
+  expect(pathFor(missing)).toBe('$.pokemons[0].isActivelyTraining');
+
+  const counted = sample();
+  firstMon(counted).isActivelyTraining = 1;
+  expect(pathFor(counted)).toBe('$.pokemons[0].isActivelyTraining');
+});
+
 test('a Mon field of the wrong type fails there', () => {
   const bad = sample();
   firstMon(bad).individualAttack = '15';

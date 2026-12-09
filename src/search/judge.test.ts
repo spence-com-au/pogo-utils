@@ -404,6 +404,14 @@ test('how it was got and what it shows are the export’s own fields', () => {
   expect(ask('profilebackground', newer)).toBe('unsure');
 });
 
+test('Hyper Training is the export’s own flag, so every Pokémon is yes or no', () => {
+  // The fixture's Deoxys is the one in training.
+  expect(ROWS.map((row) => ask('hypertraining', row))).toEqual(
+    ROWS.map((row) => (row.raw.formName === 'DeoxysAttack' ? 'yes' : 'no')),
+  );
+  expect(ask('!hypertraining', PIKACHU)).toBe('yes');
+});
+
 test('the origin terms read off the export’s `originDetailCase`', () => {
   // Case 1 is a wild catch, 2 hatched, 3 raid, 4 a Research reward, 5 GBL, 6 Rocket, 7 photobomb and 13 a Max
   // Battle, which no pill names. The fixture has Pikachu case 1, MarowakAlola case 3, SinisteaAHalloween202601 case

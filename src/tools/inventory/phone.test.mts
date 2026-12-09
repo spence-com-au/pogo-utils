@@ -117,6 +117,7 @@ describe.concurrent('scan', () => {
               hatchedFromEgg: false,
               caughtInParty: false,
               deployedFortId: '',
+              isActivelyTraining: false,
               breadMoves: [],
             },
             { id: '5550000000000000002', isEgg: true, pokemonDisplay: null },

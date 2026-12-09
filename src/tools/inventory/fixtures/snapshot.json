@@ -49,6 +49,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "buddyKmWalked": 0.0,
       "breadMoves": [],
       "originDetail": { "originDetailCase": 1 },
@@ -95,6 +96,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": true,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "buddyKmWalked": 4.2,
       "originDetail": { "originDetailCase": 3 },
       "originEvents": [],
@@ -139,6 +141,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "breadMoves": []
     },
     {
@@ -180,6 +183,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": true,
       "originDetail": { "originDetailCase": 5 },
       "originEvents": [],
       "breadMoves": []
@@ -223,6 +227,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "originDetail": { "originDetailCase": 6 },
       "originEvents": [],
       "breadMoves": [
@@ -271,6 +276,7 @@
       "hatchedFromEgg": true,
       "caughtInParty": false,
       "deployedFortId": "0f1e2d3c4b5a.16",
+      "isActivelyTraining": false,
       "buddyKmWalked": 0.0,
       "originDetail": { "originDetailCase": 2 },
       "originEvents": [],
@@ -315,6 +321,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "originDetail": { "originDetailCase": 6 },
       "originEvents": [],
       "breadMoves": []
@@ -358,6 +365,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "originDetail": { "originDetailCase": 7 },
       "originEvents": ["safari_city_2026_brisbane_title"],
       "breadMoves": []
@@ -401,6 +409,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "originDetail": { "originDetailCase": 4 },
       "originEvents": ["community_day_snivy_event_name"],
       "breadMoves": []
@@ -444,6 +453,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "breadMoves": []
     },
     {
@@ -485,6 +495,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "breadMoves": []
     },
     {
@@ -528,6 +539,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "originDetail": { "originDetailCase": 13 },
       "originEvents": [],
       "breadMoves": []
