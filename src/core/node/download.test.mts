@@ -11,6 +11,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ICON_BASE } from '../../pokedex/icons.ts';
+import { DATA } from '../../testing/game-master.mts';
+import { type GameData } from '../game-master.mts';
 import { encodePng } from '../png.mts';
 import {
   backgroundsOf,
@@ -315,6 +317,29 @@ test('a costume the export gives by number is named as its icon names it, and `_
   expect(() => costumeNumbersOf('namespace Rpc {\n  enum CostumeType {\n    UNSET = 0\n  }\n}')).toThrow(
     'no `Costume` enum',
   );
+});
+
+/**
+ * The tables the site and the tests ship, held to the installed package as the test above holds the reader, so a new
+ * version that renames or renumbers a costume fails here until the game master is vended again and the tests' copy
+ * takes the new table. A number the package adds after the last vend is in neither yet and fails nothing, as the
+ * snapshot reads a number it lacks as every costume the dex could be wearing.
+ */
+test('the game masters the site and the tests ship number each costume as the installed package does', async () => {
+  const { costumeNumbers } = await load([PLAYER_LEVEL]);
+  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+
+  for (const [file, shipped] of [
+    ['data/game-master.json', site.costumeNumbers],
+    ['src/testing/game-master.json', DATA.costumeNumbers],
+  ] as const) {
+    const installed = Object.fromEntries(
+      Object.keys(shipped).map((number) => [number, costumeNumbers[Number(number)]]),
+    );
+
+    expect(Object.keys(shipped).length, file).toBeGreaterThan(80);
+    expect(shipped, file).toEqual(installed);
+  }
 });
 
 /**
