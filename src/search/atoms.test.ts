@@ -123,10 +123,13 @@ test('a space between the name and `(` falls through to the ordinary grammar, no
 test('an explicit operator between the name and `(` keeps `(` as a grouping bracket', () => {
   // The companion case: with an operator between them, `costume` is the chip term and `(pikachu)` is a group — a
   // reader who wants both can combine them that way without triggering the atom rule.
-  const { tree, error } = read('costume & (pikachu)');
-
-  expect({ error }).toEqual({ error: null });
-  expect(tree && isGroup(tree) ? tree.parts.length : 0).toBe(2);
+  expect(read('costume & (pikachu)')).toEqual({
+    tree: group('all', [
+      { kind: 'term', id: 'costume', negated: false },
+      { kind: 'name', text: 'pikachu', negated: false },
+    ]),
+    error: null,
+  });
 });
 
 test('an unregistered name does not trigger the atom rule', () => {
@@ -135,10 +138,13 @@ test('an unregistered name does not trigger the atom rule', () => {
    * not a registered atom. `shiny & (lucky)` is the term `shiny` AND a group holding `lucky`, both of them kept by
    * the grammar untouched where no atom lives.
    */
-  const { tree, error } = read('shiny & (lucky)');
-
-  expect(error).toBeNull();
-  expect(tree && isGroup(tree) ? tree.parts.length : 0).toBe(2);
+  expect(read('shiny & (lucky)')).toEqual({
+    tree: group('all', [
+      { kind: 'term', id: 'shiny', negated: false },
+      { kind: 'term', id: 'lucky', negated: false },
+    ]),
+    error: null,
+  });
 });
 
 test('a bare `(x)` is still ordinary grouping', () => {
@@ -201,10 +207,16 @@ test('the atom composes with existing operators', () => {
    * the composed string carries the atom through them as its own text, and the page handles sendability through
    * `localOnly` rather than through the arrangement itself.
    */
-  const { tree, error } = read('costume(gofest 2026) & shiny,form(alola)');
-
-  expect({ error }).toEqual({ error: null });
-  expect(tree && isGroup(tree) ? tree.parts.length : 0).toBe(2);
+  expect(read('costume(gofest 2026) & shiny,form(alola)')).toEqual({
+    tree: group('all', [
+      { kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false },
+      group('any', [
+        { kind: 'term', id: 'shiny', negated: false },
+        { kind: 'atom', name: 'form', value: 'alola', negated: false },
+      ]),
+    ]),
+    error: null,
+  });
 });
 
 test('every string the page writes out of atom pills, it reads back into the same string', () => {
@@ -228,9 +240,19 @@ test('every string the page writes out of atom pills, it reads back into the sam
 
 test('`(a&b),(c&d)` grouping still works beside the atom rule', () => {
   // The registry-adjacency rule leaves ordinary grouping untouched.
-  const { error } = read('(pikachu&shiny),(pumpkaboo&xxl)');
-
-  expect(error).toBeNull();
+  expect(read('(pikachu&shiny),(pumpkaboo&xxl)')).toEqual({
+    tree: group('any', [
+      group('all', [
+        { kind: 'name', text: 'pikachu', negated: false },
+        { kind: 'term', id: 'shiny', negated: false },
+      ]),
+      group('all', [
+        { kind: 'name', text: 'pumpkaboo', negated: false },
+        { kind: 'term', id: 'xxl', negated: false },
+      ]),
+    ]),
+    error: null,
+  });
 });
 
 test('the costume judge is a folded substring match on the resolved human name, spaces kept', () => {
