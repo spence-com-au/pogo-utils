@@ -69,7 +69,8 @@ writeFileSync(
 console.error(
   `${GAME_MASTER}: ${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +
     `${data.moves.length} moves, ${data.types.length} types, ${data.cpm.length} levels, ` +
-    `${Object.keys(data.backgrounds).length} backgrounds (${data.profileBackgrounds.length} for the profile)`,
+    `${Object.keys(data.backgrounds).length} backgrounds (${data.profileBackgrounds.length} for the profile), ` +
+    `${Object.keys(data.costumes).length} numbered costumes`,
 );
 
 // Whether the silhouettes still cover this file's form icons, by `assets.test.mts`'s own check, which needs only the

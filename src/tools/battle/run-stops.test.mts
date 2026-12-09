@@ -244,7 +244,12 @@ test('says each side’s CP and HP, and how many shields we have left', async ()
 });
 
 test('stops, keeping its last frames, where nothing is recognised', async () => {
-  const { phone, clock, taps } = scripted({ stuck: { frame: fixture('other-loss') } }, 'stuck');
+  const early = fixture('other-loss');
+  const late = fixture('other-white');
+  const { phone, clock, taps } = scripted(
+    { early: { frame: early, lasts: { ms: 8000, to: 'late' } }, late: { frame: late } },
+    'early',
+  );
 
   const lost = await play(phone, { mode: ULTRA }, clock).catch((error: unknown) => error);
 
@@ -252,7 +257,8 @@ test('stops, keeping its last frames, where nothing is recognised', async () => 
   expect((lost as Lost).message).toBe(
     'nothing recognised for 20s; stopped rather than tap at a screen it does not know',
   );
-  expect((lost as Lost).frames.length).toBeGreaterThan(0);
+  expect((lost as Lost).frames).toHaveLength(10);
+  expect((lost as Lost).frames.every(({ data }) => Buffer.compare(data, late.data) === 0)).toBe(true);
   expect(clock.now()).toBeGreaterThan(LOST_MS);
   expect(taps).toEqual([]);
 });

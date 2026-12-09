@@ -3,8 +3,8 @@ import { columnsFor, ERASE, type Graphics } from './kitty.mts';
 import { energyOf, PARTY, summary, type Fight, type Reporter, type Side, type Status } from '../reporter.mts';
 
 /**
- * What `run` tells of itself, as a terminal shows it: `plain` writes it as lines, for a log or a pipe; `live` takes over
- * a terminal, laid out in fixed parts.
+ * What `run` tells of itself, as a terminal shows it: `plain` writes it as lines, for a log or a pipe; `live` takes
+ * over a terminal, laid out in fixed parts.
  */
 
 /** The status's battle as one line, the one `--verbose` has always written. */
@@ -61,7 +61,9 @@ function beside(own: string, opponent: string, width: number): string {
   return `${fit(own, column)}${DIVIDER}${fit(opponent, width - column - DIVIDER.length, false)}`.trimEnd();
 }
 
-/** A rule across a line `width` wide, met where the columns divide by `join`: `┬` above them, `┼` between, `┴` below. */
+/**
+ * A rule across a line `width` wide, met where the columns divide by `join`: `┬` above them, `┼` between, `┴` below.
+ */
 export function rule(width: number, join = '┼'): string {
   const column = columnOf(width);
 

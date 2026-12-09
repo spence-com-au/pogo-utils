@@ -142,7 +142,10 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
  * newer ones are, then among the costumes the game data keeps apart from them, such as Cubone's `Fall 2023`. Null for a
  * species the game data does not know.
  */
-export function sprites({ forms, costumes }: Pick<GameData, 'forms' | 'costumes'>): (row: Row) => string | null {
+export function sprites({
+  forms,
+  costumeIcons,
+}: Pick<GameData, 'forms' | 'costumeIcons'>): (row: Row) => string | null {
   const byName = new Map<string, { icon: string | null; shiny: string | null }>();
 
   for (const form of forms) {
@@ -153,7 +156,7 @@ export function sprites({ forms, costumes }: Pick<GameData, 'forms' | 'costumes'
     }
   }
 
-  for (const costume of costumes) {
+  for (const costume of costumeIcons) {
     const key = `${costume.dex} ${costume.name}`;
 
     if (!byName.has(key)) {
