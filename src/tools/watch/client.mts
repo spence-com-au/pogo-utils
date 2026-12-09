@@ -44,6 +44,13 @@ export const CHROME_HEADERS: Readonly<Record<string, string>> = Object.freeze({
   'sec-fetch-site': 'same-origin',
 });
 
+/**
+ * The longest one request may take, its body included. Without it an edge that accepts the connection and never
+ * answers holds the poll loop for undici's 300s headers timeout, or for good where the body trickles, and no spawn is
+ * polled or notified meanwhile. Generous, since a viewport of the whole world is the largest answer the server gives.
+ */
+export const REQUEST_TIMEOUT = 60_000;
+
 export interface Credentials {
   username: string;
   password: string;
@@ -179,18 +186,23 @@ export class LivePokeMap {
 
     this.#onRequest(`${method} ${path}`);
 
+    const bounded = AbortSignal.any([AbortSignal.timeout(REQUEST_TIMEOUT), ...(signal ? [signal] : [])]);
     const response = await fetch(`${this.#base}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
+      signal: bounded,
     });
 
     let parsed: unknown = null;
 
     try {
       parsed = await response.json();
-    } catch {
+    } catch (error) {
+      if (bounded.aborted) {
+        throw error;
+      }
+
       // A Cloudflare challenge or an error page. Under an error status that status says what there is to say; under a
       // 200 it is still no answer, and is refused here as a failure rather than handed on as one.
       if (response.ok) {
