@@ -40,6 +40,7 @@ export const GROUP_FIELDS = [
   { id: 'size', label: 'Size' },
   { id: 'alignment', label: 'Shadow or purified' },
   { id: 'lucky', label: 'Lucky' },
+  { id: 'background', label: 'Background' },
 ] as const;
 
 export type GroupField = (typeof GROUP_FIELDS)[number]['id'];

@@ -4,8 +4,8 @@
  * found. Each field takes exactly one value of a Pokémon, which is what keeps any Pokémon from landing in two groups.
  *
  * **A group's label says what its Pokémon have in common, and its ordinary values say nothing.** No costume, the
- * ordinary form, not shiny, an average size, neither shadow nor purified and not lucky leave no word, so a plain
- * Pikachu reads `Pikachu` beside `Pikachu · Party Hat`. Only a label that would be empty that way names them, as
+ * ordinary form, not shiny, an average size, neither shadow nor purified, not lucky and no background leave no word, so
+ * a plain Pikachu reads `Pikachu` beside `Pikachu · Party Hat`. Only a label that would be empty that way names them, as
  * `No costume` does when the costume is the one field picked. A value the export cannot settle is a group of its own
  * rather than a guess: a costume given only by its number, which the game data has several names for, is grouped under
  * all of them and reads them out as one choice.
@@ -103,6 +103,20 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
         : ordinary('Not shadow or purified'),
 
   lucky: (row) => flag(row.lucky, 'Lucky', 'Not lucky'),
+
+  // By its kind, in the words the Background pills use: null is a card too new for the game data to say which.
+  background: (row) => {
+    switch (row.background) {
+      case 'location':
+        return { key: 'location', word: said('Location background') };
+      case 'special':
+        return { key: 'special', word: said('Event background') };
+      case 'none':
+        return ordinary('No background');
+      default:
+        return unknown('background');
+    }
+  },
 };
 
 /** One group: the key every one of its Pokémon has, the Pokémon in the order picked, and what its card says. */
@@ -179,6 +193,6 @@ export function sampleOf({ rows: [first] }: Group, fields: readonly GroupField[]
     shadow: has('alignment') && first.shadow,
     purified: has('alignment') && first.purified,
     max: null,
-    background: 'none',
+    background: has('background') ? first.background : 'none',
   };
 }
