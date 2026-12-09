@@ -12,12 +12,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ICON_BASE } from '../../pokedex/icons.ts';
+import { DATA } from '../../testing/game-master.mts';
+import { type GameData } from '../game-master.mts';
 import { encodePng } from '../png.mts';
 import {
   backgroundsOf,
   cached,
   cachedAs,
   cachedIcon,
+  costumesOf,
   GAME_MASTER_CACHE,
   ICON_CACHE,
   loadGameData,
@@ -237,7 +240,9 @@ interface Seed {
   listing?: object;
 }
 
-/** What `loadGameData` makes of a game master of exactly `templates`, with the cache seeded so nothing is downloaded. */
+/**
+ * What `loadGameData` makes of a game master of exactly `templates`, with the cache seeded so nothing is downloaded.
+ */
 async function load(templates: object[], { strings = [], listing = { tree: [] } }: Seed = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'download-'));
 
@@ -348,6 +353,49 @@ test('a background the game master marks eligible is one the profile can show', 
 });
 
 /**
+ * Read from the installed protocol package, as the backgrounds are, so a new version that renumbers the `Costume` enum
+ * fails here in its Dependabot pull request rather than at the next vend.
+ */
+test('a costume the export gives by number is named as its icon names it, and `_NOEVOLVE` says it cannot evolve', async () => {
+  const { costumes } = await load([PLAYER_LEVEL]);
+
+  expect(Object.keys(costumes).length).toBeGreaterThan(80);
+  expect(costumes[0]).toBeUndefined();
+  expect(costumes[1]).toEqual({ name: 'Holiday 2016', evolves: true });
+  expect(costumes[7]).toEqual({ name: 'November 2018', evolves: true });
+  expect(costumes[11]).toEqual({ name: 'Jan 2020', evolves: false });
+
+  // The same costume able to evolve and not is two numbers of one name.
+  expect(
+    costumesOf(
+      'namespace Rpc {\n  enum Costume {\n    UNSET = 0,\n    GOFEST_2021 = 1,\n    GOFEST_2021_NOEVOLVE = 2\n  }\n}',
+    ),
+  ).toEqual({ 1: { name: 'Gofest 2021', evolves: true }, 2: { name: 'Gofest 2021', evolves: false } });
+  expect(() => costumesOf('namespace Rpc {\n  enum CostumeType {\n    UNSET = 0\n  }\n}')).toThrow('no `Costume` enum');
+});
+
+/**
+ * The tables the site and the tests ship, held to the installed package as the test above holds the reader, so a new
+ * version that renames or renumbers a costume fails here until the game master is vended again and the tests' copy
+ * takes the new table. A number the package adds after the last vend is in neither yet and fails nothing, as the
+ * snapshot reads a number it lacks as every costume the dex could be wearing.
+ */
+test('the game masters the site and the tests ship number each costume as the installed package does', async () => {
+  const { costumes } = await load([PLAYER_LEVEL]);
+  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+
+  for (const [file, shipped] of [
+    ['data/game-master.json', site.costumes],
+    ['src/testing/game-master.json', DATA.costumes],
+  ] as const) {
+    const installed = Object.fromEntries(Object.keys(shipped).map((number) => [number, costumes[Number(number)]]));
+
+    expect(Object.keys(shipped).length, file).toBeGreaterThan(80);
+    expect(shipped, file).toEqual(installed);
+  }
+});
+
+/**
  * A form too new for the names the dump was made with, as Zubat's Halloween 2026 costume arrived the week it did:
  * `form: 3362`, in its own template and in its species' form settings alike.
  */
@@ -383,8 +431,9 @@ test('a form that arrives as its number is named by its template, and is still a
 });
 
 /**
- * Black Kyurem's Freeze Shock is in no pool, only in the `moveReassignment` of Kyurem's change into it, and Origin Forme
- * Palkia's Spacial Rend not even there: the game master gives it the Altered Forme's pools, and no change into it.
+ * Black Kyurem's Freeze Shock is in no pool, only in the `moveReassignment` of Kyurem's change into it, and Origin
+ * Forme Palkia's Spacial Rend not even there: the game master gives it the Altered Forme's pools, and no change into
+ * it.
  */
 test('a form holds the charged moves the change into it hands over', async () => {
   const move = (templateId: string) => ({ templateId, data: { moveSettings: {} } });
@@ -438,10 +487,10 @@ function species(templateId: string, settings: object) {
 }
 
 /**
- * A TM teaches a form what its `quickMoves` and `cinematicMoves` list, which is all the game's `@special` leaves out. An
- * Elite TM move, a move no TM teaches, a shadow's Frustration, a purified one's Return and what a change of form hands
- * over are special, unless the form's TMs teach it as well: Resolute Keldeo's change back hands over Sacred Sword, which
- * its TMs also teach.
+ * A TM teaches a form what its `quickMoves` and `cinematicMoves` list, which is all the game's `@special` leaves out.
+ * An Elite TM move, a move no TM teaches, a shadow's Frustration, a purified one's Return and what a change of form
+ * hands over are special, unless the form's TMs teach it as well: Resolute Keldeo's change back hands over Sacred
+ * Sword, which its TMs also teach.
  */
 test('a move no TM teaches the form is marked special', async () => {
   const move = (templateId: string) => ({ templateId, data: { moveSettings: {} } });
@@ -1042,7 +1091,7 @@ test('a costume is a marked form with artwork or artwork alone, sorted by dex an
     ].map((path) => ({ path })),
   };
 
-  const { costumes } = await load(
+  const { costumeIcons } = await load(
     [
       PLAYER_LEVEL,
       {
@@ -1065,7 +1114,7 @@ test('a costume is a marked form with artwork or artwork alone, sorted by dex an
     { listing },
   );
 
-  expect(costumes).toStrictEqual([
+  expect(costumeIcons).toStrictEqual([
     { dex: 10, name: 'Flower Crown', icon: 'pm10.cFLOWER_CROWN.icon.png', shiny: null, evolves: true },
     {
       dex: 25,
