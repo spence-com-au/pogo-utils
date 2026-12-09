@@ -48,6 +48,7 @@ import {
   toggled,
   withFavourite,
   withoutFavourite,
+  withToggledFavourite,
   type Favourite,
 } from '../search/favourites.js';
 import { current } from '../search/optimise.js';
@@ -89,6 +90,13 @@ const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 
  * panel keeps it that way: the next render reads storage, which the press has written.
  */
 const DEFAULT_COLLAPSED: readonly string[] = ['favourites'];
+
+/**
+ * How many presets and favourites are hidden. Counted over the presets rather than the stored ids, as the Events page
+ * counts its dismissed events: an id whose preset has since been dropped is nothing the toggle could show again.
+ */
+const countHidden = (hidden: readonly string[], favourites: readonly Favourite[]) =>
+  PRESETS.filter(({ id }) => hidden.includes(id)).length + favourites.filter((one) => one.hidden).length;
 
 /**
  * How long a reader has to stop typing in the box before what is there is read, in milliseconds. Long enough to sit
@@ -153,6 +161,17 @@ function tinted(text: string) {
   return parts;
 }
 
+/** The eye on a preset or a favourite in the Favourites panel: open while it is shown, struck through while hidden. */
+function HideToggle({ label, isHidden, onToggle }: { label: string; isHidden: boolean; onToggle: () => void }) {
+  const action = isHidden ? 'Unhide' : 'Hide';
+
+  return (
+    <button type="button" class="drop" title={action} aria-label={`${action} ${label}`} onClick={onToggle}>
+      {icon(isHidden ? EYE_OFF_ICON : EYE_ICON)}
+    </button>
+  );
+}
+
 export default function SearchPage({ query: fragment }: { query: string }) {
   const [state, setState] = useState<State>(() => arrived(fragment));
 
@@ -212,13 +231,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const [collapsed, setCollapsed] = useState<readonly string[]>(() => loadCollapsed() ?? DEFAULT_COLLAPSED);
 
-  /**
-   * Counted over the presets rather than the stored ids, as the Events page counts its dismissed events: an id whose
-   * preset has since been dropped is nothing the toggle could show again.
-   */
-  const hiddenCount = PRESETS.filter(({ id }) => hidden.includes(id)).length;
+  const hiddenCount = countHidden(hidden, favourites);
 
-  /** Whether the hidden presets are drawn, dimmed, to be shown again. Not stored, as `editing` is not. */
+  /** Whether hidden presets and favourites are drawn, dimmed, to be shown again. Not stored, as `editing` is not. */
   const [showHidden, setShowHidden] = useState(false);
 
   const [copyLabel, setCopyLabel] = useState('Copy');
@@ -390,18 +405,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * Showing the hidden presets ends with the last of them shown again, as the toggle is taken away. Left on, it would
-   * draw the next preset hidden dimmed in place, a press that seemed to do nothing.
-   */
-  function toggleHidden(id: string) {
-    const left = toggled(loadHidden(), id);
-
-    if (written(storeHidden(left)) && !PRESETS.some((preset) => left.includes(preset.id))) {
-      setShowHidden(false);
-    }
-  }
-
-  /**
    * A panel folded shut, or opened back up. The state is what the panel reads on the next render, so the press always
    * takes — even where storage refuses writes, as Safari private mode does. The write-through keeps the choice for the
    * next visit where storage will take it, and is otherwise a no-op. Not through `written` — that flag drives the
@@ -417,9 +420,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     });
   }
 
+  /**
+   * A write of the favourites or the hidden presets told to the reader. Showing the hidden ones ends once none is left
+   * hidden, whether the last was shown again, removed or saved over, as the toggle is taken away. Left on, it would
+   * draw the next one hidden dimmed in place, a press that seemed to do nothing.
+   */
   function written(stored: boolean) {
     setUnsaved(!stored);
     redraw((count) => count + 1);
+
+    if (stored && countHidden(loadHidden(), loadFavourites()) === 0) {
+      setShowHidden(false);
+    }
 
     return stored;
   }
@@ -1101,31 +1113,27 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             <div class="presets">
               {shelved(
                 PRESETS.filter(({ id }) => showHidden || !hidden.includes(id)),
-                favourites,
+                favourites.filter((one) => showHidden || !one.hidden),
               ).map((entry) => {
+                const isHidden =
+                  'preset' in entry ? hidden.includes(entry.preset.id) : (entry.favourite.hidden ?? false);
+
                 if ('preset' in entry) {
                   const { preset } = entry;
 
-                  // A preset is the site's rather than the reader's, so it is hidden rather than removed: its button is
-                  // an eye, open while the preset is shown and struck through while it is hidden, where a favourite's
-                  // is a ✕.
-                  const action = hidden.includes(preset.id) ? 'Unhide' : 'Hide';
-
+                  // A preset is the site's rather than the reader's, so it can be hidden but not removed: only a
+                  // favourite has a ✕ beside its eye.
                   return (
-                    <span key={`preset:${preset.id}`} class={action === 'Hide' ? 'saved' : 'saved hidden'}>
+                    <span key={`preset:${preset.id}`} class={isHidden ? 'saved hidden' : 'saved'}>
                       <button type="button" onClick={() => arrange(presetTree(preset), presetView(state, preset))}>
                         <span>{preset.label}</span>
                         <span class="note">{preset.note}</span>
                       </button>
-                      <button
-                        type="button"
-                        class="drop"
-                        title={action}
-                        aria-label={`${action} ${preset.label}`}
-                        onClick={() => toggleHidden(preset.id)}
-                      >
-                        {icon(action === 'Hide' ? EYE_ICON : EYE_OFF_ICON)}
-                      </button>
+                      <HideToggle
+                        label={preset.label}
+                        isHidden={isHidden}
+                        onToggle={() => written(storeHidden(toggled(loadHidden(), preset.id)))}
+                      />
                     </span>
                   );
                 }
@@ -1137,11 +1145,16 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 const { tree, group, sort } = fromFragment(saved);
 
                 return (
-                  <span key={`saved:${label}`} class="saved">
+                  <span key={`saved:${label}`} class={isHidden ? 'saved hidden' : 'saved'}>
                     <button type="button" onClick={() => arrange(tree, { group, sort })}>
                       <span>{label}</span>
                       <code class="note">{compose({ tree, optimise: false }).query}</code>
                     </button>
+                    <HideToggle
+                      label={label}
+                      isHidden={isHidden}
+                      onToggle={() => changeFavourites((list) => withToggledFavourite(list, label))}
+                    />
                     <button
                       type="button"
                       class="drop"

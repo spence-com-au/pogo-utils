@@ -1,5 +1,5 @@
 /**
- * The saved favourites and hidden presets as storage holds them: what a load trusts, what a save replaces, the refusal
+ * The saved favourites and what is hidden as storage holds them: what a load trusts, what a save replaces, the refusal
  * a reader has to be told about, and the order the panel draws them in beside the presets. The fragment itself is
  * `query.test.js`'s, so the round trip here is only the one that proves a favourite is that fragment and nothing of its
  * own.
@@ -22,6 +22,7 @@ import {
   toggled,
   withFavourite,
   withoutFavourite,
+  withToggledFavourite,
   type Favourite,
 } from './favourites.js';
 import { compose, emptyState, fromFragment, presetTree, toFragment } from './query.js';
@@ -84,6 +85,36 @@ test('saving under a name already taken replaces that favourite where it stands'
 test('removing a favourite leaves the rest in order', () => {
   expect(withoutFavourite([shiny, lucky], 'Shinies')).toEqual([lucky]);
   expect(withoutFavourite([shiny, lucky], 'Nothing by that name')).toEqual([shiny, lucky]);
+});
+
+test('a favourite hidden is shown again by the same press, and stored as it was before', () => {
+  const hidden = withToggledFavourite([shiny, lucky], 'Luckies');
+
+  expect(hidden).toEqual([shiny, { ...lucky, hidden: true }]);
+  expect(storeFavourites(hidden)).toBe(true);
+  expect(loadFavourites()).toEqual(hidden);
+
+  expect(withToggledFavourite(hidden, 'Luckies')).toEqual([shiny, lucky]);
+  expect(withToggledFavourite(hidden, 'Nothing by that name')).toEqual(hidden);
+});
+
+test('a hidden favourite goes with its flag when removed, and shows when saved over', () => {
+  const hidden = withToggledFavourite([shiny, lucky], 'Shinies');
+
+  expect(withoutFavourite(hidden, 'Shinies')).toEqual([lucky]);
+  expect(withFavourite(hidden, shiny)).toEqual([shiny, lucky]);
+});
+
+test('a favourite whose hidden flag is not a boolean is dropped', () => {
+  const kept = [
+    { ...shiny, hidden: true },
+    { ...lucky, hidden: false },
+  ];
+
+  storage.setItem(FAVOURITES_KEY, JSON.stringify([...kept, { ...lucky, hidden: 'yes' }, { ...lucky, hidden: 1 }]));
+
+  expect(loadFavourites()).toEqual(kept);
+  expect(withToggledFavourite(kept, 'Luckies')).toEqual([kept[0], { ...lucky, hidden: true }]);
 });
 
 test('hidden presets are kept by id beside the favourites, and a refusal says so', () => {
