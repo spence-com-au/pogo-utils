@@ -1,6 +1,6 @@
 /**
- * How much energy the opponent has, counted off our own HP bar: each fast move of theirs that lands takes a step off it,
- * and gains them its energy. The HUD shows neither their energy nor their fast move, so both come from the steps.
+ * How much energy the opponent has, counted off our own HP bar: each fast move of theirs that lands takes a step off
+ * it, and gains them its energy. The HUD shows neither their energy nor their fast move, so both come from the steps.
  *
  * How many hits a stretch of the fight held is the HP it took ÷ what one hit takes, and what one hit takes is measured
  * rather than modelled where it can be: the median of the clean steps, a drop between two readings too close together
@@ -267,9 +267,9 @@ const keyOf = ({ own, opponent }: Matchup) =>
 const costOf = (data: GameData, move: string) => -(data.combat[move]?.energy ?? 0);
 
 /**
- * What the cheapest charged move `opponent` is allowed for costs: of those `heldOf` says it holds, once both of a form's
- * have been seen, and otherwise of any seen and those `chargedOf` allows its forms. Infinity where none is known to cost
- * anything.
+ * What the cheapest charged move `opponent` is allowed for costs: of those `heldOf` says it holds, once both of a
+ * form's have been seen, and otherwise of any seen and those `chargedOf` allows its forms. Infinity where none is known
+ * to cost anything.
  */
 function cheapestOf(data: GameData, opponent: Side, seen: ReadonlySet<string>, meta?: Meta | null): number {
   const moveset = opponent.species === null ? undefined : meta?.movesets.get(opponent.species);
@@ -630,8 +630,8 @@ export class Energy {
 }
 
 /**
- * What one of our fast moves takes of the opponent's bar, measured as `Energy` measures theirs on ours: the median clean
- * step off it, per stretch the same two Pokémon face each other, a newcomer on either side hitting or being hit
+ * What one of our fast moves takes of the opponent's bar, measured as `Energy` measures theirs on ours: the median
+ * clean step off it, per stretch the same two Pokémon face each other, a newcomer on either side hitting or being hit
  * differently. Nothing is measured while the opponent's species is unread, as after a fuller bar says it was replaced.
  */
 export class Hits {
@@ -679,7 +679,9 @@ export interface Standing {
   shields: number;
   left: number | null;
 
-  /** What one hit takes of the other's bar: ours of theirs, as `Hits` measures it, and theirs of ours, as `Energy` does. */
+  /**
+   * What one hit takes of the other's bar: ours of theirs, as `Hits` measures it, and theirs of ours, as `Energy` does.
+   */
   steps: { ours: number | undefined; theirs: number | undefined };
 
   /** The opponent's energy, as `Energy` counts it, raised to `Energy.most` where that is more. */
@@ -696,14 +698,15 @@ export interface Standing {
  * Why every charged move of ours should be held for the opponent's next Pokémon, or undefined where a throw should go:
  * our fast moves alone are to finish this one, in `SPARE_HITS` of them at most, before it can throw, and the energy
  * kept lands on the next the moment it is out rather than being spent on a sliver. A player in Ultra League held Brave
- * Bird and Fly while Galarian Moltres's fast moves finished a Giratina at 15% with no shields left, and threw Brave Bird
- * the moment the Mewtwo after it landed, which won the game.
+ * Bird and Fly while Galarian Moltres's fast moves finished a Giratina at 15% with no shields left, and threw Brave
+ * Bird the moment the Mewtwo after it landed, which won the game.
  *
  * Only where all of these hold, anything unknown leaving the throw to go:
  *
  * - The opponent's shields are spent: one left is what a player would draw before anything else.
  * - It has another Pokémon to come. With its last, a finish is a finish however it comes.
- * - Our hits on its bar have been measured, and `SPARE_HITS` of them at most take what it has left and the bar's wander.
+ * - Our hits on its bar have been measured, and `SPARE_HITS` of them at most take what it has left and the bar's
+ *   wander.
  * - Its energy, as counted or as the fight's time raises it, affords none of its charged moves after the fast moves of
  *   its that land meanwhile and one more for a hit the count missed. Meanwhile is our hits at our fast move where it
  *   was read, and otherwise at the longest of our forms' fast moves, and never counts fewer of its fast moves than of

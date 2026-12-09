@@ -90,8 +90,8 @@ test('a bubble found in part is found by the emblem its box cuts short', () => {
 });
 
 /**
- * Tyranitar's Crunch by day, a bubble swiped swelling pale at the middle, the swipe's trail through it: the trail's head
- * stands for its emblem, so it is kept as a bubble found in part, but swelled past a bubble's top half.
+ * Tyranitar's Crunch by day, a bubble swiped swelling pale at the middle, the swipe's trail through it: the trail's
+ * head stands for its emblem, so it is kept as a bubble found in part, but swelled past a bubble's top half.
  */
 test('a bubble popped found by the emblem its box cuts short is no bubble’s top half', () => {
   const cut = bubbleSwipes(png('playing-minigame-tyranitar-popped'), colour('DARK')).filter((bubble) => bubble.cut);

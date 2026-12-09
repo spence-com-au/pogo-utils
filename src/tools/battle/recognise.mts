@@ -275,8 +275,8 @@ export function blank(image: Image): boolean {
  * for 255/57/69 and 255, until the game, or failing that the phone, was restarted (#974). Nothing the readers hold to
  * full brightness is found through it. Below the status bar, its screenshot and frame of the party screen,
  * `menu-pixel8-party-dimmed` and `-frame`, are white at 224 and 234 at most, where every other still is white at 255
- * somewhere but the black and `menu-result-fading`, fading to it, at 200. The bar's clock and icons are thin, so the bar,
- * `bar` widths down, is looked at whole; the game below it as `blank` looks.
+ * somewhere but the black and `menu-result-fading`, fading to it, at 200. The bar's clock and icons are thin, so the
+ * bar, `bar` widths down, is looked at whole; the game below it as `blank` looks.
  */
 const DARKENED = { bar: 0.06, white: 250, least: 210, most: 240 } as const;
 
@@ -404,10 +404,11 @@ export function readyButtons(image: Image): [x: number, y: number][] {
  * button dimming for the throw. On the committed frames every unlit name read 6.8 or more, Fly's three letters the
  * least and the rest 16 or more, and every lit one 13 or more, where nothing else read more than 2.5.
  *
- * Replayed over every frame of 20 runs kept with video, the fight read otherwise for no more than 0.15s with a second of
- * it either side, but where ours was sent in, which shows no button until it has flown in, 1.6s and more. A fast move's
- * flash can wash the names out for longer, which `FLASH_MS` in `run.mts` waits out: Lugia's did for up to 0.46s. A name
- * read where none was drawn lasted a few frames at a time, the white of Kyogre's jaw through its own minigame among it.
+ * Replayed over every frame of 20 runs kept with video, the fight read otherwise for no more than 0.15s with a second
+ * of it either side, but where ours was sent in, which shows no button until it has flown in, 1.6s and more. A fast
+ * move's flash can wash the names out for longer, which `FLASH_MS` in `run.mts` waits out: Lugia's did for up to 0.46s.
+ * A name read where none was drawn lasted a few frames at a time, the white of Kyogre's jaw through its own minigame
+ * among it.
  */
 const NAMES = [
   {
@@ -624,8 +625,8 @@ export function fleeButton(image: Image): boolean {
  * Where the banner a charged move puts up is pinned, as `layout.mts` measures anchors: its line centred at 0.323 of a
  * Pixel 4 XL's height and at 0.316 of a Pixel 8 Pro's, the middle of the bands a line read finds `used` in, two banners
  * on one and three on the other. The two shapes differ little, so the anchor is good to about 0.1 either way; what it
- * has to get right is the band, which pinned to the top missed the Pixel 8 Pro's lettering, rows 250 to 261 of 802, from
- * row 258 down.
+ * has to get right is the band, which pinned to the top missed the Pixel 8 Pro's lettering, rows 250 to 261 of 802,
+ * from row 258 down.
  */
 export const BANNER_ANCHOR = 0.19;
 
@@ -657,8 +658,8 @@ export const BANNERS = [
  *
  * Over the 255 throws of ours in 20 kept runs, from `threw` until the button to flee or our bar was back, the banner
  * was read on its first frames fading in, 0.025 to 0.036 widths high and averaging 35 to 71, and drawn whole on the
- * committed frames it is 0.036 to 0.047 high and averages 78 to 110. Before it, the minigame's rating, `EXCELLENT!`, ran
- * 0.089 widths high and more, and Avalanche's clouds at the banner's height averaged no more than 28.
+ * committed frames it is 0.036 to 0.047 high and averages 78 to 110. Before it, the minigame's rating, `EXCELLENT!`,
+ * ran 0.089 widths high and more, and Avalanche's clouds at the banner's height averaged no more than 28.
  */
 const LINE = { least: 12, mean: 35, short: 0.025, tall: 0.06, margin: 0.02, quiet: 0.15 } as const;
 
@@ -754,9 +755,10 @@ export function recognise(image: Image): State {
 }
 
 /**
- * What a frame of the battle is told by, for `overlay.mts`: every box above, where it is sampled. Each of them is needed,
- * the HUD's strips and names together saying it is up, and each button, shield and Poké Ball read on its own; a button
- * as far out as the ring around its rim that has to stay dark, and each move's name with the bare rows either side.
+ * What a frame of the battle is told by, for `overlay.mts`: every box above, where it is sampled. Each of them is
+ * needed, the HUD's strips and names together saying it is up, and each button, shield and Poké Ball read on its own; a
+ * button as far out as the ring around its rim that has to stay dark, and each move's name with the bare rows either
+ * side.
  */
 export function areas(screen: Size): Area[] {
   const at = (boxes: readonly AnchoredBox[], anchor: number) => boxes.map((box) => spanning(box, anchor, screen));

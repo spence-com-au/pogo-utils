@@ -1,7 +1,7 @@
 /**
- * The size a phone is streamed at, then the decoder and the hand-over between recordings, fed H.264 that `ffmpeg` makes up
- * on the spot rather than a phone. Each clip is one flat colour, so which recording a frame came from is a question of
- * its first pixel.
+ * The size a phone is streamed at, then the decoder and the hand-over between recordings, fed H.264 that `ffmpeg` makes
+ * up on the spot rather than a phone. Each clip is one flat colour, so which recording a frame came from is a question
+ * of its first pixel.
  */
 
 import { rgb } from '../../../core/png.mts';

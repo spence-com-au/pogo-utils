@@ -33,10 +33,10 @@ const TRAINING: Mode = { mode: 'training', leader: 'blanche', league: 'ultra' };
 const GBL: Mode = { mode: 'gbl', league: 'ultra' };
 
 /**
- * A reader in `mode` of a phone whose every screenshot is `screen`, loading a league's meta by `metaOf`, and what it was
- * told and did: the events it told, each tap and swipe, how many screenshots it took and how often it told of progress.
- * `lost` is what the run answers when asked whether it is lost, and `time` the clock, which moves only as the reader
- * waits or a test moves it.
+ * A reader in `mode` of a phone whose every screenshot is `screen`, loading a league's meta by `metaOf`, and what it
+ * was told and did: the events it told, each tap and swipe, how many screenshots it took and how often it told of
+ * progress. `lost` is what the run answers when asked whether it is lost, and `time` the clock, which moves only as the
+ * reader waits or a test moves it.
  */
 function readerOf(screen: Image, mode: Mode = TRAINING, metaOf?: Options['metaOf']) {
   const told = {
