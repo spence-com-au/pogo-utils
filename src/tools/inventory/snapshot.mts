@@ -251,9 +251,10 @@ export interface Raw {
 
 /**
  * A Pokémon's gender in the game's own search terms: `genderunknown` is what the game calls a species with no gender,
- * so each value is the search that finds the Pokémon it describes.
+ * so each value but `none` is the search that finds the Pokémon it describes. `none` is a Pokémon none of the three
+ * finds: in the game, none of them finds Eternatus, whose gender the export leaves unset.
  */
-export type Gender = 'male' | 'female' | 'genderunknown';
+export type Gender = 'male' | 'female' | 'genderunknown' | 'none';
 
 export type Max = 'dynamax' | 'gigantamax';
 
@@ -437,9 +438,15 @@ function levelsOf(data: GameData, multiplier: number): number[] {
   return nearest === null ? [] : [nearest];
 }
 
-/** The gender the game draws, or null where the export states none. */
-function genderOf(code: number): Gender | null {
-  return code === 1 ? 'male' : code === 2 ? 'female' : code === 3 ? 'genderunknown' : null;
+/**
+ * The gender the game draws, or null where neither the export nor the game master can say. The export leaves the
+ * gender unset (0) on Eternatus, which the game master marks genderless and the game finds under none of the three,
+ * so an unset gender on a genderless form is `none`. One on a form with genders stays unknown.
+ */
+function genderOf(code: number, form: Form | null): Gender | null {
+  const stated = code === 1 ? 'male' : code === 2 ? 'female' : code === 3 ? 'genderunknown' : null;
+
+  return stated ?? (code === 0 && form?.genderless === true ? 'none' : null);
 }
 
 /** The fast move and the charged moves, by name, a move the game master does not number left out. */
@@ -501,7 +508,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     nickname: mon.nickname === '' ? null : mon.nickname,
     dex: form?.dex ?? null,
     form: form?.form ?? null,
-    gender: genderOf(display?.gender ?? 0),
+    gender: genderOf(display?.gender ?? 0, form),
     favourite: mon.favorite,
     tags: mon.pokemonTagIds.flatMap((id) => {
       const name = tags.get(id);
