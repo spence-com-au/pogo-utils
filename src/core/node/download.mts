@@ -890,7 +890,8 @@ export async function cached(dir: string, file: string, url: string, refresh: bo
     const response = await fetch(url, { headers: authorised(url) });
 
     // HTTP/2 sends no reason phrase, so the status can be a bare number with nothing to put a space before. This is
-    // `fetchOk`'s check, repeated because `src/fetch-ok.ts` is the browser project's and this one cannot import it.
+    // `fetchOk`'s check, repeated because `src/fetch-ok.ts` is outside this project; it would have to move to
+    // `src/core/` for both to share it.
     if (!response.ok) {
       throw new Error(`${response.status} ${response.statusText}`.trim());
     }
