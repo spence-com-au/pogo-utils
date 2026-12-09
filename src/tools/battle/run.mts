@@ -5,16 +5,14 @@
  * Driven through the `Phone` in `phone.mts` rather than `adb`, so a test can stand a scripted phone in for a real one.
  */
 
-import { said } from '../../errors.ts';
 import { type GameData } from '../../core/game-master.mts';
 import { type Colour, type Image } from '../../core/png.mts';
 import { type Mode, type Outcome } from './menus.mts';
 import { type Icon } from './party.mts';
 import { BOTTOM, place } from './layout.mts';
-import { SWITCH_CARDS } from './play.mts';
+import { SWITCH_CARDS, type Action } from './play.mts';
 import { bubbleSwipes, typeColour } from './minigame.mts';
 import { readHealth } from './health.mts';
-import { merge, readBanner, readBattle, readGetReady, settle } from './read.mts';
 import {
   banner,
   blank,
@@ -28,10 +26,7 @@ import {
   recognise,
   type State,
 } from './recognise.mts';
-import { activeOf, beforeFainting, bestButton, typesOf, type Pick } from './strategy.mts';
-import { afterThrow, chargePriority, finisher, NO_STAGES, wouldFaint, wouldShield, type Verdict } from './damage.mts';
-import { iconColour, readTypes } from './typing.mts';
-import { holding, spare, untilTheirsLands, wornDown, type Matchup } from './energy.mts';
+import { iconColour } from './typing.mts';
 import { type Meta } from './meta.mts';
 import { checkOverlay, named, swipeAround } from './overlay.mts';
 import { type Phone } from './phone.mts';
@@ -39,6 +34,9 @@ import { type Fight, type Reporter } from './reporter.mts';
 import { Battle } from './battle.mts';
 import { SWITCHED_MS, type Field } from './bench.mts';
 import { MenuReader, ranking } from './menu-reader.mts';
+import { countEnergy, countFaints, countHud, countThrows, fewer, outOf, readBars } from './hud.mts';
+import { beginRead, lookForBanner, lookForReady, mergeRead, READ_MS } from './text-reads.mts';
+import { choose, type Choice } from './throws.mts';
 
 export interface Clock {
   now(): number;
@@ -61,49 +59,6 @@ export const LOST_MS = 20_000;
 export const BLACK_MS = 60_000;
 
 /**
- * How often the battle's names and move labels are read again, from when the last read began, in milliseconds: what it
- * reads changes only when a Pokémon on either side does. A read of its two bands takes about 70ms, two frames of the
- * stream's 30 a second, so it runs beside the battle rather than holding it up, which would leave every frame meanwhile
- * unplayed, no swipe going out and a prompt or a lit button seen late.
- */
-const READ_MS = 3_000;
-
-/**
- * How long after a shield prompt, or the countdown of a throw with no shield of ours left to prompt for, the banner
- * naming the move is looked for, and how often, in milliseconds. The banner follows the move's animation, a shield's
- * included: 2.4s after a prompt for Groudon's Solar Beam, past 3.9s for a Rhyperior's, the wall still up at the last of
- * twelve reads, and read 2.1s after the countdown for Greninja's Hydro Cannon. Read beside the battle rather than
- * holding it up, as the menu is, the battle having often come back by then.
- */
-const BANNER_MS = 8_000;
-const BANNER_EVERY_MS = 300;
-
-/**
- * How much fuller than before the opponent's bar must read to be a newcomer's, as a fraction of it: ten times the pixel
- * the bar is read to, so a misread does not pass for one.
- */
-const NEWCOMER = 0.1;
-
-/**
- * How many frames the shield prompt must show for to be counted as the opponent's throw, as `Player` settles on it, and
- * the countdown where the throw puts up no prompt, none of our shields being left.
- */
-const THROWN = 3;
-
-/**
- * How long the HUD must show none of our charged-move buttons lit, unbroken, for a throw tapped to be playing, in
- * milliseconds: its minigame draws none, from `Get Ready!` on. Over the 11 GO Battle League battles the user recorded
- * on a Pixel 8 Pro, every minigame ran 5.1s at the least and mostly 8–11s, and nothing else after a tap ran longer than
- * 2.4s, the banner after the opponent's move the longest. The opponent picking its next after fainting to our fast move
- * runs longer, 6s live, but its Poké Ball going grey tells it apart. The minigame's bubbles are no sign of their own:
- * Fly's are found on its own lit button in `charged-pixel8-fly`, and on the sky behind
- * `playing-banner-pixel8-charizard`. Its `Get Ready!` is, and has a throw held behind the opponent's taken to be
- * playing sooner: the opponent's move hiding the HUD as it played out began the wait again, which ran out 2–2.5s into
- * the bubbles.
- */
-const PLAYING_MS = 3_500;
-
-/**
  * How long after the fight's last frame one with none of our charged moves' names drawn is still the fight, in
  * milliseconds. A fast move's flash can wash out the foot of the screen, names and all, as the fight goes on: Lugia's
  * did for up to 0.46s at a time in a kept run. A charged move under way straight from the fight, the opponent's `Attack
@@ -112,13 +67,6 @@ const PLAYING_MS = 3_500;
  * own minigame, which our tap begins as its button goes.
  */
 const FLASH_MS = 600;
-
-/**
- * How long the button of a throw tapped must stay lit and untapped, once the opponent's move or any other frame that
- * is not the fight's has come between, for the tap to have been dropped, in milliseconds. A throw the opponent's came
- * ahead of, and that plays after theirs, shows its button lit for a tenth of a second as the HUD comes back.
- */
-const RELIT_MS = 1_000;
 
 /**
  * How long after one of the opponent's Poké Balls goes grey no charged move of ours is thrown, in milliseconds: its
@@ -136,26 +84,6 @@ const FADING_MS = 500;
  */
 const OFF_MS = 3_000;
 
-/**
- * How long after a faint of ours, a switch prompt's frame or its answer the HUD may go on naming the one that fainted,
- * in milliseconds. Live, Palkia's name stood 2.7s after its Poké Ball went grey, until half a second after the prompt
- * was answered. Past it, a name the HUD reads is the one out's, even of a fainted species: a second of it on the team,
- * or a faint `activeOf` pinned on the wrong slot. Within it the name cannot tell those from the HUD's, so they go by
- * the party's name alone, their CP and labels unread and their lit buttons unthrown, until it is up.
- */
-const STALE_MS = 3_000;
-
-/**
- * How long after its last frame the switch prompt is still taken to be up, in milliseconds: still owed its answer, and
- * our side still forgotten on its frames. Sliding in or out, it reads as the fight for the odd frame. Replayed off a
- * live run's video, Palkia's prompt showed for a frame, read as the fight for the next 113ms, showed for half a second,
- * read as the fight for 90ms and showed for a last frame, its frames 152ms apart at the most, at a frame each 25–40ms.
- * Ended by the first frame of the fight, its later frames were owed nothing: none was tapped, and none forgot our side.
- * About three times that gap leaves room for a run slower to take frames than the video. Held past the prompt's end it
- * costs nothing, the fight played meanwhile and no faint coming so soon after one, the newcomer taking 1.5s to fly in.
- */
-const FLICKER_MS = 500;
-
 /** Frames kept for a run that gets lost, about the last three seconds of it at one frame in ten. */
 const KEPT_FRAMES = 10;
 
@@ -164,13 +92,6 @@ const KEPT_FRAMES = 10;
  * the prompt sliding in and how it was answered, or the HUD before and after the faint.
  */
 const AROUND_MS = 1_000;
-
-/** Pokémon left by the Poké Balls, a faint being for good: the lower of the count before and a read, either if null. */
-const fewer = (was: number | null, read: number | null) =>
-  read === null ? was : was === null ? read : Math.min(was, read);
-
-/** Whether a frame shows the HUD: the fight, or a charged move under way. */
-const hudUp = (state: State) => state === 'battle' || state === 'charged' || state === 'playing';
 
 /** How many battles finished, and of those how many the result said were won and lost; the rest went unread. */
 export interface Tally {
@@ -260,6 +181,235 @@ export interface Options {
   keep?: (frame: Image, at: number, event: string) => void;
 }
 
+/** The reads of a frame that the steps of the loop share, each worked out once a frame by `perFrame`. */
+const readsOf = () => ({
+  recognise: perFrame(recognise),
+  pokemonLeft: perFrame(pokemonLeft),
+  opponentShields: perFrame(opponentShields),
+  ownShields: perFrame(ownShields),
+  readHealth: perFrame(readHealth),
+  readyButtons: perFrame(readyButtons),
+  countdown: perFrame(countdown),
+  blank: perFrame(blank),
+  bubbleSwipes: perFrame(bubbleSwipes),
+  fleeButton: perFrame(fleeButton),
+  banner: perFrame(banner),
+});
+
+export type Reads = ReturnType<typeof readsOf>;
+
+/**
+ * For `keep`: the last `AROUND_MS` of frames, each with when it was first seen, so an event can hand over what led up
+ * to it, and the event still handing over what follows it, until when. A frame goes once, to the first event it is
+ * near, however many it is near.
+ */
+function keeper(keep: Options['keep'], clock: Clock) {
+  const recent: { frame: Image; from: Image; at: number }[] = [];
+  const handed = new WeakSet<Image>();
+  let keeping: { event: string; until: number } | undefined;
+
+  const hand = (frame: Image, at: number, event: string) => {
+    if (keep && !handed.has(frame)) {
+      handed.add(frame);
+      keep(frame, at, event);
+    }
+  };
+
+  return {
+    /** Takes in the frame of a turn of the loop, handed on to the event still handing over what follows it. */
+    see(frame: Image): void {
+      if (keep && recent.at(-1)?.from !== frame) {
+        const at = clock.now();
+        const copy = copyOf(frame);
+        recent.push({ frame: copy, from: frame, at });
+
+        while ((recent[0]?.at ?? at) < at - AROUND_MS) {
+          recent.shift();
+        }
+
+        if (keeping && at <= keeping.until) {
+          hand(copy, at, keeping.event);
+        }
+      }
+    },
+
+    /** Hands `event` the frames of the last `AROUND_MS`, and of the next. */
+    around(event: string): void {
+      for (const { frame, at } of recent) {
+        hand(frame, at, event);
+      }
+
+      keeping = { event, until: clock.now() + AROUND_MS };
+    },
+  };
+}
+
+/**
+ * Keeps the stretch the battle is off its field for, part by part — the minigame, a prompt, a charged move playing —
+ * and once the field is back, tells how long and what showed where it ran `OFF_MS`.
+ */
+function tellOff(battle: Battle, state: State, clock: Clock, log: Reporter['event']): void {
+  const now = clock.now();
+
+  // A button lit is the fight, whatever `Player` waits on: the minigame draws none, and a throw tapped and still lit is
+  // waiting on a fast move or was dropped. Live, a dropped Overheat's lit button was told as its minigame. A charged
+  // move under way is told as the HUD hidden is, a move often hiding it for part of its playing.
+  const part = (
+    {
+      battle: battle.player.minigame ? 'minigame' : undefined,
+      charged: undefined,
+      playing: battle.player.minigame ? 'minigame' : 'other',
+      shield: 'shield',
+      switch: 'switch',
+      other: 'other',
+    } as const
+  )[state];
+  const [start] = battle.off;
+
+  if (!part) {
+    if (start && now - start.from >= OFF_MS) {
+      // Each part's own time only where there is more than the one, whose time is the stretch's.
+      const parts = battle.off.map(({ what, from }, i) =>
+        battle.off.length > 1 ? `${what} (${seconds((battle.off[i + 1]?.from ?? now) - from)})` : what,
+      );
+
+      log(`off the battle for ${seconds(now - start.from)}`, undefined, parts.join(', then '));
+    }
+
+    battle.off = [];
+  } else if (part !== battle.off.at(-1)?.state) {
+    // What the screen shows besides the battle and its prompts says nothing of itself, so is named by what came before
+    // it: with nothing before it, the HUD up is a throw on its way or a faint, and the HUD hidden with no shield of
+    // ours left most likely the opponent's charged move, which puts up no prompt once there is no shield to answer it
+    // with.
+    const before = battle.off.at(-1)?.state;
+    const what = {
+      minigame: `the minigame for our ${(battle.pending ? battle.pending.move : battle.thrown) ?? 'charged move'}`,
+      shield: 'the shield prompt',
+      switch: 'the switch prompt',
+      other:
+        before === 'switch'
+          ? 'the next of ours coming in'
+          : before
+            ? 'the charged move playing'
+            : state === 'playing'
+              ? 'our charged moves hidden'
+              : battle.ourShields === 0
+                ? `likely ${battle.theirName}'s charged move, none of our shields left to prompt for`
+                : 'neither the battle nor a prompt',
+    }[part];
+
+    battle.off.push({ state: part, what, from: now });
+  }
+}
+
+/**
+ * Decides on its first frame how the switch prompt is answered: who fainted, who goes in and which of its cards that
+ * is, the cards being the slots not fainted bar the one out, in party order.
+ */
+function answerSwitch(battle: Battle, field: Field, frame: Image): void {
+  battle.promptedAt = battle.left.own ?? battle.promptedAt;
+  const gone = battle.caught?.slot ?? field.slot;
+  const out = new Set([...battle.fainted, ...(gone === undefined ? [] : [gone])]);
+  const chosen = battle.bench.next(field, out);
+  const next = chosen?.slot;
+  const measured =
+    next === undefined ? undefined : SWITCH_CARDS[[...field.party.keys()].filter((i) => !out.has(i)).indexOf(next)];
+  const box = measured && place(measured, BOTTOM, frame);
+
+  battle.prompt = {
+    fainted: gone,
+    next,
+    why: chosen?.why,
+    card: box,
+    answered: false,
+    told: battle.caught?.told ?? false,
+  };
+  battle.caught = undefined;
+}
+
+/**
+ * Taps where `action` says, telling what was tapped, and keeps what the tap does to the battle: a charged move pending
+ * until it plays, a shield taken, a switch of ours to the bench under way or the switch prompt answered.
+ */
+async function tap(
+  battle: Battle,
+  action: Extract<Action, { kind: 'tap' }>,
+  field: Field,
+  { best, throwing, shielding }: Choice,
+  data: GameData,
+  bubbleColours: Readonly<Record<string, Colour>>,
+  phone: Phone,
+  clock: Clock,
+  log: Reporter['event'],
+): Promise<void> {
+  const { party } = field;
+
+  // A charged move tapped again before its throw has played is that throw retried, told and counted once; another
+  // tapped instead is a throw of its own.
+  if (action.what === 'charged' && battle.pending?.x === action.at[0]) {
+    log(`tap ${battle.pending.move ?? 'a charged move'} again`, 'own', 'its button still lit');
+  } else if (action.what === 'charged') {
+    const move = battle.seen.moves.get(action.at[0]);
+
+    battle.drop(`${move ?? 'another'} tapped instead`);
+    battle.sparing = undefined;
+    battle.mirrored = undefined;
+    battle.pending = {
+      move,
+      x: action.at[0],
+      why: action.at[0] === best ? throwing?.why : undefined,
+      ready: false,
+    };
+  } else if (action.what === 'shield') {
+    // Told once, a retap a second later being the same answer to the same prompt.
+    if (!battle.offered?.taken) {
+      log('took shield', 'own', shielding.why);
+    }
+
+    battle.offered = { why: shielding.why, taken: true };
+  } else if (action.what === 'bench' && battle.bench.chosen) {
+    // Taken to have gone in until the HUD says otherwise, the newcomer read afresh as after a faint.
+    const to = battle.bench.chosen.slot;
+
+    battle.drop(`switched to ${party[to]?.species ?? '?'} first`);
+    battle.bench.tapped(field);
+    battle.sent = to;
+    battle.forgetOwn();
+    battle.readAt = clock.now() - READ_MS + SWITCHED_MS;
+  } else {
+    log(`tap ${action.what}`, 'own');
+  }
+
+  await phone.tap(action.at);
+
+  if (action.what === 'charged') {
+    const type = data.combat[battle.seen.moves.get(action.at[0]) ?? '']?.type;
+    battle.bubbleColour = type === undefined ? undefined : bubbleColours[type];
+  }
+
+  // Once a prompt: a retap, a second later, is the same answer to it.
+  if (action.what === 'switch' && battle.prompt && !battle.prompt.answered) {
+    battle.prompt.answered = true;
+
+    if (battle.prompt.fainted !== undefined) {
+      battle.fainted.add(battle.prompt.fainted);
+      battle.faintAt = clock.now();
+    }
+
+    if (battle.prompt.next !== undefined) {
+      battle.sent = battle.prompt.next;
+      battle.bench.sentIn(battle.prompt.next);
+      const gone =
+        battle.prompt.fainted === undefined || battle.prompt.told
+          ? ''
+          : `${party[battle.prompt.fainted]?.species ?? '?'} fainted; `;
+
+      log(`${gone}sending in ${party[battle.prompt.next]?.species ?? '?'}`, 'own', battle.prompt.why);
+    }
+  }
+}
+
 /**
  * Plays `count` battles, or until stopped, starting from the map or anywhere between the result of one battle and the
  * start of the next. Answers how many battles finished, fewer than `count` where GO Battle League has no battle to
@@ -282,19 +432,7 @@ export async function run(
     Object.fromEntries(Object.entries(typeIcons).map(([type, icon]) => [type, colour(icon)]));
   const bubbleColours = coloursBy(typeColour);
   const badges = coloursBy(iconColour);
-  const reads = {
-    recognise: perFrame(recognise),
-    pokemonLeft: perFrame(pokemonLeft),
-    opponentShields: perFrame(opponentShields),
-    ownShields: perFrame(ownShields),
-    readHealth: perFrame(readHealth),
-    readyButtons: perFrame(readyButtons),
-    countdown: perFrame(countdown),
-    blank: perFrame(blank),
-    bubbleSwipes: perFrame(bubbleSwipes),
-    fleeButton: perFrame(fleeButton),
-    banner: perFrame(banner),
-  };
+  const reads = readsOf();
   let battles = 0;
   const outcomes: Record<Outcome, number> = { won: 0, lost: 0 };
   let battling = false;
@@ -322,28 +460,7 @@ export async function run(
   // its turn of the loop is a copy, told apart from the turn's own frame by the one it was copied from.
   const kept: Image[] = [];
   let keptFrom: Image | undefined;
-
-  // For `keep`: the last `AROUND_MS` of frames, each with when it was first seen, so an event can hand over what led up
-  // to it, and the event still handing over what follows it, until when. A frame goes once, to the first event it is
-  // near, however many it is near.
-  const recent: { frame: Image; from: Image; at: number }[] = [];
-  const handed = new WeakSet<Image>();
-  let keeping: { event: string; until: number } | undefined;
-
-  const hand = (frame: Image, at: number, event: string) => {
-    if (keep && !handed.has(frame)) {
-      handed.add(frame);
-      keep(frame, at, event);
-    }
-  };
-
-  const around = (event: string) => {
-    for (const { frame, at } of recent) {
-      hand(frame, at, event);
-    }
-
-    keeping = { event, until: clock.now() + AROUND_MS };
-  };
+  const keeping = keeper(keep, clock);
 
   // The menus between battles, which tell of progress through them as the battle's frames do.
   const menus = new MenuReader(phone, clock, { mode, data, icons, meta, metaOf }, log, {
@@ -394,19 +511,7 @@ export async function run(
       kept.splice(0, kept.length - KEPT_FRAMES);
     }
 
-    if (keep && recent.at(-1)?.from !== frame) {
-      const at = clock.now();
-      const copy = copyOf(frame);
-      recent.push({ frame: copy, from: frame, at });
-
-      while ((recent[0]?.at ?? at) < at - AROUND_MS) {
-        recent.shift();
-      }
-
-      if (keeping && at <= keeping.until) {
-        hand(copy, at, keeping.event);
-      }
-    }
+    keeping.see(frame);
 
     // A switch prompt follows a faint of ours, which the Poké Balls show by its first frame: one more of them grey than
     // when the last prompt showed. Anything else matching it is another dark screen, taken as `other` so nothing is
@@ -432,81 +537,22 @@ export async function run(
       battle = new Battle(frame, data, menus.meta, party, log);
     }
 
-    const theirName = () => battle.seen.opponent ?? 'the opponent';
-
     if (state === 'shield' && last !== 'shield') {
-      log(`${theirName()} threw a charged move`, 'opponent');
-      around('shield');
+      log(`${battle.theirName} threw a charged move`, 'opponent');
+      keeping.around('shield');
     }
 
     // The switch prompt is our faint as surely as a Poké Ball gone, and may show where the HUD's are not read.
     if (state === 'switch' && last !== 'switch') {
-      around('faint-own');
+      keeping.around('faint-own');
     }
 
     last = state;
     battle.unlit = state === 'battle' || state === 'playing' ? (battle.unlit ?? clock.now()) : undefined;
 
     if (battling) {
-      const now = clock.now();
-
-      // A button lit is the fight, whatever `Player` waits on: the minigame draws none, and a throw tapped and still
-      // lit is waiting on a fast move or was dropped. Live, a dropped Overheat's lit button was told as its minigame. A
-      // charged move under way is told as the HUD hidden is, a move often hiding it for part of its playing.
-      const part = (
-        {
-          battle: battle.player.minigame ? 'minigame' : undefined,
-          charged: undefined,
-          playing: battle.player.minigame ? 'minigame' : 'other',
-          shield: 'shield',
-          switch: 'switch',
-          other: 'other',
-        } as const
-      )[state];
-      const [start] = battle.off;
-
-      if (!part) {
-        if (start && now - start.from >= OFF_MS) {
-          // Each part's own time only where there is more than the one, whose time is the stretch's.
-          const parts = battle.off.map(({ what, from }, i) =>
-            battle.off.length > 1 ? `${what} (${seconds((battle.off[i + 1]?.from ?? now) - from)})` : what,
-          );
-
-          log(`off the battle for ${seconds(now - start.from)}`, undefined, parts.join(', then '));
-        }
-
-        battle.off = [];
-      } else if (part !== battle.off.at(-1)?.state) {
-        // What the screen shows besides the battle and its prompts says nothing of itself, so is named by what came
-        // before it: with nothing before it, the HUD up is a throw on its way or a faint, and the HUD hidden with no
-        // shield of ours left most likely the opponent's charged move, which puts up no prompt once there is no shield
-        // to answer it with.
-        const before = battle.off.at(-1)?.state;
-        const what = {
-          minigame: `the minigame for our ${(battle.pending ? battle.pending.move : battle.thrown) ?? 'charged move'}`,
-          shield: 'the shield prompt',
-          switch: 'the switch prompt',
-          other:
-            before === 'switch'
-              ? 'the next of ours coming in'
-              : before
-                ? 'the charged move playing'
-                : state === 'playing'
-                  ? 'our charged moves hidden'
-                  : battle.ourShields === 0
-                    ? `likely ${theirName()}'s charged move, none of our shields left to prompt for`
-                    : 'neither the battle nor a prompt',
-        }[part];
-
-        battle.off.push({ state: part, what, from: now });
-      }
+      tellOff(battle, state, clock, log);
     }
-
-    if (state !== 'shield' && battle.prompted >= THROWN && battle.matchup) {
-      battle.energy.threw(battle.matchup, battle.theirMoves.get(battle.matchup.opponent.species ?? ''));
-    }
-
-    battle.prompted = state === 'shield' ? battle.prompted + 1 : 0;
 
     // With none of our shields left, the opponent's throw puts up no prompt, only its countdown: counted once it has
     // shown for as many frames as a prompt must since the fight last showed, in a row or not, and once only until the
@@ -514,20 +560,12 @@ export async function run(
     // what was recognised as `other`, not of a switch prompt taken for `other` above, which carries one of its own.
     const countingDown = battling && recognised === 'other' && battle.ourShields === 0 && reads.countdown(frame);
 
-    battle.unprompted = hudUp(state) ? 0 : battle.unprompted + (countingDown ? 1 : 0);
+    countThrows(battle, state, countingDown, log);
 
     // The countdown hides the HUD, so it and the animation after it read as `other`: it is the battle going on, however
     // many throws in a row, and each of its frames holds off `LOST_MS` as the fight's do.
     if (countingDown) {
       known = clock.now();
-    }
-
-    if (countingDown && battle.unprompted === THROWN) {
-      log(`${theirName()} threw a charged move`, 'opponent', 'none of our shields left to prompt for');
-
-      if (battle.matchup) {
-        battle.energy.threw(battle.matchup, battle.theirMoves.get(battle.matchup.opponent.species ?? ''));
-      }
     }
 
     // Black, with nothing on it to tap, between a battle's end and its result, which no menu has yet ended: the battle
@@ -547,192 +585,12 @@ export async function run(
       battle.offered = undefined;
     }
 
-    // The move just thrown at us, named once it lands, whether or not a shield was taken or there was one to take: the
-    // banner is drawn over the battle and over the frames that read as neither, so it is looked for on both.
-    if (state === 'shield' || countingDown) {
-      battle.bannerUntil = clock.now() + BANNER_MS;
-    } else if (
-      battle.seen.opponent &&
-      !battle.bannerReading &&
-      !battle.player.minigame &&
-      clock.now() < battle.bannerUntil &&
-      clock.now() - battle.bannerAt >= BANNER_EVERY_MS
-    ) {
-      battle.bannerAt = clock.now();
-      battle.bannerReading = true;
-
-      // Kept in the battle's own record, which a read finishing after the next battle has begun leaves alone. The move
-      // named settles what the throw cost the opponent, which until now was counted as its cheapest.
-      const fought = battle;
-      const { opponent } = battle.seen;
-
-      // One banner a throw, prompted or counted down, the read stopping at the first that names a move: so each is one
-      // throw of theirs, its stages moved unless the thrower has since gone.
-      void readBanner(frame, data, fought.seen)
-        .then((move) => {
-          if (move) {
-            const used = fought.theirMoves.get(opponent) ?? new Set();
-            fought.theirMoves.set(opponent, used.add(move));
-            const settled = fought.energy.named(opponent, move);
-            fought.bannerUntil = -Infinity;
-            log(`${opponent} has ${[...used].join(' and ')}`, 'opponent');
-
-            if (fought.seen.opponent === opponent) {
-              fought.anchored ||= settled;
-              const [user, target] = afterThrow(data.combat[move], fought.stages.their, fought.stages.own);
-              fought.stages = { own: target, their: user };
-            }
-          }
-        })
-        .catch((error: unknown) => log(`banner not read: ${said(error)}`))
-        .finally(() => (fought.bannerReading = false));
-    }
-
-    // A throw of ours held behind the opponent's begins its minigame with no tap of its own, `Get Ready!` the first
-    // sign of it. Our HP bar is none, the minigame's zoomed camera hiding it as Charizard's Overheat did for 1.4s in a
-    // kept run, and nor are bubbles of our move's colour, which Zamazenta's red body showed under Garchomp's Sand Tomb.
-    // Looked for on the frames of a charged move under way that `Player` is not swiping as our minigame, which a throw
-    // not held back has been since its tap.
-    const { pending } = battle;
-
-    if (
-      pending &&
-      state === 'playing' &&
-      !battle.player.minigame &&
-      !battle.readyReading &&
-      clock.now() - battle.readyAt >= BANNER_EVERY_MS
-    ) {
-      const fought = battle;
-      fought.readyAt = clock.now();
-      fought.readyReading = true;
-
-      void readGetReady(frame)
-        .then((ready) => {
-          pending.ready ||= ready;
-        })
-        .catch((error: unknown) => log(`Get Ready! not read: ${said(error)}`))
-        .finally(() => (fought.readyReading = false));
-    }
+    lookForBanner(battle, frame, state, countingDown, data, clock, log);
+    lookForReady(battle, frame, state, clock, log);
 
     if (state !== 'other') {
-      // Never more than the last count, a shield once spent staying spent: a banner over the HUD reads as one of theirs
-      // held, and leaves ours unread.
-      if (hudUp(state)) {
-        const held = Math.min(battle.theirShields, reads.opponentShields(frame));
-
-        if (held < battle.theirShields) {
-          log(`${theirName()} shielded${battle.thrown ? ` our ${battle.thrown}` : ''}`, 'opponent');
-        }
-
-        battle.theirShields = held;
-        battle.ourShields = Math.min(battle.ourShields, reads.ownShields(frame) ?? battle.ourShields);
-      }
-
-      // The switch prompt leaves the Poké Balls in view, ours already showing the faint it follows.
-      if (state !== 'shield') {
-        const balls = reads.pokemonLeft(frame);
-        const ballsLeft = {
-          own: fewer(battle.left.own, balls.own),
-          opponent: fewer(battle.left.opponent, balls.opponent),
-        };
-
-        for (const side of ['own', 'opponent'] as const) {
-          if ((ballsLeft[side] ?? Infinity) < (battle.left[side] ?? -Infinity)) {
-            around(`faint-${side}`);
-          }
-        }
-
-        // The opponent fainting begins its pick, and a throw of ours still to play, tapped before our fast move fainted
-        // it, never plays: its button lights again once the newcomer is in. Live, Dragonite tapped Outrage at 867.0s,
-        // Mewtwo's Poké Ball went grey at 867.5s and Outrage lit again as Kyogre came in at 873.3s, the pick taken for
-        // its minigame and told as thrown at 870.8s.
-        if ((ballsLeft.opponent ?? Infinity) < (battle.left.opponent ?? -Infinity)) {
-          battle.theirFaintAt = clock.now();
-
-          if (battle.pending) {
-            battle.drop(`${theirName()} fainted first`);
-            battle.player.forget();
-          }
-        }
-
-        battle.left = ballsLeft;
-      }
-
-      // The battle's read, once it is back, merged before anything this frame shows can clear `seen`: it was read off
-      // an earlier frame, which showed what it read.
-      if (battle.sighting?.done && battle.sighting.from === battle.seen) {
-        const { done: read, at } = battle.sighting;
-        battle.sighting = undefined;
-
-        if ('error' in read) {
-          throw read.error;
-        }
-
-        // The switch of ours under way judged ahead of a newcomer of theirs the same read names, so that a drop counts
-        // against the one it was tapped against. A read begun too soon to judge by has the next begin as soon as one
-        // can.
-        const judged = battle.bench.judge(read, at, party, clock.now());
-
-        // Refused, ours gets back what the tap forgot of it: its moves too, which the labels may not show again before
-        // its next throw, and without which that throw has no type to look for its minigame's bubbles by (#988). Live,
-        // after two taps to Kyogre were dropped, Zamazenta's Close Combat was tapped within 1.7s, its moves unread, and
-        // its minigame, swept row by row, reached `NICE!`, where the move's 20 other throws all reached `EXCELLENT!`.
-        if (judged?.kind === 'refused') {
-          battle.sent = judged.from;
-          battle.stages = { ...battle.stages, own: judged.stages };
-          battle.seen = { ...battle.seen, moves: new Map([...judged.moves, ...battle.seen.moves]) };
-        } else if (judged?.kind === 'took') {
-          battle.undefer('ours switched out');
-        } else if (judged?.kind === 'early') {
-          battle.readAt = Math.min(battle.readAt, judged.due - READ_MS);
-        }
-
-        const prior = battle.seen.opponent;
-        const before = prior ?? battle.departed;
-
-        // The HUD goes on naming one of ours after it faints, through the switch prompt and the frames between the
-        // prompt's that read as the fight. Our side of a read begun then naming one fainted is of that HUD, and is
-        // dropped and read again at once, as `forgetOwn` has it: merged, Palkia's name stood for Xerneas for as long as
-        // it fought, `Xemeas` matching no species to replace it, and Xerneas's labels were matched among Palkia's
-        // moves, none of them read. Left to `READ_MS`, the one sent in would go unnamed until it was up.
-        const fallen =
-          at - battle.faintAt < STALE_MS &&
-          read.own !== null &&
-          [...battle.fainted].some((i) => party[i]?.species === read.own);
-
-        battle.seen = merge(
-          battle.seen,
-          fallen ? { ...read, own: null, ownCp: null, ownTypes: null, moves: new Map() } : read,
-        );
-
-        if (fallen) {
-          battle.readAt = -Infinity;
-        }
-
-        if (battle.seen.opponent !== null && battle.seen.opponent !== before) {
-          // A CP kept from while another species was named is that one's, which a switch the bar did not catch leaves
-          // standing: Gengar went on at Charizard's CP 2285 for fifteen reads. One read alongside the new name is its.
-          if (prior !== null) {
-            battle.seen = { ...battle.seen, opponentCp: read.opponentCp, opponentTypes: read.opponentTypes };
-          }
-
-          if (before !== null) {
-            const gone =
-              battle.leftAtName !== null && battle.left.opponent !== null && battle.left.opponent < battle.leftAtName;
-
-            log(
-              gone ? `${before} fainted; sent in ${battle.seen.opponent}` : `switched to ${battle.seen.opponent}`,
-              'opponent',
-            );
-            battle.stages = { ...battle.stages, their: NO_STAGES };
-            battle.anchored = false;
-            battle.bench.newcomer(at, !gone);
-          }
-
-          battle.leftAtName = battle.left.opponent;
-          battle.departed = null;
-        }
-      }
+      countHud(battle, frame, state, reads, clock, log, keeping.around);
+      mergeRead(battle, party, clock, log);
 
       // A throw of the one before's still to play never will, and a switch of ours under way is overtaken by the faint.
       if (state === 'switch') {
@@ -744,475 +602,26 @@ export async function run(
         battle.bench.fainted();
       }
 
-      // Read at the shield prompt as well as through the fight: the prompt hides the HUD, but not the bars.
-      const bars = state !== 'switch' && !battle.player.minigame ? reads.readHealth(frame) : undefined;
-      const theirs = battle.steady.health.opponent;
+      const bars = readBars(battle, frame, state, reads);
+      beginRead(battle, frame, state, data, badges, clock);
+      countFaints(battle, data, party, state, clock, log);
 
-      if (bars) {
-        battle.steady.read(frame, bars);
-      }
-
+      const out = outOf(battle, data, party, cap);
+      battle.matchup = out.facing;
+      const fighting = countEnergy(battle, state, bars, out, clock);
+      const ready = state === 'charged' ? reads.readyButtons(frame) : [];
+      const choice = choose(battle, data, menus.meta, { state, out, ready, cap, fighting, frames }, clock, log);
+      const { lit, best, throwing, shield, playing, held, naming, estimate, counted } = choice;
       const health = battle.steady.health;
 
-      // A bar of theirs fuller than the last is a newcomer's, HP never coming back, sent in with the HUD up throughout:
-      // what was read of the one before is not its, and is read again at once rather than standing for up to `READ_MS`,
-      // the newcomer's hits counted to the energy of the one it replaced. Measured on the HP decided on, a misread low
-      // being no HP for the next steady reading to rise from.
-      if (theirs !== null && health.opponent !== null && health.opponent - theirs >= NEWCOMER) {
-        battle.departed = battle.seen.opponent ?? battle.departed;
-        battle.seen = { ...battle.seen, opponent: null, opponentCp: null, opponentTypes: null };
-        battle.readAt = -Infinity;
-        battle.energy.pause();
-        battle.hits.pause();
-      }
-
-      // One read at a time, but for one dropped as of the Pokémon before, which is left to finish unmerged as the next
-      // begins.
-      if (
-        battle.sighting?.from !== battle.seen &&
-        hudUp(state) &&
-        !battle.player.minigame &&
-        clock.now() - battle.readAt >= READ_MS
-      ) {
-        battle.readAt = clock.now();
-        battle.sighting = { at: battle.readAt, from: battle.seen };
-
-        // Only a species the HUD has named narrows the labels: the party's guess at a nicknamed one is what the labels
-        // correct, through `activeOf`, and narrowed to it they could never show it wrong.
-        const shown = readTypes(frame, badges);
-
-        settle(
-          battle.sighting,
-          readBattle(frame, data, undefined, battle.seen.own).then((read) => ({
-            ...read,
-            ownTypes: shown.own,
-            opponentTypes: shown.opponent,
-          })),
-        );
-      }
-
-      // The prompt is gone once no frame has shown it for `FLICKER_MS`, not at the first frame of the fight, which may
-      // be the prompt sliding in or out. Gone unanswered, the game's timer having picked, it still owes the faint the
-      // Poké Balls caught on it.
-      const over = clock.now() - battle.switchAt >= FLICKER_MS;
-
-      if (
-        over &&
-        battle.prompt?.fainted !== undefined &&
-        !battle.prompt.answered &&
-        !battle.prompt.told &&
-        battle.fainted.has(battle.prompt.fainted)
-      ) {
-        log(`${party[battle.prompt.fainted]?.species ?? '?'} fainted`, 'own', 'the switch prompt went unanswered');
-      }
-
-      battle.prompt = over ? undefined : battle.prompt;
-
-      // One fewer of ours by the Poké Balls than the faints counted is the one out fainting, counted whether or not a
-      // switch prompt is answered for it: the game's timer picks when one is not, or it goes unrecognised, and counted
-      // only off our taps, every slot named after it was the one before. Told here unless this frame is the switch
-      // prompt, whose answer tells it, and kept for the prompt only where none has shown yet.
-      if (battle.left.own !== null && battle.left.own < party.length - battle.fainted.size) {
-        // A move read that none of ours still standing can hold is a misread, which says nothing of who is out, and
-        // leaves it to the one last sent in: with our name unread a label is matched among every move, and live `TIVE`,
-        // the end of SUPER EFFECTIVE beneath Xerneas's Moonblast, read as Dive.
-        const gone =
-          activeOf(data, party, battle.fainted, battle.seen.moves.values(), battle.sent) ??
-          activeOf(data, party, battle.fainted, [], battle.sent);
-
-        if (gone !== undefined) {
-          battle.drop(`${battle.seen.own ?? party[gone]?.species ?? 'ours'} fainted first`);
-          battle.player.forget();
-          battle.fainted.add(gone);
-          battle.faintAt = clock.now();
-          battle.caught = battle.prompt ? battle.caught : { slot: gone, told: state !== 'switch' };
-
-          // The prompt forgot it already; with none, as for the last one sent in, nothing else does.
-          if (state !== 'switch') {
-            log(`${battle.seen.own ?? party[gone]?.species ?? '?'} fainted`, 'own', 'one fewer of our Poké Balls');
-            battle.undefer('ours fainted');
-            battle.forgetOwn();
-          }
-        }
-      }
-
-      // A nickname in the HUD leaves the species to the party: whichever slot is out. Its card's moves are ours only
-      // where the HUD names no other species than the card.
-      const slot = activeOf(data, party, battle.fainted, battle.seen.moves.values(), battle.sent);
-      const ourCard = slot === undefined ? undefined : party[slot];
-      const own = battle.seen.own ?? ourCard?.species ?? null;
-      const ours =
-        ourCard && (battle.seen.own === null || battle.seen.own === ourCard.species) ? ourCard.moves : undefined;
-      const us = { species: own, types: battle.seen.ownTypes };
-      const them = { species: battle.seen.opponent, types: battle.seen.opponentTypes };
-      const facing: Matchup = {
-        own: { ...us, cp: battle.seen.ownCp },
-        opponent: { ...them, cp: battle.seen.opponentCp },
-        cap: cap ?? null,
-      };
-
-      battle.matchup = facing;
-
-      // Only the fight's own frames count our fast moves, and the opponent's for the most it can hold: the shield
-      // prompt, a charged move under way and a switch pause them. In a kept run, our energy was counted from 52 to 91
-      // through Garchomp's Sand Tomb and the `Get Ready!` of ours after it. The opponent's hits on our bar are counted
-      // through a charged move under way too, bar our minigame: ours sent in shows no button until it has flown in, and
-      // in a kept run Tyranitar's fast move landed on Dragonite 0.2s before its button was drawn. A frame with our bar
-      // not found does neither, the drop across it still the fight's. A frame that did find it counts the HP decided
-      // on, a misread's drop and the rise back from it being no hits.
-      const bar = bars && bars.own !== null ? health.own : null;
-      const theirBar = bars && bars.opponent !== null ? health.opponent : null;
-      const fighting = (state === 'battle' || state === 'charged') && !battle.player.minigame;
-
-      if (!hudUp(state) || battle.player.minigame) {
-        battle.energy.pause();
-      } else if (bar !== null) {
-        battle.energy.read(clock.now(), bar, facing);
-      }
-
-      if (!fighting) {
-        battle.hits.pause();
-        battle.ourEnergy.pause();
-        battle.energy.stood();
-      } else {
-        battle.energy.fought(clock.now(), facing);
-
-        // Our fast moves gain energy only for the one whose card's moves are ours, the one out.
-        if (slot !== undefined && ours) {
-          battle.ourEnergy.read(slot, clock.now());
-        } else {
-          battle.ourEnergy.pause();
-        }
-
-        if (theirBar !== null) {
-          battle.hits.read(clock.now(), theirBar, facing);
-        }
-      }
-
-      // What the opponent can afford: the energy counted, raised to the most the fight's time since its last throw
-      // could have given it, where the count has missed hits too small for our bar to show, and a fast move's more for
-      // a hit missed by both. Live, Melmetal was counted at 27 against our Mega Mewtwo Y, whose bar its Thunder Shock
-      // took about 1.4% of, and Dynamic Punch, seen 19s before at 45, was ruled out at the prompt it was thrown at.
-      // `wouldShield`'s cycle keeps the count as it is, more energy there keeping the shield more often.
-      const estimate = battle.energy.estimate(facing);
-      const most = battle.energy.most(facing);
-      const raised = estimate && { ...estimate, energy: Math.max(estimate.energy, most ?? 0) };
-      const affordable = raised ? raised.energy + raised.gain : undefined;
-
-      // Whether the opponent's hardest charged move would faint us: hardest of those it can afford, where its energy is
-      // counted. A league whose cap went unread takes every shield, as anything else unknown does. Taken also by
-      // PvPoke's rules, `wouldShield`'s: against any move that would take 1/1.4 of what is left, and against a hit that
-      // leaves too little for the fast moves before the next.
-      const verdict: Verdict =
-        cap === undefined
-          ? { faints: true, why: "the league's cap unread" }
-          : wouldFaint(data, facing.own, facing.opponent, health.own, cap, {
-              meta: menus.meta,
-              seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
-              affordable,
-              stages: battle.stages,
-            });
-
-      // Kept, whatever the verdict, where the hit measured off our bar says their next fast move faints us anyway.
-      const shielding = wouldShield(data, verdict, health.own, battle.ourShields, {
-        step: battle.energy.step,
-        hit: battle.energy.measured(facing, battle.stages),
-        modelled: battle.energy.modelled(facing, battle.stages),
-        estimate,
-      });
-      const shield = battle.ourShields > 0 && shielding.shield;
-
-      // One more of the opponent's fast moves fainting us, which no shield stops.
-      const fast = battle.energy.fastFaints(facing, health.own, battle.stages);
-
-      // Charge-move priority: where both sides throw on the same turn, the higher attack throws first, and a hit that
-      // faints the other leaves its move never thrown. So with none of our shields left, where ours is not sure to win
-      // it, the throw for fear of a fainting move the count affords, below, goes a fast move sooner: once one more of
-      // the opponent's fast moves would afford the move, so that ours lands before a tie can arise. Asked only where
-      // that fear is not already in force, and only on the count's word, as it is. Where ours wins, nothing changes,
-      // and the fast move it saved is told.
-      const priority = cap === undefined ? undefined : chargePriority(data, facing.own, facing.opponent, cap);
-      const sooner =
-        priority &&
-        estimate &&
-        affordable !== undefined &&
-        battle.ourShields === 0 &&
-        !(verdict.faints && verdict.afforded !== undefined)
-          ? wouldFaint(data, facing.own, facing.opponent, health.own, cap ?? null, {
-              meta: menus.meta,
-              seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
-              affordable: affordable + estimate.gain,
-              stages: battle.stages,
-            })
-          : undefined;
-      const prioritising =
-        priority && estimate && sooner?.faints && sooner.afforded !== undefined
-          ? {
-              wins: priority.wins,
-              why: `${priority.why}, ${sooner.afforded} affordable after one more ${estimate.fast}`,
-              key: `${battle.seen.opponent ?? ''} ${sooner.afforded} ${estimate.energy}`,
-            }
-          : undefined;
-      const losing = prioritising && !prioritising.wins ? prioritising.why : undefined;
-
-      // With no shield left, a hit that would faint us makes this throw our last, so what it does to our own stats is
-      // past mattering, and so does a fast move that would, whatever the shields. The shield's verdict, unknowns and an
-      // unread cap counting as fainting here too: guessed wrong, either way it costs no more than the stages of one
-      // move, where telling a guess from a read would take `Verdict` saying which it is. So too where a lost CMP has
-      // the fainting move a fast move away.
-      const lastHit = (battle.ourShields === 0 && verdict.faints) || fast !== undefined || losing !== undefined;
-      const ownTypes = typesOf(data, us);
-      const theirTypes = typesOf(data, them);
-      const ready = state === 'charged' ? reads.readyButtons(frame) : [];
-      const lit = ready.map(([x]) => x);
-      const mirror = own !== null && own === battle.seen.opponent ? own : undefined;
-      const pick = bestButton(data, battle.seen.moves, ownTypes, theirTypes, {
-        bait: battle.theirShields > 0,
-        lastHit,
-        mirror,
-        lit,
-      });
-
-      // A lit button proves at least its move's cost, which a count run short is raised to.
-      if (slot !== undefined && ours) {
-        for (const move of lit.flatMap((x) => battle.seen.moves.get(x) ?? [])) {
-          battle.ourEnergy.lit(slot, move);
-        }
-      }
-
-      // The throw pending plays once its `Get Ready!` is read or its minigame has run `PLAYING_MS`, `Player` swiping it
-      // as one where the opponent's move, or a frame of no fight early in the minigame, ended the wait for it that its
-      // tap began. Its button lit again for `RELIT_MS` once that wait has ended, and not tapped again, is the tap
-      // dropped, its energy kept.
-      const playing =
-        battle.pending !== undefined &&
-        battle.unlit !== undefined &&
-        (battle.pending.ready || clock.now() - battle.unlit >= PLAYING_MS);
-      battle.relit =
-        battle.pending && !battle.player.minigame && lit.includes(battle.pending.x)
-          ? (battle.relit ?? clock.now())
-          : undefined;
-
-      if (battle.pending && playing) {
-        const [user, target] = afterThrow(
-          data.combat[battle.pending.move ?? ''],
-          battle.stages.own,
-          battle.stages.their,
-        );
-        battle.stages = { own: user, their: target };
-        battle.thrown = battle.pending.move;
-
-        if (slot !== undefined && battle.pending.move !== undefined) {
-          battle.ourEnergy.threw(slot, battle.pending.move);
-        }
-
-        battle.undefer(`${battle.pending.move ?? 'a charged move'} thrown`);
-        log(`threw ${battle.pending.move ?? 'a charged move'}`, 'own', battle.pending.why);
-        battle.pending = undefined;
-      } else if (battle.relit !== undefined && clock.now() - battle.relit >= RELIT_MS) {
-        battle.drop('its button lit again with no minigame');
-      }
-
-      // A lit move that would finish the opponent goes now, whatever is held for: a turn waited is a hit taken. Live, a
-      // Swampert held for Earthquake while Hydro Cannon could have finished a Giratina at 12%, and fainted first. Not
-      // while the league's cap is unread, which would leave a CP misread over it to be built as if it were read.
-      const finish =
-        cap === undefined
-          ? undefined
-          : finisher(
-              data,
-              battle.seen.moves,
-              lit,
-              facing.own,
-              facing.opponent,
-              health.opponent,
-              battle.theirShields,
-              cap,
-              battle.stages,
-            );
-
-      // No shield to be taken against a move the opponent's counted energy already affords and that would faint us, or
-      // its next fast move fainting us whatever the shields, and there may be no time left to hold energy for the move
-      // chosen: the lit button worth the most goes now, a shield drawn or damage dealt being better than fainting with
-      // the energy stored. Only on the count's word or a fast hit measured or modelled, a faint feared for something
-      // unknown being no sign that one is coming.
-      const afforded =
-        !shield && verdict.faints && verdict.afforded !== undefined
-          ? `${verdict.afforded} would faint us, ${affordable} energy affords it`
-          : losing;
-
-      // Seen sooner than either, where our energy is counted: the move chosen filling only after their fast moves have
-      // worn us down.
-      const counted = slot !== undefined && ours ? battle.ourEnergy.estimate(slot) : null;
-      const picked = pick && battle.seen.moves.get(pick.x);
-      const worn =
-        fast === undefined && afforded === undefined && picked
-          ? wornDown(data, picked, counted, health.own, battle.energy.step, estimate, theirName())
-          : undefined;
-      const fears = [fast, afforded, worn].filter((fear) => fear !== undefined);
-      const now =
-        pick && fears.length > 0
-          ? beforeFainting(data, battle.seen.moves, lit, ownTypes, theirTypes, pick, fears.join('; '), { lastHit })
-          : undefined;
-
-      // Won, the throw a lost CMP would have made now, told once: the move it would have thrown as our last hit, as a
-      // lost one counts it. Not where a finish or another fear throws anyway.
-      const withheld =
-        pick && prioritising?.wins && battle.prioritised !== prioritising.key && !finish && fears.length === 0
-          ? beforeFainting(data, battle.seen.moves, lit, ownTypes, theirTypes, pick, prioritising.why, {
-              lastHit: true,
-            })
-          : undefined;
-
-      if (withheld && prioritising) {
-        log(`not throwing ${battle.seen.moves.get(withheld.x) ?? 'a charged move'} yet`, 'own', prioritising.why);
-        battle.prioritised = prioritising.key;
-      }
-
-      // A finish before a throw for fear of fainting: the opponent gone, its hit that would faint us never comes, where
-      // the one lit worth the most could leave it standing to land it.
-      const throwing: Pick | undefined = finish ?? now ?? pick;
-
-      // While a read of the `seen` now held is under way, no lit button is thrown if any is unnamed, for as long as the
-      // read takes, about 70ms: thrown unnamed, a move could be the weaker of two, and its minigame's bubbles would be
-      // of no colour known. That covers one of ours sent in after a faint with energy banked, lit at once and read at
-      // once. So too until a read judges a switch of ours under way, whose tap forgot our moves: its first read waits
-      // out `SWITCHED_MS`, and a move lit as it was tapped, which the switch was to bank, would otherwise be thrown on
-      // the next frame, of no type known (#994). Not a named move that is to go now, a finish or a throw for fear of
-      // fainting, the turn waited being what either is thrown to save.
-      const naming =
-        (finish ?? now) === undefined &&
-        (battle.sighting?.from === battle.seen || battle.bench.switching) &&
-        lit.some((x) => !battle.seen.moves.has(x));
-
-      // Ahead of any throw about to go, finish or not: fast moves that finish an opponent with another to come before
-      // it can throw leave the energy lit for the next, as a player held Brave Bird for a Mewtwo while Galarian
-      // Moltres's fast moves finished a Giratina at 15%. Held by handing `Player` nothing to throw. Never once a throw
-      // is tapped and not yet played: a banner read landing meanwhile can lower the count into a hold, which would stop
-      // a lost tap's retap, the counts it rests on staying paused until the throw plays. Nor where the next fast move
-      // would faint us: `spare` weighs their fast moves by the step measured, where `fastFaints` may have found one hit
-      // enough by the model at the stages as they stand, and a Pokémon fainted carries no energy on.
-      const going = !battle.player.minigame && lit.some((x) => throwing === undefined || x === throwing.x);
-      const spared =
-        going && fast === undefined
-          ? spare(
-              data,
-              {
-                matchup: facing,
-                hp: health,
-                shields: battle.theirShields,
-                left: battle.left.opponent,
-                steps: { ours: battle.hits.step, theirs: battle.energy.step },
-                estimate: raised,
-                seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
-                fast: ours?.fast,
-              },
-              menus.meta,
-            )
-          : undefined;
-
-      if (spared !== undefined && battle.sparing !== battle.seen.opponent) {
-        const names = lit.flatMap((x) => battle.seen.moves.get(x) ?? []);
-
-        log(`holding ${names.length > 0 ? names.join(' and ') : 'our charged moves'} for the next`, 'own', spared);
-        battle.sparing = battle.seen.opponent;
-      }
-
-      // A hold lasts only as long as our energy grows through it: the fight's own frames, one after another.
-      if (battle.deferring && fighting) {
-        battle.deferring.waited += battle.deferring.frame === frames - 1 ? clock.now() - battle.deferring.at : 0;
-        battle.deferring.frame = frames;
-        battle.deferring.at = clock.now();
-      }
-
-      // With none of our shields left, the move chosen, where it lowers our defense, waits for the charged move the
-      // opponent's counted energy affords to land, where we would survive it, so that it lands on our defense as it
-      // stands. Only once it is lit, and never once tapped, as for the hold above; never for a finish or a throw for
-      // fear of fainting, which go at once. Told as it begins and as it ends. Not weighed afresh while a switch of ours
-      // is under way, which leaves who is out unknown: a hold then stands as it was last weighed, its time limit
-      // running, in force but for a finish or a fear, until the switch is seen to take, ending it, or to be refused.
-      const deferrable =
-        spared === undefined &&
-        throwing === pick &&
-        pick &&
-        lit.includes(pick.x) &&
-        !battle.pending &&
-        !battle.bench.switching
-          ? battle.seen.moves.get(pick.x)
-          : undefined;
-      const ongoing = deferrable !== undefined && battle.deferring?.move === deferrable ? battle.deferring : undefined;
-      const opponent = theirName();
-      const weigh = (waited: number) =>
-        deferrable === undefined
-          ? undefined
-          : untilTheirsLands(data, deferrable, us, opponent, battle.ourShields, verdict, shielding, affordable, waited);
-
-      const standing =
-        battle.bench.switching && battle.deferring?.held === true && throwing === pick ? battle.deferring : undefined;
-      const rule = standing ? standing.weigh(standing.waited) : weigh(battle.deferring?.waited ?? 0);
-      const hold = holding(rule, fears);
-      const current = ongoing ?? standing;
-
-      if (ongoing) {
-        ongoing.weigh = weigh;
-      }
-
-      if (deferrable !== undefined && hold?.held && !ongoing?.held) {
-        // A hold of another move ends as this one begins, the move chosen having changed under it.
-        if (battle.deferring?.held) {
-          log(`no longer holding ${battle.deferring.move}`, 'own', `${deferrable} picked`);
-        }
-
-        log(`holding ${deferrable}`, 'own', hold.why);
-        battle.deferring = {
-          move: deferrable,
-          waited: battle.deferring?.waited ?? 0,
-          frame: frames,
-          at: clock.now(),
-          held: true,
-          weigh,
-        };
-      } else if (current?.held && hold && !hold.held) {
-        log(`no longer holding ${current.move}`, 'own', hold.why);
-        current.held = false;
-      } else if (battle.deferring?.held && !ongoing && lit.length > 0 && !battle.bench.switching) {
-        // Another throw taking over, on a frame with a button lit rather than one hidden by a throw or a prompt; not
-        // the held move still chosen, its button misread unlit for a frame. Not while a switch of ours is under way,
-        // which tells the hold's end once it is seen to go through.
-        const instead =
-          finish?.why ??
-          now?.why ??
-          spared ??
-          (picked !== battle.deferring.move ? `${picked ?? 'another'} picked` : undefined);
-
-        if (instead !== undefined) {
-          log(`no longer holding ${battle.deferring.move}`, 'own', instead);
-          battle.deferring.held = false;
-        }
-      }
-
-      // The button to throw, none while a hold is on: `Player` is handed nothing lit to throw then, and nothing is told
-      // as thrown.
-      const best = spared === undefined && !hold?.held ? throwing?.x : undefined;
-
-      // A bait held in a mirror for the move it stands in for, told as its button lights alone.
-      const bait = throwing === pick ? pick?.held : undefined;
-      const baiting =
-        bait !== undefined && lit.includes(bait)
-          ? `holding ${battle.seen.moves.get(bait)} for ${picked} to light`
-          : undefined;
-
-      if (baiting !== undefined && baiting !== battle.mirrored) {
-        log(baiting, 'own', pick?.why);
-        battle.mirrored = baiting;
-      }
-
-      if (state === 'shield' && !battle.offered?.taken) {
-        battle.offered = { why: shielding.why, taken: false };
-      }
-
       fight = {
-        own: { species: own, cp: battle.seen.ownCp, hp: health.own, shields: battle.ourShields, left: battle.left.own },
+        own: {
+          species: out.us.species,
+          cp: battle.seen.ownCp,
+          hp: health.own,
+          shields: battle.ourShields,
+          left: battle.left.own,
+        },
         opponent: {
           species: battle.seen.opponent,
           cp: battle.seen.opponentCp,
@@ -1239,47 +648,29 @@ export async function run(
         now: clock.now(),
         party,
         fainted: battle.fainted,
-        facing,
+        facing: out.facing,
         hp: health,
         shields: { ours: battle.ourShields, theirs: battle.theirShields },
         stages: battle.stages,
         fighting,
         anchored: battle.anchored,
         screen: frame,
-        slot,
+        slot: out.slot,
         cap,
         moves: battle.seen.moves,
         lit,
         best,
-        finish: finish !== undefined,
-        throwing: spared === undefined && !hold?.held && lit.some((x) => best === undefined || x === best),
+        finish: choice.finish,
+        throwing: !held && lit.some((x) => best === undefined || x === best),
         pending: battle.pending !== undefined,
-        lastHit,
+        lastHit: choice.lastHit,
         estimate,
-        affordable,
+        affordable: choice.affordable,
         seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
       };
 
-      // The switch prompt's cards are the slots not fainted bar the one out, in party order.
       if (state === 'switch' && !battle.prompt) {
-        battle.promptedAt = battle.left.own ?? battle.promptedAt;
-        const gone = battle.caught?.slot ?? slot;
-        const out = new Set([...battle.fainted, ...(gone === undefined ? [] : [gone])]);
-        const chosen = battle.bench.next(field, out);
-        const next = chosen?.slot;
-        const measured =
-          next === undefined ? undefined : SWITCH_CARDS[[...party.keys()].filter((i) => !out.has(i)).indexOf(next)];
-        const box = measured && place(measured, BOTTOM, frame);
-
-        battle.prompt = {
-          fainted: gone,
-          next,
-          why: chosen?.why,
-          card: box,
-          answered: false,
-          told: battle.caught?.told ?? false,
-        };
-        battle.caught = undefined;
+        answerSwitch(battle, field, frame);
       }
 
       battle.bench.decide(field);
@@ -1294,7 +685,7 @@ export async function run(
           : undefined;
 
       const played = battle.player.next(state, clock.now(), {
-        ready: spared === undefined && !naming && !flying && !hold?.held && !fading ? ready : [],
+        ready: !held && !naming && !flying && !fading ? ready : [],
         best,
         shield,
         minigame: playing,
@@ -1320,69 +711,7 @@ export async function run(
       if (action.kind === 'swipe' && begun) {
         await phone.swipe(...begun, action.ms);
       } else if (action.kind === 'tap') {
-        // A charged move tapped again before its throw has played is that throw retried, told and counted once; another
-        // tapped instead is a throw of its own.
-        if (action.what === 'charged' && battle.pending?.x === action.at[0]) {
-          log(`tap ${battle.pending.move ?? 'a charged move'} again`, 'own', 'its button still lit');
-        } else if (action.what === 'charged') {
-          const move = battle.seen.moves.get(action.at[0]);
-
-          battle.drop(`${move ?? 'another'} tapped instead`);
-          battle.sparing = undefined;
-          battle.mirrored = undefined;
-          battle.pending = {
-            move,
-            x: action.at[0],
-            why: action.at[0] === best ? throwing?.why : undefined,
-            ready: false,
-          };
-        } else if (action.what === 'shield') {
-          // Told once, a retap a second later being the same answer to the same prompt.
-          if (!battle.offered?.taken) {
-            log('took shield', 'own', shielding.why);
-          }
-
-          battle.offered = { why: shielding.why, taken: true };
-        } else if (action.what === 'bench' && battle.bench.chosen) {
-          // Taken to have gone in until the HUD says otherwise, the newcomer read afresh as after a faint.
-          const to = battle.bench.chosen.slot;
-
-          battle.drop(`switched to ${party[to]?.species ?? '?'} first`);
-          battle.bench.tapped(field);
-          battle.sent = to;
-          battle.forgetOwn();
-          battle.readAt = clock.now() - READ_MS + SWITCHED_MS;
-        } else {
-          log(`tap ${action.what}`, 'own');
-        }
-
-        await phone.tap(action.at);
-
-        if (action.what === 'charged') {
-          const type = data.combat[battle.seen.moves.get(action.at[0]) ?? '']?.type;
-          battle.bubbleColour = type === undefined ? undefined : bubbleColours[type];
-        }
-
-        // Once a prompt: a retap, a second later, is the same answer to it.
-        if (action.what === 'switch' && battle.prompt && !battle.prompt.answered) {
-          battle.prompt.answered = true;
-
-          if (battle.prompt.fainted !== undefined) {
-            battle.fainted.add(battle.prompt.fainted);
-            battle.faintAt = clock.now();
-          }
-
-          if (battle.prompt.next !== undefined) {
-            battle.sent = battle.prompt.next;
-            battle.bench.sentIn(battle.prompt.next);
-            const gone =
-              battle.prompt.fainted === undefined || battle.prompt.told
-                ? ''
-                : `${party[battle.prompt.fainted]?.species ?? '?'} fainted; `;
-
-            log(`${gone}sending in ${party[battle.prompt.next]?.species ?? '?'}`, 'own', battle.prompt.why);
-          }
-        }
+        await tap(battle, action, field, choice, data, bubbleColours, phone, clock, log);
       } else {
         await clock.sleep(20);
       }
