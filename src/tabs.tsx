@@ -4,7 +4,7 @@
  * as a `role="tabpanel"` with the id `panel-<id>`, labelled by `pane-<id>`, and hides the ones not open. `open` is null
  * when none of them is.
  *
- * `role="tablist"` is announced as a tablist — *Builder, tab, selected, 1 of 2* — and that announcement is a promise
+ * `role="tablist"` is announced as a tablist — *Coin Bag, tab, selected, 1 of 3* — and that announcement is a promise
  * about the arrow keys whatever the `tabindex` says. Selection follows focus, the panes being a show-and-hide rather
  * than anything to fetch.
  *
@@ -15,7 +15,6 @@
 export interface Tab<T extends string> {
   id: T;
   label: string;
-  said?: string;
 }
 
 /**
@@ -66,14 +65,13 @@ export function Tabs<T extends string>({
 
   return (
     <div class="panes" role="tablist" aria-label={label}>
-      {tabs.map(({ id, label: name, said }) => (
+      {tabs.map(({ id, label: name }) => (
         <button
           key={id}
           type="button"
           role="tab"
           id={`pane-${id}`}
           class="pane-tab"
-          title={said}
           aria-selected={open === id}
           aria-controls={`panel-${id}`}
           onClick={() => onOpen(id)}

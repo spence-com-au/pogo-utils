@@ -137,7 +137,7 @@ footer a {
 /**
  * The tabs `src/tabs.tsx` draws over the panes of one page: a segmented control rather than the underlined tabs
  * `nav.css` draws across the top of every page. Those are destinations and these are views within one, so they are
- * deliberately not the same control — underlined the same way, a reader would read *Builder* as another page and expect
+ * deliberately not the same control — underlined the same way, a reader would read *PGSharp* as another page and expect
  * Back to leave the one they are on.
  *
  * An outlined track with the open tab filled inside it, and no wider than its words — a switch between a few things,
