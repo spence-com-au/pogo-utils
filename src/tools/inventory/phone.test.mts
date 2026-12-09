@@ -109,6 +109,8 @@ describe.concurrent('scan', () => {
                 alignment: 0,
                 breadModeEnum: 0,
                 megaEvolutionLevel: null,
+                currentTempEvolution: 0,
+                temporaryEvolutionFinishMs: 0,
                 locationCard: null,
               },
               creationTimeMs: 1700000000000,

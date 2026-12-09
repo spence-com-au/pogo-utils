@@ -41284,7 +41284,8 @@
       ],
       "family": "FAMILY_BULBASAUR",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 6,
@@ -41315,7 +41316,8 @@
       ],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 2
     },
     {
       "dex": 6,
@@ -41346,7 +41348,8 @@
       ],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 3
     },
     {
       "dex": 9,
@@ -41374,7 +41377,8 @@
       ],
       "family": "FAMILY_SQUIRTLE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 15,
@@ -41405,6 +41409,7 @@
       "family": "FAMILY_WEEDLE",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Fell Stinger+"
     },
     {
@@ -41436,7 +41441,8 @@
       ],
       "family": "FAMILY_PIDGEY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 26,
@@ -41468,6 +41474,7 @@
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 2,
       "megaMove": "Volt Tackle+"
     },
     {
@@ -41500,6 +41507,7 @@
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 3,
       "megaMove": "Zap Cannon+"
     },
     {
@@ -41531,6 +41539,7 @@
       "family": "FAMILY_CLEFAIRY",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Moonblast+"
     },
     {
@@ -41560,7 +41569,8 @@
       ],
       "family": "FAMILY_ABRA",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 71,
@@ -41591,6 +41601,7 @@
       "family": "FAMILY_BELLSPROUT",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Acid Spray+"
     },
     {
@@ -41619,7 +41630,8 @@
       ],
       "family": "FAMILY_SLOWPOKE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 94,
@@ -41651,7 +41663,8 @@
       ],
       "family": "FAMILY_GASTLY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 115,
@@ -41679,7 +41692,8 @@
       ],
       "family": "FAMILY_KANGASKHAN",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 121,
@@ -41713,6 +41727,7 @@
       "family": "FAMILY_STARYU",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Liquidation+"
     },
     {
@@ -41741,7 +41756,8 @@
       ],
       "family": "FAMILY_PINSIR",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 130,
@@ -41771,7 +41787,8 @@
       ],
       "family": "FAMILY_MAGIKARP",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 142,
@@ -41801,7 +41818,8 @@
       ],
       "family": "FAMILY_AERODACTYL",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 149,
@@ -41834,6 +41852,7 @@
       "family": "FAMILY_DRATINI",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Outrage+"
     },
     {
@@ -41867,6 +41886,7 @@
       "family": "FAMILY_MEWTWO",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 2,
       "megaMove": "Dynamic Punch+"
     },
     {
@@ -41900,6 +41920,7 @@
       "family": "FAMILY_MEWTWO",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 3,
       "megaMove": "Future Sight+"
     },
     {
@@ -41930,7 +41951,8 @@
       ],
       "family": "FAMILY_MAREEP",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 208,
@@ -41958,7 +41980,8 @@
       ],
       "family": "FAMILY_ONIX",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 212,
@@ -41984,7 +42007,8 @@
       ],
       "family": "FAMILY_SCYTHER",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 214,
@@ -42011,7 +42035,8 @@
       ],
       "family": "FAMILY_HERACROSS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 227,
@@ -42039,6 +42064,7 @@
       "family": "FAMILY_SKARMORY",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Drill Peck+"
     },
     {
@@ -42069,6 +42095,7 @@
       "family": "FAMILY_HOUNDOUR",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Dark Pulse+"
     },
     {
@@ -42097,7 +42124,8 @@
       ],
       "family": "FAMILY_LARVITAR",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 254,
@@ -42125,7 +42153,8 @@
       ],
       "family": "FAMILY_TREECKO",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 257,
@@ -42155,7 +42184,8 @@
       ],
       "family": "FAMILY_TORCHIC",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 260,
@@ -42183,7 +42213,8 @@
       ],
       "family": "FAMILY_MUDKIP",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 282,
@@ -42212,7 +42243,8 @@
       ],
       "family": "FAMILY_RALTS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 302,
@@ -42241,6 +42273,7 @@
       "family": "FAMILY_SABLEYE",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Night Shade+"
     },
     {
@@ -42270,7 +42303,8 @@
       ],
       "family": "FAMILY_MAWILE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 306,
@@ -42300,7 +42334,8 @@
       ],
       "family": "FAMILY_ARON",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 308,
@@ -42324,7 +42359,8 @@
       ],
       "family": "FAMILY_MEDITITE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 310,
@@ -42354,6 +42390,7 @@
       "family": "FAMILY_ELECTRIKE",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Discharge+"
     },
     {
@@ -42379,7 +42416,8 @@
       ],
       "family": "FAMILY_CARVANHA",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 323,
@@ -42408,7 +42446,8 @@
       ],
       "family": "FAMILY_NUMEL",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 334,
@@ -42435,7 +42474,8 @@
       ],
       "family": "FAMILY_SWABLU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 354,
@@ -42460,7 +42500,8 @@
       ],
       "family": "FAMILY_SHUPPET",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 359,
@@ -42487,7 +42528,8 @@
       ],
       "family": "FAMILY_ABSOL",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 362,
@@ -42514,7 +42556,8 @@
       ],
       "family": "FAMILY_SNORUNT",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 373,
@@ -42544,7 +42587,8 @@
       ],
       "family": "FAMILY_BAGON",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 376,
@@ -42572,7 +42616,8 @@
       ],
       "family": "FAMILY_BELDUM",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 380,
@@ -42600,7 +42645,8 @@
       ],
       "family": "FAMILY_LATIAS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 381,
@@ -42627,7 +42673,8 @@
       ],
       "family": "FAMILY_LATIOS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 382,
@@ -42654,7 +42701,8 @@
       ],
       "family": "FAMILY_KYOGRE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 4
     },
     {
       "dex": 383,
@@ -42681,7 +42729,8 @@
       ],
       "family": "FAMILY_GROUDON",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 4
     },
     {
       "dex": 384,
@@ -42707,7 +42756,8 @@
       ],
       "family": "FAMILY_RAYQUAZA",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 398,
@@ -42737,6 +42787,7 @@
       "family": "FAMILY_STARLY",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Brave Bird+"
     },
     {
@@ -42764,7 +42815,8 @@
       ],
       "family": "FAMILY_BUNEARY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 445,
@@ -42793,7 +42845,8 @@
       ],
       "family": "FAMILY_GIBLE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 448,
@@ -42822,7 +42875,8 @@
       ],
       "family": "FAMILY_LUCARIO",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 460,
@@ -42850,7 +42904,8 @@
       ],
       "family": "FAMILY_SNOVER",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 475,
@@ -42879,7 +42934,8 @@
       ],
       "family": "FAMILY_RALTS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 531,
@@ -42904,7 +42960,8 @@
       ],
       "family": "FAMILY_AUDINO",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 609,
@@ -42935,6 +42992,7 @@
       "family": "FAMILY_LITWICK",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Ominous Wind+"
     },
     {
@@ -42966,6 +43024,7 @@
       "family": "FAMILY_CHESPIN",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Seed Bomb+"
     },
     {
@@ -42998,6 +43057,7 @@
       "family": "FAMILY_FENNEKIN",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Mystical Fire+"
     },
     {
@@ -43029,6 +43089,7 @@
       "family": "FAMILY_FROAKIE",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Surf+"
     },
     {
@@ -43058,6 +43119,7 @@
       "family": "FAMILY_INKAY",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Psybeam+"
     },
     {
@@ -43081,7 +43143,8 @@
       ],
       "family": "FAMILY_DIANCIE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolution": 1
     },
     {
       "dex": 870,
@@ -43106,6 +43169,7 @@
       "family": "FAMILY_FALINKS",
       "evolutions": [],
       "shadowOnly": false,
+      "tempEvolution": 1,
       "megaMove": "Brick Break+"
     }
   ],

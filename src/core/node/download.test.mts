@@ -712,15 +712,18 @@ test("a Mega is built off its ordinary form's overrides, named and holding its m
   );
 
   expect(
-    data.megas.map(({ species: name, types, attack, defense, stamina, icon, shiny, moves, megaMove }) => ({
-      species: name,
-      types,
-      stats: [attack, defense, stamina],
-      icon,
-      shiny,
-      moves: moves.map((move) => move.name),
-      megaMove,
-    })),
+    data.megas.map(
+      ({ species: name, types, attack, defense, stamina, icon, shiny, moves, tempEvolution, megaMove }) => ({
+        species: name,
+        types,
+        stats: [attack, defense, stamina],
+        icon,
+        shiny,
+        moves: moves.map((move) => move.name),
+        tempEvolution,
+        megaMove,
+      }),
+    ),
   ).toStrictEqual([
     {
       species: 'Mega Mewtwo X',
@@ -729,6 +732,7 @@ test("a Mega is built off its ordinary form's overrides, named and holding its m
       icon: null,
       shiny: null,
       moves: ['Psychic'],
+      tempEvolution: 2,
       megaMove: undefined,
     },
     {
@@ -738,6 +742,7 @@ test("a Mega is built off its ordinary form's overrides, named and holding its m
       icon: 'pm150.fMEGA_Y.icon.png',
       shiny: 'pm150.fMEGA_Y.s.icon.png',
       moves: ['Psychic', 'Future Sight+'],
+      tempEvolution: 3,
       megaMove: 'Future Sight+',
     },
   ]);

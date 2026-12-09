@@ -196,6 +196,18 @@ test('the Mega level and the Max moves have to be there, null and empty for a Po
   expect(pathFor(noMax)).toBe('$.pokemons[0].breadMoves');
 });
 
+test('the last Mega Evolution and when it ends have to be there, each a number', () => {
+  for (const key of ['currentTempEvolution', 'temporaryEvolutionFinishMs']) {
+    const missing = sample();
+    (missing.pokemons as Bag[])[0] = { ...firstMon(missing), pokemonDisplay: drop(firstDisplay(missing), [key]) };
+    expect(pathFor(missing)).toBe(`$.pokemons[0].pokemonDisplay.${key}`);
+
+    const named = sample();
+    firstDisplay(named)[key] = 'TEMP_EVOLUTION_MEGA_Y';
+    expect(pathFor(named)).toBe(`$.pokemons[0].pokemonDisplay.${key}`);
+  }
+});
+
 test('an optional Mon field is checked when present, left alone when absent', () => {
   const absent = sample();
   (absent.pokemons as Bag[])[0] = drop(firstMon(absent), ['buddyKmWalked', 'originDetail', 'originEvents']);

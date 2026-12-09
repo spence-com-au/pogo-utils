@@ -54,6 +54,16 @@ export interface Display {
   /** How far it has levelled its Mega Evolution, null for one never Mega Evolved. */
   megaEvolutionLevel: { level: number } | null;
 
+  /**
+   * The Mega Evolution or Primal Reversion it took last, by the number a Mega's `tempEvolution` gives it, 0 for none.
+   * The game leaves it set after the Mega Evolution ends: the user's export holds 81 Pokémon with one, a Beedrill's
+   * from 2020 among them, and only the one its `account.tempEvolvedPokemonId` names was still Mega Evolved.
+   */
+  currentTempEvolution: number;
+
+  /** When that Mega Evolution ends or ended, in milliseconds since 1970, which is what says whether it still holds. */
+  temporaryEvolutionFinishMs: number;
+
   /** The background it shows, by its number in the game's `LocationCard` enum: null for none, as is 0, its unset. */
   locationCard: { locationCard: number } | null;
 }
@@ -362,6 +372,13 @@ export interface Row {
   megaLevel: number;
 
   /**
+   * The Mega Evolution it took last, by its `tempEvolution` number, and when that ends, in milliseconds since 1970; null
+   * for a Pokémon that names none. One that has ended keeps its number, so whether it still holds is `until` against
+   * the clock, which the export does not carry and `judge.ts` is handed.
+   */
+  tempEvolution: { kind: number; until: number } | null;
+
+  /**
    * The ball it was caught in, `none` for the enum's unset 0, which names no ball, and null for a number past `BALLS`,
    * which a ball newer than this table would have.
    */
@@ -563,6 +580,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
   const card = display?.locationCard?.locationCard ?? 0;
+  const temporary = display?.currentTempEvolution ?? 0;
 
   // A form-named costume (`worn`) is exact, and so is one the game's costume enum numbers. One numbered past the vended
   // enum is every costume the dex could be wearing, and the empty list is a Pokémon wearing none.
@@ -616,6 +634,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     training: mon.isActivelyTraining,
     background: backgroundOf(data, card),
     megaLevel: display?.megaEvolutionLevel?.level ?? 0,
+    tempEvolution: temporary === 0 ? null : { kind: temporary, until: display?.temporaryEvolutionFinishMs ?? 0 },
     ball: ballOf(mon.pokeball),
     maxMoves: maxMovesOf(mon.breadMoves),
     buddyKm: mon.buddyKmWalked ?? null,
