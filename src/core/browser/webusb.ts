@@ -24,6 +24,12 @@ import { NO_ANSWER, TIMEOUT_MS, type Transport } from '../adb.mts';
 const EXIT_MARK = 'pogo-utils-exit:';
 
 /**
+ * How long `open` waits for the phone to accept the key, which takes a person on the phone the first time: longer than
+ * `TIMEOUT_MS`, which is for a phone that has stopped answering rather than one waiting on a tap.
+ */
+const ALLOW_MS = 60_000;
+
+/**
  * Where `needle` last occurs in `bytes`, or -1: a byte search, the output it is run over being binary as often as not.
  */
 function lastIndexOf(bytes: Uint8Array, needle: Uint8Array): number {
@@ -202,6 +208,15 @@ async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
   }
 
   let transport;
+  let unanswered = false;
+
+  // Tango waits on the phone's answer with no timeout and no signal, and a phone whose "Allow USB debugging?" prompt
+  // was denied or ignored never answers, so the wait would hold the page's connect for good. Closing the device under
+  // Tango aborts its pending transfers, which ends the wait with a throw.
+  const timer = setTimeout(() => {
+    unanswered = true;
+    void device.raw.close().catch(() => undefined);
+  }, ALLOW_MS);
 
   try {
     transport = await AdbDaemonTransport.authenticate({
@@ -211,7 +226,17 @@ async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
     });
   } catch (error) {
     await release(connection);
+
+    if (unanswered) {
+      throw new Error(
+        `no answer from the phone after ${ALLOW_MS / 1000}s: allow USB debugging on it, then connect again`,
+        { cause: error },
+      );
+    }
+
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
 
   const adb = new Adb(transport);
