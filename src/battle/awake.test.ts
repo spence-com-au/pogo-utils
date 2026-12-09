@@ -108,9 +108,7 @@ test('says where the setting cannot be put back, and puts it back at the phoneâ€
   pixel.unplugged = true;
   await restore();
 
-  expect(said).toEqual([
-    'stay_on_while_plugged_in not put back to 1 until the phone is next connected: the device was unplugged',
-  ]);
+  expect(said).toEqual(['Stay-awake setting not put back until the phone is next connected: the device was unplugged']);
 
   const other = phone('other', '2');
   await putBack(other);
@@ -189,7 +187,7 @@ test('runs where nothing can be kept, saying a closed tab leaves the phone awake
   const restore = await keepAwake('pixel', pixel.transport, (line) => said.push(line));
   await restore();
 
-  expect(said).toEqual([expect.stringMatching(/^stay_on_while_plugged_in not kept, so closing this tab mid-run/)]);
+  expect(said).toEqual([expect.stringMatching(/^Stay-awake setting not saved, so closing this tab mid-run/)]);
   expect(pixel.settings.get('stay_on_while_plugged_in')).toBe('1');
   await expect(putBack(phone('pixel')), 'nothing kept to put back').resolves.toBeUndefined();
 });
