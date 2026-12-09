@@ -801,8 +801,9 @@ body[data-page='events'] {
   /**
    * A segmented control: one bordered box, one lit segment, no gap between them. Used twice — the view switcher in the
    * controls bar and the filter scope in the panel below it — so these rules are unscoped and state the whole
-   * appearance themselves, including the padding and type `.controls button` used to supply. Scoped to `.controls`,
-   * they reached only one of the two and the other would have come out as a pair of default browser buttons.
+   * appearance themselves, padding and type included, rather than leave them to `.controls button`. Scoped to
+   * `.controls`, they would reach only one of the two, and the other would come out as a pair of default browser
+   * buttons.
    *
    * That leaves them tied with `.controls button` on specificity, so what wins inside the controls bar is this block
    * coming later in the file. It has to stay below that rule.

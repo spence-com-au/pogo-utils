@@ -295,9 +295,8 @@ function scopedPages(css: string) {
 
 /**
  * The page names the router's table holds. Imported from `src/page-table.ts` rather than read out of `src/router.ts`
- * as text, which this used to do because `router.ts` reaches `history` and this project carries no DOM lib: the table
- * moved out on its own so the build could write the manifest from it, and a regex over source was the one part of this
- * check that could stop matching and report nothing.
+ * as text, since `router.ts` reaches `history` and this project carries no DOM lib, and a regex over source is the one
+ * part of a check that could stop matching and report nothing.
  */
 const routerPages = () => new Set<string>(PAGES.map((page) => page.name));
 
