@@ -347,9 +347,9 @@ not yet started is offered the catalogue's kinds instead — Status, Type, Range
 rows, which is how a reader who does not know what to type finds out what there is.
 
 Between a call's brackets the box offers its value: the species for `species(…)`, and for `costume(…)`, `form(…)`,
-`nickname(…)` and `tag(…)` the names in the open export, the one on the most Pokémon first. A call with nothing to
-offer, such as `iv(…)`, says what goes there instead. An empty call is not refused while the caret is still between its
-brackets, so taking an atom's row leaves time to type its value.
+`nickname(…)`, `tag(…)` and `ball(…)` the names in the open export, the one on the most Pokémon first. A call with
+nothing to offer, such as `iv(…)`, says what goes there instead. An empty call is not refused while the caret is still
+between its brackets, so taking an atom's row leaves time to type its value.
 
 The `?` beside Copy and Save opens **How to write a search**, [`src/pages/search-help.tsx`](src/pages/search-help.tsx):
 the operators, the spans, the `+ @ # < >` marks and what a bare word matches, then every atom in `ATOMS` with its
@@ -573,9 +573,9 @@ light theme's dark colour every time, rather than whenever the person rendering 
 
 `pnpm inventory scan` lists every Pokémon in storage as [JSON Lines](https://jsonlines.org/), one object per Pokémon
 (species, nickname, form, costume, shiny, lucky, XXL/XXS, Dynamax or Gigantamax and the Max move levels, CP, HP, level,
-IVs and moves, with the raw game IDs each was derived from beside it), read off PGSharp's export rather than the screen.
-PGSharp writes the whole account, decoded, to a file on the phone when its inventory export is switched on; the scan
-pulls it over `adb` and turns it into rows. `adb` has to be on `PATH`:
+IVs, moves and the ball it was caught in, with the raw game IDs each was derived from beside it), read off PGSharp's
+export rather than the screen. PGSharp writes the whole account, decoded, to a file on the phone when its inventory
+export is switched on; the scan pulls it over `adb` and turns it into rows. `adb` has to be on `PATH`:
 
 ```sh
 brew install android-platform-tools   # or: apt install adb

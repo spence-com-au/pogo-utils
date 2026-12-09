@@ -112,6 +112,7 @@ describe.concurrent('scan', () => {
                 locationCard: null,
               },
               creationTimeMs: 1700000000000,
+              pokeball: 1,
               tradedTimeMs: 0,
               hatchedFromEgg: false,
               caughtInParty: false,

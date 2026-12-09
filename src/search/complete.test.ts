@@ -335,21 +335,26 @@ test('a species call is offered the species, and taking one closes the call with
   });
 });
 
-test('the calls that look for a costume, a form, a nickname or a tag are offered what the export holds', () => {
+test('the calls that look for a costume, a form, a nickname, a tag or a ball are offered what the export holds', () => {
   const owned = ownedBy([
-    { costume: ['Gofest 2026 Cap Red'], form: null, nickname: 'Great PvP', tags: ['Keepers'] },
-    { costume: ['Holiday 2022'], form: 'Alola', nickname: '', tags: ['Trade', 'Keepers'] },
-    { costume: ['Holiday 2022'], form: 'Alola', nickname: 'pvp: ultra', tags: [] },
-    { costume: null, form: 'Origin', nickname: null, tags: ['PvP:Great'] },
+    { costume: ['Gofest 2026 Cap Red'], form: null, nickname: 'Great PvP', tags: ['Keepers'], ball: 'Great Ball' },
+    { costume: ['Holiday 2022'], form: 'Alola', nickname: '', tags: ['Trade', 'Keepers'], ball: 'Poké Ball' },
+    { costume: ['Holiday 2022'], form: 'Alola', nickname: 'pvp: ultra', tags: [], ball: 'Poké Ball' },
+    { costume: null, form: 'Origin', nickname: null, tags: ['PvP:Great'], ball: 'none' },
+    { costume: null, form: null, nickname: null, tags: [], ball: null },
   ] as unknown as Parameters<typeof ownedBy>[0]);
 
-  // The one on the most Pokémon first, and an empty nickname is none.
+  // The one on the most Pokémon first, and an empty nickname is none, as are no ball and one past the table.
   expect(owned).toEqual({
     costume: ['Holiday 2022', 'Gofest 2026 Cap Red'],
     form: ['Alola', 'Origin'],
     nickname: ['Great PvP', 'pvp: ultra'],
     tag: ['Keepers', 'PvP:Great', 'Trade'],
+    ball: ['Poké Ball', 'Great Ball'],
   });
+
+  // A ball is written in lower case with its accent kept, which `ball(…)` folds away as it matches.
+  expect(take('ball(po|)', 'poké ball', owned)).toBe('ball(poké ball)|');
 
   // A tag call is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
   expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);

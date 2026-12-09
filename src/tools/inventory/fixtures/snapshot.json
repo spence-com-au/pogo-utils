@@ -44,6 +44,7 @@
         "locationCard": null
       },
       "creationTimeMs": 1700000000000,
+      "pokeball": 2,
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
@@ -89,6 +90,7 @@
         }
       },
       "creationTimeMs": 1600000000000,
+      "pokeball": 5,
       "tradedTimeMs": 1650000000000,
       "hatchedFromEgg": false,
       "caughtInParty": true,
@@ -132,6 +134,7 @@
         "locationCard": null
       },
       "creationTimeMs": 1553047200000,
+      "pokeball": 4,
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
@@ -172,6 +175,7 @@
         "locationCard": null
       },
       "creationTimeMs": 1652148000000,
+      "pokeball": 3,
       "tradedTimeMs": 1673056800000,
       "hatchedFromEgg": false,
       "caughtInParty": false,
@@ -214,6 +218,7 @@
         "locationCard": null
       },
       "creationTimeMs": 1581732000000,
+      "pokeball": 5,
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
@@ -261,6 +266,7 @@
         "locationCard": null
       },
       "creationTimeMs": 1480000000000,
+      "pokeball": 1,
       "tradedTimeMs": 0,
       "hatchedFromEgg": true,
       "caughtInParty": false,
@@ -304,6 +310,7 @@
         "locationCard": null
       },
       "creationTimeMs": 1627783200000,
+      "pokeball": 5,
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
@@ -346,6 +353,7 @@
         "locationCard": null
       },
       "creationTimeMs": 1782525600000,
+      "pokeball": 7,
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
@@ -388,6 +396,7 @@
         "locationCard": null
       },
       "creationTimeMs": 1792893600000,
+      "pokeball": 3,
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
@@ -430,6 +439,7 @@
         "locationCard": null
       },
       "creationTimeMs": 1661479200000,
+      "pokeball": 2,
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
@@ -470,6 +480,7 @@
         "locationCard": null
       },
       "creationTimeMs": 1795140000000,
+      "pokeball": 1,
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,
@@ -512,6 +523,7 @@
         }
       },
       "creationTimeMs": 1757469600000,
+      "pokeball": 8,
       "tradedTimeMs": 0,
       "hatchedFromEgg": false,
       "caughtInParty": false,

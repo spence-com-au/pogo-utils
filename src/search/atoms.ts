@@ -319,6 +319,21 @@ const REGISTRY: readonly Atom[] = [
     dateRange,
     ({ from, before }, row) => (from === null || row.caught >= from) && (before === null || row.caught < before),
   ),
+
+  /*
+   * The ball it was caught in, by its name as `BALLS` in `snapshot.mts` gives it: `ball(master)`, `ball(safari)`. A
+   * Pokémon the export records no ball for is no, and one in a ball newer than that table cannot say.
+   */
+  atom(
+    {
+      name: 'ball',
+      label: 'Catch ball',
+      description: 'The ball it was caught in, by part of its name.',
+      example: 'ball(master)',
+    },
+    text,
+    (needle, { ball }) => (ball === null ? null : among(needle, ball === 'none' ? [] : [ball])),
+  ),
 ];
 
 /** Every atom by its name, for the parser, the judge and `clausesOf`'s `localOnly` listing. */

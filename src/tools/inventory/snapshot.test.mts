@@ -9,8 +9,9 @@
  * made up here, the loader that reads the real one living in the scan script.
  */
 
-import { parseSnapshot, rowsOf, trainerOf, type Display, type Snapshot } from './snapshot.mts';
+import { BALLS, parseSnapshot, rowsOf, trainerOf, type Display, type Snapshot } from './snapshot.mts';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { expect, test } from 'vitest';
 import { DATA } from '../../testing/game-master.mts';
 
@@ -247,7 +248,68 @@ test('the raw game IDs are kept beside the row', () => {
     originDetailCase: 3,
     originEvents: [],
     locationCard: 7,
+    pokeball: 5,
   });
+});
+
+test('the ball is named off its number, `none` for the enum’s unset and unknown for one past the table', () => {
+  expect(byDex(105)?.ball).toBe('Premier Ball');
+  expect(byDex(201)?.ball).toBe('Master Ball');
+  expect(byDex(149)?.ball).toBe('GO Safari Ball');
+
+  const marowak = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'MarowakAlola');
+
+  if (!marowak) {
+    throw new Error('the fixture has no Alolan Marowak');
+  }
+
+  const caughtIn = (pokeball: number) => rowsOf({ ...SNAPSHOT, pokemons: [{ ...marowak, pokeball }] }, DATA)[0]?.ball;
+
+  expect([1, 2, 3, 4, 5, 6, 7, 8].map(caughtIn)).toEqual([
+    'Poké Ball',
+    'Great Ball',
+    'Ultra Ball',
+    'Master Ball',
+    'Premier Ball',
+    'Beast Ball',
+    'GO Safari Ball',
+    'GO Safari Ball',
+  ]);
+  expect(caughtIn(0)).toBe('none');
+  expect(caughtIn(9)).toBeNull();
+  expect(caughtIn(101)).toBeNull();
+});
+
+/**
+ * Read against the installed protocol package, so a new version that numbers the balls differently fails here in its
+ * Dependabot pull request rather than naming every Pokémon's ball wrong. Its `PokemonProto` types `pokeball` as an
+ * `Item`, which is what makes that enum the one the export's number is in.
+ */
+test('the balls are numbered as the protocol package’s `Item` enum numbers them', () => {
+  const typings = readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.d.ts'), 'utf8');
+  const proto = /\binterface IPokemonProto \{([^}]*)\}/.exec(typings)?.[1] ?? '';
+  const items = /\benum Item \{([^}]*)\}/.exec(typings)?.[1] ?? '';
+  const numbered = new Map(
+    [...items.matchAll(/(\w+) = (\d+)/g)].map(([, name = '', number]) => [Number(number), name]),
+  );
+
+  expect(proto).toMatch(/\bpokeball\?: \(POGOProtos\.Rpc\.Item\|null\);/);
+  expect(numbered.get(0)).toBe('ITEM_UNKNOWN');
+  expect(Object.keys(BALLS).map((number) => [Number(number), numbered.get(Number(number))])).toEqual([
+    [1, 'ITEM_POKE_BALL'],
+    [2, 'ITEM_GREAT_BALL'],
+    [3, 'ITEM_ULTRA_BALL'],
+    [4, 'ITEM_MASTER_BALL'],
+    [5, 'ITEM_PREMIER_BALL'],
+    [6, 'ITEM_BEAST_BALL'],
+    [7, 'ITEM_WILD_BALL'],
+    [8, 'ITEM_WILD_BALL_PREMIER'],
+  ]);
+
+  // And no ball past the table: every `ITEM_…_BALL` the enum numbers is in it.
+  const balls = [...numbered].filter(([, name]) => /^ITEM_\w*_BALL(?:_\w+)?$/.test(name)).map(([number]) => number);
+
+  expect(balls).toEqual(Object.keys(BALLS).map(Number));
 });
 
 test('origin fields read off the export, null and empty where an older export leaves them out', () => {

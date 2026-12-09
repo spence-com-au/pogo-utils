@@ -100,6 +100,16 @@ test('the catch, trade, hatch, Party Play and gym fields are required', () => {
   }
 });
 
+test('the ball has to be there, by its number', () => {
+  const missing = sample();
+  (missing.pokemons as Bag[])[0] = drop(firstMon(missing), ['pokeball']);
+  expect(pathFor(missing)).toBe('$.pokemons[0].pokeball');
+
+  const named = sample();
+  firstMon(named).pokeball = 'ITEM_MASTER_BALL';
+  expect(pathFor(named)).toBe('$.pokemons[0].pokeball');
+});
+
 test('a Mon field of the wrong type fails there', () => {
   const bad = sample();
   firstMon(bad).individualAttack = '15';

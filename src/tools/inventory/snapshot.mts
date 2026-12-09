@@ -104,6 +104,9 @@ export interface Mon {
   /** When it was caught, in milliseconds since 1970. */
   creationTimeMs: number;
 
+  /** The ball it was caught in, by its number in the game's `Item` enum, as `BALLS` names them. */
+  pokeball: number;
+
   /** When it was traded, 0 for one never traded. */
   tradedTimeMs: number;
 
@@ -247,7 +250,32 @@ export interface Raw {
 
   /** The background's number in the game's `LocationCard` enum, 0 for none. */
   locationCard: number;
+
+  /** The ball's number in the game's `Item` enum. */
+  pokeball: number;
 }
+
+/**
+ * The balls a Pokémon is caught in, by their number in the game's `Item` enum, which is what `pokeball` holds, named
+ * as the game's English strings name them. `snapshot.test.mts` holds the numbers to the enum in the protocol package,
+ * which types `pokeball` as one. 7 and 8 are both the GO Safari Ball of the GO Wild Area events, 8 the one a raid or a
+ * Max Battle hands out as it would a Premier Ball, and the game names the two alike.
+ *
+ * The user's export fits, as #1354 found it: its Master Ball catches are wild, its Premier Ball ones all came from a
+ * raid, Team GO Rocket or a Max Battle, its 8s from a raid or a Max Battle, and none is in a Beast Ball.
+ */
+export const BALLS = {
+  1: 'Poké Ball',
+  2: 'Great Ball',
+  3: 'Ultra Ball',
+  4: 'Master Ball',
+  5: 'Premier Ball',
+  6: 'Beast Ball',
+  7: 'GO Safari Ball',
+  8: 'GO Safari Ball',
+} as const satisfies Record<number, string>;
+
+export type Ball = (typeof BALLS)[keyof typeof BALLS];
 
 /**
  * A Pokémon's gender in the game's own search terms: `genderunknown` is what the game calls a species with no gender,
@@ -313,6 +341,12 @@ export interface Row {
 
   /** Its Mega level, 0 for one never Mega Evolved. */
   megaLevel: number;
+
+  /**
+   * The ball it was caught in, `none` for the enum's unset 0, which names no ball, and null for a number past `BALLS`,
+   * which a ball newer than this table would have.
+   */
+  ball: Ball | 'none' | null;
 
   /** Its Max move levels, all 0 for a Pokémon with none. */
   maxMoves: MaxMoves;
@@ -494,6 +528,15 @@ function backgroundOf(data: GameData, card: number): Row['background'] {
   return card === 0 ? 'none' : (data.backgrounds[card] ?? null);
 }
 
+/** The ball a Pokémon was caught in, by its number: 0 is the enum's unset, and a number `BALLS` lacks is null. */
+function ballOf(number: number): Row['ball'] {
+  if (number === 0) {
+    return 'none';
+  }
+
+  return Object.hasOwn(BALLS, number) ? BALLS[number as keyof typeof BALLS] : null;
+}
+
 /** The row for one stored Pokémon. */
 function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string, string>): Row {
   const display = mon.pokemonDisplay;
@@ -551,6 +594,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     defender: mon.deployedFortId !== '',
     background: backgroundOf(data, card),
     megaLevel: display?.megaEvolutionLevel?.level ?? 0,
+    ball: ballOf(mon.pokeball),
     maxMoves: maxMovesOf(mon.breadMoves),
     buddyKm: mon.buddyKmWalked ?? null,
     raw: {
@@ -571,6 +615,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       originDetailCase: mon.originDetail?.originDetailCase ?? null,
       originEvents: mon.originEvents ?? [],
       locationCard: card,
+      pokeball: mon.pokeball,
     },
   };
 }
