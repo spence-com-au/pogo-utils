@@ -5,7 +5,7 @@
 
 import { type GameData } from '../../core/game-master.mts';
 import { Bench } from './bench.mts';
-import { type Colour } from './minigame.mts';
+import { type Colour } from '../../core/png.mts';
 import { NO_STAGE_PAIR, NO_STAGES, type StagePair } from './damage.mts';
 import { Energy, Hits, OurEnergy, type Hold, type Matchup } from './energy.mts';
 import { Steady } from './health.mts';

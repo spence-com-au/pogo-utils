@@ -7,12 +7,12 @@
 
 import { said } from '../../errors.ts';
 import { type GameData } from '../../core/game-master.mts';
-import { type Image } from '../../core/png.mts';
+import { type Colour, type Image } from '../../core/png.mts';
 import { type Mode, type Outcome } from './menus.mts';
 import { type Icon } from './party.mts';
 import { BOTTOM, place } from './layout.mts';
 import { SWITCH_CARDS } from './play.mts';
-import { bubbleSwipes, typeColour, type Colour } from './minigame.mts';
+import { bubbleSwipes, typeColour } from './minigame.mts';
 import { readHealth } from './health.mts';
 import { merge, readBanner, readBattle, readGetReady, settle } from './read.mts';
 import {
