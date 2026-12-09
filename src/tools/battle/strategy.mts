@@ -161,6 +161,9 @@ export function stage(stages = 0): number {
   return stages >= 0 ? (4 + stages) / 4 : 4 / (4 - stages);
 }
 
+/** Every charged move a form can hold, by name. */
+export const chargedPool = (form: Form): string[] => form.moves.filter((move) => !move.fast).map((move) => move.name);
+
 /**
  * The charged moves an opponent's form is allowed for having. Given its species' moveset out of PvPoke's meta, those of
  * its pool the meta finds plausible, Return among them where players run it. Without one — in Training, or for a
@@ -169,7 +172,7 @@ export function stage(stages = 0): number {
  * allowed for the same as having none.
  */
 export function chargedOf(form: Form, moveset?: Moveset): string[] {
-  const pool = form.moves.filter((move) => !move.fast).map((move) => move.name);
+  const pool = chargedPool(form);
   const plausible = moveset ? pool.filter((name) => moveset.chargedMoves.includes(name)) : [];
 
   return plausible.length > 0 ? plausible : pool.filter((name) => !SHADOW_AND_PURIFIED.has(name));
@@ -195,7 +198,7 @@ function chargedMoves(data: GameData, card: Card): Set<string> {
   }
 
   const forms = formsOf(data, { species: card.species });
-  const pool = forms.flatMap((form) => form.moves.filter((move) => !move.fast).map((move) => move.name));
+  const pool = forms.flatMap(chargedPool);
 
   return new Set([...pool, ...(card.moves?.charged ?? [])]);
 }
@@ -559,7 +562,7 @@ function heldBy(data: GameData, opponent: Shown, seen: ReadonlySet<string>, meta
     ...new Set([
       ...seen,
       ...formsOf(data, opponent).flatMap((form) => {
-        const pool = form.moves.filter((move) => !move.fast).map(({ name }) => name);
+        const pool = chargedPool(form);
 
         return heldOf(form, seen) ?? (moveset ? pool.filter((name) => moveset.chargedMoves.includes(name)) : []);
       }),
