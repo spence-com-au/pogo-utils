@@ -1,5 +1,5 @@
 /**
- * Just enough PNG to read what `adb exec-out screencap -p` hands back and to write a crop of it back out for Tesseract,
+ * Just enough PNG to read what `adb shell screencap -p` hands back and to write a crop of it back out for Tesseract,
  * and the raw pixels `screencap` hands back without `-p`.
  * A dependency would do the same, but the whole of what is needed is an 8-bit, non-interlaced image in one of the four
  * colour types a phone produces.
@@ -105,11 +105,11 @@ const ZLIB_FRAMING = 6;
  * Why a screenshot cannot be read, with where to look, since a damaged one is far likelier than a damaged codec: the
  * command that took it, `-p` for a PNG and without for raw pixels.
  */
-const refuse = (why: string, command = 'adb exec-out screencap -p'): Error =>
+const refuse = (why: string, command = 'adb shell screencap -p'): Error =>
   new Error(`${why} (did the screenshot fail? run \`${command}\` by hand to see)`);
 
 /** `refuse` for raw pixels, which the CLI takes without `-p`. */
-const refuseRaw = (why: string): Error => refuse(why, 'adb exec-out screencap');
+const refuseRaw = (why: string): Error => refuse(why, 'adb shell screencap');
 
 /**
  * Undoes one row's filter in place. `pixels` holds the row from `row` as it was filtered, and every row above it with

@@ -134,6 +134,9 @@ function fakeAdb(body: (dir: string) => string) {
   return dir;
 }
 
+/** A fake `adb`'s first line, answering `wm size` with `answer`, so that what else it is asked is the recording. */
+const sized = (answer: string) => `[ "$*" = "shell wm size" ] && echo '${answer}' && exit\n`;
+
 /** `record` to `out` for a second, with the `adb` in `bin` the first on the PATH. */
 function record(bin: string, out: string) {
   return promisify(execFile)('node', [SCRIPT, 'record', '--seconds', '1', out], {
@@ -152,8 +155,7 @@ test.skipIf(process.platform !== 'linux')('reports an OUT it cannot write and st
   // whether or not it stopped the child. `/dev/full` takes the byte only to fail it, so the failure comes after the pid
   // is written.
   const bin = fakeAdb(
-    (dir) =>
-      `[ "$1" = shell ] && echo "Physical size: 1440x3040" && exit\necho $$ > ${join(dir, 'pid')}\necho x\nexec sleep 60\n`,
+    (dir) => `${sized('Physical size: 1440x3040')}echo $$ > ${join(dir, 'pid')}\necho x\nexec sleep 60\n`,
   );
   const pidFile = join(bin, 'pid');
 
@@ -192,9 +194,7 @@ test.each([
   ['Physical size: 1440x3040', '360x760'],
   ['Physical size: 1440x3040\nOverride size: 1080x1920', '360x640'],
 ])('records %j at %s and writes it to OUT', async (answer, size) => {
-  const bin = fakeAdb(
-    (dir) => `[ "$1" = shell ] && echo '${answer}' && exit\necho "$@" > ${join(dir, 'args')}\nprintf x\n`,
-  );
+  const bin = fakeAdb((dir) => `${sized(answer)}echo "$@" > ${join(dir, 'args')}\nprintf x\n`);
   const out = join(bin, 'out.h264');
 
   const { code, stderr } = await record(bin, out);
@@ -206,7 +206,7 @@ test.each([
 });
 
 test.each([[''], ['Error: no display']])('refuses a wm size that answered %j', async (answer) => {
-  const bin = fakeAdb((dir) => `[ "$1" = shell ] && echo '${answer}' && exit\necho recorded > ${join(dir, 'args')}\n`);
+  const bin = fakeAdb((dir) => `${sized(answer)}echo recorded > ${join(dir, 'args')}\n`);
 
   const { code, stderr } = await record(bin, join(bin, 'out.h264'));
 
@@ -220,7 +220,7 @@ test.each([
   ['exits 0 with its reason on stderr', 'echo "Unable to get output buffers" >&2', 'Unable to get output buffers'],
   ['exits non-zero without a reason', 'exit 3', 'exit 3, nothing recorded'],
 ])('reports a screenrecord that %s', async (_, body, reason) => {
-  const bin = fakeAdb(() => `[ "$1" = shell ] && echo "Physical size: 1440x3040" && exit\n${body}\n`);
+  const bin = fakeAdb(() => `${sized('Physical size: 1440x3040')}${body}\n`);
 
   const { code, stderr } = await record(bin, join(bin, 'out.h264'));
 
@@ -235,9 +235,7 @@ test.each([
   ['h264', 0, ''],
   ['', 1, 'screenrecord failed: refused\n'],
 ])('records %j into a FIFO and exits %i', async (recorded, expectedCode, failure) => {
-  const bin = fakeAdb(
-    () => `[ "$1" = shell ] && echo "Physical size: 1440x3040" && exit\nprintf '${recorded}'\necho refused >&2\n`,
-  );
+  const bin = fakeAdb(() => `${sized('Physical size: 1440x3040')}printf '${recorded}'\necho refused >&2\n`);
   const out = join(bin, 'out.h264');
   await promisify(execFile)('mkfifo', [out]);
 
@@ -288,7 +286,7 @@ case "$*" in
   'shell settings get '*) echo "$SETTING" ;;
   'shell settings put '*) sleep 0.3 ;;
   shell) cat > /dev/null ;;
-  'exec-out screencap')
+  'shell screencap')
     i=0
     while [ -n "$HANG" ] && ! grep -q 'settings put' "$LOG" && [ $i -lt 200 ]; do sleep 0.05; i=$((i + 1)); done
     echo 'screencap: no display' >&2
@@ -358,7 +356,7 @@ test('puts the setting back once where a signal stops the run, and exits as the 
   const { calls, process: child, result } = drive('2', [], true);
 
   // The handler is in place before the phone is changed, which comes before its screen is asked for.
-  await expect.poll(() => calls().some((call) => call.startsWith('exec-out')), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => calls().some((call) => call === 'shell screencap'), { timeout: 20_000 }).toBe(true);
   child.kill('SIGTERM');
 
   // The screenshot fails once the `put` is logged, so the run's own way out follows the handler's; it is the handler's

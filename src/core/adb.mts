@@ -9,7 +9,7 @@ import { decodeScreencap, type Image } from './png.mts';
 /**
  * How a `Device` reaches the phone: its state as `adb get-state` names it, a shell command's output, and a screenshot,
  * as `decodeScreencap` reads one. The screenshot is its own method because it is the one binary answer, and a transport
- * has to keep it clear of anything written to stderr — the CLI by `exec-out`, the page by the shell protocol.
+ * has to keep it clear of anything written to stderr, which the CLI and the page both do by adb's shell protocol.
  */
 export interface Transport {
   state(): Promise<string>;

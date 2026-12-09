@@ -1,7 +1,7 @@
 /**
- * The phone's screen as a live picture, which is what a battle needs and a screenshot cannot give: `adb exec-out
- * screencap` takes 0.8–1.9s a frame on a Pixel 4 XL, against a PvP turn of 0.5s. `screenrecord` sends H.264 instead,
- * 30 frames a second, and `ffmpeg` decodes it here into the same `Image` the inventory readers take.
+ * The phone's screen as a live picture, which is what a battle needs and a screenshot cannot give: `screencap` takes
+ * 0.8–1.9s a frame on a Pixel 4 XL, against a PvP turn of 0.5s. `screenrecord` sends H.264 instead, 30 frames a second,
+ * and `ffmpeg` decodes it here into the same `Image` the inventory readers take.
  *
  * `decodeFrames` is the half that knows nothing of the phone, so a test can hand it a recording off disk and exercise
  * the very decoder a battle runs on. `screenrecord` is the half that does. `feed` makes whatever process it is handed
@@ -23,11 +23,11 @@ export type Recording = ChildProcess & { stdout: Readable; stderr: Readable };
 const adbArgs = (serial: string | undefined, ...args: string[]) => [...(serial ? ['-s', serial] : []), ...args];
 
 /**
- * `screenrecord` writing H.264 to its stdout, for `seconds`. Its stdout carries nothing else — `exec-out` keeps stderr
- * apart, where `shell` would merge it — so whatever arrives decodes.
+ * `screenrecord` writing H.264 to its stdout, for `seconds`. Over the shell protocol, which keeps what it says on
+ * stderr out of the video and on the process's own stderr, where `Feed.reason()` hears why a recording ended.
  */
 export function screenrecord(serial: string | undefined, size: Size, seconds = RECORD_LIMIT_S): Recording {
-  return spawn('adb', adbArgs(serial, 'exec-out', ...recordCommand(size, seconds)), {
+  return spawn('adb', adbArgs(serial, 'shell', ...recordCommand(size, seconds)), {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 }

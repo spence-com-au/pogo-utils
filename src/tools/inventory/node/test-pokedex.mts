@@ -193,7 +193,7 @@ export class Pokedex {
     const text = (out: string) => ({ status: 0, out: new TextEncoder().encode(out) });
     const [command, ...rest] = args;
 
-    if (command === 'exec-out') {
+    if (command === 'shell' && rest.join(' ') === 'screencap') {
       return { status: 0, out: screencap(this.#shown()) };
     }
 
