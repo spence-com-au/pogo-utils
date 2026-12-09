@@ -122,8 +122,8 @@ interface Source {
   clearAll: () => void;
 }
 
-/** Every kind of notice, in the order the list shows them. */
-const SOURCES: readonly Source[] = [
+/** Every kind of notice, in the order the list shows them. Exported for the test that holds each to its own store. */
+export const SOURCES: readonly Source[] = [
   { notices: pgsharpNotices, clearAll: () => pgsharpReleaseStore.acknowledge() },
   { notices: coinBagNotices, clearAll: () => coinBagReleaseStore.acknowledge() },
   { notices: eventNotices, clearAll: () => eventStore.acknowledge(eventStore.newlyVisible()) },
