@@ -7,8 +7,8 @@
  * ordinary form, not shiny, an average size, neither shadow nor purified, not lucky and no background leave no word, so
  * a plain Pikachu reads `Pikachu` beside `Pikachu · Party Hat`. Only a label that would be empty that way names them, as
  * `No costume` does when the costume is the one field picked. A value the export cannot settle is a group of its own
- * rather than a guess: a costume given only by its number, which the game data has several names for, is grouped under
- * all of them and reads them out as one choice.
+ * rather than a guess: a costume numbered past the vended `costumes` table, which could be any the species has had, is
+ * grouped under all of them and reads them out as one choice.
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -60,8 +60,8 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
 
   /*
    * Null is a costume the game data has no name for, the empty list none worn, and more than one name a costume the
-   * export gave only by its number: every costume the species could be wearing, which is a group of its own, apart from
-   * each one it might be, so a count never claims a Pokémon it is not sure of.
+   * export numbered past the vended `costumes` table: every costume the species could be wearing, which is a group of
+   * its own, apart from each one it might be, so a count never claims a Pokémon it is not sure of.
    */
   costume: (row) => {
     if (row.costume === null) {
