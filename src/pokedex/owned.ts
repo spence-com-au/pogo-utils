@@ -2,8 +2,8 @@
  * What the inventory read off the phone says the reader owns, in the shape the Pokédex marks against: the species by
  * dex number for the grid's tiles, and the forms by variant name for an open species' forms table.
  *
- * A row with no dex resolved — an egg, or a species the game master did not name — is owned nothing can be marked by,
- * so it is left out rather than marked against dex 0.
+ * A row with no dex resolved — a species the game master did not name — is owned nothing can be marked by, so it is
+ * left out rather than marked against dex 0.
  */
 
 import { formNameOf } from '../pokemon/names.js';
