@@ -37,6 +37,7 @@ const MAROWAK = byForm('MarowakAlola');
 const VENUSAUR = byForm('VenusaurNormal');
 const CHARMANDER = byForm('CharmanderNormal');
 const UNKNOWN = byForm('MysterymonNormal');
+const DRAGONITE = byForm('DragoniteNormal');
 const SYLVEON = byForm('Unset');
 
 /** A typed search's verdict on one Pokémon. */
@@ -371,11 +372,20 @@ test('how it was got and what it shows are the export’s own fields', () => {
   expect(ask('traded & party & #trade', MAROWAK)).toBe('yes');
   expect(ask('hatched & defender', VENUSAUR)).toBe('yes');
 
-  // A background is one or the other, and the export does not say which — or whether it also shows on the profile.
-  expect(ask('background', MAROWAK)).toBe('yes');
-  expect(ask('locationbackground', MAROWAK)).toBe('unsure');
-  expect(ask('profilebackground', MAROWAK)).toBe('unsure');
+  // A background is a location's or an event's by its card, which the game master names the kind of.
+  expect(ask('background & locationbackground & !specialbackground', MAROWAK)).toBe('yes');
+  expect(ask('background & specialbackground & !locationbackground', DRAGONITE)).toBe('yes');
   expect(ask('locationbackground, specialbackground, profilebackground', PIKACHU)).toBe('no');
+
+  // A card newer than the game master is a background of a kind not known yet.
+  const newer = { ...MAROWAK, background: null };
+
+  expect(ask('background', newer)).toBe('yes');
+  expect(ask('locationbackground', newer)).toBe('unsure');
+  expect(ask('specialbackground', newer)).toBe('unsure');
+
+  // Nothing says whether a background also shows on the trainer profile.
+  expect(ask('profilebackground', MAROWAK)).toBe('unsure');
 });
 
 test('the origin terms read off the export’s `originDetailCase`', () => {
@@ -385,7 +395,6 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   const PIKACHU_COSTUME = byForm('PikachuGofest2026CapRed');
   const DEOXYS = byForm('DeoxysAttack');
   const SINISTEA = byForm('SinisteaAHalloween202601');
-  const DRAGONITE = byForm('DragoniteNormal');
 
   // Each term holds where its case matches and reads `no` where the case is one of the other placed origins.
   expect(ask('!raid & !research & !rocket & !gbl & !snapshot', PIKACHU)).toBe('yes');
