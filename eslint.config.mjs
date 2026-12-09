@@ -52,8 +52,8 @@ export default [
         },
       ],
 
-      // A name declared again inside a scope that already holds it leaves a reader to work out which of the two each use
-      // means: `back` the swipe to the Pokémon before and `back` the distance a look scrolled down. `hoist: 'all'`
+      // A name declared again inside a scope that already holds it leaves a reader to work out which of the two each
+      // use means: `back` the swipe to the Pokémon before and `back` the distance a look scrolled down. `hoist: 'all'`
       // because a closure is as often declared above the name it shadows as below it. `_` names a parameter nothing
       // reads, so there is no use of it to mistake.
       '@typescript-eslint/no-shadow': ['error', { hoist: 'all', allow: ['_'] }],
