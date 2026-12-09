@@ -25,16 +25,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { useInventory } from '../inventory-store.js';
 import { copyHint } from '../platform.js';
-import {
-  compose,
-  copyable,
-  emptyState,
-  fromFragment,
-  presetTree,
-  presetView,
-  toFragment,
-  type State,
-} from '../search/query.js';
+import { copyable, emptyState, fromFragment, presetTree, presetView, toFragment, type State } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import {
@@ -1136,10 +1127,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   );
                 }
 
-                // A saved search notes what the reader wrote about it, where a preset notes what it finds, and the
-                // string it composes, which is the one thing about it a name cannot say. It is a link, so it carries
-                // how its results were laid out as well, and one saved before links carried that opens ungrouped in
-                // Recent.
+                // A saved search notes what the reader wrote about it, if anything, where a preset notes what it finds.
+                // It is a link, so it carries how its results were laid out as well, and one saved before links carried
+                // that opens ungrouped in Recent.
                 const { label, fragment: saved, description } = entry.favourite;
                 const { tree, group, sort } = fromFragment(saved);
 
@@ -1148,7 +1138,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                     <button type="button" onClick={() => arrange(tree, { group, sort })}>
                       <span>{label}</span>
                       {description !== undefined && <span class="note">{description}</span>}
-                      <code class="note">{compose({ tree, optimise: false }).query}</code>
                     </button>
                     <button
                       type="button"
