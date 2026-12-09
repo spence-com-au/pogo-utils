@@ -1,10 +1,8 @@
 /**
  * The page chrome every page shares: the heading block under the tab bar, and the footer under the content.
  *
- * These rules were a copy per stylesheet while each page was its own document — `header.page` and `header.page h1` were
- * byte-identical in all four, and the footer in two of the three that have one. Four documents could not share a
- * stylesheet without each fetching rules it had no use for, so the copies were the cheaper trade; one document makes
- * them a liability instead, four places to edit a padding and three chances to miss one.
+ * They live here once rather than as a copy per page stylesheet, so a padding is edited in one place and no copy is
+ * missed.
  *
  * The Events page's own heading and footer are a few pixels off these and stay that way, as an override in its own
  * sheet scoped to that page rather than as a third copy of the whole block.

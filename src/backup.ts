@@ -2,8 +2,7 @@
  * A backup of what this app has stored in `localStorage` and IndexedDB, read and written as one file. A transport over
  * the `pogo-utils:` namespace and nothing more: it narrows no value, because what a value may be is known to whoever
  * owns the key rather than here — `loadPrefs` already treats storage as a channel that can hand it anything, so a file
- * with a right key name and a wrong value lands in storage and is dropped on the next read, which was handled and
- * tested before this module existed.
+ * with a right key name and a wrong value lands in storage and is dropped on the next read.
  *
  * The namespace is the allowlist. One list decides both what an export carries and what an import writes, rather than
  * two that can come to disagree — and it is what keeps an export off the keys of the other site on this origin,
