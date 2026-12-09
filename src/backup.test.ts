@@ -22,9 +22,15 @@ afterEach(() => {
 /**
  * The two halves run together, which is what a restore is. Composed here so most cases read as the one step they are
  * about, and the property the split exists for — that judging a file touches nothing — gets a test of its own rather
- * than being implied by all of them.
+ * than being implied by all of them. Answers the names of the keys it wrote.
  */
-const restore = (text: string) => applyBackup(parseBackup(text).keys);
+function restore(text: string) {
+  const { keys } = parseBackup(text);
+
+  applyBackup(keys);
+
+  return keys.map(([key]) => key);
+}
 
 /** A version 3 file, its values keyed by their names within the namespace, as readers still hold. */
 const backupOf = (values: unknown) => JSON.stringify({ version: 3, namespace: 'pogo-utils', values });

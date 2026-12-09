@@ -324,7 +324,7 @@ function keysIn(group: Record<string, unknown>, path: readonly string[] = []): [
 }
 
 /**
- * Write what `parseBackup` answered into storage, giving back the keys written so a caller can say how much arrived.
+ * Write what `parseBackup` answered into storage.
  *
  * Keys the file leaves out are left as they stand rather than cleared, so a restore is faithful into cleared storage —
  * which is the loss this exists for. Clearing the browser's site data is what gets there, nothing in the app reaching
@@ -336,7 +336,7 @@ function keysIn(group: Record<string, unknown>, path: readonly string[] = []): [
  * the reader nor the page can reason about, and the caller is told the restore failed either way. Rolling back makes
  * "a refusal leaves storage alone" hold for a write that fails as well as for a file that is turned away.
  */
-export function applyBackup(owned: readonly [string, unknown][]): string[] {
+export function applyBackup(owned: readonly [string, unknown][]) {
   const before = owned.map(([key]) => [key, localStorage.getItem(key)] as const);
 
   try {
@@ -347,8 +347,6 @@ export function applyBackup(owned: readonly [string, unknown][]): string[] {
     putBack(before);
     throw e;
   }
-
-  return owned.map(([key]) => key);
 }
 
 /**
