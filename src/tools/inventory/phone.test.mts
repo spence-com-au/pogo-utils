@@ -105,6 +105,7 @@ describe.concurrent('scan', () => {
                 costume: 0,
                 gender: 1,
                 shiny: false,
+                pokemonBadge: 0,
                 alignment: 0,
                 breadModeEnum: 0,
                 megaEvolutionLevel: null,

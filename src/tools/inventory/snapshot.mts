@@ -38,6 +38,13 @@ export interface Display {
 
   shiny: boolean;
 
+  /**
+   * The game's `PokemonBadge` enum, which has one badge: 1 for a Best Buddy, which keeps it after another Pokémon takes
+   * its place, and 0 for every other Pokémon. The user's export marks 10 of 13469 with it, the 10 Best Buddies its
+   * `player.numBestBuddies` counts.
+   */
+  pokemonBadge: number;
+
   /** 0 none, 1 shadow, 2 purified. */
   alignment: number;
 
@@ -237,6 +244,9 @@ export interface Raw {
 
   /** The event badges `originEvents` gave, the empty list for a Pokémon caught outside any event. */
   originEvents: readonly string[];
+
+  /** The background's number in the game's `LocationCard` enum, 0 for none. */
+  locationCard: number;
 }
 
 /**
@@ -269,6 +279,7 @@ export interface Row {
   tags: string[];
   shiny: boolean;
   lucky: boolean;
+  bestBuddy: boolean;
   size: Size | null;
   shadow: boolean;
   purified: boolean;
@@ -321,6 +332,9 @@ export const squash = (text: string): string => fold(text).replace(/[^a-z0-9]/g,
 
 /** A suffix the export spells for the ordinary form, which the game master gives a null `form`. */
 const ORDINARY = new Set(['', 'normal', 'unset']);
+
+/** `POKEMON_BADGE_BEST_BUDDY` in the game's `PokemonBadge` enum. */
+const BEST_BUDDY = 1;
 
 /** What `formName` resolved to: the Pokédex form, the costume worn over it, and a note where a form went unmatched. */
 interface Resolved {
@@ -475,6 +489,7 @@ function backgroundOf(data: GameData, card: number): Row['background'] {
 function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string, string>): Row {
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
+  const card = display?.locationCard?.locationCard ?? 0;
 
   // A form-named costume (`worn`) is exact, one named only by an enum is every costume the dex could be wearing, and the
   // empty list is a Pokémon wearing none.
@@ -497,6 +512,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     costume,
     shiny: display?.shiny ?? false,
     lucky: mon.isLucky,
+    bestBuddy: display?.pokemonBadge === BEST_BUDDY,
     size: sizeOf(form, mon),
     shadow: display?.alignment === 1,
     purified: display?.alignment === 2,
@@ -515,7 +531,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     hatched: mon.hatchedFromEgg,
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',
-    background: backgroundOf(data, display?.locationCard?.locationCard ?? 0),
+    background: backgroundOf(data, card),
     megaLevel: display?.megaEvolutionLevel?.level ?? 0,
     maxMoves: maxMovesOf(mon.breadMoves),
     buddyKm: mon.buddyKmWalked ?? null,
@@ -536,6 +552,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       additionalCpMultiplier: mon.additionalCpMultiplier,
       originDetailCase: mon.originDetail?.originDetailCase ?? null,
       originEvents: mon.originEvents ?? [],
+      locationCard: card,
     },
   };
 }

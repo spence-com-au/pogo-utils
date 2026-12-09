@@ -10,7 +10,9 @@ import { DATA } from '../testing/game-master.mts';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
+import { LEGACY_MOVES, PRESETS } from './terms.js';
 import { type Leaf, type Node } from './tree.js';
+import { testEveryZone } from '../testing/zones.js';
 import { expect, test } from 'vitest';
 
 const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
@@ -377,8 +379,11 @@ test('how it was got and what it shows are the export’s own fields', () => {
   expect(ask('locationbackground', newer)).toBe('unsure');
   expect(ask('specialbackground', newer)).toBe('unsure');
 
-  // Nothing says whether a background also shows on the trainer profile.
-  expect(ask('profilebackground', MAROWAK)).toBe('unsure');
+  // The game master marks which cards the trainer profile can show too: Marowak’s card 7 is one, and Dragonite’s
+  // card 108 is not. One newer than the game master is unsure.
+  expect(ask('profilebackground', MAROWAK)).toBe('yes');
+  expect(ask('profilebackground', DRAGONITE)).toBe('no');
+  expect(ask('profilebackground', newer)).toBe('unsure');
 });
 
 test('the origin terms read off the export’s `originDetailCase`', () => {
@@ -439,6 +444,35 @@ test('the catch date is counted in days where the reader is, and in the year it 
   expect(ask('year2019 & !age0', byForm('UnownR'))).toBe('yes');
 });
 
+/**
+ * Two moments by the local clock, built inside the swept body, because a date built at module scope is in whatever zone
+ * the machine is in. The June pairs straddle midnight by an hour, so only a count of calendar days where the reader is
+ * can tell a day old from a same-day catch. The clock-change pairs span a 25- or 23-hour day in one of the swept zones,
+ * so a count of 86,400,000ms spans is a day out there.
+ */
+testEveryZone('the catch date is a calendar day old past midnight, whatever the zone and its clock changes', () => {
+  const askAt = (query: string, caught: Date, now: Date) =>
+    judging({ rows: ROWS, data: DATA, now: now.getTime() })(read(query).tree as Node, {
+      ...PIKACHU,
+      caught: caught.getTime(),
+    });
+
+  // Yesterday evening is a day old an hour into today, and the same evening is not yet.
+  expect(askAt('age1', new Date(2026, 5, 10, 23, 30), new Date(2026, 5, 11, 0, 30))).toBe('yes');
+  expect(askAt('age0', new Date(2026, 5, 10, 23, 30), new Date(2026, 5, 11, 0, 30))).toBe('no');
+  expect(askAt('age0', new Date(2026, 5, 11, 0, 30), new Date(2026, 5, 11, 23, 30))).toBe('yes');
+
+  // New York's clocks go back on 1 November 2026 and Sydney's forward on 4 October, so those days are 25 and 23 hours
+  // long: 23:30 the evening before to 00:30 the day after is two days, and 00:30 to 23:30 on the day itself is none.
+  for (const [month, day] of [
+    [10, 1],
+    [9, 4],
+  ] as const) {
+    expect(askAt('age2', new Date(2026, month, day - 1, 23, 30), new Date(2026, month, day + 1, 0, 30))).toBe('yes');
+    expect(askAt('age0', new Date(2026, month, day, 0, 30), new Date(2026, month, day, 23, 30))).toBe('yes');
+  }
+});
+
 test('a regional form is its region and not Kanto’s', () => {
   expect(ask('alola & !kanto & !galar', MAROWAK)).toBe('yes');
   expect(ask('kanto', PIKACHU)).toBe('yes');
@@ -495,10 +529,19 @@ test('Mega reads the species where the Pokémon itself says nothing', () => {
   expect(ask('mega0-', CHARMANDER)).toBe('no');
 });
 
-test('a buddy that has walked has a buddy level, and one that has not may still have one', () => {
+test('a Best Buddy is badged, one that has walked is a buddy short of it, and one that has not may still be one', () => {
+  // Dragonite carries the Best Buddy badge, which is buddy level 5.
+  expect(ask('buddy5', DRAGONITE)).toBe('yes');
+  expect(ask('buddy0-4', DRAGONITE)).toBe('no');
+
+  // Marowak has walked 4.2 km as a buddy but carries no badge, so it is somewhere from 1 to 4.
   expect(ask('buddy1-', MAROWAK)).toBe('yes');
-  expect(ask('buddy0', MAROWAK)).toBe('no');
+  expect(ask('buddy0, buddy5', MAROWAK)).toBe('no');
+  expect(ask('buddy2', MAROWAK)).toBe('unsure');
+
+  // Pikachu never walked, so it may never have been a buddy, or have been fed to any level short of Best.
   expect(ask('buddy0', PIKACHU)).toBe('unsure');
+  expect(ask('buddy5', PIKACHU)).toBe('no');
 });
 
 test('a count is how many of the species the collection holds', () => {
@@ -678,4 +721,47 @@ test('a tag pill the Tag box builds completes the name as the game does', () => 
   expect(judge(named('#keep'), PIKACHU)).toBe('yes');
   expect(judge(named('#keepers'), PIKACHU)).toBe('yes');
   expect(judge(named('#other'), PIKACHU)).toBe('no');
+});
+
+test('the Legacy movesets preset finds a species holding its own legacy move and no other pairing', () => {
+  const preset = PRESETS.find(({ id }) => id === 'legacymovesets');
+
+  if (!preset || !('query' in preset)) {
+    throw new Error('`terms.js` carries no Legacy movesets preset written as a query');
+  }
+
+  // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
+  const holdingOnly = (dex: number, term: string): Row => {
+    const [, slot, name] = /^@([123]?)(.+)$/.exec(term) ?? [];
+    const number = numbered(Object.values(DATA.moveNumbers).find((move) => move.toLowerCase() === name) ?? name ?? '');
+    const moves = slot === '1' ? { move1: number, move2: 0 } : { move1: 0, move2: number };
+
+    return {
+      ...PIKACHU,
+      dex,
+      species: `#${dex}`,
+      form: null,
+      costume: [],
+      raw: { ...PIKACHU.raw, ...moves, move3: 0 },
+    };
+  };
+
+  const faults: string[] = [];
+
+  // The listed species, then some the list leaves out: both ends of the dex, and those inside a merged run's span.
+  const dexes = new Set([...LEGACY_MOVES.map(([{ dex }]) => dex), 1, 87, 99, 109, 111, 484, 905]);
+
+  for (const dex of dexes) {
+    for (const entry of LEGACY_MOVES) {
+      const [, term] = entry;
+      const expected = LEGACY_MOVES.some(([{ dex: own }, move]) => own === dex && move === term) ? 'yes' : 'no';
+      const got = ask(preset.query, holdingOnly(dex, term));
+
+      if (got !== expected) {
+        faults.push(`#${dex} holding ${term}: ${got}, not ${expected}`);
+      }
+    }
+  }
+
+  expect(faults).toEqual([]);
 });

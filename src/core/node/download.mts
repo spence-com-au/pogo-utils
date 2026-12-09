@@ -191,8 +191,11 @@ interface Template {
     /** How a form's wild spawns split between the genders, or `genderlessPercent` alone where it has none. */
     genderSettings?: { gender: { malePercent?: number; femalePercent?: number; genderlessPercent?: number } };
 
-    /** A background still in use, by its name in the `LocationCard` enum, and its kind where the template states it. */
-    locationCardSettings?: { locationCard: string; cardType?: string };
+    /**
+     * A background still in use, by its name in the `LocationCard` enum, its kind where the template states it, and
+     * `ELIGIBLE` for one a trainer's profile can show.
+     */
+    locationCardSettings?: { locationCard: string; cardType?: string; backgroundEligibilityStatus?: string };
   };
 }
 
@@ -299,22 +302,48 @@ async function iconIndex(dir: string, refresh: boolean): Promise<ReadonlySet<str
 }
 
 /**
+ * Each name in one enum of the protocol's typings against its number, leaving out the 0 every enum opens with for
+ * unset, which the export writes for none at all.
+ *
+ * Throws on typings it cannot read a value out of, rather than giving an empty table, which the vend would publish and
+ * the Search page would read as everything the enum numbers unknown.
+ */
+function enumOf(typings: string, name: string): Map<string, number> {
+  const body = new RegExp(`\\benum ${name} \\{([^}]*)\\}`).exec(typings)?.[1];
+
+  if (body === undefined) {
+    throw new Error(`they hold no \`${name}\` enum`);
+  }
+
+  const values = new Map<string, number>();
+
+  for (const [, key = '', number] of body.matchAll(/(\w+) = (\d+)/g)) {
+    if (number !== '0') {
+      values.set(key, Number(number));
+    }
+  }
+
+  if (values.size === 0) {
+    throw new Error(`their \`${name}\` enum names nothing as \`NAME = 1\``);
+  }
+
+  return values;
+}
+
+/** Every card's name against its number in the `LocationCard` enum of the protocol's typings. */
+function locationCardsOf(typings: string): Map<string, number> {
+  return enumOf(typings, 'LocationCard');
+}
+
+/**
  * Every background's kind by its number in the `LocationCard` enum of the protocol's typings. The game master states
  * the kind of 80 of the 281 cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card
  * it does not state goes by its name, as every special background it states is named `LC_SPECIAL…` and no location
  * card is.
  *
- * Throws on typings it cannot read a card out of, rather than giving an empty table, which the vend would publish and
- * the Search page would read as every background's kind unknown. Exported for `download.test.mts`, which hands it both
- * ways a new version of the package could break it.
+ * Exported for `download.test.mts`, which hands it the ways a new version of the package could break it.
  */
 export function backgroundsOf(typings: string, templates: readonly Template[] = []): Record<number, Background> {
-  const body = /\benum LocationCard \{([^}]*)\}/.exec(typings)?.[1];
-
-  if (body === undefined) {
-    throw new Error('they hold no `LocationCard` enum');
-  }
-
   const stated = new Map<string, string | undefined>();
 
   for (const { data } of templates) {
@@ -325,31 +354,44 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
 
   const cards: Record<number, Background> = {};
 
-  for (const [, name = '', number] of body.matchAll(/(\w+) = (\d+)/g)) {
+  for (const [name, number] of locationCardsOf(typings)) {
     const type = stated.get(name);
 
-    // 0 is `LOCATION_CARD_UNSET`, which the export writes as no card at all.
-    if (number !== '0') {
-      cards[Number(number)] =
-        type === 'SPECIAL_BACKGROUND' || (type !== 'LOCATION_CARD' && name.startsWith('LC_SPECIAL'))
-          ? 'special'
-          : 'location';
-    }
-  }
-
-  if (Object.keys(cards).length === 0) {
-    throw new Error('their `LocationCard` enum names no card as `NAME = 1`');
+    cards[number] =
+      type === 'SPECIAL_BACKGROUND' || (type !== 'LOCATION_CARD' && name.startsWith('LC_SPECIAL'))
+        ? 'special'
+        : 'location';
   }
 
   return cards;
 }
 
-/** Every background's kind, out of the installed protocol package's typings, naming the file where it cannot. */
-function installedBackgrounds(templates: readonly Template[]): Record<number, Background> {
+/**
+ * The number of every background the game master marks eligible for a trainer's profile, in order. A card it marks
+ * that the protocol's typings do not name yet is left out, which leaves a Pokémon with it as unsure as its kind is.
+ * Empty where the game master marks none, which `vend-game-master.mts` refuses to publish.
+ */
+export function profileBackgroundsOf(typings: string, templates: readonly Template[]): number[] {
+  const eligible = new Set(
+    templates.flatMap(({ data }) =>
+      data.locationCardSettings?.backgroundEligibilityStatus === 'ELIGIBLE'
+        ? [data.locationCardSettings.locationCard]
+        : [],
+    ),
+  );
+
+  return [...locationCardsOf(typings)]
+    .filter(([name]) => eligible.has(name))
+    .map(([, number]) => number)
+    .sort((a, b) => a - b);
+}
+
+/** What `read` makes of the installed protocol package's typings, naming the file where it cannot. */
+function fromProtocol<T>(read: (typings: string) => T): T {
   const path = createRequire(import.meta.url).resolve(PROTOS);
 
   try {
-    return backgroundsOf(readFileSync(path, 'utf8'), templates);
+    return read(readFileSync(path, 'utf8'));
   } catch (error) {
     throw new Error(`${path}: ${said(error)}`, { cause: error });
   }
@@ -749,12 +791,18 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
+  const protocol = fromProtocol((typings) => ({
+    backgrounds: backgroundsOf(typings, templates),
+    profileBackgrounds: profileBackgroundsOf(typings, templates),
+  }));
+
   return {
     forms: forms.sort((a, b) => a.dex - b.dex),
     costumes: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
     moves,
     moveNumbers,
-    backgrounds: installedBackgrounds(templates),
+    backgrounds: protocol.backgrounds,
+    profileBackgrounds: protocol.profileBackgrounds,
     species: [...new Set(forms.map((f) => f.species))],
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),

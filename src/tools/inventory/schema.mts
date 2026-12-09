@@ -184,6 +184,7 @@ const REQUIRED_DISPLAY_FIELDS: Record<RequiredKeys<Display>, Check> = {
   costume: asNumber,
   gender: asNumber,
   shiny: asBoolean,
+  pokemonBadge: asNumber,
   alignment: asNumber,
   breadModeEnum: asNumber,
   megaEvolutionLevel: asMegaLevel,

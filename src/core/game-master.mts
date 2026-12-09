@@ -218,6 +218,13 @@ export interface GameData {
   backgrounds: Record<number, Background>;
 
   /**
+   * The backgrounds a trainer's profile can show, by number: the cards the game master marks
+   * `backgroundEligibilityStatus: ELIGIBLE`, which `profilebackground` finds. That the flag means the profile is read
+   * off its name and the search term's, not checked against the game.
+   */
+  profileBackgrounds: number[];
+
+  /**
    * Every Mega Evolution and Primal Reversion, each a form of its own and named as the game names it, `Mega Mewtwo Y`
    * and `Primal Kyogre`: its own stats and types, its base form's moves and its `megaMove`. Apart from `forms`, which
    * `pnpm inventory` identifies a Pokémon in storage against and has never been checked against a Mega; a trainer
