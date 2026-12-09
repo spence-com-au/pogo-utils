@@ -2,7 +2,7 @@
  * The rows the converter makes of a made-up PGSharp export, read against the real game master so the species, forms and
  * types are the game's own. The export is `fixtures/snapshot.json`, thirteen entries — twelve Pokémon and an egg —
  * chosen for the fields that are worth a test rather than a real account: a form named off the suffix, an accented
- * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by enum alone, a costume on
+ * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume on
  * a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is its
  * base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
  * background and an event's, a species the game master does not know, and the egg, which is left out. The move table is
@@ -126,15 +126,29 @@ test('a costume on a species with no ordinary form keeps the base its name point
   expect(byDex(854)).toMatchObject({ species: 'Sinistea', form: 'Antique', costume: ['A Halloween 2026 01'] });
 });
 
-test('a costume stated by enum alone lists the dex candidates, not null', () => {
-  // Sylveon's costume is an enum the game master has no name for, so the row carries every costume the dex could wear
-  // (minus the ones that are forms, which `formName` would have named), as the walk does — not null, which is "nothing
-  // answered", and not the empty list, which is "wears none".
-  const sylveon = [...new Set(DATA.costumes.filter((costume) => costume.dex === 700).map((costume) => costume.name))];
-
-  expect(sylveon.length).toBeGreaterThan(0);
-  expect(byDex(700)?.costume).toEqual(sylveon);
+test('a costume stated by number alone is the one the game’s costume enum names', () => {
+  // Sylveon's `formName` names no costume, so it is the export's number 7, which is `NOVEMBER_2018` in the enum.
+  expect(byDex(700)?.costume).toEqual(['November 2018']);
   expect(byDex(25)?.costume).toEqual([]);
+});
+
+test('a costume numbered past the vended enum lists the dex candidates, not null', () => {
+  const sylveon = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 700);
+
+  if (!sylveon?.pokemonDisplay) {
+    throw new Error('the fixture has no Sylveon');
+  }
+
+  const newer = { ...sylveon, pokemonDisplay: { ...sylveon.pokemonDisplay, costume: 100_000 } };
+
+  // The row carries every costume the dex could wear (minus the ones that are forms, which `formName` would have
+  // named), as the walk does — not null, which is "nothing answered", and not the empty list, which is "wears none".
+  const candidates = [
+    ...new Set(DATA.costumeIcons.filter((costume) => costume.dex === 700).map((costume) => costume.name)),
+  ];
+
+  expect(candidates.length).toBeGreaterThan(1);
+  expect(rowsOf({ ...SNAPSHOT, pokemons: [newer] }, DATA)[0]?.costume).toEqual(candidates);
 });
 
 test('a tag the export does not list is dropped', () => {

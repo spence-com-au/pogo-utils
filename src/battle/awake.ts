@@ -56,7 +56,7 @@ export async function keepAwake(
     try {
       await inStore('readwrite', (store) => store.put(before, serial));
     } catch (error) {
-      say(`stay_on_while_plugged_in not kept, so closing this tab mid-run leaves the phone awake: ${said(error)}`);
+      say(`Stay-awake setting not saved, so closing this tab mid-run leaves the phone awake: ${said(error)}`);
     }
   }
 
@@ -66,7 +66,7 @@ export async function keepAwake(
     try {
       await putStayOn(transport, found);
     } catch (error) {
-      say(`stay_on_while_plugged_in not put back to ${found} until the phone is next connected: ${said(error)}`);
+      say(`Stay-awake setting not put back until the phone is next connected: ${said(error)}`);
       return;
     }
 
