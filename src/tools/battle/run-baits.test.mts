@@ -8,7 +8,6 @@ import {
   DATA,
   FIRST_BALL,
   fixture,
-  ICONS,
   masterParty,
   minigameNoneFainted,
   painted,
@@ -20,6 +19,7 @@ import {
   scripted,
   sneaking,
   ULTRA,
+  withSpecies,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
@@ -323,7 +323,7 @@ const ENTEI_HYDRO_PUMP: GameData = {
  * tells, through `scenes` after the party screen, for `count` battles.
  */
 async function mirror(scenes: Record<string, Scene>, count = 1): Promise<{ taps: string[]; said: string[] }> {
-  const icons = ICONS.map((icon) => ({ ...icon, species: icon.species === 'Giratina' ? 'Entei' : icon.species }));
+  const icons = withSpecies({ Giratina: 'Entei' });
   const { phone, clock, taps } = scripted({ ...battleAndBack(), minigame: minigameNoneFainted(), ...scenes }, 'party');
   const report = recorder();
 
