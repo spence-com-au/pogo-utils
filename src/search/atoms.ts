@@ -161,8 +161,8 @@ const IV = numberRangeUpTo(15, 'One IV');
 const REGISTRY: readonly Atom[] = [
   /*
    * The costume names on the row, including the costume forms such as Bulbasaur's `Fall 2019`, which the export files
-   * under `costume` too. Several names are a costume the export named only by its enum, and null one the game master
-   * has no name for at all.
+   * under `costume` too. Several names are a costume the export numbered past the vended `costumes` table, and null one
+   * the game master has no name for at all.
    */
   atom(
     {

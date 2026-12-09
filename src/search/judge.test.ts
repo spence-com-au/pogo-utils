@@ -119,6 +119,13 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('item, tradeevolve', multiEevee)).toBe('no');
   expect(ask('evolvequest', multiEevee)).toBe('unsure');
 
+  // A costume the export gives by its number is exact, whichever variants the icons draw: the game's enum numbers
+  // `FALL_2022` 57 and `FALL_2022_NOEVOLVE` 58. No Eevee icon draws Fall 2022, so its name alone settles nothing.
+  const fallEevee = (costume: number): Row => ({ ...eevee, costume: ['Fall 2022'], raw: { ...eevee.raw, costume } });
+  expect(ask('evolvequest', { ...eevee, costume: ['Fall 2022'] })).toBe('unsure');
+  expect(ask('evolvequest & !item & !tradeevolve', fallEevee(57))).toBe('yes');
+  expect(ask('item, tradeevolve, evolvequest', fallEevee(58))).toBe('no');
+
   // An enum-only null row — `formName` named no form-costume and the game master had no non-form name to
   // enumerate — is a costume the data does not describe. Nothing can be said about where it evolves, so every
   // branch stays unsure.

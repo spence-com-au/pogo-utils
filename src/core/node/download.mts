@@ -15,6 +15,7 @@ import {
   type Background,
   type CombatMove,
   type Costume,
+  type CostumeIcon,
   type Evolution,
   type Form,
   type GameData,
@@ -38,11 +39,11 @@ const STRINGS =
 
 /**
  * The game's protocol as the community decodes it, from the `@na-ji/pogo-protos` dev dependency. Its `LocationCard`
- * enum is the only place that names the number the export gives a background by. A package rather than a download, so
- * the lockfile pins it, Dependabot proposes each new one for CI to test, and a scan or a test reads it off the disk.
- * Its typings, read as text, rather than its module, which is six times the size and would have to be run to be read,
- * and cannot run here: `pnpm-workspace.yaml` drops the `protobufjs` it loads, whose 6.x carries advisories no patched
- * release of that line fixes.
+ * and `Costume` enums are the only place that names the numbers the export gives a background and a costume by. A
+ * package rather than a download, so the lockfile pins it, Dependabot proposes each new one for CI to test, and a scan
+ * or a test reads it off the disk. Its typings, read as text, rather than its module, which is six times the size and
+ * would have to be run to be read, and cannot run here: `pnpm-workspace.yaml` drops the `protobufjs` it loads, whose
+ * 6.x carries advisories no patched release of that line fixes.
  */
 const PROTOS = '@na-ji/pogo-protos/compiled.d.ts';
 
@@ -408,6 +409,23 @@ export function profileBackgroundsOf(typings: string, templates: readonly Templa
     .sort((a, b) => a - b);
 }
 
+/**
+ * Every costume by its number in the `Costume` enum of the protocol's typings, named as `CostumeIcon` names the same
+ * one off its icon, so the two meet: `JAN_2020_NOEVOLVE = 11` is `Jan 2020`, unable to evolve. Exported for
+ * `download.test.mts`.
+ */
+export function costumesOf(typings: string): Record<number, Costume> {
+  const costumes: Record<number, Costume> = {};
+
+  for (const [name, number] of enumOf(typings, 'Costume')) {
+    const [, base = name, noEvolve] = /^(.+?)(_NOEVOLVE)?$/.exec(name) ?? [];
+
+    costumes[number] = { name: titleise(base), evolves: noEvolve === undefined };
+  }
+
+  return costumes;
+}
+
 /** What `read` makes of the installed protocol package's typings, naming the file where it cannot. */
 function fromProtocol<T>(read: (typings: string) => T): T {
   const path = createRequire(import.meta.url).resolve(PROTOS);
@@ -768,13 +786,13 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  // The game master's costumes and the ones only the artwork knows, as `Costume` describes. `_NOEVOLVE` is a second
+  // The game master's costumes and the ones only the artwork knows, as `CostumeIcon` describes. `_NOEVOLVE` is a second
   // icon for a costume the game also hands out unable to evolve, which the chip reader needs to tell `item`,
   // `tradeevolve` and `evolvequest` yes from no: a costume name with both icons has two entries here, one per icon.
   // Form-costumes carry their own `evolutions` on the Form, so their `evolves` is null — the chip reads the form's
   // branches rather than the base's.
   const shinyOf = (icon: string) => (index.has(shinyIcon(icon)) ? shinyIcon(icon) : null);
-  const costumed: Costume[] = forms.flatMap((f) =>
+  const costumed: CostumeIcon[] = forms.flatMap((f) =>
     f.costume && f.form !== null && f.icon !== null
       ? [{ dex: f.dex, name: f.form, icon: f.icon, shiny: f.shiny, evolves: null }]
       : [],
@@ -814,13 +832,15 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
   }
 
   const protocol = fromProtocol((typings) => ({
+    costumes: costumesOf(typings),
     backgrounds: backgroundsOf(typings, templates),
     profileBackgrounds: profileBackgroundsOf(typings, templates),
   }));
 
   return {
     forms: forms.sort((a, b) => a.dex - b.dex),
-    costumes: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
+    costumeIcons: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
+    costumes: protocol.costumes,
     moves,
     moveNumbers,
     backgrounds: protocol.backgrounds,
