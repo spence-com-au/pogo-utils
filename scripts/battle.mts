@@ -182,7 +182,16 @@ if (command === 'run') {
   const transport = adbCli(options.serial);
   const held = adbHeld(options.serial);
   const device = new Device(held);
-  await device.check();
+
+  // What fails before the run begins is said in a line, as what fails in it is, rather than thrown as a trace: the
+  // setting is not yet changed, so there is nothing to put back.
+  const ready = <T,>(step: Promise<T>): Promise<T> =>
+    step.catch((error: unknown) => {
+      console.error(said(error));
+      process.exit(1);
+    });
+
+  await ready(device.check());
 
   // OCR in long-lived tesseract.js workers rather than a `tesseract` started for each read, which spent most of its
   // 100ms of CPU loading the model: a worker reads a battle's band for about 30ms. Two, so a banner read never waits on
@@ -190,32 +199,34 @@ if (command === 'run') {
   // cached for a week beside the game master and checked as it is read off disk, so a copy cut short fails here and is
   // fetched again next run rather than failing the first read mid-run.
   const tessdata = join(CACHE, 'tessdata');
-  await cachedAs(tessdata, 'eng.traineddata', `${MODEL}/eng.traineddata`, false, (bytes) => {
-    if (createHash('sha256').update(bytes).digest('hex') !== MODEL_SHA256) {
-      throw new Error("not tessdata_fast 4.1.0's model");
-    }
-  });
+  await ready(
+    cachedAs(tessdata, 'eng.traineddata', `${MODEL}/eng.traineddata`, false, (bytes) => {
+      if (createHash('sha256').update(bytes).digest('hex') !== MODEL_SHA256) {
+        throw new Error("not tessdata_fast 4.1.0's model");
+      }
+    }),
+  );
   const ocr = tesseractWasm({ langPath: tessdata, workers: 2, cache: false });
   useEngine(ocr);
 
   // Which move is worth the most per energy, out of the game master `pnpm inventory` downloads and caches for a week.
-  const data = await loadGameData(CACHE);
+  const data = await ready(loadGameData(CACHE));
 
-  const icons = await silhouettes(data);
+  const icons = await ready(silhouettes(data));
 
   // The type icons are 18 small files, cached beside the form icons.
-  const types = await typeIcons(data, cache(join(CACHE, 'types')));
+  const types = await ready(typeIcons(data, cache(join(CACHE, 'types'))));
 
   // What GO Battle League's players run in the league, out of PvPoke's rankings; Training allows for every move.
   // Loaded for `--league` as a fallback that stands until the run taps a card, since `--league` names only the start of
   // the title: `master` taps `Master League: Mega Edition` while that is on, which PvPoke ranks apart from the open
   // league, and the run calls `metaOf` again on the tapped title to replace this.
   const metaOf = (league: string, warn: (line: string) => void) => loadMeta(cache(CACHE), data, league, warn);
-  const meta = mode.mode === 'gbl' ? await metaOf(mode.league, (line) => console.error(line)) : null;
+  const meta = mode.mode === 'gbl' ? await ready(metaOf(mode.league, (line) => console.error(line))) : null;
 
   // Awake for as long as it runs: the setting is read first and put back as found on every way out, `restore` and the
   // signal handler in place before it is changed.
-  const before = await readStayOn(transport);
+  const before = await ready(readStayOn(transport));
 
   // A phone gone, unplugged mid-battle, cannot be put back: said in a line rather than thrown over the error that
   // stopped the run.
@@ -231,7 +242,7 @@ if (command === 'run') {
   // with `--no-graphics` the terminal is not asked, and is left as one that cannot.
   const drawn =
     process.stderr.isTTY && process.stdin.isTTY && !options['no-graphics']
-      ? await pictures(process.stdin, process.stderr)
+      ? await ready(pictures(process.stdin, process.stderr))
       : undefined;
 
   // The frame, or none once the recording has failed: `run` hears of that from `phone.frame` and stops, where thrown
@@ -259,7 +270,16 @@ if (command === 'run') {
       : undefined);
 
   const dir = options['keep-frames'];
-  const frames = dir === undefined ? undefined : keepFrames(dir, started, clock.now);
+  let frames: ReturnType<typeof keepFrames> | undefined;
+
+  if (dir !== undefined) {
+    try {
+      frames = keepFrames(dir, started, clock.now);
+    } catch (error) {
+      console.error(`could not keep frames in ${dir}: ${said(error)}`);
+      process.exit(1);
+    }
+  }
 
   const videoFile = options['keep-video'];
   let kept: ReturnType<typeof keepVideo> | undefined;

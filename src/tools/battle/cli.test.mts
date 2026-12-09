@@ -106,8 +106,12 @@ test.each([['0'], ['181'], ['2.5'], ['ten']])('refuses --seconds %s', async (sec
   expect(stderr).toContain('--seconds takes a whole number from 1 to 180');
 });
 
-test('reports an adb it cannot find rather than throwing', async () => {
-  const { code, stderr } = await promisify(execFile)('node', [SCRIPT, 'record', '--seconds', '1', devNull], {
+// Said in a line, with no stack trace or `Node.js` banner behind it.
+test.each([
+  [['record', '--seconds', '1', devNull], "could not read the screen's size: adb shell wm size: spawn adb ENOENT"],
+  [['run', '--leader', 'spark', '--league', 'great'], 'adb get-state: spawn adb ENOENT'],
+])('%j reports an adb it cannot find rather than throwing', async (args, message) => {
+  const { code, stderr } = await promisify(execFile)('node', [SCRIPT, ...args], {
     env: { ...process.env, PATH: dirname(process.execPath) },
   }).then(
     () => ({ code: 0, stderr: '' }),
@@ -115,7 +119,7 @@ test('reports an adb it cannot find rather than throwing', async () => {
   );
 
   expect(code).toBe(1);
-  expect(stderr).toContain("could not read the screen's size: adb shell wm size: spawn adb ENOENT");
+  expect(stderr).toBe(`${message}\n`);
 });
 
 /**
@@ -379,5 +383,14 @@ test('refuses a --keep-video it cannot open before the phone is changed', async 
 
   expect(code).toBe(1);
   expect(stderr).toContain('could not write bin/adb/video.ts');
+  expect(changes).toEqual([]);
+});
+
+test('refuses a --keep-frames it cannot make before the phone is changed, in a line', async () => {
+  // Under the fake `adb`, which is no directory.
+  const { code, stderr, changes } = await drive('2', ['--keep-frames', 'bin/adb/frames']).result;
+
+  expect(code).toBe(1);
+  expect(stderr).toMatch(/^could not keep frames in bin\/adb\/frames: ENOTDIR\b[^\n]*\n$/);
   expect(changes).toEqual([]);
 });
