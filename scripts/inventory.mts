@@ -54,7 +54,7 @@ import { useEngine } from '../src/core/ocr.mts';
 import { encodePng } from '../src/core/png.mts';
 import { LAST_DEX } from '../src/pokemon/generations.ts';
 import { pokedex, TABS, type Entry } from '../src/tools/inventory/pokedex-walk.mts';
-import { readExport } from '../src/tools/inventory/pgstats.mts';
+import { readExport, unreadExport } from '../src/tools/inventory/pgstats.mts';
 import { parseSnapshot, rowsOf } from '../src/tools/inventory/snapshot.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -166,19 +166,12 @@ async function scan() {
 
   let text: string;
 
-  // No export found on the phone is the likely failure here, the phone having answered `check` above. But a slow link
-  // timing out or an export too big for the read's buffer fail here too, so the underlying reason leads and the export
-  // hint is only offered, not asserted. A present-but-corrupt export is not caught here: it reads fine and fails the
-  // parse below, a different thing to say than that there is nothing to read.
+  // A present-but-corrupt export is not caught here: it reads fine and fails the parse below, a different thing to say
+  // than that there is nothing to read.
   try {
     text = await readExport(device);
   } catch (error) {
-    const reason = said(error);
-
-    throw new Error(
-      `could not read the export off the phone: ${reason} — switch PGSharp's inventory export on if it is off`,
-      { cause: error },
-    );
+    throw new Error(unreadExport(error), { cause: error });
   }
 
   const snapshot = parseSnapshot(text);
