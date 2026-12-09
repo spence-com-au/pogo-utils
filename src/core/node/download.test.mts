@@ -12,7 +12,15 @@ import { join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ICON_BASE } from '../../pokedex/icons.ts';
 import { encodePng } from '../png.mts';
-import { cached, cachedAs, cachedIcon, GAME_MASTER_CACHE, ICON_CACHE, loadGameData } from './download.mts';
+import {
+  backgroundsOf,
+  cached,
+  cachedAs,
+  cachedIcon,
+  GAME_MASTER_CACHE,
+  ICON_CACHE,
+  loadGameData,
+} from './download.mts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -265,6 +273,23 @@ test('a background is special where its name says so, unless the game master sta
 
   expect(stated.backgrounds[7]).toBe('special');
   expect(stated.backgrounds[108]).toBe('location');
+});
+
+/**
+ * The two ways a new version of the package could stop giving the table: no `LocationCard` enum at all, or one whose
+ * entries no longer read as `NAME = 1`. Either throws, rather than leaving every background's kind unknown.
+ */
+test('typings that give no card are refused, not read as an empty table', () => {
+  const typings = (body: string) => `namespace Rpc {\n  enum LocationCard {\n${body}\n  }\n}`;
+
+  expect(backgroundsOf(typings('    LOCATION_CARD_UNSET = 0,\n    LC_SPECIALBACKGROUND_X = 2'))).toEqual({
+    2: 'special',
+  });
+  expect(() => backgroundsOf('namespace Rpc {\n  enum LocationCardType {\n    UNSET = 0\n  }\n}')).toThrow(
+    'no `LocationCard` enum',
+  );
+  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET: 0,\n    LC_2023_X: 1'))).toThrow('names no card');
+  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET = 0'))).toThrow('names no card');
 });
 
 /**

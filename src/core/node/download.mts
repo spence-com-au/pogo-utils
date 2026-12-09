@@ -297,16 +297,20 @@ async function iconIndex(dir: string, refresh: boolean): Promise<ReadonlySet<str
 }
 
 /**
- * Every background's kind by its number in the `LocationCard` enum. The game master states the kind of 80 of the 281
- * cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card it does not state goes by
- * its name, as every special background it states is named `LC_SPECIAL…` and no location card is.
+ * Every background's kind by its number in the `LocationCard` enum of the protocol's typings. The game master states
+ * the kind of 80 of the 281 cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card
+ * it does not state goes by its name, as every special background it states is named `LC_SPECIAL…` and no location
+ * card is.
+ *
+ * Throws on typings it cannot read a card out of, rather than giving an empty table, which the vend would publish and
+ * the Search page would read as every background's kind unknown. Exported for `download.test.mts`, which hands it both
+ * ways a new version of the package could break it.
  */
-function backgroundsOf(templates: readonly Template[]): Record<number, Background> {
-  const path = createRequire(import.meta.url).resolve(PROTOS);
-  const body = /\benum LocationCard \{([^}]*)\}/.exec(readFileSync(path, 'utf8'))?.[1];
+export function backgroundsOf(typings: string, templates: readonly Template[] = []): Record<number, Background> {
+  const body = /\benum LocationCard \{([^}]*)\}/.exec(typings)?.[1];
 
   if (body === undefined) {
-    throw new Error(`${path} holds no \`LocationCard\` enum`);
+    throw new Error('they hold no `LocationCard` enum');
   }
 
   const stated = new Map<string, string | undefined>();
@@ -331,7 +335,22 @@ function backgroundsOf(templates: readonly Template[]): Record<number, Backgroun
     }
   }
 
+  if (Object.keys(cards).length === 0) {
+    throw new Error('their `LocationCard` enum names no card as `NAME = 1`');
+  }
+
   return cards;
+}
+
+/** Every background's kind, out of the installed protocol package's typings, naming the file where it cannot. */
+function installedBackgrounds(templates: readonly Template[]): Record<number, Background> {
+  const path = createRequire(import.meta.url).resolve(PROTOS);
+
+  try {
+    return backgroundsOf(readFileSync(path, 'utf8'), templates);
+  } catch (error) {
+    throw new Error(`${path}: ${said(error)}`, { cause: error });
+  }
 }
 
 export async function loadGameData(cacheDir: string, refresh = false): Promise<GameData> {
@@ -733,7 +752,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     costumes: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
     moves,
     moveNumbers,
-    backgrounds: backgroundsOf(templates),
+    backgrounds: installedBackgrounds(templates),
     species: [...new Set(forms.map((f) => f.species))],
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),
