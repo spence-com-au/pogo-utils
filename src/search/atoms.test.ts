@@ -375,6 +375,46 @@ test('a nickname and a species are searched apart, where a bare word finds both'
   expect([asked('nickname(oxy)'), asked('species(oxy)')]).toEqual(['no', 'yes']);
 });
 
+test('an empty `nickname()` is any nickname, so `!nickname()` finds the Pokémon never given one', () => {
+  expect(onlyLeaf('nickname()')).toEqual({ kind: 'atom', name: 'nickname', value: '', negated: false });
+  expect(onlyLeaf('!Nickname(  )')).toEqual({ kind: 'atom', name: 'nickname', value: '', negated: true });
+
+  // The fixture's one nicknamed Pokémon is its Deoxys, Sparky.
+  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+
+  const found = (query: string) => {
+    const asked = read(query);
+
+    if (asked.tree === null) {
+      throw new Error(`refused: ${asked.error}`);
+    }
+
+    const { tree: arranged } = asked;
+
+    return ROWS.filter((row) => judge(arranged, row) === 'yes');
+  };
+
+  expect(found('nickname()').map((row) => row.nickname)).toEqual(['Sparky']);
+  expect(found('!nickname()')).toEqual(ROWS.filter((row) => row.nickname === null));
+  expect(found('!nickname()')).toHaveLength(ROWS.length - 1);
+
+  // An export that writes no nickname as an empty one rather than none is no nickname either.
+  expect(judged('nickname', '', { ...byForm('DragoniteNormal'), nickname: '' })).toBe(false);
+
+  // The game has no term for it, so Copy is off, and a link carries the empty call through.
+  const { tree } = read('!nickname()&shiny');
+
+  if (tree === null) {
+    throw new Error('read returned null');
+  }
+
+  expect(clausesOf(tree)).toMatchObject({ clauses: ['!nickname()', 'shiny'], error: null, localOnly: ['nickname()'] });
+  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+
+  // The other text atoms still want a value: an empty `costume()` would be every costume, and `costume` is that term.
+  expect(refusedFor('costume()')).toBe('`costume(…)` needs a value between its brackets');
+});
+
 test('`tag(…)` reads as an atom of its own', () => {
   expect(onlyLeaf('tag(Keepers)')).toEqual({ kind: 'atom', name: 'tag', value: 'Keepers', negated: false });
   expect(onlyLeaf('!TAG( pvp great )')).toEqual({ kind: 'atom', name: 'tag', value: 'pvp great', negated: true });
