@@ -18,6 +18,7 @@
 import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
+import { AutoHold } from './auto-hold.js';
 import { putBack } from './battle/awake.js';
 import { loadChunk } from './chunks.js';
 import type { About } from './core/adb.mts';
@@ -39,114 +40,18 @@ export function openPhonePanel() {
   show();
 }
 
-/**
- * Whether the reader has pressed Disconnect in this tab, which blocks auto-hold for the rest of its life: after it has
- * been said, taking the same phone back would mean nothing. A page reload clears it, which is the one way out short of a
- * press on Connect, which clears it too — a chooser is a change of mind, and dismissing it changes none of this.
- */
-let released = false;
-
-/**
- * The auto-hold on its way, or null while none is: a second call awaits this one and returns at once rather than
- * starting a second `reconnect` on the same `USBDevice`. `reconnect` has no claimed-interface check — its comment in
- * `src/core/browser/webusb.ts` notes that the browser hands back the same device, and that closing either wrapper
- * closes the device under both — so both opens would succeed and the second one's close would drop the first one's
- * hold. Exposed as a promise, not a bool, so `connectPhone` can wait for a press that lands during one.
- */
-let inFlight: Promise<void> | null = null;
-
-/**
- * Whether a trigger (mount or a `connect` event) arrived while a call was in flight: the finally runs `autoHold` once
- * more so a phone plugged in while an earlier attempt was still authenticating is not left unheld until the next plug
- * event.
- */
-let pending = false;
-
-/**
- * Hold a phone this site was allowed before and is plugged in now, without the chooser — the same path a battle takes
- * the phone back by — so a reader who has already allowed one need not press Connect each time. Runs at the panel's
- * mount, and again as a phone is plugged in. Silent on failure: the dot stays red and the panel's Connect button still
- * says what went wrong on a press.
- *
- * Only where exactly one allowed phone is plugged in. Two is ambiguous — the chooser is the one way to say which — and
- * none has nothing to try. Bails too while a phone is already held or the reader has let one go in this tab: taking
- * one back after a disconnect would mean nothing, and taking one in place of what is held even less. The checks run
- * again after each await, so a battle's lend, or a disconnect part-way through, is not clobbered; `inFlight` serialises
- * overlapping calls to one at a time, so a replug does not open the same device twice; and a trigger dropped while
- * `inFlight` is set stays in `pending` so the finally retries once the first attempt lets go.
- */
-async function autoHold(): Promise<void> {
-  // A trigger landed while a call is in flight; defer it to the retry in `finally` and let the caller await the one
-  // on its way rather than start nothing.
-  if (inFlight) {
-    pending = true;
-    return inFlight;
-  }
-
-  if (released || phoneStore.phone !== null || !('usb' in navigator)) {
-    return;
-  }
-
-  inFlight = doHold();
-
-  try {
-    await inFlight;
-  } finally {
-    inFlight = null;
-
-    // A trigger arrived while this call held the lock: retry now, so a phone plugged in during the wait is not left
-    // unheld until the next plug event. The retry sees the fresh state — `released`, the store, `getDevices` — and
-    // bails if there is nothing to do, so a spurious trigger costs only one call.
-    if (pending) {
-      pending = false;
-      void autoHold();
-    }
-  }
-}
-
-/** The body of one auto-hold attempt: split out so `autoHold` can hand its promise to `connectPhone` through `inFlight`. */
-async function doHold(): Promise<void> {
-  let devices;
-
-  try {
-    devices = await navigator.usb.getDevices();
-  } catch {
-    return;
-  }
-
-  const [only] = devices;
-
-  if (!only || devices.length !== 1 || released || phoneStore.phone !== null) {
-    return;
-  }
-
-  // `USBDevice.serialNumber` is `undefined` where the device never gave one; a phone that got this far has one.
-  const serial = only.serialNumber;
-
-  if (!serial) {
-    return;
-  }
-
-  try {
-    const { reconnect } = await loadChunk(() => import('./core/browser/webusb.js'));
-    const picked = await reconnect(serial);
-
-    // A battle may have lent the phone, or the reader disconnected, during the authenticate wait: let `picked` go.
-    if (released || phoneStore.phone !== null) {
-      await picked.close().catch(() => undefined);
-      return;
-    }
-
-    await phoneStore.hold(picked);
+/** The phone button's auto-hold, which the panel starts at its mount and as a phone is plugged in. */
+const autoHold = new AutoHold({
+  usb: 'usb' in navigator ? navigator.usb : undefined,
+  store: phoneStore,
+  take: async (serial) => (await loadChunk(() => import('./core/browser/webusb.js'))).reconnect(serial),
+  held: async (picked) => {
     void inventoryStore.read(picked);
 
-    // Restore the stay-awake setting a battle that closed mid-run left changed, as `connectPhone` does on a press; a
-    // failure is swallowed like the rest, the dot being all this path says.
-    await putBack(picked).catch(() => undefined);
-  } catch {
-    // Silent.
-  }
-}
+    // Restore the stay-awake setting a battle that closed mid-run left changed, as `connectPhone` does on a press.
+    await putBack(picked);
+  },
+});
 
 /** How long ago `at` was, "just now" inside a minute, where Intl would say "now" and read as the read still going. */
 const ago = (at: number) => (Date.now() - at < 60_000 ? 'just now' : relative(new Date(at), new Date()));
@@ -332,13 +237,13 @@ export function Phone() {
   // time, for a phone this site was allowed before. No `disconnect` listener, the browser's event being about the USB
   // connection rather than this site's hold on it, so nothing here clobbers a battle's lend.
   useEffect(() => {
-    void autoHold();
+    void autoHold.run();
 
     if (!('usb' in navigator)) {
       return;
     }
 
-    const check = () => void autoHold();
+    const check = () => void autoHold.run();
     navigator.usb.addEventListener('connect', check);
     return () => navigator.usb.removeEventListener('connect', check);
   }, []);
@@ -360,7 +265,7 @@ export function Phone() {
    */
   async function connectPhone() {
     // The press itself is the change of mind, the chooser's outcome aside: after it, auto-hold is back on.
-    released = false;
+    autoHold.released = false;
     setConnecting(true);
 
     try {
@@ -368,9 +273,9 @@ export function Phone() {
       // read the claim as nothing to pick and return null, so the press would look like it did nothing. Once the hold
       // settles the story is clear — a held phone means success and the status goes away, no phone means the attempt
       // ended without one and the chooser is the next thing to offer.
-      if (inFlight) {
+      if (autoHold.inFlight) {
         setStatus('A phone was plugged in — allow USB debugging on it to finish connecting.');
-        await inFlight.catch(() => undefined);
+        await autoHold.inFlight.catch(() => undefined);
 
         if (phoneStore.phone !== null) {
           setStatus(null);
@@ -453,7 +358,7 @@ export function Phone() {
    */
   function disconnect() {
     // Set before `release`, so the plug event a close may fire does not race with the flag.
-    released = true;
+    autoHold.released = true;
     setStatus(null);
     void phoneStore
       .release()
