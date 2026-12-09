@@ -112,6 +112,11 @@ test('each field is read off the Pokémon in the words the card can hold', () =>
   // A species with no gender says nothing of it, as an ordinary value does, and names it only on a card of its own.
   expect(named(['species', 'gender'], row(3))).toBe('Unown');
   expect(named(['gender'], row(3))).toBe('Genderless');
+
+  // Eternatus, which no gender search finds, has no gender mark either, so it shares Unown's card.
+  const eternatus: Row = { ...row(3), index: 14, species: 'Eternatus', dex: 890, gender: 'none' };
+
+  expect(groupsOf([row(3), eternatus], ['gender'], 'recent').map(card)).toEqual(['Genderless ×2']);
 });
 
 test('what the export cannot settle is a group of its own rather than a guess', () => {
