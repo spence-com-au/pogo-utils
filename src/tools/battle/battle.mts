@@ -5,7 +5,7 @@
 
 import { type GameData } from '../../core/game-master.mts';
 import { Bench } from './bench.mts';
-import { type Colour } from './minigame.mts';
+import { type Colour } from '../../core/png.mts';
 import { NO_STAGE_PAIR, NO_STAGES, type StagePair } from './damage.mts';
 import { Energy, Hits, OurEnergy, type Hold, type Matchup } from './energy.mts';
 import { Steady } from './health.mts';
@@ -53,9 +53,9 @@ export class Battle {
   /** Our bench: the switches to it, the energy banked on it and our switch timer. */
   readonly bench: Bench;
 
-  // Whether the opponent's energy is counted from a known point: the zero a battle starts at, for a lead never gone from
-  // the field, or a throw since it came in whose banner settled what the throw cost. One sent in from the bench may
-  // carry energy banked that the count cannot see, so it is not, until it throws.
+  // Whether the opponent's energy is counted from a known point: the zero a battle starts at, for a lead never gone
+  // from the field, or a throw since it came in whose banner settled what the throw cost. One sent in from the bench
+  // may carry energy banked that the count cannot see, so it is not, until it throws.
   anchored = true;
 
   // How many Pokémon each side has left as the HUD's Poké Balls last showed it, never more than the last count, a faint
@@ -73,9 +73,9 @@ export class Battle {
   // newcomer is told as having replaced.
   departed: string | null = null;
 
-  // Each side's HP as decided on from the bars read, a misread held back, and a bar not drawn on this frame keeping what
-  // an earlier one showed. The opponent's is the last one's until a newcomer's bar is drawn, which the camera does on
-  // most frames.
+  // Each side's HP as decided on from the bars read, a misread held back, and a bar not drawn on this frame keeping
+  // what an earlier one showed. The opponent's is the last one's until a newcomer's bar is drawn, which the camera does
+  // on most frames.
   readonly steady = new Steady();
 
   // The opponent's energy, counted off the hits on our bar, and the matchup as last read and how many frames the shield
@@ -92,8 +92,8 @@ export class Battle {
   readonly hits = new Hits();
   sparing: string | null | undefined;
 
-  // Where winning charge-move priority kept a throw for fear of fainting from going a fast move sooner, what it was told
-  // for, the opponent, its move and its energy: told once, rather than on every frame until the next hit.
+  // Where winning charge-move priority kept a throw for fear of fainting from going a fast move sooner, what it was
+  // told for, the opponent, its move and its energy: told once, rather than on every frame until the next hit.
   prioritised: string | undefined;
 
   // The hold of a bait in a mirror as last told: told once, as the bait lights alone, until a throw ends it.
@@ -153,8 +153,9 @@ export class Battle {
   // began, which a release and a second hold before a throw both keep, of this move or another, our energy growing
   // whichever is picked, counted only across the fight's own frames, back to back, where alone our fast moves gain it;
   // the frame and the time last counted; and whether it is held now. Ended by a throw of ours playing, ours fainting, a
-  // switch of ours seen to have gone through or the result screen; a tap dropped, a throw or a switch, leaves it running.
-  // `weigh` asks the hold again as it was last weighed, but for the time waited: what a switch under way leaves it to.
+  // switch of ours seen to have gone through or the result screen; a tap dropped, a throw or a switch, leaves it
+  // running. `weigh` asks the hold again as it was last weighed, but for the time waited: what a switch under way
+  // leaves it to.
   deferring:
     | {
         move: string;
@@ -212,9 +213,9 @@ export class Battle {
   }
 
   /**
-   * Forgets ours: the Pokémon of ours sent in next has moves of its own, perhaps a name, its own CP and HP, and no stages
-   * moved, all read again at once. A read finding no label keeps the moves it merges onto, so any left would stand for
-   * its own.
+   * Forgets ours: the Pokémon of ours sent in next has moves of its own, perhaps a name, its own CP and HP, and no
+   * stages moved, all read again at once. A read finding no label keeps the moves it merges onto, so any left would
+   * stand for its own.
    */
   forgetOwn(): void {
     this.seen = { ...this.seen, own: null, ownCp: null, ownTypes: null, moves: new Map() };

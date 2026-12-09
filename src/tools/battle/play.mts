@@ -83,9 +83,9 @@ export interface Choices {
   shield?: boolean;
 
   /**
-   * Whether the caller takes a throw of ours to be playing on this frame, swiped as a minigame from then until the throw
-   * plays though no tap here began it: a throw the opponent's came ahead of plays after theirs with no tap of its own,
-   * and its prompt, or the HUD hidden past `LEAD_IN_MS`, ends the minigame a tap began.
+   * Whether the caller takes a throw of ours to be playing on this frame, swiped as a minigame from then until the
+   * throw plays though no tap here began it: a throw the opponent's came ahead of plays after theirs with no tap of its
+   * own, and its prompt, or the HUD hidden past `LEAD_IN_MS`, ends the minigame a tap began.
    */
   minigame?: boolean;
 
@@ -99,12 +99,12 @@ export interface Choices {
   bench?: Point;
 
   /**
-   * The minigame's bubbles on this frame, as `bubbleSwipes` finds them, the first of those `GONE`, `PALEST` and `POPPED`
-   * keep whose swipe as aimed is `clear` swiped. None found, or none clear, waits through the minigame's lead-in, there
-   * being nothing to pop yet, and once this minigame's have been found since its throw was taken to be playing, there
-   * being none left; otherwise it sweeps rows, the finder perhaps missing the move's bubbles. Those found once they have
-   * been gone `OVER_MS`, or once `back` says, are waited through too, being the move playing out. Undefined, where the
-   * bubbles' colour is not known, sweeps rows throughout.
+   * The minigame's bubbles on this frame, as `bubbleSwipes` finds them, the first of those `GONE`, `PALEST` and
+   * `POPPED` keep whose swipe as aimed is `clear` swiped. None found, or none clear, waits through the minigame's
+   * lead-in, there being nothing to pop yet, and once this minigame's have been found since its throw was taken to be
+   * playing, there being none left; otherwise it sweeps rows, the finder perhaps missing the move's bubbles. Those
+   * found once they have been gone `OVER_MS`, or once `back` says, are waited through too, being the move playing out.
+   * Undefined, where the bubbles' colour is not known, sweeps rows throughout.
    */
   bubbles?: readonly Bubble[];
 
@@ -164,10 +164,11 @@ const MINIGAME: readonly (readonly [Point, Point])[] = [0.4, 0.52, 0.64, 0.76, 0
 
 /**
  * How long after a charged move's throw begins, its button going dark, its minigame's bubbles are waited for, in
- * milliseconds, before rows are swept instead. Over 210 throws of 23 kept runs the first bubble came 1.2s to 3.4s after,
- * behind `Get Ready!`, past 2.5s after 18: Palkia's Aqua Tail at night on a Pixel 8 Pro 2.64s after, and Kyogre's
- * Avalanche by day on a Pixel 4 XL 3.4s after. Counted from the tap instead, the throw's wait for the fast move under way
- * would count too. A minigame whose bubbles are not found after that is swept as before rather than not swiped at all.
+ * milliseconds, before rows are swept instead. Over 210 throws of 23 kept runs the first bubble came 1.2s to 3.4s
+ * after, behind `Get Ready!`, past 2.5s after 18: Palkia's Aqua Tail at night on a Pixel 8 Pro 2.64s after, and
+ * Kyogre's Avalanche by day on a Pixel 4 XL 3.4s after. Counted from the tap instead, the throw's wait for the fast
+ * move under way would count too. A minigame whose bubbles are not found after that is swept as before rather than not
+ * swiped at all.
  */
 const LEAD_IN_MS = 3_500;
 
@@ -207,8 +208,8 @@ const GONE = 0.5;
  * that was found for a quarter of a second before the first bubble of Spacial Rend and of Aqua Tail. The palest bubble
  * still to pop held 0.54, one of Mewtwo's by day found only in part. Over the minigames of 212 throws in 12 kept runs,
  * this alone kept a blob from being swiped on 31 frames, and the 27 looked at were the move playing out, its smoke, ice
- * or the bar it struck, a bubble popped, the trail a swipe leaves or Kyogre's belly, bar two that may have been a bubble
- * half hidden behind a trail or a chunk of ice.
+ * or the bar it struck, a bubble popped, the trail a swipe leaves or Kyogre's belly, bar two that may have been a
+ * bubble half hidden behind a trail or a chunk of ice.
  */
 const PALEST = 0.5;
 
@@ -386,10 +387,11 @@ const RETAP_MS = 1000;
 const HOLD_MS = 700;
 
 /**
- * How long the fight's own frames must run unbroken to end a minigame, in milliseconds. A move can play out with the HUD
- * up throughout: live, after Close Combat the fight came back with nothing hiding it, and the minigame, still waited on,
- * left 2.6s of it unplayed. Over 20 kept runs, a frame of a charged move under way read as the fight for 4 frames at a
- * time at most, the white of Kyogre's jaw through its own minigame among them, and a button tapped dims for 3.
+ * How long the fight's own frames must run unbroken to end a minigame, in milliseconds. A move can play out with the
+ * HUD up throughout: live, after Close Combat the fight came back with nothing hiding it, and the minigame, still
+ * waited on, left 2.6s of it unplayed. Over 20 kept runs, a frame of a charged move under way read as the fight for 4
+ * frames at a time at most, the white of Kyogre's jaw through its own minigame among them, and a button tapped dims for
+ * 3.
  */
 const FIGHT_MS = 300;
 
@@ -415,11 +417,11 @@ export class Player {
    * The stretch of the minigame under way that its bubbles have been found over, unbroken by `OVER_MS`, since its throw
    * was taken to be playing, after which a frame with none is its bubbles over rather than missed. The move then plays
    * out, read as `playing` until a frame of it that hides the HUD or the fight is back, with nothing to pop and no fast
-   * move to fire: in a
-   * kept run, `bubbleSwipes` found Avalanche's bubbles from 114.14s to 119.35s, never losing them for more than 0.3s,
-   * and rows were swept on from there through `Kyogre used Avalanche!` until 121.7s. Found before then, they may be no
-   * minigame's: live, after an Outrage tapped went unthrown, Kyurem having fainted to our fast move, the shards of its
-   * faint were found as Outrage's bubbles. With it, the most saturated share found over it, for `GONE` to judge by.
+   * move to fire: in a kept run, `bubbleSwipes` found Avalanche's bubbles from 114.14s to 119.35s, never losing them
+   * for more than 0.3s, and rows were swept on from there through `Kyogre used Avalanche!` until 121.7s. Found before
+   * then, they may be no minigame's: live, after an Outrage tapped went unthrown, Kyurem having fainted to our fast
+   * move, the shards of its faint were found as Outrage's bubbles. With it, the most saturated share found over it, for
+   * `GONE` to judge by.
    */
   #found: { from: number; to: number; vivid: number } | undefined;
 
@@ -508,8 +510,8 @@ export class Player {
     // A charged move thrown is the minigame next, inside frames that read as `playing` throughout, and over once the
     // throw itself plays and hides the HUD or the fight is back; as is a frame the caller says is a minigame, though no
     // tap here began it. The HUD hidden within `LEAD_IN_MS` of the button going dark is the throw beginning: live,
-    // Avalanche's wave of ice hid it for two frames a second after the tap, and its minigame, ended there, went unswiped
-    // for 2.5s. A prompt ends it whenever, the opponent's throw having come first.
+    // Avalanche's wave of ice hid it for two frames a second after the tap, and its minigame, ended there, went
+    // unswiped for 2.5s. A prompt ends it whenever, the opponent's throw having come first.
     const begun = this.#tapped?.lit !== undefined && now - this.#tapped.lit < LEAD_IN_MS;
     this.#fighting = state === 'battle' || state === 'charged' ? (this.#fighting ?? now) : undefined;
     const resumed = this.#fighting !== undefined && now - this.#fighting >= FIGHT_MS;
