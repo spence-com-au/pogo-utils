@@ -31,8 +31,7 @@ test('finds nothing over the game alone', () => {
 // A view PGSharp names nothing for is the overlay all the same, but another app's and one with no area are not.
 const leaf = (id: string, bounds: string, pkg = 'com.nianticlabs.pokemongo') =>
   `<node resource-id="${id}" package="${pkg}" bounds="${bounds}" />`;
-const dumped = (...nodes: string[]) =>
-  `<hierarchy rotation="0">${leaf('com.nianticlabs.pokemongo:id/unitySurfaceView', '[0,0][1440,2956]')}${nodes.join('')}</hierarchy>`;
+const dumped = (...nodes: string[]) => GAME_ALONE.replace('</hierarchy>', `${nodes.join('')}</hierarchy>`);
 
 test('takes a view PGSharp names nothing for as a panel, but not another app’s or an empty one', () => {
   const dump = dumped(
