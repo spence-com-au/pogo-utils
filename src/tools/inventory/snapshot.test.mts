@@ -2,9 +2,9 @@
  * The rows the converter makes of a made-up PGSharp export, read against the real game master so the species, forms and
  * types are the game's own. The export is `fixtures/snapshot.json`, thirteen entries — twelve Pokémon and an egg —
  * chosen for the fields that are worth a test rather than a real account: a form named off the suffix, an accented
- * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume on
- * a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is its
- * base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
+ * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume
+ * on a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is
+ * its base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
  * background and an event's, a species the game master does not know, and the egg, which is left out. The move table is
  * made up here, the loader that reads the real one living in the scan script.
  */
@@ -19,6 +19,17 @@ const SNAPSHOT = JSON.parse(readFileSync(new URL('./fixtures/snapshot.json', imp
 const rows = rowsOf(SNAPSHOT, DATA);
 const byDex = (dex: number) => rows.find((row) => row.raw.pokemonId === dex);
 const byForm = (formName: string) => rows.find((row) => row.raw.formName === formName);
+
+// The fixture's Pokémon `dex` as the export would name it under `formName`, a spelling the fixture does not carry.
+function rowFormed(dex: number, formName: string) {
+  const mon = SNAPSHOT.pokemons.find((candidate) => candidate.pokemonId === dex);
+
+  if (!mon?.pokemonDisplay) {
+    throw new Error(`the fixture has no Pokémon ${dex}`);
+  }
+
+  return rowsOf({ ...SNAPSHOT, pokemons: [{ ...mon, pokemonDisplay: { ...mon.pokemonDisplay, formName } }] }, DATA)[0];
+}
 
 test('an egg is left out and the rest are numbered from 1 in order', () => {
   expect(rows.map((row) => row.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
@@ -124,6 +135,23 @@ test('a costume named by a form is written under costume, with the base form kep
 test('a costume on a species with no ordinary form keeps the base its name points at', () => {
   // Sinistea has no null form, only Antique and Phony; the A Halloween costume sits on Antique, not the shorter Phony.
   expect(byDex(854)).toMatchObject({ species: 'Sinistea', form: 'Antique', costume: ['A Halloween 2026 01'] });
+});
+
+test('a form the game master does not have is noted, with the base form kept, not filed silently under it', () => {
+  const unmatched = rowFormed(25, 'PikachuNoSuchForm');
+
+  expect(unmatched).toMatchObject({ species: 'Pikachu', form: null, costume: [] });
+  expect(unmatched?.notes).toEqual(['form PikachuNoSuchForm is not in the game master']);
+});
+
+test('a species with no ordinary form falls back to its shortest-named one where no costume points at a base', () => {
+  // Sinistea has only Antique and Phony; with no costume to name a base, the shorter Phony stands in, and a suffix it
+  // does not have is noted all the same.
+  expect(rowFormed(854, 'SinisteaNormal')).toMatchObject({ form: 'Phony', notes: [] });
+  expect(rowFormed(854, 'SinisteaNoSuchForm')).toMatchObject({
+    form: 'Phony',
+    notes: ['form SinisteaNoSuchForm is not in the game master'],
+  });
 });
 
 test('a costume stated by number alone is the one the game’s costume enum names', () => {

@@ -10,6 +10,7 @@ import { expect, test } from 'vitest';
 
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
+import { testEveryZone } from '../testing/zones.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { atomsIn, ATOMS, isAtomName, NATIVE } from './atoms.js';
 import { cardsOf } from './cards.js';
@@ -122,10 +123,13 @@ test('a space between the name and `(` falls through to the ordinary grammar, no
 test('an explicit operator between the name and `(` keeps `(` as a grouping bracket', () => {
   // The companion case: with an operator between them, `costume` is the chip term and `(pikachu)` is a group — a
   // reader who wants both can combine them that way without triggering the atom rule.
-  const { tree, error } = read('costume & (pikachu)');
-
-  expect({ error }).toEqual({ error: null });
-  expect(tree && isGroup(tree) ? tree.parts.length : 0).toBe(2);
+  expect(read('costume & (pikachu)')).toEqual({
+    tree: group('all', [
+      { kind: 'term', id: 'costume', negated: false },
+      { kind: 'name', text: 'pikachu', negated: false },
+    ]),
+    error: null,
+  });
 });
 
 test('an unregistered name does not trigger the atom rule', () => {
@@ -134,10 +138,13 @@ test('an unregistered name does not trigger the atom rule', () => {
    * not a registered atom. `shiny & (lucky)` is the term `shiny` AND a group holding `lucky`, both of them kept by
    * the grammar untouched where no atom lives.
    */
-  const { tree, error } = read('shiny & (lucky)');
-
-  expect(error).toBeNull();
-  expect(tree && isGroup(tree) ? tree.parts.length : 0).toBe(2);
+  expect(read('shiny & (lucky)')).toEqual({
+    tree: group('all', [
+      { kind: 'term', id: 'shiny', negated: false },
+      { kind: 'term', id: 'lucky', negated: false },
+    ]),
+    error: null,
+  });
 });
 
 test('a bare `(x)` is still ordinary grouping', () => {
@@ -200,10 +207,16 @@ test('the atom composes with existing operators', () => {
    * the composed string carries the atom through them as its own text, and the page handles sendability through
    * `localOnly` rather than through the arrangement itself.
    */
-  const { tree, error } = read('costume(gofest 2026) & shiny,form(alola)');
-
-  expect({ error }).toEqual({ error: null });
-  expect(tree && isGroup(tree) ? tree.parts.length : 0).toBe(2);
+  expect(read('costume(gofest 2026) & shiny,form(alola)')).toEqual({
+    tree: group('all', [
+      { kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false },
+      group('any', [
+        { kind: 'term', id: 'shiny', negated: false },
+        { kind: 'atom', name: 'form', value: 'alola', negated: false },
+      ]),
+    ]),
+    error: null,
+  });
 });
 
 test('every string the page writes out of atom pills, it reads back into the same string', () => {
@@ -227,9 +240,19 @@ test('every string the page writes out of atom pills, it reads back into the sam
 
 test('`(a&b),(c&d)` grouping still works beside the atom rule', () => {
   // The registry-adjacency rule leaves ordinary grouping untouched.
-  const { error } = read('(pikachu&shiny),(pumpkaboo&xxl)');
-
-  expect(error).toBeNull();
+  expect(read('(pikachu&shiny),(pumpkaboo&xxl)')).toEqual({
+    tree: group('any', [
+      group('all', [
+        { kind: 'name', text: 'pikachu', negated: false },
+        { kind: 'term', id: 'shiny', negated: false },
+      ]),
+      group('all', [
+        { kind: 'name', text: 'pumpkaboo', negated: false },
+        { kind: 'term', id: 'xxl', negated: false },
+      ]),
+    ]),
+    error: null,
+  });
 });
 
 test('the costume judge is a folded substring match on the resolved human name, spaces kept', () => {
@@ -694,7 +717,9 @@ test('`level(…)` turns Copy off and comes back through a link and the box as t
   expect(read(clauses.join('&')).tree).toEqual(tree);
 });
 
-/** A plain row caught at a moment of the reader's own clock, so a span's edges fall where the reader's calendar does. */
+/**
+ * A plain row caught at a moment of the reader's own clock, so a span's edges fall where the reader's calendar does.
+ */
 const caughtAt = (moment: Date): Row => ({ ...byForm('CharmanderNormal'), caught: moment.getTime() });
 
 /** Local midnight at the start of a day. */
@@ -709,11 +734,12 @@ test('`caught(…)` reads every spelling of a date range as one pill holding the
   }
 });
 
-test('`caught(…)` holds a catch from the first moment of its span to the last, where the reader is', () => {
+testEveryZone('`caught(…)` holds a catch from the first moment of its span to the last, where the reader is', () => {
   /*
    * Each span with the moments just inside its ends and just outside them. They are built on the local clock, as the
-   * reader's calendar is, so the edges hold in whatever zone the suite runs: the last millisecond of 2024 is in
-   * `caught(2024)` wherever the reader is, and the first of 2025 is not.
+   * reader's calendar is, so the edges hold in each zone the sweep runs: the last millisecond of 2024 is in
+   * `caught(2024)` wherever the reader is, and the first of 2025 is not. New York's clocks go back on 1 November 2026
+   * and Sydney's forward on 4 October, so those days are 25 and 23 hours long there and still end at midnight.
    */
   const spans: [value: string, inside: Date[], outside: Date[]][] = [
     ['2024', [startOf(2024), endOf(2024, 12, 31)], [endOf(2023, 12, 31), startOf(2025)]],
@@ -726,6 +752,8 @@ test('`caught(…)` holds a catch from the first moment of its span to the last,
     ],
     ['2024-06-15..', [startOf(2024, 6, 15), startOf(2030)], [endOf(2024, 6, 14)]],
     ['..2019', [startOf(2016, 7, 6), endOf(2019, 12, 31)], [startOf(2020)]],
+    ['2026-11-01', [startOf(2026, 11, 1), endOf(2026, 11, 1)], [endOf(2026, 10, 31), startOf(2026, 11, 2)]],
+    ['2026-10-04', [startOf(2026, 10, 4), endOf(2026, 10, 4)], [endOf(2026, 10, 3), startOf(2026, 10, 5)]],
   ];
 
   for (const [value, inside, outside] of spans) {
@@ -1137,7 +1165,7 @@ test('an atom the game has no term for stays as typed and turns Copy off', () =>
 
     // Years the game's `year` does not take, and one it would write as only its first year.
     'caught(2015)',
-    'caught(2031..)',
+    'caught(2100..)',
     'caught(..2016)',
 
     // Every Pokémon, or none: the game has no term for none, and `judge.ts` answers a span over the whole range
@@ -1146,8 +1174,8 @@ test('an atom the game has no term for stays as typed and turns Copy off', () =>
     '!attack(..15)',
     'iv(0..)',
     'caught(2016..)',
-    '!caught(..2030)',
-    'caught(2016..2030)',
+    '!caught(..2099)',
+    'caught(2016..2099)',
 
     // And the text atoms, which no term matches exactly.
     'costume(gofest)',
@@ -1224,10 +1252,11 @@ test('every value an atom is written natively as finds what the atom finds, thro
   /*
    * Worked out by hand, and the same for either polarity. Of five bars or five stars, the closed spans that are not
    * all five are 14 and the open ones 8, missing the two open spans of all five: 22 for each stat and for the total.
-   * Of the fifteen years, the closed spans that are not all of them are 119 and the open ones 27, missing the two
-   * that take in every year and the `..2016` that `tree.ts` would close: 146.
+   * Of the seventeen years from 2016 to 2032, which is as far as the list above goes, the closed spans are 153 and
+   * the open ones 32, missing the `2016..` that takes in every year and the `..2016` that `tree.ts` would close:
+   * 185.
    */
-  expect(written).toBe(2 * (22 * 4 + 146));
+  expect(written).toBe(2 * (22 * 4 + 185));
 });
 
 test('Copy is on where every atom has a term, and the box seeds from the atoms as typed', () => {

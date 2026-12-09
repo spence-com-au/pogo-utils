@@ -28,8 +28,8 @@ import './events.css';
 import './map.css';
 import './search.css';
 import './pokedex.css';
-import './integrations.css';
 import './battle.css';
+import './integrations.css';
 
 import { byId } from './dom.js';
 import { Shell } from './shell.js';

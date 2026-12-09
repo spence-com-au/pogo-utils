@@ -115,18 +115,18 @@ test('folded panels are kept by id beside the favourites, and a refusal says so'
   expect(storeCollapsed([])).toBe(true);
   expect(loadCollapsed()).toEqual([]);
 
-  expect(storeCollapsed(['query', 'favourites'])).toBe(true);
-  expect(loadCollapsed()).toEqual(['query', 'favourites']);
+  expect(storeCollapsed(['results', 'favourites'])).toBe(true);
+  expect(loadCollapsed()).toEqual(['results', 'favourites']);
   expect(COLLAPSED_KEY.startsWith('pogo-utils:')).toBe(true);
 
-  storage.setItem(COLLAPSED_KEY, JSON.stringify(['query', 7, null, { id: 'favourites' }]));
+  storage.setItem(COLLAPSED_KEY, JSON.stringify(['results', 7, null, { id: 'favourites' }]));
 
-  expect(loadCollapsed()).toEqual(['query']);
+  expect(loadCollapsed()).toEqual(['results']);
 
   storage.refusesWrites = true;
 
   expect(storeCollapsed([])).toBe(false);
-  expect(loadCollapsed()).toEqual(['query']);
+  expect(loadCollapsed()).toEqual(['results']);
 });
 
 test('a storage that cannot be read reads as a first visit', () => {

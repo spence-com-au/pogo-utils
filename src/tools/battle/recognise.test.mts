@@ -90,8 +90,8 @@ test.each(pngs.filter((name) => !name.startsWith('switch-')))('%s shows the coun
 });
 
 /**
- * The button to flee the battle, wherever it is drawn clear of PGSharp's timer, which lies over the top of it on most of
- * the Pixel 4 XL's stills and over the middle of it on the Pixel 8 Pro's but Mega Mewtwo Y's, taken with the timer
+ * The button to flee the battle, wherever it is drawn clear of PGSharp's timer, which lies over the top of it on most
+ * of the Pixel 4 XL's stills and over the middle of it on the Pixel 8 Pro's but Mega Mewtwo Y's, taken with the timer
  * hidden: through the fight, under cloud and a night sky, through `Get Ready!` and the banners, and back after
  * Avalanche's minigame, fading in under a day sky and a night one before its disc is white. The minigame's stills hide
  * it.
@@ -166,7 +166,9 @@ test.each(pngs)('%s is blank only where the game draws nothing', (name) => {
   expect(blank(decodePng(readFileSync(FIXTURES + name)))).toBe(name === 'other-pixel8-black.png');
 });
 
-/** `other-pixel8-black` with a white square `side` pixels across near its foot at the left, where PGSharp's star sits. */
+/**
+ * `other-pixel8-black` with a white square `side` pixels across near its foot at the left, where PGSharp's star sits.
+ */
 function starred(side: number) {
   const image = decodePng(readFileSync(`${FIXTURES}other-pixel8-black.png`));
   const top = Math.round(0.86 * image.height);
