@@ -74,7 +74,7 @@ export const MODES: readonly { id: Mode; label: string }[] = [
   ...HUNTS.map(({ id }) => ({ id, label: tabLabels[id] })),
 ];
 
-export const modeOf = (value: string | null): Mode => MODES.find(({ id }) => id === value)?.id ?? 'pokemon';
+const modeOf = (value: string | null): Mode => MODES.find(({ id }) => id === value)?.id ?? 'pokemon';
 
 /**
  * Whether a species fills its tile in a mode: in the plain dex once it is in the game, and in a hunt's once some form

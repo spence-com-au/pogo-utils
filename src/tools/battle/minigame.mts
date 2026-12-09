@@ -14,10 +14,8 @@
  * and pales before it goes, so a blob paler than the most saturated on the frame is swiped only after the rest.
  */
 
-import { scale, type Image } from '../../core/png.mts';
+import { scale, type Colour, type Image } from '../../core/png.mts';
 import { type Point } from './layout.mts';
-
-export type Colour = readonly [r: number, g: number, b: number];
 
 /** A swipe through a blob of bubbles, and the share of the type's colour its pixels hold on average. */
 export interface Bubble {

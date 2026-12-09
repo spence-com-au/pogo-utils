@@ -41,8 +41,8 @@ export function openPhonePanel() {
 
 /**
  * Whether the reader has pressed Disconnect in this tab, which blocks auto-hold for the rest of its life: after it has
- * been said, taking the same phone back would mean nothing. A page reload clears it, which is the one way out short of a
- * press on Connect, which clears it too — a chooser is a change of mind, and dismissing it changes none of this.
+ * been said, taking the same phone back would mean nothing. A page reload clears it, which is the one way out short of
+ * a press on Connect, which clears it too — a chooser is a change of mind, and dismissing it changes none of this.
  */
 let released = false;
 
@@ -104,7 +104,10 @@ async function autoHold(): Promise<void> {
   }
 }
 
-/** The body of one auto-hold attempt: split out so `autoHold` can hand its promise to `connectPhone` through `inFlight`. */
+/**
+ * The body of one auto-hold attempt: split out so `autoHold` can hand its promise to `connectPhone` through
+ * `inFlight`.
+ */
 async function doHold(): Promise<void> {
   let devices;
 
@@ -409,8 +412,8 @@ export function Phone() {
 
   /**
    * Hold the demo phone. Never in place of a real one, which may be partway through something: its button is offered
-   * only while none is held, and `lend` sees to one lent to a battle, which nothing is held in place of, by taking it back
-   * over the demo once the battle ends.
+   * only while none is held, and `lend` sees to one lent to a battle, which nothing is held in place of, by taking it
+   * back over the demo once the battle ends.
    */
   async function holdDemo() {
     setStatus(null);
