@@ -26,7 +26,7 @@ export interface Stretch {
  */
 export type Kind<T> = ((value: string) => T) & { help: string; stretch?: (read: T) => Stretch; every?: Stretch };
 
-/** A span of whole numbers, both ends included. A null end is open. */
+/** A span of numbers, both ends included: whole ones for an IV, halves as well for a level. A null end is open. */
 export interface Span {
   from: number | null;
   to: number | null;
@@ -75,20 +75,27 @@ export function among(needle: string, names: readonly string[] | null): boolean 
 
 /**
  * `N`, `N-M`, `N-` and `-M` are the game's own spelling of a span, and `N..M`, `N..` and `..M` the one the dates have
- * to use. Both are taken, so a reader need not remember which call takes which.
+ * to use. Both are taken, so a reader need not remember which call takes which. `number` is the pattern one end is.
  */
-const NUMBERS = /^(\d+)?(?:(-|\.\.)(\d+)?)?$/u;
+const spanned = (number: string) => new RegExp(String.raw`^(${number})?(?:(-|\.\.)(${number})?)?$`, 'u');
+
+/** Whole numbers, as an IV is. */
+const NUMBERS = spanned(String.raw`\d+`);
+
+/** A whole number or one and a half, as a level is. `20..30` still splits at `..`, a half being `.5` and nothing else. */
+const LEVELS = spanned(String.raw`\d+(?:\.5)?`);
 
 /**
- * A number range. A reversed one is refused rather than turned round, as the game's own spans are: those have to read
- * whatever the game reads, but a call is this page's own, and a reader who wrote the ends the wrong way round has
- * probably mistyped one of them.
+ * A span written as `pattern` spells one, or a refusal naming `what` the value is not and an example of one that is. A
+ * reversed one is refused rather than turned round, as the game's own spans are: those have to read whatever the game
+ * reads, but a call is this page's own, and a reader who wrote the ends the wrong way round has probably mistyped one
+ * of them.
  */
-export function numberRange(value: string): Span {
-  const [, low, dash, high] = NUMBERS.exec(value) ?? [];
+function spanOf(pattern: RegExp, value: string, what: string): Span {
+  const [, low, dash, high] = pattern.exec(value) ?? [];
 
   if (low === undefined && high === undefined) {
-    throw new Error(`\`${value}\` is not a number or a range of them, such as \`40-45\` or \`40..\``);
+    throw new Error(`\`${value}\` is not ${what}`);
   }
 
   const from = low === undefined ? null : Number(low);
@@ -100,6 +107,10 @@ export function numberRange(value: string): Span {
 
   return { from, to };
 }
+
+/** A number range. */
+export const numberRange = (value: string): Span =>
+  spanOf(NUMBERS, value, 'a number or a range of them, such as `40-45` or `40..`');
 
 /**
  * A number range whose ends go no higher than `most`, as one IV's 15 or a total's 45, which `what` names in the refusal.
@@ -124,6 +135,29 @@ export function numberRangeUpTo(most: number, what: string): Kind<Span> {
     every: { from: 0, before: most + 1 },
   });
 }
+
+/**
+ * The lowest level and the highest, which are the first and last the game master gives a CP multiplier for. Candy takes
+ * a Pokémon to 50, and a Best Buddy's boost one past that.
+ */
+export const LEVEL_SPAN = { from: 1, to: 51 } as const;
+
+/**
+ * A level, or a span of them, in the halves a power-up moves a Pokémon by: `20.5`, `40-` or `30..35.5`. An end outside
+ * `LEVEL_SPAN` asks after a level no Pokémon has, and is refused as an IV past 15 is.
+ */
+export function levelRange(value: string): Span {
+  const span = spanOf(LEVELS, value, 'a level or a range of them, such as `20.5` or `40-`');
+  const { from, to } = LEVEL_SPAN;
+
+  if ([span.from, span.to].some((end) => end !== null && (end < from || end > to))) {
+    throw new Error(`A level runs from ${from} to ${to}, so \`${value}\` is out of range`);
+  }
+
+  return span;
+}
+
+levelRange.help = `Type a level from ${LEVEL_SPAN.from} to ${LEVEL_SPAN.to} between the brackets, such as \`20.5\`, or a span such as \`40-50\`.`;
 
 /** Whether a number is in a span, both ends included. */
 export const holds = (span: Span, number: number): boolean =>
