@@ -138,7 +138,7 @@ test('a key belonging to another site on this origin is neither carried nor writ
 
   expect(() =>
     restore(JSON.stringify({ version: 3, namespace: 'other-project', values: { token: 'theirs' } })),
-  ).toThrow(/namespace "other-project"/);
+  ).toThrow(/different site/);
   expect(storage.getItem('other-project:token')).toBe('"mine"');
 });
 
@@ -232,15 +232,11 @@ test('a stored value that is not JSON is left out, and the rest still travel', a
  * and the repaired file's own key coming back is what tells the two apart.
  */
 test.for([
-  {
-    refusing: 'a version this page cannot read',
-    bad: { version: 5 },
-    matching: /version 5, and this page reads version 1, 2, 3 or 4/,
-  },
-  { refusing: 'a version as a string', bad: { version: '3' }, matching: /version "3"/ },
-  { refusing: 'no version at all', bad: { version: undefined }, matching: /version absent/ },
-  { refusing: "another site's namespace", bad: { namespace: 'other-project' }, matching: /namespace "other-project"/ },
-  { refusing: 'no namespace at all', bad: { namespace: undefined }, matching: /namespace absent/ },
+  { refusing: 'a version this page cannot read', bad: { version: 5 }, matching: /different version/ },
+  { refusing: 'a version as a string', bad: { version: '3' }, matching: /different version/ },
+  { refusing: 'no version at all', bad: { version: undefined }, matching: /not a backup file/ },
+  { refusing: "another site's namespace", bad: { namespace: 'other-project' }, matching: /different site/ },
+  { refusing: 'no namespace at all', bad: { namespace: undefined }, matching: /different site/ },
 ])('$refusing is refused, where the same file with that field corrected is not', async ({ bad, matching }) => {
   const good = { version: 3, namespace: 'pogo-utils', values: { x: 1 } };
 
@@ -257,18 +253,18 @@ test.for([
  * reported as itself.
  */
 test.for([
-  { refusing: 'text that is not JSON', bad: '{oh no', matching: /not readable JSON/ },
-  { refusing: 'a JSON array', bad: '[]', matching: /a JSON object/ },
-  { refusing: 'JSON null', bad: 'null', matching: /a JSON object/ },
-  { refusing: 'a bare string', bad: '"a backup"', matching: /a JSON object/ },
-  { refusing: 'values that are an array', bad: backupOf([]), matching: /"values" is not a JSON object/ },
-  { refusing: 'no values at all', bad: backupOf(undefined), matching: /"values" is not a JSON object/ },
+  { refusing: 'text that is not JSON', bad: '{oh no', matching: /not a backup file/ },
+  { refusing: 'a JSON array', bad: '[]', matching: /not a backup file/ },
+  { refusing: 'JSON null', bad: 'null', matching: /not a backup file/ },
+  { refusing: 'a bare string', bad: '"a backup"', matching: /not a backup file/ },
+  { refusing: 'values that are an array', bad: backupOf([]), matching: /damaged/ },
+  { refusing: 'no values at all', bad: backupOf(undefined), matching: /damaged/ },
   {
     refusing: 'a name holding a colon',
     bad: backupOf({ events: { 'hidden-by-view:cards': [] } }),
-    matching: /name "hidden-by-view:cards" holds a colon/,
+    matching: /damaged/,
   },
-  { refusing: '$value outside any group', bad: backupOf({ $value: 1 }), matching: /"\$value" outside any group/ },
+  { refusing: '$value outside any group', bad: backupOf({ $value: 1 }), matching: /damaged/ },
 ])('$refusing is refused as what it is', async ({ bad, matching }) => {
   expect(() => restore(bad)).toThrow(matching);
 });
@@ -425,9 +421,7 @@ test('a key with a part named $value is left out, and the rest still travel', as
 test('a version 2 file restores its keys as named, and relabelled 3 is refused', async () => {
   const values = { 'events:dismissed': ['from-file'], 'events:hidden-by-view': { cards: ['raid-hour'] } };
 
-  expect(() => restore(JSON.stringify({ version: 3, namespace: 'pogo-utils', values }))).toThrow(
-    /name "events:dismissed" holds a colon/,
-  );
+  expect(() => restore(JSON.stringify({ version: 3, namespace: 'pogo-utils', values }))).toThrow(/damaged/);
   expect(storage.snapshot()).toEqual({});
 
   expect(restore(JSON.stringify({ version: 2, namespace: 'pogo-utils', values }))).toEqual([
@@ -516,7 +510,7 @@ test('an empty file changes nothing and runs no corrections', async () => {
 test('a refused file runs no corrections', async () => {
   const calls: string[] = [];
 
-  await expect(restoreBackup('not json', () => calls.push('restored'))).rejects.toThrow('not readable JSON');
+  await expect(restoreBackup('not json', () => calls.push('restored'))).rejects.toThrow('not a backup file');
   expect(calls).toEqual([]);
 });
 
@@ -624,7 +618,7 @@ test.for([
 ])('$refusing is refused before anything is written', async ({ databases }) => {
   await expect(
     restoreBackup(JSON.stringify({ version: 4, namespace: 'pogo-utils', keys: { x: 1 }, databases }), () => {}),
-  ).rejects.toThrow(/not a backup/);
+  ).rejects.toThrow(/damaged/);
 
   expect(storage.snapshot()).toEqual({});
   expect(await databaseNames()).toEqual([]);

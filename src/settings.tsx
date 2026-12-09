@@ -60,7 +60,7 @@ export function Settings() {
           : `Restored ${written} saved item${written === 1 ? '' : 's'}.`,
       );
     } catch (e) {
-      setStatus(`Could not restore that backup: ${said(e)}`);
+      setStatus(`Could not restore that file: ${said(e)}`);
     }
   }
 
