@@ -39,11 +39,10 @@ export function adbCli(serial?: string): Transport {
     // Raw pixels rather than `-p`'s PNG, which the phone takes longer to compress than USB takes to carry the pixels:
     // 0.87s a screenshot on a Pixel 4 XL against 1.2s, and no inflating it again here.
     //
-    // Its stderr thrown away on the phone, since `exec-out` runs it with stderr on the same stream as the pixels: a
-    // phone with two screens, a foldable, warns there that it picked the first, ahead of the header. The redirect goes
-    // in the one argument `adb` passes on as it is, where it quotes each one after. A screenshot that fails then hands
-    // back nothing, which `decodeScreencap` refuses, naming the command to run by hand to see why.
-    screencap: () => adb(['exec-out', 'screencap 2>/dev/null']),
+    // Over the shell protocol, which keeps stderr apart from the pixels where `exec-out` would put it ahead of the
+    // header: a phone with two screens, a foldable, warns there that it took the first. A screenshot that fails exits
+    // non-zero, so `adb` rejects with `screencap`'s own words.
+    screencap: () => adb(['shell', 'screencap']),
   };
 }
 

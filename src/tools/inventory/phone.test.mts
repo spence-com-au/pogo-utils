@@ -149,7 +149,7 @@ describe.concurrent('scan', () => {
       });
 
       // It reads the export off the phone, and neither looks at the screen nor touches it.
-      expect(phone.calls.filter((call) => call.startsWith('exec-out') || call.startsWith('shell input'))).toStrictEqual(
+      expect(phone.calls.filter((call) => call === 'shell screencap' || call.startsWith('shell input'))).toStrictEqual(
         [],
       );
     },
