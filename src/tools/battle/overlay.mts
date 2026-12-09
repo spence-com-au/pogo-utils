@@ -1,8 +1,9 @@
 /**
  * PGSharp's overlay — its star, the toolbar the star opens, its timer and whatever else it draws — against what the
  * battle reads and taps. Drawn over the game, it spoils whatever is under it: a pixel a reader samples reads PGSharp's,
- * a word OCR reads goes missing, and a tap goes to PGSharp. Where it lies is found before a run and between its battles,
- * and a run whose overlay covers any reader's `Area` is refused rather than left to fail as though the bot were wrong.
+ * a word OCR reads goes missing, and a tap goes to PGSharp. Where it lies is found before a run and between its
+ * battles, and a run whose overlay covers any reader's `Area` is refused rather than left to fail as though the bot
+ * were wrong.
  *
  * PGSharp draws its overlay as views of its own inside the game's window, so `dumpsys window` lists none of it, but
  * `uiautomator dump` lists every one with its bounds: on a Pixel 4 XL, the star as `hl_floating_icon`, each of the open
@@ -123,7 +124,10 @@ export class Covered extends Error {
   }
 }
 
-/** Throws `Covered` where `dump`'s overlay covers any reader's area on a screen the shape of `screen`, and otherwise answers it. */
+/**
+ * Throws `Covered` where `dump`'s overlay covers any reader's area on a screen the shape of `screen`, and otherwise
+ * answers it.
+ */
 export function checkOverlay(dump: string, screen: Size): Panel[] {
   const panels = panelsOf(dump, screen);
   const by = covered(panels, areas(screen));
