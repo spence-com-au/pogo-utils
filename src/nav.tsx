@@ -1,9 +1,8 @@
 /**
  * The top tab bar, rendered from the one page table rather than written out per page.
  *
- * This is the duplication the move onto a single document was able to delete: the same five links were a `<nav>` block
- * in each of the five documents, each block marking a different tab `aria-current` by hand, so adding a page meant six
- * edits and getting one wrong showed as two current tabs or none.
+ * Every link and its `aria-current` come from that table, so a new page's tab needs no edit here and no page can show
+ * two current tabs or none.
  */
 
 import { useEffect, useRef } from 'preact/hooks';

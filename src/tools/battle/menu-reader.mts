@@ -28,9 +28,9 @@ import { readCard } from './selection.mts';
 
 /**
  * How long a screen must read as `other` before it is screenshot as a menu. A battle shows `other` for a second or two
- * at a time — a banner over the HUD, the opponent's charged move — and a screenshot costs one, with OCR on top. The read
- * runs beside the battle rather than holding it up: awaited, it left the battle unplayed for as long as the screenshot
- * and OCR took after every charged move, the loop learning only then that the battle had come back.
+ * at a time — a banner over the HUD, the opponent's charged move — and a screenshot costs one, with OCR on top. The
+ * read runs beside the battle rather than holding it up: awaited, it left the battle unplayed for as long as the
+ * screenshot and OCR took after every charged move, the loop learning only then that the battle had come back.
  */
 export const MENU_AFTER_MS = 1_500;
 
@@ -182,8 +182,8 @@ export class MenuReader {
 
           const seen = await readMenu(screenshot, { ...this.#mode, result });
 
-          // Any menu after a battle ends it, not only its result: GO Battle League has gone from a faint straight to its
-          // card, with no verdict to read.
+          // Any menu after a battle ends it, not only its result: GO Battle League has gone from a faint straight to
+          // its card, with no verdict to read.
           const ended = result && seen.screen !== 'unknown';
 
           // The verdict fades in over a ✓ already teal, which is all a result after a battle is known by: the demo
@@ -246,9 +246,11 @@ export class MenuReader {
       this.#noBattle = 0;
     }
 
-    const silhouettes = menu.screen === 'party' && 'tap' in menu ? readParty(screenshot, this.#icons) : [];
+    let silhouettes: (string | null)[] = [];
 
     if (menu.screen === 'party' && 'tap' in menu) {
+      silhouettes = readParty(screenshot, this.#icons);
+
       if (mode.mode === 'gbl' && menu.cap !== undefined) {
         this.#cap = menu.cap;
       }

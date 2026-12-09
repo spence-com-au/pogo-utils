@@ -99,8 +99,10 @@ Report in the chat, in this order, then wait for the user:
 1. Edit `src/search/terms.ts` and set the date after "listed them on" in the doc comment above `LEGACY_MOVES` to the day
    p337 was read. A ceiling that changes takes its doc comment with it, since that comment says why the ceiling is what
    it is.
-2. Run `pnpm lint` and `pnpm test src/search`. The `legacymovesets` preset's expected clauses in
-   `src/search/query.test.ts` move with `LEGACY_MOVES`, so update them and check the diff is only the rows you changed.
+2. Run `pnpm lint` and `pnpm test src/search`. The `legacymovesets` query is generated from `LEGACY_MOVES` by
+   `legacySearch()`, so no test holds its clauses, but `meant.legacymovesets` in `src/search/query.test.ts` lists the
+   move each of its clauses names: one per run of species neighbouring in dex order that share a move, in dex order. A
+   change that starts, ends, splits or joins a run changes that list, so update it to match.
 3. Commit and open one pull request for the run, as the repository's `CLAUDE.md` and pull request rules say.
 4. File each approved term or level candidate with the `feature-request` skill, naming the source and quoting the row,
    and link the issues from the pull request.

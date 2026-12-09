@@ -33,10 +33,10 @@ const TRAINING: Mode = { mode: 'training', leader: 'blanche', league: 'ultra' };
 const GBL: Mode = { mode: 'gbl', league: 'ultra' };
 
 /**
- * A reader in `mode` of a phone whose every screenshot is `screen`, loading a league's meta by `metaOf`, and what it was
- * told and did: the events it told, each tap and swipe, how many screenshots it took and how often it told of progress.
- * `lost` is what the run answers when asked whether it is lost, and `time` the clock, which moves only as the reader
- * waits or a test moves it.
+ * A reader in `mode` of a phone whose every screenshot is `screen`, loading a league's meta by `metaOf`, and what it
+ * was told and did: the events it told, each tap and swipe, how many screenshots it took and how often it told of
+ * progress. `lost` is what the run answers when asked whether it is lost, and `time` the clock, which moves only as the
+ * reader waits or a test moves it.
  */
 function readerOf(screen: Image, mode: Mode = TRAINING, metaOf?: Options['metaOf']) {
   const told = {
@@ -84,9 +84,12 @@ function readerOf(screen: Image, mode: Mode = TRAINING, metaOf?: Options['metaOf
   return { reader, told };
 }
 
-/** What `poll` answers once the read it began beside the loop is back. */
+/**
+ * What `poll` answers once the read it began beside the loop is back. It waits as long as the read takes, which is
+ * under load as long as the suite's `testTimeout` lets it, rather than a budget of its own.
+ */
 async function polled(reader: MenuReader, battling: boolean, battles: number): Promise<Read> {
-  for (let tries = 0; tries < 500; tries++) {
+  for (;;) {
     const read = reader.poll(battling, battles);
 
     if (read) {
@@ -95,8 +98,6 @@ async function polled(reader: MenuReader, battling: boolean, battles: number): P
 
     await setTimeout(10);
   }
-
-  throw new Error('no read came back');
 }
 
 /** `menu` as `act` is handed it, off `screen`, read with no battle before it. */

@@ -110,9 +110,9 @@ function releaseSource(store: ReleaseStore, id: string, name: string, action: st
 /**
  * Every kind of notice, in the order the list shows them. PGSharp's link downloads the APK, the same one the
  * Integrations page's button names. The Coin Bag's opens the release's page instead, which is where a reader picks the
- * APK or the IPA.
+ * APK or the IPA. Exported for the test that holds each to its own store.
  */
-const SOURCES: readonly Source[] = [
+export const SOURCES: readonly Source[] = [
   releaseSource(pgsharpReleaseStore, 'pgsharp', 'PGSharp', 'Download the APK'),
   releaseSource(coinBagReleaseStore, 'coin-bag', 'Coin Bag', 'See the release'),
   { notices: eventNotices, clearAll: () => eventStore.acknowledge(eventStore.newlyVisible()) },

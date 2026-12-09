@@ -13,7 +13,7 @@
 
 import { type Moves } from '../../core/moves.mts';
 import { ocrLine } from '../../core/ocr.mts';
-import { crop, median, rgb, type Image } from '../../core/png.mts';
+import { crop, medianRgb, rgb, type Image } from '../../core/png.mts';
 import { around, down, place, tall, type Area, type Size } from './layout.mts';
 
 /**
@@ -102,7 +102,7 @@ function silhouetteOfCard(image: Image, x: number): Silhouette {
   const unit = image.width;
   const [cx, cy] = [x * unit, down(CARD_Y, CARD_ANCHOR, image) * image.height];
   const samples = CARD_SAMPLES.map(([dx, dy]) => rgb(image, cx + dx * HALF * unit, cy + dy * HALF * unit));
-  const card = [0, 1, 2].map((k) => median(samples.map((sample) => sample[k] ?? 0)));
+  const card = medianRgb(samples);
   const silhouette = new Uint8Array(GRID * GRID);
 
   for (let j = 0; j < GRID; j++) {
@@ -187,7 +187,10 @@ export async function readCps(image: Image, read = ocrLine): Promise<(number | n
 
 const SIDES = ['left', 'middle', 'right'];
 
-/** What the party screen is read off, for `overlay.mts`: each card, its outline and the CP over it, tapped at its middle. */
+/**
+ * What the party screen is read off, for `overlay.mts`: each card, its outline and the CP over it, tapped at its
+ * middle.
+ */
 export function areas(screen: Size): Area[] {
   return CARD_XS.map((x, card) => {
     const cp = down(CARD_Y + CP_ABOVE, CARD_ANCHOR, screen);
