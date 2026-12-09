@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, expect, test } from 'vitest';
 import { type Area } from './layout.mts';
 import { areas as menuAreas, readMenu, readOutcome } from './menus.mts';
-import { areas as partyAreas, readCps, readParty, silhouetteOfIcon } from './party.mts';
+import { areas as partyAreas, readCps, readParty } from './party.mts';
 import { areas as healthAreas, readHealth } from './health.mts';
 import { areas as readAreas, readBanner, readBattle } from './read.mts';
 import {
@@ -31,8 +31,9 @@ import {
   recognise,
 } from './recognise.mts';
 import { areas as selectionAreas, isSelection, pinkCell, readPanel } from './selection.mts';
-import { areas as typingAreas, iconColour, readTypes } from './typing.mts';
+import { areas as typingAreas, readTypes } from './typing.mts';
 import { DATA } from '../../testing/game-master.mts';
+import { ICONS, TYPE_COLOURS } from './node/test-fixtures.mts';
 
 afterAll(useWasmEngine());
 
@@ -42,11 +43,6 @@ const fixtures = (pattern: RegExp) =>
   readdirSync(dir)
     .map((file) => file.replace(/[.]png$/, ''))
     .filter((name) => pattern.test(name));
-
-const ICONS = readdirSync(new URL('fixtures/icons/', import.meta.url)).map((icon) => ({
-  species: DATA.forms.find((form) => form.icon === icon)?.species ?? icon,
-  silhouette: silhouetteOfIcon(fixture(`icons/${icon.replace(/[.]png$/, '')}`)),
-}));
 
 /** The side of the squares the screen is shuffled in, in widths: a letter or two, short of any word read. */
 const BLOCK = 0.03;
@@ -203,11 +199,6 @@ test.each(fixtures(/^menu-pixel8-(selection-searched|search|held)(?!-palkia-low)
 
 /** Every frame of a battle, its prompts and its minigame, and the frames around it that are not one. */
 const BATTLE = /^(battle|charged|shield|switch|other)-/;
-
-/** The game's icon for each type's colour, as `run` reads the HUD's icons by. */
-const TYPE_COLOURS = Object.fromEntries(
-  DATA.types.map((type) => [type, iconColour(fixture(`types/POKEMON_TYPE_${type.toUpperCase()}`))]),
-);
 
 test.each(fixtures(BATTLE))('tells %s apart as it does whole with all but its areas scrambled', (name) => {
   const image = fixture(name);
