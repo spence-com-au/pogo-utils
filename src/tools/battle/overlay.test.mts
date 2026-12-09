@@ -28,6 +28,29 @@ test('finds nothing over the game alone', () => {
   expect(panelsOf(GAME_ALONE, PIXEL_4_XL)).toEqual([]);
 });
 
+// A view PGSharp names nothing for is the overlay all the same, but another app's and one with no area are not.
+const leaf = (id: string, bounds: string, pkg = 'com.nianticlabs.pokemongo') =>
+  `<node resource-id="${id}" package="${pkg}" bounds="${bounds}" />`;
+const dumped = (...nodes: string[]) =>
+  `<hierarchy rotation="0">${leaf('com.nianticlabs.pokemongo:id/unitySurfaceView', '[0,0][1440,2956]')}${nodes.join('')}</hierarchy>`;
+
+test('takes a view PGSharp names nothing for as a panel, but not another app’s or an empty one', () => {
+  const dump = dumped(
+    leaf('com.nianticlabs.pokemongo:id/hl_new_thing', '[144,304][288,608]'),
+    leaf('com.nianticlabs.pokemongo:id/hl_floating_icon', '[0,0][144,296]', 'com.example.other'),
+    leaf('com.nianticlabs.pokemongo:id/hl_cd', '[100,100][100,200]'),
+    leaf('com.nianticlabs.pokemongo:id/hl_cd', '[100,200][200,200]'),
+  );
+
+  expect(panelsOf(dump, PIXEL_4_XL)).toEqual([{ name: 'panel', box: [0.1, 0.1, 0.2, 0.2] }]);
+});
+
+test('refuses a view PGSharp names nothing for, saying to close it', () => {
+  expect(() =>
+    checkOverlay(dumped(leaf('com.nianticlabs.pokemongo:id/hl_new_thing', '[0,0][1440,2956]')), PIXEL_4_XL),
+  ).toThrow(/^PGSharp's panel covers .*: close it or hide the overlay\.$/);
+});
+
 test('says so where uiautomator dump answers with no views', () => {
   expect(() => panelsOf('ERROR: could not get idle state.\n', PIXEL_4_XL)).toThrow(
     /^PGSharp's overlay could not be looked for: uiautomator dump said "ERROR: could not get idle state."$/,
