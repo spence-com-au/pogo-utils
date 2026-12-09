@@ -257,6 +257,10 @@ export function parseBackup(text: string): Backup {
     case 4:
       return { keys: keysIn(groupIn(parsed, 'keys')), databases: databasesIn(groupIn(parsed, 'databases')) };
 
+    // Every version writes one, so a file without it was never a backup at all.
+    case undefined:
+      throw new Error(NOT_A_BACKUP);
+
     default:
       throw new Error('it comes from a different version of this site');
   }

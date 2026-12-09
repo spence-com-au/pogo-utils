@@ -234,7 +234,7 @@ test('a stored value that is not JSON is left out, and the rest still travel', a
 test.for([
   { refusing: 'a version this page cannot read', bad: { version: 5 }, matching: /different version/ },
   { refusing: 'a version as a string', bad: { version: '3' }, matching: /different version/ },
-  { refusing: 'no version at all', bad: { version: undefined }, matching: /different version/ },
+  { refusing: 'no version at all', bad: { version: undefined }, matching: /not a backup file/ },
   { refusing: "another site's namespace", bad: { namespace: 'other-project' }, matching: /different site/ },
   { refusing: 'no namespace at all', bad: { namespace: undefined }, matching: /different site/ },
 ])('$refusing is refused, where the same file with that field corrected is not', async ({ bad, matching }) => {
