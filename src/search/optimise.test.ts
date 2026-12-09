@@ -384,7 +384,7 @@ test('an any holding every term of an exhaustive category asks nothing, whatever
 test('every gender is not every Pokémon, so no choice of them is rewritten', () => {
   const gender = category('gender');
 
-  // The community phrase list has Eternatus as none of the three.
+  // The game finds Eternatus under none of the three.
   expect([gender.exclusive, gender.exhaustive]).toEqual([true, undefined]);
 
   // `!female` is shorter, and takes in the Eternatus this leaves out.
