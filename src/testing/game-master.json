@@ -36837,7 +36837,7 @@
       "genderless": true
     }
   ],
-  "costumes": [
+  "costumeIcons": [
     {
       "dex": 1,
       "name": "Jan 2020",
@@ -38996,7 +38996,7 @@
       "evolves": null
     }
   ],
-  "costumeNumbers": {
+  "costumes": {
     "1": { "name": "Holiday 2016", "evolves": true },
     "2": { "name": "Anniversary", "evolves": true },
     "3": { "name": "One Year Anniversary", "evolves": true },

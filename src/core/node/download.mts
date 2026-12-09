@@ -15,11 +15,11 @@ import {
   type Background,
   type CombatMove,
   type Costume,
+  type CostumeIcon,
   type Evolution,
   type Form,
   type GameData,
   type Move,
-  type NumberedCostume,
 } from '../game-master.mts';
 import { decodePng, type Image } from '../png.mts';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -388,12 +388,12 @@ export function profileBackgroundsOf(typings: string, templates: readonly Templa
 }
 
 /**
- * Every costume by its number in the `Costume` enum of the protocol's typings, named as `Costume` names the same one
- * off its icon, so the two meet: `JAN_2020_NOEVOLVE = 11` is `Jan 2020`, unable to evolve. Exported for
+ * Every costume by its number in the `Costume` enum of the protocol's typings, named as `CostumeIcon` names the same
+ * one off its icon, so the two meet: `JAN_2020_NOEVOLVE = 11` is `Jan 2020`, unable to evolve. Exported for
  * `download.test.mts`.
  */
-export function costumeNumbersOf(typings: string): Record<number, NumberedCostume> {
-  const costumes: Record<number, NumberedCostume> = {};
+export function costumesOf(typings: string): Record<number, Costume> {
+  const costumes: Record<number, Costume> = {};
 
   for (const [name, number] of enumOf(typings, 'Costume')) {
     const [, base = name, noEvolve] = /^(.+?)(_NOEVOLVE)?$/.exec(name) ?? [];
@@ -764,13 +764,13 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  // The game master's costumes and the ones only the artwork knows, as `Costume` describes. `_NOEVOLVE` is a second
+  // The game master's costumes and the ones only the artwork knows, as `CostumeIcon` describes. `_NOEVOLVE` is a second
   // icon for a costume the game also hands out unable to evolve, which the chip reader needs to tell `item`,
   // `tradeevolve` and `evolvequest` yes from no: a costume name with both icons has two entries here, one per icon.
   // Form-costumes carry their own `evolutions` on the Form, so their `evolves` is null — the chip reads the form's
   // branches rather than the base's.
   const shinyOf = (icon: string) => (index.has(shinyIcon(icon)) ? shinyIcon(icon) : null);
-  const costumed: Costume[] = forms.flatMap((f) =>
+  const costumed: CostumeIcon[] = forms.flatMap((f) =>
     f.costume && f.form !== null && f.icon !== null
       ? [{ dex: f.dex, name: f.form, icon: f.icon, shiny: f.shiny, evolves: null }]
       : [],
@@ -810,15 +810,15 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
   }
 
   const protocol = fromProtocol((typings) => ({
-    costumeNumbers: costumeNumbersOf(typings),
+    costumes: costumesOf(typings),
     backgrounds: backgroundsOf(typings, templates),
     profileBackgrounds: profileBackgroundsOf(typings, templates),
   }));
 
   return {
     forms: forms.sort((a, b) => a.dex - b.dex),
-    costumes: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
-    costumeNumbers: protocol.costumeNumbers,
+    costumeIcons: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
+    costumes: protocol.costumes,
     moves,
     moveNumbers,
     backgrounds: protocol.backgrounds,

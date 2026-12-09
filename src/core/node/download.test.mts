@@ -19,7 +19,7 @@ import {
   cached,
   cachedAs,
   cachedIcon,
-  costumeNumbersOf,
+  costumesOf,
   GAME_MASTER_CACHE,
   ICON_CACHE,
   loadGameData,
@@ -323,23 +323,21 @@ test('a background the game master marks eligible is one the profile can show', 
  * fails here in its Dependabot pull request rather than at the next vend.
  */
 test('a costume the export gives by number is named as its icon names it, and `_NOEVOLVE` says it cannot evolve', async () => {
-  const { costumeNumbers } = await load([PLAYER_LEVEL]);
+  const { costumes } = await load([PLAYER_LEVEL]);
 
-  expect(Object.keys(costumeNumbers).length).toBeGreaterThan(80);
-  expect(costumeNumbers[0]).toBeUndefined();
-  expect(costumeNumbers[1]).toEqual({ name: 'Holiday 2016', evolves: true });
-  expect(costumeNumbers[7]).toEqual({ name: 'November 2018', evolves: true });
-  expect(costumeNumbers[11]).toEqual({ name: 'Jan 2020', evolves: false });
+  expect(Object.keys(costumes).length).toBeGreaterThan(80);
+  expect(costumes[0]).toBeUndefined();
+  expect(costumes[1]).toEqual({ name: 'Holiday 2016', evolves: true });
+  expect(costumes[7]).toEqual({ name: 'November 2018', evolves: true });
+  expect(costumes[11]).toEqual({ name: 'Jan 2020', evolves: false });
 
   // The same costume able to evolve and not is two numbers of one name.
   expect(
-    costumeNumbersOf(
+    costumesOf(
       'namespace Rpc {\n  enum Costume {\n    UNSET = 0,\n    GOFEST_2021 = 1,\n    GOFEST_2021_NOEVOLVE = 2\n  }\n}',
     ),
   ).toEqual({ 1: { name: 'Gofest 2021', evolves: true }, 2: { name: 'Gofest 2021', evolves: false } });
-  expect(() => costumeNumbersOf('namespace Rpc {\n  enum CostumeType {\n    UNSET = 0\n  }\n}')).toThrow(
-    'no `Costume` enum',
-  );
+  expect(() => costumesOf('namespace Rpc {\n  enum CostumeType {\n    UNSET = 0\n  }\n}')).toThrow('no `Costume` enum');
 });
 
 /**
@@ -349,16 +347,14 @@ test('a costume the export gives by number is named as its icon names it, and `_
  * snapshot reads a number it lacks as every costume the dex could be wearing.
  */
 test('the game masters the site and the tests ship number each costume as the installed package does', async () => {
-  const { costumeNumbers } = await load([PLAYER_LEVEL]);
+  const { costumes } = await load([PLAYER_LEVEL]);
   const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
 
   for (const [file, shipped] of [
-    ['data/game-master.json', site.costumeNumbers],
-    ['src/testing/game-master.json', DATA.costumeNumbers],
+    ['data/game-master.json', site.costumes],
+    ['src/testing/game-master.json', DATA.costumes],
   ] as const) {
-    const installed = Object.fromEntries(
-      Object.keys(shipped).map((number) => [number, costumeNumbers[Number(number)]]),
-    );
+    const installed = Object.fromEntries(Object.keys(shipped).map((number) => [number, costumes[Number(number)]]));
 
     expect(Object.keys(shipped).length, file).toBeGreaterThan(80);
     expect(shipped, file).toEqual(installed);
@@ -1060,7 +1056,7 @@ test('a costume is a marked form with artwork or artwork alone, sorted by dex an
     ].map((path) => ({ path })),
   };
 
-  const { costumes } = await load(
+  const { costumeIcons } = await load(
     [
       PLAYER_LEVEL,
       {
@@ -1083,7 +1079,7 @@ test('a costume is a marked form with artwork or artwork alone, sorted by dex an
     { listing },
   );
 
-  expect(costumes).toStrictEqual([
+  expect(costumeIcons).toStrictEqual([
     { dex: 10, name: 'Flower Crown', icon: 'pm10.cFLOWER_CROWN.icon.png', shiny: null, evolves: true },
     {
       dex: 25,

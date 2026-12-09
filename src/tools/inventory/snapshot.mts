@@ -463,7 +463,7 @@ function maxMovesOf(slots: readonly BreadMove[]): MaxMoves {
 }
 
 /**
- * The costumes a dex could be wearing when the export gives one by a number the vended `costumeNumbers` does not have,
+ * The costumes a dex could be wearing when the export gives one by a number the vended `costumes` does not have,
  * one newer than the protocol package: the game master's costumes for the dex, minus the ones that are costume forms,
  * since `formName` would have named those. Null where that leaves nothing, the schema's "nothing answered" — not the
  * empty list, which says a costume was worn and none of them fit.
@@ -475,7 +475,9 @@ function enumCostumes(data: GameData, dex: number | null): string[] | null {
 
   const forms = new Set(data.forms.filter((form) => form.dex === dex && form.costume).map((form) => form.form));
   const names = [
-    ...new Set(data.costumes.filter((costume) => costume.dex === dex && !forms.has(costume.name)).map((c) => c.name)),
+    ...new Set(
+      data.costumeIcons.filter((costume) => costume.dex === dex && !forms.has(costume.name)).map((c) => c.name),
+    ),
   ];
 
   return names.length > 0 ? names : null;
@@ -495,7 +497,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
   // A form-named costume (`worn`) is exact, and so is one the game's costume enum numbers. One numbered past the vended
   // enum is every costume the dex could be wearing, and the empty list is a Pokémon wearing none.
   const number = display?.costume ?? 0;
-  const numbered = data.costumeNumbers[number];
+  const numbered = data.costumes[number];
   const costume =
     worn !== null
       ? [worn]

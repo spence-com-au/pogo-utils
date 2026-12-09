@@ -144,7 +144,7 @@ test('a costume numbered past the vended enum lists the dex candidates, not null
   // The row carries every costume the dex could wear (minus the ones that are forms, which `formName` would have
   // named), as the walk does — not null, which is "nothing answered", and not the empty list, which is "wears none".
   const candidates = [
-    ...new Set(DATA.costumes.filter((costume) => costume.dex === 700).map((costume) => costume.name)),
+    ...new Set(DATA.costumeIcons.filter((costume) => costume.dex === 700).map((costume) => costume.name)),
   ];
 
   expect(candidates.length).toBeGreaterThan(1);

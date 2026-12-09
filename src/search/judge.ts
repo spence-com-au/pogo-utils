@@ -33,7 +33,7 @@ export interface Collection {
     GameData,
     | 'adventure'
     | 'combat'
-    | 'costumeNumbers'
+    | 'costumeIcons'
     | 'costumes'
     | 'cpm'
     | 'effectiveness'
@@ -338,7 +338,7 @@ export function judging({ rows, data, now }: Collection) {
   // their own `evolutions` on the Form settle the chip without weighing variants.
   const nonFormCostumesByDex = new Map<number, { name: string; evolves: boolean }[]>();
 
-  for (const costume of data.costumes) {
+  for (const costume of data.costumeIcons) {
     if (costume.evolves === null) {
       continue;
     }
@@ -387,7 +387,7 @@ export function judging({ rows, data, now }: Collection) {
 
     const base = formByKey.get(`${row.dex}|${row.form ?? ''}`);
     const baseAnswer = base === undefined ? null : base.evolutions.some((evolution) => evolution[kind]);
-    const numbered = data.costumeNumbers[row.raw.costume];
+    const numbered = data.costumes[row.raw.costume];
 
     if (numbered !== undefined && row.costume?.length === 1 && row.costume[0] === numbered.name) {
       return numbered.evolves ? baseAnswer : false;
