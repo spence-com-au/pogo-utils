@@ -51,8 +51,8 @@ export interface Form {
    * Every move this form can hold: the ordinary pools, the elite ones a legacy Pokémon may carry, Rayquaza's
    * untradeable Dragon Ascent, the Frustration and Return a shadow or purified one has, and what a change into the form
    * hands over, as Black Kyurem's Freeze Shock, or a grant kept by hand where the game master records no change, as
-   * Origin Forme Palkia's Spacial Rend. Reading a move against this rather than all 329 is the difference between
-   * choosing among three and among hundreds.
+   * Origin Forme Palkia's Spacial Rend. Reading a move against this rather than every move in the game is the
+   * difference between choosing among three and among hundreds.
    */
   moves: readonly Move[];
 
@@ -143,7 +143,7 @@ export interface Evolution {
  * no form for at all and `pogo_assets` draws as `pm25.cHOLIDAY_2016.icon.png` — Pikachu's Santa hat, Ash's cap and 32
  * more of its own. Neither shows in the Pokédex, which is what keeps them out of `form`.
  */
-export interface Costume {
+export interface CostumeIcon {
   dex: number;
 
   /** `Gofest 2026 Cap Red` for a form, as `Form.form` spells it; `Holiday 2016` for one the game master lacks. */
@@ -176,7 +176,9 @@ export interface CombatMove {
    */
   turns: number;
 
-  /** The stat stages the move changes, and the chance it does: the game master's `buffs`. Absent where it changes none. */
+  /**
+   * The stat stages the move changes, and the chance it does: the game master's `buffs`. Absent where it changes none.
+   */
   buffs?: Buffs;
 }
 
@@ -199,9 +201,26 @@ export const MAX_LEVEL = 51;
 /** What a background shows: a place, on a location card, or an event's art, on a special background. */
 export type Background = 'location' | 'special';
 
+/** A costume as the export names it, by its number in the game's `Costume` enum. */
+export interface Costume {
+  /** As `CostumeIcon` spells the same costume off its icon: `JAN_2020_NOEVOLVE` is `Jan 2020`. */
+  name: string;
+
+  /** Whether a Pokémon wearing it can evolve, which `_NOEVOLVE` at the end of the enum's name says it cannot. */
+  evolves: boolean;
+}
+
 export interface GameData {
   forms: Form[];
-  costumes: Costume[];
+  costumeIcons: CostumeIcon[];
+
+  /**
+   * Every costume the game has, by the number the export names a Pokémon's costume by where its `formName` names none:
+   * the older costumes, which the game master has no form for. Without it the number says only that some costume is
+   * worn, and the reader has every costume the species has had to choose from.
+   */
+  costumes: Record<number, Costume>;
+
   moves: Move[];
   species: string[];
   types: string[];
@@ -242,9 +261,9 @@ export interface GameData {
   combat: Record<string, CombatMove>;
 
   /**
-   * The name of every move with an Adventure Effect, the power a Pokémon holding it can use out on the map: Origin Forme
-   * Dialga's Roar of Time pausing an Incense, Ice Burn slowing the target ring. Mega Mewtwo X and Y's mega moves are
-   * here too. A list of its own rather than a field on `Move`, for the reason `combat` is.
+   * The name of every move with an Adventure Effect, the power a Pokémon holding it can use out on the map: Origin
+   * Forme Dialga's Roar of Time pausing an Incense, Ice Burn slowing the target ring. Mega Mewtwo X and Y's mega moves
+   * are here too. A list of its own rather than a field on `Move`, for the reason `combat` is.
    */
   adventure: string[];
 
@@ -290,7 +309,7 @@ export function familiesOf(forms: readonly Pick<Form, 'dex' | 'family'>[]): numb
 }
 
 /** The CP multiplier for a level, or null where nothing is at that level — the half steps stop at 51. */
-export function multiplierOf(data: GameData, level: number): number | null {
+export function multiplierOf(data: Pick<GameData, 'cpm'>, level: number): number | null {
   return data.cpm.find(([l]) => l === level)?.[1] ?? null;
 }
 
