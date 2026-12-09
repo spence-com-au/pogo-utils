@@ -27,8 +27,8 @@ const PAGES: Record<Page, () => Promise<{ default: PageComponent }>> = {
   map: () => loadChunk(() => import('./pages/map.js')),
   search: () => loadChunk(() => import('./pages/search.js')),
   pokedex: () => loadChunk(() => import('./pages/pokedex.js')),
-  integrations: () => loadChunk(() => import('./pages/integrations.js')),
   battle: () => loadChunk(() => import('./pages/battle.js')),
+  integrations: () => loadChunk(() => import('./pages/integrations.js')),
 };
 
 /**
