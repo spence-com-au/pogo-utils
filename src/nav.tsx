@@ -1,8 +1,8 @@
 /**
  * The top tab bar, rendered from the one page table rather than written out per page.
  *
- * Every link and its `aria-current` come from that table, so adding a page is one edit and no page can show two current
- * tabs or none.
+ * Every link and its `aria-current` come from that table, so a new page's tab needs no edit here and no page can show
+ * two current tabs or none.
  */
 
 import { useEffect, useRef } from 'preact/hooks';

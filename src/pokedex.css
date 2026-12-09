@@ -12,9 +12,9 @@
  * Everything below is scoped to the open page.
  *
  * One document loads every page's sheet, and between them the same class names mean something different per page — this
- * sheet and the Events calendar's disagree about all four of `.card`, `.grid`, `.chip` and `.controls`. The wrapper is
- * what keeps each sheet's meaning to its own page; `data-page` is set on the body by the shell, from the same table the
- * router validates a fragment against.
+ * sheet and the Events calendar's disagree about `.grid`, `.chip` and `.controls`. The wrapper is what keeps each
+ * sheet's meaning to its own page; `data-page` is set on the body by the shell, from the same table the router
+ * validates a fragment against.
  */
 body[data-page='pokedex'] {
   /**

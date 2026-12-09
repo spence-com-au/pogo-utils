@@ -540,8 +540,7 @@ body[data-page='search'] {
 
   /**
    * A note about the string that is worth a second look rather than a refusal — which is the `mishandled` list and
-   * nothing else, now that the precedence caveat is gone. `.broken` below borrows this shape for the refusals, and
-   * takes the accent red to tell the two apart.
+   * nothing else. `.broken` below borrows this shape for the refusals, and takes the accent red to tell the two apart.
    */
 
   .output .caveat {

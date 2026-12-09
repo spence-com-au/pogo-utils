@@ -7,9 +7,9 @@
 /**
  * Everything below is scoped to the open page.
  *
- * One document loads every page's sheet, and between them class names — `.card`, `.chip`, `.grid`, `.name`, `.meta`
- * among them — mean something different per page. The wrapper is what keeps each sheet's meaning to its own page;
- * `data-page` is set on the body by the shell, from the same table the router validates a fragment against.
+ * One document loads every page's sheet, and between them class names — `.chip`, `.grid`, `.name`, `.meta` among them —
+ * mean something different per page. The wrapper is what keeps each sheet's meaning to its own page; `data-page` is set
+ * on the body by the shell, from the same table the router validates a fragment against.
  */
 body[data-page='integrations'] {
   /**
