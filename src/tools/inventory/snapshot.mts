@@ -47,7 +47,7 @@ export interface Display {
   /** How far it has levelled its Mega Evolution, null for one never Mega Evolved. */
   megaEvolutionLevel?: { level: number } | null;
 
-  /** The background it shows, by its number in the game's `LocationCard` enum. Null for none, as is 0, the enum's unset. */
+  /** The background it shows, by its number in the game's `LocationCard` enum: null for none, as is 0, its unset. */
   locationCard: { locationCard: number } | null;
 }
 

@@ -5,8 +5,8 @@
  * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by enum alone, a costume on
  * a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is its
  * base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
- * background and an event's, a species the game master does not know, and the egg, which is left out. The move table is made up here, the loader that reads the real
- * one living in the scan script.
+ * background and an event's, a species the game master does not know, and the egg, which is left out. The move table is
+ * made up here, the loader that reads the real one living in the scan script.
  */
 
 import { parseSnapshot, rowsOf, trainerOf, type Display, type Snapshot } from './snapshot.mts';
