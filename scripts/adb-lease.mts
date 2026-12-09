@@ -40,7 +40,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
@@ -109,8 +109,13 @@ const stat = (pid: number | string) => {
 /** Whether the session that took `use` is still running, which a pid reused by another process since is not. */
 const live = (use: Pick<Use, 'pid' | 'started'>) => stat(use.pid)?.[STARTED] === use.started;
 
+/**
+ * The lease database, somewhere only this user can write. Where `XDG_RUNTIME_DIR` is unset, as under `sudo -u` or an
+ * ssh login without pam_systemd, that is the home directory rather than the temporary one, which every user shares, so
+ * another could make the directory first, to keep this one out of it or to fill it with leases that refuse the phone.
+ */
 function open(): DatabaseSync {
-  const dir = join(process.env.XDG_RUNTIME_DIR ?? tmpdir(), 'pogo-utils');
+  const dir = join(process.env.XDG_RUNTIME_DIR ?? join(homedir(), '.cache'), 'pogo-utils');
   mkdirSync(dir, { recursive: true });
   const db = new DatabaseSync(join(dir, 'adb-lease.sqlite'), { timeout: 10_000 });
 

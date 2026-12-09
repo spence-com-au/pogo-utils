@@ -12,8 +12,7 @@
  * next type's, Water's 24 against Flying's 39 being the closest. Its emblem was 6% to 23% of the disc.
  */
 
-import { median, rgb, type Image } from '../../core/png.mts';
-import { type Colour } from './minigame.mts';
+import { medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
 import { around, down, TOP, type Area, type Size } from './layout.mts';
 
 /**
@@ -47,17 +46,17 @@ const FAR = 50;
  * 247/111/117 and its median 251/136/134, where the HUD draws it at 252/148/144.
  */
 export function iconColour(icon: Image): Colour {
-  const channels: [number[], number[], number[]] = [[], [], []];
+  const disc: Colour[] = [];
 
   for (let i = 0; i < icon.data.length; i += 4) {
-    const colour = [icon.data[i] ?? 0, icon.data[i + 1] ?? 0, icon.data[i + 2] ?? 0];
+    const colour: Colour = [icon.data[i] ?? 0, icon.data[i + 1] ?? 0, icon.data[i + 2] ?? 0];
 
     if ((icon.data[i + 3] ?? 0) >= 250 && Math.min(...colour) <= WHITE) {
-      colour.forEach((level, c) => channels[c]?.push(level));
+      disc.push(colour);
     }
   }
 
-  return channels.map(median) as unknown as Colour;
+  return medianRgb(disc);
 }
 
 const distance = (a: Colour, b: Colour) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -65,7 +64,7 @@ const distance = (a: Colour, b: Colour) => Math.hypot(a[0] - b[0], a[1] - b[1], 
 /** The type an icon at `x` shows, null where the place is empty, or undefined where it is neither clearly. */
 function iconAt(image: Image, x: number, colours: Readonly<Record<string, Colour>>): string | null | undefined {
   const [cx, cy, r] = [x * image.width, down(ICON.y, TOP, image) * image.height, ICON.radius * image.width];
-  const channels: [number[], number[], number[]] = [[], [], []];
+  const discs: Colour[] = [];
   let [emblem, n] = [0, 0];
 
   for (let y = Math.round(cy - r); y <= cy + r; y++) {
@@ -80,13 +79,13 @@ function iconAt(image: Image, x: number, colours: Readonly<Record<string, Colour
       if (Math.min(...colour) > WHITE) {
         emblem++;
       } else {
-        colour.forEach((level, c) => channels[c]?.push(level));
+        discs.push(colour);
       }
     }
   }
 
   const share = emblem / Math.max(n, 1);
-  const disc = channels.map(median) as unknown as Colour;
+  const disc = medianRgb(discs);
   const [nearest] = Object.entries(colours)
     .map(([type, colour]) => ({ type, by: distance(disc, colour) }))
     .sort((a, b) => a.by - b.by);

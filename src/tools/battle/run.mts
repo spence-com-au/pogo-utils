@@ -7,12 +7,12 @@
 
 import { said } from '../../errors.ts';
 import { type GameData } from '../../core/game-master.mts';
-import { type Image } from '../../core/png.mts';
+import { type Colour, type Image } from '../../core/png.mts';
 import { type Mode, type Outcome } from './menus.mts';
 import { type Icon } from './party.mts';
 import { BOTTOM, place } from './layout.mts';
 import { SWITCH_CARDS } from './play.mts';
-import { bubbleSwipes, typeColour, type Colour } from './minigame.mts';
+import { bubbleSwipes, typeColour } from './minigame.mts';
 import { readHealth } from './health.mts';
 import { merge, readBanner, readBattle, readGetReady, settle } from './read.mts';
 import {
@@ -53,10 +53,10 @@ export interface Clock {
 export const LOST_MS = 20_000;
 
 /**
- * How long the game drawing black holds off `LOST_MS` after a battle, in milliseconds. Between the last move of a battle
- * won against Candela and its result, a Pixel 8 Pro drew black for 18.6s and more twice running (#975), the first time
- * for no more than 51s, from the last frame the run knew to the result showing. A game hung on black still ends the
- * run, `LOST_MS` after this has run out.
+ * How long the game drawing black holds off `LOST_MS` after a battle, in milliseconds. Between the last move of a
+ * battle won against Candela and its result, a Pixel 8 Pro drew black for 18.6s and more twice running (#975), the
+ * first time for no more than 51s, from the last frame the run knew to the result showing. A game hung on black still
+ * ends the run, `LOST_MS` after this has run out.
  */
 export const BLACK_MS = 60_000;
 
@@ -97,19 +97,19 @@ const THROWN = 3;
  * 2.4s, the banner after the opponent's move the longest. The opponent picking its next after fainting to our fast move
  * runs longer, 6s live, but its Poké Ball going grey tells it apart. The minigame's bubbles are no sign of their own:
  * Fly's are found on its own lit button in `charged-pixel8-fly`, and on the sky behind
- * `playing-banner-pixel8-charizard`. Its `Get Ready!` is, and has a throw held behind the opponent's taken to be playing
- * sooner: the opponent's move hiding the HUD as it played out began the wait again, which ran out 2–2.5s into the
- * bubbles.
+ * `playing-banner-pixel8-charizard`. Its `Get Ready!` is, and has a throw held behind the opponent's taken to be
+ * playing sooner: the opponent's move hiding the HUD as it played out began the wait again, which ran out 2–2.5s into
+ * the bubbles.
  */
 const PLAYING_MS = 3_500;
 
 /**
  * How long after the fight's last frame one with none of our charged moves' names drawn is still the fight, in
- * milliseconds. A fast move's flash can wash out the foot of the screen, names and all, as the fight goes on: Lugia's did
- * for up to 0.46s at a time in a kept run. A charged move under way straight from the fight, the opponent's `Attack
- * incoming!` or a faint, is played as the fight for as long, its swipes and the energy counted meanwhile for nothing; one
- * after a prompt or the HUD hidden, as the opponent's move after a shield is, is told at once, and so is one of our own
- * minigame, which our tap begins as its button goes.
+ * milliseconds. A fast move's flash can wash out the foot of the screen, names and all, as the fight goes on: Lugia's
+ * did for up to 0.46s at a time in a kept run. A charged move under way straight from the fight, the opponent's `Attack
+ * incoming!` or a faint, is played as the fight for as long, its swipes and the energy counted meanwhile for nothing;
+ * one after a prompt or the HUD hidden, as the opponent's move after a shield is, is told at once, and so is one of our
+ * own minigame, which our tap begins as its button goes.
  */
 const FLASH_MS = 600;
 
@@ -137,11 +137,11 @@ const FADING_MS = 500;
 const OFF_MS = 3_000;
 
 /**
- * How long after a faint of ours, a switch prompt's frame or its answer the HUD may go on naming the one that fainted, in
- * milliseconds. Live, Palkia's name stood 2.7s after its Poké Ball went grey, until half a second after the prompt was
- * answered. Past it, a name the HUD reads is the one out's, even of a fainted species: a second of it on the team, or
- * a faint `activeOf` pinned on the wrong slot. Within it the name cannot tell those from the HUD's, so they go by the
- * party's name alone, their CP and labels unread and their lit buttons unthrown, until it is up.
+ * How long after a faint of ours, a switch prompt's frame or its answer the HUD may go on naming the one that fainted,
+ * in milliseconds. Live, Palkia's name stood 2.7s after its Poké Ball went grey, until half a second after the prompt
+ * was answered. Past it, a name the HUD reads is the one out's, even of a fainted species: a second of it on the team,
+ * or a faint `activeOf` pinned on the wrong slot. Within it the name cannot tell those from the HUD's, so they go by
+ * the party's name alone, their CP and labels unread and their lit buttons unthrown, until it is up.
  */
 const STALE_MS = 3_000;
 
@@ -304,8 +304,8 @@ export async function run(
   let blackSince: number | undefined;
 
   // PGSharp's overlay as the phone's views show it, waited for before the run taps anything and checked against the
-  // first frame. It is looked for again as each battle ends, its star being as readily opened or dragged between battles
-  // as before them. What was found, clear of what is read, is what the battle's swipes go around.
+  // first frame. It is looked for again as each battle ends, its star being as readily opened or dragged between
+  // battles as before them. What was found, clear of what is read, is what the battle's swipes go around.
   const views = await phone.views();
   let first = phone.frame();
 
@@ -411,8 +411,8 @@ export async function run(
     // A switch prompt follows a faint of ours, which the Poké Balls show by its first frame: one more of them grey than
     // when the last prompt showed. Anything else matching it is another dark screen, taken as `other` so nothing is
     // tapped: a charged move's burst over a night field matched with all three red, and answering it had Mewtwo fainted
-    // while it fought on for 26s. A frame whose balls go unread is judged by the count last read, which shows a faint by
-    // then; with none read this battle, nothing has shown one.
+    // while it fought on for 26s. A frame whose balls go unread is judged by the count last read, which shows a faint
+    // by then; with none read this battle, nothing has shown one.
     const recognised = reads.recognise(frame);
     const remaining = battling ? fewer(battle.left.own, reads.pokemonLeft(frame).own) : null;
     const owed = battle.prompt !== undefined || (remaining !== null && remaining < battle.promptedAt);
@@ -450,8 +450,8 @@ export async function run(
     if (battling) {
       const now = clock.now();
 
-      // A button lit is the fight, whatever `Player` waits on: the minigame draws none, and a throw tapped and still lit
-      // is waiting on a fast move or was dropped. Live, a dropped Overheat's lit button was told as its minigame. A
+      // A button lit is the fight, whatever `Player` waits on: the minigame draws none, and a throw tapped and still
+      // lit is waiting on a fast move or was dropped. Live, a dropped Overheat's lit button was told as its minigame. A
       // charged move under way is told as the HUD hidden is, a move often hiding it for part of its playing.
       const part = (
         {
@@ -588,9 +588,9 @@ export async function run(
         .finally(() => (fought.bannerReading = false));
     }
 
-    // A throw of ours held behind the opponent's begins its minigame with no tap of its own, `Get Ready!` the first sign
-    // of it. Our HP bar is none, the minigame's zoomed camera hiding it as Charizard's Overheat did for 1.4s in a kept
-    // run, and nor are bubbles of our move's colour, which Zamazenta's red body showed under Garchomp's Sand Tomb.
+    // A throw of ours held behind the opponent's begins its minigame with no tap of its own, `Get Ready!` the first
+    // sign of it. Our HP bar is none, the minigame's zoomed camera hiding it as Charizard's Overheat did for 1.4s in a
+    // kept run, and nor are bubbles of our move's colour, which Zamazenta's red body showed under Garchomp's Sand Tomb.
     // Looked for on the frames of a charged move under way that `Player` is not swiping as our minigame, which a throw
     // not held back has been since its tap.
     const { pending } = battle;
@@ -658,8 +658,8 @@ export async function run(
         battle.left = ballsLeft;
       }
 
-      // The battle's read, once it is back, merged before anything this frame shows can clear `seen`: it was read off an
-      // earlier frame, which showed what it read.
+      // The battle's read, once it is back, merged before anything this frame shows can clear `seen`: it was read off
+      // an earlier frame, which showed what it read.
       if (battle.sighting?.done && battle.sighting.from === battle.seen) {
         const { done: read, at } = battle.sighting;
         battle.sighting = undefined;
@@ -693,8 +693,8 @@ export async function run(
         // The HUD goes on naming one of ours after it faints, through the switch prompt and the frames between the
         // prompt's that read as the fight. Our side of a read begun then naming one fainted is of that HUD, and is
         // dropped and read again at once, as `forgetOwn` has it: merged, Palkia's name stood for Xerneas for as long as
-        // it fought, `Xemeas` matching no species to replace it, and Xerneas's labels were matched among Palkia's moves,
-        // none of them read. Left to `READ_MS`, the one sent in would go unnamed until it was up.
+        // it fought, `Xemeas` matching no species to replace it, and Xerneas's labels were matched among Palkia's
+        // moves, none of them read. Left to `READ_MS`, the one sent in would go unnamed until it was up.
         const fallen =
           at - battle.faintAt < STALE_MS &&
           read.own !== null &&
@@ -1085,13 +1085,13 @@ export async function run(
         (battle.sighting?.from === battle.seen || battle.bench.switching) &&
         lit.some((x) => !battle.seen.moves.has(x));
 
-      // Ahead of any throw about to go, finish or not: fast moves that finish an opponent with another to come before it
-      // can throw leave the energy lit for the next, as a player held Brave Bird for a Mewtwo while Galarian Moltres's
-      // fast moves finished a Giratina at 15%. Held by handing `Player` nothing to throw. Never once a throw is tapped and
-      // not yet played: a banner read landing meanwhile can lower the count into a hold, which would stop a lost tap's
-      // retap, the counts it rests on staying paused until the throw plays. Nor where the next fast move would faint us:
-      // `spare` weighs their fast moves by the step measured, where `fastFaints` may have found one hit enough by the
-      // model at the stages as they stand, and a Pokémon fainted carries no energy on.
+      // Ahead of any throw about to go, finish or not: fast moves that finish an opponent with another to come before
+      // it can throw leave the energy lit for the next, as a player held Brave Bird for a Mewtwo while Galarian
+      // Moltres's fast moves finished a Giratina at 15%. Held by handing `Player` nothing to throw. Never once a throw
+      // is tapped and not yet played: a banner read landing meanwhile can lower the count into a hold, which would stop
+      // a lost tap's retap, the counts it rests on staying paused until the throw plays. Nor where the next fast move
+      // would faint us: `spare` weighs their fast moves by the step measured, where `fastFaints` may have found one hit
+      // enough by the model at the stages as they stand, and a Pokémon fainted carries no energy on.
       const going = !battle.player.minigame && lit.some((x) => throwing === undefined || x === throwing.x);
       const spared =
         going && fast === undefined
@@ -1127,10 +1127,10 @@ export async function run(
 
       // With none of our shields left, the move chosen, where it lowers our defense, waits for the charged move the
       // opponent's counted energy affords to land, where we would survive it, so that it lands on our defense as it
-      // stands. Only once it is lit, and never once tapped, as for the hold above; never for a finish or a throw for fear
-      // of fainting, which go at once. Told as it begins and as it ends. Not weighed afresh while a switch of ours is under
-      // way, which leaves who is out unknown: a hold then stands as it was last weighed, its time limit running, in force
-      // but for a finish or a fear, until the switch is seen to take, ending it, or to be refused.
+      // stands. Only once it is lit, and never once tapped, as for the hold above; never for a finish or a throw for
+      // fear of fainting, which go at once. Told as it begins and as it ends. Not weighed afresh while a switch of ours
+      // is under way, which leaves who is out unknown: a hold then stands as it was last weighed, its time limit
+      // running, in force but for a finish or a fear, until the switch is seen to take, ending it, or to be refused.
       const deferrable =
         spared === undefined &&
         throwing === pick &&
@@ -1176,9 +1176,9 @@ export async function run(
         log(`no longer holding ${current.move}`, 'own', hold.why);
         current.held = false;
       } else if (battle.deferring?.held && !ongoing && lit.length > 0 && !battle.bench.switching) {
-        // Another throw taking over, on a frame with a button lit rather than one hidden by a throw or a prompt; not the
-        // held move still chosen, its button misread unlit for a frame. Not while a switch of ours is under way, which
-        // tells the hold's end once it is seen to go through.
+        // Another throw taking over, on a frame with a button lit rather than one hidden by a throw or a prompt; not
+        // the held move still chosen, its button misread unlit for a frame. Not while a switch of ours is under way,
+        // which tells the hold's end once it is seen to go through.
         const instead =
           finish?.why ??
           now?.why ??
@@ -1400,8 +1400,9 @@ export async function run(
     screen = menus.screen;
 
     if (done) {
-      // Counted before the screen is acted on: a set's last battle can end on the card with no battle left, where the run
-      // stops. A result left over from before the run, from a battle it never played, is tapped past but not counted.
+      // Counted before the screen is acted on: a set's last battle can end on the card with no battle left, where the
+      // run stops. A result left over from before the run, from a battle it never played, is tapped past but not
+      // counted.
       if (done.ended && done.menu.screen !== 'unknown') {
         battles++;
         battling = false;
@@ -1414,15 +1415,15 @@ export async function run(
         const unread = done.menu.screen === 'result' ? 'its result unread' : 'with no result';
         log(`battle ${battles} ${done.outcome ?? `finished, ${unread}`}`);
 
-        // The last battle wanted ending with no result leaves the screen it ended on alone: BATTLE on GO Battle League's
-        // card would start another. Its result's ✓ is tapped as ever.
+        // The last battle wanted ending with no result leaves the screen it ended on alone: BATTLE on GO Battle
+        // League's card would start another. Its result's ✓ is tapped as ever.
         if (battles >= count && done.menu.screen !== 'result') {
           return { battles, ...outcomes };
         }
 
-        // Looked for again before anything on the screen after the battle is tapped, a card or BATTLE: each would land on
-        // whatever of PGSharp's lies over it, and looked for beside the loop, the next battle could start first. Not after
-        // the last battle wanted, which leaves only its ✓ to tap and nothing to read.
+        // Looked for again before anything on the screen after the battle is tapped, a card or BATTLE: each would land
+        // on whatever of PGSharp's lies over it, and looked for beside the loop, the next battle could start first. Not
+        // after the last battle wanted, which leaves only its ✓ to tap and nothing to read.
         if (battles < count) {
           panels = checkOverlay(await phone.views(), done.screenshot);
         }

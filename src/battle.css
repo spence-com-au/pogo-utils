@@ -223,7 +223,10 @@ body[data-page='battle'] {
     border-style: dashed;
   }
 
-  /* What each side did, ours at the left and theirs at the right, laid out from the foot up so the latest stays in view. */
+  /**
+   * What each side did, ours at the left and theirs at the right, laid out from the foot up so the latest stays in
+   * view.
+   */
 
   .did {
     display: flex;
