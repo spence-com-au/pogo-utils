@@ -66,8 +66,8 @@ class Balanced extends BaseSequencer {
   async sort(files) {
     const sorted = await super.sort(files);
 
-    // Unsharded, vitest's own order is left be: it puts first whatever was slowest the last time, where there was a last
-    // time, as there is on a machine that has run the suite and never is on a CI runner, which shards.
+    // Unsharded, vitest's own order is left be: it puts first whatever was slowest the last time, where there was a
+    // last time, as there is on a machine that has run the suite and never is on a CI runner, which shards.
     return this.ctx.config.shard ? sorted.sort((a, b) => this.#seconds(b) - this.#seconds(a)) : sorted;
   }
 
