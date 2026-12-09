@@ -1,8 +1,8 @@
 /**
  * `pnpm inventory` driven as a subprocess, against a phone that is recordings: the script is run as a person runs it,
- * with only the `adb` on its `PATH` replaced. `phone.test.mts` reaches the row a scan writes off the export it pulls,
- * and the `phone-dex-*.test.mts` the walk a dex makes, which the script wires together from parts the other suites test
- * one at a time.
+ * with only the `adb` on its `PATH` replaced and its Tesseract reads remembered for the run, as the tests' own are.
+ * `phone.test.mts` reaches the row a scan writes off the export it pulls, and the `phone-dex-*.test.mts` the walk a dex
+ * makes, which the script wires together from parts the other suites test one at a time.
  *
  * The phone lives in the test's process and the `adb` is a stub forwarding to it, so a test sees every call the script
  * made and decides what the phone does next. A held shell is the one thing it refuses, there being no `/dev/uhid` on a
@@ -12,6 +12,7 @@
 
 import { GAME_MASTER_CACHE, ICON_CACHE } from '../../../core/node/download.mts';
 import { tesseractCli } from '../../../core/node/ocr-cli.mts';
+import { remembered } from '../../../core/node/test-reads.mts';
 import { useEngine } from '../../../core/ocr.mts';
 import { DATA } from '../../../testing/game-master.mts';
 import { execFile, type ChildProcess } from 'node:child_process';
@@ -27,6 +28,7 @@ import { afterAll, beforeAll, type TestContext } from 'vitest';
 const run = promisify(execFile);
 
 const SCRIPT = fileURLToPath(new URL('../../../../scripts/inventory.mts', import.meta.url));
+const READS = fileURLToPath(new URL('../../../core/node/test-cli-reads.mts', import.meta.url));
 const FIXTURES = new URL('../fixtures/', import.meta.url);
 
 /** Four minutes where the default is one, a run reading a dozen screens and sharing the machine with the others. */
@@ -55,6 +57,9 @@ export function direction([x1 = 0, y1 = 0, x2 = 0, y2 = 0]: readonly number[]) {
 /**
  * An `adb` that hands each call to the phone listening on `FAKE_PHONE`, and answers a held shell itself: as a shell
  * with no `/dev/uhid` does, failing each command at the marker line `held-shell.mts` writes after it.
+ *
+ * It asks with `node:http` rather than `fetch`, which a walk's two hundred calls each paid to load: 60ms a call that
+ * way against 33ms this way, of which 19ms is starting Node at all.
  */
 const STUB = `#!/usr/bin/env node
 const args = process.argv.slice(2);
@@ -76,12 +81,15 @@ if (args.length === 1 && args[0] === 'shell') {
     }
   });
 } else {
-  fetch(process.env.FAKE_PHONE, { method: 'POST', body: JSON.stringify(args) }).then(async (response) => {
-    const status = Number(response.headers.get('x-status'));
+  const http = process.getBuiltinModule('node:http');
+  const asked = http.request(process.env.FAKE_PHONE, { method: 'POST' }, (response) => {
+    const status = Number(response.headers['x-status']);
 
-    (status === 0 ? process.stdout : process.stderr).write(Buffer.from(await response.arrayBuffer()));
-    process.exitCode = status;
+    response.pipe(status === 0 ? process.stdout : process.stderr);
+    response.on('end', () => (process.exitCode = status));
   });
+
+  asked.end(JSON.stringify(args));
 }
 `;
 
@@ -90,7 +98,7 @@ let bin: string;
 // Called as the module is imported, so each test file importing it is given a `bin` of its own and clears it away.
 beforeAll(() => {
   // For what the test reads itself, a Pokédex's lists; the runs read with the CLI's own.
-  useEngine(tesseractCli);
+  useEngine(remembered(tesseractCli, 'cli'));
   bin = mkdtempSync(join(tmpdir(), 'inventory-phone-'));
   writeFileSync(join(bin, 'adb'), STUB);
   chmodSync(join(bin, 'adb'), 0o755);
@@ -247,7 +255,7 @@ export async function harness(
 
     // `scan` reads the export in one pull and takes no `--config`; the walk commands lay their taps over `DEFAULTS`.
     const config = args[0] === 'scan' ? [] : ['--config', 'config.json'];
-    const pending = run(process.execPath, [SCRIPT, ...args, ...config], { cwd, env });
+    const pending = run(process.execPath, ['--import', READS, SCRIPT, ...args, ...config], { cwd, env });
 
     started.push(pending.child);
 

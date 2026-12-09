@@ -9,9 +9,8 @@
  */
 
 import { decodePng, type Image } from '../../../core/png.mts';
-import { useEngine, type Engine } from '../../../core/ocr.mts';
+import { useEngine } from '../../../core/ocr.mts';
 import { wasmEngine } from '../../../core/node/test-wasm.mts';
-import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { setImmediate } from 'node:timers/promises';
@@ -31,28 +30,13 @@ import { LOST_MS, run, type Clock, type Options } from '../run.mts';
 export const OCR_MS = 35;
 
 /**
- * Tesseract's answer to each read, by the band and how it was asked, kept across a file's tests: the scripted battles
- * read the same few fixture frames over and over, 1316 reads of 74 distinct bands over all the `run-*.test.mts`, and
- * Tesseract answers a band the same way every time, so asking it again would spend most of a file's time on answers
- * already had. A remembered read still takes `ocrMs` on the scripted clock, which is the only time a run sees.
+ * Started as the module is imported, so each test file importing it has an engine of its own. Its reads are remembered
+ * for the run, the scripted battles reading the same few fixture frames over and over — 1316 reads of 74 distinct
+ * bands over all the `run-*.test.mts` — and a remembered read still takes `ocrMs` on the scripted clock, which is the
+ * only time a run sees.
  */
-const READS = new Map<string, Promise<string>>();
-
-// Started as the module is imported, so each test file importing it has an engine and a `READS` of its own.
 const engine = wasmEngine();
 afterAll(() => engine.terminate());
-
-const tsv: Engine['tsv'] = (image, psm, whitelist) => {
-  const key = `${createHash('sha1').update(image.data).digest('hex')} ${image.width} ${psm} ${whitelist}`;
-  let read = READS.get(key);
-
-  if (!read) {
-    read = engine.tsv(image, psm, whitelist);
-    READS.set(key, read);
-  }
-
-  return read;
-};
 
 export { DATA };
 
@@ -201,7 +185,7 @@ export function scripted(
 
   useEngine({
     tsv: (...args) => {
-      const read = tsv(...args);
+      const read = engine.tsv(...args);
       const due = time + ocrMs(time);
 
       // Failing before it is due, a read fails where it is handed back rather than as a rejection nothing handles.

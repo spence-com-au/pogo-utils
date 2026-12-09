@@ -11,7 +11,7 @@
  * answers colour-managed pixels where a reader matching by colour needs the raw ones.
  */
 
-import { unzlibSync, zlibSync } from 'fflate';
+import { type DeflateOptions, unzlibSync, zlibSync } from 'fflate';
 import { said } from '../errors.ts';
 
 /**
@@ -110,6 +110,56 @@ const refuse = (why: string, command = 'adb exec-out screencap -p'): Error =>
 
 /** `refuse` for raw pixels, which the CLI takes without `-p`. */
 const refuseRaw = (why: string): Error => refuse(why, 'adb exec-out screencap');
+
+/**
+ * Undoes one row's filter in place. `pixels` holds the row from `row` as it was filtered, and every row above it with
+ * its filter undone already. Each byte gets back what its filter predicted of it from the byte `channels` to its left,
+ * the byte above and the byte above that one — zero for any outside the image — and a `Uint8Array` keeps each sum
+ * modulo 256, which is the arithmetic the filters are defined in.
+ *
+ * A loop for each filter, a row having one throughout, rather than one loop asking which filter of every byte: the 378
+ * PNGs under the `fixtures/` directories took 18.2s to decode asked byte by byte and 12.2s this way, 6.4s of either
+ * being the inflating.
+ */
+function unfilter(pixels: Uint8Array, filter: number, row: number, stride: number, channels: number): void {
+  const end = row + stride;
+  const above = row > 0;
+
+  if (filter === 1 || (filter === 4 && !above)) {
+    // Sub, which is also what Paeth picks with nothing above: the byte to the left.
+    for (let x = row + channels; x < end; x++) {
+      pixels[x] = (pixels[x] ?? 0) + (pixels[x - channels] ?? 0);
+    }
+  } else if (filter === 2 && above) {
+    // Up: the byte above.
+    for (let x = row; x < end; x++) {
+      pixels[x] = (pixels[x] ?? 0) + (pixels[x - stride] ?? 0);
+    }
+  } else if (filter === 3) {
+    // Average: half of left and above together, rounded down.
+    for (let x = row; x < end; x++) {
+      const left = x - row >= channels ? (pixels[x - channels] ?? 0) : 0;
+      const up = above ? (pixels[x - stride] ?? 0) : 0;
+      pixels[x] = (pixels[x] ?? 0) + ((left + up) >> 1);
+    }
+  } else if (filter === 4) {
+    // Paeth: whichever of left, above and above-left is nearest to left + above - above-left, the first of them on a
+    // tie. Left and above-left are outside the image for the first pixel, which leaves above.
+    for (let x = row; x < row + channels; x++) {
+      pixels[x] = (pixels[x] ?? 0) + (pixels[x - stride] ?? 0);
+    }
+
+    for (let x = row + channels; x < end; x++) {
+      const a = pixels[x - channels] ?? 0;
+      const b = pixels[x - stride] ?? 0;
+      const c = pixels[x - stride - channels] ?? 0;
+      const pa = Math.abs(b - c);
+      const pb = Math.abs(a - c);
+      const pc = Math.abs(a + b - c - c);
+      pixels[x] = (pixels[x] ?? 0) + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
+    }
+  }
+}
 
 /**
  * Refuses rather than guesses: a cut-off or damaged `screencap` stream would otherwise decode to an image of the right
@@ -213,37 +263,15 @@ export function decodePng(bytes: Uint8Array): Image {
   const pixels = new Uint8Array(stride * height);
 
   for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)] ?? 0;
-    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-    const row = y * stride;
+    const at = y * (stride + 1);
+    const filter = raw[at] ?? 0;
 
     if (filter > 4) {
       throw refuse(`corrupt PNG: row ${y} has filter ${filter}`);
     }
 
-    for (let x = 0; x < stride; x++) {
-      const a = x >= channels ? (pixels[row + x - channels] ?? 0) : 0;
-      const b = y > 0 ? (pixels[row - stride + x] ?? 0) : 0;
-      const c = x >= channels && y > 0 ? (pixels[row - stride + x - channels] ?? 0) : 0;
-      const value = line[x] ?? 0;
-      let predicted = 0;
-
-      if (filter === 1) {
-        predicted = a;
-      } else if (filter === 2) {
-        predicted = b;
-      } else if (filter === 3) {
-        predicted = (a + b) >> 1;
-      } else if (filter === 4) {
-        const p = a + b - c;
-        const pa = Math.abs(p - a);
-        const pb = Math.abs(p - b);
-        const pc = Math.abs(p - c);
-        predicted = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-      }
-
-      pixels[row + x] = (value + predicted) & 0xff;
-    }
+    pixels.set(raw.subarray(at + 1, at + 1 + stride), y * stride);
+    unfilter(pixels, filter, y * stride, stride, channels);
   }
 
   // Absent rather than empty where the file carried none, so an image built here reads the same as one read from a file
@@ -362,8 +390,15 @@ const textChunk = (keyword: string, value: string): Uint8Array => {
  * `carry` is written on top of whatever `image.text` already holds, so a file's own chunks survive being decoded and
  * written back and a caller can still override one by keyword. Assigned onto a null prototype rather than spread into a
  * literal, so a `__proto__` the file carried stays a key here instead of reaching a setter.
+ *
+ * `level` is deflate's, from 0 to 9. A PNG going no further than memory is better written at 0, its pixels stored as
+ * they are: a 360×760 screen takes 3.7ms that way against 49ms at the default of 6, for a file 2.5 times the size.
  */
-export function encodePng(image: Image, carry: Readonly<Record<string, string>> = {}): Uint8Array {
+export function encodePng(
+  image: Image,
+  carry: Readonly<Record<string, string>> = {},
+  { level = 6 }: Pick<DeflateOptions, 'level'> = {},
+): Uint8Array {
   const carried: Record<string, string> = Object.assign(Object.create(null), image.text, carry);
   const stride = image.width * 4;
   const raw = new Uint8Array((stride + 1) * image.height);
@@ -381,7 +416,7 @@ export function encodePng(image: Image, carry: Readonly<Record<string, string>> 
     SIGNATURE,
     chunk('IHDR', header),
     ...Object.entries(carried).map(([keyword, value]) => textChunk(keyword, value)),
-    chunk('IDAT', zlibSync(raw)),
+    chunk('IDAT', zlibSync(raw, { level })),
     chunk('IEND'),
   ]);
 }

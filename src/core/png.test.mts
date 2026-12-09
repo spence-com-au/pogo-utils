@@ -46,6 +46,14 @@ test('an image survives being encoded and decoded byte for byte', () => {
   expect(back.text, 'a file carrying no `tEXt` reads as carrying none, not as an empty one').toBeUndefined();
 });
 
+test('an image written at level 0 stores its pixels as they are and decodes the same', () => {
+  const image = ramp(7, 5);
+  const stored = encodePng(image, {}, { level: 0 });
+
+  expect(stored.length, 'every row and its filter byte are in it whole').toBeGreaterThan(7 * 5 * 4 + 5);
+  expect([...decodePng(stored).data]).toStrictEqual([...image.data]);
+});
+
 /**
  * A `tEXt` chunk round-trips, which is what a scroll capture records a stitch's `Viewport` in: a stitch is as many
  * frames tall as the screen took, so the height the phone drew is the one thing the file cannot say with its own `IHDR`.
@@ -248,7 +256,8 @@ test('dimensions the pixel stream cannot fill are refused before anything is all
 });
 
 test('a pixel stream that inflates past what the header needs is read only as far as that', () => {
-  const bomb = withPixels(new Array<number>(64 * 1024 * 1024).fill(0));
+  // Zeros straight into a `Buffer`: through an array of 64M numbers, as `withPixels` takes, it took 8 seconds to build.
+  const bomb = withIdat(deflateSync(Buffer.alloc(64 * 1024 * 1024)));
 
   expect(bomb.length, 'the stream really is a bomb').toBeLessThan(128 * 1024);
   expect([...decodePng(bomb).data]).toStrictEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);

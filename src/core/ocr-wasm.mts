@@ -213,7 +213,9 @@ export function tesseractWasm(options: WasmOptions): Engine & { terminate(): Pro
       }
 
       try {
-        const result = await worker.recognize(encodePng(image), parameters, { text: false, tsv: true });
+        // Stored rather than deflated, the PNG going no further than the worker.
+        const png = encodePng(image, {}, { level: 0 });
+        const result = await worker.recognize(png, parameters, { text: false, tsv: true });
         give(worker);
 
         return result.data.tsv ?? '';
