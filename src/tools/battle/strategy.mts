@@ -355,8 +355,8 @@ function benched(
 }
 
 /**
- * Which slot to switch to, of the bench, once the opponent has switched in a Pokémon that threatens ours: only where one
- * benched counters it outright, safe from every charged move it is allowed for and holding one that hits it super
+ * Which slot to switch to, of the bench, once the opponent has switched in a Pokémon that threatens ours: only where
+ * one benched counters it outright, safe from every charged move it is allowed for and holding one that hits it super
  * effectively, against whichever typing its forms have that takes it worst. The hardest-hitting of those, and between
  * equals the first card. Undefined where ours is not threatened, as by `shouldShield`'s rule, or where either species
  * is not known: a switch spends the switch timer, so it is made only where it is clearly better.
@@ -464,17 +464,18 @@ function safest(
 
 /**
  * Which slot to switch to, of the bench, to clear a drop in the attack or defense of ours: the stages reset as a
- * Pokémon leaves the field, so ours comes back whole, and keeps on the bench whatever it has lit. Only to one `refugeOf`
- * would choose, safe from every charged move the opponent is allowed for, so that the switch hands the opponent nothing
- * to farm energy off; with none, ours stays in, as it does where nothing has dropped or where either species is not
- * known. Whether a lit move would finish the opponent first, whether ours is doomed or on its last hit, and whether our
- * switch timer is free, are the caller's to say.
+ * Pokémon leaves the field, so ours comes back whole, and keeps on the bench whatever it has lit. Only to one
+ * `refugeOf` would choose, safe from every charged move the opponent is allowed for, so that the switch hands the
+ * opponent nothing to farm energy off; with none, ours stays in, as it does where nothing has dropped or where either
+ * species is not known. Whether a lit move would finish the opponent first, whether ours is doomed or on its last hit,
+ * and whether our switch timer is free, are the caller's to say.
  *
  * Players in three of four championship finals studied switched out to clear a drop, banking energy as they went:
- * Deoxys Defense left at once after its own Psycho Boost, twice, at Worlds 2023; Stunfisk went to Galarian Corsola after
- * Chilling Water at Baltimore 2027 "to get rid of that debuff while saving the energy"; and a Galarian Moltres that two
- * Rock Tomb had dropped went out at Worlds 2025, keeping Brave Bird for later. At Baltimore, too, Corsola stayed in
- * because the switch "would just give the Sableye potentially more energy": the farm the refuge rule keeps out of.
+ * Deoxys Defense left at once after its own Psycho Boost, twice, at Worlds 2023; Stunfisk went to Galarian Corsola
+ * after Chilling Water at Baltimore 2027 "to get rid of that debuff while saving the energy"; and a Galarian Moltres
+ * that two Rock Tomb had dropped went out at Worlds 2025, keeping Brave Bird for later. At Baltimore, too, Corsola
+ * stayed in because the switch "would just give the Sableye potentially more energy": the farm the refuge rule keeps
+ * out of.
  */
 export function clearerOf(
   data: GameData,
