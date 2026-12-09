@@ -14,7 +14,7 @@
  * the fast move and the first charged move only, as the community phrase list reports.
  */
 
-import { BANDS, bandOf, effectiveness, multiplierOf, type Form, type GameData } from '../core/game-master.mts';
+import { BANDS, bandOf, effectiveness, type Form, type GameData } from '../core/game-master.mts';
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
@@ -35,7 +35,6 @@ export interface Collection {
     | 'combat'
     | 'costumeIcons'
     | 'costumes'
-    | 'cpm'
     | 'effectiveness'
     | 'forms'
     | 'megas'
@@ -232,7 +231,6 @@ export function judging({ rows, data, now }: Collection) {
   }
 
   const megas = new Set(data.megas.map((mega) => mega.dex));
-  const fortieth = multiplierOf(data, 40) ?? Infinity;
 
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
   // live on each form, since the costumed and regional forms carry their own — mostly empty, as a costumed Pikachu
@@ -518,8 +516,8 @@ export function judging({ rows, data, now }: Collection) {
         // Null is a costume the export names by its enum alone, which is still a costume.
         return row.costume === null || row.costume.length > 0;
       case 'candyxl':
-        // Past 40 on the Pokémon's own multiplier, a Best Buddy's boost left out as the chip's help says.
-        return row.raw.cpMultiplier > fortieth + 1e-6;
+        // Past 40 on the level the page draws, power-ups and all, which the export keeps in `additionalCpMultiplier`.
+        return ATOMS.get('level')?.judge('40.5-', row) ?? null;
       case 'legendary':
         return species?.legendary ?? null;
       case 'mythical':
