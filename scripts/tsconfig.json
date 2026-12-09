@@ -55,11 +55,10 @@
   "include": ["*.mts", "../src/**/*.mts", "../.claude/skills/*/scripts/*.mts"],
 
   // These scripts import files the shared project owns, and `tsconfig.shared.json`'s `include` is the one place that
-  // lists them. Build mode wants every file a project reads listed by the project that reads it, and this used to mean
-  // naming each of them in the `include` above and checking them a second time under this lib set. A reference is what
-  // it wanted all along: the shared project emits declarations now, so this one reads those rather than the sources —
-  // and the files stay environment-agnostic because that project says so, rather than because two lib sets happen to
-  // agree about them.
+  // lists them. Build mode wants every file a project reads listed by the project that reads it, so a reference does
+  // it: the shared project emits declarations, which this one reads rather than the sources, so the files are checked
+  // once and stay environment-agnostic because that project says so, rather than because two lib sets happen to agree
+  // about them.
 
   "references": [{ "path": "../tsconfig.shared.json" }]
 }
