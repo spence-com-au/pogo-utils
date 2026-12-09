@@ -18,7 +18,9 @@ export interface Feed {
   /** Each frame as it is decoded, ending with the recording, or throwing where decoding it failed. */
   frames: AsyncIterable<Image>;
 
-  /** Why the recording ended, in its own words — `screenrecord`'s stderr, or why it never started — where it gave any. */
+  /**
+   * Why the recording ended, in its own words — `screenrecord`'s stderr, or why it never started — where it gave any.
+   */
   reason(): string | undefined;
   stop(): void;
 }
@@ -138,8 +140,8 @@ export class Screen {
     // The newest recording ending is a failure: the phone unplugged, `adb` gone, or `screenrecord` refusing, which it
     // does with exit 0 and the reason on stderr. An older one ending is not, a successor having started — it is the
     // limit, met while the successor is still starting. What the recording itself said is the reason before the
-    // decoder's, which for a recording that sent nothing only says that there was nothing to decode. Stopped either way,
-    // since a decoder that failed can leave its recording still sending into nothing.
+    // decoder's, which for a recording that sent nothing only says that there was nothing to decode. Stopped either
+    // way, since a decoder that failed can leave its recording still sending into nothing.
     decoded
       .catch((error: unknown) => error)
       .then((error) => {

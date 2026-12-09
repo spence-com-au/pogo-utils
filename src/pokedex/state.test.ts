@@ -266,8 +266,8 @@ test.for([
 /**
  * Every mode but the plain one reads a hunt list, and a mode's tile is filled only for a species the game could have
  * registered: one released, and in the shiny dex one whose shiny is. A species no list names at all is held in every
- * hunt's dex it could be. Which forms of a species a list leaves held is `heldIn`'s, and is tested there against species
- * built for the case, since the lists themselves change with every catch.
+ * hunt's dex it could be. Which forms of a species a list leaves held is `heldIn`'s, and is tested there against
+ * species built for the case, since the lists themselves change with every catch.
  */
 test('a mode fills the tiles of what its hunt list no longer wants', () => {
   for (const { id } of MODES) {

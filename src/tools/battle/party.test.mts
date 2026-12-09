@@ -1,16 +1,16 @@
 /**
  * The committed party screens against the icons of their own species and of the two species nearest each card out of
- * all 1,215 form icons: Minior and Flittle beside Latias, Hippowdon and Seismitoad beside Mamoswine, Hariyama and Crustle
- * beside Giratina, Landorus and Primeape beside Zeraora, Gastly and Tapu Bulu beside Gyarados. A card that matches its
- * own species ahead of those matches it ahead of the rest of the game.
+ * all 1,215 form icons: Minior and Flittle beside Latias, Hippowdon and Seismitoad beside Mamoswine, Hariyama and
+ * Crustle beside Giratina, Landorus and Primeape beside Zeraora, Gastly and Tapu Bulu beside Gyarados. A card that
+ * matches its own species ahead of those matches it ahead of the rest of the game.
  *
  * Two more off a Pixel 8 Pro, out of all 1,312: Golem, Electrode and Pangoro beside three Gengars, two in their witch's
  * hat; Meowth and Nidorina beside Absol, Spinarak and Joltik beside a Stunfisk nicknamed `89% MS/MW/D`, Crocalor and
  * Gastrodon beside Wartortle. Its cards sit 5 px above the fraction of the height they take on a Pixel 4 XL, where all
  * six were declined, Stunfisk's nearest there being Durant.
  *
- * And a shiny Origin Forme Palkia, nicknamed `98%`, its pale legs reaching the card's foot: Dubwool and Whirlipede beside
- * it, Falinks and Avalugg beside Metagross, Wyrdeer and Tapu Bulu beside Xerneas.
+ * And a shiny Origin Forme Palkia, nicknamed `98%`, its pale legs reaching the card's foot: Dubwool and Whirlipede
+ * beside it, Falinks and Avalugg beside Metagross, Wyrdeer and Tapu Bulu beside Xerneas.
  */
 
 import { readFileSync } from 'node:fs';

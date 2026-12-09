@@ -6,7 +6,6 @@ import {
   FIRST_BALL,
   fixture,
   flyingIn,
-  ICONS,
   painted,
   play,
   recorder,
@@ -14,6 +13,7 @@ import {
   scripted,
   shieldsSpent,
   ULTRA,
+  withSpecies,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
@@ -54,9 +54,10 @@ test('answers a switch prompt that reads as the fight for a frame as it slides i
 });
 
 /**
- * What matches the switch prompt with all three of our Poké Balls red follows no faint, and is not answered as one: live,
- * a charged move's burst over a night field was, and Mewtwo was told as fainted for a battle it fought on in. Here the
- * prompt itself, its grey ball painted red, stands in for it, `recognise` no longer reading that burst as the prompt.
+ * What matches the switch prompt with all three of our Poké Balls red follows no faint, and is not answered as one:
+ * live, a charged move's burst over a night field was, and Mewtwo was told as fainted for a battle it fought on in.
+ * Here the prompt itself, its grey ball painted red, stands in for it, `recognise` no longer reading that burst as the
+ * prompt.
  */
 test('answers no switch prompt while all three of our Poké Balls are red', async () => {
   const prompt = fixture('switch-glaceon');
@@ -119,7 +120,7 @@ test('counts a faint off our Poké Balls where no switch prompt is answered for 
  * Latias's icon stands for Kyogre's, there being no committed party with it.
  */
 test('forgets the moves of one of ours fainting with no switch prompt', async () => {
-  const icons = ICONS.map((icon) => ({ ...icon, species: icon.species === 'Latias' ? 'Kyogre' : icon.species }));
+  const icons = withSpecies({ Latias: 'Kyogre' });
   const { phone, clock } = scripted(
     {
       ...battleAndBack(),
@@ -172,7 +173,7 @@ test('counts a faint off our Poké Balls where the moves read fit none of ours',
  * party with it.
  */
 test('takes no read naming one of ours that has fainted for the one sent in', async () => {
-  const icons = ICONS.map((icon) => ({ ...icon, species: icon.species === 'Latias' ? 'Gengar' : icon.species }));
+  const icons = withSpecies({ Latias: 'Gengar' });
   const gengar = fixture('battle-gengar-label-short');
   const grey = (image: Image) => painted(image, [105, 65, 68], FIRST_BALL);
   const { phone, clock } = scripted(
@@ -207,10 +208,7 @@ test('takes no read naming one of ours that has fainted for the one sent in', as
  * stand: dropped for naming a fainted species, the second Gengar's CP would never have been read.
  */
 test('takes a read naming a fainted species once the HUD has had time to change', async () => {
-  const icons = ICONS.map((icon) => ({
-    ...icon,
-    species: icon.species === 'Latias' || icon.species === 'Mamoswine' ? 'Gengar' : icon.species,
-  }));
+  const icons = withSpecies({ Latias: 'Gengar', Mamoswine: 'Gengar' });
   const gengar = fixture('battle-gengar-label-short');
   const greyed = painted(gengar, [105, 65, 68], FIRST_BALL);
   const { phone, clock } = scripted(

@@ -1,9 +1,9 @@
 /**
- * The phone's screen drawn into the terminal by the [Kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/),
- * which Kitty, Ghostty and WezTerm speak. Each frame goes as a temporary file the terminal reads and deletes, so only
- * its path passes through the terminal: a frame at `streamSize` is 1.2 MB of pixels, which written into the escape
- * itself took 10ms to compress and went out 600 KB at a time through stderr, which Node writes to a terminal
- * synchronously, holding up the taps.
+ * The phone's screen drawn into the terminal by the
+ * [Kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/), which Kitty, Ghostty and WezTerm
+ * speak. Each frame goes as a temporary file the terminal reads and deletes, so only its path passes through the
+ * terminal: a frame at `streamSize` is 1.2 MB of pixels, which written into the escape itself took 10ms to compress and
+ * went out 600 KB at a time through stderr, which Node writes to a terminal synchronously, holding up the taps.
  */
 
 import { type Image } from '../../../core/png.mts';

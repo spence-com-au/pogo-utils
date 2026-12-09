@@ -1,7 +1,7 @@
 /**
- * Local-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `level(…)`, `caught(…)`
- * and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call exactly where it is
- * meant to (and leaves `(` grouping everywhere else), that the judge answers the row against the registered judge
+ * Local-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `level(…)`, `caught(…)` and
+ * whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call exactly where
+ * it is meant to (and leaves `(` grouping everywhere else), that the judge answers the row against the registered judge
  * function, and that `clauses.js` lists the atom in its `localOnly` field so the page knows to disable Copy — three
  * ends of the same wire, which is why they sit in one file rather than threaded through three.
  */
@@ -123,10 +123,13 @@ test('a space between the name and `(` falls through to the ordinary grammar, no
 test('an explicit operator between the name and `(` keeps `(` as a grouping bracket', () => {
   // The companion case: with an operator between them, `costume` is the chip term and `(pikachu)` is a group — a
   // reader who wants both can combine them that way without triggering the atom rule.
-  const { tree, error } = read('costume & (pikachu)');
-
-  expect({ error }).toEqual({ error: null });
-  expect(tree && isGroup(tree) ? tree.parts.length : 0).toBe(2);
+  expect(read('costume & (pikachu)')).toEqual({
+    tree: group('all', [
+      { kind: 'term', id: 'costume', negated: false },
+      { kind: 'name', text: 'pikachu', negated: false },
+    ]),
+    error: null,
+  });
 });
 
 test('an unregistered name does not trigger the atom rule', () => {
@@ -135,10 +138,13 @@ test('an unregistered name does not trigger the atom rule', () => {
    * not a registered atom. `shiny & (lucky)` is the term `shiny` AND a group holding `lucky`, both of them kept by
    * the grammar untouched where no atom lives.
    */
-  const { tree, error } = read('shiny & (lucky)');
-
-  expect(error).toBeNull();
-  expect(tree && isGroup(tree) ? tree.parts.length : 0).toBe(2);
+  expect(read('shiny & (lucky)')).toEqual({
+    tree: group('all', [
+      { kind: 'term', id: 'shiny', negated: false },
+      { kind: 'term', id: 'lucky', negated: false },
+    ]),
+    error: null,
+  });
 });
 
 test('a bare `(x)` is still ordinary grouping', () => {
@@ -201,10 +207,16 @@ test('the atom composes with existing operators', () => {
    * the composed string carries the atom through them as its own text, and the page handles sendability through
    * `localOnly` rather than through the arrangement itself.
    */
-  const { tree, error } = read('costume(gofest 2026) & shiny,form(alola)');
-
-  expect({ error }).toEqual({ error: null });
-  expect(tree && isGroup(tree) ? tree.parts.length : 0).toBe(2);
+  expect(read('costume(gofest 2026) & shiny,form(alola)')).toEqual({
+    tree: group('all', [
+      { kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false },
+      group('any', [
+        { kind: 'term', id: 'shiny', negated: false },
+        { kind: 'atom', name: 'form', value: 'alola', negated: false },
+      ]),
+    ]),
+    error: null,
+  });
 });
 
 test('every string the page writes out of atom pills, it reads back into the same string', () => {
@@ -228,9 +240,19 @@ test('every string the page writes out of atom pills, it reads back into the sam
 
 test('`(a&b),(c&d)` grouping still works beside the atom rule', () => {
   // The registry-adjacency rule leaves ordinary grouping untouched.
-  const { error } = read('(pikachu&shiny),(pumpkaboo&xxl)');
-
-  expect(error).toBeNull();
+  expect(read('(pikachu&shiny),(pumpkaboo&xxl)')).toEqual({
+    tree: group('any', [
+      group('all', [
+        { kind: 'name', text: 'pikachu', negated: false },
+        { kind: 'term', id: 'shiny', negated: false },
+      ]),
+      group('all', [
+        { kind: 'name', text: 'pumpkaboo', negated: false },
+        { kind: 'term', id: 'xxl', negated: false },
+      ]),
+    ]),
+    error: null,
+  });
 });
 
 test('the costume judge is a folded substring match on the resolved human name, spaces kept', () => {
@@ -695,7 +717,9 @@ test('`level(…)` turns Copy off and comes back through a link and the box as t
   expect(read(clauses.join('&')).tree).toEqual(tree);
 });
 
-/** A plain row caught at a moment of the reader's own clock, so a span's edges fall where the reader's calendar does. */
+/**
+ * A plain row caught at a moment of the reader's own clock, so a span's edges fall where the reader's calendar does.
+ */
 const caughtAt = (moment: Date): Row => ({ ...byForm('CharmanderNormal'), caught: moment.getTime() });
 
 /** Local midnight at the start of a day. */
@@ -1052,7 +1076,7 @@ test('an atom the game has no term for stays as typed and turns Copy off', () =>
 
     // Years the game's `year` does not take, and one it would write as only its first year.
     'caught(2015)',
-    'caught(2031..)',
+    'caught(2100..)',
     'caught(..2016)',
 
     // Every Pokémon, or none: the game has no term for none, and `judge.ts` answers a span over the whole range
@@ -1061,8 +1085,8 @@ test('an atom the game has no term for stays as typed and turns Copy off', () =>
     '!attack(..15)',
     'iv(0..)',
     'caught(2016..)',
-    '!caught(..2030)',
-    'caught(2016..2030)',
+    '!caught(..2099)',
+    'caught(2016..2099)',
 
     // And the text atoms, which no term matches exactly.
     'costume(gofest)',
@@ -1139,10 +1163,11 @@ test('every value an atom is written natively as finds what the atom finds, thro
   /*
    * Worked out by hand, and the same for either polarity. Of five bars or five stars, the closed spans that are not
    * all five are 14 and the open ones 8, missing the two open spans of all five: 22 for each stat and for the total.
-   * Of the fifteen years, the closed spans that are not all of them are 119 and the open ones 27, missing the two
-   * that take in every year and the `..2016` that `tree.ts` would close: 146.
+   * Of the seventeen years from 2016 to 2032, which is as far as the list above goes, the closed spans are 153 and
+   * the open ones 32, missing the `2016..` that takes in every year and the `..2016` that `tree.ts` would close:
+   * 185.
    */
-  expect(written).toBe(2 * (22 * 4 + 146));
+  expect(written).toBe(2 * (22 * 4 + 185));
 });
 
 test('Copy is on where every atom has a term, and the box seeds from the atoms as typed', () => {

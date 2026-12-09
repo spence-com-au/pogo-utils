@@ -42,8 +42,8 @@ test('a search that leaves any Pokémon unsure draws none, only the pills it cou
   // The same Pokémon match as above, and still none are drawn, since some of the rest might match too.
   expect(results('cp1000- , evolve')).toEqual({ unchecked: ['evolve'] });
 
-  // `evolve` cannot be judged of anything, but beside `shiny` only the one shiny Pokémon is left waiting on it, which is
-  // still one too many.
+  // `evolve` cannot be judged of anything, but beside `shiny` only the one shiny Pokémon is left waiting on it, which
+  // is still one too many.
   expect(results('evolve & shiny')).toEqual({ unchecked: ['evolve'] });
   expect(results('evolve, shiny')).toEqual({ unchecked: ['evolve'] });
   expect(results('legendary, shiny')).toEqual({ unchecked: ['legendary'] });

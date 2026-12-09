@@ -47,8 +47,8 @@ export const searched = (lines: readonly Line[]) =>
 /**
  * What to search for to find the card of the species numbered `dex` at `cp`: `376&cp3986` for Metagross, or the CP
  * alone where the species was not read. A dex number finds the species alone, where its name would find nicknames too,
- * and is a term for every species, Ho-Oh's and Mr. Mime's as much as Metagross's. The CP alone can find a crowd, a Great
- * League storage holding many at CP 1500, the species alone more.
+ * and is a term for every species, Ho-Oh's and Mr. Mime's as much as Metagross's. The CP alone can find a crowd, a
+ * Great League storage holding many at CP 1500, the species alone more.
  */
 export const query = (dex: number | undefined, cp: number) => (dex === undefined ? `cp${cp}` : `${dex}&cp${cp}`);
 
@@ -98,8 +98,8 @@ export function pinkCell(image: Image): Point | undefined {
 }
 
 /**
- * The panel a held Pokémon shows: white, 255 in every channel, over the rest of the screen dimmed to 186 or so. A row is
- * the panel's where `PANEL` of it is that white, the rest being its text, icons and energy bars; the panel is the
+ * The panel a held Pokémon shows: white, 255 in every channel, over the rest of the screen dimmed to 186 or so. A row
+ * is the panel's where `PANEL` of it is that white, the rest being its text, icons and energy bars; the panel is the
  * longest run of such rows above the bar at the foot, across gaps of up to `RULE` widths, and no shorter than
  * `PANEL_TALL` widths, its types and a single move. The gaps are the rule under its types, 4 px across the four
  * captured panels, and the edge of an energy bar, 1 px under Xerneas's Moonblast.
@@ -346,10 +346,10 @@ export async function readCard(
 }
 
 /**
- * Where the panel of a Pokémon held in the grid's first row is drawn, in widths down from the top: from above Xerneas's,
- * the tallest of the four committed held captures, to the row, across the whole width it is cropped to. PGSharp's
- * timer, where it sits until dragged, near the top left, lies across it: between Xerneas's types and its moves on a
- * Pixel 8 Pro, and at the height of its types on a Pixel 4 XL.
+ * Where the panel of a Pokémon held in the grid's first row is drawn, in widths down from the top: from above
+ * Xerneas's, the tallest of the four committed held captures, to the row, across the whole width it is cropped to.
+ * PGSharp's timer, where it sits until dragged, near the top left, lies across it: between Xerneas's types and its
+ * moves on a Pixel 8 Pro, and at the height of its types on a Pixel 4 XL.
  */
 const HELD = { top: 0.2, bottom: GRID_TOP };
 

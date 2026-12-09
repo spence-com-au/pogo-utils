@@ -50,7 +50,8 @@ test.each([
   expect(hy).toBeCloseTo(y, 2);
 });
 
-// With the search left from another card, Metagross's, the card tapped is out of view; and the party screen has no grid.
+// With the search left from another card, Metagross's, the card tapped is out of view; and the party screen has no
+// grid.
 test.each(['menu-pixel8-selection-searched', 'menu-pixel8-party-master'])('%s has no pink cell', (name) => {
   expect(pinkCell(fixture(name))).toBeUndefined();
 });
