@@ -36,8 +36,8 @@ const POWER_UP_TITLE = /^POWER UP:/;
 /**
  * The luminance between a detail screen's white panel and the same panel under a dialog's scrim, as `scrimmed` takes
  * it: across the detail screens and storage committed, the margin's median is 224 or brighter at both heights, scrolled
- * or not, where the scrim the game drew over a Dynamax Sableye (`dialog/sableye-mega-level.png`) brings its foot down to
- * 95 and the map reads 86 at the name's height.
+ * or not, where the scrim the game drew over a Dynamax Sableye (`dialog/sableye-mega-level.png`) brings its foot down
+ * to 95 and the map reads 86 at the name's height.
  */
 const PANEL_LIT = 160;
 

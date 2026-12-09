@@ -266,8 +266,8 @@ export interface MaxMoves {
 }
 
 /**
- * The row for one stored Pokémon. A field the schema check in `schema.mts` requires of every Pokémon is never null here;
- * one the export may leave out, or that the game master may not resolve, is.
+ * The row for one stored Pokémon. A field the schema check in `schema.mts` requires of every Pokémon is never null
+ * here; one the export may leave out, or that the game master may not resolve, is.
  */
 export interface Row {
   index: number;
@@ -407,7 +407,9 @@ function resolveForm(data: GameData, mon: Mon): Resolved {
       };
 }
 
-/** The size badge the game draws: its own `size` enum, or the height band for the Pokémon caught before it recorded one. */
+/**
+ * The size badge the game draws: its own `size` enum, or the height band for the Pokémon caught before it recorded one.
+ */
 function sizeOf(form: Form | null, mon: Mon): Size | null {
   if (mon.size >= 1 && mon.size <= 5) {
     return BANDS[mon.size - 1] ?? null;

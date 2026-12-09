@@ -28,9 +28,9 @@ function feed(name: string) {
 const byDex = (pokemons: readonly Pokemon[]) => new Map(pokemons.map((pokemon) => [Number(pokemon), pokemon]));
 
 test('every filter writes the same fields in the same order, which is the order PGSharp wrote them in', () => {
-  // One order for all of them, because each is re-emitted as a single JSON string and `JSON.stringify` follows insertion
-  // order. A field appended rather than overridden would move nothing visible on the page and hand the device a string
-  // it did not write — so this is the assertion the spreads in that module exist to satisfy.
+  // One order for all of them, because each is re-emitted as a single JSON string and `JSON.stringify` follows
+  // insertion order. A field appended rather than overridden would move nothing visible on the page and hand the device
+  // a string it did not write — so this is the assertion the spreads in that module exist to satisfy.
   const fields = [
     'attrMode',
     'checkAll',

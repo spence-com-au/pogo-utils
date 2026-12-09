@@ -2,9 +2,9 @@
  * The rows the converter makes of a made-up PGSharp export, read against the real game master so the species, forms and
  * types are the game's own. The export is `fixtures/snapshot.json`, thirteen entries — twelve Pokémon and an egg —
  * chosen for the fields that are worth a test rather than a real account: a form named off the suffix, an accented
- * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume on
- * a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is its
- * base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
+ * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume
+ * on a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is
+ * its base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
  * background and an event's, a species the game master does not know, and the egg, which is left out. The move table is
  * made up here, the loader that reads the real one living in the scan script.
  */
