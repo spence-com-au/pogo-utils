@@ -31,8 +31,8 @@ import { APK_ASSET, assetUrl, IPA_ASSET, LATEST_URL, REPO_URL, WEB_APP_URL } fro
 import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
 import { DOWNLOAD_URL } from '../pgsharp/release.js';
 import { currentPlatform } from '../platform.js';
-import { useReleaseStore } from '../release-store.js';
 import { replaceQuery } from '../router.js';
+import { useStore } from '../store.js';
 import { Tabs } from '../tabs.js';
 
 /**
@@ -130,8 +130,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
   const builds = COIN_BAG_BUILDS[allBuilds ? 'other' : platform];
 
   // The top bar has usually asked for both already, in which case this is handed the same loads.
-  const { release } = useReleaseStore(pgsharpReleaseStore);
-  const { release: coinBag } = useReleaseStore(coinBagReleaseStore);
+  const { release } = useStore(pgsharpReleaseStore);
+  const { release: coinBag } = useStore(coinBagReleaseStore);
 
   // A link followed while this page is open hands it a new query rather than building it again. The tab is written back
   // to the address, which names none when the tab is the one last picked.
