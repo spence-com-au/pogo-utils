@@ -42,7 +42,7 @@ export const TYPE_PAINT: Readonly<Record<string, { colour: string; ink: '#ffffff
  * value, so it follows the theme and the mode — blue, or gold in the shiny dex. Only ever handed to a custom property,
  * which is what lets a `var()` stand here.
  */
-export const NO_TYPE = 'var(--go)';
+const NO_TYPE = 'var(--go)';
 
 export const colourOf = (type: string | undefined) =>
   type === undefined ? NO_TYPE : (TYPE_PAINT[type]?.colour ?? NO_TYPE);

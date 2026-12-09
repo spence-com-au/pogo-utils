@@ -10,8 +10,9 @@ import { DATA } from '../testing/game-master.mts';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
+import { compose, presetTree } from './query.js';
 import { LEGACY_MOVES, PRESETS } from './terms.js';
-import { type Leaf, type Node } from './tree.js';
+import { isGroup, update, type Leaf, type Node, type Path } from './tree.js';
 import { testEveryZone } from '../testing/zones.js';
 import { expect, test } from 'vitest';
 
@@ -118,6 +119,13 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   const multiEevee: Row = { ...eevee, costume: ['Holiday 2022', 'Jan 2020', 'November 2018', 'Spring 2023'] };
   expect(ask('item, tradeevolve', multiEevee)).toBe('no');
   expect(ask('evolvequest', multiEevee)).toBe('unsure');
+
+  // A costume the export gives by its number is exact, whichever variants the icons draw: the game's enum numbers
+  // `FALL_2022` 57 and `FALL_2022_NOEVOLVE` 58. No Eevee icon draws Fall 2022, so its name alone settles nothing.
+  const fallEevee = (costume: number): Row => ({ ...eevee, costume: ['Fall 2022'], raw: { ...eevee.raw, costume } });
+  expect(ask('evolvequest', { ...eevee, costume: ['Fall 2022'] })).toBe('unsure');
+  expect(ask('evolvequest & !item & !tradeevolve', fallEevee(57))).toBe('yes');
+  expect(ask('item, tradeevolve, evolvequest', fallEevee(58))).toBe('no');
 
   // An enum-only null row — `formName` named no form-costume and the game master had no non-form name to
   // enumerate — is a costume the data does not describe. Nothing can be said about where it evolves, so every
@@ -228,15 +236,19 @@ test('shadow, purified and costume are the export’s own flags', () => {
   expect(ask('costume', { ...PIKACHU, costume: null })).toBe('yes');
 });
 
-test('powered past 40 is a multiplier above level 40’s, and level 40 itself is not', () => {
-  const at = (level: number): Row => ({
-    ...PIKACHU,
-    raw: { ...PIKACHU.raw, cpMultiplier: multiplierOf(DATA, level) ?? NaN },
-  });
+test('powered past 40 is a level above 40, and level 40 itself is not', () => {
+  const at = (level: number): Row => ({ ...PIKACHU, levels: [level] });
 
-  expect(ask('candyxl', at(41))).toBe('yes');
+  expect(ask('candyxl', at(40.5))).toBe('yes');
   expect(ask('candyxl', at(40))).toBe('no');
   expect(ask('candyxl', PIKACHU)).toBe('no');
+});
+
+test('powered past 40 counts the power-ups the export keeps apart from the rest of the multiplier', () => {
+  // The fixture's Dragonite is at 20 on its `cpMultiplier` alone and at 50 with `additionalCpMultiplier` added (#1351).
+  expect(DRAGONITE.raw.cpMultiplier).toBeLessThan(multiplierOf(DATA, 40) ?? NaN);
+  expect(DRAGONITE.levels).toEqual([50]);
+  expect(ask('candyxl', DRAGONITE)).toBe('yes');
 });
 
 test('a size is the band its badge draws, and the ordinary size draws none', () => {
@@ -414,8 +426,8 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   expect(ask('remoteraid, exraid, megaraid, primalraid', MAROWAK)).toBe('unsure');
   expect(ask('remoteraid, exraid, megaraid, primalraid', SINISTEA)).toBe('no');
 
-  // A case no pill names reads `no` for every origin term, so an origin exclusion like `!raid & !research & ...`
-  // holds: the tutorial starter (8), a Power Spot catch (10), an Incense (11) or Lure (12) encounter, a Max Battle (13).
+  // A case no pill names reads `no` for every origin term, so an origin exclusion like `!raid & !research & ...` holds:
+  // the tutorial starter (8), a Power Spot catch (10), an Incense (11) or Lure (12) encounter, a Max Battle (13).
   expect(ask('!raid & !research & !rocket & !gbl & !snapshot', DRAGONITE)).toBe('yes');
   expect(ask('raid, research, rocket, gbl, snapshot', DRAGONITE)).toBe('no');
   expect(ask('remoteraid, exraid, megaraid, primalraid', DRAGONITE)).toBe('no');
@@ -677,6 +689,19 @@ test('a tag typed by its name is one of the Pokémon’s own, whatever its case'
   expect(ask('#dupes, #trade', PIKACHU)).toBe('no');
 });
 
+test('a tag typed bare finds it as `#` does, completed as a name is', () => {
+  // The community phrase list's `{tag}` row is "Pokemon tagged with {tag} tag". Pikachu is tagged Keepers.
+  expect(ask('keepers', PIKACHU)).toBe('yes');
+  expect(ask('KEEP', PIKACHU)).toBe('yes');
+  expect(ask('!keepers', PIKACHU)).toBe('no');
+  expect(ask('keepers', MAROWAK)).toBe('no');
+  expect(ask('dupes, trade', MAROWAK)).toBe('yes');
+  expect(judge(named('keep'), PIKACHU)).toBe('yes');
+
+  // A species the game data does not know is settled by its tag as by its nickname.
+  expect(ask('keepers', { ...UNKNOWN, tags: ['Keepers'] })).toBe('yes');
+});
+
 test('the Remote Trade tag is the tag the game names that, and a tag of the reader’s own called Trade is not it', () => {
   const offered: Row = { ...PIKACHU, tags: ['Keepers', 'Remote Trade'] };
 
@@ -729,12 +754,61 @@ test('a tag pill the Tag box builds completes the name as the game does', () => 
   expect(judge(named('#other'), PIKACHU)).toBe('no');
 });
 
-test('the Legacy movesets preset finds a species holding its own legacy move and no other pairing', () => {
-  const preset = PRESETS.find(({ id }) => id === 'legacymovesets');
+/** A preset by its id, as the tree the page loads when it is picked. */
+function presetOf(id: string): Node {
+  const preset = PRESETS.find((one) => one.id === id);
 
-  if (!preset || !('query' in preset)) {
-    throw new Error('`terms.js` carries no Legacy movesets preset written as a query');
+  if (!preset) {
+    throw new Error(`\`terms.js\` carries no ${id} preset`);
   }
+
+  return presetTree(preset);
+}
+
+/** A tree as the query the page writes for it. */
+const written = (tree: Node) => compose({ tree, optimise: false }).query;
+
+/** The path to every pill and group in a tree, below the root. */
+function* pathsIn(node: Node, at: Path = []): Generator<Path> {
+  if (!isGroup(node)) {
+    return;
+  }
+
+  for (const [index, part] of node.parts.entries()) {
+    yield [...at, index];
+    yield* pathsIn(part, [...at, index]);
+  }
+}
+
+/**
+ * Judges a preset against each of these Pokémon, then takes each pill and group out of its query in turn: at least one
+ * of the Pokémon must then get another verdict, so a clause the preset loses fails here.
+ */
+function judgesPreset(id: string, cases: readonly (readonly [label: string, row: Row, verdict: Verdict])[]) {
+  const tree = presetOf(id);
+  const faults: string[] = [];
+
+  for (const [label, row, verdict] of cases) {
+    const got = judge(tree, row);
+
+    if (got !== verdict) {
+      faults.push(`${label}: ${got}, not ${verdict}`);
+    }
+  }
+
+  for (const path of pathsIn(tree)) {
+    const without = update(tree, path, () => null);
+
+    if (cases.every(([, row, verdict]) => judge(without, row) === verdict)) {
+      faults.push(`nothing here tells ${written(tree)} from ${written(without)}`);
+    }
+  }
+
+  expect(faults).toEqual([]);
+}
+
+test('the Legacy movesets preset finds a species holding its own legacy move and no other pairing', () => {
+  const tree = presetOf('legacymovesets');
 
   // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
   const holdingOnly = (dex: number, term: string): Row => {
@@ -761,7 +835,7 @@ test('the Legacy movesets preset finds a species holding its own legacy move and
     for (const entry of LEGACY_MOVES) {
       const [, term] = entry;
       const expected = LEGACY_MOVES.some(([{ dex: own }, move]) => own === dex && move === term) ? 'yes' : 'no';
-      const got = ask(preset.query, holdingOnly(dex, term));
+      const got = judge(tree, holdingOnly(dex, term));
 
       if (got !== expected) {
         faults.push(`#${dex} holding ${term}: ${got}, not ${expected}`);
@@ -770,4 +844,78 @@ test('the Legacy movesets preset finds a species holding its own legacy move and
   }
 
   expect(faults).toEqual([]);
+});
+
+test('the Nundo preset finds a Pokémon with every IV at 0, and not one with any IV at 1', () => {
+  const at = (attack: number, defense: number, stamina: number): Row => ({
+    ...PIKACHU,
+    iv: { attack, defense, stamina },
+  });
+
+  judgesPreset('nundo', [
+    ['0/0/0', at(0, 0, 0), 'yes'],
+    ['1/0/0', at(1, 0, 0), 'no'],
+    ['0/1/0', at(0, 1, 0), 'no'],
+    ['0/0/1', at(0, 0, 1), 'no'],
+  ]);
+});
+
+test('the Special moves preset finds a special move, and not Frustration, Return or a Smeargle', () => {
+  // The game master gives Smeargle no moves at all, so whatever it has sketched is special.
+  const smeargle: Row = { ...PIKACHU, dex: 235, species: 'Smeargle', form: null, costume: [], types: ['Normal'] };
+  const purified: Row = { ...CHARMANDER, shadow: false, purified: true };
+
+  judgesPreset('specialmoves', [
+    ['a Pikachu with Surf', holding(PIKACHU, 'Quick Attack', 'Surf'), 'yes'],
+    ['a Pikachu with moves a TM teaches', PIKACHU, 'no'],
+    ['a Shadow with Frustration', holding(CHARMANDER, 'Ember', 'Frustration'), 'no'],
+    ['a purified Pokémon with Return', holding(purified, 'Ember', 'Return'), 'no'],
+    ['a Smeargle', holding(smeargle, 'Fire Fang', 'Flamethrower'), 'no'],
+  ]);
+});
+
+test('the Apex preset finds a Shadow or purified Lugia or Ho-Oh from Research, and nothing short of that', () => {
+  /** `originDetailCase` for a Research reward, and for a raid. */
+  const RESEARCH = 4;
+  const RAID = 3;
+
+  const caught = (dex: number, species: string, kind: 'shadow' | 'purified' | null, origin = RESEARCH): Row => ({
+    ...PIKACHU,
+    dex,
+    species,
+    form: null,
+    costume: [],
+    shadow: kind === 'shadow',
+    purified: kind === 'purified',
+    raw: { ...PIKACHU.raw, originDetailCase: origin },
+  });
+
+  judgesPreset('apex', [
+    ['a Shadow Lugia from Research', caught(249, 'Lugia', 'shadow'), 'yes'],
+    ['a purified Lugia from Research', caught(249, 'Lugia', 'purified'), 'yes'],
+    ['a Shadow Ho-Oh from Research', caught(250, 'Ho-Oh', 'shadow'), 'yes'],
+    ['a purified Ho-Oh from Research', caught(250, 'Ho-Oh', 'purified'), 'yes'],
+    ['a Lugia from Research', caught(249, 'Lugia', null), 'no'],
+    ['a Ho-Oh from Research', caught(250, 'Ho-Oh', null), 'no'],
+    ['a Shadow Lugia from a raid', caught(249, 'Lugia', 'shadow', RAID), 'no'],
+    ['a purified Ho-Oh from a raid', caught(250, 'Ho-Oh', 'purified', RAID), 'no'],
+    ['a Shadow Tyranitar from Research', caught(248, 'Tyranitar', 'shadow'), 'no'],
+    ['a Shadow Celebi from Research', caught(251, 'Celebi', 'shadow'), 'no'],
+  ]);
+});
+
+test('the Tradeable preset rules out a Shadow, a traded Pokémon and every Mythical but Meltan and Melmetal', () => {
+  const as = (dex: number, species: string): Row => ({ ...PIKACHU, dex, species, form: null, costume: [] });
+
+  judgesPreset('tradeable', [
+    ['a Pikachu', PIKACHU, 'yes'],
+    ['Meltan', as(808, 'Meltan'), 'yes'],
+    ['Melmetal', as(809, 'Melmetal'), 'yes'],
+    ['a Shadow', { ...PIKACHU, shadow: true }, 'no'],
+    ['a traded Pikachu', { ...PIKACHU, traded: true }, 'no'],
+
+    // Every Lucky came by a trade, which the export marks it with as well.
+    ['a Lucky', { ...PIKACHU, lucky: true, traded: true }, 'no'],
+    ['Mew', as(151, 'Mew'), 'no'],
+  ]);
 });

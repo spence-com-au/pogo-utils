@@ -225,7 +225,7 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
    */
   const costumesOf = (dex: number) =>
     candidates([
-      ...data.costumes.filter((c) => c.dex === dex).map((c) => ({ name: c.name, file: c.icon })),
+      ...data.costumeIcons.filter((c) => c.dex === dex).map((c) => ({ name: c.name, file: c.icon })),
       ...data.forms.filter((f) => f.dex === dex && f.form !== null).map((f) => ({ name: f.form, file: f.icon })),
     ]);
 
@@ -383,8 +383,9 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
     }
 
     // The grid's tiles by the number under each, which the plain read gets exactly. Dragged on down the region until
-    // `from` or one after it is in sight, a drag bringing in two rows where a swipe brings in one species; then `from`'s
-    // own tile, those after it, then those before it nearest first, since a tile of a species not seen opens nothing.
+    // `from` or one after it is in sight, a drag bringing in two rows where a swipe brings in one species; then
+    // `from`'s own tile, those after it, then those before it nearest first, since a tile of a species not seen opens
+    // nothing.
     let tiles: { line: Line; number: number }[] = [];
 
     for (let drags = 0; drags < 40; drags++) {
@@ -466,9 +467,9 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
   };
 
   /**
-   * Swipes from the entry for `dex` to the next or, `back`, to the one before, answering where it landed and its number,
-   * or null where the swipe went nowhere twice: the end of the Pokédex that way, a swipe the phone dropped leaving the
-   * same screen, so it is made twice before it is believed.
+   * Swipes from the entry for `dex` to the next or, `back`, to the one before, answering where it landed and its
+   * number, or null where the swipe went nowhere twice: the end of the Pokédex that way, a swipe the phone dropped
+   * leaving the same screen, so it is made twice before it is believed.
    *
    * Only a screen that did not move is swiped again. One that moved and whose title did not read is the next entry read
    * badly, and a second swipe would go past it to the one after, never reading it: so it is read again, and refused
@@ -639,7 +640,9 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
     return entry;
   };
 
-  /** The form a view is of, by its own tile's icon among the species' forms, or undefined where that does not settle. */
+  /**
+   * The form a view is of, by its own tile's icon among the species' forms, or undefined where that does not settle.
+   */
   const identityOf = async ({ tiles }: View, dex: number) => {
     const own = tiles.get(null);
     const forms = await candidates(formsOf(dex).map((f) => ({ name: f.form, file: f.icon })));
@@ -866,8 +869,8 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
     const held: Costume[] = [];
 
     // One costume where two forms' tabs draw one in the same place and no name says they differ, a name settling it
-    // where only one of them did. Whether the game draws a species' costumes under each of its forms alike is unchecked:
-    // where it draws each form's own, two forms with a costume each that no icon names go down as one.
+    // where only one of them did. Whether the game draws a species' costumes under each of its forms alike is
+    // unchecked: where it draws each form's own, two forms with a costume each that no icon names go down as one.
     for (const { seen } of views) {
       for (const costume of seen.costumes) {
         const same = held.find(
@@ -922,8 +925,8 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
       const entry = await read(shot, dex);
       yield entry;
 
-      // Not a swipe further at `to`: nothing past it is wanted, and a swipe onto an entry that would not read would fail
-      // a walk that had already read everything it was for.
+      // Not a swipe further at `to`: nothing past it is wanted, and a swipe onto an entry that would not read would
+      // fail a walk that had already read everything it was for.
       if (dex >= to) {
         return;
       }

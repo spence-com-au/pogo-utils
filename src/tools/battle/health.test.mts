@@ -113,8 +113,8 @@ test.each([
   // again, which read as it at 6%: the bar's fill starts 3 pixels in from its outline's left end, too far for `framed`.
   ['other-mewtwo-foliage-letters', 'own'],
 
-  // A tree's red just left of Lugia's bar at 75%, split in two and joined again, which read as it at 8%: as a hit drains
-  // the bar, its rows end 6 pixels apart midway, splitting it into strips too thin to read.
+  // A tree's red just left of Lugia's bar at 75%, split in two and joined again, which read as it at 8%: as a hit
+  // drains the bar, its rows end 6 pixels apart midway, splitting it into strips too thin to read.
   ['battle-lugia-foliage-beside-split', 'opponent'],
 
   // Red foliage just left of our bar at about 92%, split and joined again, which read as it at 4%: the bar's rows end 4
@@ -174,7 +174,8 @@ test.each([
 });
 
 test.each([
-  // The "Go, Magmar!" bubble over the end of our full bar, read 93% to where the bubble starts, the fill dimmed under it.
+  // The "Go, Magmar!" bubble over the end of our full bar, read 93% to where the bubble starts, the fill dimmed under
+  // it.
   'battle-charizard-magmar',
 
   // The backdrop of a Pixel 8 Pro's "Attack incoming!" over the right of our bar, read 45% where it is 87%.

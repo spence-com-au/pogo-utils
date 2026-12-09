@@ -20,8 +20,8 @@ export const PUBLISHED = [
   '*.html',
   'favicon.svg',
 
-  // `src/generated.ts`'s five indexes and the vended game master are in here, so none is named separately: `copyInto`
-  // throws rather than copying a path twice, and the directory is what the pages fetch them under.
+  // What `src/generated.ts` names under `data/`, the vended game master among it, is in here, so none is named
+  // separately: `copyInto` throws rather than copying a path twice, and the directory is what the pages fetch it under.
   'data',
 
   // What the demo phone shows, out of the corpus for the same reason. The battle is in Git LFS, which a checkout leaves

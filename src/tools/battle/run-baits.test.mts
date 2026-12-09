@@ -8,7 +8,6 @@ import {
   DATA,
   FIRST_BALL,
   fixture,
-  ICONS,
   masterParty,
   minigameNoneFainted,
   painted,
@@ -20,10 +19,12 @@ import {
   scripted,
   sneaking,
   ULTRA,
+  withSpecies,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
-// The menus between the battles are no stretch off a battle's field, nor is the first battle's end, never come back from.
+// The menus between the battles are no stretch off a battle's field, nor is the first battle's end, never come back
+// from.
 test('carries on into the next battle until the count is reached', async () => {
   const { phone, clock, taps } = scripted(battleAndBack(), 'training');
   const report = recorder();
@@ -59,9 +60,9 @@ test('baits with the cheaper move while the opponent has shields', async () => {
 /**
  * Giratina, CP 2392, with Shadow Sneak lit against a CP 2472 Mamoswine at 4%. With Mamoswine's shield hexagons painted
  * a spent one's purple, its throw is told as the finish it would be; with them up, a shield could stop it, and it is
- * thrown as the move held for. Our grey Poké Ball is painted red, on the minigame too, as if Giratina, the party's third
- * card, had led: read as a faint, it would be counted against Giratina, the one whose moves fit, leaving none of ours
- * known to be out, and the throw lost to it.
+ * thrown as the move held for. Our grey Poké Ball is painted red, on the minigame too, as if Giratina, the party's
+ * third card, had led: read as a faint, it would be counted against Giratina, the one whose moves fit, leaving none of
+ * ours known to be out, and the throw lost to it.
  */
 test.each([
   ['spent', [[0.7, 0.195, 0.78, 0.222]], 'own: threw Shadow Sneak: would finish Mamoswine at 4%'],
@@ -322,7 +323,7 @@ const ENTEI_HYDRO_PUMP: GameData = {
  * tells, through `scenes` after the party screen, for `count` battles.
  */
 async function mirror(scenes: Record<string, Scene>, count = 1): Promise<{ taps: string[]; said: string[] }> {
-  const icons = ICONS.map((icon) => ({ ...icon, species: icon.species === 'Giratina' ? 'Entei' : icon.species }));
+  const icons = withSpecies({ Giratina: 'Entei' });
   const { phone, clock, taps } = scripted({ ...battleAndBack(), minigame: minigameNoneFainted(), ...scenes }, 'party');
   const report = recorder();
 
@@ -333,8 +334,8 @@ async function mirror(scenes: Record<string, Scene>, count = 1): Promise<{ taps:
 
 /**
  * With Entei's shields up, Avalanche lit alone for 3s is held, nothing tapped, and goes once Hydro Pump lights beside
- * it, twice over, the second hold told afresh; `baits with the cheaper move while the opponent has shields` throws it at
- * once out of a mirror.
+ * it, twice over, the second hold told afresh; `baits with the cheaper move while the opponent has shields` throws it
+ * at once out of a mirror.
  */
 test('in a mirror, holds a bait lit alone until the move it stands in for lights beside it', async () => {
   const { taps, said } = await mirror({
@@ -383,7 +384,9 @@ test('in a mirror, a bait lit alone goes at once on a faint feared', async () =>
   ]);
 });
 
-/** The game master with Geomancy gaining 4 energy rather than 13, which leaves Moonblast two of them past Close Combat. */
+/**
+ * The game master with Geomancy gaining 4 energy rather than 13, which leaves Moonblast two of them past Close Combat.
+ */
 const SLOW_GEOMANCY: GameData = {
   ...DATA,
   combat: { ...DATA.combat, Geomancy: { ...DATA.combat.Geomancy, energy: 4 } } as GameData['combat'],
@@ -391,12 +394,12 @@ const SLOW_GEOMANCY: GameData = {
 
 /**
  * Xerneas, its card read as Geomancy, against Garchomp with its shields spent, Moonblast held for as worth more per
- * energy into a Dragon. Close Combat's button and Moonblast's label are copied from a frame where the one is lit and the
- * other reads, and Close Combat lit makes our energy at least its 45, as the report shows; Moonblast's 50 is then two
- * of `SLOW_GEOMANCY`'s Geomancy off, 6 turns. Our bar, its fill painted over past the HP wanted, is seen to lose 2
- * points to one of Garchomp's fast moves, counted as Mud Shot's 2 turns, once the battle's first read has named it,
- * and our grey Poké Ball is painted red, as if none of ours had fainted. Left at 5%, two more faint us in 4 turns,
- * before Moonblast fills, and Close Combat goes now; left at 15%, seven more, and Moonblast is held for.
+ * energy into a Dragon. Close Combat's button and Moonblast's label are copied from a frame where the one is lit and
+ * the other reads, and Close Combat lit makes our energy at least its 45, as the report shows; Moonblast's 50 is then
+ * two of `SLOW_GEOMANCY`'s Geomancy off, 6 turns. Our bar, its fill painted over past the HP wanted, is seen to lose 2
+ * points to one of Garchomp's fast moves, counted as Mud Shot's 2 turns, once the battle's first read has named it, and
+ * our grey Poké Ball is painted red, as if none of ours had fainted. Left at 5%, two more faint us in 4 turns, before
+ * Moonblast fills, and Close Combat goes now; left at 15%, seven more, and Moonblast is held for.
  */
 test.each([
   [

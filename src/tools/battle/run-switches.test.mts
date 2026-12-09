@@ -6,13 +6,13 @@ import { BENCH, BENCH_ANCHOR } from './play.mts';
 import { place } from './layout.mts';
 import { type Meta } from './meta.mts';
 import {
+  ALL_BALLS,
   battleAndBack,
   DATA,
   FIRST_BALL,
   fixture,
   flyingIn,
   HELD,
-  ICONS,
   minigameNoneFainted,
   painted,
   pasted,
@@ -23,6 +23,7 @@ import {
   sneaking,
   THEIR_BALLS,
   ULTRA,
+  withSpecies,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
@@ -93,10 +94,8 @@ test.each([
 ])(
   'with our shields %s, a lit move against an opponent switched in is thrown or banked',
   async (_, held, spentAfter, stayed, switched) => {
-    const stand = { Zeraora: 'Umbreon', Gyarados: 'Giratina' } as Record<string, string>;
-    const icons = ICONS.map((icon) => ({ ...icon, species: stand[icon.species] ?? icon.species }));
-    const balls = [0.058, 0.111, 0.161, 0.842, 0.892, 0.944].map((x) => [x - 0.01, 0.192, x + 0.01, 0.213]);
-    const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...balls);
+    const icons = withSpecies({ Zeraora: 'Umbreon', Gyarados: 'Giratina' });
+    const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...ALL_BALLS);
     const mamoswine = painted(red, [224, 161, 238], ...held);
     const bench = place(BENCH[0] ?? [0, 0], BENCH_ANCHOR, mamoswine);
     const { phone, clock, taps } = scripted(
@@ -135,10 +134,8 @@ test.each([
  * is thrown unnamed the first time it lights instead, as Close Combat was live.
  */
 test('aims the swipes of a throw after our switch was dropped at its bubbles', async () => {
-  const stand = { Zeraora: 'Umbreon', Gyarados: 'Giratina' } as Record<string, string>;
-  const icons = ICONS.map((icon) => ({ ...icon, species: stand[icon.species] ?? icon.species }));
-  const balls = [0.058, 0.111, 0.161, 0.842, 0.892, 0.944].map((x) => [x - 0.01, 0.192, x + 0.01, 0.213]);
-  const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...balls);
+  const icons = withSpecies({ Zeraora: 'Umbreon', Gyarados: 'Giratina' });
+  const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...ALL_BALLS);
   const mamoswine = painted(red, [224, 161, 238], ...HELD);
   const unlabelled = painted(mamoswine, [80, 130, 60], [0.3, 1.985, 0.7, 2.06]);
   const unlit = painted(unlabelled, [107, 105, 112], [140 / 360, 635 / 360, 220 / 360, 676 / 360]);
@@ -187,16 +184,14 @@ test('aims the swipes of a throw after our switch was dropped at its bubbles', a
 });
 
 /**
- * Giratina switches to Umbreon to bank Shadow Sneak, as above with our shields held, and the tap goes nowhere: the frame
- * stays as it was, Shadow Sneak lit and labelled. The tap forgot our moves, so the button is not thrown on the next
- * frame, unnamed, but waits for the read that judges the switch, which gives them back. Thrown once the switch has been
- * dropped twice, its minigame's Ghost bubbles are swiped through rather than swept across in rows.
+ * Giratina switches to Umbreon to bank Shadow Sneak, as above with our shields held, and the tap goes nowhere: the
+ * frame stays as it was, Shadow Sneak lit and labelled. The tap forgot our moves, so the button is not thrown on the
+ * next frame, unnamed, but waits for the read that judges the switch, which gives them back. Thrown once the switch has
+ * been dropped twice, its minigame's Ghost bubbles are swiped through rather than swept across in rows.
  */
 test('throws nothing lit while a switch of ours is still to be judged', async () => {
-  const stand = { Zeraora: 'Umbreon', Gyarados: 'Giratina' } as Record<string, string>;
-  const icons = ICONS.map((icon) => ({ ...icon, species: stand[icon.species] ?? icon.species }));
-  const balls = [0.058, 0.111, 0.161, 0.842, 0.892, 0.944].map((x) => [x - 0.01, 0.192, x + 0.01, 0.213]);
-  const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...balls);
+  const icons = withSpecies({ Zeraora: 'Umbreon', Gyarados: 'Giratina' });
+  const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...ALL_BALLS);
   const mamoswine = painted(red, [224, 161, 238], ...HELD);
   const { phone, clock, strokes } = scripted(
     {
@@ -280,7 +275,7 @@ test.each([
   'switches the lead to a resister one fast move before the opponent affords a super-effective move: %s',
   async (_, frameOf, tapped, said) => {
     const { scenes } = sneaking([96, 92, 88, 84, 80, 76], { lasts: { ms: 6000, to: 'won' } });
-    const icons = ICONS.map((icon) => ({ ...icon, species: icon.species === 'Mamoswine' ? 'Glaceon' : icon.species }));
+    const icons = withSpecies({ Mamoswine: 'Glaceon' });
     const frame = frameOf(scenes) ?? fixture('other-white');
     const bench = place(BENCH[1] ?? [0, 0], BENCH_ANCHOR, frame);
     const { phone, clock, taps } = scripted(
@@ -329,7 +324,7 @@ const ENTEI_LEAF_BLADE: GameData = {
 test('switches the lead to a resister, banking a lit move held for another', async () => {
   const spent = painted(fixture('charged-two-right'), [111, 81, 118], [0.7, 0.195, 0.78, 0.222]);
   const ours = (px: number) => painted(spent, [105, 91, 41], [(24 + px) / 360, 330 / 360, 91 / 360, 336 / 360]);
-  const icons = ICONS.map((icon) => ({ ...icon, species: icon.species === 'Giratina' ? 'Kyogre' : icon.species }));
+  const icons = withSpecies({ Giratina: 'Kyogre' });
   const bench = place(BENCH[0] ?? [0, 0], BENCH_ANCHOR, spent);
   const { phone, clock, taps } = scripted(
     {
@@ -579,13 +574,13 @@ const THEIR_PANEL = [0.58, 0.13, 1, 0.225];
 
 /**
  * The same five hits, with either side's lead gone before them: the opponent's, by Mamoswine's panel pasted over with
- * Glaceon's from `battle-latias` for its first 2s, all three of its Poké Balls red, so that Mamoswine, two of them grey,
- * is read as sent in after Glaceon fainted, its count not anchored, and nothing switched; or ours, by our grey Poké
- * Ball left grey, the faint counted off it, and the party Giratina, Glaceon and Giratina, the second of whom is out.
- * Their lead never gone and a faint starting no switch timer, the second Giratina switches to Glaceon as the first
- * would. The hits wait 2.5s, so that Mamoswine has flown in by the last, `FLY_IN_MS` after it is named, a switch decided
- * on before then being given up for Giratina doomed. Shadow Sneak, lit once the hits are over, is tapped and goes
- * nowhere, the scene having no minigame to go to.
+ * Glaceon's from `battle-latias` for its first 2s, all three of its Poké Balls red, so that Mamoswine, two of them
+ * grey, is read as sent in after Glaceon fainted, its count not anchored, and nothing switched; or ours, by our grey
+ * Poké Ball left grey, the faint counted off it, and the party Giratina, Glaceon and Giratina, the second of whom is
+ * out. Their lead never gone and a faint starting no switch timer, the second Giratina switches to Glaceon as the first
+ * would. The hits wait 2.5s, so that Mamoswine has flown in by the last, `FLY_IN_MS` after it is named, a switch
+ * decided on before then being given up for Giratina doomed. Shadow Sneak, lit once the hits are over, is tapped and
+ * goes nowhere, the scene having no minigame to go to.
  */
 test.each([
   [
@@ -610,8 +605,7 @@ test.each([
   'after %s lead faints, switches to a resister only if theirs is out',
   async (_, stand, paint, before, said, tapped, switched) => {
     const { scenes } = sneaking([96, 92, 88, 84, 80, 76], { lasts: { ms: 6000, to: 'won' } }, paint);
-    const standing: Record<string, string> = stand;
-    const icons = ICONS.map((icon) => ({ ...icon, species: standing[icon.species] ?? icon.species }));
+    const icons = withSpecies(stand);
     const fight = scenes.fight?.frame ?? fixture('other-white');
     const { phone, clock, taps } = scripted(
       {
@@ -640,8 +634,7 @@ test.each([
  */
 test('fights on where ours faints with a throw tapped and no prompt', async () => {
   const { scenes } = sneaking([96], { lasts: { ms: 1000, to: 'gone' } });
-  const standing: Record<string, string> = { Mamoswine: 'Glaceon', Latias: 'Giratina' };
-  const icons = ICONS.map((icon) => ({ ...icon, species: standing[icon.species] ?? icon.species }));
+  const icons = withSpecies({ Mamoswine: 'Glaceon', Latias: 'Giratina' });
   const fight = scenes.fight?.frame ?? fixture('other-white');
   const { phone, clock, strokes } = scripted(
     {

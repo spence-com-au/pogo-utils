@@ -314,7 +314,7 @@ test('a bound from a stranger is clamped to the pill that could have produced it
   };
 
   expect([dex?.min, dex?.max]).toEqual([1, 1025]);
-  expect([year?.min, year?.max]).toEqual([2016, 2030]);
+  expect([year?.min, year?.max]).toEqual([2016, 2099]);
 
   // An unclamped bound hands the game a span no pill could have made — `0-9999` out of a dex box that stops at 1025.
   expect(first('q=A1_Rdex.0.9999')).toEqual({

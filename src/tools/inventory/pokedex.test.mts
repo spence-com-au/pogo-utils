@@ -141,7 +141,9 @@ test('every entry captured names its species, and nothing else does', async () =
   expect(await named('tab-pokemon-0')).toBe(null);
 });
 
-/** The CAUGHT tab's tiles over every screenshot of one form, the first whole reading of each kept, as the walk keeps it. */
+/**
+ * The CAUGHT tab's tiles over every screenshot of one form, the first whole reading of each kept, as the walk keeps it.
+ */
 async function tilesOf(...names: string[]): Promise<Partial<Record<Category | 'own', Look>>> {
   const looks: Partial<Record<Category | 'own', Look>> = {};
   let below = false;
@@ -332,7 +334,9 @@ test('an entry whose ALERT is not read draws the same genders', async () => {
   }
 });
 
-/** The form row's tiles between the title and the row of icons, as the walk bounds it, with the `ALERT` label unread. */
+/**
+ * The form row's tiles between the title and the row of icons, as the walk bounds it, with the `ALERT` label unread.
+ */
 async function formRow(name: string, { alert = true } = {}) {
   const { image, lines: found } = await read(name);
   const band = formBand(image, alert ? found : found.filter((l) => l !== alertOf(found)));
@@ -513,9 +517,10 @@ test('a silhouette whose shape names a registered form is named by elimination a
 });
 
 /**
- * Minior's entry as it opens, Green the one core registered: its seven cores in a rainbow's order, two rows of them, and
- * apart from them under `BATTLE-ONLY FORM` its Meteor shell. The shell is named by its place, its icon being each of the
- * game master's seven coloured Meteor forms' as nearly as its own, and no tile above the heading is named that way.
+ * Minior's entry as it opens, Green the one core registered: its seven cores in a rainbow's order, two rows of them,
+ * and apart from them under `BATTLE-ONLY FORM` its Meteor shell. The shell is named by its place, its icon being each
+ * of the game master's seven coloured Meteor forms' as nearly as its own, and no tile above the heading is named that
+ * way.
  */
 test('a battle-only form is named by its place under its heading, which its icon cannot name it', async () => {
   const { image, lines: found } = await read('minior-0');

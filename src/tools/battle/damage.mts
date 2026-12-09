@@ -275,7 +275,9 @@ export function hit(
   );
 }
 
-/** Whether a hit would faint us, and why that is the answer: the hardest hit and how much it takes, or what is unknown. */
+/**
+ * Whether a hit would faint us, and why that is the answer: the hardest hit and how much it takes, or what is unknown.
+ */
 export interface Verdict {
   faints: boolean;
   why: string;

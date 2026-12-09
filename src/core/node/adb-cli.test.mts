@@ -65,7 +65,10 @@ test('a command that fails rejects with what it wrote, and the next still runs',
   }
 });
 
-/** As Ctrl-C closes it while the battle loop is still sending: nothing written into a shell being closed, nor waited on. */
+/**
+ * As Ctrl-C closes it while the battle loop is still sending: nothing written into a shell being closed, nor waited
+ * on.
+ */
 test('a command sent after close fails at once', async () => {
   const held = adbHeld();
 

@@ -43,10 +43,10 @@ interface Told {
 
 /**
  * How the shortened string strays from the one arranged, in each of the two directions it can. A name matches
- * nicknames as well as species, so the two rewrites of a name miss in opposite directions: a dex number matches the
- * species alone and so *narrows*, and a shorter fragment matches every nickname beginning with it and so *widens*.
- * They are kept apart because the second is the one that matters on a mass transfer — an added match is a Pokémon the
- * reader did not ask to see, and may not notice in the list.
+ * nicknames and tags as well as species, so the two rewrites of a name miss in opposite directions: a dex number
+ * matches the species alone and so *narrows*, and a shorter fragment matches every nickname and tag beginning with it
+ * and so *widens*. They are kept apart because the second is the one that matters on a mass transfer — an added match
+ * is a Pokémon the reader did not ask to see, and may not notice in the list.
  */
 export interface Lossy {
   narrowed: boolean;
@@ -158,9 +158,9 @@ function dexOf(fragment: string): number[] | null {
   // reaches what it names: `SPECIES.name` is kept lower case, and the catalogue terms all are too.
   const folded = fragment.toLowerCase();
 
-  // A catalogue term is no name to the game. `dark` is the Dark type, where read as a name it reaches Darkrai alone: the
-  // pill `dark` would be written `491`, a ruled-out `!dark` letting every other Dark type through, and `+darkrai` would
-  // be cut to `+dark`, the type's text behind a `+`, which nothing says the game reads as a family.
+  // A catalogue term is no name to the game. `dark` is the Dark type, where read as a name it reaches Darkrai alone:
+  // the pill `dark` would be written `491`, a ruled-out `!dark` letting every other Dark type through, and `+darkrai`
+  // would be cut to `+dark`, the type's text behind a `+`, which nothing says the game reads as a family.
   if (IDS_BY_TERM.has(folded)) {
     return null;
   }
@@ -205,9 +205,9 @@ function kinOf(dex: readonly number[]): number[] | null {
 /**
  * One name written as short as it goes. The name itself, the shortest leading fragment of it that still reaches the
  * same species, and those species as dex numbers are three spellings of one search *as far as species go* — the game
- * matches a name against nicknames too, which the fragment widens and the numbers drop, and `short` says so. Behind a
- * `+` the species asked for are every one in the families the name reaches, so a fragment reaching others of those
- * families is as good, and the numbers are the families'.
+ * matches a name against nicknames and tags too, which the fragment widens and the numbers drop, and `short` says so.
+ * Behind a `+` the species asked for are every one in the families the name reaches, so a fragment reaching others of
+ * those families is as good, and the numbers are the families'.
  *
  * Leading fragments rather than fragments from anywhere, for the reason `dexOf` gives, which also keeps what is
  * written recognisable as the name it came from. A name resolving to nothing is passed through untouched.
@@ -300,9 +300,9 @@ const spelling = (junction: Group['junction'], pills: readonly Leaf[]) =>
 
 /**
  * A union term written in place of the whole of what it covers, on the one side of the junction where that is the same
- * search: either backdrop is a backdrop, so in an `any` the required ones go, and neither backdrop rules out both, so in
- * an `all` the refused ones do. The other side is not an equivalence — two backdrops AND'd ask for one that is both, and
- * two refusals OR'd let through everything short of both — so it is left for the reader to see. `terms.js` names a
+ * search: either backdrop is a backdrop, so in an `any` the required ones go, and neither backdrop rules out both, so
+ * in an `all` the refused ones do. The other side is not an equivalence — two backdrops AND'd ask for one that is both,
+ * and two refusals OR'd let through everything short of both — so it is left for the reader to see. `terms.js` names a
  * union more briefly than the terms it covers and a test holds the table to it, so there is nothing to weigh.
  *
  * Null is "nothing to do here", which is every arrangement short of the whole of what the union covers.
@@ -562,7 +562,7 @@ function short(node: Node, told: Told): Node {
  *
  * `rewrites` is the pairs worth showing, a reader who cannot see why `charmander` became `4` having been handed a
  * string to trust on a mass transfer with no way to check it. `lossy` marks the reductions that are not an
- * equivalence, both of them rewrites of a name, which is the one leaf matching nicknames as well as species.
+ * equivalence, both of them rewrites of a name, which is the one leaf matching nicknames and tags as well as species.
  */
 export function optimise<T extends Search>(state: T) {
   const told: Told = { rewrites: [], lossy: { narrowed: false, widened: false } };
