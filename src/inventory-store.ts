@@ -138,6 +138,14 @@ export class InventoryStore extends Store {
    * refuses, as in a private window, keeps nothing, so finding nothing is all it says.
    */
   async restore(): Promise<void> {
+    await this.#restore(true);
+  }
+
+  /**
+   * `restore()`, saying why a kept export no longer parses only where `sayWhy`. A failed read falls back on the kept
+   * export without it, so the read's own reason, the phone's hint among them, stays on screen.
+   */
+  async #restore(sayWhy: boolean): Promise<void> {
     const token = this.#token;
     const kept = await this.#readKept();
 
@@ -155,7 +163,7 @@ export class InventoryStore extends Store {
       this.rows = landed.rows;
       this.trainer = landed.trainer;
       this.readAt = kept.at;
-    } else {
+    } else if (sayWhy) {
       this.status = { state: 'failed', reason: landed.reason };
     }
 
@@ -281,7 +289,7 @@ export class InventoryStore extends Store {
       // A read that started while the kept copy was being parsed cancelled that restore, and one over the demo dropped
       // its rows, so a failure with nothing on screen falls back to what is kept.
       if (this.rows === null) {
-        void this.restore();
+        void this.#restore(false);
       }
     }
 

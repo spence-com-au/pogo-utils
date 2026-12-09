@@ -557,6 +557,36 @@ test('a read that fails while the kept copy is parsed falls back to the kept cop
   await vi.waitFor(() => expect(next.rows).toStrictEqual([{ dex: 25 }]));
 });
 
+test('a failed read whose kept export no longer parses keeps its own reason', async () => {
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.parseSnapshot.mockImplementation(() => {
+    throw new Error('Unexpected token');
+  });
+  const parses = mocks.parseSnapshot.mock.calls.length;
+
+  // Held rather than only read, as a read off a phone no longer held lands as idle rather than failed.
+  const holding = new PhoneStore();
+  const next = new InventoryStore(holding);
+  await holding.hold(
+    phone(async () => {
+      throw new Error('cat: No such file or directory');
+    }).phone,
+  );
+  await landed(next);
+  const failed = next.status;
+
+  // The fallback parses the kept export after the read lands; once it has, all that is left of it is microtasks.
+  await vi.waitFor(() => expect(mocks.parseSnapshot.mock.calls.length).toBeGreaterThan(parses));
+  await new Promise((resolve) => setTimeout(resolve));
+
+  expect(failed).toMatchObject({ state: 'failed', reason: expect.stringMatching(/off the phone/) });
+  expect(next.status).toStrictEqual(failed);
+  expect(next.rows).toBeNull();
+});
+
 test('a kept export that no longer parses says why', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the export']));
