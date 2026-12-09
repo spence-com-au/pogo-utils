@@ -47,14 +47,14 @@
 import { said } from '../src/errors.ts';
 import { adbCli, adbHeld } from '../src/core/node/adb-cli.mts';
 import { Device, type Transport } from '../src/core/adb.mts';
-import { configWith, DEFAULTS, type Point } from '../src/tools/inventory/config.mts';
+import { configWith, DEFAULTS, type Config, type Point } from '../src/tools/inventory/config.mts';
 import { CACHE, cachedIcon, loadGameData } from '../src/core/node/download.mts';
 import { tesseractCli } from '../src/core/node/ocr-cli.mts';
 import { useEngine } from '../src/core/ocr.mts';
 import { encodePng } from '../src/core/png.mts';
 import { LAST_DEX } from '../src/pokemon/generations.ts';
 import { pokedex, TABS, type Entry } from '../src/tools/inventory/pokedex-walk.mts';
-import { readExport } from '../src/tools/inventory/pgstats.mts';
+import { readExport, unreadExport } from '../src/tools/inventory/pgstats.mts';
 import { parseSnapshot, rowsOf } from '../src/tools/inventory/snapshot.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -140,12 +140,17 @@ function count(option: string, value: string | undefined, fallback: number): num
 // The CLI reads with the Tesseract on `PATH`; the pages install the WebAssembly build in its place.
 useEngine(tesseractCli);
 
-// Read here rather than in `configWith`, `config.mts` being shared with the browser, which has no file to read.
-// `--user` goes over the file's `"user"`, as a flag typed for one run should over a file kept for every run.
-const config = {
-  ...(options.config === undefined ? DEFAULTS : configWith(JSON.parse(readFileSync(options.config, 'utf8')))),
-  ...(options.user === undefined ? {} : { user: count('user', options.user, 0) }),
-};
+/**
+ * The walk's taps, swipes and waits, read here rather than in `configWith`, `config.mts` being shared with the browser,
+ * which has no file to read. `--user` goes over the file's `"user"`, as a flag typed for one run should over a file
+ * kept for every run.
+ */
+function dexConfig(): Config {
+  return {
+    ...(options.config === undefined ? DEFAULTS : configWith(JSON.parse(readFileSync(options.config, 'utf8')))),
+    ...(options.user === undefined ? {} : { user: count('user', options.user, 0) }),
+  };
+}
 
 /**
  * The whole box as `inventory.jsonl`, read off PGSharp's export: every Pokémon the game has in hand, decoded, read with
@@ -161,19 +166,12 @@ async function scan() {
 
   let text: string;
 
-  // No export found on the phone is the likely failure here, the phone having answered `check` above. But a slow link
-  // timing out or an export too big for the read's buffer fail here too, so the underlying reason leads and the export
-  // hint is only offered, not asserted. A present-but-corrupt export is not caught here: it reads fine and fails the
-  // parse below, a different thing to say than that there is nothing to read.
+  // A present-but-corrupt export is not caught here: it reads fine and fails the parse below, a different thing to say
+  // than that there is nothing to read.
   try {
     text = await readExport(device);
   } catch (error) {
-    const reason = said(error);
-
-    throw new Error(
-      `could not read the export off the phone: ${reason} — switch PGSharp's inventory export on if it is off`,
-      { cause: error },
-    );
+    throw new Error(unreadExport(error), { cause: error });
   }
 
   const snapshot = parseSnapshot(text);
@@ -210,7 +208,7 @@ function dexRange() {
  *
  * `held` is the shell the touchscreen is made on, which the caller closes once the walk is over.
  */
-async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>) {
+async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, config: Config) {
   const out = passed.includes('out') ? options.out : 'pokedex.jsonl';
   const device = new Device(adbCli(options.serial));
   await device.check();
@@ -302,16 +300,24 @@ async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>) {
 }
 
 // Last, so that everything above is initialised before anything runs.
-if (command === 'scan') {
-  await scan();
-} else if (command === 'dex') {
-  const range = dexRange();
-  const held = adbHeld(options.serial);
-
+if (command === 'scan' || command === 'dex') {
   try {
-    await dex(held, range);
-  } finally {
-    held.close();
+    if (command === 'scan') {
+      await scan();
+    } else {
+      const range = dexRange();
+      const config = dexConfig();
+      const held = adbHeld(options.serial);
+
+      try {
+        await dex(held, range, config);
+      } finally {
+        held.close();
+      }
+    }
+  } catch (error) {
+    console.error(said(error));
+    process.exitCode = 1;
   }
 } else {
   (command === 'help' ? console.log : console.error)(USAGE);

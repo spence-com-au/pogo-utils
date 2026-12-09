@@ -131,8 +131,8 @@ class TransportStream {
     packet[3] = (adaptation ? 0x30 : 0x10) | counter;
 
     if (adaptation) {
-      // The field's length byte, then its flags — or, where one byte of stuffing is all that is needed, the length alone.
-      // What follows them is stuffing, left as the `ff` the packet was filled with.
+      // The field's length byte, then its flags — or, where one byte of stuffing is all that is needed, the length
+      // alone. What follows them is stuffing, left as the `ff` the packet was filled with.
       const length = fields.length > 0 ? fields.length + stuffing : stuffing - 1;
       packet[4] = length;
 
@@ -308,8 +308,8 @@ export class Video {
   /**
    * Comes back for `held` once its `HELD_MS` are up, so the pictures before a screen goes still are written then rather
    * than at whatever next arrives, which a crash would never see. All but the last of them: that one is whole only once
-   * the screen next changes, its recording ends or the video closes, `Pictures` having no way to tell sooner, so a crash
-   * on a still screen loses it. Unreferenced, so it never keeps a run's process alive.
+   * the screen next changes, its recording ends or the video closes, `Pictures` having no way to tell sooner, so a
+   * crash on a still screen loses it. Unreferenced, so it never keeps a run's process alive.
    */
   #hold(held: Picture | undefined): void {
     clearTimeout(this.#due);

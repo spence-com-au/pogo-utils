@@ -14,10 +14,8 @@
  * and pales before it goes, so a blob paler than the most saturated on the frame is swiped only after the rest.
  */
 
-import { scale, type Image } from '../../core/png.mts';
+import { scale, type Colour, type Image } from '../../core/png.mts';
 import { type Point } from './layout.mts';
-
-export type Colour = readonly [r: number, g: number, b: number];
 
 /** A swipe through a blob of bubbles, and the share of the type's colour its pixels hold on average. */
 export interface Bubble {
@@ -32,8 +30,8 @@ export interface Bubble {
   cut?: true;
 
   /**
-   * Of a blob kept `cut`, whether it is shaped as a bubble's top half rather than one popped, as `HALVED` says, which the
-   * player swipes even near a swipe just made.
+   * Of a blob kept `cut`, whether it is shaped as a bubble's top half rather than one popped, as `HALVED` says, which
+   * the player swipes even near a swipe just made.
    */
   halved?: true;
 }
@@ -86,11 +84,11 @@ const AREA = { least: 20, most: 10000 } as const;
 const FILL = 0.25;
 
 /**
- * How much of the share of the most saturated blob on a frame another has to hold to be swiped among the bubbles, rather
- * than after them. A bubble popped swells and pales where it was for about a quarter of a second before it goes, the
- * biggest blob on the frame meanwhile: in a night Training battle against Candela, an Aqua Tail bubble went from about
- * 700 pixels and a share of 0.95, as the bubbles beside it held, to 2,060 and 0.75. The bubbles still to pop on one
- * frame can differ by 12%: Mamoswine's chain held 0.78 beside a lone bubble's 0.89.
+ * How much of the share of the most saturated blob on a frame another has to hold to be swiped among the bubbles,
+ * rather than after them. A bubble popped swells and pales where it was for about a quarter of a second before it goes,
+ * the biggest blob on the frame meanwhile: in a night Training battle against Candela, an Aqua Tail bubble went from
+ * about 700 pixels and a share of 0.95, as the bubbles beside it held, to 2,060 and 0.75. The bubbles still to pop on
+ * one frame can differ by 12%: Mamoswine's chain held 0.78 beside a lone bubble's 0.89.
  */
 const FADED = 0.85;
 
@@ -107,12 +105,12 @@ const WHITE = { least: 225, spread: 25 } as const;
 const CUT_REACH = 1;
 
 /**
- * How a blob kept only for the emblem followed past its box is told for a bubble whose lower half the fist beside it lit
- * rather than a bubble popped: at least `wide` times as wide as it is tall, and no more than `most` pixels at the
- * finder's width. The bubble so cut is a disc's top half, about twice as wide as tall: on the frame of 275.655s of a kept
- * run (#1017), 27 by 12 and 154 pixels, come up inside a bubble just swiped. A bubble popped swells past that, or the
- * swipe's trail cuts it into some other shape. Of the 115 such blobs judged by eye over the kept runs' minigames, this
- * took 36 of the 69 bubbles and 6 of the 46 popped.
+ * How a blob kept only for the emblem followed past its box is told for a bubble whose lower half the fist beside it
+ * lit rather than a bubble popped: at least `wide` times as wide as it is tall, and no more than `most` pixels at the
+ * finder's width. The bubble so cut is a disc's top half, about twice as wide as tall: on the frame of 275.655s of a
+ * kept run (#1017), 27 by 12 and 154 pixels, come up inside a bubble just swiped. A bubble popped swells past that, or
+ * the swipe's trail cuts it into some other shape. Of the 115 such blobs judged by eye over the kept runs' minigames,
+ * this took 36 of the 69 bubbles and 6 of the 46 popped.
  */
 const HALVED = { wide: 1.6, most: 350 } as const;
 
@@ -288,7 +286,8 @@ export function bubbleSwipes(frame: Image, colour: Colour): Bubble[] {
       continue;
     }
 
-    // Told again over the blobs kept rather than kept for every pixel of the field, which would take four times the mask.
+    // Told again over the blobs kept rather than kept for every pixel of the field, which would take four times the
+    // mask.
     const share = blob.reduce((sum, i) => sum + washed(pixel(i), colour), 0) / blob.length;
     const halved = cut && x1 - x0 + 1 >= HALVED.wide * (y1 - y0 + 1) && blob.length <= HALVED.most;
     swipes.push({

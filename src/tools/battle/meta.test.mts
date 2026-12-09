@@ -91,8 +91,8 @@ test('a variant is the move the screen prints, and what the game master lacks go
 });
 
 /**
- * PvPoke ranks Mega Mewtwo Y as `mewtwo_mega_y`, of Mewtwo's dex, and tags it `mega`: its stats, as PvPoke's game master
- * had them on 2026-11-10, are what tell it from Mega Mewtwo X and Mewtwo.
+ * PvPoke ranks Mega Mewtwo Y as `mewtwo_mega_y`, of Mewtwo's dex, and tags it `mega`: its stats, as PvPoke's game
+ * master had them on 2026-11-10, are what tell it from Mega Mewtwo X and Mewtwo.
  */
 test('a Mega is a moveset of its own, told by its stats from the rest of its dex', () => {
   const ranking = (speciesId: string, chargedMoves: string[]): Ranking => ({

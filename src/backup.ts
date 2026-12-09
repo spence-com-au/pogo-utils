@@ -2,8 +2,7 @@
  * A backup of what this app has stored in `localStorage` and IndexedDB, read and written as one file. A transport over
  * the `pogo-utils:` namespace and nothing more: it narrows no value, because what a value may be is known to whoever
  * owns the key rather than here — `loadPrefs` already treats storage as a channel that can hand it anything, so a file
- * with a right key name and a wrong value lands in storage and is dropped on the next read, which was handled and
- * tested before this module existed.
+ * with a right key name and a wrong value lands in storage and is dropped on the next read.
  *
  * The namespace is the allowlist. One list decides both what an export carries and what an import writes, rather than
  * two that can come to disagree — and it is what keeps an export off the keys of the other site on this origin,
@@ -28,7 +27,6 @@
  */
 
 import { byCodeUnit } from './code-unit.js';
-import { said } from './errors.js';
 import { databaseNames, readDatabase, replaceDatabase, type Stores } from './indexed-db.js';
 import { KEY_PREFIX, NAMESPACE } from './storage-namespace.js';
 
@@ -211,14 +209,18 @@ function groupOf(value?: unknown): Record<string, unknown> {
   return group;
 }
 
+// Read in the Settings panel after `Could not restore that file:`, so plain words rather than which field failed.
+const NOT_A_BACKUP = 'it is not a backup file';
+const DAMAGED = 'it is damaged or has been edited';
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
  * The keys and databases a backup file carries, or a refusal naming which defect it has. Separate from the writes
  * `restoreBackup` makes, so that a file is judged whole before storage is touched at all, and a refusal can never leave
- * storage half-written. Separate messages rather than one because they ask different things of a reader: a readable
- * file, a file from this site, or a newer page to read it with.
+ * storage half-written. Separate messages rather than one because they ask different things of a reader: a backup file,
+ * a file from this site, a version of the site that reads it, or one that has not been damaged.
  *
  * A file carrying no keys is an empty answer rather than a refusal. The version, and from version 2 the namespace, is
  * what says a file is ours, so a reader who exported on a first visit has a legitimately empty backup — refusing that
@@ -230,11 +232,11 @@ export function parseBackup(text: string): Backup {
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    throw new Error(`that file is not readable JSON: ${said(e)}`, { cause: e });
+    throw new Error(NOT_A_BACKUP, { cause: e });
   }
 
   if (!isObject(parsed)) {
-    throw new Error('that file is not a backup: a backup is a JSON object');
+    throw new Error(NOT_A_BACKUP);
   }
 
   const none = new Map<string, Stores>();
@@ -255,26 +257,25 @@ export function parseBackup(text: string): Backup {
     case 4:
       return { keys: keysIn(groupIn(parsed, 'keys')), databases: databasesIn(groupIn(parsed, 'databases')) };
 
-    // Quoted through `JSON.stringify` rather than interpolated bare: this came out of a file, and a version reading `1`
-    // and one reading `"1"` are a refusal a reader has to be able to tell apart.
-    default: {
-      const found = JSON.stringify(parsed.version) ?? 'absent';
-      throw new Error(`that backup is version ${found}, and this page reads version 1, 2, 3 or 4`);
-    }
+    // Every version writes one, so a file without it was never a backup at all.
+    case undefined:
+      throw new Error(NOT_A_BACKUP);
+
+    default:
+      throw new Error('it comes from a different version of this site');
   }
 }
 
 /** A file's `field`, once its namespace has said the file is this page's. */
 function groupIn(file: Record<string, unknown>, field: string): Record<string, unknown> {
   if (file.namespace !== NAMESPACE) {
-    const found = JSON.stringify(file.namespace) ?? 'absent';
-    throw new Error(`that backup is of namespace ${found}, and this page reads ${JSON.stringify(NAMESPACE)}`);
+    throw new Error('it comes from a different site');
   }
 
   const group = file[field];
 
   if (!isObject(group)) {
-    throw new Error(`that file is not a backup: its ${JSON.stringify(field)} is not a JSON object`);
+    throw new Error(DAMAGED);
   }
 
   return group;
@@ -288,7 +289,7 @@ function databasesIn(group: Record<string, unknown>): Map<string, Stores> {
   return new Map(
     Object.entries(group).map(([name, stores]) => {
       if (!isObject(stores) || !Object.values(stores).every(isObject)) {
-        throw new Error(`that file is not a backup: its database ${JSON.stringify(name)} is not stores of values`);
+        throw new Error(DAMAGED);
       }
 
       return [`${KEY_PREFIX}${name}`, stores as Stores];
@@ -308,14 +309,14 @@ function keysIn(group: Record<string, unknown>, path: readonly string[] = []): [
   return Object.entries(group).flatMap(([name, node]): [string, unknown][] => {
     if (name === MARKER) {
       if (path.length === 0) {
-        throw new Error(`that file is not a backup: its values hold ${JSON.stringify(MARKER)} outside any group`);
+        throw new Error(DAMAGED);
       }
 
       return [[keyOf(path), node]];
     }
 
     if (name.includes(':')) {
-      throw new Error(`that file is not a backup: its name ${JSON.stringify(name)} holds a colon`);
+      throw new Error(DAMAGED);
     }
 
     return isObject(node) ? keysIn(node, [...path, name]) : [[keyOf([...path, name]), node]];
@@ -323,7 +324,7 @@ function keysIn(group: Record<string, unknown>, path: readonly string[] = []): [
 }
 
 /**
- * Write what `parseBackup` answered into storage, giving back the keys written so a caller can say how much arrived.
+ * Write what `parseBackup` answered into storage.
  *
  * Keys the file leaves out are left as they stand rather than cleared, so a restore is faithful into cleared storage —
  * which is the loss this exists for. Clearing the browser's site data is what gets there, nothing in the app reaching
@@ -335,7 +336,7 @@ function keysIn(group: Record<string, unknown>, path: readonly string[] = []): [
  * the reader nor the page can reason about, and the caller is told the restore failed either way. Rolling back makes
  * "a refusal leaves storage alone" hold for a write that fails as well as for a file that is turned away.
  */
-export function applyBackup(owned: readonly [string, unknown][]): string[] {
+export function applyBackup(owned: readonly [string, unknown][]) {
   const before = owned.map(([key]) => [key, localStorage.getItem(key)] as const);
 
   try {
@@ -346,8 +347,6 @@ export function applyBackup(owned: readonly [string, unknown][]): string[] {
     putBack(before);
     throw e;
   }
-
-  return owned.map(([key]) => key);
 }
 
 /**

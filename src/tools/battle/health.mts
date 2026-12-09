@@ -9,9 +9,8 @@
  * to it, menus among them, every distance below in the frame's width, which is what the game sizes the bars by.
  */
 
-import { chroma, luminance, median, rgb, type Image } from '../../core/png.mts';
+import { chroma, luminance, median, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
 import { place, type Area } from './layout.mts';
-import { type Colour } from './minigame.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
 
 type Fill = 'green' | 'yellow' | 'red';
@@ -83,10 +82,11 @@ const OUTLINE = { contrast: 25, places: 10, least: 0.7, along: 0.9 } as const;
  *
  * The "GO!" that opens a battle is drawn over our bar, and in 8 of the 28 openings kept from 7 GO Battle League runs
  * its G stopped the fill short, reading 51–82% for up to 0.7s, with 57–100% of the rest near-white; the countdown's 2
- * before it once did the same at 94%. Through what is translucent, the fill runs on at three quarters of its brightness,
- * too dark to be taken for fill: the "Go, X!" bubble as the opponent sends a Pokémon in, which read our full bar at
- * 80–89% for up to 1.1s in 3 of those openings and at 93–94% on two frames of others, one mid-battle; and the backdrop
- * of the Pixel 8 Pro's "Attack incoming!", which read our bar at 45–50% at three shield prompts, where one was 87%.
+ * before it once did the same at 94%. Through what is translucent, the fill runs on at three quarters of its
+ * brightness, too dark to be taken for fill: the "Go, X!" bubble as the opponent sends a Pokémon in, which read our
+ * full bar at 80–89% for up to 1.1s in 3 of those openings and at 93–94% on two frames of others, one mid-battle; and
+ * the backdrop of the Pixel 8 Pro's "Attack incoming!", which read our bar at 45–50% at three shield prompts, where one
+ * was 87%.
  */
 const COVER = { luminance: 200, chroma: 40, dimmed: [0.6, 0.9], off: 25, least: 0.5 } as const;
 
@@ -95,11 +95,11 @@ const COVER = { luminance: 200, chroma: 40, dimmed: [0.6, 0.9], off: 25, least: 
  * in pixels at 360 wide: a thin line drawn across the bar having split it. Pokémon GO draws a pair of white rings
  * wherever the screen is touched, and `FIGHT`'s swipe in `play.mts` starts and ends where our bar lies whenever the
  * camera puts it at that height. The rings and the swipe's trail stopped the fill short, the bar read at 4–47% however
- * full it was, in 12 of the 14 times a GO Battle League run kept with video has our bar drop 30 points for a line of its
- * log and come back, and in 3 of the 28 openings kept. Beyond the line the fill runs on, which neither `cut` nor the
- * share `COVER` takes sees. Of the 6,823 bars read short of full on the committed frames, those kept from 13 runs and
- * the openings, where nothing was drawn across one the fill showed again for no more than 2 pixels, and each with 10 or
- * more was under the rings, the trail, the countdown's 2 fading, PGSharp's star or a stat change's banner.
+ * full it was, in 12 of the 14 times a GO Battle League run kept with video has our bar drop 30 points for a line of
+ * its log and come back, and in 3 of the 28 openings kept. Beyond the line the fill runs on, which neither `cut` nor
+ * the share `COVER` takes sees. Of the 6,823 bars read short of full on the committed frames, those kept from 13 runs
+ * and the openings, where nothing was drawn across one the fill showed again for no more than 2 pixels, and each with
+ * 10 or more was under the rings, the trail, the countdown's 2 fading, PGSharp's star or a stat change's banner.
  */
 const AGAIN = { shown: [0.9, 1.15], run: 6 } as const;
 
@@ -303,9 +303,9 @@ function framed(image: Image, strip: Strip): boolean {
 
 /**
  * Whether something is drawn over a strip's bar where its fill has gone, by `COVER`, or across the fill, which shows
- * again beyond it by `AGAIN`, the fill's colour the middle of what it shows: looked for on the strip's middle row from 2
- * pixels past where the fill ends, clear of the encoder's blur at its edge, to 4 short of where a full bar's would, clear
- * of the outline. A strip that near full has nothing there to look at, and is read as it is.
+ * again beyond it by `AGAIN`, the fill's colour the middle of what it shows: looked for on the strip's middle row from
+ * 2 pixels past where the fill ends, clear of the encoder's blur at its edge, to 4 short of where a full bar's would,
+ * clear of the outline. A strip that near full has nothing there to look at, and is read as it is.
  *
  * A strip too short to leave any of its fill clear of the blur takes its colour from those of its pixels `fillOf` takes
  * for it. Such a strip can be a bar's left end split off from the rest of its fill: at 581.626s of the kept run
@@ -325,11 +325,7 @@ function covered(image: Image, strip: Strip): boolean {
   const right = rightOf(strip);
   const clear = row(Math.round(strip.left + 2 * unit), right - 2 * unit);
   const fill = clear.length > 0 ? clear : row(strip.left, right).filter((pixel) => fillOf(...pixel) === strip.fill);
-  const colour: Colour = [
-    median(fill.map(([r]) => r)),
-    median(fill.map(([, g]) => g)),
-    median(fill.map(([, , b]) => b)),
-  ];
+  const colour = medianRgb(fill);
   const gone = row(Math.round(right + 2 * unit), strip.left + FULL * image.width - 4 * unit);
   const over = gone.filter((pixel) => light(pixel) || scaled(pixel, colour, COVER.dimmed));
 
@@ -417,9 +413,9 @@ function benched(image: Image, strip: Strip): boolean {
  * `all` the strips found, any of which starting where `side`'s bar starts may be that bar.
  *
  * Beside it, the outline is found over fewer than half the strip's own pixels, with another strip starting past its end
- * across some of its rows. Artwork just left of a bar passes `framed`, the bar's own outline running along most of where
- * the strip's bar would, but the fill a bar has left lies inside its outline. Red and orange foliage and pumpkins on the
- * autumn map, and PGSharp's star, did so in 11 of the 17 GO Battle League runs kept with video: of their 350,000
+ * across some of its rows. Artwork just left of a bar passes `framed`, the bar's own outline running along most of
+ * where the strip's bar would, but the fill a bar has left lies inside its outline. Red and orange foliage and pumpkins
+ * on the autumn map, and PGSharp's star, did so in 11 of the 17 GO Battle League runs kept with video: of their 350,000
  * pictures, 1,008 readings were the artwork at 2–18%, now the bar beside it at 14–99% or, where that is not framed,
  * unread. Another fill past a strip's end says nothing alone: the opponent's own artwork, PGSharp's star and the orange
  * trail's red end lie there too, inside a bar's outline, which runs over that bar's fill. Foliage a few pixels wide has
@@ -427,13 +423,13 @@ function benched(image: Image, strip: Strip): boolean {
  * more than 4 pixels on, the outline and its rim between the two. PGSharp's star over our bar's left end leaves an edge
  * like it further from where the fill shows past the star, which read from there would be 44–46% of a bar at 56–64%.
  *
- * Just above or below it, a longer, framed strip lies across its columns or the outline's left end beyond them, its fill
- * within 12 rows, and the outline runs along less than `OUTLINE.along` of where the strip's fill has gone. The outline
- * looked for 4 rows out from each finds one between the two, framing both, but only a bar's runs on past its fill. The
- * map between the letters of "NOT VERY EFFECTIVE..." read as our bar at 2–4% while it was at 43–85%, or left it unread:
- * the game writes them 8–16 rows above the bar's fill on both phones, so a strip of 4 rows or more between them ends
- * 7–12 rows above it. Two bars drawn one above the other where the opponent's starts, as a charged move starts, are
- * each a bar.
+ * Just above or below it, a longer, framed strip lies across its columns or the outline's left end beyond them, its
+ * fill within 12 rows, and the outline runs along less than `OUTLINE.along` of where the strip's fill has gone. The
+ * outline looked for 4 rows out from each finds one between the two, framing both, but only a bar's runs on past its
+ * fill. The map between the letters of "NOT VERY EFFECTIVE..." read as our bar at 2–4% while it was at 43–85%, or left
+ * it unread: the game writes them 8–16 rows above the bar's fill on both phones, so a strip of 4 rows or more between
+ * them ends 7–12 rows above it. Two bars drawn one above the other where the opponent's starts, as a charged move
+ * starts, are each a bar.
  *
  * A strip `rejoin`ed is read only where no strip found whole was taken for its side, so a bar it lies beside or above
  * went unread: split into strips too thin to read, its rows' ends straying further apart than `strips` lets them, or
@@ -503,8 +499,8 @@ const apart = (a: Strip, b: Strip) => a.top + a.rights.length <= b.top || b.top 
 /**
  * Each side's HP left, as a fraction of full. A bar not drawn — through the minigame, or with the camera elsewhere — or
  * not told from the artwork is null, and so is one whose fill ends where something is drawn over it: `covered`, `cut`,
- * `benched` and `LIT`. Where a side has two strips, an effect over the fill having split it, the one taken is the bar by
- * `before`, unless it lies `outside` the bar.
+ * `benched` and `LIT`. Where a side has two strips, an effect over the fill having split it, the one taken is the bar
+ * by `before`, unless it lies `outside` the bar.
  *
  * Two on rows apart are two bars, or a bar and artwork, and neither is read. As the camera swings through a charged
  * move it carries our bar to where the opponent's starts, and the two lie there in either order: at 225.630s of the
@@ -576,9 +572,9 @@ export const JUMP = 0.1;
  * bar where theirs starts. As the camera swings through a charged move it can carry ours there with theirs off the
  * screen, which `readHealth` cannot tell from theirs: at 759.844s of the kept run `2026-11-04-debuff-switch-6` it read
  * our Kyogre's 36% as Metagross's twice in a row, where theirs had read 84–85%. Held through the minigame, that had
- * Metagross's next reading, 7 seconds later, taken for a newcomer. Fed only the pictures of the 27 GO Battle League runs
- * kept with video in a state `run.mts` reads bars in, setting such readings aside spares 9 rises in the opponent's HP
- * that `run.mts` takes for a newcomer, each after a reading of ours, and delays 7 others by 32ms–1.9s.
+ * Metagross's next reading, 7 seconds later, taken for a newcomer. Fed only the pictures of the 27 GO Battle League
+ * runs kept with video in a state `run.mts` reads bars in, setting such readings aside spares 9 rises in the opponent's
+ * HP that `run.mts` takes for a newcomer, each after a reading of ours, and delays 7 others by 32ms–1.9s.
  */
 const SWEPT = 0.02;
 

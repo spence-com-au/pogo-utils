@@ -1,19 +1,25 @@
 /**
- * The value kinds a call's brackets are read as, every spelling and every refusal, pinned here apart from the atoms that
- * lean on them.
+ * The value kinds a call's brackets are read as, every spelling and every refusal, pinned here apart from the atoms
+ * that lean on them.
  *
  * The dates are built with the local `Date` constructor rather than written as instants, since a date range is in the
- * reader's own time zone: the expectations move with the zone the suite runs in exactly as the reader does.
+ * reader's own time zone: the expectations move with the zone they are built in exactly as the reader does. So every
+ * test that reaches the calendar runs in each zone `testEveryZone` sweeps, building its dates inside the sweep, and a
+ * range worked out in one zone's days fails in the others.
  */
 
 import { expect, test } from 'vitest';
 
 import { type GameData } from '../core/game-master.mts';
 import { fixture } from '../testing/fixture.mts';
+import { testEveryZone } from '../testing/zones.js';
 import { among, dateRange, holds, levelRange, numberRange, numberRangeUpTo, text } from './kinds.js';
 
 /** Local midnight on a day, as a date range bounds it. */
 const day = (year: number, month: number, date = 1) => new Date(year, month - 1, date).getTime();
+
+/** An hour, in the milliseconds a date range is bounded in. */
+const HOUR = 3_600_000;
 
 /** Why a kind refused a value, where it was meant to. */
 function refusal(kind: (value: string) => unknown, value: string): string {
@@ -136,7 +142,7 @@ test('a span holds a number between its ends, both included, and an open end hol
   expect(holds({ from: null, to: null }, 0)).toBe(true);
 });
 
-test('a date stands for its whole year, month or day', () => {
+testEveryZone('a date stands for its whole year, month or day', () => {
   expect(dateRange('2024')).toEqual({ from: day(2024, 1), before: day(2025, 1) });
   expect(dateRange('2024-06')).toEqual({ from: day(2024, 6), before: day(2024, 7) });
   expect(dateRange('2024-06-15')).toEqual({ from: day(2024, 6, 15), before: day(2024, 6, 16) });
@@ -147,7 +153,7 @@ test('a date stands for its whole year, month or day', () => {
   expect(dateRange('2024-02-29')).toEqual({ from: day(2024, 2, 29), before: day(2024, 3, 1) });
 });
 
-test('a date range is read in every spelling it takes, a partial date covering its span at both ends', () => {
+testEveryZone('a date range is read in every spelling it takes, a partial date covering its span at both ends', () => {
   expect(dateRange('2024-06-01..2024-06-30')).toEqual({ from: day(2024, 6, 1), before: day(2024, 7, 1) });
   expect(dateRange('2024..2025')).toEqual({ from: day(2024, 1), before: day(2026, 1) });
   expect(dateRange('2024..2024-06')).toEqual({ from: day(2024, 1), before: day(2024, 7) });
@@ -159,6 +165,16 @@ test('a date range is read in every spelling it takes, a partial date covering i
   expect(dateRange('2024-06-15..2024-06-15')).toEqual({ from: day(2024, 6, 15), before: day(2024, 6, 16) });
 });
 
+testEveryZone('a day the clocks change on runs from its midnight to the next, however long that is', (zone) => {
+  // New York's clocks go back on 1 November 2026 and Sydney's forward on 4 October, so those days are 25 and 23 hours
+  // long there and 24 everywhere else.
+  const back = (zone === 'America/New_York' ? 25 : 24) * HOUR;
+  const forward = (zone === 'Australia/Sydney' ? 23 : 24) * HOUR;
+
+  expect(dateRange('2026-11-01')).toEqual({ from: day(2026, 11, 1), before: day(2026, 11, 1) + back });
+  expect(dateRange('2026-10-04')).toEqual({ from: day(2026, 10, 4), before: day(2026, 10, 4) + forward });
+});
+
 test('a date range separated by `-` is refused with the `..` it wants', () => {
   // `caught` would otherwise have to guess where one date stops and the next starts.
   expect(refusal(dateRange, '2024-06-01-2024-06-30')).toBe(
@@ -168,12 +184,12 @@ test('a date range separated by `-` is refused with the `..` it wants', () => {
   expect(refusal(dateRange, '2024-06-2025')).toBe('A date range takes `..` between its dates, as in `2024-06..2025`');
 });
 
-test('a date range that runs backwards is refused', () => {
+testEveryZone('a date range that runs backwards is refused', () => {
   expect(refusal(dateRange, '2024-07..2024-06')).toBe('`2024-07..2024-06` runs backwards. Try `2024-06..2024-07`');
   expect(refusal(dateRange, '2025..2024-12-31')).toBe('`2025..2024-12-31` runs backwards. Try `2024-12-31..2025`');
 });
 
-test('a date that is not in the calendar is refused rather than rolled over', () => {
+testEveryZone('a date that is not in the calendar is refused rather than rolled over', () => {
   for (const value of ['2024-13', '2024-00', '2024-02-30', '2023-02-29', '2024-06-31', '2024-06-00', '0099']) {
     expect(refusal(dateRange, value)).toBe(`\`${value}\` is not a date`);
   }

@@ -119,6 +119,13 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('item, tradeevolve', multiEevee)).toBe('no');
   expect(ask('evolvequest', multiEevee)).toBe('unsure');
 
+  // A costume the export gives by its number is exact, whichever variants the icons draw: the game's enum numbers
+  // `FALL_2022` 57 and `FALL_2022_NOEVOLVE` 58. No Eevee icon draws Fall 2022, so its name alone settles nothing.
+  const fallEevee = (costume: number): Row => ({ ...eevee, costume: ['Fall 2022'], raw: { ...eevee.raw, costume } });
+  expect(ask('evolvequest', { ...eevee, costume: ['Fall 2022'] })).toBe('unsure');
+  expect(ask('evolvequest & !item & !tradeevolve', fallEevee(57))).toBe('yes');
+  expect(ask('item, tradeevolve, evolvequest', fallEevee(58))).toBe('no');
+
   // An enum-only null row — `formName` named no form-costume and the game master had no non-form name to
   // enumerate — is a costume the data does not describe. Nothing can be said about where it evolves, so every
   // branch stays unsure.
@@ -228,15 +235,19 @@ test('shadow, purified and costume are the export’s own flags', () => {
   expect(ask('costume', { ...PIKACHU, costume: null })).toBe('yes');
 });
 
-test('powered past 40 is a multiplier above level 40’s, and level 40 itself is not', () => {
-  const at = (level: number): Row => ({
-    ...PIKACHU,
-    raw: { ...PIKACHU.raw, cpMultiplier: multiplierOf(DATA, level) ?? NaN },
-  });
+test('powered past 40 is a level above 40, and level 40 itself is not', () => {
+  const at = (level: number): Row => ({ ...PIKACHU, levels: [level] });
 
-  expect(ask('candyxl', at(41))).toBe('yes');
+  expect(ask('candyxl', at(40.5))).toBe('yes');
   expect(ask('candyxl', at(40))).toBe('no');
   expect(ask('candyxl', PIKACHU)).toBe('no');
+});
+
+test('powered past 40 counts the power-ups the export keeps apart from the rest of the multiplier', () => {
+  // The fixture's Dragonite is at 20 on its `cpMultiplier` alone and at 50 with `additionalCpMultiplier` added (#1351).
+  expect(DRAGONITE.raw.cpMultiplier).toBeLessThan(multiplierOf(DATA, 40) ?? NaN);
+  expect(DRAGONITE.levels).toEqual([50]);
+  expect(ask('candyxl', DRAGONITE)).toBe('yes');
 });
 
 test('a size is the band its badge draws, and the ordinary size draws none', () => {
@@ -414,8 +425,8 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   expect(ask('remoteraid, exraid, megaraid, primalraid', MAROWAK)).toBe('unsure');
   expect(ask('remoteraid, exraid, megaraid, primalraid', SINISTEA)).toBe('no');
 
-  // A case no pill names reads `no` for every origin term, so an origin exclusion like `!raid & !research & ...`
-  // holds: the tutorial starter (8), a Power Spot catch (10), an Incense (11) or Lure (12) encounter, a Max Battle (13).
+  // A case no pill names reads `no` for every origin term, so an origin exclusion like `!raid & !research & ...` holds:
+  // the tutorial starter (8), a Power Spot catch (10), an Incense (11) or Lure (12) encounter, a Max Battle (13).
   expect(ask('!raid & !research & !rocket & !gbl & !snapshot', DRAGONITE)).toBe('yes');
   expect(ask('raid, research, rocket, gbl, snapshot', DRAGONITE)).toBe('no');
   expect(ask('remoteraid, exraid, megaraid, primalraid', DRAGONITE)).toBe('no');
@@ -675,6 +686,19 @@ test('a tag typed by its name is one of the Pokémon’s own, whatever its case'
   expect(ask('#keepers', MAROWAK)).toBe('no');
   expect(ask('#dupes, #trade', MAROWAK)).toBe('yes');
   expect(ask('#dupes, #trade', PIKACHU)).toBe('no');
+});
+
+test('a tag typed bare finds it as `#` does, completed as a name is', () => {
+  // The community phrase list's `{tag}` row is "Pokemon tagged with {tag} tag". Pikachu is tagged Keepers.
+  expect(ask('keepers', PIKACHU)).toBe('yes');
+  expect(ask('KEEP', PIKACHU)).toBe('yes');
+  expect(ask('!keepers', PIKACHU)).toBe('no');
+  expect(ask('keepers', MAROWAK)).toBe('no');
+  expect(ask('dupes, trade', MAROWAK)).toBe('yes');
+  expect(judge(named('keep'), PIKACHU)).toBe('yes');
+
+  // A species the game data does not know is settled by its tag as by its nickname.
+  expect(ask('keepers', { ...UNKNOWN, tags: ['Keepers'] })).toBe('yes');
 });
 
 test('the Remote Trade tag is the tag the game names that, and a tag of the reader’s own called Trade is not it', () => {

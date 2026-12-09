@@ -337,9 +337,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * A kind's rows in place of the list of kinds, or the kinds back in place of a kind's rows, the word at the caret left
-   * as it is. Opened from the keyboard, the arrow keys go on from where they were: on a kind's first row going in, and
-   * on the kind just left coming back out. A pointer has nothing for the keyboard to go on from.
+   * A kind's rows in place of the list of kinds, or the kinds back in place of a kind's rows, the word at the caret
+   * left as it is. Opened from the keyboard, the arrow keys go on from where they were: on a kind's first row going in,
+   * and on the kind just left coming back out. A pointer has nothing for the keyboard to go on from.
    */
   function show(kind: string, keyed: boolean) {
     const left = offered[1]?.kind;
@@ -440,8 +440,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * Back to the blank page, which is the box's text as well as the pills: a typed query left behind would come back
    * full over a search that says nothing.
    *
-   * The Compact toggle is not cleared, and nor are the grouping and the order. Each is a setting for whatever the reader
-   * does next rather than a leftover of what they did last, and each says on screen which way it is set.
+   * The Compact toggle is not cleared, and nor are the grouping and the order. Each is a setting for whatever the
+   * reader does next rather than a leftover of what they did last, and each says on screen which way it is set.
    */
   function clear() {
     setState((was) => ({ ...emptyState(), optimise: was.optimise, group: was.group, sort: was.sort }));
@@ -691,8 +691,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * left, which `boxText` gives the reason for; a dropdown has neither, and says why below.
    *
    * The box's greyed-out limit is its own `min` or `max` rather than a second spelling of one. It is a limit the
-   * input enforces and no longer a bound an empty box composes to, so a placeholder transcribed separately would be
-   * free to advertise one the input refuses and nothing would fail.
+   * input enforces, so a placeholder transcribed separately would be free to advertise one the input refuses and
+   * nothing would fail.
    */
   function renderBound(path: Path, range: Range, edge: Edge, bound: number | null, other: number | null) {
     const write = (value: string) =>
@@ -1067,11 +1067,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             ))}
             {lossy.narrowed && (
               <span class="lossy">
-                {' A dex number matches only the species, where the name would also match nicknames.'}
+                {' A dex number matches only the species, where the name would also match nicknames and tags.'}
               </span>
             )}
             {lossy.widened && (
-              <span class="lossy">{' A shortened name also matches nicknames that start with it.'}</span>
+              <span class="lossy">{' A shortened name also matches nicknames and tags that start with it.'}</span>
             )}
           </p>
         </section>
@@ -1129,8 +1129,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   );
                 }
 
-                // A saved search notes the string it composes, which is the one thing about it a name cannot say. It is a
-                // link, so it carries how its results were laid out as well, and one saved before links carried that
+                // A saved search notes the string it composes, which is the one thing about it a name cannot say. It is
+                // a link, so it carries how its results were laid out as well, and one saved before links carried that
                 // opens ungrouped in Recent.
                 const { label, fragment: saved } = entry.favourite;
                 const { tree, group, sort } = fromFragment(saved);

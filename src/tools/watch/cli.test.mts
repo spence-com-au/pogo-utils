@@ -9,7 +9,7 @@
  * driven in-process below instead, where the wait can be recorded rather than sat through.
  */
 
-import { LivePokeMap, LoginRefused } from './client.mts';
+import { LivePokeMap, LoginRefused, REQUEST_TIMEOUT } from './client.mts';
 import { parseQuery } from './query.mts';
 import { PUBLISH_TIMEOUT } from './ntfy.mts';
 import { NOTIFY_ATTEMPTS, watch } from './watcher.mts';
@@ -22,7 +22,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 const SCRIPT = fileURLToPath(new URL('../../../scripts/watch-livepokemap.mts', import.meta.url));
 const fixturePath = (name: string) => fileURLToPath(new URL(`fixtures/${name}`, import.meta.url));
@@ -997,6 +997,63 @@ test(
   },
   4 * PUBLISH_TIMEOUT,
 );
+
+/**
+ * A viewport that starts its answer and never finishes it is given up on as a failed poll and backed off from, rather
+ * than holding the loop. `REQUEST_TIMEOUT` is shortened here so that the test does not sit through it.
+ */
+test('a viewport that never finishes its answer times out as a failed poll', async () => {
+  const hung: ServerResponse[] = [];
+  const map = await standIn((request, response) => {
+    switch (`${request.method} ${request.path}`) {
+      case 'GET /api/game_data':
+        return json(response, 200, JSON.parse(fixture('game-data.json')));
+      case 'POST /api/auth/login':
+        return json(response, 200, { token: 't' });
+      case 'POST /api/map/viewport':
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.write('{"pokemon":[');
+        hung.push(response);
+
+        return;
+      default:
+        return json(response, 200, {});
+    }
+  });
+
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  const shortened = vi
+    .spyOn(AbortSignal, 'timeout')
+    .mockImplementation((ms) => timeout(ms === REQUEST_TIMEOUT ? 200 : ms));
+  const controller = new AbortController();
+  const lines: string[] = [];
+  const waits: number[] = [];
+
+  try {
+    await watch({
+      client: new LivePokeMap(map.url, { username: 'u', password: 'p' }),
+      queries: [parseQuery('shiny-hunt.json', fixture('shiny-hunt.json'))],
+      signal: controller.signal,
+      log: (line) => lines.push(line),
+      random: () => 0.5,
+      sleep: async (ms) => {
+        waits.push(ms);
+        controller.abort();
+      },
+    });
+  } finally {
+    shortened.mockRestore();
+
+    for (const response of hung) {
+      response.destroy();
+    }
+
+    await map.close();
+  }
+
+  expect(waits).toStrictEqual([30_000]);
+  expect(lines.at(-1)).toMatch(/timeout; trying again in 30s$/);
+});
 
 test('the command refuses to start without its credentials, a query or an ntfy server it can parse', async () => {
   const start = (args: string[], env: Record<string, string>) =>

@@ -1,8 +1,8 @@
 /**
- * `scripts/battle.mts` driven as a subprocess, which is the one way a test reaches it: nothing imports it, and importing
- * it would run it. What is refused before a phone is asked for needs no `adb` or device, and a run that changes the
- * phone's setting and then fails or is stopped is driven against a fake `adb` on the `PATH`, which answers as a phone
- * does and logs what it was asked.
+ * `scripts/battle.mts` driven as a subprocess, which is the one way a test reaches it: nothing imports it, and
+ * importing it would run it. What is refused before a phone is asked for needs no `adb` or device, and a run that
+ * changes the phone's setting and then fails or is stopped is driven against a fake `adb` on the `PATH`, which answers
+ * as a phone does and logs what it was asked.
  */
 
 import { execFile } from 'node:child_process';

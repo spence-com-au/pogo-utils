@@ -10,9 +10,9 @@ import { describe, expect, test } from 'vitest';
 
 describe('dex', () => {
   /**
-   * A swipe from the third entry that moves the screen to one whose title does not read — the main menu, standing in for
-   * an entry Tesseract makes nothing of. A second swipe would go past it and never read it, so the walk stops there and
-   * says so, the three lines before it kept.
+   * A swipe from the third entry that moves the screen to one whose title does not read — the main menu, standing in
+   * for an entry Tesseract makes nothing of. A second swipe would go past it and never read it, so the walk stops there
+   * and says so, the three lines before it kept.
    */
   test(
     'stops on an entry whose title will not read, rather than swiping past it',
@@ -29,9 +29,9 @@ describe('dex', () => {
   );
 
   /**
-   * A first tile that opens an entry whose title does not read, Bulbasaur's foot standing in for it. The entry is closed
-   * before the next tile is tapped, which opens Ivysaur's, so the walk stops where the swipe back lands on the entry
-   * that would not read rather than on finding no tile that opened one.
+   * A first tile that opens an entry whose title does not read, Bulbasaur's foot standing in for it. The entry is
+   * closed before the next tile is tapped, which opens Ivysaur's, so the walk stops where the swipe back lands on the
+   * entry that would not read rather than on finding no tile that opened one.
    */
   test(
     'closes an entry that opened with its title unread before tapping the next tile',

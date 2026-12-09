@@ -11,15 +11,13 @@ body {
 /**
  * Everything below is scoped to the open page.
  *
- * Each of these sheets was the only one in its document and could style `.name`, `.meta` and `.copy` as it liked. One
- * document loads every page's sheet, and between them the same class names mean something different per page. The
+ * One document loads every page's sheet, and between them the same class names mean something different per page. The
  * wrapper is what keeps each sheet's meaning to its own page; `data-page` is set on the body by the shell, from the
  * same table the router validates a fragment against.
  *
- * This is the sheet that needed it most. The three declarations here were a bare `body` rule, and an unscoped
- * `overflow: hidden` would have reached every page — the Pokédex grid of 1025 species with a scrollbar and no way
- * to use it. The bare `header` and `footer` rules below would likewise have drawn a border under every other page's
- * heading.
+ * This is the sheet that needs it most. Unscoped, the `overflow: hidden` here would reach every page — the Pokédex grid
+ * of 1025 species with a scrollbar and no way to use it — and the bare `header` and `footer` rules below would draw a
+ * border under every other page's heading.
  */
 body[data-page='map'] {
   display: flex;
@@ -29,10 +27,9 @@ body[data-page='map'] {
   /**
    * The shell's root, which this page needs to be as tall as the body and lay its children out the way the body does.
    *
-   * It is the one box this layout did not have to account for before. `.app` was a direct child of `<body>` in the old
-   * document and took its height from the flex column above; the shell renders into a `<div>` between the two, which is
-   * `display: block` and so sized by its content. `.app`'s `flex: 1` then had no flex parent to fill and the map came
-   * out 413px tall in a 757px viewport — the sidebar's content height, with the rest of the window below it empty.
+   * The shell renders into a `<div>` between `<body>` and `.app`, and as a block it is sized by its content: `.app`'s
+   * `flex: 1` would have no flex parent to fill, and the map would come out 413px tall in a 757px viewport — the
+   * sidebar's content height, with the rest of the window below it empty.
    *
    * `min-height: 0` for the reason `.app` and `#sidebar` below carry it: a flex item's floor is its content, so without
    * this the route list refuses to shrink and pushes the column past the viewport instead of scrolling inside it.

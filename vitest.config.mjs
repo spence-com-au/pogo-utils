@@ -37,9 +37,9 @@ const SECONDS = {
 
 /**
  * Shares the files out among `--shard`s by how long they take, where vitest's own sharding deals out equal numbers of
- * them: a few files take a minute or more and most a fraction of a second, so two of CI's three shards ran for four
- * minutes on as many files as the third ran in under two. The slowest file still to be dealt goes to whichever shard has
- * least so far, and a shard runs its slowest first, so none is started last behind the others.
+ * them: a few files take a minute or more and most a fraction of a second, so equal counts leave some shards running
+ * for minutes longer than others. The slowest file still to be dealt goes to whichever shard has least so far, and a
+ * shard runs its slowest first, so none is started last behind the others.
  */
 class Balanced extends BaseSequencer {
   async shard(files) {
