@@ -505,6 +505,10 @@ const BUDDY_LEVELS: readonly string[] = [
  * a search for younger ones as well. So does CP, which looks like it has a ceiling and does not: a perfect Crowned
  * Zacian at level 50 is 5629 CP by the game master's own stats, and a Mega Mewtwo Y is past 7000.
  *
+ * The year takes the same reading: a ceiling a few years out would turn `year2031` into `year2030` the day the game
+ * reached it, and `NATIVE` would stop writing `caught(2031)` for the game. 2099 is past any year a Pokémon is caught
+ * in, so the clamp never lands on a real search.
+ *
  * `megalevel`'s ceiling of 4 is Super Max, the fourth and highest level, which the game added on 2026-02-20 and
  * Niantic's own [FAQ 3331] documents outright: "Super Max Level can only be unlocked by using the Pokémon's Mega
  * Energy". Bulbapedia had listed it before, with the community phrase list's `1/2/3/4 = Base/High/Max/Super Max`
@@ -554,7 +558,7 @@ const RANGE_TABLE = [
   { id: 'countcandyxl', prefix: 'countcandyxl', label: 'Candy XL', max: 99999 },
   { id: 'age', prefix: 'age', label: 'Age', max: 99999 },
   { id: 'distance', prefix: 'distance', label: 'Kilometres From Home', max: 40000, bareIsCeiling: true },
-  { id: 'year', prefix: 'year', label: 'Year Caught', min: 2016, max: 2030 },
+  { id: 'year', prefix: 'year', label: 'Year Caught', min: 2016, max: 2099 },
 ] as const satisfies readonly Range[];
 
 export const RANGES: readonly Range[] = RANGE_TABLE;

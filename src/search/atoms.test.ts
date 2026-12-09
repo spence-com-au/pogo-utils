@@ -1048,7 +1048,7 @@ test('an atom the game has no term for stays as typed and turns Copy off', () =>
 
     // Years the game's `year` does not take, and one it would write as only its first year.
     'caught(2015)',
-    'caught(2031..)',
+    'caught(2100..)',
     'caught(..2016)',
 
     // Every Pokémon, or none: the game has no term for none, and `judge.ts` answers a span over the whole range
@@ -1057,8 +1057,8 @@ test('an atom the game has no term for stays as typed and turns Copy off', () =>
     '!attack(..15)',
     'iv(0..)',
     'caught(2016..)',
-    '!caught(..2030)',
-    'caught(2016..2030)',
+    '!caught(..2099)',
+    'caught(2016..2099)',
 
     // And the text atoms, which no term matches exactly.
     'costume(gofest)',
@@ -1135,10 +1135,11 @@ test('every value an atom is written natively as finds what the atom finds, thro
   /*
    * Worked out by hand, and the same for either polarity. Of five bars or five stars, the closed spans that are not
    * all five are 14 and the open ones 8, missing the two open spans of all five: 22 for each stat and for the total.
-   * Of the fifteen years, the closed spans that are not all of them are 119 and the open ones 27, missing the two
-   * that take in every year and the `..2016` that `tree.ts` would close: 146.
+   * Of the seventeen years from 2016 to 2032, which is as far as the list above goes, the closed spans are 153 and
+   * the open ones 32, missing the `2016..` that takes in every year and the `..2016` that `tree.ts` would close:
+   * 185.
    */
-  expect(written).toBe(2 * (22 * 4 + 146));
+  expect(written).toBe(2 * (22 * 4 + 185));
 });
 
 test('Copy is on where every atom has a term, and the box seeds from the atoms as typed', () => {
