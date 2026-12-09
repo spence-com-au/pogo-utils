@@ -314,8 +314,8 @@ export function Phone() {
 
   /**
    * Hold the demo phone. Never in place of a real one, which may be partway through something: its button is offered
-   * only while none is held, and `lend` sees to one lent to a battle, which nothing is held in place of, by taking it back
-   * over the demo once the battle ends.
+   * only while none is held, and `lend` sees to one lent to a battle, which nothing is held in place of, by taking it
+   * back over the demo once the battle ends.
    */
   async function holdDemo() {
     setStatus(null);

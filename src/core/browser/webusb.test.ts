@@ -109,7 +109,7 @@ function device(serial: string, claimed = false) {
   return {
     serial,
     name: `Phone ${serial}`,
-    raw: { configuration: { interfaces: [{ claimed: false }, { claimed }] } },
+    raw: { configuration: { interfaces: [{ claimed: false }, { claimed }] }, close: vi.fn(() => Promise.resolve()) },
     connect: vi.fn(async () => ({})),
   };
 }
@@ -217,6 +217,48 @@ test('a phone that refuses the key lets go of its connection, so the interface i
   await expect(connect()).rejects.toBe(refused);
   expect(connection.writable.close).toHaveBeenCalledOnce();
   expect(connection.readable.cancel).toHaveBeenCalledOnce();
+});
+
+test('a phone left unanswered is closed after 60s, failing the connect, and an answer clears the timer', async () => {
+  vi.useFakeTimers();
+
+  try {
+    const aborted = new Error('the transfer was cancelled');
+    const connection = {
+      readable: { cancel: vi.fn(() => Promise.resolve()) },
+      writable: { close: vi.fn(() => Promise.resolve()) },
+    };
+    const picked = device('ABC123');
+
+    picked.connect.mockResolvedValue(connection);
+    mocks.usb.requestDevice.mockResolvedValue(picked);
+
+    // Tango's wait ends only as the device is closed under it, which aborts its transfers.
+    mocks.authenticate.mockImplementation(
+      () =>
+        new Promise((_, reject) => {
+          picked.raw.close.mockImplementation(() => {
+            reject(aborted);
+            return Promise.resolve();
+          });
+        }),
+    );
+
+    const stuck = expect(connect()).rejects.toMatchObject({
+      message: 'no answer from the phone after 60s: allow USB debugging on it, then connect again',
+      cause: aborted,
+    });
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    await stuck;
+    expect(connection.writable.close).toHaveBeenCalledOnce();
+
+    mocks.authenticate.mockResolvedValue({});
+    await expect(connect()).resolves.toMatchObject({ serial: 'ABC123' });
+    expect(vi.getTimerCount(), 'no timer left behind').toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test('a phone with no shell protocol runs a command through the old one, its status printed and cut back off', async () => {

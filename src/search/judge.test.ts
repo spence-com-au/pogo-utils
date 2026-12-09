@@ -119,6 +119,13 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('item, tradeevolve', multiEevee)).toBe('no');
   expect(ask('evolvequest', multiEevee)).toBe('unsure');
 
+  // A costume the export gives by its number is exact, whichever variants the icons draw: the game's enum numbers
+  // `FALL_2022` 57 and `FALL_2022_NOEVOLVE` 58. No Eevee icon draws Fall 2022, so its name alone settles nothing.
+  const fallEevee = (costume: number): Row => ({ ...eevee, costume: ['Fall 2022'], raw: { ...eevee.raw, costume } });
+  expect(ask('evolvequest', { ...eevee, costume: ['Fall 2022'] })).toBe('unsure');
+  expect(ask('evolvequest & !item & !tradeevolve', fallEevee(57))).toBe('yes');
+  expect(ask('item, tradeevolve, evolvequest', fallEevee(58))).toBe('no');
+
   // An enum-only null row — `formName` named no form-costume and the game master had no non-form name to
   // enumerate — is a costume the data does not describe. Nothing can be said about where it evolves, so every
   // branch stays unsure.
@@ -675,6 +682,19 @@ test('a tag typed by its name is one of the Pokémon’s own, whatever its case'
   expect(ask('#keepers', MAROWAK)).toBe('no');
   expect(ask('#dupes, #trade', MAROWAK)).toBe('yes');
   expect(ask('#dupes, #trade', PIKACHU)).toBe('no');
+});
+
+test('a tag typed bare finds it as `#` does, completed as a name is', () => {
+  // The community phrase list's `{tag}` row is "Pokemon tagged with {tag} tag". Pikachu is tagged Keepers.
+  expect(ask('keepers', PIKACHU)).toBe('yes');
+  expect(ask('KEEP', PIKACHU)).toBe('yes');
+  expect(ask('!keepers', PIKACHU)).toBe('no');
+  expect(ask('keepers', MAROWAK)).toBe('no');
+  expect(ask('dupes, trade', MAROWAK)).toBe('yes');
+  expect(judge(named('keep'), PIKACHU)).toBe('yes');
+
+  // A species the game data does not know is settled by its tag as by its nickname.
+  expect(ask('keepers', { ...UNKNOWN, tags: ['Keepers'] })).toBe('yes');
 });
 
 test('the Remote Trade tag is the tag the game names that, and a tag of the reader’s own called Trade is not it', () => {
