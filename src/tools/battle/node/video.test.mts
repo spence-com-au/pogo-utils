@@ -4,13 +4,14 @@
  * recording a picture came from is a question of its first pixel.
  */
 
-import { execFile, spawn } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
 import { Pictures } from '../pictures.mts';
 import { type Recording } from './stream.mts';
+import { colourOf, output } from './test-ffmpeg.mts';
 import { HELD_MS, Video } from './video.mts';
 
 const width = 64;
@@ -41,17 +42,7 @@ function recording(): { recording: Recording; stdout: PassThrough } {
 
 /** Each picture of a video as a player shows it: when, and the red and blue of its first pixel. */
 async function watch(ts: Buffer): Promise<{ time: number; red: number; blue: number }[]> {
-  const run = (command: string, args: string[]) =>
-    new Promise<Buffer>((resolve, reject) => {
-      const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'inherit'] });
-      const chunks: Buffer[] = [];
-      child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
-      child.once('error', reject);
-      child.once('close', (code) =>
-        code === 0 ? resolve(Buffer.concat(chunks)) : reject(new Error(`${command} ${code}`)),
-      );
-      child.stdin.end(ts);
-    });
+  const run = (command: string, args: string[]) => output(command, args, ts);
 
   const [times, pixels] = await Promise.all([
     run('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', '-']),
@@ -194,9 +185,7 @@ test('goes over to the next recording before its first byte, by as long as its f
   video.close();
 
   const shown = await watch(Buffer.concat(written));
-  const colours = shown.map(({ red, blue }) =>
-    red > 200 && blue < 40 ? 'red' : blue > 200 && red < 40 ? 'blue' : '?',
-  );
+  const colours = shown.map(({ red, blue }) => colourOf(red, blue));
   const over = colours.indexOf('blue');
   const start = shown[0]?.time ?? NaN;
 
@@ -298,9 +287,7 @@ test('keeps the last pictures of a recording that ends before the next has begun
   video.close();
 
   const shown = await watch(Buffer.concat(written));
-  const colours = shown.map(({ red, blue }) =>
-    red > 200 && blue < 40 ? 'red' : blue > 200 && red < 40 ? 'blue' : '?',
-  );
+  const colours = shown.map(({ red, blue }) => colourOf(red, blue));
 
   expect(colours).toEqual([...Array<string>(5).fill('red'), ...Array<string>(5).fill('blue')]);
 });

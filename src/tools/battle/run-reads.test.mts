@@ -10,7 +10,6 @@ import {
   DATA,
   fightThen,
   fixture,
-  ICONS,
   minigameNoneFainted,
   OCR_MS,
   painted,
@@ -20,6 +19,7 @@ import {
   scripted,
   ULTRA,
   unnamed,
+  withSpecies,
 } from './node/test-run.mts';
 import { expect, test } from 'vitest';
 
@@ -97,7 +97,7 @@ test.each([
     ],
   ],
 ])('where ours %s CMP, a fainting move is feared a fast move sooner', async (_, data, tapped, said) => {
-  const icons = ICONS.map((icon) => ({ ...icon, species: icon.species === 'Giratina' ? 'Kyogre' : icon.species }));
+  const icons = withSpecies({ Giratina: 'Kyogre' });
   const spent = painted(
     fixture('charged-two-both'),
     [111, 81, 118],
@@ -336,7 +336,7 @@ test.each([
   ],
 ])('switches to a counter once the opponent switched in has flown in: %s', async (_, flying, dropped, told) => {
   const bench: Point = [0.903, 0.608];
-  const icons = ICONS.map((icon) => ({ ...icon, species: icon.species === 'Zeraora' ? 'Gengar' : icon.species }));
+  const icons = withSpecies({ Zeraora: 'Gengar' });
   const golem = painted(fixture('battle-gengar-label-short'), [244, 249, 251], [0.27, 0.148, 0.315, 0.185]);
   const { phone, clock, taps } = scripted(
     {

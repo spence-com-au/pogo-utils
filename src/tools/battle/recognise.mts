@@ -532,7 +532,7 @@ export function ownShields(image: Image): number | null {
  * battle is red, 174–245/36–98/35–98 across the Pixel 4 XL's frames and the Pixel 8's darker ones; one fainted is grey,
  * 85–115/66–88/69–89, and the leftmost goes first.
  */
-const BALLS = {
+export const BALLS = {
   own: [0.058, 0.111, 0.161],
   opponent: [0.842, 0.892, 0.944],
 } as const;

@@ -20,6 +20,7 @@ import { type Point } from '../layout.mts';
 import { type Fight, type Reporter } from '../reporter.mts';
 import { type Phone } from '../phone.mts';
 import { GAME_ALONE } from '../overlay.mts';
+import { BALLS } from '../recognise.mts';
 import { DATA } from '../../../testing/game-master.mts';
 import { LOST_MS, run, type Clock, type Options } from '../run.mts';
 
@@ -68,6 +69,10 @@ export const ICONS = readdirSync(new URL('../fixtures/icons/', import.meta.url))
   species: DATA.forms.find((form) => form.icon === icon)?.species ?? icon,
   silhouette: silhouetteOfIcon(fixture(`icons/${icon.replace(/[.]png$/, '')}`)),
 }));
+
+/** `ICONS` with each species in `standing` read as the one it maps to, as an icon standing for another Pokémon. */
+export const withSpecies = (standing: Readonly<Record<string, string>>) =>
+  ICONS.map((icon) => ({ ...icon, species: standing[icon.species] ?? icon.species }));
 
 /** The game's icon for each type, by the game master's type names. */
 const TYPE_ICONS = Object.fromEntries(
@@ -362,8 +367,13 @@ export function pasted(
 /** Where our first Poké Ball is on the Pixel 4 XL's frames, as a box for `painted`. */
 export const FIRST_BALL = [0.045, 0.19, 0.071, 0.215];
 
+const ballBox = (x: number) => [x - 0.01, 0.192, x + 0.01, 0.213];
+
 /** Where the opponent's Poké Balls are on the Pixel 4 XL's frames, as boxes for `painted`. */
-export const THEIR_BALLS = [0.842, 0.892, 0.944].map((x) => [x - 0.01, 0.192, x + 0.01, 0.213]);
+export const THEIR_BALLS = BALLS.opponent.map(ballBox);
+
+/** Where both sides' Poké Balls are on the Pixel 4 XL's frames, as boxes for `painted`. */
+export const ALL_BALLS = [...BALLS.own, ...BALLS.opponent].map(ballBox);
 
 /** Where the banner is on the Pixel 8 Pro's frames, Charizard's in full, as a box for `pasted`. */
 export const PILL = [0.15, 0.6, 0.85, 0.82];

@@ -12,6 +12,7 @@ import { expect, test, vi } from 'vitest';
 import { streamSize } from '../record-command.mts';
 import { Screen } from '../screen.mts';
 import { decodeFrames, feed, type Recording } from './stream.mts';
+import { colourOf, output } from './test-ffmpeg.mts';
 import { HELD_MS, Video } from './video.mts';
 
 /** The stream a Pixel 4 XL sends, which these clips stand in for. */
@@ -57,20 +58,6 @@ const showsBlue = (screen: Screen): boolean => {
 
   return latest !== undefined && rgb(latest.image, 10, 10)[2] > 200;
 };
-
-/** What `command` writes to stdout, given `input` on stdin. */
-function output(command: string, args: string[], input: Uint8Array): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ['pipe', 'pipe', 'inherit'] });
-    const chunks: Buffer[] = [];
-    child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
-    child.once('error', reject);
-    child.once('close', (code) =>
-      code === 0 ? resolve(Buffer.concat(chunks)) : reject(new Error(`${command} exited ${code}`)),
-    );
-    child.stdin.end(input);
-  });
-}
 
 test.each([
   [{ width: 1440, height: 3040 }, 760],
@@ -248,13 +235,9 @@ test('keeps the whole screen as video across the hand-over, the first recording 
   const times = probed.toString().trim().split('\n').map(Number.parseFloat);
   const frame = width * height * 3;
 
-  // Strictly red or strictly blue, so a grey, black or broken picture at the cut is neither.
-  const pictures = Array.from({ length: pixels.length / frame }, (_, i) => {
-    const red = pixels[i * frame] ?? 0;
-    const blue = pixels[i * frame + 2] ?? 0;
-
-    return red > 200 && blue < 40 ? 'red' : blue > 200 && red < 40 ? 'blue' : '?';
-  });
+  const pictures = Array.from({ length: pixels.length / frame }, (_, i) =>
+    colourOf(pixels[i * frame] ?? 0, pixels[i * frame + 2] ?? 0),
+  );
 
   const over = pictures.indexOf('blue');
 
