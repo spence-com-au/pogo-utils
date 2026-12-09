@@ -38,6 +38,13 @@ export interface Display {
 
   shiny: boolean;
 
+  /**
+   * The game's `PokemonBadge` enum, which has one badge: 1 for a Best Buddy, which keeps it after another Pokémon takes
+   * its place, and 0 for every other Pokémon. The user's export marks 10 of 13469 with it, the 10 Best Buddies its
+   * `player.numBestBuddies` counts.
+   */
+  pokemonBadge: number;
+
   /** 0 none, 1 shadow, 2 purified. */
   alignment: number;
 
@@ -45,7 +52,7 @@ export interface Display {
   breadModeEnum: number;
 
   /** How far it has levelled its Mega Evolution, null for one never Mega Evolved. */
-  megaEvolutionLevel?: { level: number } | null;
+  megaEvolutionLevel: { level: number } | null;
 
   /** The background it shows, by its number in the game's `LocationCard` enum: null for none, as is 0, its unset. */
   locationCard: { locationCard: number } | null;
@@ -107,6 +114,14 @@ export interface Mon {
   deployedFortId: string;
 
   /**
+   * The Max moves it has unlocked, each by its kind and level 1 to 3, in no particular order, and empty for a Pokémon
+   * that cannot Dynamax. Bread is Niantic's name for Dynamax. Two of the user's: an Eternatus with its attack at 3
+   * carries `[{ moveType: 1, moveLevel: 3 }]` and nothing else, and a Blissey with its attack at 1 and the other two at
+   * 3 lists types 1, 3 and 2 in that order.
+   */
+  breadMoves: readonly BreadMove[];
+
+  /**
    * The fields below are optional, and a row says null or empty for each one missing rather than guessing. The made-up
    * export the tests and the demo phone read leaves them out on some Pokémon.
    */
@@ -128,13 +143,6 @@ export interface Mon {
    * case they are, a wild catch during GO Fest as much as a Community Day research reward.
    */
   originEvents?: readonly string[];
-
-  /**
-   * The Max moves it has unlocked, each by its kind and level 1 to 3, in no particular order. Bread is Niantic's name
-   * for Dynamax. Two of the user's: an Eternatus with its attack at 3 carries `[{ moveType: 1, moveLevel: 3 }]` and
-   * nothing else, and a Blissey with its attack at 1 and the other two at 3 lists types 1, 3 and 2 in that order.
-   */
-  breadMoves?: readonly BreadMove[];
 }
 
 /**
@@ -236,6 +244,9 @@ export interface Raw {
 
   /** The event badges `originEvents` gave, the empty list for a Pokémon caught outside any event. */
   originEvents: readonly string[];
+
+  /** The background's number in the game's `LocationCard` enum, 0 for none. */
+  locationCard: number;
 }
 
 /**
@@ -268,6 +279,7 @@ export interface Row {
   tags: string[];
   shiny: boolean;
   lucky: boolean;
+  bestBuddy: boolean;
   size: Size | null;
   shadow: boolean;
   purified: boolean;
@@ -298,16 +310,14 @@ export interface Row {
   /** What its background shows, `none` for no background, and null for a card too new for the game master to know. */
   background: Background | 'none' | null;
 
-  /** The fields below are optional in the export, as `Mon` says, and each is null for an export that does not carry it. */
-
   /** Its Mega level, 0 for one never Mega Evolved. */
-  megaLevel: number | null;
-
-  /** How far it has walked as a buddy. */
-  buddyKm: number | null;
+  megaLevel: number;
 
   /** Its Max move levels, all 0 for a Pokémon with none. */
-  maxMoves: MaxMoves | null;
+  maxMoves: MaxMoves;
+
+  /** How far it has walked as a buddy, null for an export that does not say, as `Mon` allows. */
+  buddyKm: number | null;
 
   raw: Raw;
 }
@@ -322,6 +332,9 @@ export const squash = (text: string): string => fold(text).replace(/[^a-z0-9]/g,
 
 /** A suffix the export spells for the ordinary form, which the game master gives a null `form`. */
 const ORDINARY = new Set(['', 'normal', 'unset']);
+
+/** `POKEMON_BADGE_BEST_BUDDY` in the game's `PokemonBadge` enum. */
+const BEST_BUDDY = 1;
 
 /** What `formName` resolved to: the Pokédex form, the costume worn over it, and a note where a form went unmatched. */
 interface Resolved {
@@ -476,6 +489,7 @@ function backgroundOf(data: GameData, card: number): Row['background'] {
 function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string, string>): Row {
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
+  const card = display?.locationCard?.locationCard ?? 0;
 
   // A form-named costume (`worn`) is exact, one named only by an enum is every costume the dex could be wearing, and the
   // empty list is a Pokémon wearing none.
@@ -498,6 +512,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     costume,
     shiny: display?.shiny ?? false,
     lucky: mon.isLucky,
+    bestBuddy: display?.pokemonBadge === BEST_BUDDY,
     size: sizeOf(form, mon),
     shadow: display?.alignment === 1,
     purified: display?.alignment === 2,
@@ -516,10 +531,10 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     hatched: mon.hatchedFromEgg,
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',
-    background: backgroundOf(data, display?.locationCard?.locationCard ?? 0),
-    megaLevel: display?.megaEvolutionLevel === undefined ? null : (display.megaEvolutionLevel?.level ?? 0),
+    background: backgroundOf(data, card),
+    megaLevel: display?.megaEvolutionLevel?.level ?? 0,
+    maxMoves: maxMovesOf(mon.breadMoves),
     buddyKm: mon.buddyKmWalked ?? null,
-    maxMoves: mon.breadMoves === undefined ? null : maxMovesOf(mon.breadMoves),
     raw: {
       id: mon.id,
       pokemonId: mon.pokemonId,
@@ -537,6 +552,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       additionalCpMultiplier: mon.additionalCpMultiplier,
       originDetailCase: mon.originDetail?.originDetailCase ?? null,
       originEvents: mon.originEvents ?? [],
+      locationCard: card,
     },
   };
 }

@@ -2,7 +2,7 @@
  * A query asked of the reader's own Pokémon, read off PGSharp's export rather than typed into the game.
  *
  * **Three answers, not two.** The export and the bundled game data know most of what a search asks but not all of it:
- * nothing here knows which kind of raid a Pokémon came from, its buddy level past having walked at all, or the weather
+ * nothing here knows which kind of raid a Pokémon came from, its buddy level short of Best Buddy, or the weather
  * where the reader is. A pill asked one of those is `unsure`, and it
  * stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in an `all` is a `no` and a
  * `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps `yes` and `no` and leaves
@@ -31,7 +31,15 @@ export interface Collection {
   rows: readonly Row[];
   data: Pick<
     GameData,
-    'adventure' | 'combat' | 'costumes' | 'cpm' | 'effectiveness' | 'forms' | 'megas' | 'moveNumbers'
+    | 'adventure'
+    | 'combat'
+    | 'costumes'
+    | 'cpm'
+    | 'effectiveness'
+    | 'forms'
+    | 'megas'
+    | 'moveNumbers'
+    | 'profileBackgrounds'
   >;
   now: number;
 }
@@ -130,6 +138,9 @@ const STARS = [0, 23, 30, 37, 45];
 
 const starsOf = (total: number) => STARS.findLastIndex((floor) => total >= floor);
 
+/** Best Buddy as `buddylevel` numbers it, the top of its range. */
+const BEST_BUDDY = 5;
+
 /** An IV as the appraisal's bar draws it: empty at 0, then a segment for each 5 points, and full only at 15. */
 const barOf = (iv: number) => (iv === 0 ? 0 : iv === 15 ? 4 : Math.min(Math.ceil(iv / 5), 3));
 
@@ -177,18 +188,14 @@ function anyMove(
 type Value = readonly [number, number] | null;
 
 /**
- * A Pokémon's Max move levels, `none` for one with no Max moves, or `unknown` for an export without `breadMoves`.
+ * A Pokémon's Max move levels, or `none` for one with no Max moves.
  *
  * Every Max Pokémon has its attack from the start, as the community phrase list says, so an attack the export leaves
  * out is level 1 all the same. The export does not mark a Crowned Zacian, Crowned Zamazenta or Eternatus as able to
  * Dynamax but does list its Max moves, which is how `maxmove1-` finds them, as the list says it does.
  */
-function maxMovesOf(row: Row): MaxMoves | 'none' | 'unknown' {
+function maxMovesOf(row: Row): MaxMoves | 'none' {
   const moves = row.maxMoves;
-
-  if (moves === null) {
-    return row.max === null ? 'none' : 'unknown';
-  }
 
   if (row.max === null && moves.attack === 0 && moves.guard === 0 && moves.spirit === 0) {
     return 'none';
@@ -199,16 +206,10 @@ function maxMovesOf(row: Row): MaxMoves | 'none' | 'unknown' {
 
 /**
  * The level of one Max move, or null while it is still locked: a level runs from 1, as its range does, so a locked move
- * holds none and no span finds it, `maxguard-1` no more than the `maxguard1` it is written as. Without `breadMoves`,
- * Guard and Spirit may be locked or at any level, which no span settles.
+ * holds none and no span finds it, `maxguard-1` no more than the `maxguard1` it is written as.
  */
 function maxLevel(row: Row, kind: keyof MaxMoves): Value {
   const moves = maxMovesOf(row);
-
-  if (moves === 'unknown') {
-    return kind === 'attack' ? [1, 3] : [-Infinity, Infinity];
-  }
-
   const level = moves === 'none' ? 0 : moves[kind];
 
   return level === 0 ? null : [level, level];
@@ -217,11 +218,6 @@ function maxLevel(row: Row, kind: keyof MaxMoves): Value {
 /** How many of the three Max moves are unlocked, which `dynamax{N}` and `gigantamax{N}` count. */
 function unlocked(row: Row): Value {
   const moves = maxMovesOf(row);
-
-  if (moves === 'unknown') {
-    return [1, 3];
-  }
-
   const count = moves === 'none' ? 0 : [moves.attack, moves.guard, moves.spirit].filter((level) => level > 0).length;
 
   return [count, count];
@@ -317,6 +313,9 @@ export function judging({ rows, data, now }: Collection) {
 
   // Every move with an Adventure Effect, by name.
   const adventure = new Set(data.adventure);
+
+  // Every background a trainer's profile can show, by number.
+  const profiles = new Set(data.profileBackgrounds);
 
   // Every non-form costume for each dex, by the name it is listed under: a costume with both an evolvable icon and a
   // `_NOEVOLVE` one has two entries, one per variant. Form-costumes are left out (their `evolves` is null), since
@@ -441,8 +440,13 @@ export function judging({ rows, data, now }: Collection) {
       case 'ivhp':
         return known(barOf(row.iv.stamina));
       case 'buddylevel':
-        // Walking as a buddy is the one sign the export gives; one that never walked could still have been fed.
-        return row.buddyKm !== null && row.buddyKm > 0 ? [1, 5] : unknown;
+        // The export marks a Best Buddy, and a Pokémon that has walked as a buddy has been one. Nothing tells a Good
+        // Buddy from an Ultra one, and one that never walked could still have been fed.
+        return row.bestBuddy
+          ? known(BEST_BUDDY)
+          : row.buddyKm !== null && row.buddyKm > 0
+            ? [1, BEST_BUDDY - 1]
+            : [0, BEST_BUDDY - 1];
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
 
@@ -579,14 +583,14 @@ export function judging({ rows, data, now }: Collection) {
       case 'background':
         return row.background !== 'none';
 
-      // A card's kind comes from the game master, so only one newer than it is unsure. Nothing here says which
-      // backgrounds also show on the trainer profile.
+      // A card's kind and whether the profile can show it come from the game master, so only a card newer than it is
+      // unsure.
       case 'locationbackground':
         return row.background === null ? null : row.background === 'location';
       case 'specialbackground':
         return row.background === null ? null : row.background === 'special';
       case 'profilebackground':
-        return row.background === 'none' ? false : null;
+        return row.background === 'none' ? false : row.background === null ? null : profiles.has(row.raw.locationCard);
       case 'favorite':
         return row.favourite;
       case 'tagged':
