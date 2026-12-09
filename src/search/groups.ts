@@ -179,6 +179,6 @@ export function sampleOf({ rows: [first] }: Group, fields: readonly GroupField[]
     shadow: has('alignment') && first.shadow,
     purified: has('alignment') && first.purified,
     max: null,
-    background: null,
+    background: false,
   };
 }

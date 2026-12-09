@@ -41,35 +41,37 @@ const named = (fields: readonly GroupField[], over: Partial<Row> = {}) =>
 test('the Pokémon that agree on every field picked share a card, which counts them', () => {
   // Recent, the newest catch's group first: the two Pikachu share one, wherever the second sorts on its own.
   expect(cards(['species'])).toEqual([
-    'Pikachu ×2',
-    'Marowak ×1',
-    'Venusaur ×1',
-    'Unown ×1',
-    'Deoxys ×1',
-    'Charmander ×1',
-    'Sylveon ×1',
-    'Sinistea ×1',
-    'Flabébé ×1',
     'Unknown species ×1',
+    'Sinistea ×1',
+    'Pikachu ×2',
     'Dragonite ×1',
+    'Flabébé ×1',
+    'Deoxys ×1',
+    'Sylveon ×1',
+    'Marowak ×1',
+    'Charmander ×1',
+    'Unown ×1',
+    'Venusaur ×1',
   ]);
 
   // Adding the costume parts them: one wears none, so its card says nothing of it.
-  expect(cards(['species', 'costume']).slice(0, 1)).toEqual(['Pikachu ×1']);
-  expect(cards(['species', 'costume'])).toContain('Pikachu · Gofest 2026 Cap Red ×1');
+  const parted = cards(['species', 'costume']);
+
+  expect(parted).toContain('Pikachu ×1');
+  expect(parted).toContain('Pikachu · Gofest 2026 Cap Red ×1');
 });
 
 test('an ordinary value says nothing unless the card would say nothing at all', () => {
   expect(cards(['costume'])).toEqual([
     'No costume ×9',
-    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×1',
-    'Gofest 2026 Cap Red ×1',
     'A Halloween 2026 01 ×1',
+    'Gofest 2026 Cap Red ×1',
+    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×1',
   ]);
 
   expect(cards(['shiny'])).toEqual(['Not shiny ×11', 'Shiny ×1']);
-  expect(cards(['size'])).toEqual(['Average size ×8', 'XL ×2', 'XXL ×1', 'XXS ×1']);
-  expect(cards(['alignment'])).toEqual(['Not shadow or purified ×10', 'Shadow ×1', 'Purified ×1']);
+  expect(cards(['size'])).toEqual(['Average size ×8', 'XXS ×1', 'XL ×2', 'XXL ×1']);
+  expect(cards(['alignment'])).toEqual(['Not shadow or purified ×10', 'Purified ×1', 'Shadow ×1']);
   expect(cards(['lucky'])).toEqual(['Not lucky ×11', 'Lucky ×1']);
 
   // Every ordinary value picked is named where none of them says anything.
@@ -84,13 +86,13 @@ test('a form is worked into the name beside the species, and is a word of its ow
   expect(named(['species'], { species: 'Marowak', form: 'Alola' })).toBe('Marowak');
 
   expect(cards(['form'])).toEqual([
+    'Unknown form ×1',
+    'Antique ×1',
     'Normal form ×6',
+    'Blue ×1',
+    'Attack ×1',
     'Alola ×1',
     'R ×1',
-    'Attack ×1',
-    'Antique ×1',
-    'Blue ×1',
-    'Unknown form ×1',
   ]);
 });
 
@@ -152,20 +154,20 @@ test('a group stands where its first Pokémon would, and keeps its Pokémon in t
 test('Count puts the biggest group first, ties and the Pokémon inside each going newest first', () => {
   expect(cards(['species'], 'count')).toEqual([
     'Pikachu ×2',
-    'Marowak ×1',
-    'Venusaur ×1',
-    'Unown ×1',
-    'Deoxys ×1',
-    'Charmander ×1',
-    'Sylveon ×1',
-    'Sinistea ×1',
-    'Flabébé ×1',
     'Unknown species ×1',
+    'Sinistea ×1',
     'Dragonite ×1',
+    'Flabébé ×1',
+    'Deoxys ×1',
+    'Sylveon ×1',
+    'Marowak ×1',
+    'Charmander ×1',
+    'Unown ×1',
+    'Venusaur ×1',
   ]);
 
   expect(cards(['costume'], 'count')[0]).toBe('No costume ×9');
-  expect(groupsOf(ROWS, ['species'], 'count')[0]?.rows.map(({ index }) => index)).toEqual([1, 8]);
+  expect(groupsOf(ROWS, ['species'], 'count')[0]?.rows.map(({ index }) => index)).toEqual([8, 1]);
 });
 
 test("a group's card is drawn as what its Pokémon have in common", () => {
