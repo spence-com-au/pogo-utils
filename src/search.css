@@ -9,8 +9,7 @@
 /**
  * Everything below is scoped to the open page.
  *
- * Each of these sheets was the only one in its document and could style `.chip`, `.name` and `.copy` as it liked. One
- * document loads every page's sheet, and between them the same class names mean something different per page —
+ * One document loads every page's sheet, and between them the same class names mean something different per page —
  * `.chip` is a plain on/off filter on the Pokédex and a type legend on the Events calendar. The wrapper is what keeps
  * each sheet's meaning to its own page; `data-page` is set on the body by the shell, from the same table the router
  * validates a fragment against.
@@ -20,9 +19,8 @@ body[data-page='search'] {
    * Wider than Integrations' 640px, for the results' three columns of cards and a search of several clauses on one
    * line of pills.
    *
-   * On the wrapper rather than on `:root`, where these three were while this sheet was alone in its document: the pages
-   * that set `--content-w` want different widths, so on `:root` they would be one declaration and whichever the bundler
-   * wrote last would set the column for every page.
+   * On the wrapper rather than on `:root`: the pages that set `--content-w` want different widths, so on `:root` they
+   * would be one declaration and whichever the bundler wrote last would set the column for every page.
    */
   --content-w: 880px;
 
@@ -35,10 +33,10 @@ body[data-page='search'] {
   --chip-l: 40%;
 
   /**
-   * The dark pair, declared straight into the query rather than onto the `:root` this named while the sheet was alone
-   * in its document. Nested, a `:root` is a *descendant* of the wrapper and matches nothing at all — the pair would
-   * never be read and every chip would carry the light lightness on a dark background. A declaration inside a nested
-   * conditional applies to the rule enclosing it, which is the wrapper, which is where the light pair above sits.
+   * The dark pair, declared straight into the query rather than onto `:root`. Nested, a `:root` is a *descendant* of
+   * the wrapper and matches nothing at all — the pair would never be read and every chip would carry the light
+   * lightness on a dark background. A declaration inside a nested conditional applies to the rule enclosing it, which
+   * is the wrapper, which is where the light pair above sits.
    */
   @media (prefers-color-scheme: dark) {
     --chip-s: 55%;
