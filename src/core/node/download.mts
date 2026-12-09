@@ -330,9 +330,31 @@ function enumOf(typings: string, name: string): Map<string, number> {
   return values;
 }
 
-/** Every card's name against its number in the `LocationCard` enum of the protocol's typings. */
+/**
+ * Backgrounds the protocol package does not number yet, each by the number the export gives it, matched by hand. 340 is
+ * the one card number the user's export gives that the package's `LocationCard` enum (2.270.0) lacks, on 7 Cubone
+ * caught from 28 to 31 October 2026, in Día de Muertos 2026, whose Cubone came with a special background. That card is
+ * the one the game master lists that the enum does not name.
+ *
+ * Read only where the package names neither the card nor its number, so the package's own numbering wins once it has
+ * one, and `download.test.mts` fails once it does: either the entry can go, or the match was wrong.
+ */
+export const UNNUMBERED_CARDS: Readonly<Record<string, number>> = {
+  LC_SPECIALBACKGROUND_DIA_DE_LOS_MUERTOS_2026: 340,
+};
+
+/** Every card's name against its number: the `LocationCard` enum, and `UNNUMBERED_CARDS` in the gaps it leaves. */
 function locationCardsOf(typings: string): Map<string, number> {
-  return enumOf(typings, 'LocationCard');
+  const cards = enumOf(typings, 'LocationCard');
+  const numbers = new Set(cards.values());
+
+  for (const [name, number] of Object.entries(UNNUMBERED_CARDS)) {
+    if (!cards.has(name) && !numbers.has(number)) {
+      cards.set(name, number);
+    }
+  }
+
+  return cards;
 }
 
 /**
