@@ -92,6 +92,12 @@ jobs:
         env:
           GITHUB_TOKEN: '${{ steps.token.outputs.token }}'
 
+      # As in `prune.yaml`: `pnpm build` runs this too, so a feed event adopted into `data/events.json` with dates or a
+      # name it rejects would fail every later deploy rather than this run. Here the commit below never happens.
+      - name: 'Check what was vended'
+        if: "matrix.vend == 'events'"
+        run: 'pnpm lint:xml'
+
       - name: 'Name the committer after the app'
         id: 'committer'
         uses: './.github/actions/committer'
