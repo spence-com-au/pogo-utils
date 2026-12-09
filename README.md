@@ -346,10 +346,10 @@ rows at most, with each row's kind beside it, so a reader who has not found thei
 not yet started is offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each opening its own
 rows, which is how a reader who does not know what to type finds out what there is.
 
-Between a call's brackets the box offers its value: the species for `species(…)`, and for `costume(…)`, `form(…)` and
-`nickname(…)` the names in the open export, the one on the most Pokémon first. A call with nothing to offer, such as
-`iv(…)`, says what goes there instead. An empty call is not refused while the caret is still between its brackets, so
-taking an atom's row leaves time to type its value.
+Between a call's brackets the box offers its value: the species for `species(…)`, and for `costume(…)`, `form(…)`,
+`nickname(…)` and `tag(…)` the names in the open export, the one on the most Pokémon first. A call with nothing to
+offer, such as `iv(…)`, says what goes there instead. An empty call is not refused while the caret is still between its
+brackets, so taking an atom's row leaves time to type its value.
 
 It is an **import rather than a second composer**. Nothing in it writes a string — it writes a tree, the box draws it,
 and the one composer takes it from there, so the pills it leaves can be pressed and edited like any others. A word the
@@ -379,13 +379,14 @@ atom from [`src/search/atoms.ts`](src/search/atoms.ts) written `name(value)`, th
 still groups. A call holds one value, so `, & | ! ; :` inside one is refused with the outside form suggested, as in
 `costume(a),costume(b)`, and _and_, _or_ and _not_ stay outside the brackets. An empty call is refused, but for
 `nickname()`, which is any nickname, so `!nickname()` finds the Pokémon never given one. Each atom reads its value as a
-kind from [`src/search/kinds.ts`](src/search/kinds.ts) — text, a number range or a date range — so a malformed value is
-refused as the query is read rather than judged unsure. Where the game has a term that finds exactly the same Pokémon,
-Copy writes that term instead — `iv(45)` is `4*`, `attack(11-15)` is `3-4attack` and `caught(2019..2021)` is
-`year2019-2021`, the whole list being `NATIVE` in `atoms.ts` — and the box keeps the call as typed. Any other call turns
-Copy off, the game having nowhere to put it. A looser term is never used in its place: `costume` for `costume(gofest)`
-would find more Pokémon where the call is asked for and fewer where it is ruled out, on a page whose output ends up in a
-mass transfer.
+kind from [`src/search/kinds.ts`](src/search/kinds.ts) — part of a name, the start of one, a number range or a date
+range — so a malformed value is refused as the query is read rather than judged unsure. Where the game has a term that
+finds exactly the same Pokémon, Copy writes that term instead — `iv(45)` is `4*`, `attack(11-15)` is `3-4attack` and
+`caught(2019..2021)` is `year2019-2021`, the whole list being `NATIVE` in `atoms.ts`, and `tag(keep)` is always `#keep`,
+judged by the one function that judges a typed `#keep` — and the box keeps the call as typed. Any other call turns Copy
+off, the game having nowhere to put it. A looser term is never used in its place: `costume` for `costume(gofest)` would
+find more Pokémon where the call is asked for and fewer where it is ruled out, on a page whose output ends up in a mass
+transfer.
 
 ### Shortening
 

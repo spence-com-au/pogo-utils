@@ -173,13 +173,13 @@ test('a term row carries its group’s help, and a range row says how to write a
 
 test('every row that writes a whole search reads back as the pill it names', () => {
   /*
-   * A range's own row writes its bare phrase for a reader to finish, an atom's row its empty call and a slot row its
-   * mark, so none of them is a search yet. Everything else is text the box hands straight to the parser, and a row
-   * reading back as anything but its own pill would put a different search on the cards than the one the list said it
-   * would.
+   * A range's own row writes its bare phrase for a reader to finish, an atom's row its empty call wherever it is
+   * filed and a slot row its mark, so none of them is a search yet. Everything else is text the box hands straight to
+   * the parser, and a row reading back as anything but its own pill would put a different search on the cards than the
+   * one the list said it would.
    */
   const unfinished = new Set(['Ranges', 'Local only', 'Move slots']);
-  const whole = catalogue().filter((row) => !unfinished.has(row.kind));
+  const whole = catalogue().filter((row) => !unfinished.has(row.kind) && !row.writes.endsWith('()'));
 
   for (const row of whole) {
     const { tree } = read(row.writes);
@@ -275,6 +275,10 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   const rows = browse('Local only');
 
   for (const atom of ATOMS.values()) {
+    if (atom.group !== undefined) {
+      continue;
+    }
+
     expect(rows.find((row) => row.writes === `${atom.name}()`)).toMatchObject({
       label: atom.label,
       kind: 'Local only',
@@ -282,9 +286,17 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
     });
   }
 
+  // `tag(…)` is the game's `#`, so it sits with Tagged rather than with the calls Copy cannot write.
+  expect(rows.some((row) => row.writes === 'tag()')).toBe(false);
+  expect(browse('Kept aside').find((row) => row.writes === 'tag()')).toMatchObject({
+    label: 'Tag (specific)',
+    kind: 'Kept aside',
+  });
+
   const help = (name: string) => ATOMS.get(name)?.help;
 
   expect(help('costume')).toMatch(/part of a name/);
+  expect(help('tag')).toMatch(/start of one/);
   expect(help('iv')).toMatch(/0 to 45/);
   expect(help('attack')).toMatch(/0 to 15/);
   expect(help('caught')).toMatch(/\.\./);
@@ -321,12 +333,12 @@ test('a species call is offered the species, and taking one closes the call with
   });
 });
 
-test('the calls that look for a costume, a form or a nickname are offered what the export holds', () => {
+test('the calls that look for a costume, a form, a nickname or a tag are offered what the export holds', () => {
   const owned = ownedBy([
-    { costume: ['Gofest 2026 Cap Red'], form: null, nickname: 'Great PvP' },
-    { costume: ['Holiday 2022'], form: 'Alola', nickname: '' },
-    { costume: ['Holiday 2022'], form: 'Alola', nickname: 'pvp: ultra' },
-    { costume: null, form: 'Origin', nickname: null },
+    { costume: ['Gofest 2026 Cap Red'], form: null, nickname: 'Great PvP', tags: ['Keepers'] },
+    { costume: ['Holiday 2022'], form: 'Alola', nickname: '', tags: ['Trade', 'Keepers'] },
+    { costume: ['Holiday 2022'], form: 'Alola', nickname: 'pvp: ultra', tags: [] },
+    { costume: null, form: 'Origin', nickname: null, tags: ['PvP:Great'] },
   ] as unknown as Parameters<typeof ownedBy>[0]);
 
   // The one on the most Pokémon first, and an empty nickname is none.
@@ -334,7 +346,12 @@ test('the calls that look for a costume, a form or a nickname are offered what t
     costume: ['Holiday 2022', 'Gofest 2026 Cap Red'],
     form: ['Alola', 'Origin'],
     nickname: ['Great PvP', 'pvp: ultra'],
+    tag: ['Keepers', 'PvP:Great', 'Trade'],
   });
+
+  // A tag call is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
+  expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);
+  expect(take('tag(pv|)', 'pvp great', owned)).toBe('tag(pvp great)|');
 
   // All of them before anything is typed; then those starting with what was, ahead of those that hold it.
   expect(offeredAt('costume(|', owned).map((row) => row.label)).toEqual(['Holiday 2022', 'Gofest 2026 Cap Red']);
