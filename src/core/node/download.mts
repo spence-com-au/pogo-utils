@@ -12,6 +12,7 @@ import { ICON_BASE, ICON_DIR, shinyIcon } from '../../pokedex/icons.ts';
 import { titleise } from '../../pokemon/names.ts';
 import {
   MAX_LEVEL,
+  type Background,
   type CombatMove,
   type Costume,
   type Evolution,
@@ -21,6 +22,7 @@ import {
 } from '../game-master.mts';
 import { decodePng, type Image } from '../png.mts';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 /**
@@ -33,6 +35,16 @@ const GAME_MASTER = 'https://raw.githubusercontent.com/alexelgt/game_masters/mas
 /** The English string table, from PokeMiners' `pogo_assets`, there being none beside alexelgt's game master. */
 const STRINGS =
   'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Texts/Latest%20APK/JSON/i18n_english.json';
+
+/**
+ * The game's protocol as the community decodes it, from the `@na-ji/pogo-protos` dev dependency. Its `LocationCard`
+ * enum is the only place that names the number the export gives a background by. A package rather than a download, so
+ * the lockfile pins it, Dependabot proposes each new one for CI to test, and a scan or a test reads it off the disk.
+ * Its typings, read as text, rather than its module, which is six times the size and would have to be run to be read,
+ * and cannot run here: `pnpm-workspace.yaml` drops the `protobufjs` it loads, whose 6.x carries advisories no patched
+ * release of that line fixes.
+ */
+const PROTOS = '@na-ji/pogo-protos/compiled.d.ts';
 
 /**
  * What `pogo_assets` holds under `ICON_DIR`, which is 3,792 names in 874 KB and the only thing that says whether a form
@@ -178,6 +190,9 @@ interface Template {
 
     /** How a form's wild spawns split between the genders, or `genderlessPercent` alone where it has none. */
     genderSettings?: { gender: { malePercent?: number; femalePercent?: number; genderlessPercent?: number } };
+
+    /** A background still in use, by its name in the `LocationCard` enum, and its kind where the template states it. */
+    locationCardSettings?: { locationCard: string; cardType?: string };
   };
 }
 
@@ -280,6 +295,63 @@ async function iconIndex(dir: string, refresh: boolean): Promise<ReadonlySet<str
     console.error(`  ${said(error)}; no form is narrowed by its artwork`);
 
     return new Set();
+  }
+}
+
+/**
+ * Every background's kind by its number in the `LocationCard` enum of the protocol's typings. The game master states
+ * the kind of 80 of the 281 cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card
+ * it does not state goes by its name, as every special background it states is named `LC_SPECIAL…` and no location
+ * card is.
+ *
+ * Throws on typings it cannot read a card out of, rather than giving an empty table, which the vend would publish and
+ * the Search page would read as every background's kind unknown. Exported for `download.test.mts`, which hands it both
+ * ways a new version of the package could break it.
+ */
+export function backgroundsOf(typings: string, templates: readonly Template[] = []): Record<number, Background> {
+  const body = /\benum LocationCard \{([^}]*)\}/.exec(typings)?.[1];
+
+  if (body === undefined) {
+    throw new Error('they hold no `LocationCard` enum');
+  }
+
+  const stated = new Map<string, string | undefined>();
+
+  for (const { data } of templates) {
+    if (data.locationCardSettings) {
+      stated.set(data.locationCardSettings.locationCard, data.locationCardSettings.cardType);
+    }
+  }
+
+  const cards: Record<number, Background> = {};
+
+  for (const [, name = '', number] of body.matchAll(/(\w+) = (\d+)/g)) {
+    const type = stated.get(name);
+
+    // 0 is `LOCATION_CARD_UNSET`, which the export writes as no card at all.
+    if (number !== '0') {
+      cards[Number(number)] =
+        type === 'SPECIAL_BACKGROUND' || (type !== 'LOCATION_CARD' && name.startsWith('LC_SPECIAL'))
+          ? 'special'
+          : 'location';
+    }
+  }
+
+  if (Object.keys(cards).length === 0) {
+    throw new Error('their `LocationCard` enum names no card as `NAME = 1`');
+  }
+
+  return cards;
+}
+
+/** Every background's kind, out of the installed protocol package's typings, naming the file where it cannot. */
+function installedBackgrounds(templates: readonly Template[]): Record<number, Background> {
+  const path = createRequire(import.meta.url).resolve(PROTOS);
+
+  try {
+    return backgroundsOf(readFileSync(path, 'utf8'), templates);
+  } catch (error) {
+    throw new Error(`${path}: ${said(error)}`, { cause: error });
   }
 }
 
@@ -682,6 +754,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     costumes: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
     moves,
     moveNumbers,
+    backgrounds: installedBackgrounds(templates),
     species: [...new Set(forms.map((f) => f.species))],
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),

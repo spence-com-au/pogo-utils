@@ -285,15 +285,24 @@ const REGISTRY: readonly Atom[] = [
    * `candyxl` is not written for `level(40.5-)`, the judge reading that off the base multiplier alone, so the two can
    * find different Pokémon (#1351).
    */
-  atom('level', 'Level', levelRange, (span, { levels }) => {
-    if (levels.length === 0) {
-      return null;
-    }
+  atom(
+    {
+      name: 'level',
+      label: 'Level',
+      description: 'The level, from 1 to 51, halves included.',
+      example: 'level(40-)',
+    },
+    levelRange,
+    (span, { levels }) => {
+      if (levels.length === 0) {
+        return null;
+      }
 
-    const hits = levels.filter((level) => holds(span, level)).length;
+      const hits = levels.filter((level) => holds(span, level)).length;
 
-    return hits === 0 ? false : hits === levels.length ? true : null;
-  }),
+      return hits === 0 ? false : hits === levels.length ? true : null;
+    },
+  ),
 
   /*
    * When it was caught, against a span of the reader's own calendar: `caught(2024)` runs from midnight on New Year's

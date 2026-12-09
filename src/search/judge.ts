@@ -577,11 +577,16 @@ export function judging({ rows, data, now }: Collection) {
       case 'defender':
         return row.defender;
       case 'background':
-        return row.background;
+        return row.background !== 'none';
+
+      // A card's kind comes from the game master, so only one newer than it is unsure. Nothing here says which
+      // backgrounds also show on the trainer profile.
       case 'locationbackground':
+        return row.background === null ? null : row.background === 'location';
       case 'specialbackground':
+        return row.background === null ? null : row.background === 'special';
       case 'profilebackground':
-        return row.background === false ? false : null;
+        return row.background === 'none' ? false : null;
       case 'favorite':
         return row.favourite;
       case 'tagged':
