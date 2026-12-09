@@ -195,6 +195,11 @@ export class Battle {
     this.#log = log;
   }
 
+  /** The opponent out, by its name where the HUD's has been read. */
+  get theirName(): string {
+    return this.seen.opponent ?? 'the opponent';
+  }
+
   /** Ends a hold with the move it held for, told where it was held. */
   undefer(why: string): void {
     if (this.deferring?.held) {

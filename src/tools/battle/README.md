@@ -210,23 +210,26 @@ for text and done every few seconds.
 
 1. **Recognise the frame.** On the first non-`other` frame of a battle, a fresh [`Battle`](battle.mts) is made, which
    holds everything the battle is played by, so nothing of the last battle carries into it.
-2. **Read cheap things every frame:** shields, Pokémon left and HP bars. A bar of the opponent's reading fuller than
-   before means a new Pokémon, HP never coming back, so its name and CP are dropped and read again at once.
-3. **Read text every 3s,** or at once after a switch: names, CPs and our move labels, and with them each side's type
-   icons. The read runs beside the battle rather than holding it up, the fight swiped and prompts answered meanwhile,
-   and is merged on the first frame after it is back. One begun before a newcomer of theirs, a faint or switch of ours
-   or the next battle is of the Pokémon before, and is dropped. So is our side of one naming a Pokémon of ours that has
-   fainted, begun within 3s of a faint of ours, a switch prompt or its answer: the HUD goes on naming it until after the
-   next is sent in, which is read again at once. A second of the fainted species sent in has only the party's name until
-   the 3s are up, its CP and labels unread and its lit buttons unthrown. While a read is under way, no lit button is
-   thrown if any is unnamed, unless a named one is to go now, a finish or a throw for fear of fainting: that covers ours
-   sent in after a faint, read at once, but not one switched in from the bench, whose first read waits 2s. After the
-   opponent's throw, a shield prompt or its countdown, the banner is looked for for 8s, beside the battle too.
+2. **Read cheap things every frame:** shields, Pokémon left and HP bars, in [`hud.mts`](hud.mts). A bar of the
+   opponent's reading fuller than before means a new Pokémon, HP never coming back, so its name and CP are dropped and
+   read again at once.
+3. **Read text every 3s,** or at once after a switch, in [`text-reads.mts`](text-reads.mts): names, CPs and our move
+   labels, and with them each side's type icons. The read runs beside the battle rather than holding it up, the fight
+   swiped and prompts answered meanwhile, and is merged on the first frame after it is back. One begun before a newcomer
+   of theirs, a faint or switch of ours or the next battle is of the Pokémon before, and is dropped. So is our side of
+   one naming a Pokémon of ours that has fainted, begun within 3s of a faint of ours, a switch prompt or its answer: the
+   HUD goes on naming it until after the next is sent in, which is read again at once. A second of the fainted species
+   sent in has only the party's name until the 3s are up, its CP and labels unread and its lit buttons unthrown. While a
+   read is under way, no lit button is thrown if any is unnamed, unless a named one is to go now, a finish or a throw
+   for fear of fainting: that covers ours sent in after a faint, read at once, but not one switched in from the bench,
+   whose first read waits 2s. After the opponent's throw, a shield prompt or its countdown, the banner is looked for for
+   8s, beside the battle too.
 4. **Update the opponent's energy count** from our bar ([below](#the-opponents-energy)), and what our hits take off its.
 5. **Decide:** whether a shield would be taken, which button to throw if any, which card to send in after a faint, and
-   whether to switch when the opponent does. That is `strategy.mts`, `damage.mts` and `energy.mts`, but for our
-   switches: [`bench.mts`](bench.mts) decides those, and keeps the energy each leaves banked on the bench and our switch
-   timer, which is never read off the screen but kept from whether each switch tapped went through.
+   whether to switch when the opponent does. That is [`throws.mts`](throws.mts), by `strategy.mts`, `damage.mts` and
+   `energy.mts`, but for our switches: [`bench.mts`](bench.mts) decides those, and keeps the energy each leaves banked
+   on the bench and our switch timer, which is never read off the screen but kept from whether each switch tapped went
+   through.
 6. **Act:** hand the state and the decisions to `Player`, then perform its swipe, tap or wait. A charged move tapped is
    logged as thrown, `threw Fly`, and its stat changes counted only once it plays. In the user's GO Battle League
    recordings, an opponent throwing on the same turn could drop our tap, its button lighting again with the energy kept,
