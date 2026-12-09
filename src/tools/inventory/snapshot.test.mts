@@ -74,6 +74,11 @@ test("a best buddy's level is its base multiplier and boost together, not the ba
   expect(byDex(149)).toMatchObject({ species: 'Dragonite', levels: [50] });
 });
 
+test('a Best Buddy is the one Pokémon the export badges', () => {
+  expect(byForm('DragoniteNormal')?.bestBuddy).toBe(true);
+  expect(rows.filter((row) => row.bestBuddy)).toHaveLength(1);
+});
+
 test('Normal and Unset fall back to the ordinary form', () => {
   expect(byDex(3)?.form).toBeNull();
   expect(byDex(700)).toMatchObject({ species: 'Sylveon', form: null });

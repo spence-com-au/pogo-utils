@@ -37,6 +37,7 @@
         "costume": 0,
         "gender": 1,
         "shiny": false,
+        "pokemonBadge": 0,
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
@@ -79,6 +80,7 @@
         "costume": 0,
         "gender": 2,
         "shiny": true,
+        "pokemonBadge": 0,
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
@@ -122,6 +124,7 @@
         "costume": 0,
         "gender": 3,
         "shiny": false,
+        "pokemonBadge": 0,
         "alignment": 0,
         "breadModeEnum": 0,
         "locationCard": null
@@ -159,6 +162,7 @@
         "costume": 0,
         "gender": 3,
         "shiny": false,
+        "pokemonBadge": 0,
         "alignment": 0,
         "breadModeEnum": 0,
         "locationCard": null
@@ -198,6 +202,7 @@
         "costume": 0,
         "gender": 1,
         "shiny": false,
+        "pokemonBadge": 0,
         "alignment": 1,
         "breadModeEnum": 1,
         "locationCard": null
@@ -241,6 +246,7 @@
         "costume": 0,
         "gender": 2,
         "shiny": false,
+        "pokemonBadge": 0,
         "alignment": 0,
         "breadModeEnum": 2,
         "megaEvolutionLevel": {
@@ -284,6 +290,7 @@
         "costume": 7,
         "gender": 2,
         "shiny": false,
+        "pokemonBadge": 0,
         "alignment": 2,
         "breadModeEnum": 0,
         "locationCard": null
@@ -323,6 +330,7 @@
         "costume": 0,
         "gender": 1,
         "shiny": false,
+        "pokemonBadge": 0,
         "alignment": 0,
         "breadModeEnum": 0,
         "locationCard": null
@@ -362,6 +370,7 @@
         "costume": 0,
         "gender": 3,
         "shiny": false,
+        "pokemonBadge": 0,
         "alignment": 0,
         "breadModeEnum": 0,
         "locationCard": null
@@ -401,6 +410,7 @@
         "costume": 0,
         "gender": 2,
         "shiny": false,
+        "pokemonBadge": 0,
         "alignment": 0,
         "breadModeEnum": 0,
         "locationCard": null
@@ -438,6 +448,7 @@
         "costume": 0,
         "gender": 1,
         "shiny": false,
+        "pokemonBadge": 0,
         "alignment": 0,
         "breadModeEnum": 0,
         "locationCard": null
@@ -475,6 +486,7 @@
         "costume": 0,
         "gender": 1,
         "shiny": false,
+        "pokemonBadge": 1,
         "alignment": 0,
         "breadModeEnum": 0,
         "locationCard": {

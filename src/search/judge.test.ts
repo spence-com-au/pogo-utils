@@ -535,10 +535,19 @@ test('Mega reads the species where the Pokémon itself says nothing', () => {
   expect(ask('mega0-', CHARMANDER)).toBe('no');
 });
 
-test('a buddy that has walked has a buddy level, and one that has not may still have one', () => {
+test('a Best Buddy is badged, one that has walked is a buddy short of it, and one that has not may still be one', () => {
+  // Dragonite carries the Best Buddy badge, which is buddy level 5.
+  expect(ask('buddy5', DRAGONITE)).toBe('yes');
+  expect(ask('buddy0-4', DRAGONITE)).toBe('no');
+
+  // Marowak has walked 4.2 km as a buddy but carries no badge, so it is somewhere from 1 to 4.
   expect(ask('buddy1-', MAROWAK)).toBe('yes');
-  expect(ask('buddy0', MAROWAK)).toBe('no');
+  expect(ask('buddy0, buddy5', MAROWAK)).toBe('no');
+  expect(ask('buddy2', MAROWAK)).toBe('unsure');
+
+  // Pikachu never walked, so it may never have been a buddy, or have been fed to any level short of Best.
   expect(ask('buddy0', PIKACHU)).toBe('unsure');
+  expect(ask('buddy5', PIKACHU)).toBe('no');
 });
 
 test('a count is how many of the species the collection holds', () => {

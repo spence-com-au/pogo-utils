@@ -2,7 +2,7 @@
  * A query asked of the reader's own Pokémon, read off PGSharp's export rather than typed into the game.
  *
  * **Three answers, not two.** The export and the bundled game data know most of what a search asks but not all of it:
- * nothing here knows which kind of raid a Pokémon came from, its buddy level past having walked at all, or the weather
+ * nothing here knows which kind of raid a Pokémon came from, its buddy level short of Best Buddy, or the weather
  * where the reader is. A pill asked one of those is `unsure`, and it
  * stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in an `all` is a `no` and a
  * `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps `yes` and `no` and leaves
@@ -137,6 +137,9 @@ function homeOf(dex: number, region: string | null) {
 const STARS = [0, 23, 30, 37, 45];
 
 const starsOf = (total: number) => STARS.findLastIndex((floor) => total >= floor);
+
+/** Best Buddy as `buddylevel` numbers it, the top of its range. */
+const BEST_BUDDY = 5;
 
 /** An IV as the appraisal's bar draws it: empty at 0, then a segment for each 5 points, and full only at 15. */
 const barOf = (iv: number) => (iv === 0 ? 0 : iv === 15 ? 4 : Math.min(Math.ceil(iv / 5), 3));
@@ -452,8 +455,13 @@ export function judging({ rows, data, now }: Collection) {
       case 'ivhp':
         return known(barOf(row.iv.stamina));
       case 'buddylevel':
-        // Walking as a buddy is the one sign the export gives; one that never walked could still have been fed.
-        return row.buddyKm !== null && row.buddyKm > 0 ? [1, 5] : unknown;
+        // The export marks a Best Buddy, and a Pokémon that has walked as a buddy has been one. Nothing tells a Good
+        // Buddy from an Ultra one, and one that never walked could still have been fed.
+        return row.bestBuddy
+          ? known(BEST_BUDDY)
+          : row.buddyKm !== null && row.buddyKm > 0
+            ? [1, BEST_BUDDY - 1]
+            : [0, BEST_BUDDY - 1];
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
 
