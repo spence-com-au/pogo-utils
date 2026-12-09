@@ -12,7 +12,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test as anyTest, vi } from 'vitest';
+
+/*
+ * Linux only: the lease goes by `/proc` and elsewhere `bin/adb` takes none, and the tests run `setsid` and process
+ * sessions besides. Deselected rather than left to fail where the feature deliberately does nothing.
+ */
+const test = anyTest.skipIf(process.platform !== 'linux');
 
 const WRAPPER = fileURLToPath(new URL('../../../bin/adb', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('../../../scripts/adb-lease.mts', import.meta.url));
