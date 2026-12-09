@@ -529,9 +529,9 @@ function Unchecked({ terms }: { terms: readonly string[] }) {
 
 /**
  * The results of `tree` against the export the 📱 panel holds, laid out as `view` says. `folded` and `onFold` hand the
- * fold in from the page, so the collapsed set carried on storage covers all three Search panels through the one key —
- * the Query and Favourites headings read and write it the same way. Only the match-count path is foldable: the empty
- * and unchecked paths carry a single line each, so there is nothing a fold could usefully hide.
+ * fold in from the page, so the collapsed set carried on storage covers both foldable Search panels through the one
+ * key — the Favourites heading reads and writes it the same way. Only the match-count path is foldable: the empty and
+ * unchecked paths carry a single line each, so there is nothing a fold could usefully hide.
  *
  * The grouping and the order are the page's state, since the link carries them; `onGroup` and `onSort` hand a change
  * back up. Which group is open is this panel's alone.
@@ -704,9 +704,9 @@ export function Results({
     <section ref={sectionRef} class="results" aria-labelledby="resultsLabel">
       <div class="results-head">
         {/*
-         * The count sits inside a button so the whole heading row is the fold control, matching the Query and
-         * Favourites panels above. `aria-live` stays on the `<h2>`, so a screen reader still reads the new count out
-         * even while the grid is folded — a reader editing the query can tell what a change does without unfolding.
+         * The count sits inside a button so the whole heading row is the fold control, matching the Favourites panel
+         * above. `aria-live` stays on the `<h2>`, so a screen reader still reads the new count out even while the grid
+         * is folded — a reader editing the query can tell what a change does without unfolding.
          */}
         <h2 id="resultsLabel" aria-live="polite">
           <button type="button" class="fold" aria-controls="resultsBody" aria-expanded={!folded} onClick={onFold}>
