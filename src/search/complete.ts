@@ -482,7 +482,7 @@ export function joined(text: string) {
   return done === '' ? '' : `${done} & `;
 }
 
-/** Every term's group hue by its id, which is what tints a term the way its chip used to be tinted. */
+/** Every term's group hue by its id, which is what tints a term. */
 const HUES: ReadonlyMap<string, number> = new Map(
   GROUPS.flatMap((group) => group.terms.map((term) => [term.id, group.hue] as const)),
 );

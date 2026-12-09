@@ -8,7 +8,7 @@
  *
  * Taking that over means taking on surviving a bad request. A `throw` inside a `createServer` listener is an uncaught
  * exception rather than a failed request, so it ends the process and every later request is refused by a port with
- * nothing behind it: `/%` used to kill the server through `decodeURIComponent`, and `/%00.html` through `statSync`. So
+ * nothing behind it: `/%` would kill the server through `decodeURIComponent`, and `/%00.html` through `statSync`. So
  * everything that reads a request or the filesystem answers with a value instead, and every file read sits behind a
  * stream whose `'error'` is handled.
  *

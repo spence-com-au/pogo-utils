@@ -48,11 +48,10 @@ body[data-page='search'] {
   /**
    * The column everything on this page sits in, and the one place the space between those things is set.
    *
-   * A `gap` rather than a `margin-bottom` on each of them, which is what it was: the gap is the column's to say, and
-   * every card forgetting to carry one is a card that cannot forget. The category grid *had* forgotten — it is a grid
-   * of panels rather than a panel of its own, so there was nothing at all between Generation and the Ranges panel
-   * where every other pair on this page was 14px apart. It also takes a rule with it, the grid no longer having to
-   * zero its items' margins to stop them doubling its own `gap`.
+   * A `gap` rather than a `margin-bottom` on each of them: the gap is the column's to say, so nothing in the column can
+   * go without one. A margin per card would miss the category grid, a grid of panels rather than a panel of its own,
+   * and leave nothing between Generation and the Ranges panel where every other pair on this page is 14px apart. Nor
+   * does the grid have to zero its items' margins to stop them doubling its own `gap`.
    */
 
   .builder {
@@ -489,9 +488,8 @@ body[data-page='search'] {
   }
 
   /**
-   * The row of settings beneath the string: *Compact* and *Clear*. Flowed and gapped rather than justified, now that
-   * there is only one group of things on it — a count on the opposite side used to be what the space-between was for,
-   * and with it gone one layout line is plenty.
+   * The row of settings beneath the string: *Compact* and *Clear*. Flowed and gapped rather than justified, since there
+   * is only one group of things on it and nothing to hold on the opposite side.
    */
 
   .output .meta {

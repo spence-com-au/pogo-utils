@@ -10,8 +10,8 @@
 
 /**
  * The `pgr` fields an entry may carry, GPX 1.1 having no element for a locality, a country, a variant or an event. A
- * tuple rather than a set, so it is both the type `extText` accepts — a misspelling is a `TS2345` where it used to
- * answer `null` and leave the field quietly missing — and the order the validator's message lists.
+ * tuple rather than a set, so it is both the type `extText` accepts — a misspelling is a `TS2345` rather than a `null`
+ * that leaves the field quietly missing — and the order the validator's message lists.
  */
 export const PGR_FIELDS = ['country', 'city', 'variant', 'event'] as const;
 
