@@ -8,7 +8,7 @@ import { Device } from './core/adb.mts';
 import { gameData } from './core/browser/fetch.js';
 import type { Phone } from './core/browser/webusb.js';
 import { said } from './errors.js';
-import { readExport } from './tools/inventory/pgstats.mts';
+import { readExport, unreadExport } from './tools/inventory/pgstats.mts';
 import { parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } from './tools/inventory/snapshot.mts';
 
 /**
@@ -17,13 +17,6 @@ import { parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } from './tool
  * trainer.
  */
 export type Result = { rows: readonly Row[]; trainer: Trainer | null; text: string } | { reason: string };
-
-/**
- * Why a read off the phone failed, the reason leading and the export hint only offered: a slow link or a read too big
- * fail the same way a missing export does, so the hint is not asserted.
- */
-const unread = (error: unknown) =>
-  `could not read the export off the phone: ${said(error)} — switch PGSharp's inventory export on if it is off`;
 
 /** The export's `text` parsed to rows and a trainer, or why it could not be. */
 export async function textRows(text: string): Promise<Result> {
@@ -47,7 +40,7 @@ export async function phoneRows(phone: Phone): Promise<Result> {
   try {
     text = await readExport(new Device(phone.transport));
   } catch (error) {
-    return { reason: unread(error) };
+    return { reason: unreadExport(error) };
   }
 
   return textRows(text);

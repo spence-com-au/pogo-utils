@@ -11,8 +11,8 @@
  * scroll brings rows into.
  *
  * **Grouped, each card is a group.** The Group list gathers the matches into one card per group, with how many it holds
- * where a Pokémon's CP would be, and pressing one opens it: the grid then holds that group's Pokémon, with a way back to
- * the groups. Which group is open is the page's own and not the link's, so a reload or a shared link arrives on the
+ * where a Pokémon's CP would be, and pressing one opens it: the grid then holds that group's Pokémon, with a way back
+ * to the groups. Which group is open is the page's own and not the link's, so a reload or a shared link arrives on the
  * groups. A group card takes the same lines a Pokémon's does, so a grid of either is still one height of card.
  */
 
@@ -305,8 +305,8 @@ export function linesInView(top: number, tall: number, height: number, lines: nu
 }
 
 /**
- * How tall a shown grid's row is, the gap under it included, and how many columns it lays out, read off the page. Either
- * is 0 when the page cannot tell: the height while no card is drawn.
+ * How tall a shown grid's row is, the gap under it included, and how many columns it lays out, read off the page.
+ * Either is 0 when the page cannot tell: the height while no card is drawn.
  */
 function shapeOf(list: HTMLElement) {
   const one = list.querySelector('li');
@@ -324,8 +324,8 @@ function shapeOf(list: HTMLElement) {
  * items change, which is when the cards near the window can.
  *
  * A `hidden` grid stops measuring, since a hidden list has no rows to measure and would read a card's height as 0 and
- * its columns off an unresolved `repeat(…)`. It keeps the rows it last drew instead, and measures again when it is shown,
- * so it comes back as tall as it was and the page can be scrolled back to where it stood.
+ * its columns off an unresolved `repeat(…)`. It keeps the rows it last drew instead, and measures again when it is
+ * shown, so it comes back as tall as it was and the page can be scrolled back to where it stood.
  */
 function Grid<T>({
   items,
@@ -426,8 +426,8 @@ const counted = (count: number) => `${count} Pokémon`;
 /**
  * One group's card, the same lines as a Pokémon's: how many it holds in a badge where a favourite's star would be, the
  * CP left out, the picture of what the group has in common, the first word of its label as the name and the rest where
- * a costume goes. The moves line stays, empty, so the card is a Pokémon card's height. The whole card is the button that
- * opens the group, its label telling a screen reader the count the badge shows.
+ * a costume goes. The moves line stays, empty, so the card is a Pokémon card's height. The whole card is the button
+ * that opens the group, its label telling a screen reader the count the badge shows.
  */
 function GroupCard({
   group,
@@ -529,9 +529,9 @@ function Unchecked({ terms }: { terms: readonly string[] }) {
 
 /**
  * The results of `tree` against the export the 📱 panel holds, laid out as `view` says. `folded` and `onFold` hand the
- * fold in from the page, so the collapsed set carried on storage covers all three Search panels through the one key —
- * the Query and Favourites headings read and write it the same way. Only the match-count path is foldable: the empty
- * and unchecked paths carry a single line each, so there is nothing a fold could usefully hide.
+ * fold in from the page, so the collapsed set carried on storage covers both foldable Search panels through the one
+ * key — the Favourites heading reads and writes it the same way. Only the match-count path is foldable: the empty and
+ * unchecked paths carry a single line each, so there is nothing a fold could usefully hide.
  *
  * The grouping and the order are the page's state, since the link carries them; `onGroup` and `onSort` hand a change
  * back up. Which group is open is this panel's alone.
@@ -704,9 +704,9 @@ export function Results({
     <section ref={sectionRef} class="results" aria-labelledby="resultsLabel">
       <div class="results-head">
         {/*
-         * The count sits inside a button so the whole heading row is the fold control, matching the Query and
-         * Favourites panels above. `aria-live` stays on the `<h2>`, so a screen reader still reads the new count out
-         * even while the grid is folded — a reader editing the query can tell what a change does without unfolding.
+         * The count sits inside a button so the whole heading row is the fold control, matching the Favourites panel
+         * above. `aria-live` stays on the `<h2>`, so a screen reader still reads the new count out even while the grid
+         * is folded — a reader editing the query can tell what a change does without unfolding.
          */}
         <h2 id="resultsLabel" aria-live="polite">
           <button type="button" class="fold" aria-controls="resultsBody" aria-expanded={!folded} onClick={onFold}>
@@ -746,9 +746,9 @@ export function Results({
        *
        * Each grid is keyed by what it holds, so moving between the groups and a group's Pokémon starts the one arrived
        * at from the top rather than from where the other was scrolled to. The groups' grid stays mounted, hidden, while
-       * a group is open: remounted, it would start short, with no card measured, and the scroll back to a group far down
-       * the list would stop at the bottom of that short page. Hidden, it keeps the rows it last drew and measures again
-       * once it is shown.
+       * a group is open: remounted, it would start short, with no card measured, and the scroll back to a group far
+       * down the list would stop at the bottom of that short page. Hidden, it keeps the rows it last drew and measures
+       * again once it is shown.
        */}
       <div id="resultsBody" hidden={folded}>
         {!folded && opened !== null && (

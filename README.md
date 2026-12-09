@@ -432,8 +432,9 @@ The fields are the ones a Pokémon has exactly one value of — species, form, c
 purified, and lucky — which is what keeps a Pokémon out of two groups at once, and why tags, types and a family are not
 among them. [`src/search/groups.ts`](src/search/groups.ts) builds the groups and says what each card reads: an ordinary
 value says nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless nothing else would be said; a
-costume the export gives only by its number is grouped as every name it could be, apart from each of them; and the
-picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary colours.
+costume the export gives by a number newer than the game data's is grouped as every name it could be, apart from each of
+them; and the picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary
+colours.
 
 The grouping and the order go in the link, `g=species,form,costume&o=count`, from
 [`src/search/view.ts`](src/search/view.ts), so a favourite or a shared link opens laid out as it was left; which group
@@ -549,13 +550,13 @@ expressed in it at all; the two formats are not interchangeable in either direct
 ## Installing as an app
 
 [`manifest.json`](manifest.json) lets a phone add the site to its home screen and open it without the browser's toolbar,
-starting on the Events page, with a long-press shortcut to each of the seven tabs. Those two members are not in the
-checkout's copy: [`scripts/build-manifest.mts`](scripts/build-manifest.mts) writes them into `dist/manifest.json` from
-the router's page table in [`src/page-table.ts`](src/page-table.ts), so renaming or adding a page moves its shortcut
-with it rather than leaving one that quietly opens the Events page. Its paths are relative, so it works under the Pages
-subdirectory as well as from a local server, and [`scripts/assemble.mts`](scripts/assemble.mts) resolves every one of
-them inside the build the same way it resolves the markup's: an icon or a shortcut naming a file that moved fails the
-build rather than drawing a letter tile on somebody's home screen.
+starting on the Events page, with a long-press shortcut to each tab. Those two members are not in the checkout's copy:
+[`scripts/build-manifest.mts`](scripts/build-manifest.mts) writes them into `dist/manifest.json` from the router's page
+table in [`src/page-table.ts`](src/page-table.ts), so renaming or adding a page moves its shortcut with it rather than
+leaving one that quietly opens the Events page. Its paths are relative, so it works under the Pages subdirectory as well
+as from a local server, and [`scripts/assemble.mts`](scripts/assemble.mts) resolves every one of them inside the build
+the same way it resolves the markup's: an icon or a shortcut naming a file that moved fails the build rather than
+drawing a letter tile on somebody's home screen.
 
 The icons the manifest names are not in the checkout at all: [`scripts/build-icons.mts`](scripts/build-icons.mts)
 renders each from [`favicon.svg`](favicon.svg) straight into `dist/icons/`, the way the calendar feed is written rather

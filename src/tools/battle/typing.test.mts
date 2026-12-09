@@ -7,9 +7,8 @@
 
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { decodePng, type Image } from '../../core/png.mts';
+import { decodePng, type Colour, type Image } from '../../core/png.mts';
 import { down, TOP } from './layout.mts';
-import { type Colour } from './minigame.mts';
 import { iconColour, readTypes } from './typing.mts';
 import { DATA } from '../../testing/game-master.mts';
 

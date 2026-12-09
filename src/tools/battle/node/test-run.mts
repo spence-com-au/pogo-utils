@@ -20,6 +20,7 @@ import { type Point } from '../layout.mts';
 import { type Fight, type Reporter } from '../reporter.mts';
 import { type Phone } from '../phone.mts';
 import { GAME_ALONE } from '../overlay.mts';
+import { BALLS } from '../recognise.mts';
 import { DATA } from '../../../testing/game-master.mts';
 import { LOST_MS, run, type Clock, type Options } from '../run.mts';
 
@@ -69,6 +70,10 @@ export const ICONS = readdirSync(new URL('../fixtures/icons/', import.meta.url))
   silhouette: silhouetteOfIcon(fixture(`icons/${icon.replace(/[.]png$/, '')}`)),
 }));
 
+/** `ICONS` with each species in `standing` read as the one it maps to, as an icon standing for another Pokémon. */
+export const withSpecies = (standing: Readonly<Record<string, string>>) =>
+  ICONS.map((icon) => ({ ...icon, species: standing[icon.species] ?? icon.species }));
+
 /** The game's icon for each type, by the game master's type names. */
 const TYPE_ICONS = Object.fromEntries(
   DATA.types.map((type) => [type, fixture(`types/POKEMON_TYPE_${type.toUpperCase()}`)]),
@@ -113,8 +118,8 @@ export const FRAME_MS = 33;
 const near = (target: Point, at: Point) => Math.abs(target[0] - at[0]) < 0.05 && Math.abs(target[1] - at[1]) < 0.04;
 
 /**
- * A phone playing `scenes` from `start`, and the clock it runs on. Each OCR read takes `ocrMs` of it, given the time the
- * read began: `OCR_MS` unless a test slows it.
+ * A phone playing `scenes` from `start`, and the clock it runs on. Each OCR read takes `ocrMs` of it, given the time
+ * the read began: `OCR_MS` unless a test slows it.
  */
 export function scripted(
   scenes: Record<string, Scene>,
@@ -148,10 +153,10 @@ export function scripted(
   // real one to finish.
   const developing: { due: number; deliver: () => unknown }[] = [];
 
-  // How many times the clock has moved, and whether it is moving now. A run at work comes back to the phone or the clock
-  // before anything else has a turn, so one that has not by then has finished with reads still under way, which the
-  // clock moves on through so that they are not left pending. `run` never awaits a read itself, but one that did would
-  // be waiting on it here, and would see the read take its time, as on a real phone, rather than hang.
+  // How many times the clock has moved, and whether it is moving now. A run at work comes back to the phone or the
+  // clock before anything else has a turn, so one that has not by then has finished with reads still under way, which
+  // the clock moves on through so that they are not left pending. `run` never awaits a read itself, but one that did
+  // would be waiting on it here, and would see the read take its time, as on a real phone, rather than hang.
   let moves = 0;
   let advancing = false;
 
@@ -254,8 +259,8 @@ export function scripted(
       const { views = GAME_ALONE } = scene();
 
       // After `viewsMs`, at once unless a test says otherwise, where on a phone it takes some 4s: scenes timed from the
-      // run's start would otherwise have moved on before its first frame, the run waiting on its first dump. Handed back
-      // on a turn of the clock all the same, with nothing else to move it before then.
+      // run's start would otherwise have moved on before its first frame, the run waiting on its first dump. Handed
+      // back on a turn of the clock all the same, with nothing else to move it before then.
       return new Promise((resolve) => {
         developing.push({ due: time + viewsMs, deliver: () => resolve(views) });
         idle();
@@ -362,8 +367,13 @@ export function pasted(
 /** Where our first Poké Ball is on the Pixel 4 XL's frames, as a box for `painted`. */
 export const FIRST_BALL = [0.045, 0.19, 0.071, 0.215];
 
+const ballBox = (x: number) => [x - 0.01, 0.192, x + 0.01, 0.213];
+
 /** Where the opponent's Poké Balls are on the Pixel 4 XL's frames, as boxes for `painted`. */
-export const THEIR_BALLS = [0.842, 0.892, 0.944].map((x) => [x - 0.01, 0.192, x + 0.01, 0.213]);
+export const THEIR_BALLS = BALLS.opponent.map(ballBox);
+
+/** Where both sides' Poké Balls are on the Pixel 4 XL's frames, as boxes for `painted`. */
+export const ALL_BALLS = [...BALLS.own, ...BALLS.opponent].map(ballBox);
 
 /** Where the banner is on the Pixel 8 Pro's frames, Charizard's in full, as a box for `pasted`. */
 export const PILL = [0.15, 0.6, 0.85, 0.82];
@@ -392,8 +402,8 @@ export function sneaking(
 ): { scenes: Record<string, Scene>; ours: (px: number) => Image } {
   const balls = paint(painted(fixture('charged-shadow-sneak'), [200, 60, 60], FIRST_BALL));
 
-  // Our fill run on to `px` of the bar's 100 at 360 wide, red under 20 as the game draws a bar that low, and dark beyond
-  // it; and Shadow Sneak's button unlit, as in `run-baits.test.mts`'s test of fast moves finishing the opponent.
+  // Our fill run on to `px` of the bar's 100 at 360 wide, red under 20 as the game draws a bar that low, and dark
+  // beyond it; and Shadow Sneak's button unlit, as in `run-baits.test.mts`'s test of fast moves finishing the opponent.
   const ours = (px: number) =>
     painted(
       painted(balls, [105, 91, 41], [22 / 360, 220 / 360, 122 / 360, 225 / 360]),

@@ -178,7 +178,9 @@ test('a move that lowers our defense gives way to one within 10 energy and worth
   });
 });
 
-/** Battle 2 of a Master League set on a Pixel 8 Pro, 2026-10-29, in which Xerneas threw Moonblast at Regigigas twice. */
+/**
+ * Battle 2 of a Master League set on a Pixel 8 Pro, 2026-10-29, in which Xerneas threw Moonblast at Regigigas twice.
+ */
 test('Xerneas throws Close Combat at a Regigigas, 3.56 per energy to Moonblast’s 2.16', () => {
   const xerneas = new Map([
     [0.31, 'Moonblast'],

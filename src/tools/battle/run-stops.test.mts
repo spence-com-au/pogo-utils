@@ -45,8 +45,8 @@ test('waits out countdowns in a row for longer than the run takes to give up as 
 
 /**
  * The switch prompt carries a countdown too, as after Moltres fainted to a Garganacl, recorded off a Pixel 8 Pro. With
- * its grey Poké Ball painted red, no faint of ours accounts for the prompt, and the run takes it for `other`, as it does
- * a dark field that matches the prompt's slate. With none of our shields left, its countdown is still no throw.
+ * its grey Poké Ball painted red, no faint of ours accounts for the prompt, and the run takes it for `other`, as it
+ * does a dark field that matches the prompt's slate. With none of our shields left, its countdown is still no throw.
  */
 test('counts no throw off the countdown on a switch prompt taken for `other`', async () => {
   const { phone, clock, taps } = scripted(
@@ -244,7 +244,12 @@ test('says each side’s CP and HP, and how many shields we have left', async ()
 });
 
 test('stops, keeping its last frames, where nothing is recognised', async () => {
-  const { phone, clock, taps } = scripted({ stuck: { frame: fixture('other-loss') } }, 'stuck');
+  const early = fixture('other-loss');
+  const late = fixture('other-white');
+  const { phone, clock, taps } = scripted(
+    { early: { frame: early, lasts: { ms: 8000, to: 'late' } }, late: { frame: late } },
+    'early',
+  );
 
   const lost = await play(phone, { mode: ULTRA }, clock).catch((error: unknown) => error);
 
@@ -252,7 +257,8 @@ test('stops, keeping its last frames, where nothing is recognised', async () => 
   expect((lost as Lost).message).toBe(
     'nothing recognised for 20s; stopped rather than tap at a screen it does not know',
   );
-  expect((lost as Lost).frames.length).toBeGreaterThan(0);
+  expect((lost as Lost).frames).toHaveLength(10);
+  expect((lost as Lost).frames.every(({ data }) => Buffer.compare(data, late.data) === 0)).toBe(true);
   expect(clock.now()).toBeGreaterThan(LOST_MS);
   expect(taps).toEqual([]);
 });
@@ -271,8 +277,8 @@ function darker(image: Image, shade: number): Image {
   return { ...image, data };
 }
 
-// The map so drawn has its Poké Ball too dark to be known by, and no word OCR knows: a run started there stops, and says
-// why, where it said only that it did not know the screen.
+// The map so drawn has its Poké Ball too dark to be known by, and no word OCR knows: a run started there stops, and
+// says why, where it said only that it did not know the screen.
 test('stops on the map drawn darker, saying the game is', async () => {
   const { phone, clock, taps } = scripted({ map: { frame: darker(fixture('menu-pixel8-map'), 224 / 255) } }, 'map');
 

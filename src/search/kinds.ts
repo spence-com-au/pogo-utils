@@ -106,7 +106,9 @@ const spanned = (number: string) => new RegExp(String.raw`^(${number})?(?:(-|\.\
 /** Whole numbers, as an IV is. */
 const NUMBERS = spanned(String.raw`\d+`);
 
-/** A whole number or one and a half, as a level is. `20..30` still splits at `..`, a half being `.5` and nothing else. */
+/**
+ * A whole number or one and a half, as a level is. `20..30` still splits at `..`, a half being `.5` and nothing else.
+ */
 const LEVELS = spanned(String.raw`\d+(?:\.5)?`);
 
 /**
@@ -137,9 +139,9 @@ export const numberRange = (value: string): Span =>
   spanOf(NUMBERS, value, 'a number or a range of them, such as `40-45` or `40..`');
 
 /**
- * A number range whose ends go no higher than `most`, as one IV's 15 or a total's 45, which `what` names in the refusal.
- * An end past it asks after a number no Pokémon has, so it is refused rather than read as asking for nothing. There is
- * no floor to check, a number range having no way to spell one below 0: `-5` is up to 5.
+ * A number range whose ends go no higher than `most`, as one IV's 15 or a total's 45, which `what` names in the
+ * refusal. An end past it asks after a number no Pokémon has, so it is refused rather than read as asking for nothing.
+ * There is no floor to check, a number range having no way to spell one below 0: `-5` is up to 5.
  */
 export function numberRangeUpTo(most: number, what: string): Kind<Span> {
   const read = (value: string) => {

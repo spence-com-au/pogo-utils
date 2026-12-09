@@ -13,7 +13,7 @@ import { centre, fold, ocr, ocrLine, type Line } from '../../core/ocr.mts';
 import { crop, scale, type Image } from '../../core/png.mts';
 import { BOTTOM, down, spanning, TOP, type Area, type Size } from './layout.mts';
 import { BANNER_ANCHOR, BANNERS, BUTTON_XS, LAYOUTS, layoutsOf } from './recognise.mts';
-import { fielded, formsOf, type Typing } from './strategy.mts';
+import { chargedPool, fielded, formsOf, type Typing } from './strategy.mts';
 
 export interface Sighting {
   /** Our species, or null where a nickname stands in its place. */
@@ -57,8 +57,8 @@ export const unseen = (): Sighting => ({
 });
 
 /**
- * The HUD's line of names, pinned to the top, and the labels beneath the buttons, lit or not, pinned to the foot: across
- * as fractions of the screen's width, and down as widths from the edge each is pinned to.
+ * The HUD's line of names, pinned to the top, and the labels beneath the buttons, lit or not, pinned to the foot:
+ * across as fractions of the screen's width, and down as widths from the edge each is pinned to.
  */
 const NAMES = { top: 0.1393, bottom: 0.19 } as const;
 const LABELS = { left: 0.05, right: 0.95, top: -0.1583, bottom: -0.0317 } as const;
@@ -158,8 +158,8 @@ export async function readBattle(
   const raised = band(image, RAISED, BOTTOM, 3);
   const sighting = unseen();
 
-  // The names share their band with each side's CP, which `speciesNamed` leaves out of a name. Each CP is placed by where
-  // it starts in its line, a line that runs both together holding ours first.
+  // The names share their band with each side's CP, which `speciesNamed` leaves out of a name. Each CP is placed by
+  // where it starts in its line, a line that runs both together holding ours first.
   for (const line of await read(names.image)) {
     const found = speciesNamed(line.text, data);
     const side = across(line, names, image) < 0.5 ? 'own' : 'opponent';
@@ -246,7 +246,8 @@ export async function readBanner(
     return null;
   }
 
-  // Every band is cropped before the first read, since `stream.mts` frees the frame two frames on, while OCR is running.
+  // Every band is cropped before the first read, since `stream.mts` frees the frame two frames on, while OCR is
+  // running.
   const bands = BANNERS.map((place) => band(image, place, BANNER_ANCHOR, 3).image);
 
   for (const banner of bands) {
@@ -256,9 +257,7 @@ export async function readBanner(
     const words = fold(who).split(' ').slice(-fold(opponent).split(' ').length).join(' ');
 
     if (closest(words, [opponent], (name) => name)) {
-      const charged = formsOf(data, { species: opponent }).flatMap((form) =>
-        form.moves.filter((move) => !move.fast).map((move) => move.name),
-      );
+      const charged = formsOf(data, { species: opponent }).flatMap(chargedPool);
 
       return closest(what, [...new Set(charged)], (name) => name);
     }
@@ -268,14 +267,15 @@ export async function readBanner(
 }
 
 /**
- * Whether `image` shows `Get Ready!`, which our charged move's minigame opens with, in the pill a banner is drawn in and
- * in either place it has been. Nothing else the battle draws says `Ready`, the opponent's minigame being hidden from us.
- * Over 6,935 frames of charged moves under way, a tenth of a second apart, from 120 of the opponent's throws to ours
- * after it in 18 kept runs, OCR read it before 106 of the 109 minigames and on no other frame: two drew no pill, and
- * the touch rings of our own swipes covered the third.
+ * Whether `image` shows `Get Ready!`, which our charged move's minigame opens with, in the pill a banner is drawn in
+ * and in either place it has been. Nothing else the battle draws says `Ready`, the opponent's minigame being hidden
+ * from us. Over 6,935 frames of charged moves under way, a tenth of a second apart, from 120 of the opponent's throws
+ * to ours after it in 18 kept runs, OCR read it before 106 of the 109 minigames and on no other frame: two drew no
+ * pill, and the touch rings of our own swipes covered the third.
  */
 export async function readGetReady(image: Image): Promise<boolean> {
-  // Every band is cropped before the first read, since `stream.mts` frees the frame two frames on, while OCR is running.
+  // Every band is cropped before the first read, since `stream.mts` frees the frame two frames on, while OCR is
+  // running.
   const bands = BANNERS.map((place) => band(image, { ...PILL, ...place }, BANNER_ANCHOR, 3).image);
 
   for (const banner of bands) {

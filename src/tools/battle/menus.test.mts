@@ -1,7 +1,8 @@
 /**
- * The menu reader against each screen between two recorded Team Leader battles, at the recording's 720×1520 — a live run
- * reads full-size screenshots, which OCR reads at least as well. Tesseract has to be installed, as for the inventory
- * readers. The Battle tab's QR code is painted over in its fixture, being tied to the account it was recorded on.
+ * The menu reader against each screen between two recorded Team Leader battles, at the recording's 720×1520 — a live
+ * run reads full-size screenshots, which OCR reads at least as well. Tesseract has to be installed, as for the
+ * inventory readers. The Battle tab's QR code is painted over in its fixture, being tied to the account it was recorded
+ * on.
  */
 
 import { decodePng } from '../../core/png.mts';
@@ -91,7 +92,8 @@ test('taps the ✓ on the result once a battle has ended', async () => {
   });
 });
 
-// The demo battle's result, held as the game holds it, where the ✓'s edge crossed the middle of its button once re-encoded.
+// The demo battle's result, held as the game holds it, where the ✓'s edge crossed the middle of its button once
+// re-encoded.
 test('finds the ✓ on a 360-wide result whose glyph crosses the middle of its button', async () => {
   const menu = await readMenu(fixture('menu-result-held'), {
     mode: 'training',

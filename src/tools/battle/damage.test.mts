@@ -265,9 +265,9 @@ test('names what it did not know, where that is why it shields', () => {
 });
 
 /**
- * Dialga, CP 2289, at 58% against Tyranitar, CP 2256, as in a live GO Battle League battle: Tyranitar's Fire Blast takes
- * about 80% of Dialga, Crunch about 48% and Stone Edge 43%. One move seen leaves Fire Blast possible as the other; both
- * seen, it is not.
+ * Dialga, CP 2289, at 58% against Tyranitar, CP 2256, as in a live GO Battle League battle: Tyranitar's Fire Blast
+ * takes about 80% of Dialga, Crunch about 48% and Stone Edge 43%. One move seen leaves Fire Blast possible as the
+ * other; both seen, it is not.
  */
 test.each<[string[], boolean]>([
   [[], true],
