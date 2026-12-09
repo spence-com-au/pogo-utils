@@ -2,10 +2,10 @@
  * Writes the web app manifest into `dist/`: `manifest.json` as it stands, plus the two members that name pages —
  * `start_url` and the launcher `shortcuts` — written out of `src/page-table.ts` rather than kept beside it.
  *
- * They used to be kept, a second copy of the router's table that nothing compared against the first. The fragment is
- * the one part of a manifest URL `scripts/assemble.mts` cannot resolve against the artifact, and `fromHash` sends a
- * name it does not know to `HOME`, so renaming a page would have turned its shortcut into a silent redirect to Events.
- * Generated, a renamed page renames its shortcut, and a new one gets one, with nothing to remember.
+ * Writing them from the table keeps them from being a second copy of it that nothing compares against the first. The
+ * fragment is the one part of a manifest URL `scripts/assemble.mts` cannot resolve against the artifact, and `fromHash`
+ * sends a name it does not know to `HOME`, so a kept copy would turn a renamed page's shortcut into a silent redirect
+ * to Events. Generated, a renamed page renames its shortcut, and a new one gets one, with nothing to remember.
  *
  * `scripts/assemble.mts` copies nothing over this — it fails rather than overwrite a path the build already wrote —
  * and still checks every path the written manifest names, this file's included.

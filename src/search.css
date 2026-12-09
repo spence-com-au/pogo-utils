@@ -9,8 +9,7 @@
 /**
  * Everything below is scoped to the open page.
  *
- * Each of these sheets was the only one in its document and could style `.chip`, `.name` and `.copy` as it liked. One
- * document loads every page's sheet, and between them the same class names mean something different per page —
+ * One document loads every page's sheet, and between them the same class names mean something different per page —
  * `.chip` is a plain on/off filter on the Pokédex and a type legend on the Events calendar. The wrapper is what keeps
  * each sheet's meaning to its own page; `data-page` is set on the body by the shell, from the same table the router
  * validates a fragment against.
@@ -20,9 +19,8 @@ body[data-page='search'] {
    * Wider than Integrations' 640px, for the results' three columns of cards and a search of several clauses on one
    * line of pills.
    *
-   * On the wrapper rather than on `:root`, where these three were while this sheet was alone in its document: the pages
-   * that set `--content-w` want different widths, so on `:root` they would be one declaration and whichever the bundler
-   * wrote last would set the column for every page.
+   * On the wrapper rather than on `:root`: the pages that set `--content-w` want different widths, so on `:root` they
+   * would be one declaration and whichever the bundler wrote last would set the column for every page.
    */
   --content-w: 880px;
 
@@ -35,10 +33,10 @@ body[data-page='search'] {
   --chip-l: 40%;
 
   /**
-   * The dark pair, declared straight into the query rather than onto the `:root` this named while the sheet was alone
-   * in its document. Nested, a `:root` is a *descendant* of the wrapper and matches nothing at all — the pair would
-   * never be read and every chip would carry the light lightness on a dark background. A declaration inside a nested
-   * conditional applies to the rule enclosing it, which is the wrapper, which is where the light pair above sits.
+   * The dark pair, declared straight into the query rather than onto `:root`. Nested, a `:root` is a *descendant* of
+   * the wrapper and matches nothing at all — the pair would never be read and every chip would carry the light
+   * lightness on a dark background. A declaration inside a nested conditional applies to the rule enclosing it, which
+   * is the wrapper, which is where the light pair above sits.
    */
   @media (prefers-color-scheme: dark) {
     --chip-s: 55%;
@@ -48,11 +46,10 @@ body[data-page='search'] {
   /**
    * The column everything on this page sits in, and the one place the space between those things is set.
    *
-   * A `gap` rather than a `margin-bottom` on each of them, which is what it was: the gap is the column's to say, and
-   * every card forgetting to carry one is a card that cannot forget. The category grid *had* forgotten — it is a grid
-   * of panels rather than a panel of its own, so there was nothing at all between Generation and the Ranges panel
-   * where every other pair on this page was 14px apart. It also takes a rule with it, the grid no longer having to
-   * zero its items' margins to stop them doubling its own `gap`.
+   * A `gap` rather than a `margin-bottom` on each of them: the gap is the column's to say, so nothing in the column can
+   * go without one. A margin per card would miss the category grid, a grid of panels rather than a panel of its own,
+   * and leave nothing between Generation and the Ranges panel where every other pair on this page is 14px apart. Nor
+   * does the grid have to zero its items' margins to stop them doubling its own `gap`.
    */
 
   .builder {
@@ -489,9 +486,8 @@ body[data-page='search'] {
   }
 
   /**
-   * The row of settings beneath the string: *Compact* and *Clear*. Flowed and gapped rather than justified, now that
-   * there is only one group of things on it — a count on the opposite side used to be what the space-between was for,
-   * and with it gone one layout line is plenty.
+   * The row of settings beneath the string: *Compact* and *Clear*. Flowed and gapped rather than justified, since there
+   * is only one group of things on it and nothing to hold on the opposite side.
    */
 
   .output .meta {
@@ -542,8 +538,7 @@ body[data-page='search'] {
 
   /**
    * A note about the string that is worth a second look rather than a refusal — which is the `mishandled` list and
-   * nothing else, now that the precedence caveat is gone. `.broken` below borrows this shape for the refusals, and
-   * takes the accent red to tell the two apart.
+   * nothing else. `.broken` below borrows this shape for the refusals, and takes the accent red to tell the two apart.
    */
 
   .output .caveat {
