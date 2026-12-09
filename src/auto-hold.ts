@@ -1,0 +1,139 @@
+/**
+ * The phone button's auto-hold: taking a phone this site was allowed before without the chooser, and keeping the
+ * attempts from tripping over each other. Apart from `phone.tsx` so a test can drive it with a fake `usb` and `take`.
+ */
+
+import type { Phone } from './core/browser/webusb.js';
+import type { PhoneStore } from './phone-store.js';
+
+export interface AutoHoldOptions {
+  /** `navigator.usb`, or undefined where the browser has no WebUSB. */
+  usb: Pick<USB, 'getDevices'> | undefined;
+
+  /** The store a phone is held in. */
+  store: PhoneStore;
+
+  /** Opens the allowed phone with this serial, as `reconnect` in `webusb.ts` does. */
+  take: (serial: string) => Promise<Phone>;
+
+  /** What follows a phone's being held: reading its export and restoring what a battle left changed. */
+  held: (phone: Phone) => Promise<void>;
+}
+
+export class AutoHold {
+  /**
+   * Whether the reader has pressed Disconnect in this tab, which blocks auto-hold for the rest of its life: after it
+   * has been said, taking the same phone back would mean nothing. A page reload clears it, which is the one way out
+   * short of a press on Connect, which clears it too — a chooser is a change of mind, and dismissing it changes none
+   * of this.
+   */
+  released = false;
+
+  /**
+   * The auto-hold on its way, or null while none is: a second call awaits this one and returns at once rather than
+   * starting a second `reconnect` on the same `USBDevice`. `reconnect` has no claimed-interface check — its comment in
+   * `src/core/browser/webusb.ts` notes that the browser hands back the same device, and that closing either wrapper
+   * closes the device under both — so both opens would succeed and the second one's close would drop the first one's
+   * hold. Exposed as a promise, not a bool, so `connectPhone` can wait for a press that lands during one.
+   */
+  inFlight: Promise<void> | null = null;
+
+  /**
+   * Whether a trigger (mount or a `connect` event) arrived while a call was in flight: the finally runs `run` once
+   * more so a phone plugged in while an earlier attempt was still authenticating is not left unheld until the next
+   * plug event.
+   */
+  #pending = false;
+
+  readonly #options: AutoHoldOptions;
+
+  constructor(options: AutoHoldOptions) {
+    this.#options = options;
+  }
+
+  /**
+   * Hold a phone this site was allowed before and is plugged in now, without the chooser — the same path a battle
+   * takes the phone back by — so a reader who has already allowed one need not press Connect each time. Runs at the
+   * panel's mount, and again as a phone is plugged in. Silent on failure: the dot stays red and the panel's Connect
+   * button still says what went wrong on a press.
+   *
+   * Only where exactly one allowed phone is plugged in. Two is ambiguous — the chooser is the one way to say which —
+   * and none has nothing to try. Bails too while a phone is already held or the reader has let one go in this tab:
+   * taking one back after a disconnect would mean nothing, and taking one in place of what is held even less. The
+   * checks run again after each await, so a battle's lend, or a disconnect part-way through, is not clobbered;
+   * `inFlight` serialises overlapping calls to one at a time, so a replug does not open the same device twice; and a
+   * trigger dropped while `inFlight` is set stays in `#pending` so the finally retries once the first attempt lets go.
+   */
+  async run(): Promise<void> {
+    // A trigger landed while a call is in flight; defer it to the retry in `finally` and let the caller await the one
+    // on its way rather than start nothing.
+    if (this.inFlight) {
+      this.#pending = true;
+      return this.inFlight;
+    }
+
+    const { usb, store } = this.#options;
+
+    if (this.released || store.phone !== null || !usb) {
+      return;
+    }
+
+    this.inFlight = this.#hold(usb);
+
+    try {
+      await this.inFlight;
+    } finally {
+      this.inFlight = null;
+
+      // A trigger arrived while this call held the lock: retry now, so a phone plugged in during the wait is not left
+      // unheld until the next plug event. The retry sees the fresh state — `released`, the store, `getDevices` — and
+      // bails if there is nothing to do, so a spurious trigger costs only one call.
+      if (this.#pending) {
+        this.#pending = false;
+        void this.run();
+      }
+    }
+  }
+
+  /** The body of one attempt: split out so `run` can hand its promise to `connectPhone` through `inFlight`. */
+  async #hold(usb: Pick<USB, 'getDevices'>): Promise<void> {
+    const { store, take, held } = this.#options;
+    let devices;
+
+    try {
+      devices = await usb.getDevices();
+    } catch {
+      return;
+    }
+
+    const [only] = devices;
+
+    if (!only || devices.length !== 1 || this.released || store.phone !== null) {
+      return;
+    }
+
+    // `USBDevice.serialNumber` is `undefined` where the device never gave one; a phone that got this far has one.
+    const serial = only.serialNumber;
+
+    if (!serial) {
+      return;
+    }
+
+    try {
+      const picked = await take(serial);
+
+      // A battle may have lent the phone, or the reader disconnected, during the authenticate wait: let `picked` go.
+      if (this.released || store.phone !== null) {
+        await picked.close().catch(() => undefined);
+        return;
+      }
+
+      await store.hold(picked);
+
+      // A failure is swallowed like the rest, the dot being all this path says.
+      await held(picked).catch(() => undefined);
+    } catch {
+      // Silent.
+    }
+  }
+}
