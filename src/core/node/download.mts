@@ -19,6 +19,7 @@ import {
   type Form,
   type GameData,
   type Move,
+  type NumberedCostume,
 } from '../game-master.mts';
 import { decodePng, type Image } from '../png.mts';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -38,11 +39,11 @@ const STRINGS =
 
 /**
  * The game's protocol as the community decodes it, from the `@na-ji/pogo-protos` dev dependency. Its `LocationCard`
- * enum is the only place that names the number the export gives a background by. A package rather than a download, so
- * the lockfile pins it, Dependabot proposes each new one for CI to test, and a scan or a test reads it off the disk.
- * Its typings, read as text, rather than its module, which is six times the size and would have to be run to be read,
- * and cannot run here: `pnpm-workspace.yaml` drops the `protobufjs` it loads, whose 6.x carries advisories no patched
- * release of that line fixes.
+ * and `Costume` enums are the only place that names the numbers the export gives a background and a costume by. A
+ * package rather than a download, so the lockfile pins it, Dependabot proposes each new one for CI to test, and a scan
+ * or a test reads it off the disk. Its typings, read as text, rather than its module, which is six times the size and
+ * would have to be run to be read, and cannot run here: `pnpm-workspace.yaml` drops the `protobufjs` it loads, whose
+ * 6.x carries advisories no patched release of that line fixes.
  */
 const PROTOS = '@na-ji/pogo-protos/compiled.d.ts';
 
@@ -358,12 +359,29 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
   return cards;
 }
 
-/** Every background's kind, out of the installed protocol package's typings, naming the file where it cannot. */
-function installedBackgrounds(templates: readonly Template[]): Record<number, Background> {
+/**
+ * Every costume by its number in the `Costume` enum of the protocol's typings, named as `Costume` names the same one
+ * off its icon, so the two meet: `JAN_2020_NOEVOLVE = 11` is `Jan 2020`, unable to evolve. Exported for
+ * `download.test.mts`.
+ */
+export function costumeNumbersOf(typings: string): Record<number, NumberedCostume> {
+  const costumes: Record<number, NumberedCostume> = {};
+
+  for (const [name, number] of enumOf(typings, 'Costume')) {
+    const [, base = name, noEvolve] = /^(.+?)(_NOEVOLVE)?$/.exec(name) ?? [];
+
+    costumes[number] = { name: titleise(base), evolves: noEvolve === undefined };
+  }
+
+  return costumes;
+}
+
+/** What `read` makes of the installed protocol package's typings, naming the file where it cannot. */
+function fromProtocol<T>(read: (typings: string) => T): T {
   const path = createRequire(import.meta.url).resolve(PROTOS);
 
   try {
-    return backgroundsOf(readFileSync(path, 'utf8'), templates);
+    return read(readFileSync(path, 'utf8'));
   } catch (error) {
     throw new Error(`${path}: ${said(error)}`, { cause: error });
   }
@@ -763,12 +781,18 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
+  const protocol = fromProtocol((typings) => ({
+    costumeNumbers: costumeNumbersOf(typings),
+    backgrounds: backgroundsOf(typings, templates),
+  }));
+
   return {
     forms: forms.sort((a, b) => a.dex - b.dex),
     costumes: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
+    costumeNumbers: protocol.costumeNumbers,
     moves,
     moveNumbers,
-    backgrounds: installedBackgrounds(templates),
+    backgrounds: protocol.backgrounds,
     species: [...new Set(forms.map((f) => f.species))],
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),

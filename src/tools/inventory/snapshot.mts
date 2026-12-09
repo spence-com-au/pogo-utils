@@ -449,10 +449,10 @@ function maxMovesOf(slots: readonly BreadMove[]): MaxMoves {
 }
 
 /**
- * The costumes a dex could be wearing when the export gives one only by its enum, which has no name of its own: the
- * game master's costumes for the dex, minus the ones that are costume forms, since `formName` would have named those.
- * Null where that leaves nothing, the schema's "nothing answered" — not the empty list, which says a costume was worn
- * and none of them fit.
+ * The costumes a dex could be wearing when the export gives one by a number the vended `costumeNumbers` does not have,
+ * one newer than the protocol package: the game master's costumes for the dex, minus the ones that are costume forms,
+ * since `formName` would have named those. Null where that leaves nothing, the schema's "nothing answered" — not the
+ * empty list, which says a costume was worn and none of them fit.
  */
 function enumCostumes(data: GameData, dex: number | null): string[] | null {
   if (dex === null) {
@@ -477,9 +477,18 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
 
-  // A form-named costume (`worn`) is exact, one named only by an enum is every costume the dex could be wearing, and the
-  // empty list is a Pokémon wearing none.
-  const costume = worn !== null ? [worn] : (display?.costume ?? 0) !== 0 ? enumCostumes(data, form?.dex ?? null) : [];
+  // A form-named costume (`worn`) is exact, and so is one the game's costume enum numbers. One numbered past the vended
+  // enum is every costume the dex could be wearing, and the empty list is a Pokémon wearing none.
+  const number = display?.costume ?? 0;
+  const numbered = data.costumeNumbers[number];
+  const costume =
+    worn !== null
+      ? [worn]
+      : number === 0
+        ? []
+        : numbered !== undefined
+          ? [numbered.name]
+          : enumCostumes(data, form?.dex ?? null);
 
   return {
     index,
