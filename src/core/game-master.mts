@@ -196,6 +196,9 @@ export interface Buffs {
 /** Level 51 is a best buddy's; nothing is ever higher. */
 export const MAX_LEVEL = 51;
 
+/** What a background shows: a place, on a location card, or an event's art, on a special background. */
+export type Background = 'location' | 'special';
+
 export interface GameData {
   forms: Form[];
   costumes: Costume[];
@@ -210,6 +213,9 @@ export interface GameData {
    * the export into rows, reads it.
    */
   moveNumbers: Record<number, string>;
+
+  /** The kind of every background the game has had, by the number the export names a Pokémon's background by. */
+  backgrounds: Record<number, Background>;
 
   /**
    * Every Mega Evolution and Primal Reversion, each a form of its own and named as the game names it, `Mega Mewtwo Y`
