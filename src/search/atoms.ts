@@ -59,18 +59,39 @@ type Call = Extract<Leaf, { kind: 'atom' }>;
 const OUTSIDE = /([,&|!;:])/u;
 
 /**
+ * What an atom that takes an empty call asks with one, and the help that says so in place of its kind's.
+ */
+interface Empty {
+  help: string;
+  judge: (row: Row) => Answer;
+}
+
+/**
  * An atom whose value is read as `kind` reads it. The kind runs on every row judged as well as on the way in, which
  * keeps the tree holding nothing but the text the reader typed; a fold or a date is cheap beside the walk it sits in.
+ *
+ * An empty call is refused unless `empty` says what it asks, and then it is kept as the empty value, which no kind
+ * reads: a text value has to hold a letter or a digit, so an empty one cannot be mistaken for a needle.
  */
-function atom<T>(name: string, label: string, kind: Kind<T>, judge: (value: T, row: Row) => Answer): Atom {
+function atom<T>(
+  name: string,
+  label: string,
+  kind: Kind<T>,
+  judge: (value: T, row: Row) => Answer,
+  empty?: Empty,
+): Atom {
   const { stretch, every } = kind;
 
   return {
     name,
     label,
-    help: kind.help,
+    help: empty?.help ?? kind.help,
     value: (typed) => {
       const value = typed.trim();
+
+      if (value === '' && empty) {
+        return value;
+      }
 
       if (value === '') {
         throw new Error(`\`${name}(…)\` needs a value between its brackets`);
@@ -90,7 +111,7 @@ function atom<T>(name: string, label: string, kind: Kind<T>, judge: (value: T, r
 
       return value;
     },
-    judge: (value, row) => judge(kind(value), row),
+    judge: (value, row) => (value === '' && empty ? empty.judge(row) : judge(kind(value), row)),
     stretch: stretch && ((value) => stretch(kind(value))),
     every,
   };
@@ -119,9 +140,19 @@ const REGISTRY: readonly Atom[] = [
    * Anywhere in the nickname, where the game's bare word matches the start of a nickname or a species alike, so a tag
    * kept in the middle of one — `Great PvP` — can be found. The export always carries the field, the schema refusing
    * one without it, and keeps it empty for a Pokémon never given a nickname, which is no.
+   *
+   * An empty call is any nickname at all, so `!nickname()` is the Pokémon never given one, which the game's search has
+   * no term for and no needle could spell.
    */
-  atom('nickname', 'Nickname (contains)', text, (needle, row) =>
-    among(needle, row.nickname === null ? [] : [row.nickname]),
+  atom(
+    'nickname',
+    'Nickname (contains)',
+    text,
+    (needle, row) => among(needle, row.nickname === null ? [] : [row.nickname]),
+    {
+      help: 'Type part of a name between the brackets, or leave them empty for any nickname. `!nickname()` finds Pokémon with none.',
+      judge: (row) => (row.nickname ?? '') !== '',
+    },
   ),
 
   /*
