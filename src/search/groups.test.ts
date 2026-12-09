@@ -136,7 +136,7 @@ test('what the export cannot settle is a group of its own rather than a guess', 
   const shuffled: Row = { ...sylveon, index: 101, costume: choice.toReversed() };
 
   expect(groupsOf([sylveon, settled, shuffled], ['costume'], 'recent').map(card)).toEqual([
-    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×2',
+    'Holiday 2022, May 2023, November 2018 or Spring 2023 ×2',
     'Holiday 2022 ×1',
   ]);
 });
