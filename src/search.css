@@ -1440,7 +1440,10 @@ body[data-page='search'] {
 
   /* A tinted strip holds the moves — the row the reader scans for a legacy move keeper — apart from the lines above. */
 
-  /* Two lines held whatever the set, and a longer set cut short (whole in the title), so every card is the same height. */
+  /**
+   * Two lines held whatever the set, and a longer set cut short (whole in the title), so every card is the same
+   * height.
+   */
 
   .mon .moves {
     display: flex;

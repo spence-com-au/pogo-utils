@@ -1,6 +1,6 @@
 /**
- * The value kinds a call's brackets are read as, every spelling and every refusal, pinned here apart from the atoms that
- * lean on them.
+ * The value kinds a call's brackets are read as, every spelling and every refusal, pinned here apart from the atoms
+ * that lean on them.
  *
  * The dates are built with the local `Date` constructor rather than written as instants, since a date range is in the
  * reader's own time zone: the expectations move with the zone the suite runs in exactly as the reader does.
