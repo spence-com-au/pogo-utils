@@ -113,8 +113,8 @@ export const FRAME_MS = 33;
 const near = (target: Point, at: Point) => Math.abs(target[0] - at[0]) < 0.05 && Math.abs(target[1] - at[1]) < 0.04;
 
 /**
- * A phone playing `scenes` from `start`, and the clock it runs on. Each OCR read takes `ocrMs` of it, given the time the
- * read began: `OCR_MS` unless a test slows it.
+ * A phone playing `scenes` from `start`, and the clock it runs on. Each OCR read takes `ocrMs` of it, given the time
+ * the read began: `OCR_MS` unless a test slows it.
  */
 export function scripted(
   scenes: Record<string, Scene>,
@@ -148,10 +148,10 @@ export function scripted(
   // real one to finish.
   const developing: { due: number; deliver: () => unknown }[] = [];
 
-  // How many times the clock has moved, and whether it is moving now. A run at work comes back to the phone or the clock
-  // before anything else has a turn, so one that has not by then has finished with reads still under way, which the
-  // clock moves on through so that they are not left pending. `run` never awaits a read itself, but one that did would
-  // be waiting on it here, and would see the read take its time, as on a real phone, rather than hang.
+  // How many times the clock has moved, and whether it is moving now. A run at work comes back to the phone or the
+  // clock before anything else has a turn, so one that has not by then has finished with reads still under way, which
+  // the clock moves on through so that they are not left pending. `run` never awaits a read itself, but one that did
+  // would be waiting on it here, and would see the read take its time, as on a real phone, rather than hang.
   let moves = 0;
   let advancing = false;
 
@@ -254,8 +254,8 @@ export function scripted(
       const { views = GAME_ALONE } = scene();
 
       // After `viewsMs`, at once unless a test says otherwise, where on a phone it takes some 4s: scenes timed from the
-      // run's start would otherwise have moved on before its first frame, the run waiting on its first dump. Handed back
-      // on a turn of the clock all the same, with nothing else to move it before then.
+      // run's start would otherwise have moved on before its first frame, the run waiting on its first dump. Handed
+      // back on a turn of the clock all the same, with nothing else to move it before then.
       return new Promise((resolve) => {
         developing.push({ due: time + viewsMs, deliver: () => resolve(views) });
         idle();
@@ -392,8 +392,8 @@ export function sneaking(
 ): { scenes: Record<string, Scene>; ours: (px: number) => Image } {
   const balls = paint(painted(fixture('charged-shadow-sneak'), [200, 60, 60], FIRST_BALL));
 
-  // Our fill run on to `px` of the bar's 100 at 360 wide, red under 20 as the game draws a bar that low, and dark beyond
-  // it; and Shadow Sneak's button unlit, as in `run-baits.test.mts`'s test of fast moves finishing the opponent.
+  // Our fill run on to `px` of the bar's 100 at 360 wide, red under 20 as the game draws a bar that low, and dark
+  // beyond it; and Shadow Sneak's button unlit, as in `run-baits.test.mts`'s test of fast moves finishing the opponent.
   const ours = (px: number) =>
     painted(
       painted(balls, [105, 91, 41], [22 / 360, 220 / 360, 122 / 360, 225 / 360]),

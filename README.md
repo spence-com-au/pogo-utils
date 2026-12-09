@@ -432,8 +432,9 @@ The fields are the ones a Pokémon has exactly one value of — species, form, c
 purified, and lucky — which is what keeps a Pokémon out of two groups at once, and why tags, types and a family are not
 among them. [`src/search/groups.ts`](src/search/groups.ts) builds the groups and says what each card reads: an ordinary
 value says nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless nothing else would be said; a
-costume the export gives only by its number is grouped as every name it could be, apart from each of them; and the
-picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary colours.
+costume the export gives by a number newer than the game data's is grouped as every name it could be, apart from each of
+them; and the picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary
+colours.
 
 The grouping and the order go in the link, `g=species,form,costume&o=count`, from
 [`src/search/view.ts`](src/search/view.ts), so a favourite or a shared link opens laid out as it was left; which group
