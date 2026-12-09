@@ -317,6 +317,54 @@ test('leaves a phone connected during the run held, not reopening the lent one',
   expect(reconnect).not.toHaveBeenCalled();
 });
 
+test('fails a run that ended cleanly with why the phone could not be taken back', async () => {
+  const there = fakeConnection('pixel', H264);
+  const { store, start } = await setUp([], () => Promise.resolve(there.connection));
+  const reconnect = () => Promise.reject(new Error('the phone pixel is unplugged'));
+  const run = await lend(store, PLAY, told().report, start, reconnect);
+
+  run.stop();
+
+  await expect(run.ended).rejects.toThrow(new Error('the phone pixel is unplugged'));
+  expect(store.phone).toBeNull();
+});
+
+test('tells the user to connect the phone again where a failed run could not take it back either', async () => {
+  const there = fakeConnection('pixel', H264);
+  const { store, start } = await setUp([], () => Promise.resolve(there.connection));
+  const reconnect = () => Promise.reject(new Error('the phone pixel is unplugged'));
+  const run = await lend(store, PLAY, told().report, start, reconnect);
+
+  there.unplug(new Error('the device was unplugged'));
+
+  await expect(run.ended).rejects.toThrow(
+    new Error(
+      'the device was unplugged; the phone could not be taken back, so connect it again with 📱 in the top bar: ' +
+        'the phone pixel is unplugged',
+    ),
+  );
+  expect(store.phone).toBeNull();
+});
+
+test('holds the phone all the same, telling the page, where its stay-awake setting cannot be put back', async () => {
+  const there = fakeConnection('pixel', H264);
+  there.settings.set('stay_on_while_plugged_in', '1');
+  const { store, start, reconnect, back } = await setUp([], () => Promise.resolve(there.connection));
+  const { events, report } = told();
+  const run = await lend(store, PLAY, report, start, reconnect);
+
+  there.connection.transport.shell = () => Promise.reject(new Error('the shell has gone'));
+  back.connection.transport.shell = () => Promise.reject(new Error('the shell has gone again'));
+  run.stop();
+
+  await expect(run.ended).resolves.toBeUndefined();
+
+  expect(events).toContain(
+    'Stay-awake setting still not put back, so kept for the next connect: the shell has gone again',
+  );
+  expect(store.phone).toBe(back.connection);
+});
+
 test('takes the lent phone back over the demo phone, which the phone button holds while none is held', async () => {
   const log: string[] = [];
   const there = fakeConnection('pixel', H264, log);
