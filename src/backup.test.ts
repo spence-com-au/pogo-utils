@@ -606,6 +606,28 @@ test('a key write that fails puts the databases back as they were', async () => 
   expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
 });
 
+/** A database that fails partway through several leaves those already replaced as they were, and none added. */
+test('a database that fails to replace puts the ones already replaced back as they were', async () => {
+  await replaceDatabase('pogo-utils:inventory', INVENTORY);
+
+  const open = indexedDB.open.bind(indexedDB);
+
+  vi.spyOn(indexedDB, 'open').mockImplementation((name, version) => {
+    if (name === 'pogo-utils:added') {
+      throw new Error('IndexedDB refused to open');
+    }
+
+    return open(name, version);
+  });
+
+  await expect(
+    restoreBackup(backup4Of({}, { inventory: { export: { latest: 'new' } }, added: { s: { k: 1 } } }), () => {}),
+  ).rejects.toThrow('IndexedDB refused to open');
+
+  expect(await databaseNames()).toEqual(['pogo-utils:inventory']);
+  expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
+});
+
 /** A version 4 file whose databases are not stores of values, or that has no `databases` at all, is refused whole. */
 test.for([
   { refusing: 'a database that is not an object', databases: { inventory: [] } },
