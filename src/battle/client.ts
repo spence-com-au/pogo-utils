@@ -91,7 +91,7 @@ export async function lend(
 
         await store.hold(back);
         await putBack(back).catch((failure: unknown) =>
-          report.event(`stay_on_while_plugged_in still not put back, so kept for the next connect: ${said(failure)}`),
+          report.event(`Stay-awake setting still not put back, so kept for the next connect: ${said(failure)}`),
         );
       })
       .catch((failure: unknown) => {
