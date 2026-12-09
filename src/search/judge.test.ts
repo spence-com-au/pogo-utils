@@ -10,6 +10,7 @@ import { DATA } from '../testing/game-master.mts';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
+import { LEGACY_MOVES, PRESETS } from './terms.js';
 import { type Leaf, type Node } from './tree.js';
 import { expect, test } from 'vitest';
 
@@ -684,4 +685,47 @@ test('a tag pill the Tag box builds completes the name as the game does', () => 
   expect(judge(named('#keep'), PIKACHU)).toBe('yes');
   expect(judge(named('#keepers'), PIKACHU)).toBe('yes');
   expect(judge(named('#other'), PIKACHU)).toBe('no');
+});
+
+test('the Legacy movesets preset finds a species holding its own legacy move and no other pairing', () => {
+  const preset = PRESETS.find(({ id }) => id === 'legacymovesets');
+
+  if (!preset || !('query' in preset)) {
+    throw new Error('`terms.js` carries no Legacy movesets preset written as a query');
+  }
+
+  // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
+  const holdingOnly = (dex: number, term: string): Row => {
+    const [, slot, name] = /^@([123]?)(.+)$/.exec(term) ?? [];
+    const number = numbered(Object.values(DATA.moveNumbers).find((move) => move.toLowerCase() === name) ?? name ?? '');
+    const moves = slot === '1' ? { move1: number, move2: 0 } : { move1: 0, move2: number };
+
+    return {
+      ...PIKACHU,
+      dex,
+      species: `#${dex}`,
+      form: null,
+      costume: [],
+      raw: { ...PIKACHU.raw, ...moves, move3: 0 },
+    };
+  };
+
+  const faults: string[] = [];
+
+  // The listed species, then some the list leaves out: both ends of the dex, and those inside a merged run's span.
+  const dexes = new Set([...LEGACY_MOVES.map(([{ dex }]) => dex), 1, 87, 99, 109, 111, 484, 905]);
+
+  for (const dex of dexes) {
+    for (const entry of LEGACY_MOVES) {
+      const [, term] = entry;
+      const expected = LEGACY_MOVES.some(([{ dex: own }, move]) => own === dex && move === term) ? 'yes' : 'no';
+      const got = ask(preset.query, holdingOnly(dex, term));
+
+      if (got !== expected) {
+        faults.push(`#${dex} holding ${term}: ${got}, not ${expected}`);
+      }
+    }
+  }
+
+  expect(faults).toEqual([]);
 });
