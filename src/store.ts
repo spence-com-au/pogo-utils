@@ -1,7 +1,6 @@
 /**
  * What every store the document shares is built on: who to tell when it changes, and the hook a component reads it
- * through. `ReleaseStore`, `EventStore`, `PhoneStore` and the Battle tab's `Session` each extend `Store`, so a fix to
- * how a reader is redrawn is made once for all of them.
+ * through. Every such store extends `Store`, so a fix to how a reader is redrawn is made once for all of them.
  */
 
 import { useEffect, useState } from 'preact/hooks';
