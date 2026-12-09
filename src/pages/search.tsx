@@ -1170,11 +1170,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               This browser could not save your favourites. To keep this search, bookmark the page: its link holds the
               search.
             </p>
-
-            <p class="help">
-              Save a search with the button beside Copy. Favourites are kept in this browser and included in a backup
-              from Settings.
-            </p>
           </div>
         </section>
 
