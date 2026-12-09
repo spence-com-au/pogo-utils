@@ -2,7 +2,7 @@
  * A query asked of the reader's own Pokémon, read off PGSharp's export rather than typed into the game.
  *
  * **Three answers, not two.** The export and the bundled game data know most of what a search asks but not all of it:
- * nothing here knows which kind of raid a Pokémon came from, its buddy level past having walked at all, or the weather
+ * nothing here knows which kind of raid a Pokémon came from, its buddy level short of Best Buddy, or the weather
  * where the reader is. A pill asked one of those is `unsure`, and it
  * stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in an `all` is a `no` and a
  * `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps `yes` and `no` and leaves
