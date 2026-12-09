@@ -118,6 +118,14 @@ export class InventoryStore extends Store {
       return;
     }
 
+    // The demo's made-up rows go with the demo phone even when another takes its place in one step, as a battle handing
+    // a phone back over the demo does, so a read that fails falls back to the kept copy rather than leaving them.
+    if (this.#serial === DEMO_SERIAL && phone.serial !== DEMO_SERIAL) {
+      this.rows = null;
+      this.trainer = null;
+      this.readAt = null;
+    }
+
     this.#serial = phone.serial;
     await this.#land(
       phone,
@@ -262,11 +270,19 @@ export class InventoryStore extends Store {
       if (willKeep) {
         void this.#keep((store) => store.put(kept, LATEST));
       }
-    } else if (source !== 'file' && this.#phones.phone !== source) {
-      this.#serial = null;
-      this.status = { state: 'idle' };
     } else {
-      this.status = { state: 'failed', reason: landed.reason };
+      if (source !== 'file' && this.#phones.phone !== source) {
+        this.#serial = null;
+        this.status = { state: 'idle' };
+      } else {
+        this.status = { state: 'failed', reason: landed.reason };
+      }
+
+      // A read that started while the kept copy was being parsed cancelled that restore, and one over the demo dropped
+      // its rows, so a failure with nothing on screen falls back to what is kept.
+      if (this.rows === null) {
+        void this.restore();
+      }
     }
 
     this.emit();
