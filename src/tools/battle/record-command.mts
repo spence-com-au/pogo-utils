@@ -40,9 +40,9 @@ export function recordCommand({ width, height }: Size, seconds = RECORD_LIMIT_S)
 }
 
 /**
- * `ffmpeg` decoding H.264 from its stdin into RGBA frames at `size` on its stdout. The flags are for latency: by default
- * `ffmpeg` probes a few seconds of input before it decodes any, and frame threading holds frames back to decode them
- * side by side, either of which puts the picture behind the battle it shows. Threading is turned off twice, since
+ * `ffmpeg` decoding H.264 from its stdin into RGBA frames at `size` on its stdout. The flags are for latency: by
+ * default `ffmpeg` probes a few seconds of input before it decodes any, and frame threading holds frames back to decode
+ * them side by side, either of which puts the picture behind the battle it shows. Threading is turned off twice, since
  * `-threads` before `-i` reaches only the decoder, and the `rawvideo` encoder's threading would hold each frame until
  * the next. `-fflags nobuffer` is the one that reads as if it belongs with them and does not: it dropped 28 of the
  * first 30 frames of a recording off the phone. A frame still comes out only once the next has begun, `ffmpeg` finding

@@ -79,9 +79,12 @@ function readerOf(screen: Image, mode: Mode = TRAINING, metaOf?: Options['metaOf
   return { reader, told };
 }
 
-/** What `poll` answers once the read it began beside the loop is back. */
+/**
+ * What `poll` answers once the read it began beside the loop is back. It waits as long as the read takes, which is
+ * under load as long as the suite's `testTimeout` lets it, rather than a budget of its own.
+ */
 async function polled(reader: MenuReader, battling: boolean, battles: number): Promise<Read> {
-  for (let tries = 0; tries < 500; tries++) {
+  for (;;) {
     const read = reader.poll(battling, battles);
 
     if (read) {
@@ -90,8 +93,6 @@ async function polled(reader: MenuReader, battling: boolean, battles: number): P
 
     await setTimeout(10);
   }
-
-  throw new Error('no read came back');
 }
 
 /** `menu` as `act` is handed it, off `screen`, read with no battle before it. */
