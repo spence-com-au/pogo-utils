@@ -176,7 +176,9 @@ export interface CombatMove {
    */
   turns: number;
 
-  /** The stat stages the move changes, and the chance it does: the game master's `buffs`. Absent where it changes none. */
+  /**
+   * The stat stages the move changes, and the chance it does: the game master's `buffs`. Absent where it changes none.
+   */
   buffs?: Buffs;
 }
 
@@ -242,9 +244,9 @@ export interface GameData {
   combat: Record<string, CombatMove>;
 
   /**
-   * The name of every move with an Adventure Effect, the power a Pokémon holding it can use out on the map: Origin Forme
-   * Dialga's Roar of Time pausing an Incense, Ice Burn slowing the target ring. Mega Mewtwo X and Y's mega moves are
-   * here too. A list of its own rather than a field on `Move`, for the reason `combat` is.
+   * The name of every move with an Adventure Effect, the power a Pokémon holding it can use out on the map: Origin
+   * Forme Dialga's Roar of Time pausing an Incense, Ice Burn slowing the target ring. Mega Mewtwo X and Y's mega moves
+   * are here too. A list of its own rather than a field on `Move`, for the reason `combat` is.
    */
   adventure: string[];
 

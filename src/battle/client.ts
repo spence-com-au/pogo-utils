@@ -39,9 +39,9 @@ export interface Run {
 }
 
 /**
- * Hands the phone `store` holds to the Worker `start` starts, for a run of `play`, answering once the phone's screen has
- * sent its first frame, and telling `report` what the run does as it goes. Where it never does, it fails once the phone
- * has been taken back, with why, or with why the phone could not be. The Worker is ended with the run.
+ * Hands the phone `store` holds to the Worker `start` starts, for a run of `play`, answering once the phone's screen
+ * has sent its first frame, and telling `report` what the run does as it goes. Where it never does, it fails once the
+ * phone has been taken back, with why, or with why the phone could not be. The Worker is ended with the run.
  */
 export async function lend(
   store: PhoneStore,
@@ -70,8 +70,8 @@ export async function lend(
    * choice and stays held, so this one is not reopened, or is let go of again where the connect landed while it was
    * being. The demo phone is no other, the phone button holding it while this one is lent only because nothing is held
    * then, so it is put away for this one rather than left in its place with nothing to play on. Failing to come back is
-   * told after `error`, the run's own failure, where there is one, that being the news, and is no failure at all where a
-   * phone was connected meanwhile, which may be why it failed.
+   * told after `error`, the run's own failure, where there is one, that being the news, and is no failure at all where
+   * a phone was connected meanwhile, which may be why it failed.
    *
    * Taken back, it is connected again as far as `awake.ts` is concerned: a setting the Worker could not put back, its
    * shell gone with the run, is put back now, and where that fails too it is told and kept for the connect after.
@@ -162,8 +162,9 @@ export async function lend(
   worker.postMessage({ type: 'start', serial, ...play });
   await Promise.race([first, ended]);
 
-  // Stopped cleanly before the phone sent a frame, which the Worker does not do today: every stop of its own before then
-  // carries why, and the page cannot ask for one before `lend` returns. Kept so that a `Run` is never one already over.
+  // Stopped cleanly before the phone sent a frame, which the Worker does not do today: every stop of its own before
+  // then carries why, and the page cannot ask for one before `lend` returns. Kept so that a `Run` is never one already
+  // over.
   if (!started) {
     throw new Error('the run stopped before the phone sent a frame');
   }

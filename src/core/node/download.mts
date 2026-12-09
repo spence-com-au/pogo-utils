@@ -229,8 +229,8 @@ const ORDINARY = /(^|_)NORMAL$/;
 
 /**
  * The charged moves a form gains with the change into it where no `formChange` says so, by the form's name. The game
- * master gives Origin Forme Dialga and Palkia the Altered Forme's pools and no change into either, but they hold Roar of
- * Time and Spacial Rend: a Pixel 8 Pro showed Palkia's, and PvPoke's `dialga_origin` and `palkia_origin` list both.
+ * master gives Origin Forme Dialga and Palkia the Altered Forme's pools and no change into either, but they hold Roar
+ * of Time and Spacial Rend: a Pixel 8 Pro showed Palkia's, and PvPoke's `dialga_origin` and `palkia_origin` list both.
  */
 const GRANTED: Record<string, string[]> = {
   DIALGA_ORIGIN: ['ROAR_OF_TIME'],
@@ -507,10 +507,10 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  // A mega move is a template of its own, `COMBAT_VM_MOVE_` and the id a Mega's `specialMove` names, with no name in the
-  // string table: Mega Mewtwo Y's is Future Sight's animation at 130 power for 80 energy. It is named for the move whose
-  // animation it plays, with the `+` the game gives Apex Lugia's Aeroblast+: `FUTURE SIGHT+` is what its button reads,
-  // and how PvPoke names all 18 it lists. Each of the 19 shares its animation with exactly one charged move.
+  // A mega move is a template of its own, `COMBAT_VM_MOVE_` and the id a Mega's `specialMove` names, with no name in
+  // the string table: Mega Mewtwo Y's is Future Sight's animation at 130 power for 80 energy. It is named for the move
+  // whose animation it plays, with the `+` the game gives Apex Lugia's Aeroblast+: `FUTURE SIGHT+` is what its button
+  // reads, and how PvPoke names all 18 it lists. Each of the 19 shares its animation with exactly one charged move.
   const megaMoves = new Map<string, Move>();
 
   for (const { templateId, data } of templates) {
@@ -836,8 +836,9 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
 }
 
 /**
- * `GITHUB_TOKEN` for GitHub's API, and for nowhere else: the artwork listing is the one download it answers, and with no
- * token it answers an address only 60 times an hour, which a few cold runs and anything else on the network can spend.
+ * `GITHUB_TOKEN` for GitHub's API, and for nowhere else: the artwork listing is the one download it answers, and with
+ * no token it answers an address only 60 times an hour, which a few cold runs and anything else on the network can
+ * spend.
  */
 function authorised(url: string): Record<string, string> {
   const token = process.env.GITHUB_TOKEN;

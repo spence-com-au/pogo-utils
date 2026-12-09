@@ -234,7 +234,9 @@ interface Seed {
   listing?: object;
 }
 
-/** What `loadGameData` makes of a game master of exactly `templates`, with the cache seeded so nothing is downloaded. */
+/**
+ * What `loadGameData` makes of a game master of exactly `templates`, with the cache seeded so nothing is downloaded.
+ */
 async function load(templates: object[], { strings = [], listing = { tree: [] } }: Seed = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'download-'));
 
@@ -380,8 +382,9 @@ test('a form that arrives as its number is named by its template, and is still a
 });
 
 /**
- * Black Kyurem's Freeze Shock is in no pool, only in the `moveReassignment` of Kyurem's change into it, and Origin Forme
- * Palkia's Spacial Rend not even there: the game master gives it the Altered Forme's pools, and no change into it.
+ * Black Kyurem's Freeze Shock is in no pool, only in the `moveReassignment` of Kyurem's change into it, and Origin
+ * Forme Palkia's Spacial Rend not even there: the game master gives it the Altered Forme's pools, and no change into
+ * it.
  */
 test('a form holds the charged moves the change into it hands over', async () => {
   const move = (templateId: string) => ({ templateId, data: { moveSettings: {} } });
@@ -435,10 +438,10 @@ function species(templateId: string, settings: object) {
 }
 
 /**
- * A TM teaches a form what its `quickMoves` and `cinematicMoves` list, which is all the game's `@special` leaves out. An
- * Elite TM move, a move no TM teaches, a shadow's Frustration, a purified one's Return and what a change of form hands
- * over are special, unless the form's TMs teach it as well: Resolute Keldeo's change back hands over Sacred Sword, which
- * its TMs also teach.
+ * A TM teaches a form what its `quickMoves` and `cinematicMoves` list, which is all the game's `@special` leaves out.
+ * An Elite TM move, a move no TM teaches, a shadow's Frustration, a purified one's Return and what a change of form
+ * hands over are special, unless the form's TMs teach it as well: Resolute Keldeo's change back hands over Sacred
+ * Sword, which its TMs also teach.
  */
 test('a move no TM teaches the form is marked special', async () => {
   const move = (templateId: string) => ({ templateId, data: { moveSettings: {} } });
