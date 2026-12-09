@@ -34,12 +34,19 @@ export const COLLAPSED_KEY = `${KEY_PREFIX}search:collapsed`;
 export interface Favourite {
   label: string;
   fragment: string;
+
+  /** What the reader wrote about it, if anything: left out rather than empty, as a favourite saved before it was. */
+  description?: string;
 }
 
 const isFavourite = (value: unknown): value is Favourite => {
-  const { label, fragment } = (value ?? {}) as Record<string, unknown>;
+  const { label, fragment, description } = (value ?? {}) as Record<string, unknown>;
 
-  return typeof label === 'string' && typeof fragment === 'string';
+  return (
+    typeof label === 'string' &&
+    typeof fragment === 'string' &&
+    (description === undefined || typeof description === 'string')
+  );
 };
 
 /** The saved favourites, oldest first. */

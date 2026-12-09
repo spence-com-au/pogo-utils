@@ -686,7 +686,7 @@ body[data-page='search'] {
   }
 
   /**
-   * The box the naming dialog takes a favourite's name in.
+   * The boxes the naming dialog takes a favourite's name and description in.
    */
 
   .field {
@@ -803,6 +803,10 @@ body[data-page='search'] {
 
   .naming .field {
     width: 100%;
+  }
+
+  .naming .field + .field {
+    margin-top: 8px;
   }
 
   .naming .buttons {

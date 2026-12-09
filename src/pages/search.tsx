@@ -190,13 +190,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const owned = useMemo(() => ownedBy(rows ?? []), [rows]);
 
   /**
-   * The name being typed for the next favourite, and whether the last write of the list was refused. The list itself is
-   * not state: it is read from storage on every render and every write, as `release-store.ts` reads its version, so an
-   * import from Settings is what the next save builds on rather than something a copy held here would overwrite. The
-   * hidden presets are read the same way. `redraw` is for a removal or a hide, which change nothing else a render
-   * reads.
+   * The name and description being typed for the next favourite, and whether the last write of the list was refused.
+   * The list itself is not state: it is read from storage on every render and every write, as `release-store.ts` reads
+   * its version, so an import from Settings is what the next save builds on rather than something a copy held here
+   * would overwrite. The hidden presets are read the same way. `redraw` is for a removal or a hide, which change
+   * nothing else a render reads.
    */
   const [naming, setNaming] = useState('');
+  const [describing, setDescribing] = useState('');
   const [unsaved, setUnsaved] = useState(false);
   const [, redraw] = useState(0);
   const favourites = loadFavourites();
@@ -471,15 +472,21 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   function openNaming() {
     setNaming('');
+    setDescribing('');
     setUnsaved(false);
     namingRef.current?.showModal();
   }
 
-  /** The pills saved as a favourite under the name typed, the dialog staying open on a refusal to say so. */
+  /**
+   * The pills saved as a favourite under the name typed, the dialog staying open on a refusal to say so. A blank
+   * description is `undefined`, which `JSON.stringify` leaves out of what is stored.
+   */
   function saveFavourite(event: Event) {
     event.preventDefault();
 
-    if (changeFavourites((list) => withFavourite(list, { label: naming.trim(), fragment: keeping }))) {
+    const favourite = { label: naming.trim(), fragment: keeping, description: describing.trim() || undefined };
+
+    if (changeFavourites((list) => withFavourite(list, favourite))) {
       namingRef.current?.close();
     }
   }
@@ -1129,16 +1136,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   );
                 }
 
-                // A saved search notes the string it composes, which is the one thing about it a name cannot say. It is
-                // a link, so it carries how its results were laid out as well, and one saved before links carried that
-                // opens ungrouped in Recent.
-                const { label, fragment: saved } = entry.favourite;
+                // A saved search notes what the reader wrote about it, where a preset notes what it finds, and the
+                // string it composes, which is the one thing about it a name cannot say. It is a link, so it carries
+                // how its results were laid out as well, and one saved before links carried that opens ungrouped in
+                // Recent.
+                const { label, fragment: saved, description } = entry.favourite;
                 const { tree, group, sort } = fromFragment(saved);
 
                 return (
                   <span key={`saved:${label}`} class="saved">
                     <button type="button" onClick={() => arrange(tree, { group, sort })}>
                       <span>{label}</span>
+                      {description !== undefined && <span class="note">{description}</span>}
                       <code class="note">{compose({ tree, optimise: false }).query}</code>
                     </button>
                     <button
@@ -1213,6 +1222,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             autocomplete="off"
             autofocus
             onInput={(event) => setNaming(event.currentTarget.value)}
+          />
+          <input
+            class="field"
+            aria-label="Description"
+            placeholder="Description (optional)"
+            value={describing}
+            autocomplete="off"
+            onInput={(event) => setDescribing(event.currentTarget.value)}
           />
           <p class="help" hidden={!favourites.some(({ label }) => label === naming.trim())}>
             This replaces the favourite already saved under that name.
