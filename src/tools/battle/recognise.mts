@@ -9,9 +9,8 @@
  * read with OCR once the screen has settled.
  */
 
-import { chroma, luminance, median, rgb, type Image } from '../../core/png.mts';
+import { chroma, luminance, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
 import { around, BOTTOM, down, spanning, TOP, type AnchoredBox, type Area, type Size } from './layout.mts';
-import { type Colour } from './minigame.mts';
 
 /**
  * - `battle`: the fight, with no charged move ready.
@@ -55,15 +54,7 @@ function mean(image: Image, box: AnchoredBox, anchor: number): Colour {
 }
 
 /** Each channel's median over a box: the colour of whatever covers most of it, deaf to what covers the rest. */
-function medianColour(image: Image, box: AnchoredBox, anchor: number): Colour {
-  const channels: [number[], number[], number[]] = [[], [], []];
-
-  for (const colour of pixels(image, box, anchor)) {
-    colour.forEach((level, i) => channels[i]?.push(level));
-  }
-
-  return channels.map(median) as unknown as Colour;
-}
+const medianColour = (image: Image, box: AnchoredBox, anchor: number) => medianRgb(pixels(image, box, anchor));
 
 const near = (colour: Colour, target: Colour, within: number) =>
   colour.every((channel, i) => Math.abs(channel - (target[i] ?? 0)) <= within);

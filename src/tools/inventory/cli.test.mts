@@ -7,9 +7,9 @@
  * level, so a test that loaded the module would parse Vitest's own argv and then try to drive a phone. A subprocess is
  * also the interface a person uses.
  *
- * Nothing here reaches the network or a phone: every test is refused on the flag gate or the usage before `scan` or
- * `dex` opens one. Driving those two to their end, which both need a phone, is the job of `phone.test.mts` and the
- * `phone-dex-*.test.mts` against a stand-in.
+ * Nothing here reaches the network or a phone: every test is refused on the flag gate, the usage or the argument checks
+ * before `scan` or `dex` opens one. Driving those two to their end, which both need a phone, is the job of
+ * `phone.test.mts` and the `phone-dex-*.test.mts` against a stand-in.
  */
 
 import { execFile } from 'node:child_process';
@@ -194,4 +194,25 @@ test('an unknown command prints the usage and fails', async () => {
     expect(failure, `\`${command}\` did not fail`).toMatchObject({ code: 1 });
     expect((failure as { stderr: string }).stderr, `\`${command}\` printed no usage`).toContain('pnpm inventory scan');
   }
+});
+
+/**
+ * A number the script cannot walk is refused before the phone is leased: `--from` and `--to` and `--user` take whole
+ * numbers, and the range has to hold a species. Each of these reached the phone if its check went, so the refusal is
+ * what keeps a typo from driving one. `=` joins the value because `parseArgs` takes a leading `-` in `--user -1` for
+ * another flag.
+ */
+test.each([
+  [['--from=1.5'], '--from takes a whole number, not 1.5'],
+  [['--to=-1'], '--to takes a whole number, not -1'],
+  [['--user=-1'], '--user takes a whole number, not -1'],
+  [['--user=x'], '--user takes a whole number, not x'],
+  [['--from=0'], 'covers no species'],
+  [['--from=5', '--to=3'], '--from 5 --to 3 covers no species'],
+  [['--from=99999'], 'covers no species'],
+])('`dex %j` is refused before the phone is touched', async (args, message) => {
+  const failure = await run(process.execPath, [SCRIPT, 'dex', ...args]).catch((error: unknown) => error);
+
+  expect(failure).toMatchObject({ code: 1 });
+  expect((failure as { stderr: string }).stderr).toContain(message);
 });

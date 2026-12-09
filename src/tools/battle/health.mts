@@ -9,9 +9,8 @@
  * to it, menus among them, every distance below in the frame's width, which is what the game sizes the bars by.
  */
 
-import { chroma, luminance, median, rgb, type Image } from '../../core/png.mts';
+import { chroma, luminance, median, medianRgb, rgb, type Colour, type Image } from '../../core/png.mts';
 import { place, type Area } from './layout.mts';
-import { type Colour } from './minigame.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
 
 type Fill = 'green' | 'yellow' | 'red';
@@ -325,11 +324,7 @@ function covered(image: Image, strip: Strip): boolean {
   const right = rightOf(strip);
   const clear = row(Math.round(strip.left + 2 * unit), right - 2 * unit);
   const fill = clear.length > 0 ? clear : row(strip.left, right).filter((pixel) => fillOf(...pixel) === strip.fill);
-  const colour: Colour = [
-    median(fill.map(([r]) => r)),
-    median(fill.map(([, g]) => g)),
-    median(fill.map(([, , b]) => b)),
-  ];
+  const colour = medianRgb(fill);
   const gone = row(Math.round(right + 2 * unit), strip.left + FULL * image.width - 4 * unit);
   const over = gone.filter((pixel) => light(pixel) || scaled(pixel, colour, COVER.dimmed));
 

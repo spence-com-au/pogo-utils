@@ -13,7 +13,7 @@ import { centre, fold, ocr, ocrLine, type Line } from '../../core/ocr.mts';
 import { crop, scale, type Image } from '../../core/png.mts';
 import { BOTTOM, down, spanning, TOP, type Area, type Size } from './layout.mts';
 import { BANNER_ANCHOR, BANNERS, BUTTON_XS, LAYOUTS, layoutsOf } from './recognise.mts';
-import { fielded, formsOf, type Typing } from './strategy.mts';
+import { chargedPool, fielded, formsOf, type Typing } from './strategy.mts';
 
 export interface Sighting {
   /** Our species, or null where a nickname stands in its place. */
@@ -256,9 +256,7 @@ export async function readBanner(
     const words = fold(who).split(' ').slice(-fold(opponent).split(' ').length).join(' ');
 
     if (closest(words, [opponent], (name) => name)) {
-      const charged = formsOf(data, { species: opponent }).flatMap((form) =>
-        form.moves.filter((move) => !move.fast).map((move) => move.name),
-      );
+      const charged = formsOf(data, { species: opponent }).flatMap(chargedPool);
 
       return closest(what, [...new Set(charged)], (name) => name);
     }

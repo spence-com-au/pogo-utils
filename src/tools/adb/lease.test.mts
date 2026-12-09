@@ -12,7 +12,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test as anyTest, vi } from 'vitest';
+
+/*
+ * Linux only: the lease goes by `/proc` and elsewhere `bin/adb` takes none, and the tests run `setsid` and process
+ * sessions besides. Deselected rather than left to fail where the feature deliberately does nothing.
+ */
+const test = anyTest.skipIf(process.platform !== 'linux');
 
 const WRAPPER = fileURLToPath(new URL('../../../bin/adb', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('../../../scripts/adb-lease.mts', import.meta.url));
@@ -166,6 +172,16 @@ test.each([
   expect(code).toBe(1);
   expect(stderr).toContain('the phone PHONE is in use by another Claude session (session');
   expect(stderr).toContain('or find that session with ListAgents and ask it with SendMessage.');
+});
+
+test('keeps the leases under the home directory where `XDG_RUNTIME_DIR` is unset, not the temporary one', async () => {
+  const a = await session('pogo-utils-a');
+  const environment = { ...env(a), XDG_RUNTIME_DIR: undefined, HOME: dir, TMPDIR: join(dir, 'tmp') };
+
+  await promisify(execFile)('setsid', ['-w', 'adb', 'shell', 'true'], { env: environment });
+
+  expect(existsSync(join(dir, '.cache', 'pogo-utils', 'adb-lease.sqlite'))).toBe(true);
+  expect(existsSync(join(dir, 'tmp'))).toBe(false);
 });
 
 test('fails where no adb is on the PATH besides the wrapper', async () => {

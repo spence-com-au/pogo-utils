@@ -10,6 +10,7 @@ import { expect, test } from 'vitest';
 
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
+import { testEveryZone } from '../testing/zones.js';
 import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { atomsIn, ATOMS, isAtomName, NATIVE } from './atoms.js';
 import { cardsOf } from './cards.js';
@@ -709,11 +710,12 @@ test('`caught(…)` reads every spelling of a date range as one pill holding the
   }
 });
 
-test('`caught(…)` holds a catch from the first moment of its span to the last, where the reader is', () => {
+testEveryZone('`caught(…)` holds a catch from the first moment of its span to the last, where the reader is', () => {
   /*
    * Each span with the moments just inside its ends and just outside them. They are built on the local clock, as the
-   * reader's calendar is, so the edges hold in whatever zone the suite runs: the last millisecond of 2024 is in
-   * `caught(2024)` wherever the reader is, and the first of 2025 is not.
+   * reader's calendar is, so the edges hold in each zone the sweep runs: the last millisecond of 2024 is in
+   * `caught(2024)` wherever the reader is, and the first of 2025 is not. New York's clocks go back on 1 November 2026
+   * and Sydney's forward on 4 October, so those days are 25 and 23 hours long there and still end at midnight.
    */
   const spans: [value: string, inside: Date[], outside: Date[]][] = [
     ['2024', [startOf(2024), endOf(2024, 12, 31)], [endOf(2023, 12, 31), startOf(2025)]],
@@ -726,6 +728,8 @@ test('`caught(…)` holds a catch from the first moment of its span to the last,
     ],
     ['2024-06-15..', [startOf(2024, 6, 15), startOf(2030)], [endOf(2024, 6, 14)]],
     ['..2019', [startOf(2016, 7, 6), endOf(2019, 12, 31)], [startOf(2020)]],
+    ['2026-11-01', [startOf(2026, 11, 1), endOf(2026, 11, 1)], [endOf(2026, 10, 31), startOf(2026, 11, 2)]],
+    ['2026-10-04', [startOf(2026, 10, 4), endOf(2026, 10, 4)], [endOf(2026, 10, 3), startOf(2026, 10, 5)]],
   ];
 
   for (const [value, inside, outside] of spans) {
