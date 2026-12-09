@@ -681,7 +681,8 @@ body[data-page='search'] {
   }
 
   .help code,
-  .presets code {
+  .presets code,
+  .syntax code {
     padding: 1px 4px;
     border-radius: 3px;
     background: var(--bg);
@@ -872,11 +873,9 @@ body[data-page='search'] {
     margin: 0;
   }
 
+  /* The chip `.help code` draws, a size up to sit in the dialog's larger text, and free to break in a narrow column. */
+
   .syntax code {
-    padding: 1px 4px;
-    border-radius: 3px;
-    background: var(--bg);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 12px;
     overflow-wrap: anywhere;
   }
