@@ -214,10 +214,7 @@ export interface GameData {
    */
   moveNumbers: Record<number, string>;
 
-  /**
-   * The kind of every background the game has had, by the number the export names a Pokémon's background by. Empty
-   * where the table could not be read, as a scan does without it.
-   */
+  /** The kind of every background the game has had, by the number the export names a Pokémon's background by. */
   backgrounds: Record<number, Background>;
 
   /**

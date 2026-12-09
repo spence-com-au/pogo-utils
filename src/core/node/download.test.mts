@@ -241,6 +241,33 @@ async function formsOf(templates: object[], seed?: Seed) {
 }
 
 /**
+ * Read from the installed protocol package, so a new version whose typings no longer give the `LocationCard` enum, or
+ * give it renumbered, fails here in its Dependabot pull request rather than at the next vend.
+ */
+test('a background is special where its name says so, unless the game master states its kind', async () => {
+  const card = (locationCard: string, cardType: string) => ({
+    templateId: locationCard,
+    data: { locationCardSettings: { locationCard, cardType } },
+  });
+
+  const named = (await load([PLAYER_LEVEL])).backgrounds;
+
+  expect(Object.keys(named).length).toBeGreaterThan(400);
+  expect(named[0]).toBeUndefined();
+  expect(named[7]).toBe('location'); // LC_2023_BARCELONA_CITYSAFARI_001
+  expect(named[108]).toBe('special'); // LC_SPECIALBACKGROUND_2025_SEASON19
+
+  const stated = await load([
+    PLAYER_LEVEL,
+    card('LC_2023_BARCELONA_CITYSAFARI_001', 'SPECIAL_BACKGROUND'),
+    card('LC_SPECIALBACKGROUND_2025_SEASON19', 'LOCATION_CARD'),
+  ]);
+
+  expect(stated.backgrounds[7]).toBe('special');
+  expect(stated.backgrounds[108]).toBe('location');
+});
+
+/**
  * A form too new for the names the dump was made with, as Zubat's Halloween 2026 costume arrived the week it did:
  * `form: 3362`, in its own template and in its species' form settings alike.
  */

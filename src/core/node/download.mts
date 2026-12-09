@@ -1,7 +1,7 @@
 /**
- * The game master, the string table, the icon listing and the protocol's list of backgrounds, downloaded and cached on
- * disk, which is the half of `../game-master.mts` only the CLIs have: a browser has no disk to keep a week's copy on,
- * and the pages read the vended `data/game-master.json` the build publishes rather than the 29 MB it is made from.
+ * The game master, the string table and the icon listing, downloaded and cached on disk, which is the half of
+ * `../game-master.mts` only the CLIs have: a browser has no disk to keep a week's copy on, and the pages read the
+ * vended `data/game-master.json` the build publishes rather than the 23 MB it is made from.
  *
  * Every download is cached for a week, the game master being 19 MB and a scan of a few thousand Pokémon not the moment
  * to discover the network is down.
@@ -22,6 +22,7 @@ import {
 } from '../game-master.mts';
 import { decodePng, type Image } from '../png.mts';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 /**
@@ -36,11 +37,12 @@ const STRINGS =
   'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Texts/Latest%20APK/JSON/i18n_english.json';
 
 /**
- * The game's protocol as the community decodes it, published to npm as `@na-ji/pogo-protos` and served a file at a time
- * by jsDelivr. Its `LocationCard` enum is the only place that names the number the export gives a background by. The
- * typings rather than the module beside them, which is six times the size and would have to be run to be read.
+ * The game's protocol as the community decodes it, from the `@na-ji/pogo-protos` dev dependency. Its `LocationCard`
+ * enum is the only place that names the number the export gives a background by. A package rather than a download, so
+ * the lockfile pins it, Dependabot proposes each new one for CI to test, and a scan or a test reads it off the disk.
+ * Its typings, read as text, rather than its module, which is six times the size and would have to be run to be read.
  */
-const PROTOS = 'https://cdn.jsdelivr.net/npm/@na-ji/pogo-protos/compiled.d.ts';
+const PROTOS = '@na-ji/pogo-protos/compiled.d.ts';
 
 /**
  * What `pogo_assets` holds under `ICON_DIR`, which is 3,792 names in 874 KB and the only thing that says whether a form
@@ -296,14 +298,15 @@ async function iconIndex(dir: string, refresh: boolean): Promise<ReadonlySet<str
 
 /**
  * Every background's kind by its number in the `LocationCard` enum. The game master states the kind of 80 of the 281
- * cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card it does not state goes by its
- * name, as every special background it states is named `LC_SPECIAL…` and no location card is.
+ * cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card it does not state goes by
+ * its name, as every special background it states is named `LC_SPECIAL…` and no location card is.
  */
-function backgroundsOf(protos: string, templates: readonly Template[]): Record<number, Background> {
-  const body = /\benum LocationCard \{([^}]*)\}/.exec(protos)?.[1];
+function backgroundsOf(templates: readonly Template[]): Record<number, Background> {
+  const path = createRequire(import.meta.url).resolve(PROTOS);
+  const body = /\benum LocationCard \{([^}]*)\}/.exec(readFileSync(path, 'utf8'))?.[1];
 
   if (body === undefined) {
-    throw new Error('it holds no `LocationCard` enum');
+    throw new Error(`${path} holds no \`LocationCard\` enum`);
   }
 
   const stated = new Map<string, string | undefined>();
@@ -329,20 +332,6 @@ function backgroundsOf(protos: string, templates: readonly Template[]): Record<n
   }
 
   return cards;
-}
-
-/**
- * The backgrounds' kinds, or none where the protocol cannot be read: a scan reads which of its Pokémon show a background
- * without them, and only the Search page's kinds of background go unanswered.
- */
-async function backgrounds(dir: string, refresh: boolean, templates: readonly Template[]) {
-  try {
-    return await cachedAs(dir, 'pogo-protos.d.ts', PROTOS, refresh, (bytes) => backgroundsOf(String(bytes), templates));
-  } catch (error) {
-    console.error(`  ${said(error)}; no background's kind is known`);
-
-    return {};
-  }
 }
 
 export async function loadGameData(cacheDir: string, refresh = false): Promise<GameData> {
@@ -744,7 +733,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     costumes: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
     moves,
     moveNumbers,
-    backgrounds: await backgrounds(cacheDir, refresh, templates),
+    backgrounds: backgroundsOf(templates),
     species: [...new Set(forms.map((f) => f.species))],
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),
