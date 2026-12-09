@@ -168,6 +168,13 @@ test('an unclosed `(` is a parse error named after the atom', () => {
   expect(refusedFor('costume(gofest 2026')).toMatch(/costume\(.*never closed/);
 });
 
+test('brackets inside a value nest, so only the one matching the call’s own closes it', () => {
+  expect(onlyLeaf('nickname(Great (PvP))')).toMatchObject({ name: 'nickname', value: 'Great (PvP)' });
+
+  // One `(` more than `)` leaves the call open, however many closers sit inside the value.
+  expect(refusedFor('nickname(a(b)')).toMatch(/nickname\(.*never closed/);
+});
+
 test('the value is kept as typed, trimmed at its ends', () => {
   // The spaces inside are part of the value, so the pill writes back what was typed; the ones at its ends are not.
   expect(onlyLeaf('costume(  Gofest  2026 )')).toMatchObject({ value: 'Gofest  2026' });

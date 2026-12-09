@@ -241,6 +241,19 @@ test('a caret between a call’s brackets is in its value, the call’s commas b
   expect(wordAt(open, 'species(p'.length)).toEqual({ start: 8, end: 10, typed: 'p', atom: 'species', closed: false });
   expect(wordAt(open, open.length)).toBeNull();
 
+  // Brackets inside a value nest: the call closes at the `)` matching its own, so the value runs past the inner one.
+  const nested = 'nickname(a(b)c) & dra';
+
+  expect(wordAt(nested, 'nickname(a(b)'.length)).toEqual({
+    start: 9,
+    end: 14,
+    typed: 'a(b)',
+    atom: 'nickname',
+    closed: true,
+  });
+  expect(wordAt(nested, nested.length)).toEqual({ start: 18, end: 21, typed: 'dra' });
+  expect(wordAt('nickname(a(b)', 'nickname(a'.length)).toMatchObject({ atom: 'nickname', closed: false });
+
   // Once the call is closed, the words around it are words again.
   expect(wordAt(whole, whole.length)).toEqual({ start: 21, end: 24, typed: 'dra' });
   expect(wordAt(half, 'shi'.length)).toEqual({ start: 0, end: 5, typed: 'shi' });
