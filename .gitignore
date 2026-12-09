@@ -16,6 +16,13 @@
 /inventory*.jsonl
 /pokedex.jsonl
 
+# PGSharp backups `pnpm pgsdata` reads and writes, and recordings of the phone, all tied to the account
+/PGSBackup.dat
+/backup.json
+/*.h264
+/*.mp4
+/*.ts
+
 # Generated files
 /data/entries-by-event.json
 /data/gpx-paths.json
