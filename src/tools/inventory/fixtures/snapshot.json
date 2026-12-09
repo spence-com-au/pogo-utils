@@ -41,6 +41,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1700000000000,
@@ -85,6 +87,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": {
           "locationCard": 7
         }
@@ -131,6 +135,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1553047200000,
@@ -172,6 +178,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1652148000000,
@@ -215,6 +223,8 @@
         "alignment": 1,
         "breadModeEnum": 1,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1581732000000,
@@ -263,6 +273,8 @@
         "megaEvolutionLevel": {
           "level": 2
         },
+        "currentTempEvolution": 1,
+        "temporaryEvolutionFinishMs": 1780300800000,
         "locationCard": null
       },
       "creationTimeMs": 1480000000000,
@@ -307,6 +319,8 @@
         "alignment": 2,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1627783200000,
@@ -350,6 +364,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1782525600000,
@@ -393,6 +409,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1792893600000,
@@ -436,6 +454,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1661479200000,
@@ -477,6 +497,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1795140000000,
@@ -518,6 +540,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": {
           "locationCard": 108
         }

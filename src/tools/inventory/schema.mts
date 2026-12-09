@@ -190,6 +190,8 @@ const REQUIRED_DISPLAY_FIELDS: Record<RequiredKeys<Display>, Check> = {
   alignment: asNumber,
   breadModeEnum: asNumber,
   megaEvolutionLevel: asMegaLevel,
+  currentTempEvolution: asNumber,
+  temporaryEvolutionFinishMs: asNumber,
   locationCard: asLocationCard,
 };
 

@@ -235,6 +235,12 @@ test('what only the export knows is read off it, and null where an export leaves
   });
 });
 
+test('the last Mega Evolution is kept with when it ends, whether or not it has ended, and none is null', () => {
+  // The fixture's Venusaur was last a Mega Venusaur until 1 June 2026, which the export keeps naming after it ends.
+  expect(byDex(3)?.tempEvolution).toEqual({ kind: 1, until: 1780300800000 });
+  expect(byDex(25)?.tempEvolution).toBeNull();
+});
+
 test('a background is a location’s or an event’s by the game master, and unknown for a card it is too old for', () => {
   const marowak = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'MarowakAlola');
 
