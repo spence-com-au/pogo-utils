@@ -141,6 +141,26 @@ test('a tag the export does not list is dropped', () => {
   expect(byDex(105)?.tags).toEqual(['Trade']);
 });
 
+test('a gender the export leaves unset is none of the three on a genderless form, and unknown elsewhere', () => {
+  // The fixture's Pikachu as another species, its gender left unset.
+  const unset = (pokemonId: number, formName: string) => {
+    const mon = SNAPSHOT.pokemons.find((one) => one.pokemonDisplay?.formName === 'PikachuNormal');
+
+    if (!mon?.pokemonDisplay) {
+      throw new Error('the fixture has no PikachuNormal');
+    }
+
+    const display = { ...mon.pokemonDisplay, formName, gender: 0 };
+
+    return rowsOf({ ...SNAPSHOT, pokemons: [{ ...mon, pokemonId, pokemonDisplay: display }] }, DATA)[0]?.gender;
+  };
+
+  // The user's one Eternatus comes this way. Pikachu has genders, and the game master does not know Mysterymon.
+  expect(unset(890, 'EternatusNormal')).toBe('none');
+  expect(unset(25, 'PikachuNormal')).toBeNull();
+  expect(unset(9999, 'MysterymonNormal')).toBeNull();
+});
+
 test('a species the game master does not know is left null with a note, not filed under a guess', () => {
   expect(byDex(9999)).toMatchObject({ species: null, dex: null, form: null, types: [] });
   expect(byDex(9999)?.notes).toContain('species 9999 is not in the game master');
