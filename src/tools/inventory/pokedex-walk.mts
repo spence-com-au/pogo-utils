@@ -225,7 +225,7 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
    */
   const costumesOf = (dex: number) =>
     candidates([
-      ...data.costumes.filter((c) => c.dex === dex).map((c) => ({ name: c.name, file: c.icon })),
+      ...data.costumeIcons.filter((c) => c.dex === dex).map((c) => ({ name: c.name, file: c.icon })),
       ...data.forms.filter((f) => f.dex === dex && f.form !== null).map((f) => ({ name: f.form, file: f.icon })),
     ]);
 

@@ -431,6 +431,9 @@ function chunk(type: string, body: Uint8Array = new Uint8Array(0)): Uint8Array {
   return out;
 }
 
+/** A colour as `[r, g, b]`. */
+export type Colour = readonly [r: number, g: number, b: number];
+
 /** The pixel at a point, as `[r, g, b]`. Outside the image is black rather than a throw, so a scan can overrun. */
 export function rgb(image: Image, x: number, y: number): [number, number, number] {
   if (x < 0 || y < 0 || x >= image.width || y >= image.height) {
@@ -531,6 +534,13 @@ export function pad(image: Image, size: number, colour: [number, number, number]
 
 /** The middle of `values` once sorted, the upper one of a pair, or zero for none. */
 export const median = (values: readonly number[]) => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
+
+/** Each channel's median over some pixels, or black for none. */
+export const medianRgb = (pixels: Iterable<readonly number[]>): Colour => {
+  const all = [...pixels];
+
+  return [median(all.map((p) => p[0] ?? 0)), median(all.map((p) => p[1] ?? 0)), median(all.map((p) => p[2] ?? 0))];
+};
 
 /** How bright a pixel looks, by the Rec. 709 weights. */
 export const luminance = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
