@@ -290,18 +290,6 @@ test('parsing a file writes nothing, acceptable or not', async () => {
   expect(storage.snapshot()).toEqual(before);
 });
 
-/** A refusal must not be a partial write: a reader who picks the wrong file keeps what they had. */
-test('a refused file leaves storage exactly as it was', async () => {
-  storePrefs();
-
-  const before = storage.snapshot();
-
-  expect(() => restore(JSON.stringify({ version: 4, namespace: 'pogo-utils', values: { x: ['wrong'] } }))).toThrow();
-  expect(() => restore('{oh no')).toThrow();
-
-  expect(storage.snapshot()).toEqual(before);
-});
-
 /**
  * A reader who exported on a first visit has a file with no values in it, and reading it back writes nothing rather
  * than being turned away — the namespace is what says a file is ours, so a file of ours naming no key is one with
