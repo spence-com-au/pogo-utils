@@ -192,7 +192,7 @@ const OTHER = 0.18;
  * from its row's, and the ones that do are a silhouette where most of them are within a few steps of their own median
  * colour and next to none are another.
  */
-export function lookOf(image: Image, box: Box): Look {
+function lookOf(image: Image, box: Box): Look {
   return flatness(image, box).look;
 }
 
@@ -216,7 +216,7 @@ function backdropOf(image: Image, box: Box): number[] {
 }
 
 /** `lookOf`'s working: how much of the box stands out, and how much of that is one colour and how much another. */
-export function flatness(image: Image, box: Box): { filled: number; flat: number; other: number; look: Look } {
+function flatness(image: Image, box: Box): { filled: number; flat: number; other: number; look: Look } {
   const step = Math.max(1, Math.round(box.width / 80));
   const top = backdropOf(image, box);
   const standing: { seen: [number, number, number]; behind: number[] }[] = [];
@@ -346,7 +346,7 @@ const KEYS = Object.keys(CATEGORIES) as Category[];
  * number that names it; the rest go to the nearest name, and a reading as near two of them — `XXI`, one letter off both
  * `XXL` and `XXS` — names neither.
  */
-export function categoryOf(text: string): Category | null {
+function categoryOf(text: string): Category | null {
   if (/(?<!\d)100(?!\d)/.test(fold(text))) {
     return 'perfect';
   }
@@ -425,7 +425,7 @@ export function caughtOn(image: Image, lines: readonly Line[], below: boolean): 
 export const ownBeside = (image: Image, shiny: Box): Box => tileAt(image, COLUMNS[0], shiny.top);
 
 /** The heading over an entry's costumes. */
-export const costumeHeadingOf = (lines: readonly Line[]) => findLine(lines, /^costumes?$/);
+const costumeHeadingOf = (lines: readonly Line[]) => findLine(lines, /^costumes?$/);
 
 /**
  * The button under everything an entry shows, `SEE ALL BULBASAUR`, which is how the foot of one is known. The words
