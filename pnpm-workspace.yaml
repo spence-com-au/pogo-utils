@@ -1,5 +1,9 @@
 ---
 allowBuilds:
   esbuild: false
-  protobufjs: false
   tesseract.js: false
+
+overrides:
+  # Only the typings in `@na-ji/pogo-protos` are read, as text, so the `protobufjs` its module runs on is never loaded.
+  # It pins a 6.x that no patched release follows, so its advisories stay open while it is installed.
+  '@na-ji/pogo-protos>protobufjs': '-'
