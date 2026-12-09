@@ -103,7 +103,8 @@ const SLOT_HELP =
  * types as the numbers they are and whose common ones the Generation terms already are.
  *
  * The atoms are headed apart as local-only, since the game's search cannot take them and a typed `cost` offers
- * `costume()` beside the `costume` term it can.
+ * `costume()` beside the `costume` term it can. One the game can always spell, as `tag(…)` is `#…`, goes under its
+ * group instead.
  */
 const CATALOGUE: readonly Entry[] = [
   ...GROUPS.flatMap((group) =>
@@ -121,8 +122,14 @@ const CATALOGUE: readonly Entry[] = [
       caret: range.prefix.length,
     },
   })),
-  ...[...ATOMS.values()].map(({ name, label, help }) => ({
-    row: { writes: `${name}()`, label, kind: 'Local only', help, caret: name.length + 1 },
+  ...[...ATOMS.values()].map(({ name, label, help, group }) => ({
+    row: {
+      writes: `${name}()`,
+      label,
+      kind: GROUPS.find((one) => one.id === group)?.label ?? 'Local only',
+      help,
+      caret: name.length + 1,
+    },
   })),
   ...RANGES.flatMap((range) =>
     (range.levels ?? []).map((name, level) => ({

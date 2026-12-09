@@ -185,10 +185,17 @@ const misread = (leaf: Leaf) => MISHANDLED.some(({ pattern }) => pattern.test(wr
  *
  * A value taking in every Pokémon, or none, stays as typed. So does one whose span takes in the range's every value,
  * which cannot change what a query matches: `judge.ts` answers it yes without reading the row.
+ *
+ * An atom the game can always spell is the name its `native` gives, negated where the call is: `!tag(keep)` is
+ * `!#keep`.
  */
 function nativeOf(call: Call): Leaf[] | null {
   const atom = ATOMS.get(call.name);
   const rows = NATIVE_BY_ATOM.get(call.name);
+
+  if (atom?.native !== undefined) {
+    return [{ kind: 'name', text: atom.native(call.value), negated: call.negated }];
+  }
 
   if (atom?.stretch === undefined || atom.every === undefined || rows === undefined) {
     return null;

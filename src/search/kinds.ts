@@ -59,18 +59,27 @@ export function text(value: string): string {
 text.help = 'Type part of a name between the brackets.';
 
 /**
- * A text value matched against the whole of a name rather than part of one, as a tag is: `keep` finds a tag called
- * `Keep` and not one called `Keepers`. Folded as `fold` folds a name, spaces too, so `pvp great` meets `PvP:Great`,
- * whose colon the call cannot hold and the Search box writes as a space.
+ * A text value matched against the start of a name, as the game's `#keep` finds a tag called `Keepers`. Handed on as
+ * typed, for `starts` to fold as it folds a typed `#keep`, so a value the fold leaves nothing of, such as an emoji, is
+ * compared as typed rather than refused as `text` refuses it.
  */
-export function whole(value: string): string {
-  return text(value).replaceAll(' ', '');
+export function prefix(value: string): string {
+  return value;
 }
 
-whole.help = 'Type the whole name between the brackets.';
+prefix.help = 'Type a name, or the start of one, between the brackets.';
 
-/** Whether a needle `whole` read is the whole of any of the names a row has. No names at all is no. */
-export const named = (needle: string, names: readonly string[]): boolean => names.some((name) => fold(name) === needle);
+/**
+ * Whether a name starts with what was typed, folded as the Search page's suggestions fold a name, so `mrmime` finds Mr.
+ * Mime. Text the fold leaves nothing of, a Japanese nickname say, is compared as typed instead: folded to nothing, it
+ * would be the start of every name.
+ */
+export function starts(name: string, typed: string, exactly = false) {
+  const asked = fold(typed);
+  const [one, other] = asked === '' ? [name.toLowerCase(), typed.toLowerCase()] : [fold(name), asked];
+
+  return exactly ? one === other : one.startsWith(other);
+}
 
 /**
  * Whether a needle is in the names a row could have. A row names several where the export does not settle which one it

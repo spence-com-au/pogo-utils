@@ -173,13 +173,13 @@ test('a term row carries its group’s help, and a range row says how to write a
 
 test('every row that writes a whole search reads back as the pill it names', () => {
   /*
-   * A range's own row writes its bare phrase for a reader to finish, an atom's row its empty call and a slot row its
-   * mark, so none of them is a search yet. Everything else is text the box hands straight to the parser, and a row
-   * reading back as anything but its own pill would put a different search on the cards than the one the list said it
-   * would.
+   * A range's own row writes its bare phrase for a reader to finish, an atom's row its empty call wherever it is
+   * filed and a slot row its mark, so none of them is a search yet. Everything else is text the box hands straight to
+   * the parser, and a row reading back as anything but its own pill would put a different search on the cards than the
+   * one the list said it would.
    */
   const unfinished = new Set(['Ranges', 'Local only', 'Move slots']);
-  const whole = catalogue().filter((row) => !unfinished.has(row.kind));
+  const whole = catalogue().filter((row) => !unfinished.has(row.kind) && !row.writes.endsWith('()'));
 
   for (const row of whole) {
     const { tree } = read(row.writes);
@@ -275,6 +275,10 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   const rows = browse('Local only');
 
   for (const atom of ATOMS.values()) {
+    if (atom.group !== undefined) {
+      continue;
+    }
+
     expect(rows.find((row) => row.writes === `${atom.name}()`)).toMatchObject({
       label: atom.label,
       kind: 'Local only',
@@ -282,10 +286,17 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
     });
   }
 
+  // `tag(…)` is the game's `#`, so it sits with Tagged rather than with the calls Copy cannot write.
+  expect(rows.some((row) => row.writes === 'tag()')).toBe(false);
+  expect(browse('Kept aside').find((row) => row.writes === 'tag()')).toMatchObject({
+    label: 'Tag (specific)',
+    kind: 'Kept aside',
+  });
+
   const help = (name: string) => ATOMS.get(name)?.help;
 
   expect(help('costume')).toMatch(/part of a name/);
-  expect(help('tag')).toMatch(/whole name/);
+  expect(help('tag')).toMatch(/start of one/);
   expect(help('iv')).toMatch(/0 to 45/);
   expect(help('attack')).toMatch(/0 to 15/);
   expect(help('caught')).toMatch(/\.\./);
