@@ -33,7 +33,7 @@ import {
 import { RANGES_BY_ID, type RangeId } from './terms.js';
 import { isGroup, type Leaf, type Node } from './tree.js';
 
-/** True or false where the export settles the atom, null where the row cannot answer. Mirrors `judge.ts`'s `Answer`. */
+/** True or false where the export settles the atom, null where the row cannot answer. */
 export type Answer = boolean | null;
 
 /** One registered function atom. */

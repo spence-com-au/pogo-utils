@@ -19,7 +19,7 @@ import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { type MaxMoves, type Row } from '../tools/inventory/snapshot.mts';
-import { ATOMS, tagged } from './atoms.js';
+import { ATOMS, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
 import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -43,9 +43,6 @@ export interface Collection {
   >;
   now: number;
 }
-
-/** True or false where the export settles it, null where it does not. */
-type Answer = boolean | null;
 
 const verdict = (answer: Answer): Verdict => (answer === null ? 'unsure' : answer ? 'yes' : 'no');
 
