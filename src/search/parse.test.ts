@@ -160,6 +160,39 @@ test('the second spelling the game takes of a chip arrives as that chip, and is 
   ]);
 });
 
+test('the Remote Trade tag arrives as its chip with or without the `#`, and is written with it', () => {
+  /*
+   * Niantic's FAQ 5312 names the tag the game makes for Remote Trades, and the community phrase list reads a tag by its
+   * bare name as well as behind a `#`. Read as names, both drew a name pill, and the bare one was judged as a nickname.
+   */
+  const typed = ['remote trade', '#remote trade', '!remote trade', '!#remote trade', 'Remote Trade', '#REMOTE TRADE'];
+
+  expect(Object.fromEntries(typed.map((text) => [text, onlyPill(text)]))).toEqual({
+    'remote trade': { kind: 'term', id: 'remotetrade', negated: false },
+    '#remote trade': { kind: 'term', id: 'remotetrade', negated: false },
+    '!remote trade': { kind: 'term', id: 'remotetrade', negated: true },
+    '!#remote trade': { kind: 'term', id: 'remotetrade', negated: true },
+    'Remote Trade': { kind: 'term', id: 'remotetrade', negated: false },
+    '#REMOTE TRADE': { kind: 'term', id: 'remotetrade', negated: false },
+  });
+
+  expect(Object.fromEntries(typed.map((text) => [text, stringFor(text)]))).toEqual({
+    'remote trade': '#remote trade',
+    '#remote trade': '#remote trade',
+    '!remote trade': '!#remote trade',
+    '!#remote trade': '!#remote trade',
+    'Remote Trade': '#remote trade',
+    '#REMOTE TRADE': '#remote trade',
+  });
+
+  // `remotetrade` is the Friends list's phrase, which storage does not read, and `#remote` is a tag the reader is still
+  // typing the name of: both stay the reader's own text.
+  expect(['remotetrade', '#remote'].map(onlyPill)).toEqual([
+    { kind: 'name', text: 'remotetrade', negated: false },
+    { kind: 'name', text: '#remote', negated: false },
+  ]);
+});
+
 test('a span arrives as the range pill it is', () => {
   const cp = RANGES.find((range) => range.id === 'cp');
 

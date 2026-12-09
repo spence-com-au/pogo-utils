@@ -332,11 +332,26 @@ export const GROUPS: readonly Group[] = [
       { id: 'favorite', term: 'favorite', label: 'Favourite', spellings: ['favourite'] },
 
       /**
-       * A tag is searched by the name its owner gave it, so `#` — the game's "has any tag at all" — is the only tag
-       * search a chip can offer without knowing what a reader called theirs. Ruling it out writes `!#`, the untagged
-       * half, which is what makes one chip enough for both.
+       * A tag is searched by the name its owner gave it, so `#` — the game's "has any tag at all" — is the one search
+       * for the tags a reader named that a chip can offer without knowing what they called theirs. Ruling it out
+       * writes `!#`, the untagged half, which is what makes one chip enough for both.
        */
       { id: 'tagged', term: '#', label: 'Tagged' },
+
+      /**
+       * The one tag the game names itself. Niantic's FAQ 5312: "you will automatically unlock a special Remote Trade
+       * tag that you can use to mark the Pokémon you want to offer in trade with your Forever Friends."
+       *
+       * Written behind a `#`, which the community phrase list reads as "Pokemon tagged with tag {tag}" and nothing
+       * else. Its bare `{tag}` row finds the tag too, so a typed `remote trade` arrives as this chip, but a bare word
+       * is matched against names as well, and a nickname's twelve characters are just enough to spell this one. The
+       * list's `remotetrade` is not a spelling of it: that row is in its Friends table, a different search box, and
+       * finds the friends you have a Remote Trade open with rather than any Pokémon.
+       *
+       * The tag's English name is read off the FAQ's capitals rather than checked in the game, and a game in another
+       * language names it in that language — a Japanese one calls it リモート交換 — which no English term finds.
+       */
+      { id: 'remotetrade', term: '#remote trade', label: 'Remote Trade Tag', spellings: ['remote trade'] },
     ],
   },
   {

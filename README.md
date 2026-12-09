@@ -282,7 +282,9 @@ wheel for fifteen and no more, so the operator in each term's label is what says
 Two shapes the catalogue cannot hold are typed as they are: a move behind `@` and its slot, `@3crunch`, for which the
 completions offer the four slots, and a tag behind `#`, where only the reader knows what they called theirs. The game's
 own priority is what lets one mark serve the whole `@` family — a type is read before a move of the same name — and it
-is also the catch, so the move Psychic answers to `@psychi`.
+is also the catch, so the move Psychic answers to `@psychi`. The one tag the game names itself is the exception to the
+second: the Remote Trade tag it makes for trading with Forever Friends is a chip, which writes `#remote trade` and reads
+the bare `remote trade` as well.
 
 **Four phrases are a span wearing a word**, which the list calls shortcuts: `mega` is `mega0-`, `count` is `count2-`,
 and `dynamax` and `gigantamax` are those ranges open at the top. Those are read on the way in, so the game's own

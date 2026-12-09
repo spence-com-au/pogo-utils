@@ -625,6 +625,21 @@ test('a tag typed by its name is one of the Pokémon’s own, whatever its case'
   expect(ask('#dupes, #trade', PIKACHU)).toBe('no');
 });
 
+test('the Remote Trade tag is the tag the game names that, and a tag of the reader’s own called Trade is not it', () => {
+  const offered: Row = { ...PIKACHU, tags: ['Keepers', 'Remote Trade'] };
+
+  expect(ask('#remote trade', offered)).toBe('yes');
+  expect(ask('remote trade', offered)).toBe('yes');
+  expect(ask('!#remote trade', offered)).toBe('no');
+  expect(ask('#remote trade', PIKACHU)).toBe('no');
+  expect(ask('#remote trade', MAROWAK)).toBe('no');
+  expect(ask('#trade', MAROWAK)).toBe('yes');
+
+  // A name pill holding either spelling, as a link can carry one, is the chip as well.
+  expect(judge(named('remote trade'), offered)).toBe('yes');
+  expect(judge(named('#remote trade'), PIKACHU)).toBe('no');
+});
+
 test('a name pill whose text is a catalogue term reads as that term', () => {
   // `IDS_BY_TERM`'s doc comment has it: a name pill holding `dark` is the Dark type, and a link can carry `@fire`,
   // `@special`, `@weather` and `@3move` as name pills too. The grid reads each the way a typed query of it does —
