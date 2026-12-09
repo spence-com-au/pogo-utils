@@ -1,9 +1,8 @@
 /**
  * The settings control at the end of the top bar, beside the notifications, on every tab: a gear that opens a panel
  * for what belongs to the browser rather than to any one page. So far that is the backup of everything this app keeps
- * in `localStorage` and IndexedDB — export it as a file, or import one back — which lived on the Events page while the
- * events preferences were the only thing stored, and moved here once other tabs had choices of their own worth
- * carrying. The phone held over WebUSB was here too, and has a control of its own in the bar now, in `phone.tsx`.
+ * in `localStorage` and IndexedDB — export it as a file, or import one back. The phone held over WebUSB has a control
+ * of its own in the bar, in `phone.tsx`.
  */
 
 import { useRef, useState } from 'preact/hooks';
