@@ -23,8 +23,8 @@ export type Recording = ChildProcess & { stdout: Readable; stderr: Readable };
 const adbArgs = (serial: string | undefined, ...args: string[]) => [...(serial ? ['-s', serial] : []), ...args];
 
 /**
- * `screenrecord` writing H.264 to its stdout, for `seconds`. Its stdout carries nothing else — `exec-out` keeps stderr
- * apart, where `shell` would merge it — so whatever arrives decodes.
+ * `screenrecord` writing H.264 to its stdout, for `seconds`. `exec-out` runs it without adb's shell protocol, so its
+ * stdout carries whatever it writes to stderr as well, and the process's own stderr only what `adb` writes.
  */
 export function screenrecord(serial: string | undefined, size: Size, seconds = RECORD_LIMIT_S): Recording {
   return spawn('adb', adbArgs(serial, 'exec-out', ...recordCommand(size, seconds)), {
