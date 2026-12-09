@@ -5,8 +5,8 @@
  * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume
  * on a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is
  * its base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
- * background and an event's, a species the game master does not know, and the egg, which is left out. The move table is
- * made up here, the loader that reads the real one living in the scan script.
+ * background and an event's, a Pokémon in Hyper Training, a species the game master does not know, and the egg, which is
+ * left out. The move table is made up here, the loader that reads the real one living in the scan script.
  */
 
 import { BALLS, parseSnapshot, rowsOf, trainerOf, type Display, type Snapshot } from './snapshot.mts';
@@ -338,6 +338,21 @@ test('the balls are numbered as the protocol package’s `Item` enum numbers the
   const balls = [...numbered].filter(([, name]) => /^ITEM_\w*_BALL(?:_\w+)?$/.test(name)).map(([number]) => number);
 
   expect(balls).toEqual(Object.keys(BALLS).map(Number));
+});
+
+test('a Pokémon is in Hyper Training where the export flags it', () => {
+  expect(rows.filter((row) => row.training).map((row) => row.raw.formName)).toEqual(['DeoxysAttack']);
+});
+
+/**
+ * No export seen yet has a Pokémon in training, so the flag is read by its name in the protocol package: a new version
+ * that drops or renames it fails here in its Dependabot pull request.
+ */
+test('the training flag is the protocol package’s `is_actively_training`', () => {
+  const typings = readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.d.ts'), 'utf8');
+  const proto = /\binterface IPokemonProto \{([^}]*)\}/.exec(typings)?.[1] ?? '';
+
+  expect(proto).toMatch(/\bis_actively_training\?: \(boolean\|null\);/);
 });
 
 test('origin fields read off the export, null and empty where an older export leaves them out', () => {

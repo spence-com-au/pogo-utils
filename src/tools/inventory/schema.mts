@@ -227,6 +227,7 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
   caughtInParty: asBoolean,
   deployedFortId: asString,
   breadMoves: asBreadMoves,
+  isActivelyTraining: asBoolean,
 };
 
 /**

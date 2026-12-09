@@ -583,6 +583,9 @@ export function judging({ rows, data, now }: Collection) {
         return row.party;
       case 'defender':
         return row.defender;
+      case 'hypertraining':
+        // Off the export's `isActivelyTraining`, which no export seen yet has true: `Mon` says why it is read so.
+        return row.training;
       case 'background':
         return row.background !== 'none';
 

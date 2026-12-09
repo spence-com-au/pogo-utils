@@ -77,6 +77,14 @@ export interface Mon {
   cpMultiplier: number;
   additionalCpMultiplier: number;
 
+  /**
+   * The IVs, with what Hyper Training has added already in them. The export also lists those points on their own,
+   * under a `bonusStatLevel` this does not read: `bonusIndividualAttack`, `bonusIndividualDefense` and
+   * `bonusIndividualStamina`, as the protocol package's `PokemonBonusStatLevelProto` names them. The user's export of
+   * 2 December 2026 carries it on 439 Pokémon, all zero but a Rayquaza's Defence of 3, and that Rayquaza's IVs read
+   * 15/15/15. A training raises a stat one point a task, to 15 at most, and cannot start on a Pokémon whose three are
+   * all 15, so the Rayquaza's Defence was 12 and the 15 is the trained one. Its CP was not checked against either.
+   */
   individualAttack: number;
   individualDefense: number;
   individualStamina: number;
@@ -123,6 +131,14 @@ export interface Mon {
    * 3 lists types 1, 3 and 2 in that order.
    */
   breadMoves: readonly BreadMove[];
+
+  /**
+   * Whether it is in Hyper Training now, which is what the game's `hypertraining` search finds. The protocol package's
+   * `PokemonProto` names it `is_actively_training`, and the account's `activeTrainingPokemon` is its list of the
+   * Pokémon in training by id. Neither has been seen marking one: in the user's export of 2 December 2026 all 13,385
+   * Pokémon are false and the list is empty, and starting a training takes a Bottle Cap.
+   */
+  isActivelyTraining: boolean;
 
   /**
    * The fields below are optional, and a row says null or empty for each one missing rather than guessing. The made-up
@@ -335,6 +351,9 @@ export interface Row {
 
   /** Defending a gym. */
   defender: boolean;
+
+  /** In Hyper Training now. One whose training is done is false. */
+  training: boolean;
 
   /** What its background shows, `none` for no background, and null for a card too new for the game master to know. */
   background: Background | 'none' | null;
@@ -594,6 +613,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     hatched: mon.hatchedFromEgg,
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',
+    training: mon.isActivelyTraining,
     background: backgroundOf(data, card),
     megaLevel: display?.megaEvolutionLevel?.level ?? 0,
     ball: ballOf(mon.pokeball),
