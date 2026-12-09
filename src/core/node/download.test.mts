@@ -288,8 +288,8 @@ test('typings that give no card are refused, not read as an empty table', () => 
   expect(() => backgroundsOf('namespace Rpc {\n  enum LocationCardType {\n    UNSET = 0\n  }\n}')).toThrow(
     'no `LocationCard` enum',
   );
-  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET: 0,\n    LC_2023_X: 1'))).toThrow('names no card');
-  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET = 0'))).toThrow('names no card');
+  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET: 0,\n    LC_2023_X: 1'))).toThrow('names nothing');
+  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET = 0'))).toThrow('names nothing');
 });
 
 /**
