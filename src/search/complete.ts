@@ -8,8 +8,8 @@
  * type finds out what there is without reading the whole catalogue to do it. A word begun is offered a short, flat list
  * of what it could become, the kind of each row said beside it rather than over a run of them: headings over a list
  * that is a handful of rows long were most of what there was to read. And a caret between an atom's brackets is
- * offered values for it: the species for `species(…)`, and the costumes, forms and nicknames of the reader's own
- * export for the three atoms that look for those.
+ * offered values for it: the species for `species(…)`, and the costumes, forms, nicknames and tags of the reader's
+ * own export for the four atoms that look for those.
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
  * an empty call, every named level by its own word and the move slots — with the species list behind them.
@@ -226,8 +226,8 @@ export function completions(typed: string): Completion[] {
 }
 
 /**
- * The names an atom's value can be completed from, beyond the species the dex always has: the costumes, forms and
- * nicknames in the reader's export, by the atom that looks for each, the ones on the most Pokémon first.
+ * The names an atom's value can be completed from, beyond the species the dex always has: the costumes, forms,
+ * nicknames and tags in the reader's export, by the atom that looks for each, the ones on the most Pokémon first.
  */
 export type Owned = Readonly<Record<string, readonly string[]>>;
 
@@ -273,12 +273,13 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
   costume: tally(rows.flatMap((row) => row.costume ?? [])),
   form: tally(rows.flatMap((row) => (row.form === null ? [] : [row.form]))),
   nickname: tally(rows.flatMap((row) => (row.nickname ? [row.nickname] : []))),
+  tag: tally(rows.flatMap((row) => row.tags)),
 });
 
 /**
  * The names a value being typed could be, those starting with it first. The species come from the dex, as the rows of
  * a word do; the rest from the export, all of them while nothing is typed, which is how a reader finds which costumes
- * they have.
+ * or tags they have.
  */
 function named(atom: string, typed: string, owned: Owned) {
   if (atom === 'species') {

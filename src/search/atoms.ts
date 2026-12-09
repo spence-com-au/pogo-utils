@@ -17,7 +17,7 @@
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { among, dateRange, holds, numberRangeUpTo, text, type Kind, type Stretch } from './kinds.js';
+import { among, dateRange, holds, named, numberRangeUpTo, text, whole, type Kind, type Stretch } from './kinds.js';
 import { RANGES_BY_ID, type RangeId } from './terms.js';
 import { isGroup, type Leaf, type Node } from './tree.js';
 
@@ -131,6 +131,13 @@ const REGISTRY: readonly Atom[] = [
   atom('species', 'Species (contains)', text, (needle, row) =>
     among(needle, row.species === null ? null : [row.species]),
   ),
+
+  /*
+   * A tag the reader gave the Pokémon, by its whole name: `tag(keep)` finds a tag called `Keep` and not `Keepers`, both
+   * of which the game's `#keep` finds, completing the name. So the game has no term for it, and it stays local-only.
+   * The export names every tag on every Pokémon, so this always answers.
+   */
+  atom('tag', 'Tag (exact)', whole, (needle, row) => named(needle, row.tags)),
 
   /*
    * The IVs as numbers, where the game's search only has appraisal bars (`4attack`) and stars (`3*`): the three added

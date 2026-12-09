@@ -285,6 +285,7 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   const help = (name: string) => ATOMS.get(name)?.help;
 
   expect(help('costume')).toMatch(/part of a name/);
+  expect(help('tag')).toMatch(/whole name/);
   expect(help('iv')).toMatch(/0 to 45/);
   expect(help('attack')).toMatch(/0 to 15/);
   expect(help('caught')).toMatch(/\.\./);
@@ -321,12 +322,12 @@ test('a species call is offered the species, and taking one closes the call with
   });
 });
 
-test('the calls that look for a costume, a form or a nickname are offered what the export holds', () => {
+test('the calls that look for a costume, a form, a nickname or a tag are offered what the export holds', () => {
   const owned = ownedBy([
-    { costume: ['Gofest 2026 Cap Red'], form: null, nickname: 'Great PvP' },
-    { costume: ['Holiday 2022'], form: 'Alola', nickname: '' },
-    { costume: ['Holiday 2022'], form: 'Alola', nickname: 'pvp: ultra' },
-    { costume: null, form: 'Origin', nickname: null },
+    { costume: ['Gofest 2026 Cap Red'], form: null, nickname: 'Great PvP', tags: ['Keepers'] },
+    { costume: ['Holiday 2022'], form: 'Alola', nickname: '', tags: ['Trade', 'Keepers'] },
+    { costume: ['Holiday 2022'], form: 'Alola', nickname: 'pvp: ultra', tags: [] },
+    { costume: null, form: 'Origin', nickname: null, tags: ['PvP:Great'] },
   ] as unknown as Parameters<typeof ownedBy>[0]);
 
   // The one on the most Pokémon first, and an empty nickname is none.
@@ -334,7 +335,12 @@ test('the calls that look for a costume, a form or a nickname are offered what t
     costume: ['Holiday 2022', 'Gofest 2026 Cap Red'],
     form: ['Alola', 'Origin'],
     nickname: ['Great PvP', 'pvp: ultra'],
+    tag: ['Keepers', 'PvP:Great', 'Trade'],
   });
+
+  // A tag call is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
+  expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);
+  expect(take('tag(pv|)', 'pvp great', owned)).toBe('tag(pvp great)|');
 
   // All of them before anything is typed; then those starting with what was, ahead of those that hold it.
   expect(offeredAt('costume(|', owned).map((row) => row.label)).toEqual(['Holiday 2022', 'Gofest 2026 Cap Red']);

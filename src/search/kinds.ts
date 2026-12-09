@@ -59,6 +59,20 @@ export function text(value: string): string {
 text.help = 'Type part of a name between the brackets.';
 
 /**
+ * A text value matched against the whole of a name rather than part of one, as a tag is: `keep` finds a tag called
+ * `Keep` and not one called `Keepers`. Folded as `fold` folds a name, spaces too, so `pvp great` meets `PvP:Great`,
+ * whose colon the call cannot hold and the Search box writes as a space.
+ */
+export function whole(value: string): string {
+  return text(value).replaceAll(' ', '');
+}
+
+whole.help = 'Type the whole name between the brackets.';
+
+/** Whether a needle `whole` read is the whole of any of the names a row has. No names at all is no. */
+export const named = (needle: string, names: readonly string[]): boolean => names.some((name) => fold(name) === needle);
+
+/**
  * Whether a needle is in the names a row could have. A row names several where the export does not settle which one it
  * is, so this is yes when every one holds the needle, no when none does and unsure when only some do. No names at all
  * is no, and null is a row that cannot say.
