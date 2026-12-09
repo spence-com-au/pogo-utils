@@ -7,6 +7,7 @@
  * which is why the two readers are separate and both sit on the primitives in `gpx.ts`.
  */
 
+import { byCodeUnit } from './code-unit.js';
 import { MIN_TRKPTS } from './gpx-dialect.js';
 import { eachTrack, entryCoords, entryCountry, entryGpx, entryName, extText, placeName } from './gpx.js';
 
@@ -90,7 +91,7 @@ export function fmtDist(m: number): string {
  * rather than a different one — `<` over two distinct strings is exactly what the default does.
  */
 export function byKey(a: readonly [string, unknown], b: readonly [string, unknown]): number {
-  return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0;
+  return byCodeUnit(a[0], b[0]);
 }
 
 /**

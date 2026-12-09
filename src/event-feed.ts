@@ -6,6 +6,7 @@
  * pokemongo.com's announcements.
  */
 
+import { byCodeUnit } from './code-unit.ts';
 import type { FeedEvent, RouteCounts } from './types.js';
 
 /**
@@ -89,12 +90,6 @@ export function prunable(
     local.filter((event) => ended(event, now) && !carried.has(event.eventID)).map((event) => event.eventID),
   );
 }
-
-/**
- * Orders by code unit rather than through `localeCompare`, whose collation varies with the ICU build — a runner on a
- * different Node would reorder a committed file having changed nothing in it.
- */
-export const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** A previous vend's `start` and `end` for one event, as `datesOf` gathers them for `vendable` to carry forward. */
 export interface FeedDates {

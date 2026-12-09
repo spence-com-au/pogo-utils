@@ -5,7 +5,8 @@
  * decision to a case.
  */
 
-import { byCodeUnit, HAS_ZONE, routeSummary, webLink } from './event-feed.ts';
+import { byCodeUnit } from './code-unit.ts';
+import { HAS_ZONE, routeSummary, webLink } from './event-feed.ts';
 import { DIST, EVENTS_FEED } from './generated.ts';
 import { toHash } from './page-table.ts';
 import RECURRING_TYPES from './recurring-types.ts';

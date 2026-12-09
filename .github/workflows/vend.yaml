@@ -9,6 +9,7 @@ on:
       - '.github/workflows/vend.yaml'
       - 'data/events.json'
       - 'scripts/vend-*.mts'
+      - 'src/code-unit.ts'
       - 'src/coin-bag/release.ts'
       - 'src/core/game-master.mts'
       - 'src/core/node/download.mts'

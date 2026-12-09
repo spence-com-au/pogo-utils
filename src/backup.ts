@@ -27,6 +27,7 @@
  * alone.
  */
 
+import { byCodeUnit } from './code-unit.js';
 import { said } from './errors.js';
 import { databaseNames, readDatabase, replaceDatabase, type Stores } from './indexed-db.js';
 import { KEY_PREFIX, NAMESPACE } from './storage-namespace.js';
@@ -157,7 +158,7 @@ export async function writeBackup(): Promise<string> {
 
 /** `record` with its names in code-unit order, the order `JSON.stringify` writes them in. */
 const sorted = <T>(record: Record<string, T>): Record<string, T> =>
-  Object.assign(groupOf(), Object.fromEntries(Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))));
+  Object.assign(groupOf(), Object.fromEntries(Object.entries(record).sort(([a], [b]) => byCodeUnit(a, b))));
 
 /** Paths a level at a time: a path before any below it, and the names within a group in code-unit order. */
 function byLevel(a: readonly string[], b: readonly string[]): number {

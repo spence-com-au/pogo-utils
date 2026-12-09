@@ -43,7 +43,8 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
-import { byCodeUnit, LOCAL_EVENTS, UPSTREAM_URL } from '../../../../src/event-feed.ts';
+import { byCodeUnit } from '../../../../src/code-unit.ts';
+import { LOCAL_EVENTS, UPSTREAM_URL } from '../../../../src/event-feed.ts';
 import type { FeedEvent } from '../../../../src/types.js';
 import {
   type Article,

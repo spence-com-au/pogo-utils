@@ -5,7 +5,7 @@
  * each rule to a document it turns down.
  */
 
-import { byCodeUnit } from './event-feed.ts';
+import { byCodeUnit } from './code-unit.ts';
 import { MIN_TRKPTS, PGR_FIELDS, PGR_NS } from './gpx-dialect.ts';
 import { elementChildren, entryElements, eventRefs, parseGpx } from './gpx-source.mts';
 import type { RouteCounts } from './types.js';
