@@ -195,7 +195,7 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
 
   // A costume is drawn only where the costume is picked.
   expect(spriteOf(drawn(8, ['species']))).toBe(`${ICON_BASE}pm25.icon.png`);
-  expect(spriteOf(drawn(8, ['species', 'costume']))).not.toBe(`${ICON_BASE}pm25.icon.png`);
+  expect(spriteOf(drawn(8, ['species', 'costume']))).toBe(`${ICON_BASE}pm25.fGOFEST_2026_CAP_RED.icon.png`);
 
   // The marks and the lucky shimmer follow the same rule.
   expect(drawn(4, ['species'])).toMatchObject({ lucky: false });
