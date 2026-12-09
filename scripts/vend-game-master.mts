@@ -3,10 +3,9 @@
  * against, and that the export and the Search page name their rows and pictures from. A page fetches this rather than
  * the two files upstream, which are 22 MB for the 0.85 MB anything here consults.
  *
- * Nothing reads the clock, so the output is a pure function of the three things `loadGameData` downloads and the
- * protocol package the lockfile pins, and `git diff --quiet` after a run answers exactly "has the game master moved?".
- * That holds only if all three downloads are upstream's as of now, so they go into an empty directory rather than
- * `CACHE` and a failed download throws.
+ * Nothing reads the clock, so the output is a pure function of the four things `loadGameData` downloads, and
+ * `git diff --quiet` after a run answers exactly "has the game master moved?". That holds only if all four are
+ * upstream's as of now, so they go into an empty directory rather than `CACHE` and a failed download throws.
  *
  * Written unpruned. Dropping the per-form move pools would take it from 0.85 MB to 0.35 MB and is the one cut worth
  * refusing: a move read off the screen is matched against its form's pool.

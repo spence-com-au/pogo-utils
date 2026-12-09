@@ -1,7 +1,7 @@
 /**
- * The game master, the string table and the icon listing, downloaded and cached on disk, which is the half of
- * `../game-master.mts` only the CLIs have: a browser has no disk to keep a week's copy on, and the pages read the
- * vended `data/game-master.json` the build publishes rather than the 23 MB it is made from.
+ * The game master, the string table, the icon listing and the protocol, downloaded and cached on disk, which is the
+ * half of `../game-master.mts` only the CLIs have: a browser has no disk to keep a week's copy on, and the pages read
+ * the vended `data/game-master.json` the build publishes rather than the 23 MB it is made from.
  *
  * Every download is cached for a week, the game master being 19 MB and a scan of a few thousand Pokémon not the moment
  * to discover the network is down.
@@ -22,7 +22,6 @@ import {
 } from '../game-master.mts';
 import { decodePng, type Image } from '../png.mts';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 
 /**
@@ -37,14 +36,10 @@ const STRINGS =
   'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Texts/Latest%20APK/JSON/i18n_english.json';
 
 /**
- * The game's protocol as the community decodes it, from the `@na-ji/pogo-protos` dev dependency. Its `LocationCard`
- * enum is the only place that names the number the export gives a background by. A package rather than a download, so
- * the lockfile pins it, Dependabot proposes each new one for CI to test, and a scan or a test reads it off the disk.
- * Its typings, read as text, rather than its module, which is six times the size and would have to be run to be read,
- * and cannot run here: `pnpm-workspace.yaml` drops the `protobufjs` it loads, whose 6.x carries advisories no patched
- * release of that line fixes.
+ * The game master's protocol as alexelgt decodes it, a `.proto` read as text. Its `LocationCard` enum is the only place
+ * that names the number the export gives a background by.
  */
-const PROTOS = '@na-ji/pogo-protos/compiled.d.ts';
+const PROTOS = 'https://raw.githubusercontent.com/alexelgt/gmdecode/master/files/protofiles/gamemaster.proto';
 
 /**
  * What `pogo_assets` holds under `ICON_DIR`, which is 3,792 names in 874 KB and the only thing that says whether a form
@@ -71,6 +66,12 @@ export const ICON_CACHE = `icons-${ICON_DIR.toLowerCase().replaceAll(/[^a-z0-9]+
  * is out. Exported for `cli.test.mts` and `inventory/node/test-phone.mts`, which seed it.
  */
 export const GAME_MASTER_CACHE = `game-master-${new URL(GAME_MASTER).pathname.split('/')[1]?.toLowerCase()}.json`;
+
+/**
+ * Where the protocol is cached, named for whose decoding it is for the reason `GAME_MASTER_CACHE` is, and exported for
+ * the same tests, which seed it.
+ */
+export const PROTOS_CACHE = `protos-${new URL(PROTOS).pathname.split('/')[1]?.toLowerCase()}.proto`;
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
@@ -302,17 +303,17 @@ async function iconIndex(dir: string, refresh: boolean): Promise<ReadonlySet<str
 }
 
 /**
- * Each name in one enum of the protocol's typings against its number, leaving out the 0 every enum opens with for
- * unset, which the export writes for none at all.
+ * Each name in one enum of the protocol against its number, leaving out the 0 every enum opens with for unset, which
+ * the export writes for none at all.
  *
- * Throws on typings it cannot read a value out of, rather than giving an empty table, which the vend would publish and
- * the Search page would read as everything the enum numbers unknown.
+ * Throws on a protocol it cannot read a value out of, rather than giving an empty table, which the vend would publish
+ * and the Search page would read as everything the enum numbers unknown.
  */
-function enumOf(typings: string, name: string): Map<string, number> {
-  const body = new RegExp(`\\benum ${name} \\{([^}]*)\\}`).exec(typings)?.[1];
+function enumOf(proto: string, name: string): Map<string, number> {
+  const body = new RegExp(`\\benum ${name} \\{([^}]*)\\}`).exec(proto)?.[1];
 
   if (body === undefined) {
-    throw new Error(`they hold no \`${name}\` enum`);
+    throw new Error(`it holds no \`${name}\` enum`);
   }
 
   const values = new Map<string, number>();
@@ -324,26 +325,25 @@ function enumOf(typings: string, name: string): Map<string, number> {
   }
 
   if (values.size === 0) {
-    throw new Error(`their \`${name}\` enum names nothing as \`NAME = 1\``);
+    throw new Error(`its \`${name}\` enum names nothing as \`NAME = 1\``);
   }
 
   return values;
 }
 
-/** Every card's name against its number in the `LocationCard` enum of the protocol's typings. */
-function locationCardsOf(typings: string): Map<string, number> {
-  return enumOf(typings, 'LocationCard');
+/** Every card's name against its number in the `LocationCard` enum of the protocol. */
+function locationCardsOf(proto: string): Map<string, number> {
+  return enumOf(proto, 'LocationCard');
 }
 
 /**
- * Every background's kind by its number in the `LocationCard` enum of the protocol's typings. The game master states
- * the kind of 80 of the 281 cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card
- * it does not state goes by its name, as every special background it states is named `LC_SPECIAL…` and no location
- * card is.
+ * Every background's kind by its number in the `LocationCard` enum of the protocol. The game master states the kind of
+ * 80 of the 281 cards it lists, and lists none of the other 144 the enum names (on 2026-12-09). So a card it does not
+ * state goes by its name, as every special background it states is named `LC_SPECIAL…` and no location card is.
  *
- * Exported for `download.test.mts`, which hands it the ways a new version of the package could break it.
+ * Exported for `download.test.mts`, which hands it the ways a new copy of the protocol could break it.
  */
-export function backgroundsOf(typings: string, templates: readonly Template[] = []): Record<number, Background> {
+export function backgroundsOf(proto: string, templates: readonly Template[] = []): Record<number, Background> {
   const stated = new Map<string, string | undefined>();
 
   for (const { data } of templates) {
@@ -354,7 +354,7 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
 
   const cards: Record<number, Background> = {};
 
-  for (const [name, number] of locationCardsOf(typings)) {
+  for (const [name, number] of locationCardsOf(proto)) {
     const type = stated.get(name);
 
     cards[number] =
@@ -368,10 +368,10 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
 
 /**
  * The number of every background the game master marks eligible for a trainer's profile, in order. A card it marks
- * that the protocol's typings do not name yet is left out, which leaves a Pokémon with it as unsure as its kind is.
- * Empty where the game master marks none, which `vend-game-master.mts` refuses to publish.
+ * that the protocol does not name yet is left out, which leaves a Pokémon with it as unsure as its kind is. Empty where
+ * the game master marks none, which `vend-game-master.mts` refuses to publish.
  */
-export function profileBackgroundsOf(typings: string, templates: readonly Template[]): number[] {
+export function profileBackgroundsOf(proto: string, templates: readonly Template[]): number[] {
   const eligible = new Set(
     templates.flatMap(({ data }) =>
       data.locationCardSettings?.backgroundEligibilityStatus === 'ELIGIBLE'
@@ -380,21 +380,10 @@ export function profileBackgroundsOf(typings: string, templates: readonly Templa
     ),
   );
 
-  return [...locationCardsOf(typings)]
+  return [...locationCardsOf(proto)]
     .filter(([name]) => eligible.has(name))
     .map(([, number]) => number)
     .sort((a, b) => a - b);
-}
-
-/** What `read` makes of the installed protocol package's typings, naming the file where it cannot. */
-function fromProtocol<T>(read: (typings: string) => T): T {
-  const path = createRequire(import.meta.url).resolve(PROTOS);
-
-  try {
-    return read(readFileSync(path, 'utf8'));
-  } catch (error) {
-    throw new Error(`${path}: ${said(error)}`, { cause: error });
-  }
 }
 
 export async function loadGameData(cacheDir: string, refresh = false): Promise<GameData> {
@@ -791,9 +780,9 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  const protocol = fromProtocol((typings) => ({
-    backgrounds: backgroundsOf(typings, templates),
-    profileBackgrounds: profileBackgroundsOf(typings, templates),
+  const protocol = await cachedAs(cacheDir, PROTOS_CACHE, PROTOS, refresh, (bytes) => ({
+    backgrounds: backgroundsOf(String(bytes), templates),
+    profileBackgrounds: profileBackgroundsOf(String(bytes), templates),
   }));
 
   return {
@@ -882,7 +871,7 @@ export async function cached(dir: string, file: string, url: string, refresh: bo
  * the download that fetched them is over.
  *
  * Named here rather than at the two callers, because they are the ones that cannot: each relays a failure as a
- * two-space continuation rather than a crash, and a message naming nothing says neither which of the three files nor
+ * two-space continuation rather than a crash, and a message naming nothing says neither which of the four files nor
  * which of ~162 icons went unread.
  *
  * The copy is dropped rather than kept, this being the only place that knows it is no good — `cached` would read it

@@ -20,7 +20,9 @@ import {
   GAME_MASTER_CACHE,
   ICON_CACHE,
   loadGameData,
+  PROTOS_CACHE,
 } from './download.mts';
+import { PROTOCOL } from './test-cache.mts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -230,17 +232,26 @@ interface Seed {
 
   /** The artwork listing. */
   listing?: object;
+
+  /** The protocol, as the `.proto` its `LocationCard` enum is read from. */
+  protocol?: string;
 }
 
-/** What `loadGameData` makes of a game master of exactly `templates`, with the cache seeded so nothing is downloaded. */
-async function load(templates: object[], { strings = [], listing = { tree: [] } }: Seed = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'download-'));
+/** The cache seeded with a game master of exactly `templates`, and with everything else, so nothing is downloaded. */
+function seeded(templates: object[], { strings = [], listing = { tree: [] }, protocol = PROTOCOL }: Seed = {}) {
+  const dir = scratch();
 
   writeFileSync(join(dir, GAME_MASTER_CACHE), JSON.stringify(templates));
   writeFileSync(join(dir, 'english.json'), JSON.stringify({ data: strings }));
   writeFileSync(join(dir, ICON_CACHE), JSON.stringify(listing));
+  writeFileSync(join(dir, PROTOS_CACHE), protocol);
 
-  return loadGameData(dir);
+  return dir;
+}
+
+/** What `loadGameData` makes of a game master of exactly `templates`, with the cache seeded so nothing is downloaded. */
+async function load(templates: object[], seed?: Seed) {
+  return loadGameData(seeded(templates, seed));
 }
 
 /** The forms `loadGameData` makes of a game master of `templates`, beside the tables it requires and nothing else. */
@@ -248,10 +259,7 @@ async function formsOf(templates: object[], seed?: Seed) {
   return (await load([PLAYER_LEVEL, ...templates], seed)).forms;
 }
 
-/**
- * Read from the installed protocol package, so a new version whose typings no longer give the `LocationCard` enum, or
- * give it renumbered, fails here in its Dependabot pull request rather than at the next vend.
- */
+/** Numbered by the protocol's `LocationCard` enum, which `PROTOCOL` cuts back to four of its cards. */
 test('a background is special where its name says so, unless the game master states its kind', async () => {
   const card = (locationCard: string, cardType: string) => ({
     templateId: locationCard,
@@ -260,10 +268,7 @@ test('a background is special where its name says so, unless the game master sta
 
   const named = (await load([PLAYER_LEVEL])).backgrounds;
 
-  expect(Object.keys(named).length).toBeGreaterThan(400);
-  expect(named[0]).toBeUndefined();
-  expect(named[7]).toBe('location'); // LC_2023_BARCELONA_CITYSAFARI_001
-  expect(named[108]).toBe('special'); // LC_SPECIALBACKGROUND_2025_SEASON19
+  expect(named).toStrictEqual({ 1: 'location', 3: 'location', 7: 'location', 108: 'special' });
 
   const stated = await load([
     PLAYER_LEVEL,
@@ -276,26 +281,37 @@ test('a background is special where its name says so, unless the game master sta
 });
 
 /**
- * The two ways a new version of the package could stop giving the table: no `LocationCard` enum at all, or one whose
+ * The two ways a new copy of the protocol could stop giving the table: no `LocationCard` enum at all, or one whose
  * entries no longer read as `NAME = 1`. Either throws, rather than leaving every background's kind unknown.
  */
-test('typings that give no card are refused, not read as an empty table', () => {
-  const typings = (body: string) => `namespace Rpc {\n  enum LocationCard {\n${body}\n  }\n}`;
+test('a protocol that gives no card is refused, not read as an empty table', () => {
+  const proto = (body: string) => `message LocationCardSettingsProto {\n  enum LocationCard {\n${body}\n  }\n}`;
 
-  expect(backgroundsOf(typings('    LOCATION_CARD_UNSET = 0,\n    LC_SPECIALBACKGROUND_X = 2'))).toEqual({
+  expect(backgroundsOf(proto('    LOCATION_CARD_UNSET = 0;\n    LC_SPECIALBACKGROUND_X = 2;'))).toEqual({
     2: 'special',
   });
-  expect(() => backgroundsOf('namespace Rpc {\n  enum LocationCardType {\n    UNSET = 0\n  }\n}')).toThrow(
+  expect(() => backgroundsOf('message Types {\n  enum LocationCardType {\n    UNSET = 0;\n  }\n}')).toThrow(
     'no `LocationCard` enum',
   );
-  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET: 0,\n    LC_2023_X: 1'))).toThrow('names nothing');
-  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET = 0'))).toThrow('names nothing');
+  expect(() => backgroundsOf(proto('    LOCATION_CARD_UNSET: 0;\n    LC_2023_X: 1;'))).toThrow('names nothing');
+  expect(() => backgroundsOf(proto('    LOCATION_CARD_UNSET = 0;'))).toThrow('names nothing');
 });
 
 /**
- * The game master marks which cards a trainer's profile can show as well as the Pokémon. Read against the installed
- * package's `LocationCard` enum, as the kinds above are, so a card the game master marks but the enum does not name yet
- * is left out rather than given a number.
+ * A copy of the protocol that gives no card, as an error page served with a 200 would be, fails the load by its URL and
+ * is dropped, so the next run downloads it again rather than reading it back for the rest of the week.
+ */
+test('a cached protocol that gives no card is refused by its URL and dropped', async () => {
+  const dir = seeded([PLAYER_LEVEL], { protocol: '<html>Not found</html>' });
+
+  await expect(loadGameData(dir)).rejects.toThrow(/gamemaster\.proto: it holds no `LocationCard` enum/);
+  expect(existsSync(join(dir, PROTOS_CACHE))).toBe(false);
+});
+
+/**
+ * The game master marks which cards a trainer's profile can show as well as the Pokémon. Read against the protocol's
+ * `LocationCard` enum, as the kinds above are, so a card the game master marks but the enum does not name yet is left
+ * out rather than given a number.
  */
 test('a background the game master marks eligible is one the profile can show', async () => {
   const card = (locationCard: string, backgroundEligibilityStatus?: string) => ({
