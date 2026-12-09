@@ -47,7 +47,7 @@
 import { said } from '../src/errors.ts';
 import { adbCli, adbHeld } from '../src/core/node/adb-cli.mts';
 import { Device, type Transport } from '../src/core/adb.mts';
-import { configWith, DEFAULTS, type Point } from '../src/tools/inventory/config.mts';
+import { configWith, DEFAULTS, type Config, type Point } from '../src/tools/inventory/config.mts';
 import { CACHE, cachedIcon, loadGameData } from '../src/core/node/download.mts';
 import { tesseractCli } from '../src/core/node/ocr-cli.mts';
 import { useEngine } from '../src/core/ocr.mts';
@@ -140,12 +140,17 @@ function count(option: string, value: string | undefined, fallback: number): num
 // The CLI reads with the Tesseract on `PATH`; the pages install the WebAssembly build in its place.
 useEngine(tesseractCli);
 
-// Read here rather than in `configWith`, `config.mts` being shared with the browser, which has no file to read.
-// `--user` goes over the file's `"user"`, as a flag typed for one run should over a file kept for every run.
-const config = {
-  ...(options.config === undefined ? DEFAULTS : configWith(JSON.parse(readFileSync(options.config, 'utf8')))),
-  ...(options.user === undefined ? {} : { user: count('user', options.user, 0) }),
-};
+/**
+ * The walk's taps, swipes and waits, read here rather than in `configWith`, `config.mts` being shared with the browser,
+ * which has no file to read. `--user` goes over the file's `"user"`, as a flag typed for one run should over a file
+ * kept for every run.
+ */
+function dexConfig(): Config {
+  return {
+    ...(options.config === undefined ? DEFAULTS : configWith(JSON.parse(readFileSync(options.config, 'utf8')))),
+    ...(options.user === undefined ? {} : { user: count('user', options.user, 0) }),
+  };
+}
 
 /**
  * The whole box as `inventory.jsonl`, read off PGSharp's export: every Pokémon the game has in hand, decoded, read with
@@ -210,7 +215,7 @@ function dexRange() {
  *
  * `held` is the shell the touchscreen is made on, which the caller closes once the walk is over.
  */
-async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>) {
+async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, config: Config) {
   const out = passed.includes('out') ? options.out : 'pokedex.jsonl';
   const device = new Device(adbCli(options.serial));
   await device.check();
@@ -302,16 +307,24 @@ async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>) {
 }
 
 // Last, so that everything above is initialised before anything runs.
-if (command === 'scan') {
-  await scan();
-} else if (command === 'dex') {
-  const range = dexRange();
-  const held = adbHeld(options.serial);
-
+if (command === 'scan' || command === 'dex') {
   try {
-    await dex(held, range);
-  } finally {
-    held.close();
+    if (command === 'scan') {
+      await scan();
+    } else {
+      const range = dexRange();
+      const config = dexConfig();
+      const held = adbHeld(options.serial);
+
+      try {
+        await dex(held, range, config);
+      } finally {
+        held.close();
+      }
+    }
+  } catch (error) {
+    console.error(said(error));
+    process.exitCode = 1;
   }
 } else {
   (command === 'help' ? console.log : console.error)(USAGE);
