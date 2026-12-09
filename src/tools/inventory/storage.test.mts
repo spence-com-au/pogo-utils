@@ -146,6 +146,16 @@ test('a game already in front is said to be, with only the focus read and no lau
   expect(sent).toStrictEqual([['dumpsys', 'window', 'displays']]);
 });
 
+test("a work profile's game in front is taken as the user to keep, with no install query and no launch", async () => {
+  const { sent, device } = phone(DEFAULTS.package, { user: 10, installs: [0, 10] });
+  const said: string[] = [];
+
+  await toFront(device, config(), (message) => said.push(message));
+
+  expect(said).toStrictEqual(['Pokémon GO is already in front']);
+  expect(sent).toStrictEqual([['dumpsys', 'window', 'displays']]);
+});
+
 test('a game not in front is launched for the one user it is installed for, and the launch said', async () => {
   const { sent, device } = phone('NotificationShade');
   const said: string[] = [];
