@@ -448,9 +448,9 @@ test('the catch date is counted in days where the reader is, and in the year it 
 
 /**
  * Two moments by the local clock, built inside the swept body, because a date built at module scope is in whatever zone
- * the machine is in. The pairs straddle midnight by an hour, so only a count of calendar days where the reader is can
- * tell a day old from a same-day catch; and each runs across a clock change in one of the swept zones, so a count of
- * 86,400,000ms spans is a day out there as well.
+ * the machine is in. The June pairs straddle midnight by an hour, so only a count of calendar days where the reader is
+ * can tell a day old from a same-day catch. The clock-change pairs span a 25- or 23-hour day in one of the swept zones,
+ * so a count of 86,400,000ms spans is a day out there.
  */
 testEveryZone('the catch date is a calendar day old past midnight, whatever the zone and its clock changes', () => {
   const askAt = (query: string, caught: Date, now: Date) =>
@@ -465,12 +465,11 @@ testEveryZone('the catch date is a calendar day old past midnight, whatever the 
   expect(askAt('age0', new Date(2026, 5, 11, 0, 30), new Date(2026, 5, 11, 23, 30))).toBe('yes');
 
   // New York's clocks go back on 1 November 2026 and Sydney's forward on 4 October, so those days are 25 and 23 hours
-  // long: 23:30 the evening before to 00:30 is one day either way, and 00:30 to 23:30 is none.
+  // long: 23:30 the evening before to 00:30 the day after is two days, and 00:30 to 23:30 on the day itself is none.
   for (const [month, day] of [
     [10, 1],
     [9, 4],
   ] as const) {
-    expect(askAt('age1', new Date(2026, month, day - 1, 23, 30), new Date(2026, month, day, 0, 30))).toBe('yes');
     expect(askAt('age2', new Date(2026, month, day - 1, 23, 30), new Date(2026, month, day + 1, 0, 30))).toBe('yes');
     expect(askAt('age0', new Date(2026, month, day, 0, 30), new Date(2026, month, day, 23, 30))).toBe('yes');
   }
