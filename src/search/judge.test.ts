@@ -684,6 +684,19 @@ test('a tag typed by its name is one of the Pokémon’s own, whatever its case'
   expect(ask('#dupes, #trade', PIKACHU)).toBe('no');
 });
 
+test('a tag typed bare finds it as `#` does, completed as a name is', () => {
+  // The community phrase list's `{tag}` row is "Pokemon tagged with {tag} tag". Pikachu is tagged Keepers.
+  expect(ask('keepers', PIKACHU)).toBe('yes');
+  expect(ask('KEEP', PIKACHU)).toBe('yes');
+  expect(ask('!keepers', PIKACHU)).toBe('no');
+  expect(ask('keepers', MAROWAK)).toBe('no');
+  expect(ask('dupes, trade', MAROWAK)).toBe('yes');
+  expect(judge(named('keep'), PIKACHU)).toBe('yes');
+
+  // A species the game data does not know is settled by its tag as by its nickname.
+  expect(ask('keepers', { ...UNKNOWN, tags: ['Keepers'] })).toBe('yes');
+});
+
 test('the Remote Trade tag is the tag the game names that, and a tag of the reader’s own called Trade is not it', () => {
   const offered: Row = { ...PIKACHU, tags: ['Keepers', 'Remote Trade'] };
 

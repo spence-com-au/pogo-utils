@@ -10,8 +10,8 @@
  * everything, where every Pokémon it touches is one this cannot answer for.
  *
  * Where the game's own matching is not written down this takes the reading that is likeliest and says so beside it: a
- * name matches the start of a species or a nickname, `@move` the start of a move's name, and `>type` counts the fast
- * move and the first charged move only, as the community phrase list reports.
+ * name matches the start of a species, a nickname or a tag, `@move` the start of a move's name, and `>type` counts
+ * the fast move and the first charged move only, as the community phrase list reports.
  */
 
 import { BANDS, bandOf, effectiveness, type Form, type GameData } from '../core/game-master.mts';
@@ -719,7 +719,14 @@ export function judging({ rows, data, now }: Collection) {
       return asked.some((move) => move != null && starts(move, rest)) || (asked.includes(undefined) ? null : false);
     }
 
-    const named = [row.species, row.nickname].some((one) => one !== null && starts(one, text));
+    /*
+     * A bare word is a tag's name as much as a species' or a nickname's: the community phrase list's `{tag}` row is
+     * "Pokemon tagged with {tag} tag", the tag `#` finds. That list notes the game completing a tag's name on its
+     * `#{tag}` row alone, so whether `keep` finds a tag called `Keepers` is inferred rather than written down, and
+     * taken the way a bare word already matches the start of a name. The export names every tag, so a tag only ever
+     * adds a yes.
+     */
+    const named = [row.species, row.nickname].some((one) => one !== null && starts(one, text)) || tagged(text, row);
 
     return named || (row.species === null ? null : false);
   }
