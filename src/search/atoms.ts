@@ -18,7 +18,18 @@
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
-import { among, dateRange, holds, numberRangeUpTo, prefix, starts, text, type Kind, type Stretch } from './kinds.js';
+import {
+  among,
+  dateRange,
+  holds,
+  levelRange,
+  numberRangeUpTo,
+  prefix,
+  starts,
+  text,
+  type Kind,
+  type Stretch,
+} from './kinds.js';
 import { RANGES_BY_ID, type RangeId } from './terms.js';
 import { isGroup, type Leaf, type Node } from './tree.js';
 
@@ -204,6 +215,22 @@ const REGISTRY: readonly Atom[] = [
   atom('attack', 'Attack IV (exact)', IV, (span, row) => holds(span, row.iv.attack)),
   atom('defense', 'Defence IV (exact)', IV, (span, row) => holds(span, row.iv.defense)),
   atom('stamina', 'HP IV (exact)', IV, (span, row) => holds(span, row.iv.stamina)),
+
+  /*
+   * The level, in halves, which the game's search has no term for: the one `levelsOf` in `snapshot.mts` reads off the
+   * whole CP multiplier. Several levels on a row answer as several names do for a text atom, and none cannot say.
+   * `candyxl` is not written for `level(40.5-)`, the judge reading that off the base multiplier alone, so the two can
+   * find different Pokémon (#1351).
+   */
+  atom('level', 'Level', levelRange, (span, { levels }) => {
+    if (levels.length === 0) {
+      return null;
+    }
+
+    const hits = levels.filter((level) => holds(span, level)).length;
+
+    return hits === 0 ? false : hits === levels.length ? true : null;
+  }),
 
   /*
    * When it was caught, against a span of the reader's own calendar: `caught(2024)` runs from midnight on New Year's

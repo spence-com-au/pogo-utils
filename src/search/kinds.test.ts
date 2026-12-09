@@ -8,7 +8,9 @@
 
 import { expect, test } from 'vitest';
 
-import { among, dateRange, holds, numberRange, numberRangeUpTo, text } from './kinds.js';
+import { type GameData } from '../core/game-master.mts';
+import { fixture } from '../testing/fixture.mts';
+import { among, dateRange, holds, levelRange, numberRange, numberRangeUpTo, text } from './kinds.js';
 
 /** Local midnight on a day, as a date range bounds it. */
 const day = (year: number, month: number, date = 1) => new Date(year, month - 1, date).getTime();
@@ -81,6 +83,45 @@ test('a number range with a top refuses an end past it, giving the range', () =>
   // A value that is no range at all, or one backwards, is refused for that before its ends are looked at.
   expect(refusal(iv, 'abc')).toMatch(/is not a number or a range/);
   expect(refusal(iv, '20-16')).toBe('`20-16` runs backwards. Try `16-20`');
+});
+
+test('a level range takes halves in every spelling a number range does', () => {
+  expect(levelRange('40')).toEqual({ from: 40, to: 40 });
+  expect(levelRange('20.5')).toEqual({ from: 20.5, to: 20.5 });
+  expect(levelRange('40-')).toEqual({ from: 40, to: null });
+  expect(levelRange('-20.5')).toEqual({ from: null, to: 20.5 });
+  expect(levelRange('30-35.5')).toEqual({ from: 30, to: 35.5 });
+  expect(levelRange('20.5..30')).toEqual({ from: 20.5, to: 30 });
+  expect(levelRange('40.5..')).toEqual({ from: 40.5, to: null });
+  expect(levelRange('..1.5')).toEqual({ from: null, to: 1.5 });
+  expect(levelRange('1-51')).toEqual({ from: 1, to: 51 });
+});
+
+test('a level range reads every level the game master has a CP multiplier for', () => {
+  const { cpm } = JSON.parse(
+    new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
+  ) as GameData;
+
+  // Each of them is one a level range spells, which a step finer than a half would fail.
+  for (const [level] of cpm) {
+    expect(levelRange(`${level}`)).toEqual({ from: level, to: level });
+  }
+});
+
+test('a level range refuses a level the game has not got, and one backwards', () => {
+  for (const value of ['0', '0-10', '51.5', '52', '40-52', '..60', '0..']) {
+    expect(refusal(levelRange, value)).toBe(`A level runs from 1 to 51, so \`${value}\` is out of range`);
+  }
+
+  // A half is `.5`, so a tenth or a `.0` is no level, and `20...30` is no separator either.
+  for (const value of ['abc', '.5', '20.3', '20.0', '20.', '20...30', '20.5.5', '40 - 45']) {
+    expect(refusal(levelRange, value)).toBe(
+      `\`${value}\` is not a level or a range of them, such as \`20.5\` or \`40-\``,
+    );
+  }
+
+  expect(refusal(levelRange, '35.5-30')).toBe('`35.5-30` runs backwards. Try `30-35.5`');
+  expect(refusal(levelRange, '40..20.5')).toBe('`40..20.5` runs backwards. Try `20.5..40`');
 });
 
 test('a span holds a number between its ends, both included, and an open end holds everything past it', () => {

@@ -1,6 +1,6 @@
 /**
- * Local-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `caught(…)` and whatever
- * `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call exactly where it is
+ * Local-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `level(…)`, `caught(…)`
+ * and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call exactly where it is
  * meant to (and leaves `(` grouping everywhere else), that the judge answers the row against the registered judge
  * function, and that `clauses.js` lists the atom in its `localOnly` field so the page knows to disable Copy — three
  * ends of the same wire, which is why they sit in one file rather than threaded through three.
@@ -605,6 +605,76 @@ test('an IV atom round-trips through a shared-link fragment', () => {
   ]);
 
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+});
+
+/** The plain Charmander at the levels given, so `level(…)` is judged against numbers the test names. */
+const atLevels = (...levels: number[]): Row => ({ ...byForm('CharmanderNormal'), levels });
+
+test('`level(…)` reads a level or a span of them, halves included, as one pill holding the value as typed', () => {
+  for (const value of ['40', '20.5', '40-', '40.5..', '-30', '30..35.5']) {
+    expect(onlyLeaf(`level(${value})`)).toEqual({ kind: 'atom', name: 'level', value, negated: false });
+  }
+
+  expect(onlyLeaf('Level( 40- )')).toEqual({ kind: 'atom', name: 'level', value: '40-', negated: false });
+});
+
+test('`level(…)` holds a level between its ends, both included, and a half past an end is outside it', () => {
+  expect(judged('level', '40', atLevels(40))).toBe(true);
+  expect(judged('level', '40', atLevels(40.5))).toBe(false);
+  expect(judged('level', '20.5', atLevels(20.5))).toBe(true);
+  expect(judged('level', '30-35', atLevels(30))).toBe(true);
+  expect(judged('level', '30-35', atLevels(35))).toBe(true);
+  expect(judged('level', '30-35', atLevels(35.5))).toBe(false);
+  expect(judged('level', '30-35', atLevels(29.5))).toBe(false);
+  expect(judged('level', '40.5-', atLevels(50))).toBe(true);
+  expect(judged('level', '40.5-', atLevels(40))).toBe(false);
+  expect(judged('level', '..1.5', atLevels(1))).toBe(true);
+});
+
+test('`level(…)` is unsure of a row whose levels it cannot settle', () => {
+  // Every candidate inside is yes and none is no; only some, or none to look at, cannot say.
+  expect(judged('level', '20-', atLevels(20, 25))).toBe(true);
+  expect(judged('level', '30-', atLevels(20, 25))).toBe(false);
+  expect(judged('level', '25-', atLevels(20, 25))).toBe(null);
+  expect(judged('level', '25-', atLevels())).toBe(null);
+});
+
+test('`level(…)` judges the fixture’s levels as the export works them out', () => {
+  // The fixture's Dragonite is at 20 on its `cpMultiplier` alone and at 50 with `additionalCpMultiplier` added.
+  const dragonite = ROWS.find((row) => row.species === 'Dragonite');
+
+  if (!dragonite) {
+    throw new Error('the fixture has no Dragonite');
+  }
+
+  expect(dragonite.levels).toEqual([50]);
+  expect(judged('level', '50', dragonite)).toBe(true);
+  expect(judged('level', '40.5-', dragonite)).toBe(true);
+  expect(judged('level', '-40', dragonite)).toBe(false);
+});
+
+test('`level(…)` refuses a level the game has not got as the query is read', () => {
+  expect(refusedFor('level(0)')).toBe('A level runs from 1 to 51, so `0` is out of range');
+  expect(refusedFor('level(52)')).toBe('A level runs from 1 to 51, so `52` is out of range');
+  expect(refusedFor('level(20.3)')).toBe('`20.3` is not a level or a range of them, such as `20.5` or `40-`');
+  expect(refusedFor('level(40-30)')).toBe('`40-30` runs backwards. Try `30-40`');
+  expect(refusedFor('level(40,50)')).toBe('`level(…)` takes one value. Try `level(40),level(50)`');
+});
+
+test('`level(…)` turns Copy off and comes back through a link and the box as typed', () => {
+  // A half level puts a `.` in the value, after the one a link ends the atom's name at.
+  const { tree } = read('shiny&level(20.5..30)&!level(25)');
+
+  if (!tree) {
+    throw new Error('read returned null');
+  }
+
+  const { clauses, localOnly } = clausesOf(tree);
+
+  expect(clauses).toEqual(['shiny', 'level(20.5..30)', '!level(25)']);
+  expect(localOnly).toEqual(['level(20.5..30)', 'level(25)']);
+  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+  expect(read(clauses.join('&')).tree).toEqual(tree);
 });
 
 /** A plain row caught at a moment of the reader's own clock, so a span's edges fall where the reader's calendar does. */

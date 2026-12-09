@@ -262,6 +262,7 @@ test('a typed word finds an atom’s row beside the term it shares letters with,
 
   expect(writes('cost')).toEqual(expect.arrayContaining(['costume', 'costume()']));
   expect(writes('iv')).toContain('iv()');
+  expect(writes('lev')).toContain('level()');
   expect(completions('cost').find((row) => row.writes === 'costume')).toEqual({
     writes: 'costume',
     label: 'Costume',
@@ -299,6 +300,7 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   expect(help('tag')).toMatch(/start of one/);
   expect(help('iv')).toMatch(/0 to 45/);
   expect(help('attack')).toMatch(/0 to 15/);
+  expect(help('level')).toMatch(/1 to 51/);
   expect(help('caught')).toMatch(/\.\./);
 });
 
