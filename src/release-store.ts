@@ -18,7 +18,7 @@
 import { said } from './errors.js';
 import { fetchOk } from './fetch-ok.js';
 import type { Release, VendedRelease } from './release.js';
-import { Store, useStore } from './store.js';
+import { Store } from './store.js';
 import { loadChoice, storeChoice } from './stored-choice.js';
 
 /**
@@ -125,9 +125,4 @@ export class ReleaseStore extends Store {
   #writeAcknowledged(version: string) {
     storeChoice(this.acknowledgedKey, version);
   }
-}
-
-/** `store`, with the calling component redrawn whenever it changes. */
-export function useReleaseStore(store: ReleaseStore) {
-  return useStore(store);
 }
