@@ -94,6 +94,10 @@ test('`test.yaml` runs the tests that follow `INVENTORY_OCR` under the WebAssemb
   ]);
 });
 
+test('`test.yaml` hands each leg its `ocr` as `INVENTORY_OCR`', () => {
+  expect(read('.github/workflows/test.yaml')).toMatch(/^ +env:\n +INVENTORY_OCR: '\$\{\{ matrix\.ocr \}\}'$/m);
+});
+
 test('`test.yaml` runs every shard of the suite', () => {
   const ran = shards();
 
