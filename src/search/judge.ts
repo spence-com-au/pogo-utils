@@ -31,7 +31,15 @@ export interface Collection {
   rows: readonly Row[];
   data: Pick<
     GameData,
-    'adventure' | 'combat' | 'costumes' | 'cpm' | 'effectiveness' | 'forms' | 'megas' | 'moveNumbers'
+    | 'adventure'
+    | 'combat'
+    | 'costumes'
+    | 'cpm'
+    | 'effectiveness'
+    | 'forms'
+    | 'megas'
+    | 'moveNumbers'
+    | 'profileBackgrounds'
   >;
   now: number;
 }
@@ -318,6 +326,9 @@ export function judging({ rows, data, now }: Collection) {
   // Every move with an Adventure Effect, by name.
   const adventure = new Set(data.adventure);
 
+  // Every background a trainer's profile can show, by number.
+  const profiles = new Set(data.profileBackgrounds);
+
   // Every non-form costume for each dex, by the name it is listed under: a costume with both an evolvable icon and a
   // `_NOEVOLVE` one has two entries, one per variant. Form-costumes are left out (their `evolves` is null), since
   // their own `evolutions` on the Form settle the chip without weighing variants.
@@ -579,14 +590,14 @@ export function judging({ rows, data, now }: Collection) {
       case 'background':
         return row.background !== 'none';
 
-      // A card's kind comes from the game master, so only one newer than it is unsure. Nothing here says which
-      // backgrounds also show on the trainer profile.
+      // A card's kind and whether the profile can show it come from the game master, so only a card newer than it is
+      // unsure.
       case 'locationbackground':
         return row.background === null ? null : row.background === 'location';
       case 'specialbackground':
         return row.background === null ? null : row.background === 'special';
       case 'profilebackground':
-        return row.background === 'none' ? false : null;
+        return row.background === 'none' ? false : row.background === null ? null : profiles.has(row.raw.locationCard);
       case 'favorite':
         return row.favourite;
       case 'tagged':

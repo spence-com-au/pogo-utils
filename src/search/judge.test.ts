@@ -383,8 +383,11 @@ test('how it was got and what it shows are the export’s own fields', () => {
   expect(ask('locationbackground', newer)).toBe('unsure');
   expect(ask('specialbackground', newer)).toBe('unsure');
 
-  // Nothing says whether a background also shows on the trainer profile.
-  expect(ask('profilebackground', MAROWAK)).toBe('unsure');
+  // The game master marks which cards the trainer profile can show too: Marowak’s card 7 is one, and Dragonite’s
+  // card 108 is not. One newer than the game master is unsure.
+  expect(ask('profilebackground', MAROWAK)).toBe('yes');
+  expect(ask('profilebackground', DRAGONITE)).toBe('no');
+  expect(ask('profilebackground', newer)).toBe('unsure');
 });
 
 test('the origin terms read off the export’s `originDetailCase`', () => {
