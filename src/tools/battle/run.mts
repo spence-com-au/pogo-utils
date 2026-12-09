@@ -1284,7 +1284,10 @@ export async function run(
 
       battle.bench.decide(field);
 
-      const flying = battle.bench.flying(clock.now());
+      // A switch decided on waits, nothing thrown meanwhile, while the opponent's newcomer flies in, and while ours out
+      // is unread, as where a misread move label is held by none of ours: the tap is recorded against the slot it
+      // leaves, and with none it would go out unrecorded, and again on every frame after.
+      const waiting = battle.bench.flying(clock.now()) || (battle.bench.chosen !== undefined && slot === undefined);
       const fading = clock.now() - battle.theirFaintAt < FADING_MS;
       const card = battle.prompt?.card;
 
@@ -1294,12 +1297,12 @@ export async function run(
           : undefined;
 
       const played = battle.player.next(state, clock.now(), {
-        ready: spared === undefined && !naming && !flying && !hold?.held && !fading ? ready : [],
+        ready: spared === undefined && !naming && !waiting && !hold?.held && !fading ? ready : [],
         best,
         shield,
         minigame: playing,
         ...(card && { card }),
-        ...(battle.bench.chosen && !flying && { bench: battle.bench.chosen.at }),
+        ...(battle.bench.chosen && !waiting && { bench: battle.bench.chosen.at }),
         ...(bubbles && { bubbles }),
         clear: (swipe) => swipeAround(swipe, panels, frame) !== undefined,
         back:
