@@ -35,6 +35,7 @@
     "allowImportingTsExtensions": true
   },
   "include": [
+    "src/code-unit.ts",
     "src/coin-bag/release.ts",
     "src/countries.ts",
     "src/errors.ts",

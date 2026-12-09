@@ -3,7 +3,7 @@
  * script runs at import time, fetching the live site.
  */
 
-import { byCodeUnit } from '../../../../src/event-feed.ts';
+import { byCodeUnit } from '../../../../src/code-unit.ts';
 import type { FeedEvent } from '../../../../src/types.js';
 import { containment } from './matching.mts';
 import { fail, IN_PERSON_URL, jsonLd, NEWS_URL, slugOf } from './newsroom.mts';

@@ -13,7 +13,8 @@
 import { Fragment, type ComponentChildren, type HTMLAttributes } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import { byCodeUnit, routeSummary } from '../event-feed.js';
+import { byCodeUnit } from '../code-unit.js';
+import { routeSummary } from '../event-feed.js';
 import { hiddenFor, type Prefs, type View } from '../event-prefs.js';
 import {
   addDays,
