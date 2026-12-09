@@ -256,17 +256,17 @@ for text and done every few seconds.
    `off the battle for 10.1s: the minigame for our Shadow Sneak (5.1s), then the charged move playing (5.0s)`. A stretch
    the battle never comes back from, its end, is not.
 
-`run` is driven through a [`Phone`](phone.mts) (latest frame, screenshot, tap, swipe, hold, search and the views on
-screen) and a `Clock`, never `adb` directly, so tests stand in a scripted phone that plays committed frames as scenes,
-and a page one over WebUSB ([`src/battle/phone.ts`](../../battle/phone.ts)). The Battle tab runs `run` through that one
-in a dedicated Worker ([`src/battle/host.ts`](../../battle/host.ts)), since a Worker's timers keep time while the tab is
-hidden where the page's fall to one a second. Only one context can claim the phone's USB device, so the page lets go of
-the phone it holds, the Worker opens it again by its serial from the devices the site was granted, and once the Worker
-has stopped and let go in turn the page opens it again ([`src/battle/client.ts`](../../battle/client.ts)). The page
-loads the game data and hands it over with the run's options, which both it and the CLI read by
-[`options.mts`](options.mts); the Worker reads the menus with the WebAssembly Tesseract, whose own workers it starts as
-a page would, and keeps the phone awake as the CLI does, noting in IndexedDB what to put back so that a tab closed
-mid-run is put right at the phone's next connect ([`src/battle/awake.ts`](../../battle/awake.ts)).
+`run` is driven through a [`Phone`](phone.mts) and a `Clock`, never `adb` directly, so tests stand in a scripted phone
+that plays committed frames as scenes, and a page one over WebUSB ([`src/battle/phone.ts`](../../battle/phone.ts)). The
+Battle tab runs `run` through that one in a dedicated Worker ([`src/battle/host.ts`](../../battle/host.ts)), since a
+Worker's timers keep time while the tab is hidden where the page's fall to one a second. Only one context can claim the
+phone's USB device, so the page lets go of the phone it holds, the Worker opens it again by its serial from the devices
+the site was granted, and once the Worker has stopped and let go in turn the page opens it again
+([`src/battle/client.ts`](../../battle/client.ts)). The page loads the game data and hands it over with the run's
+options, which both it and the CLI read by [`options.mts`](options.mts); the Worker reads the menus with the WebAssembly
+Tesseract, whose own workers it starts as a page would, and keeps the phone awake as the CLI does, noting in IndexedDB
+what to put back so that a tab closed mid-run is put right at the phone's next connect
+([`src/battle/awake.ts`](../../battle/awake.ts)).
 
 **[`reporter.mts`](reporter.mts)** is how a run tells of itself: events (a tap, a throw, a shield taken and why, a
 faint) and a status sent every frame, which the Worker passes on to the Battle tab to draw.
