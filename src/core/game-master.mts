@@ -199,9 +199,26 @@ export const MAX_LEVEL = 51;
 /** What a background shows: a place, on a location card, or an event's art, on a special background. */
 export type Background = 'location' | 'special';
 
+/** A costume as the export names it, by its number in the game's `Costume` enum. */
+export interface NumberedCostume {
+  /** As `Costume` spells the same costume off its icon: `JAN_2020_NOEVOLVE` is `Jan 2020`. */
+  name: string;
+
+  /** Whether a Pokémon wearing it can evolve, which `_NOEVOLVE` at the end of the enum's name says it cannot. */
+  evolves: boolean;
+}
+
 export interface GameData {
   forms: Form[];
   costumes: Costume[];
+
+  /**
+   * Every costume the game has, by the number the export names a Pokémon's costume by where its `formName` names none:
+   * the older costumes, which the game master has no form for. Without it the number says only that some costume is
+   * worn, and the reader has every costume the species has had to choose from.
+   */
+  costumeNumbers: Record<number, NumberedCostume>;
+
   moves: Move[];
   species: string[];
   types: string[];
@@ -216,6 +233,13 @@ export interface GameData {
 
   /** The kind of every background the game has had, by the number the export names a Pokémon's background by. */
   backgrounds: Record<number, Background>;
+
+  /**
+   * The backgrounds a trainer's profile can show, by number: the cards the game master marks
+   * `backgroundEligibilityStatus: ELIGIBLE`, which `profilebackground` finds. That the flag means the profile is read
+   * off its name and the search term's, not checked against the game.
+   */
+  profileBackgrounds: number[];
 
   /**
    * Every Mega Evolution and Primal Reversion, each a form of its own and named as the game names it, `Mega Mewtwo Y`

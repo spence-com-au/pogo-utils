@@ -17,6 +17,7 @@ import {
   cached,
   cachedAs,
   cachedIcon,
+  costumeNumbersOf,
   GAME_MASTER_CACHE,
   ICON_CACHE,
   loadGameData,
@@ -288,8 +289,55 @@ test('typings that give no card are refused, not read as an empty table', () => 
   expect(() => backgroundsOf('namespace Rpc {\n  enum LocationCardType {\n    UNSET = 0\n  }\n}')).toThrow(
     'no `LocationCard` enum',
   );
-  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET: 0,\n    LC_2023_X: 1'))).toThrow('names no card');
-  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET = 0'))).toThrow('names no card');
+  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET: 0,\n    LC_2023_X: 1'))).toThrow('names nothing');
+  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET = 0'))).toThrow('names nothing');
+});
+
+/**
+ * The game master marks which cards a trainer's profile can show as well as the Pokémon. Read against the installed
+ * package's `LocationCard` enum, as the kinds above are, so a card the game master marks but the enum does not name yet
+ * is left out rather than given a number.
+ */
+test('a background the game master marks eligible is one the profile can show', async () => {
+  const card = (locationCard: string, backgroundEligibilityStatus?: string) => ({
+    templateId: locationCard,
+    data: { locationCardSettings: { locationCard, backgroundEligibilityStatus } },
+  });
+
+  const { profileBackgrounds } = await load([
+    PLAYER_LEVEL,
+    card('LC_SPECIALBACKGROUND_2025_SEASON19', 'ELIGIBLE'),
+    card('LC_2023_BARCELONA_CITYSAFARI_001', 'ELIGIBLE'),
+    card('LC_2023_LASVEGAS_GOTOUR_001', 'INELIGIBLE'),
+    card('LC_2023_NYC_GOFEST_001'),
+    card('LC_NOT_IN_THE_ENUM_YET', 'ELIGIBLE'),
+  ]);
+
+  expect(profileBackgrounds).toEqual([7, 108]);
+});
+
+/**
+ * Read from the installed protocol package, as the backgrounds are, so a new version that renumbers the `Costume` enum
+ * fails here in its Dependabot pull request rather than at the next vend.
+ */
+test('a costume the export gives by number is named as its icon names it, and `_NOEVOLVE` says it cannot evolve', async () => {
+  const { costumeNumbers } = await load([PLAYER_LEVEL]);
+
+  expect(Object.keys(costumeNumbers).length).toBeGreaterThan(80);
+  expect(costumeNumbers[0]).toBeUndefined();
+  expect(costumeNumbers[1]).toEqual({ name: 'Holiday 2016', evolves: true });
+  expect(costumeNumbers[7]).toEqual({ name: 'November 2018', evolves: true });
+  expect(costumeNumbers[11]).toEqual({ name: 'Jan 2020', evolves: false });
+
+  // The same costume able to evolve and not is two numbers of one name.
+  expect(
+    costumeNumbersOf(
+      'namespace Rpc {\n  enum Costume {\n    UNSET = 0,\n    GOFEST_2021 = 1,\n    GOFEST_2021_NOEVOLVE = 2\n  }\n}',
+    ),
+  ).toEqual({ 1: { name: 'Gofest 2021', evolves: true }, 2: { name: 'Gofest 2021', evolves: false } });
+  expect(() => costumeNumbersOf('namespace Rpc {\n  enum CostumeType {\n    UNSET = 0\n  }\n}')).toThrow(
+    'no `Costume` enum',
+  );
 });
 
 /**

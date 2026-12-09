@@ -236,6 +236,9 @@ export interface Raw {
 
   /** The event badges `originEvents` gave, the empty list for a Pokémon caught outside any event. */
   originEvents: readonly string[];
+
+  /** The background's number in the game's `LocationCard` enum, 0 for none. */
+  locationCard: number;
 }
 
 /**
@@ -449,10 +452,10 @@ function maxMovesOf(slots: readonly BreadMove[]): MaxMoves {
 }
 
 /**
- * The costumes a dex could be wearing when the export gives one only by its enum, which has no name of its own: the
- * game master's costumes for the dex, minus the ones that are costume forms, since `formName` would have named those.
- * Null where that leaves nothing, the schema's "nothing answered" — not the empty list, which says a costume was worn
- * and none of them fit.
+ * The costumes a dex could be wearing when the export gives one by a number the vended `costumeNumbers` does not have,
+ * one newer than the protocol package: the game master's costumes for the dex, minus the ones that are costume forms,
+ * since `formName` would have named those. Null where that leaves nothing, the schema's "nothing answered" — not the
+ * empty list, which says a costume was worn and none of them fit.
  */
 function enumCostumes(data: GameData, dex: number | null): string[] | null {
   if (dex === null) {
@@ -476,10 +479,20 @@ function backgroundOf(data: GameData, card: number): Row['background'] {
 function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string, string>): Row {
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
+  const card = display?.locationCard?.locationCard ?? 0;
 
-  // A form-named costume (`worn`) is exact, one named only by an enum is every costume the dex could be wearing, and the
-  // empty list is a Pokémon wearing none.
-  const costume = worn !== null ? [worn] : (display?.costume ?? 0) !== 0 ? enumCostumes(data, form?.dex ?? null) : [];
+  // A form-named costume (`worn`) is exact, and so is one the game's costume enum numbers. One numbered past the vended
+  // enum is every costume the dex could be wearing, and the empty list is a Pokémon wearing none.
+  const number = display?.costume ?? 0;
+  const numbered = data.costumeNumbers[number];
+  const costume =
+    worn !== null
+      ? [worn]
+      : number === 0
+        ? []
+        : numbered !== undefined
+          ? [numbered.name]
+          : enumCostumes(data, form?.dex ?? null);
 
   return {
     index,
@@ -516,7 +529,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     hatched: mon.hatchedFromEgg,
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',
-    background: backgroundOf(data, display?.locationCard?.locationCard ?? 0),
+    background: backgroundOf(data, card),
     megaLevel: display?.megaEvolutionLevel === undefined ? null : (display.megaEvolutionLevel?.level ?? 0),
     buddyKm: mon.buddyKmWalked ?? null,
     maxMoves: mon.breadMoves === undefined ? null : maxMovesOf(mon.breadMoves),
@@ -537,6 +550,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       additionalCpMultiplier: mon.additionalCpMultiplier,
       originDetailCase: mon.originDetail?.originDetailCase ?? null,
       originEvents: mon.originEvents ?? [],
+      locationCard: card,
     },
   };
 }
