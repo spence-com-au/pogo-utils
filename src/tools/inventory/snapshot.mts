@@ -69,8 +69,8 @@ export interface Mon {
   cp: number;
 
   /**
-   * The CP multiplier the Pokémon's level sits at, and the remainder the game adds to it: a best buddy's boost and
-   * whatever else the export splits off, 0 for most. The level is the two together — the export stores a Pokémon the
+   * The CP multiplier, in two parts: `additionalCpMultiplier` is what powering the Pokémon up has added, 0 for one
+   * never powered up, and `cpMultiplier` is the rest. The level is the two together — the export stores a Pokémon the
    * user has tagged `Level 50` at `cpMultiplier` 0.597 (level 20 on its own) with the rest in `additionalCpMultiplier`,
    * and its CP comes out right only on the sum.
    */
@@ -266,8 +266,8 @@ export interface MaxMoves {
 }
 
 /**
- * The row for one stored Pokémon. A field the schema check in `schema.mts` requires of every Pokémon is never null here;
- * one the export may leave out, or that the game master may not resolve, is.
+ * The row for one stored Pokémon. A field the schema check in `schema.mts` requires of every Pokémon is never null
+ * here; one the export may leave out, or that the game master may not resolve, is.
  */
 export interface Row {
   index: number;
@@ -407,7 +407,9 @@ function resolveForm(data: GameData, mon: Mon): Resolved {
       };
 }
 
-/** The size badge the game draws: its own `size` enum, or the height band for the Pokémon caught before it recorded one. */
+/**
+ * The size badge the game draws: its own `size` enum, or the height band for the Pokémon caught before it recorded one.
+ */
 function sizeOf(form: Form | null, mon: Mon): Size | null {
   if (mon.size >= 1 && mon.size <= 5) {
     return BANDS[mon.size - 1] ?? null;
@@ -419,8 +421,8 @@ function sizeOf(form: Form | null, mon: Mon): Size | null {
 
 /**
  * The level a CP multiplier puts the Pokémon at: the nearest the game master has, which for any real CPM is exact. The
- * caller passes the whole multiplier — `cpMultiplier` plus `additionalCpMultiplier` — since the game stores a boosted
- * Pokémon's base and boost apart and the level is the two together.
+ * caller passes the whole multiplier — `cpMultiplier` plus `additionalCpMultiplier` — since the export keeps what
+ * powering a Pokémon up has added apart from the rest, and the level is the two together.
  */
 function levelsOf(data: GameData, multiplier: number): number[] {
   let nearest: number | null = null;

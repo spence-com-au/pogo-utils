@@ -110,6 +110,9 @@ const FAILURES: [string, () => Promise<Response>, string][] = [
     async () => new Response('', { status: 503, statusText: 'Service Unavailable' }),
     '503 Service Unavailable',
   ],
+
+  // HTTP/2 sends no reason phrase, so the number is all there is, with no space trailing it.
+  ['a status with no reason phrase', async () => new Response('', { status: 404 }), '404'],
   [
     'a body cut off part-way',
     async () =>
@@ -175,7 +178,7 @@ test.each(FAILURES)(
     network(respond);
     const dir = scratch();
 
-    await expect(cached(dir, 'file', FILE_URL, false)).rejects.toThrow(`${FILE_URL}: ${reason}`);
+    await expect(cached(dir, 'file', FILE_URL, false)).rejects.toThrow(new Error(`${FILE_URL}: ${reason}`));
     expect(readdirSync(dir)).toStrictEqual([]);
   },
 );

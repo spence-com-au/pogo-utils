@@ -41,13 +41,13 @@ test('a box takes the digits of a bound its own floor is wider than', () => {
   const year = range('year');
   const cp = range('cp');
 
-  expect([year.min, year.max]).toEqual([2016, 2030]);
+  expect([year.min, year.max]).toEqual([2016, 2099]);
   expect([cp.min ?? 0, cp.max]).toEqual([0, 99999]);
 
   /*
    * Every prefix of a year is below the floor, which is what a box showing its own clamp could not survive: `2`
    * clamped up to 2016, the clamp landed in the box with the caret behind it, `20160` clamped down to the ceiling,
-   * and every further digit stayed there. 2016 and 2030 were the only two years the boxes could reach.
+   * and every further digit stayed there. 2016 and 2099 were the only two years the boxes could reach.
    */
   expect(typing('2019', year)).toEqual({ shown: '2019', bound: 2019, left: '2019' });
 

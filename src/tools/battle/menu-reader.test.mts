@@ -4,7 +4,7 @@
  * when the reader waits. Tesseract reads the screens, as for `menus.test.mts`.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { afterAll, expect, test } from 'vitest';
@@ -13,30 +13,25 @@ import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { type Point } from './layout.mts';
 import { MENU_AFTER_MS, MenuReader, type Read } from './menu-reader.mts';
 import { type Menu, type Mode } from './menus.mts';
-import { cardAt, silhouetteOfIcon } from './party.mts';
+import { cardAt } from './party.mts';
 import { type Phone } from './phone.mts';
 import { type Options } from './run.mts';
 import { DATA } from '../../testing/game-master.mts';
+import { ICONS } from './node/test-fixtures.mts';
 
 afterAll(useWasmEngine());
 
 const fixture = (name: string) =>
   decodePng(readFileSync(fileURLToPath(new URL(`fixtures/${name}.png`, import.meta.url))));
 
-/** The icons `party.test.mts` reads the party screens against. */
-const ICONS = readdirSync(new URL('fixtures/icons/', import.meta.url)).map((icon) => ({
-  species: DATA.forms.find((form) => form.icon === icon)?.species ?? icon,
-  silhouette: silhouetteOfIcon(fixture(`icons/${icon.replace(/[.]png$/, '')}`)),
-}));
-
 const TRAINING: Mode = { mode: 'training', leader: 'blanche', league: 'ultra' };
 const GBL: Mode = { mode: 'gbl', league: 'ultra' };
 
 /**
- * A reader in `mode` of a phone whose every screenshot is `screen`, loading a league's meta by `metaOf`, and what it was
- * told and did: the events it told, each tap and swipe, how many screenshots it took and how often it told of progress.
- * `lost` is what the run answers when asked whether it is lost, and `time` the clock, which moves only as the reader
- * waits or a test moves it.
+ * A reader in `mode` of a phone whose every screenshot is `screen`, loading a league's meta by `metaOf`, and what it
+ * was told and did: the events it told, each tap and swipe, how many screenshots it took and how often it told of
+ * progress. `lost` is what the run answers when asked whether it is lost, and `time` the clock, which moves only as the
+ * reader waits or a test moves it.
  */
 function readerOf(screen: Image, mode: Mode = TRAINING, metaOf?: Options['metaOf']) {
   const told = {

@@ -33,7 +33,7 @@ import {
 import { RANGES_BY_ID, type RangeId } from './terms.js';
 import { isGroup, type Leaf, type Node } from './tree.js';
 
-/** True or false where the export settles the atom, null where the row cannot answer. Mirrors `judge.ts`'s `Answer`. */
+/** True or false where the export settles the atom, null where the row cannot answer. */
 export type Answer = boolean | null;
 
 /** One registered function atom. */
@@ -282,8 +282,8 @@ const REGISTRY: readonly Atom[] = [
   /*
    * The level, in halves, which the game's search has no term for: the one `levelsOf` in `snapshot.mts` reads off the
    * whole CP multiplier. Several levels on a row answer as several names do for a text atom, and none cannot say.
-   * `candyxl` is not written for `level(40.5-)`, the judge reading that off the base multiplier alone, so the two can
-   * find different Pokémon (#1351).
+   * `judge.ts` reads `candyxl` as `level(40.5-)`, but Copy does not write the one for the other: nobody has checked on
+   * the phone that the game's `candyxl` finds the same Pokémon.
    */
   atom(
     {

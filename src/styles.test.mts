@@ -1,13 +1,15 @@
 /**
- * The ids the stylesheets select on, against the ids the markup actually renders. A page is a component, so an id is
- * written in a `.tsx` rather than in the markup `html-validate` reads, and a rule whose selector matches nothing is an
- * error to nobody: the build succeeds, the page renders, and the only sign is that something looks wrong.
+ * The stylesheets against the markup and modules they are written for. A page is a component, so what a rule selects is
+ * written in a `.tsx` rather than in the markup `html-validate` reads, and a rule that matches nothing is an error to
+ * nobody: the build succeeds, the page renders, and the only sign is that something looks wrong.
  *
- * It has happened once. Porting the search builder replaced `<code id="query">` with a ref and took
- * `.output code#query` with it, which carried the `user-select: all` the Copy button's clipboard fallback depends on.
+ * The first check is the ids the stylesheets select on, against the ids the markup actually renders. It has happened
+ * once. Porting the search builder replaced `<code id="query">` with a ref and took `.output code#query` with it, which
+ * carried the `user-select: all` the Copy button's clipboard fallback depends on.
  *
- * Ids only, deliberately: every one a stylesheet selects is a literal in some component, where classes are built from
- * data in a dozen places and asking the same question of them would answer with noise.
+ * Ids only, deliberately, there: every one a stylesheet selects is a literal in some component, where classes are built
+ * from data in a dozen places and asking the same question of them would answer with noise. The checks after it each
+ * name what they hold.
  */
 
 import { readFileSync, readdirSync } from 'node:fs';
@@ -295,9 +297,8 @@ function scopedPages(css: string) {
 
 /**
  * The page names the router's table holds. Imported from `src/page-table.ts` rather than read out of `src/router.ts`
- * as text, which this used to do because `router.ts` reaches `history` and this project carries no DOM lib: the table
- * moved out on its own so the build could write the manifest from it, and a regex over source was the one part of this
- * check that could stop matching and report nothing.
+ * as text, since `router.ts` reaches `history` and this project carries no DOM lib, and a regex over source is the one
+ * part of a check that could stop matching and report nothing.
  */
 const routerPages = () => new Set<string>(PAGES.map((page) => page.name));
 

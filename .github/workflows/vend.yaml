@@ -64,8 +64,8 @@ jobs:
             message: 'Update the PGSharp release'
             files: 'data/pgsharp-release.json'
     steps:
-      # A commit pushed with the default `GITHUB_TOKEN` raises no `push` event, which is why this used to dispatch
-      # `pages.yaml` by hand. An app's installation token does raise one, so the deploy follows from the push.
+      # A commit pushed with the default `GITHUB_TOKEN` raises no `push` event, so `pages.yaml` would never deploy it.
+      # An app's installation token does raise one, so the deploy follows from the push.
       - name: 'Mint an installation token'
         id: 'token'
         uses: 'actions/create-github-app-token@v3.4.0'

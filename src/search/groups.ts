@@ -1,12 +1,12 @@
 /**
- * The matches gathered into groups, one card apiece: every Pokémon that agrees on each of the fields picked in the Group
- * list lands in the same group, so grouping by species, costume and form counts how many of each variant a search
+ * The matches gathered into groups, one card apiece: every Pokémon that agrees on each of the fields picked in the
+ * Group list lands in the same group, so grouping by species, costume and form counts how many of each variant a search
  * found. Each field takes exactly one value of a Pokémon, which is what keeps any Pokémon from landing in two groups.
  *
  * **A group's label says what its Pokémon have in common, and its ordinary values say nothing.** No costume, the
  * ordinary form, not shiny, an average size, neither shadow nor purified, not lucky and no background leave no word, so
- * a plain Pikachu reads `Pikachu` beside `Pikachu · Party Hat`. Only a label that would be empty that way names them, as
- * `No costume` does when the costume is the one field picked. A value the export cannot settle is a group of its own
+ * a plain Pikachu reads `Pikachu` beside `Pikachu · Party Hat`. Only a label that would be empty that way names them,
+ * as `No costume` does when the costume is the one field picked. A value the export cannot settle is a group of its own
  * rather than a guess: a costume numbered past the vended `costumes` table, which could be any the species has had, is
  * grouped under all of them and reads them out as one choice.
  */
@@ -44,7 +44,7 @@ const flag = (yes: boolean, word: string, plain: string): Value =>
   yes ? { key: '1', word: said(word) } : ordinary(plain);
 
 /** The costumes a Pokémon could be wearing, read as one choice: `Party Hat or Holiday Hat`. */
-const EITHER = new Intl.ListFormat('en', { type: 'disjunction' });
+const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
 
 const VALUES: Record<GroupField, (row: Row) => Value> = {
   species: (row) => (row.species === null ? unknown('species') : { key: row.species, word: said(row.species) }),
@@ -181,8 +181,8 @@ export function groupsOf(rows: readonly Row[], fields: readonly GroupField[], so
 
 /**
  * The Pokémon a group's card is drawn as: its first, with what the fields picked do not share taken off, so the picture
- * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even when
- * a shiny one sorts first, and one not grouped by costume wears none.
+ * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even
+ * when a shiny one sorts first, and one not grouped by costume wears none.
  */
 export function sampleOf({ rows: [first] }: Group, fields: readonly GroupField[]): Row {
   const has = (field: GroupField) => fields.includes(field);
