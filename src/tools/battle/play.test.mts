@@ -178,11 +178,11 @@ test('swipes through the bubbles found in the minigame, waiting through its lead
 });
 
 /**
- * A throw begins as its button goes dark, having waited with it lit for the fast move under way, and its minigame's first
- * bubble can come more than 3s after: Palkia's Aqua Tail at night on a Pixel 8 Pro 2.64s after, its button dark 0.3s
- * after it lit, and Kyogre's Avalanche by day on a Pixel 4 XL 3.4s after. A row swept before the bubble holds up the
- * first swipe at it. Lit past `FIGHT_MS` after its tap, the button reads as the fight back, ending the minigame until
- * the run reads the throw's `Get Ready!`.
+ * A throw begins as its button goes dark, having waited with it lit for the fast move under way, and its minigame's
+ * first bubble can come more than 3s after: Palkia's Aqua Tail at night on a Pixel 8 Pro 2.64s after, its button dark
+ * 0.3s after it lit, and Kyogre's Avalanche by day on a Pixel 4 XL 3.4s after. A row swept before the bubble holds up
+ * the first swipe at it. Lit past `FIGHT_MS` after its tap, the button reads as the fight back, ending the minigame
+ * until the run reads the throw's `Get Ready!`.
  */
 test.each([
   ['at once', 300],
@@ -208,9 +208,9 @@ test.each([
 
 /**
  * Palkia's Aqua Tail against Candela, at night on a Pixel 8 Pro: the bubble found on the frame of 213.228s, alone, flew
- * on from 0.49 across on the frame of 213.129s towards the bottom left, and the frame of 213.397s, as the swipe aimed off
- * it lands, has it centred at 0.22 across and 0.80 down, 37 pixels wide at the finder's 180. Swiped where it was seen,
- * the swipe passes behind it.
+ * on from 0.49 across on the frame of 213.129s towards the bottom left, and the frame of 213.397s, as the swipe aimed
+ * off it lands, has it centred at 0.22 across and 0.80 down, 37 pixels wide at the finder's 180. Swiped where it was
+ * seen, the swipe passes behind it.
  */
 test('runs a swipe on ahead of a bubble seen moving, to where it is as the swipe lands', () => {
   const screen = { width: 360, height: 802 };
@@ -312,9 +312,9 @@ test.each([
 });
 
 /**
- * A Water bubble flying in at 1.6 widths a second, first seen with its middle at 0.92 across, its swipe as found running
- * past `REACH`. Clamped before it was matched, it was shorter on the first frame than on the second, by more than
- * `SAME`, and was swiped where it was found.
+ * A Water bubble flying in at 1.6 widths a second, first seen with its middle at 0.92 across, its swipe as found
+ * running past `REACH`. Clamped before it was matched, it was shorter on the first frame than on the second, by more
+ * than `SAME`, and was swiped where it was found.
  */
 test('runs a swipe on ahead of a bubble flying in from the edge', () => {
   const screen = { width: 360, height: 760 };
@@ -333,10 +333,10 @@ test('runs a swipe on ahead of a bubble flying in from the edge', () => {
 });
 
 /**
- * PGSharp's star at the left edge, by a bubble listed before one standing clear of it. A swipe with both ends on the star
- * is not made, and the bubble it was aimed at would be chosen again on every frame, so each is judged as `ahead` aims it:
- * one flying left onto the star is clear of it as found, to 0.19 across, but aimed ahead runs from 0.06 to 0.05, both on
- * it; one flying right off it is on it at both ends as found, but aimed ahead runs clear to 0.39.
+ * PGSharp's star at the left edge, by a bubble listed before one standing clear of it. A swipe with both ends on the
+ * star is not made, and the bubble it was aimed at would be chosen again on every frame, so each is judged as `ahead`
+ * aims it: one flying left onto the star is clear of it as found, to 0.19 across, but aimed ahead runs from 0.06 to
+ * 0.05, both on it; one flying right off it is on it at both ends as found, but aimed ahead runs clear to 0.39.
  */
 test.each([
   [
@@ -656,7 +656,8 @@ test('waits through a blob found by its cut emblem near a swipe it just made, bu
 
   expect(again.next('playing', 3150, { bubbles: [whole] })).toMatchObject({ kind: 'swipe' });
 
-  // Shaped as a bubble's top half, it is one come up inside the bubble swiped, as on the frame of 275.655s of a kept run.
+  // Shaped as a bubble's top half, it is one come up inside the bubble swiped, as on the frame of 275.655s of a kept
+  // run.
   const half = { ...near, halved: true as const };
   const third = new Player(SIZE);
   play(['charged', 'charged'], third);
