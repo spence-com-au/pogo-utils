@@ -597,6 +597,10 @@ export function judging({ rows, data, now }: Collection) {
         return row.favourite;
       case 'tagged':
         return row.tags.length > 0;
+      case 'remotetrade':
+        // The game completes a tag name, as `#keep` finds `keepers` below, so a tag of the reader's own called
+        // `Remote Trades` answers too.
+        return row.tags.some((tag) => starts(tag, 'remote trade'));
       case 'male':
       case 'female':
       case 'genderunknown':
