@@ -8,7 +8,12 @@
  */
 
 import { containment, tokens } from '../.claude/skills/find-missing-events/scripts/matching.mts';
-import { latestDateNamed, slugOf } from '../.claude/skills/find-missing-events/scripts/newsroom.mts';
+import {
+  articleText,
+  jsonLd,
+  latestDateNamed,
+  slugOf,
+} from '../.claude/skills/find-missing-events/scripts/newsroom.mts';
 import { describe, expect, test } from 'vitest';
 
 describe('latestDateNamed', () => {
@@ -124,5 +129,39 @@ describe('containment', () => {
   test('a name of nothing but common words scores 0 rather than NaN', () => {
     expect(containment('The Pokémon GO', 'Pokémon GO Fest')).toBe(0);
     expect(containment('', 'Pokémon GO Fest')).toBe(0);
+  });
+});
+
+describe('jsonLd', () => {
+  const blob = (type: string, attributes = '') =>
+    `<script type="application/ld+json"${attributes}>{"@type":"${type}"}</script>`;
+
+  test('returns only the blobs of the asked type, in page order', () => {
+    const html = `${blob('Event')}<p>x</p>${blob('WebSite')}${blob('Event', ' id="late"')}`;
+
+    expect(jsonLd(html, 'Event')).toEqual([{ '@type': 'Event' }, { '@type': 'Event' }]);
+  });
+
+  test('reads a blob spanning lines', () => {
+    expect(jsonLd('<script type="application/ld+json">\n{\n"@type": "Event"\n}\n</script>', 'Event')).toHaveLength(1);
+  });
+
+  test('a page with none gives an empty list', () => {
+    expect(jsonLd('<script>var x = 1;</script>', 'Event')).toEqual([]);
+  });
+});
+
+describe('articleText', () => {
+  test('takes the prose inside <main> alone, as one line', () => {
+    const html = '<nav>Menu</nav><main class="a"><h1>Harvest\n  Festival</h1><p>Runs <b>to</b> March 2027.</p></main>';
+
+    expect(articleText(html, 'url')).toBe('Harvest Festival Runs to March 2027.');
+  });
+
+  test('drops <script> and <style> with their contents', () => {
+    const html =
+      '<main><script type="application/ld+json">{"datePublished":"2026"}</script><style>p{}</style>Text</main>';
+
+    expect(articleText(html, 'url')).toBe('Text');
   });
 });

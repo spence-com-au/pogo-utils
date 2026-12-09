@@ -296,6 +296,29 @@ test('typings that give no card are refused, not read as an empty table', () => 
 });
 
 /**
+ * The game master marks which cards a trainer's profile can show as well as the Pokémon. Read against the installed
+ * package's `LocationCard` enum, as the kinds above are, so a card the game master marks but the enum does not name yet
+ * is left out rather than given a number.
+ */
+test('a background the game master marks eligible is one the profile can show', async () => {
+  const card = (locationCard: string, backgroundEligibilityStatus?: string) => ({
+    templateId: locationCard,
+    data: { locationCardSettings: { locationCard, backgroundEligibilityStatus } },
+  });
+
+  const { profileBackgrounds } = await load([
+    PLAYER_LEVEL,
+    card('LC_SPECIALBACKGROUND_2025_SEASON19', 'ELIGIBLE'),
+    card('LC_2023_BARCELONA_CITYSAFARI_001', 'ELIGIBLE'),
+    card('LC_2023_LASVEGAS_GOTOUR_001', 'INELIGIBLE'),
+    card('LC_2023_NYC_GOFEST_001'),
+    card('LC_NOT_IN_THE_ENUM_YET', 'ELIGIBLE'),
+  ]);
+
+  expect(profileBackgrounds).toEqual([7, 108]);
+});
+
+/**
  * Read from the installed protocol package, as the backgrounds are, so a new version that renumbers the `Costume` enum
  * fails here in its Dependabot pull request rather than at the next vend.
  */

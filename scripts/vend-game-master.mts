@@ -40,6 +40,13 @@ if (data.forms.every((form) => form.icon === null)) {
   throw new Error('the icon index could not be read, so no form has an icon');
 }
 
+// The game master marked 107 backgrounds eligible for the trainer profile on 2026-12-09, so none at all is the flag
+// renamed or moved rather than every background withdrawn, and publishing that would answer `profilebackground` no on
+// every Pokémon.
+if (data.profileBackgrounds.length === 0) {
+  throw new Error('the game master marks no background `backgroundEligibilityStatus: ELIGIBLE`');
+}
+
 // Formatted here rather than by a `prettier --write` chained after this in `package.json`, so that running the script
 // on its own cannot leave the tree failing `lint:prettier` — and through Prettier's own config resolution rather than a
 // width written down twice, which is also what keeps the 30,000-line diff of a re-vend readable.
@@ -62,7 +69,7 @@ writeFileSync(
 console.error(
   `${GAME_MASTER}: ${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +
     `${data.moves.length} moves, ${data.types.length} types, ${data.cpm.length} levels, ` +
-    `${Object.keys(data.backgrounds).length} backgrounds, ` +
+    `${Object.keys(data.backgrounds).length} backgrounds (${data.profileBackgrounds.length} for the profile), ` +
     `${Object.keys(data.costumeNumbers).length} numbered costumes`,
 );
 

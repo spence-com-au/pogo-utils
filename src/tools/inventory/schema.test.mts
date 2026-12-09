@@ -128,6 +128,19 @@ test('a Display field of the wrong type fails at its path', () => {
   expect(pathFor(bad)).toBe('$.pokemons[0].pokemonDisplay.alignment');
 });
 
+test('pokemonBadge has to be there, a number for the badge', () => {
+  const missing = sample();
+  (missing.pokemons as Bag[])[0] = {
+    ...firstMon(missing),
+    pokemonDisplay: drop(firstDisplay(missing), ['pokemonBadge']),
+  };
+  expect(pathFor(missing)).toBe('$.pokemons[0].pokemonDisplay.pokemonBadge');
+
+  const named = sample();
+  firstDisplay(named).pokemonBadge = 'POKEMON_BADGE_BEST_BUDDY';
+  expect(pathFor(named)).toBe('$.pokemons[0].pokemonDisplay.pokemonBadge');
+});
+
 test('megaEvolutionLevel and locationCard are both nullable objects', () => {
   const ok = sample();
   const display = firstDisplay(ok);

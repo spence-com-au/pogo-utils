@@ -192,8 +192,11 @@ interface Template {
     /** How a form's wild spawns split between the genders, or `genderlessPercent` alone where it has none. */
     genderSettings?: { gender: { malePercent?: number; femalePercent?: number; genderlessPercent?: number } };
 
-    /** A background still in use, by its name in the `LocationCard` enum, and its kind where the template states it. */
-    locationCardSettings?: { locationCard: string; cardType?: string };
+    /**
+     * A background still in use, by its name in the `LocationCard` enum, its kind where the template states it, and
+     * `ELIGIBLE` for one a trainer's profile can show.
+     */
+    locationCardSettings?: { locationCard: string; cardType?: string; backgroundEligibilityStatus?: string };
   };
 }
 
@@ -328,6 +331,11 @@ function enumOf(typings: string, name: string): Map<string, number> {
   return values;
 }
 
+/** Every card's name against its number in the `LocationCard` enum of the protocol's typings. */
+function locationCardsOf(typings: string): Map<string, number> {
+  return enumOf(typings, 'LocationCard');
+}
+
 /**
  * Every background's kind by its number in the `LocationCard` enum of the protocol's typings. The game master states
  * the kind of 80 of the 281 cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card
@@ -347,7 +355,7 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
 
   const cards: Record<number, Background> = {};
 
-  for (const [name, number] of enumOf(typings, 'LocationCard')) {
+  for (const [name, number] of locationCardsOf(typings)) {
     const type = stated.get(name);
 
     cards[number] =
@@ -357,6 +365,26 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
   }
 
   return cards;
+}
+
+/**
+ * The number of every background the game master marks eligible for a trainer's profile, in order. A card it marks
+ * that the protocol's typings do not name yet is left out, which leaves a Pokémon with it as unsure as its kind is.
+ * Empty where the game master marks none, which `vend-game-master.mts` refuses to publish.
+ */
+export function profileBackgroundsOf(typings: string, templates: readonly Template[]): number[] {
+  const eligible = new Set(
+    templates.flatMap(({ data }) =>
+      data.locationCardSettings?.backgroundEligibilityStatus === 'ELIGIBLE'
+        ? [data.locationCardSettings.locationCard]
+        : [],
+    ),
+  );
+
+  return [...locationCardsOf(typings)]
+    .filter(([name]) => eligible.has(name))
+    .map(([, number]) => number)
+    .sort((a, b) => a - b);
 }
 
 /**
@@ -784,6 +812,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
   const protocol = fromProtocol((typings) => ({
     costumeNumbers: costumeNumbersOf(typings),
     backgrounds: backgroundsOf(typings, templates),
+    profileBackgrounds: profileBackgroundsOf(typings, templates),
   }));
 
   return {
@@ -793,6 +822,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     moves,
     moveNumbers,
     backgrounds: protocol.backgrounds,
+    profileBackgrounds: protocol.profileBackgrounds,
     species: [...new Set(forms.map((f) => f.species))],
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),

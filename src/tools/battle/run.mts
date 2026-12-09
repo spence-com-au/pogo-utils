@@ -1343,7 +1343,7 @@ export async function run(
           }
 
           battle.offered = { why: shielding.why, taken: true };
-        } else if (action.what === 'bench' && battle.bench.chosen && slot !== undefined) {
+        } else if (action.what === 'bench' && battle.bench.chosen) {
           // Taken to have gone in until the HUD says otherwise, the newcomer read afresh as after a faint.
           const to = battle.bench.chosen.slot;
 

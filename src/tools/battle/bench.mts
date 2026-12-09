@@ -54,8 +54,11 @@ interface Bank {
   own: Side;
 }
 
-/** A switch of ours decided on: where its bench card is, and whether it is to draw a shield. */
-export type Chosen = Switch & { at: Point; strip: boolean };
+/**
+ * A switch of ours decided on: where its bench card is, whether it is to draw a shield, and the slot out as it was
+ * decided, `from`, which the card's place is reckoned from.
+ */
+export type Chosen = Switch & { at: Point; strip: boolean; from: number };
 
 /**
  * A switch of ours tapped, as `judge` finds it: `early` where the read began too soon after the tap to tell, the next
@@ -326,7 +329,9 @@ export class Bench {
       const measured =
         chosen && BENCH[[...party.keys()].filter((i) => i !== slot && !fainted.has(i)).indexOf(chosen.slot)];
 
-      return chosen && measured && { ...chosen, at: place(measured, BENCH_ANCHOR, field.screen), strip };
+      return chosen && measured && slot !== undefined
+        ? { ...chosen, at: place(measured, BENCH_ANCHOR, field.screen), strip, from: slot }
+        : undefined;
     };
 
     // The moves lit, which a switch banks: the energy for each stays with ours on the bench.
@@ -480,11 +485,14 @@ export class Bench {
    */
   tapped(field: Field): void {
     const chosen = this.#chosen;
-    const from = field.slot;
 
-    if (!chosen || from === undefined) {
+    if (!chosen) {
       return;
     }
+
+    // Ours out where it is read, and where a misread move label held by none of ours leaves it unread, the slot the
+    // switch was decided from: the card tapped is placed from that slot, so it is the one the tap leaves.
+    const from = field.slot ?? chosen.from;
 
     const to = field.party[chosen.slot]?.species ?? '?';
     const banking = field.lit.flatMap((x) => field.moves.get(x) ?? []);
