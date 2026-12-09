@@ -45,8 +45,8 @@ test('waits out countdowns in a row for longer than the run takes to give up as 
 
 /**
  * The switch prompt carries a countdown too, as after Moltres fainted to a Garganacl, recorded off a Pixel 8 Pro. With
- * its grey Poké Ball painted red, no faint of ours accounts for the prompt, and the run takes it for `other`, as it does
- * a dark field that matches the prompt's slate. With none of our shields left, its countdown is still no throw.
+ * its grey Poké Ball painted red, no faint of ours accounts for the prompt, and the run takes it for `other`, as it
+ * does a dark field that matches the prompt's slate. With none of our shields left, its countdown is still no throw.
  */
 test('counts no throw off the countdown on a switch prompt taken for `other`', async () => {
   const { phone, clock, taps } = scripted(
@@ -277,8 +277,8 @@ function darker(image: Image, shade: number): Image {
   return { ...image, data };
 }
 
-// The map so drawn has its Poké Ball too dark to be known by, and no word OCR knows: a run started there stops, and says
-// why, where it said only that it did not know the screen.
+// The map so drawn has its Poké Ball too dark to be known by, and no word OCR knows: a run started there stops, and
+// says why, where it said only that it did not know the screen.
 test('stops on the map drawn darker, saying the game is', async () => {
   const { phone, clock, taps } = scripted({ map: { frame: darker(fixture('menu-pixel8-map'), 224 / 255) } }, 'map');
 

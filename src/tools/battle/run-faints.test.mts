@@ -54,9 +54,10 @@ test('answers a switch prompt that reads as the fight for a frame as it slides i
 });
 
 /**
- * What matches the switch prompt with all three of our Poké Balls red follows no faint, and is not answered as one: live,
- * a charged move's burst over a night field was, and Mewtwo was told as fainted for a battle it fought on in. Here the
- * prompt itself, its grey ball painted red, stands in for it, `recognise` no longer reading that burst as the prompt.
+ * What matches the switch prompt with all three of our Poké Balls red follows no faint, and is not answered as one:
+ * live, a charged move's burst over a night field was, and Mewtwo was told as fainted for a battle it fought on in.
+ * Here the prompt itself, its grey ball painted red, stands in for it, `recognise` no longer reading that burst as the
+ * prompt.
  */
 test('answers no switch prompt while all three of our Poké Balls are red', async () => {
   const prompt = fixture('switch-glaceon');
