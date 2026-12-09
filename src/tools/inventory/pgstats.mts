@@ -4,6 +4,7 @@
  */
 
 import type { Device } from '../../core/adb.mts';
+import { said } from '../../errors.ts';
 
 /** What PGSharp names the export, in whichever folder of shared storage its settings point it at. */
 export const PGSTATS = 'PGSStats.json';
@@ -22,3 +23,10 @@ export async function readExport(device: Pick<Device, 'locate' | 'read'>): Promi
 
   return new TextDecoder().decode(await device.read(path));
 }
+
+/**
+ * Why `readExport` failed, the reason leading and the export hint only offered: no export is the likely cause, but a
+ * slow link timing out or an export too big for the read fail the same way, so the hint is not asserted.
+ */
+export const unreadExport = (error: unknown) =>
+  `could not read the export off the phone: ${said(error)} — switch PGSharp's inventory export on if it is off`;

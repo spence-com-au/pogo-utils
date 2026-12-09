@@ -148,8 +148,8 @@ export function movesetsOf(data: GameData, rankings: readonly Ranking[], pvpoke:
     }
   }
 
-  // A Mega is a species of its own, `mewtwo_mega_y` beside `mewtwo`, told from the rest of its dex by its stats: each of
-  // the 63 PvPoke tags `mega`, the Primals among them, has the stats of one of the game master's.
+  // A Mega is a species of its own, `mewtwo_mega_y` beside `mewtwo`, told from the rest of its dex by its stats: each
+  // of the 63 PvPoke tags `mega`, the Primals among them, has the stats of one of the game master's.
   const nameOf = new Map(
     pvpoke.pokemon.map(({ speciesId, dex, tags, baseStats }) => {
       const mega = tags?.includes('mega')
