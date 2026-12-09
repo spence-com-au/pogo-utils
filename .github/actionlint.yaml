@@ -1,0 +1,7 @@
+# actionlint 1.7.12, the latest release, predates the `queue` key GitHub documents for `concurrency`, and fails it as a
+# syntax error. Until a release knows it, https://github.com/rhysd/actionlint/pull/654, the two workflows that queue
+# their runs pass it by.
+paths:
+  .github/workflows/{prune,vend}.yaml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'
