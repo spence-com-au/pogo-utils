@@ -29,9 +29,11 @@ on:
 permissions: {}
 
 # Shared with `prune.yaml`: both push to `master` without pulling first, so the second of two at once is rejected.
+# `queue: max` lets every run wait its turn, where the default keeps one waiting and cancels it when a third arrives.
 concurrency:
   group: 'master'
   cancel-in-progress: false
+  queue: 'max'
 
 jobs:
   vend:
