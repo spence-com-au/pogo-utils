@@ -85,7 +85,10 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
         return { key: 'male', word: said('♂', 'Male') };
       case 'female':
         return { key: 'female', word: said('♀', 'Female') };
+
+      // Eternatus, which no gender search finds, has no gender mark either, as Unown has none.
       case 'genderunknown':
+      case 'none':
         return ordinary('Genderless');
       default:
         return unknown('gender');
