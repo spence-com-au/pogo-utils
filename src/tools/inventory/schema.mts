@@ -133,6 +133,27 @@ function asLocationCard(value: unknown, path: string): void {
   asNumber(card.locationCard, `${path}.locationCard`);
 }
 
+/** A Mega level: null for a Pokémon never Mega Evolved, or how far it has levelled. */
+function asMegaLevel(value: unknown, path: string): void {
+  if (value === null) {
+    return;
+  }
+
+  const mega = asObject(value, path);
+
+  asNumber(mega.level, `${path}.level`);
+}
+
+/** The Max moves a Pokémon has unlocked, each a kind and a level by number. */
+function asBreadMoves(value: unknown, path: string): void {
+  asArray(value, path).forEach((entry, index) => {
+    const slot = asObject(entry, `${path}[${index}]`);
+
+    asNumber(slot.moveType, `${path}[${index}].moveType`);
+    asNumber(slot.moveLevel, `${path}[${index}].moveLevel`);
+  });
+}
+
 /** A per-field runtime check, as the Mon/Display/Tag tables hold. */
 type Check = (value: unknown, path: string) => void;
 
@@ -156,7 +177,7 @@ const REQUIRED_TAG_FIELDS: Record<RequiredKeys<Tag>, Check> = {
   name: asString,
 };
 
-/** The required fields of a `pokemonDisplay`. The optional `megaEvolutionLevel` is handled inside `validateDisplay`. */
+/** The fields of a `pokemonDisplay`, every one of them required. */
 const REQUIRED_DISPLAY_FIELDS: Record<RequiredKeys<Display>, Check> = {
   form: asNumber,
   formName: asString,
@@ -165,6 +186,7 @@ const REQUIRED_DISPLAY_FIELDS: Record<RequiredKeys<Display>, Check> = {
   shiny: asBoolean,
   alignment: asNumber,
   breadModeEnum: asNumber,
+  megaEvolutionLevel: asMegaLevel,
   locationCard: asLocationCard,
 };
 
@@ -200,6 +222,7 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
   hatchedFromEgg: asBoolean,
   caughtInParty: asBoolean,
   deployedFortId: asString,
+  breadMoves: asBreadMoves,
 };
 
 /**
@@ -219,14 +242,6 @@ const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
 
     asNumber(detail.originDetailCase, `${path}.originDetailCase`);
   },
-  breadMoves: (value, path) => {
-    asArray(value, path).forEach((entry, index) => {
-      const slot = asObject(entry, `${path}[${index}]`);
-
-      asNumber(slot.moveType, `${path}[${index}].moveType`);
-      asNumber(slot.moveLevel, `${path}[${index}].moveLevel`);
-    });
-  },
 };
 
 /** Walk a table of `Record<K, Check>` as `[path, check]` pairs, once at module load. */
@@ -236,22 +251,12 @@ const DISPLAY_ENTRIES = entriesOf(REQUIRED_DISPLAY_FIELDS);
 const MON_ENTRIES = entriesOf(REQUIRED_MON_FIELDS);
 const OPTIONAL_MON_ENTRIES = entriesOf(OPTIONAL_MON_FIELDS);
 
-/**
- * Validate a `pokemonDisplay` object. The caller handles null — a null display is not an object and is not walked.
- * `megaEvolutionLevel` is optional and tells undefined (an export without the field) from null (field present, nothing
- * to say), so both are permitted here and the row converter decides what the row says for each.
- */
+/** Validate a `pokemonDisplay` object. The caller handles null — a null display is not an object and is not walked. */
 function validateDisplay(value: unknown, path: string): void {
   const display = asObject(value, path);
 
   for (const [key, check] of DISPLAY_ENTRIES) {
     check(display[key], `${path}.${key}`);
-  }
-
-  if (display.megaEvolutionLevel !== undefined && display.megaEvolutionLevel !== null) {
-    const mega = asObject(display.megaEvolutionLevel, `${path}.megaEvolutionLevel`);
-
-    asNumber(mega.level, `${path}.megaEvolutionLevel.level`);
   }
 }
 

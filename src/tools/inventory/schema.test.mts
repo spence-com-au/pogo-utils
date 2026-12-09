@@ -150,14 +150,22 @@ test('locationCard has to be there, null for a Pokémon with no background', () 
   expect(pathFor(bad)).toBe('$.pokemons[0].pokemonDisplay.locationCard');
 });
 
+test('the Mega level and the Max moves have to be there, null and empty for a Pokémon with neither', () => {
+  const noMega = sample();
+  (noMega.pokemons as Bag[])[0] = {
+    ...firstMon(noMega),
+    pokemonDisplay: drop(firstDisplay(noMega), ['megaEvolutionLevel']),
+  };
+  expect(pathFor(noMega)).toBe('$.pokemons[0].pokemonDisplay.megaEvolutionLevel');
+
+  const noMax = sample();
+  (noMax.pokemons as Bag[])[0] = drop(firstMon(noMax), ['breadMoves']);
+  expect(pathFor(noMax)).toBe('$.pokemons[0].breadMoves');
+});
+
 test('an optional Mon field is checked when present, left alone when absent', () => {
   const absent = sample();
-  (absent.pokemons as Bag[])[0] = drop(firstMon(absent), [
-    'buddyKmWalked',
-    'originDetail',
-    'originEvents',
-    'breadMoves',
-  ]);
+  (absent.pokemons as Bag[])[0] = drop(firstMon(absent), ['buddyKmWalked', 'originDetail', 'originEvents']);
   expect(pathFor(absent)).toBeNull();
 
   const bad = sample();
