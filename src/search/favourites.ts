@@ -1,7 +1,7 @@
 /**
- * The searches a reader has saved on the Search page, and which of the presets `terms.js` carries they have hidden.
- * Stored under `KEY_PREFIX` like every other choice this app keeps, so `src/backup.ts`'s sweep carries them without
- * being told they exist.
+ * The searches a reader has saved on the Search page, and which of them and of the presets `terms.js` carries they have
+ * hidden. Stored under `KEY_PREFIX` like every other choice this app keeps, so `src/backup.ts`'s sweep carries them
+ * without being told they exist.
  *
  * **A favourite is the link fragment, not a tree in a shape of its own.** `toFragment` and `fromFragment` in
  * `query.js` are already the one encoding of an arrangement, and the reader of it already checks every token against
@@ -30,21 +30,27 @@ export const HIDDEN_KEY = `${KEY_PREFIX}search:hidden-presets`;
  */
 export const COLLAPSED_KEY = `${KEY_PREFIX}search:collapsed`;
 
-/** One saved search: what the reader called it, and the arrangement as `toFragment` writes it. */
+/**
+ * One saved search: what the reader called it, the arrangement as `toFragment` writes it, and whether they have hidden
+ * it. The flag lives on the favourite rather than by label in `HIDDEN_KEY`, so removing or replacing a favourite takes
+ * the flag with it and a label cannot be mistaken for a preset's id.
+ */
 export interface Favourite {
   label: string;
   fragment: string;
+  hidden?: boolean;
 
   /** What the reader wrote about it, if anything: left out rather than empty, as a favourite saved before it was. */
   description?: string;
 }
 
 const isFavourite = (value: unknown): value is Favourite => {
-  const { label, fragment, description } = (value ?? {}) as Record<string, unknown>;
+  const { label, fragment, hidden, description } = (value ?? {}) as Record<string, unknown>;
 
   return (
     typeof label === 'string' &&
     typeof fragment === 'string' &&
+    (hidden === undefined || typeof hidden === 'boolean') &&
     (description === undefined || typeof description === 'string')
   );
 };
@@ -93,6 +99,21 @@ export const withFavourite = (list: readonly Favourite[], favourite: Favourite):
 
 export const withoutFavourite = (list: readonly Favourite[], label: string): Favourite[] =>
   list.filter((one) => one.label !== label);
+
+/**
+ * The list with the favourite under `label` hidden if it was shown, or shown again if it was hidden. A shown one is
+ * stored without the flag, as one saved before favourites could be hidden is.
+ */
+export const withToggledFavourite = (list: readonly Favourite[], label: string): Favourite[] =>
+  list.map((one) => {
+    if (one.label !== label) {
+      return one;
+    }
+
+    const { hidden, ...shown } = one;
+
+    return hidden ? shown : { ...shown, hidden: true };
+  });
 
 /** The hidden presets with `id` hidden if it was shown, or shown again if it was hidden. */
 export const toggled = (hidden: readonly string[], id: string): string[] =>

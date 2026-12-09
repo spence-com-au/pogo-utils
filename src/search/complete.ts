@@ -19,7 +19,7 @@ import { ATOMS } from './atoms.js';
 import { fold } from '../pokemon/names.js';
 import { PUNCTUATION, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
-import { GROUPS, RANGES, wanted } from './terms.js';
+import { GROUPS, RANGES, wanted, type Group } from './terms.js';
 import { spanned } from './tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
@@ -96,51 +96,80 @@ const SLOT_HELP =
   'type wins over a move of the same name, so search `@psychi` for Psychic. `@4` takes only move names.';
 
 /**
- * Every row the catalogue offers, in its own order: the terms by group, then the ranges, the atoms, the named levels
- * and the slots. The kinds a word not yet started is offered come in the same order.
- *
  * A range whose phrase is empty has no row, there being nothing for it to write: that is the dex, whose spans a reader
  * types as the numbers they are and whose common ones the Generation terms already are.
- *
+ */
+const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '') !== '').map((range) => ({
+  row: {
+    writes: spanned(range, ''),
+    label: range.label,
+    kind: 'Ranges',
+    help: range.suffix === undefined ? RANGE_HELP : `${RANGE_HELP} ${IV_HELP}`,
+    caret: range.prefix.length,
+  },
+}));
+
+const LEVEL_ROWS: readonly Entry[] = RANGES.flatMap((range) =>
+  (range.levels ?? []).map((name, level) => ({
+    row: { writes: spanned(range, `${level}`), label: capitalised(name), kind: range.label },
+  })),
+);
+
+const SLOT_ROWS: readonly Entry[] = SLOTS.map(([slot, label]) => ({
+  row: { writes: `@${slot}`, label, kind: 'Move slots', help: SLOT_HELP },
+}));
+
+/**
  * The atoms are headed apart as local-only, since the game's search cannot take them and a typed `cost` offers
  * `costume()` beside the `costume` term it can. One the game can always spell, as `tag(…)` is `#…`, goes under its
  * group instead.
  */
+const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help, group }) => ({
+  row: {
+    writes: `${name}()`,
+    label,
+    kind: GROUPS.find((one) => one.id === group)?.label ?? 'Local only',
+    help,
+    caret: name.length + 1,
+  },
+}));
+
+const termRows = (group: Group): Entry[] =>
+  group.terms.map(({ term, label, aliases }) => ({
+    row: { writes: term, label, kind: group.label, help: group.help },
+    aliases,
+  }));
+
+/**
+ * Every row the catalogue offers, in its own order: the terms by group, then the ranges, the atoms, the named levels
+ * and the slots. A word begun is offered the rows that match it equally well in this order, so the game's own terms
+ * go ahead: `bu` offers Bug before the buddy levels.
+ */
 const CATALOGUE: readonly Entry[] = [
-  ...GROUPS.flatMap((group) =>
-    group.terms.map(({ term, label, aliases }) => ({
-      row: { writes: term, label, kind: group.label, help: group.help },
-      aliases,
-    })),
-  ),
-  ...RANGES.filter((range) => spanned(range, '') !== '').map((range) => ({
-    row: {
-      writes: spanned(range, ''),
-      label: range.label,
-      kind: 'Ranges',
-      help: range.suffix === undefined ? RANGE_HELP : `${RANGE_HELP} ${IV_HELP}`,
-      caret: range.prefix.length,
-    },
-  })),
-  ...[...ATOMS.values()].map(({ name, label, help, group }) => ({
-    row: {
-      writes: `${name}()`,
-      label,
-      kind: GROUPS.find((one) => one.id === group)?.label ?? 'Local only',
-      help,
-      caret: name.length + 1,
-    },
-  })),
-  ...RANGES.flatMap((range) =>
-    (range.levels ?? []).map((name, level) => ({
-      row: { writes: spanned(range, `${level}`), label: capitalised(name), kind: range.label },
-    })),
-  ),
-  ...SLOTS.map(([slot, label]) => ({ row: { writes: `@${slot}`, label, kind: 'Move slots', help: SLOT_HELP } })),
+  ...GROUPS.flatMap(termRows),
+  ...RANGE_ROWS,
+  ...ATOM_ROWS,
+  ...LEVEL_ROWS,
+  ...SLOT_ROWS,
 ];
 
-/** The kinds in the catalogue's own order, each with the rows filed under it. */
-const BY_KIND: ReadonlyMap<string, readonly Completion[]> = CATALOGUE.reduce((kinds, { row }) => {
+/**
+ * The rows that are no group's terms, by the group they follow in the list of kinds: a reader after a CP or an IV is
+ * looking where the appraisal's stars are, and one after a move in one slot where the moves are.
+ */
+const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
+  appraisal: [...RANGE_ROWS, ...LEVEL_ROWS],
+  moves: SLOT_ROWS,
+};
+
+/**
+ * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each group
+ * followed by the kinds that read with it, then the local-only atoms.
+ */
+const BY_KIND: ReadonlyMap<string, readonly Completion[]> = [
+  ...GROUPS.flatMap((group) => [...termRows(group), ...(FOLLOWING[group.id] ?? [])]),
+  ...ATOM_ROWS,
+].reduce((kinds, { row }) => {
   kinds.set(row.kind, [...(kinds.get(row.kind) ?? []), row]);
 
   return kinds;

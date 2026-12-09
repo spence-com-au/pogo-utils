@@ -80,6 +80,21 @@ test('a word not yet started is offered a row for each kind, each opening the ro
   expect(browse('')).toEqual(kinds);
 });
 
+test('a kind that is no group follows the group it reads with, and the local-only atoms close the list', () => {
+  const kinds = browse('').map((row) => row.label);
+  const from = (kind: string, count: number) => kinds.slice(kinds.indexOf(kind), kinds.indexOf(kind) + count);
+
+  expect(from('Appraisal', 3)).toEqual(['Appraisal', 'Ranges', 'Buddy Level']);
+  expect(from('Moves', 2)).toEqual(['Moves', 'Move slots']);
+  expect(kinds.at(-1)).toBe('Local only');
+});
+
+test("a word begun is offered the game's terms ahead of a range or a slot matching it as well", () => {
+  // The list of kinds moves the ranges and slots up beside their groups; a word's matches keep them behind the terms.
+  expect(writes('bu')[0]).toBe('bug');
+  expect(writes('fi').slice(0, 2)).toEqual(['fire', 'fighting']);
+});
+
 test('the kinds between them hold every term, range, atom, named level and move slot', () => {
   const offered = new Set(catalogue().map((row) => row.writes));
 
