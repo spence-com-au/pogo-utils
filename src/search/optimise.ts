@@ -158,9 +158,9 @@ function dexOf(fragment: string): number[] | null {
   // reaches what it names: `SPECIES.name` is kept lower case, and the catalogue terms all are too.
   const folded = fragment.toLowerCase();
 
-  // A catalogue term is no name to the game. `dark` is the Dark type, where read as a name it reaches Darkrai alone: the
-  // pill `dark` would be written `491`, a ruled-out `!dark` letting every other Dark type through, and `+darkrai` would
-  // be cut to `+dark`, the type's text behind a `+`, which nothing says the game reads as a family.
+  // A catalogue term is no name to the game. `dark` is the Dark type, where read as a name it reaches Darkrai alone:
+  // the pill `dark` would be written `491`, a ruled-out `!dark` letting every other Dark type through, and `+darkrai`
+  // would be cut to `+dark`, the type's text behind a `+`, which nothing says the game reads as a family.
   if (IDS_BY_TERM.has(folded)) {
     return null;
   }
@@ -300,9 +300,9 @@ const spelling = (junction: Group['junction'], pills: readonly Leaf[]) =>
 
 /**
  * A union term written in place of the whole of what it covers, on the one side of the junction where that is the same
- * search: either backdrop is a backdrop, so in an `any` the required ones go, and neither backdrop rules out both, so in
- * an `all` the refused ones do. The other side is not an equivalence — two backdrops AND'd ask for one that is both, and
- * two refusals OR'd let through everything short of both — so it is left for the reader to see. `terms.js` names a
+ * search: either backdrop is a backdrop, so in an `any` the required ones go, and neither backdrop rules out both, so
+ * in an `all` the refused ones do. The other side is not an equivalence — two backdrops AND'd ask for one that is both,
+ * and two refusals OR'd let through everything short of both — so it is left for the reader to see. `terms.js` names a
  * union more briefly than the terms it covers and a test holds the table to it, so there is nothing to weigh.
  *
  * Null is "nothing to do here", which is every arrangement short of the whole of what the union covers.

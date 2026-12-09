@@ -175,9 +175,9 @@ const misread = (leaf: Leaf) => MISHANDLED.some(({ pattern }) => pattern.test(wr
 
 /**
  * An atom as the game's own pills, which are one clause's alternatives, or null where the game has nothing that finds
- * exactly the same Pokémon. `NATIVE` lists each value the game has a term for; a value written here starts where one
- * of those rows starts and ends where one ends, and comes out as the rows between: `attack(11-14)` is `3attack`,
- * `iv(37-)` is `3*,4*` and `caught(2019..2021)` is `year2019-2021`. An end the atom leaves open is open in the span too.
+ * exactly the same Pokémon. `NATIVE` lists each value the game has a term for; a value written here starts where one of
+ * those rows starts and ends where one ends, and comes out as the rows between: `attack(11-14)` is `3attack`, `iv(37-)`
+ * is `3*,4*` and `caught(2019..2021)` is `year2019-2021`. An end the atom leaves open is open in the span too.
  *
  * **A negation goes on the pill where the game reads one**, as `!4*` and `!year2019-2021`. The game ignores it on an IV
  * bar, so a negated IV is written as the bars left over instead: `!attack(15)` is `0-3attack`. That takes rows that
@@ -376,12 +376,12 @@ function factored(node: Node): Node {
  * the cap, so nothing here can overflow however deep or wide the tree: past that point the exact figure is of no
  * interest to anyone, only that it is over.
  *
- * A pill with nothing to write is nought clauses, and drops out of an `all` that holds it. It zeroes the `any` that does
- * too, but only once `spread` reaches it, every part before it having been multiplied out by then — so in a product it
- * counts as one. Counted as nought it would wave through `Rcp..` beside twenty OR'd triples, 3^20 clauses built only to
- * be thrown away. An empty group is nought by the same arithmetic: the sum of no parts is nought, and the product of
- * none is one, so an empty `any` would be a clause of nothing at all, which is why it is read as the unfinished group
- * it is.
+ * A pill with nothing to write is nought clauses, and drops out of an `all` that holds it. It zeroes the `any` that
+ * does too, but only once `spread` reaches it, every part before it having been multiplied out by then — so in a
+ * product it counts as one. Counted as nought it would wave through `Rcp..` beside twenty OR'd triples, 3^20 clauses
+ * built only to be thrown away. An empty group is nought by the same arithmetic: the sum of no parts is nought, and the
+ * product of none is one, so an empty `any` would be a clause of nothing at all, which is why it is read as the
+ * unfinished group it is.
  */
 export function size(node: Node): number {
   if (!isGroup(node)) {

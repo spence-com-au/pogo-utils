@@ -276,15 +276,15 @@ export function judging({ rows, data, now }: Collection) {
     return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? null;
   };
 
-  // Whether a move in one of these slots is one no TM teaches the Pokémon's form, which is what `@special` asks: Niantic's
-  // help gives "a Mewtwo with Shadowball or a Purified Pokémon with Return", and the community phrase list Elite TM
-  // moves, legacy moves, Frustration and Return. A move missing from the form's pool altogether is legacy, as an Altered
-  // Forme Dialga's Roar of Time is.
+  // Whether a move in one of these slots is one no TM teaches the Pokémon's form, which is what `@special` asks:
+  // Niantic's help gives "a Mewtwo with Shadowball or a Purified Pokémon with Return", and the community phrase list
+  // Elite TM moves, legacy moves, Frustration and Return. A move missing from the form's pool altogether is legacy, as
+  // an Altered Forme Dialga's Roar of Time is.
   //
-  // That every move no TM teaches is special, however the Pokémon came by it, is inferred rather than checked against the
-  // game: the game master marks nothing else a legacy move could be found by, and the Special moves preset rules out
-  // Smeargle, which no TM teaches anything, as though every one turned up. So this takes in Rayquaza's Dragon Ascent and
-  // what a change of form hands over, as Black Kyurem's Freeze Shock, as well.
+  // That every move no TM teaches is special, however the Pokémon came by it, is inferred rather than checked against
+  // the game: the game master marks nothing else a legacy move could be found by, and the Special moves preset rules
+  // out Smeargle, which no TM teaches anything, as though every one turned up. So this takes in Rayquaza's Dragon
+  // Ascent and what a change of form hands over, as Black Kyurem's Freeze Shock, as well.
   const special = (row: Row, moves: readonly (string | null | undefined)[]): Answer => {
     const form = formOf(row);
     let unread = false;

@@ -421,8 +421,8 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   expect(ask('remoteraid, exraid, megaraid, primalraid', MAROWAK)).toBe('unsure');
   expect(ask('remoteraid, exraid, megaraid, primalraid', SINISTEA)).toBe('no');
 
-  // A case no pill names reads `no` for every origin term, so an origin exclusion like `!raid & !research & ...`
-  // holds: the tutorial starter (8), a Power Spot catch (10), an Incense (11) or Lure (12) encounter, a Max Battle (13).
+  // A case no pill names reads `no` for every origin term, so an origin exclusion like `!raid & !research & ...` holds:
+  // the tutorial starter (8), a Power Spot catch (10), an Incense (11) or Lure (12) encounter, a Max Battle (13).
   expect(ask('!raid & !research & !rocket & !gbl & !snapshot', DRAGONITE)).toBe('yes');
   expect(ask('raid, research, rocket, gbl, snapshot', DRAGONITE)).toBe('no');
   expect(ask('remoteraid, exraid, megaraid, primalraid', DRAGONITE)).toBe('no');
