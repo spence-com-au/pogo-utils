@@ -66,7 +66,7 @@ test('an ordinary value says nothing unless the card would say nothing at all', 
     'No costume ×9',
     'A Halloween 2026 01 ×1',
     'Gofest 2026 Cap Red ×1',
-    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×1',
+    'Holiday 2022, May 2023, November 2018 or Spring 2023 ×1',
   ]);
 
   expect(cards(['shiny'])).toEqual(['Not shiny ×11', 'Shiny ×1']);
@@ -131,7 +131,7 @@ test('what the export cannot settle is a group of its own rather than a guess', 
   const shuffled: Row = { ...sylveon, index: 101, costume: choice.toReversed() };
 
   expect(groupsOf([sylveon, settled, shuffled], ['costume'], 'recent').map(card)).toEqual([
-    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×2',
+    'Holiday 2022, May 2023, November 2018 or Spring 2023 ×2',
     'Holiday 2022 ×1',
   ]);
 });
@@ -149,7 +149,7 @@ test('a group stands where its first Pokémon would, and keeps its Pokémon in t
 
   expect(byCp.map(card)).toEqual([
     'No costume ×9',
-    'Holiday 2022, May 2023, November 2018, or Spring 2023 ×1',
+    'Holiday 2022, May 2023, November 2018 or Spring 2023 ×1',
     'Gofest 2026 Cap Red ×1',
     'A Halloween 2026 01 ×1',
   ]);

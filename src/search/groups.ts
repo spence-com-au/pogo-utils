@@ -44,7 +44,7 @@ const flag = (yes: boolean, word: string, plain: string): Value =>
   yes ? { key: '1', word: said(word) } : ordinary(plain);
 
 /** The costumes a Pokémon could be wearing, read as one choice: `Party Hat or Holiday Hat`. */
-const EITHER = new Intl.ListFormat('en', { type: 'disjunction' });
+const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
 
 const VALUES: Record<GroupField, (row: Row) => Value> = {
   species: (row) => (row.species === null ? unknown('species') : { key: row.species, word: said(row.species) }),
