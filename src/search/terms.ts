@@ -3,8 +3,9 @@
  * added, corrected or relabelled in a single place and the page, the query writer and the shareable link all follow.
  *
  * `term` is what goes in the string, verbatim and lowercased, because that is what the game reads, where `label` is
- * what the chip says: `4*` is a term no label would spell that way. `id` is what a link carries (`#i=shiny.evolve`),
- * so it is stable in a way a label is not, and defaults to the term where that is already a plain word.
+ * what the chip says: `4*` is a term no label would spell that way. `id` is what a link carries (`Tshiny` in the `q=`
+ * of `toFragment`), so it is stable in a way a label is not, and need not match the term, as `remote` does not match
+ * `remoteraid`.
  *
  * `exclusive` and `exhaustive` are the two facts `optimise.js` shortens a clause by: at most one term is ever true, and
  * at least one always is. Neither follows from the other — Type is exhaustive and not exclusive, where Appraisal is
