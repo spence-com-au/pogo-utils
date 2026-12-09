@@ -39,13 +39,19 @@ export interface Favourite {
   label: string;
   fragment: string;
   hidden?: boolean;
+
+  /** What the reader wrote about it, if anything: left out rather than empty, as a favourite saved before it was. */
+  description?: string;
 }
 
 const isFavourite = (value: unknown): value is Favourite => {
-  const { label, fragment, hidden } = (value ?? {}) as Record<string, unknown>;
+  const { label, fragment, hidden, description } = (value ?? {}) as Record<string, unknown>;
 
   return (
-    typeof label === 'string' && typeof fragment === 'string' && (hidden === undefined || typeof hidden === 'boolean')
+    typeof label === 'string' &&
+    typeof fragment === 'string' &&
+    (hidden === undefined || typeof hidden === 'boolean') &&
+    (description === undefined || typeof description === 'string')
   );
 };
 

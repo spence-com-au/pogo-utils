@@ -676,7 +676,6 @@ body[data-page='search'] {
   }
 
   .help code,
-  .presets code,
   .syntax code {
     padding: 1px 4px;
     border-radius: 3px;
@@ -686,7 +685,7 @@ body[data-page='search'] {
   }
 
   /**
-   * The box the naming dialog takes a favourite's name in.
+   * The boxes the naming dialog takes a favourite's name and description in.
    */
 
   .field {
@@ -735,12 +734,6 @@ body[data-page='search'] {
 
   .presets button:hover .note {
     color: inherit;
-  }
-
-  /* A composed string has no spaces to break at, and one long favourite should not push the card past the screen. */
-
-  .presets .saved code {
-    overflow-wrap: anywhere;
   }
 
   /**
@@ -803,6 +796,10 @@ body[data-page='search'] {
 
   .naming .field {
     width: 100%;
+  }
+
+  .naming .field + .field {
+    margin-top: 8px;
   }
 
   .naming .buttons {

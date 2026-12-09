@@ -51,6 +51,18 @@ test('a save is what the next load reads, under the namespace a backup sweeps', 
   expect(FAVOURITES_KEY.startsWith('pogo-utils:')).toBe(true);
 });
 
+test('a description is kept with its favourite, and one saved without a description loads without one', () => {
+  const described = { ...lucky, description: 'For trades' };
+
+  storeFavourites([shiny, described]);
+
+  expect(loadFavourites()).toEqual([shiny, described]);
+
+  storeFavourites([{ ...shiny, description: undefined }]);
+
+  expect(storage.getItem(FAVOURITES_KEY)).toBe(JSON.stringify([shiny]));
+});
+
 test('a refused write says so rather than passing for a save', () => {
   storage.refusesWrites = true;
 
@@ -61,7 +73,14 @@ test('a refused write says so rather than passing for a save', () => {
 test('whatever storage holds that is not a favourite is dropped', () => {
   storage.setItem(
     FAVOURITES_KEY,
-    JSON.stringify([shiny, null, 'q=A0', { label: 'no fragment' }, { fragment: 'q=A0' }]),
+    JSON.stringify([
+      shiny,
+      null,
+      'q=A0',
+      { label: 'no fragment' },
+      { fragment: 'q=A0' },
+      { label: 'not text', fragment: 'q=A0', description: 7 },
+    ]),
   );
 
   expect(loadFavourites()).toEqual([shiny]);
