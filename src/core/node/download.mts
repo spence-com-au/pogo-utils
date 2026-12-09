@@ -42,7 +42,8 @@ const STRINGS =
  * and `Costume` enums are the only place that names the numbers the export gives a background and a costume by. A
  * package rather than a download, so the lockfile pins it, Dependabot proposes each new one for CI to test, and a scan
  * or a test reads it off the disk. Its typings, read as text, rather than its module, which is six times the size and
- * would have to be run to be read.
+ * would have to be run to be read, and cannot run here: `pnpm-workspace.yaml` drops the `protobufjs` it loads, whose
+ * 6.x carries advisories no patched release of that line fixes.
  */
 const PROTOS = '@na-ji/pogo-protos/compiled.d.ts';
 
