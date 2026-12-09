@@ -477,7 +477,9 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
-        "locationCard": null
+        "locationCard": {
+          "locationCard": 108
+        }
       },
       "creationTimeMs": 1757469600000,
       "tradedTimeMs": 0,
