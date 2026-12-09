@@ -691,8 +691,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * left, which `boxText` gives the reason for; a dropdown has neither, and says why below.
    *
    * The box's greyed-out limit is its own `min` or `max` rather than a second spelling of one. It is a limit the
-   * input enforces and no longer a bound an empty box composes to, so a placeholder transcribed separately would be
-   * free to advertise one the input refuses and nothing would fail.
+   * input enforces, so a placeholder transcribed separately would be free to advertise one the input refuses and
+   * nothing would fail.
    */
   function renderBound(path: Path, range: Range, edge: Edge, bound: number | null, other: number | null) {
     const write = (value: string) =>
