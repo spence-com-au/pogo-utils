@@ -119,8 +119,8 @@ export class Device {
   }
 
   /**
-   * Starts `pkg` for Android user `user`, as the launcher would: its launcher activity, a task brought forward where one
-   * is already running. The user is not optional because the phone's default is not a safe one. A work profile is a
+   * Starts `pkg` for Android user `user`, as the launcher would: its launcher activity, a task brought forward where
+   * one is already running. The user is not optional because the phone's default is not a safe one. A work profile is a
    * user of its own, 10 where there is one, holding its own copy of every app installed there; a launch naming no user,
    * as `monkey` does, starts user 0's, so a game played in a work profile would come back up signed in to whatever
    * trainer the personal profile's copy holds (#594). `am start` takes the user it is given, and the trailing package
@@ -143,10 +143,10 @@ export class Device {
   }
 
   /**
-   * The Android users `pkg` is installed for, in the order `dumpsys package` lists them: one per profile holding a copy,
-   * `[0]` on a phone with no work profile and `[0, 10]` on one that has the app in both. Each user is a line of the
-   * package's dump, `User 10: ceDataInode=… installed=true hidden=false …`, and a user the package was uninstalled for
-   * keeps its line with `installed=false`, so that is the field read rather than the line's presence.
+   * The Android users `pkg` is installed for, in the order `dumpsys package` lists them: one per profile holding a
+   * copy, `[0]` on a phone with no work profile and `[0, 10]` on one that has the app in both. Each user is a line of
+   * the package's dump, `User 10: ceDataInode=… installed=true hidden=false …`, and a user the package was uninstalled
+   * for keeps its line with `installed=false`, so that is the field read rather than the line's presence.
    */
   async installs(pkg: string): Promise<number[]> {
     const dump = new TextDecoder().decode(await this.#shell('dumpsys', 'package', launching(pkg)));
@@ -182,8 +182,8 @@ export class Device {
 
   /**
    * The views on the screen, as `uiautomator dump` writes them: XML of every view of the window in front, each with its
-   * resource ID and bounds, which is where an app drawing views over a game's own, as PGSharp does, can be found. Some 4s
-   * on a Pixel 4 XL. Written to `/dev/stdout` rather than the `/dev/tty` usually given, through a pipe: a shell held
+   * resource ID and bounds, which is where an app drawing views over a game's own, as PGSharp does, can be found. Some
+   * 4s on a Pixel 4 XL. Written to `/dev/stdout` rather than the `/dev/tty` usually given, through a pipe: a shell held
    * open without a terminal, as the battle's is, has no tty, and its stdout is the connection, which `/dev/stdout`
    * cannot open again. Either way the dump said where it went with nothing before it.
    */

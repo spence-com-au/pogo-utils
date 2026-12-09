@@ -74,7 +74,9 @@ export function within(command: readonly string[], output: Promise<Uint8Array>):
   return Promise.race([output, late]).finally(() => clearTimeout(timer));
 }
 
-/** What the shell protocol answered: the output where the command exited zero, and a throw with its stderr where not. */
+/**
+ * What the shell protocol answered: the output where the command exited zero, and a throw with its stderr where not.
+ */
 export function answered(
   command: readonly string[],
   { stdout, stderr, exitCode }: { stdout: Uint8Array; stderr: Uint8Array; exitCode: number },
