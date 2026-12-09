@@ -1,9 +1,9 @@
 /**
- * Local-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `level(…)`, `caught(…)`
- * and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call exactly where it is
- * meant to (and leaves `(` grouping everywhere else), that the judge answers the row against the registered judge
- * function, and that `clauses.js` lists the atom in its `localOnly` field so the page knows to disable Copy — three
- * ends of the same wire, which is why they sit in one file rather than threaded through three.
+ * Local-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `level(…)`, `caught(…)`,
+ * `event(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call
+ * exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge answers the row against the
+ * registered judge function, and that `clauses.js` lists the atom in its `localOnly` field so the page knows to disable
+ * Copy — three ends of the same wire, which is why they sit in one file rather than threaded through three.
  */
 
 import { expect, test } from 'vitest';
@@ -763,6 +763,95 @@ test('`caught(…)` turns Copy off and comes back through a link and the box as 
   expect(clauses).toEqual(['caught(2024-06..2024-08)', '!caught(2024-07)']);
   expect(localOnly).toEqual(['caught(2024-06..2024-08)', 'caught(2024-07)']);
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+});
+
+/** The plain Charmander caught during the events given, by the keys the export names them by. */
+const atEvents = (...originEvents: string[]): Row => {
+  const row = byForm('CharmanderNormal');
+
+  return { ...row, raw: { ...row.raw, originEvents } };
+};
+
+test('`event(…)` reads as one pill holding the value as typed', () => {
+  expect(onlyLeaf('event(gofest 2026)')).toEqual({ kind: 'atom', name: 'event', value: 'gofest 2026', negated: false });
+  expect(onlyLeaf('!Event( community_day )')).toEqual({
+    kind: 'atom',
+    name: 'event',
+    value: 'community_day',
+    negated: true,
+  });
+});
+
+test('`event(…)` finds a key with its spaces and underscores folded out of both', () => {
+  // The fixture's Pikachu was caught during GO Fest 2026, and its Sinistea on a Community Day.
+  const pikachu = byForm('PikachuNormal');
+  const sinistea = byForm('SinisteaAHalloween202601');
+
+  expect(pikachu.raw.originEvents).toEqual(['gofest2026']);
+  expect(judged('event', 'gofest 2026', pikachu)).toBe(true);
+  expect(judged('event', 'gofest2026', pikachu)).toBe(true);
+  expect(judged('event', 'GO Fest', pikachu)).toBe(true);
+  expect(judged('event', 'community day', pikachu)).toBe(false);
+
+  expect(sinistea.raw.originEvents).toEqual(['community_day_snivy_event_name']);
+  expect(judged('event', 'community day', sinistea)).toBe(true);
+  expect(judged('event', 'community_day', sinistea)).toBe(true);
+  expect(judged('event', 'snivy', sinistea)).toBe(true);
+  expect(judged('event', 'gofest', sinistea)).toBe(false);
+});
+
+test('`event(…)` takes any one of several events, and a Pokémon caught at none is no', () => {
+  const both = atEvents('gofest2026_tag', 'safari_city_2026_munich_title');
+
+  expect(judged('event', 'gofest 2026', both)).toBe(true);
+  expect(judged('event', 'munich', both)).toBe(true);
+  expect(judged('event', 'brisbane', both)).toBe(false);
+
+  // A Pokémon with no event is no, whether the export lists none or leaves the field out, as it does on the Unown.
+  expect(judged('event', 'gofest', atEvents())).toBe(false);
+  expect(judged('event', 'gofest', byForm('UnownR'))).toBe(false);
+});
+
+test('`event(…)` answers every Pokémon in the export yes or no', () => {
+  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
+
+  const answers = (query: string) => {
+    const { tree } = read(query);
+
+    if (tree === null) {
+      throw new Error(`\`${query}\` read as nothing`);
+    }
+
+    return ROWS.map((row) => [row.raw.formName, judge(tree, row)]);
+  };
+
+  const found = (query: string) => answers(query).flatMap(([form, answer]) => (answer === 'yes' ? [form] : []));
+
+  expect(found('event(gofest 2026)')).toEqual(['PikachuNormal']);
+  expect(found('event(2026)')).toEqual(['PikachuNormal', 'PikachuGofest2026CapRed']);
+  expect(found('!event(2026)')).toHaveLength(ROWS.length - 2);
+  expect(answers('event(2026)').filter(([, answer]) => answer === 'unsure')).toEqual([]);
+});
+
+test('`event(…)` refuses a value it cannot look for as the query is read', () => {
+  expect(refusedFor('event()')).toBe('`event(…)` needs a value between its brackets');
+  expect(refusedFor('event(_)')).toBe('`_` has no letter or digit to look for');
+  expect(refusedFor('event(gofest,safari)')).toBe('`event(…)` takes one value. Try `event(gofest),event(safari)`');
+});
+
+test('`event(…)` turns Copy off and comes back through a link and the box as typed', () => {
+  const { tree } = read('shiny&event(gofest 2026)&!event(community_day)');
+
+  if (!tree) {
+    throw new Error('read returned null');
+  }
+
+  const { clauses, localOnly } = clausesOf(tree);
+
+  expect(clauses).toEqual(['shiny', 'event(gofest 2026)', '!event(community_day)']);
+  expect(localOnly).toEqual(['event(gofest 2026)', 'event(community_day)']);
+  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+  expect(read(clauses.join('&')).tree).toEqual(tree);
 });
 
 test('`clausesOf` carries atoms into the clauses and names them in `localOnly`', () => {

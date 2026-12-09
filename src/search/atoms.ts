@@ -17,6 +17,7 @@
  * nickname holding one can only be found by the words either side of it, as in the game.
  */
 
+import { fold } from '../pokemon/names.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 import {
   among,
@@ -318,6 +319,28 @@ const REGISTRY: readonly Atom[] = [
     },
     dateRange,
     ({ from, before }, row) => (from === null || row.caught >= from) && (before === null || row.caught < before),
+  ),
+
+  /*
+   * An event it was caught during, by the game's own key for it, which `originEvents` lists: `gofest2026`,
+   * `community_day_snivy_event_name`. The game's English strings name only the older events, so the keys are what is
+   * matched, with the spaces and underscores folded out of both sides, the keys running words together where a reader
+   * would not: `gofest 2026` finds `gofest2026_tag`, and `community day` every Community Day. Each key is a badge the
+   * Pokémon carries, so any one of them is enough, and a Pokémon caught at none is no.
+   */
+  atom(
+    {
+      name: 'event',
+      label: 'Catch event',
+      description: 'An event it was caught during, by part of the name your export gives it.',
+      example: 'event(community day)',
+    },
+    text,
+    (needle, row) => {
+      const squashed = needle.replaceAll(' ', '');
+
+      return row.raw.originEvents.some((key) => fold(key).includes(squashed));
+    },
   ),
 ];
 
