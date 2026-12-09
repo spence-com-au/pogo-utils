@@ -10,11 +10,11 @@
  * everything, where every Pokémon it touches is one this cannot answer for.
  *
  * Where the game's own matching is not written down this takes the reading that is likeliest and says so beside it: a
- * name matches the start of a species or a nickname, `@move` the start of a move's name, and `>type` counts the fast
- * move and the first charged move only, as the community phrase list reports.
+ * name matches the start of a species, a nickname or a tag, `@move` the start of a move's name, and `>type` counts
+ * the fast move and the first charged move only, as the community phrase list reports.
  */
 
-import { BANDS, bandOf, effectiveness, type Form, type GameData } from '../core/game-master.mts';
+import { BANDS, bandOf, effectiveness, multiplierOf, type Form, type GameData } from '../core/game-master.mts';
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
@@ -33,6 +33,7 @@ export interface Collection {
     GameData,
     | 'adventure'
     | 'combat'
+    | 'costumeIcons'
     | 'costumes'
     | 'cpm'
     | 'effectiveness'
@@ -234,7 +235,7 @@ export function judging({ rows, data, now }: Collection) {
   }
 
   const megas = new Set(data.megas.map((mega) => mega.dex));
-  const fortieth = data.cpm.find(([level]) => level === 40)?.[1] ?? Infinity;
+  const fortieth = multiplierOf(data, 40) ?? Infinity;
 
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
   // live on each form, since the costumed and regional forms carry their own — mostly empty, as a costumed Pikachu
@@ -259,9 +260,9 @@ export function judging({ rows, data, now }: Collection) {
   };
 
   // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
-  // the row's `form`. A costume named only by its enum, or by more than one candidate, or by a name the game master
-  // has no form for falls back to the base form, which `evolvesBy` then weighs against the non-form costume variants
-  // it could be wearing.
+  // the row's `form`. A costume with more than one candidate, as one numbered past the vended `costumes` table has, or
+  // with a name the game master has no form for falls back to the base form, which `evolvesBy` then weighs against the
+  // non-form costume variants it could be wearing.
   const formOf = (row: Row): Form | null => {
     if (row.dex === null) {
       return null;
@@ -322,7 +323,7 @@ export function judging({ rows, data, now }: Collection) {
   // their own `evolutions` on the Form settle the chip without weighing variants.
   const nonFormCostumesByDex = new Map<number, { name: string; evolves: boolean }[]>();
 
-  for (const costume of data.costumes) {
+  for (const costume of data.costumeIcons) {
     if (costume.evolves === null) {
       continue;
     }
@@ -347,11 +348,12 @@ export function judging({ rows, data, now }: Collection) {
   // `pogo_assets` draws as `pm25.cHOLIDAY_2016.icon.png` — is either evolvable (the costume follows the base form's
   // chain) or `_NOEVOLVE` (nothing evolves at all), and a dex can have both variants of one costume name.
   //
-  // Two of the cases that could not settle before: a list of more than one candidate, and a single name the game
-  // master has no form for. Each non-form candidate gives either `false` (if `_NOEVOLVE`) or the base form's
-  // answer (if evolvable); the chip settles whenever every candidate agrees. The third — a null `row.costume`, where
-  // `formName` named no form-costume and `enumCostumes` found no non-form candidate — is a costume the game master
-  // does not know, and nothing here can say what the game would do with it.
+  // A non-form costume the export numbers is exact, since the game's enum numbers each variant apart:
+  // `JAN_2020_NOEVOLVE` cannot evolve, and `HOLIDAY_2016` follows the base form's chain. One numbered past the vended
+  // enum leaves a list of candidates, or a single name the game master has no form for. Each non-form candidate gives
+  // either `false` (if `_NOEVOLVE`) or the base form's answer (if evolvable), and the chip settles whenever every
+  // candidate agrees. A null `row.costume`, where `formName` named no form-costume and `enumCostumes` found no non-form
+  // candidate, is a costume the game master does not know, and nothing here can say what the game would do with it.
   const evolvesBy = (row: Row, kind: 'item' | 'trade' | 'quest'): Answer => {
     if (row.dex === null) {
       return null;
@@ -368,6 +370,14 @@ export function judging({ rows, data, now }: Collection) {
       return form === null ? null : form.evolutions.some((evolution) => evolution[kind]);
     }
 
+    const base = formByKey.get(`${row.dex}|${row.form ?? ''}`);
+    const baseAnswer = base === undefined ? null : base.evolutions.some((evolution) => evolution[kind]);
+    const numbered = data.costumes[row.raw.costume];
+
+    if (numbered !== undefined && row.costume?.length === 1 && row.costume[0] === numbered.name) {
+      return numbered.evolves ? baseAnswer : false;
+    }
+
     // Enum-only: the costume is one the game master has no form for and no non-form name to enumerate. Nothing to
     // weigh, so the chip stays unsure.
     if (row.costume === null) {
@@ -382,8 +392,6 @@ export function judging({ rows, data, now }: Collection) {
       return null;
     }
 
-    const base = formByKey.get(`${row.dex}|${row.form ?? ''}`);
-    const baseAnswer = base === undefined ? null : base.evolutions.some((evolution) => evolution[kind]);
     const hasNoEvolve = candidates.some((variant) => !variant.evolves);
     const hasEvolvable = candidates.some((variant) => variant.evolves);
 
@@ -711,7 +719,14 @@ export function judging({ rows, data, now }: Collection) {
       return asked.some((move) => move != null && starts(move, rest)) || (asked.includes(undefined) ? null : false);
     }
 
-    const named = [row.species, row.nickname].some((one) => one !== null && starts(one, text));
+    /*
+     * A bare word is a tag's name as much as a species' or a nickname's: the community phrase list's `{tag}` row is
+     * "Pokemon tagged with {tag} tag", the tag `#` finds. That list notes the game completing a tag's name on its
+     * `#{tag}` row alone, so whether `keep` finds a tag called `Keepers` is inferred rather than written down, and
+     * taken the way a bare word already matches the start of a name. The export names every tag, so a tag only ever
+     * adds a yes.
+     */
+    const named = [row.species, row.nickname].some((one) => one !== null && starts(one, text)) || tagged(text, row);
 
     return named || (row.species === null ? null : false);
   }

@@ -1067,11 +1067,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             ))}
             {lossy.narrowed && (
               <span class="lossy">
-                {' A dex number matches only the species, where the name would also match nicknames.'}
+                {' A dex number matches only the species, where the name would also match nicknames and tags.'}
               </span>
             )}
             {lossy.widened && (
-              <span class="lossy">{' A shortened name also matches nicknames that start with it.'}</span>
+              <span class="lossy">{' A shortened name also matches nicknames and tags that start with it.'}</span>
             )}
           </p>
         </section>
