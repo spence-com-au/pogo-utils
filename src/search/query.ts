@@ -3,8 +3,9 @@
  * string means is readable without the DOM around it — this is the part that has to be right, and it is the part a
  * reader will check against what the game does.
  *
- * The state is the tree and one toggle: everything a pill, a group, a name or a bound can say lives in the tree, the
- * arrangement now being the reader's. Nothing here holds a node of the document.
+ * The state is the tree, one toggle and the view: everything a pill, a group, a name or a bound can say lives in the
+ * tree, the arrangement now being the reader's, and how the Pokémon it finds are laid out lives in the view
+ * (`view.ts`). Nothing here holds a node of the document.
  */
 
 import { ATOMS } from './atoms.js';
@@ -12,15 +13,19 @@ import { clausesOf } from './clauses.js';
 import { read as readTyped } from './parse.js';
 import { emptyTree, group, isGroup, NESTING, type Leaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type Preset } from './terms.js';
+import { DEFAULT_SORT, emptyView, groupFields, isSort, settled, type View } from './view.js';
 
 /** The state above, named. */
-export interface State {
+export interface State extends View {
   tree: Node;
   optimise: boolean;
 }
 
-/** An empty state, which every reader of a link starts from and the Clear button returns to. */
-export const emptyState = (): State => ({ tree: emptyTree(), optimise: false });
+/** What the string is written from: the arrangement and the Compact toggle, the view having no say in it. */
+export type Search = Pick<State, 'tree' | 'optimise'>;
+
+/** An empty state, which every reader of a link starts from. */
+export const emptyState = (): State => ({ tree: emptyTree(), optimise: false, ...emptyView() });
 
 /**
  * The search string, and whatever is worth saying about it.
@@ -37,7 +42,7 @@ export const emptyState = (): State => ({ tree: emptyTree(), optimise: false });
  * be worth showing (`optimise.js`). `typed` is them spaced with each atom as typed, where `query` writes the game's
  * term for one that has it.
  */
-export function compose(state: State) {
+export function compose(state: Search) {
   const { clauses, typed, error, mishandled, localOnly } = clausesOf(state.tree);
   const tight = clauses.join('&');
 
@@ -110,6 +115,16 @@ export const presetTree = (preset: Preset): Node => {
 };
 
 /**
+ * The view a preset leaves: its own grouping and order where it carries them, and the reader's where it does not, a
+ * preset being a search before it is a way of looking at one.
+ */
+export const presetView = (was: View, preset: Preset): View =>
+  settled({
+    group: preset.group === undefined ? was.group : groupFields(preset.group),
+    sort: preset.sort ?? was.sort,
+  });
+
+/**
  * A name as a token carries it. `encodeURIComponent` leaves `_` and `!` alone and the reader below takes both for its
  * own, so those two are escaped by hand on top. `_` separates the tokens, so a nickname holding one would otherwise end
  * the token early and the rest of the name would read as a pill of its own. `!` at a token's head is what rules a pill
@@ -159,6 +174,10 @@ function tokens(node: Node): string[] {
  * `s=1` is the optimiser being on, so a link arrives showing the string its sender was looking at. It carries only the
  * toggle and never the compression: the arrangement travels as itself, and the short string is composed again at the
  * other end from a tree that still says `charmander`.
+ *
+ * `g` is the fields the cards are grouped by and `o` the order they go in, `g=species,form,costume&o=count`, so a link
+ * opens laid out the way it was sent. Neither is written while it says what a link without it would, ungrouped and
+ * Recent.
  */
 export function toFragment(state: State) {
   const parts = [];
@@ -171,6 +190,14 @@ export function toFragment(state: State) {
 
   if (state.optimise) {
     parts.push('s=1');
+  }
+
+  if (state.group.length > 0) {
+    parts.push(`g=${state.group.join(',')}`);
+  }
+
+  if (state.sort !== DEFAULT_SORT) {
+    parts.push(`o=${state.sort}`);
   }
 
   return parts.join('&');
@@ -279,12 +306,19 @@ function decodeName(body: string) {
  *
  * The root is a group whatever arrives, the cards having to have something to be the parts of. A fragment this wrote
  * always names one; a hand-made one naming a single pill is wrapped rather than thrown away.
+ *
+ * A grouping field the list does not carry is dropped and the rest kept, and an order it does not carry is Recent, as
+ * is Count with nothing to group.
  */
-export function fromFragment(fragment: string) {
-  const state = emptyState();
+export function fromFragment(fragment: string): State {
   const params = new URLSearchParams(fragment);
-
-  state.optimise = params.get('s') === '1';
+  const sort = params.get('o');
+  const state = settled({
+    ...emptyState(),
+    optimise: params.get('s') === '1',
+    group: groupFields(params.get('g')?.split(',') ?? []),
+    sort: isSort(sort) ? sort : DEFAULT_SORT,
+  });
 
   const written = params.get('q');
 

@@ -28,6 +28,7 @@
 import { GENERATIONS, LAST_DEX } from '../pokemon/generations.js';
 import POKEMON from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
+import type { GroupField, Sort } from './view.js';
 
 export interface Term {
   id: string;
@@ -110,12 +111,14 @@ export interface Range {
 export type Excluded = string | { range: RangeId; from: number };
 
 /**
- * A starting point: the exclusions `presetTree` builds pill by pill, or a query read the way a typed one is.
+ * A starting point: the exclusions `presetTree` builds pill by pill, or a query read the way a typed one is, and where
+ * it wants its finds laid out a certain way, the fields to group them by and the order to put them in. A preset that
+ * names neither leaves the reader's own (`presetView` in `query.ts`).
  *
  * Safe to transfer stays a list because a misspelt word in a query reads as a name pill, and the exclusion it meant
  * goes missing in silence. A misspelt id writes nothing, which `query.test.js` catches.
  */
-export type Preset = { id: string; label: string; note: string } & (
+export type Preset = { id: string; label: string; note: string; group?: readonly GroupField[]; sort?: Sort } & (
   { exclude: readonly Excluded[] } | { query: string }
 );
 

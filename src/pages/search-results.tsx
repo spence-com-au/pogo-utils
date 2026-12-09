@@ -9,10 +9,15 @@
  * again, so a grid that drew each one would rebuild thousands of cards a press. Every card is the same height, which
  * lets the grid stand at its full height while it holds only the rows near the window, the rest of it empty space a
  * scroll brings rows into.
+ *
+ * **Grouped, each card is a group.** The Group list gathers the matches into one card per group, with how many it holds
+ * where a Pokémon's CP would be, and pressing one opens it: the grid then holds that group's Pokémon, with a way back to
+ * the groups. Which group is open is the page's own and not the link's, so a reload or a shared link arrives on the
+ * groups. A group card takes the same lines a Pokémon's does, so a grid of either is still one height of card.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { type VNode } from 'preact';
+import { Fragment, type VNode } from 'preact';
 
 import { gameData } from '../core/browser/fetch.js';
 import type { GameData } from '../core/game-master.mts';
@@ -20,8 +25,11 @@ import { said } from '../errors.js';
 import { Sprite } from '../sprite.js';
 import { useInventory } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
-import { loadSort, resultsOf, shownName, SORTS, sorted, sprites, storeSort, type Sort } from '../search/results.js';
+import { groupsOf, sampleOf, type Group, type Word } from '../search/groups.js';
+import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { isLegacyMove } from '../search/terms.js';
+import { GROUP_FIELDS, SORTS, type GroupField, type Sort, type View } from '../search/view.js';
+import { useDismiss } from '../popover.js';
 import type { Node } from '../search/tree.js';
 import type { Moves } from '../core/moves.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -218,6 +226,37 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
   );
 }
 
+/**
+ * The middle of a card: the picture, between the marks that go in its bottom corners, with the Gigantamax clouds behind
+ * it where `clouds` asks for them. Both cards draw it, so a group's card stays a Pokémon card's height.
+ */
+function Stage({
+  marks,
+  sprite,
+  clouds = false,
+}: {
+  marks: { kind: string; label: string }[];
+  sprite: string | null;
+  clouds?: boolean;
+}) {
+  return (
+    <span class="stage">
+      <Overlays marks={marks} corner="bottom-left" />
+      <span class="portrait">
+        {clouds && CLOUDS}
+        {sprite === null ? (
+          <span class="unknown" aria-hidden="true">
+            ?
+          </span>
+        ) : (
+          <Sprite src={sprite} size={256} />
+        )}
+      </span>
+      <Overlays marks={marks} corner="bottom-right" />
+    </span>
+  );
+}
+
 function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; place: number; of: number }) {
   // Lucky stays as the sprite's gold ring, so it is not drawn in the overlays beside it.
   const marks = badgesOf(row).filter(({ kind }) => kind in CORNERS);
@@ -232,20 +271,7 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
         </span>
         {row.favourite && STAR}
       </span>
-      <span class="stage">
-        <Overlays marks={marks} corner="bottom-left" />
-        <span class="portrait">
-          {row.max === 'gigantamax' && CLOUDS}
-          {sprite === null ? (
-            <span class="unknown" aria-hidden="true">
-              ?
-            </span>
-          ) : (
-            <Sprite src={sprite} size={256} />
-          )}
-        </span>
-        <Overlays marks={marks} corner="bottom-right" />
-      </span>
+      <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} />
       <span class="name">{shownName(row)}</span>
       {/* Only a costume the export settled on: an enum it gives without a name lists every candidate, as the sprite
        * and the judge both read it. The line stays, empty, without one, so every card keeps the same height. */}
@@ -259,7 +285,7 @@ function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; pla
  * Which rows of cards are near the window, how tall a row is with the gap under it, and how many columns the grid is
  * laying out at the current width — read off the stylesheet, since the breakpoint drops from three to two on a phone.
  */
-interface View {
+interface Lines {
   first: number;
   last: number;
   height: number;
@@ -279,43 +305,64 @@ export function linesInView(top: number, tall: number, height: number, lines: nu
 }
 
 /**
- * A grid of `rows` that draws only the rows of cards near the window. It measures a card rather than knowing its size,
- * since the stylesheet sizes cards to the column, and measures again whenever the window scrolls or resizes or the
- * rows change, which is when the cards near the window can.
+ * How tall a shown grid's row is, the gap under it included, and how many columns it lays out, read off the page. Either
+ * is 0 when the page cannot tell: the height while no card is drawn.
  */
-function Grid({
-  rows,
-  spriteOf,
+function shapeOf(list: HTMLElement) {
+  const one = list.querySelector('li');
+  const style = getComputedStyle(list);
+
+  return {
+    height: one === null ? 0 : one.offsetHeight + (parseFloat(style.rowGap) || 0),
+    columns: style.gridTemplateColumns.split(/\s+/).filter(Boolean).length,
+  };
+}
+
+/**
+ * A grid of `items` that draws only the rows of cards near the window. It measures a card rather than knowing its size,
+ * since the stylesheet sizes cards to the column, and measures again whenever the window scrolls or resizes or the
+ * items change, which is when the cards near the window can.
+ *
+ * A `hidden` grid stops measuring, since a hidden list has no rows to measure and would read a card's height as 0 and
+ * its columns off an unresolved `repeat(…)`. It keeps the rows it last drew instead, and measures again when it is shown,
+ * so it comes back as tall as it was and the page can be scrolled back to where it stood.
+ */
+function Grid<T>({
+  items,
+  keyOf,
+  card,
   label,
+  hidden = false,
 }: {
-  rows: readonly Row[];
-  spriteOf: (row: Row) => string | null;
+  items: readonly T[];
+  keyOf: (item: T) => string | number;
+  card: (item: T, place: number, of: number) => VNode;
   label: string;
+  hidden?: boolean;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
-  const [view, setView] = useState<View>({ first: 0, last: FIRST_ROWS, height: 0, columns: COLUMNS });
-  const lines = Math.ceil(rows.length / view.columns);
+  const [view, setView] = useState<Lines>({ first: 0, last: FIRST_ROWS, height: 0, columns: COLUMNS });
+  const lines = Math.ceil(items.length / view.columns);
 
   useLayoutEffect(() => {
     const list = listRef.current;
 
-    if (list === null) {
+    if (list === null || hidden) {
       return;
     }
 
     let frame = 0;
 
     const measure = () => {
-      const card = list.querySelector('li');
-      const style = getComputedStyle(list);
-      const columns = style.gridTemplateColumns.split(/\s+/).filter(Boolean).length || view.columns;
-      const height = card === null ? view.height : card.offsetHeight + (parseFloat(style.rowGap) || 0);
+      const shape = shapeOf(list);
+      const columns = shape.columns || view.columns;
+      const height = shape.height || view.height;
 
       if (height === 0) {
         return;
       }
 
-      const colLines = Math.ceil(rows.length / columns);
+      const colLines = Math.ceil(items.length / columns);
       const { first, last } = linesInView(list.getBoundingClientRect().top, innerHeight, height, colLines);
 
       setView((was) =>
@@ -339,11 +386,11 @@ function Grid({
       removeEventListener('scroll', later);
       removeEventListener('resize', later);
     };
-  }, [rows, lines, view.height, view.columns]);
+  }, [items, lines, view.height, view.columns, hidden]);
 
   const start = Math.min(view.first, Math.max(0, lines - 1));
   const end = Math.min(lines, Math.max(start + 1, view.last));
-  const shown = rows.slice(start * view.columns, end * view.columns);
+  const shown = items.slice(start * view.columns, end * view.columns);
 
   /*
    * The space the undrawn rows would take, as padding above and below the drawn ones, so the scrollbar and the page
@@ -353,17 +400,116 @@ function Grid({
   const below = (lines - end) * view.height;
 
   return (
-    <ul ref={listRef} class="mons" aria-label={label} style={{ paddingTop: `${above}px`, paddingBottom: `${below}px` }}>
-      {shown.map((row, index) => (
-        <Card
-          key={row.index}
-          row={row}
-          sprite={spriteOf(row)}
-          place={start * view.columns + index + 1}
-          of={rows.length}
-        />
+    <ul
+      ref={listRef}
+      class="mons"
+      aria-label={label}
+      hidden={hidden}
+      style={{ paddingTop: `${above}px`, paddingBottom: `${below}px` }}
+    >
+      {shown.map((item, index) => (
+        <Fragment key={keyOf(item)}>{card(item, start * view.columns + index + 1, items.length)}</Fragment>
       ))}
     </ul>
+  );
+}
+
+/** A group's label as its card and the heading show it. */
+const textOf = (label: readonly Word[]) => label.map(({ text }) => text).join(' · ');
+
+/** A group's label as a screen reader is told it, where a mark such as `♂` has a word. */
+const spokenOf = (label: readonly Word[]) => label.map(({ spoken: word }) => word).join(', ');
+
+/** How many Pokémon a group holds, as its card and its heading count them. */
+const counted = (count: number) => `${count} Pokémon`;
+
+/**
+ * One group's card, the same lines as a Pokémon's: how many it holds in a badge where a favourite's star would be, the
+ * CP left out, the picture of what the group has in common, the first word of its label as the name and the rest where
+ * a costume goes. The moves line stays, empty, so the card is a Pokémon card's height. The whole card is the button that
+ * opens the group, its label telling a screen reader the count the badge shows.
+ */
+function GroupCard({
+  group,
+  sample,
+  sprite,
+  place,
+  of,
+  onOpen,
+}: {
+  group: Group;
+  sample: Row;
+  sprite: string | null;
+  place: number;
+  of: number;
+  onOpen: (card: HTMLElement) => void;
+}) {
+  const marks = badgesOf(sample).filter(({ kind }) => kind in CORNERS);
+  const [first, ...rest] = group.label;
+
+  return (
+    <li class="slot" aria-posinset={place} aria-setsize={of}>
+      <button
+        type="button"
+        class={sample.lucky ? 'mon group lucky' : 'mon group'}
+        aria-label={`${spokenOf(group.label)}: ${counted(group.rows.length)}`}
+        title={textOf(group.label)}
+        onClick={(event) => onOpen(event.currentTarget)}
+      >
+        <span class="top">
+          <Overlays marks={marks} corner="top-left" />
+          <span class="count">{group.rows.length}</span>
+        </span>
+        <Stage marks={marks} sprite={sprite} />
+        <span class="name">{first?.text ?? ''}</span>
+        <span class="costume">{textOf(rest)}</span>
+        <span class="moves none" />
+      </button>
+    </li>
+  );
+}
+
+/**
+ * The Group button and the list it opens: the fields to group by, ticked in any order and kept in the list's own, since
+ * a group is one card whichever field was picked first. The button names what is picked, so the grouping is on screen
+ * while the list is shut. A press outside, focus leaving or Escape shuts it, as the top bar's menus do.
+ */
+function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (group: GroupField[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const names = GROUP_FIELDS.filter(({ id }) => group.includes(id)).map(({ label }) => label);
+  const says = names.length === 0 ? 'Group' : `Group: ${names.join(', ')}`;
+
+  useDismiss(open, () => setOpen(false), rootRef);
+
+  return (
+    <div class="grouping" ref={rootRef}>
+      <button
+        type="button"
+        class="group-by"
+        title={says}
+        aria-expanded={open}
+        aria-controls="groupFields"
+        onClick={() => setOpen((was) => !was)}
+      >
+        {says}
+      </button>
+      <fieldset id="groupFields" class="group-fields" hidden={!open}>
+        <legend>Group by</legend>
+        {GROUP_FIELDS.map(({ id, label }) => (
+          <label key={id}>
+            <input
+              type="checkbox"
+              checked={group.includes(id)}
+              onChange={(event) =>
+                onGroup(event.currentTarget.checked ? [...group, id] : group.filter((field) => field !== id))
+              }
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+    </div>
   );
 }
 
@@ -382,16 +528,44 @@ function Unchecked({ terms }: { terms: readonly string[] }) {
 }
 
 /**
- * The results of `tree` against the export the 📱 panel holds. `folded` and `onFold` hand the fold in from the page,
- * so the collapsed set carried on storage covers all three Search panels through the one key — the Query and
- * Favourites headings read and write it the same way. Only the match-count path is foldable: the empty and unchecked
- * paths carry a single line each, so there is nothing a fold could usefully hide.
+ * The results of `tree` against the export the 📱 panel holds, laid out as `view` says. `folded` and `onFold` hand the
+ * fold in from the page, so the collapsed set carried on storage covers all three Search panels through the one key —
+ * the Query and Favourites headings read and write it the same way. Only the match-count path is foldable: the empty
+ * and unchecked paths carry a single line each, so there is nothing a fold could usefully hide.
+ *
+ * The grouping and the order are the page's state, since the link carries them; `onGroup` and `onSort` hand a change
+ * back up. Which group is open is this panel's alone.
  */
-export function Results({ tree, folded, onFold }: { tree: Node; folded: boolean; onFold: () => void }) {
+export function Results({
+  tree,
+  view,
+  onGroup,
+  onSort,
+  folded,
+  onFold,
+}: {
+  tree: Node;
+  view: View;
+  onGroup: (group: GroupField[]) => void;
+  onSort: (sort: Sort) => void;
+  folded: boolean;
+  onFold: () => void;
+}) {
   const { rows, status } = useInventory();
   const [data, setData] = useState<GameData | null>(null);
-  const [sort, setSort] = useState<Sort>(loadSort);
+  const { group, sort } = view;
+  const grouped = group.length > 0;
   const held = rows !== null;
+
+  /*
+   * The group open, by its key, and how far down the window its card sat when it was pressed, so going back lands on
+   * that card. A key rather than the group or its place, since every new search or order builds the groups afresh and
+   * can move the open one while it is open.
+   */
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const cameFrom = useRef<{ key: string; top: number } | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
 
   // The game data the export was read against, fetched once by the read and so answered from memory here.
   useEffect(() => {
@@ -403,7 +577,95 @@ export function Results({ tree, folded, onFold }: { tree: Node; folded: boolean;
   const judge = useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]);
   const spriteOf = useMemo(() => (data ? sprites(data) : null), [data]);
   const found = useMemo(() => (rows && judge ? resultsOf(tree, rows, judge) : null), [tree, rows, judge]);
-  const matches = useMemo(() => (found && 'matches' in found ? sorted(found.matches, sort) : []), [found, sort]);
+  const matches = useMemo(() => (found && 'matches' in found ? found.matches : null), [found]);
+  const groups = useMemo(() => (matches && grouped ? groupsOf(matches, group, sort) : null), [matches, group, sort]);
+  const ungrouped = useMemo(() => (matches && !grouped ? sorted(matches, sort) : []), [matches, grouped, sort]);
+  const opened = groups?.find(({ key }) => key === openKey) ?? null;
+
+  // A new grouping is a new set of groups, none of them the one open.
+  const fields = group.join(',');
+
+  useEffect(() => {
+    cameFrom.current = null;
+    setOpenKey(null);
+  }, [fields]);
+
+  // A new search keeps the group open while it still finds some of it, and shuts it once it finds none.
+  useEffect(() => {
+    if (found !== null && openKey !== null && opened === null) {
+      cameFrom.current = null;
+      setOpenKey(null);
+    }
+  }, [found, openKey, opened]);
+
+  /*
+   * Opening a group brings the top of the panel into view, the group's few cards sitting where the first groups did,
+   * and puts focus on the way back, the card pressed being gone. Going back puts the group's card where it sat in the
+   * window and focus on it again, once the grid has drawn it. Its row is worked out from where the group is in the list
+   * now and the grid's rows as they are now, so a new order, search or width while it was open still finds it. The grid
+   * draws by where the window is, so it draws the card a frame or two after the scroll that brings it back, and a grid
+   * whose rows changed while hidden is the right height only once it has drawn again, so the scroll is checked each of
+   * those frames. A group shut by a new grouping or a search that no longer finds it has no card to go back to, so the
+   * page stays where it is.
+   */
+  useLayoutEffect(() => {
+    if (openKey !== null) {
+      backRef.current?.focus({ preventScroll: true });
+
+      // Below the string the page keeps stuck to the top of the window, which would otherwise cover the heading, and
+      // the gap the page leaves under it, read off the page rather than copied out of the stylesheet.
+      const section = sectionRef.current;
+      const top = section?.getBoundingClientRect().top ?? 0;
+      const gap = section?.parentElement ? parseFloat(getComputedStyle(section.parentElement).rowGap) || 0 : 0;
+      const covered = (document.querySelector('.output')?.getBoundingClientRect().bottom ?? 0) + gap;
+
+      if (top < covered) {
+        scrollBy({ top: top - covered });
+      }
+
+      return;
+    }
+
+    const back = cameFrom.current;
+    const index = back === null ? -1 : (groups?.findIndex(({ key }) => key === back.key) ?? -1);
+    const list = sectionRef.current?.querySelector<HTMLElement>('ul.mons') ?? null;
+
+    cameFrom.current = null;
+
+    if (back === null || index < 0 || list === null) {
+      return;
+    }
+
+    const reveal = () => {
+      const { height, columns } = shapeOf(list);
+
+      if (height > 0 && columns > 0) {
+        scrollBy({ top: list.getBoundingClientRect().top + Math.floor(index / columns) * height - back.top });
+      }
+    };
+
+    reveal();
+
+    let frame = 0;
+
+    const settle = (tries: number) => {
+      frame = requestAnimationFrame(() => {
+        reveal();
+
+        const card = list.querySelector<HTMLElement>(`li[aria-posinset="${index + 1}"] button`);
+
+        if (card !== null) {
+          card.focus({ preventScroll: true });
+        } else if (tries > 1) {
+          settle(tries - 1);
+        }
+      });
+    };
+
+    settle(4);
+
+    return () => cancelAnimationFrame(frame);
+  }, [openKey]);
 
   if (rows === null || found === null || spriteOf === null) {
     return (
@@ -430,8 +692,16 @@ export function Results({ tree, folded, onFold }: { tree: Node; folded: boolean;
     );
   }
 
+  const total = `${found.matches.length} of ${rows.length} match`;
+  const heading =
+    opened !== null
+      ? `${textOf(opened.label)} · ${counted(opened.rows.length)}`
+      : groups !== null
+        ? `${total} · ${groups.length} ${groups.length === 1 ? 'group' : 'groups'}`
+        : total;
+
   return (
-    <section class="results" aria-labelledby="resultsLabel">
+    <section ref={sectionRef} class="results" aria-labelledby="resultsLabel">
       <div class="results-head">
         {/*
          * The count sits inside a button so the whole heading row is the fold control, matching the Query and
@@ -440,32 +710,28 @@ export function Results({ tree, folded, onFold }: { tree: Node; folded: boolean;
          */}
         <h2 id="resultsLabel" aria-live="polite">
           <button type="button" class="fold" aria-controls="resultsBody" aria-expanded={!folded} onClick={onFold}>
-            {matches.length} of {rows.length} match
+            {heading}
           </button>
         </h2>
         {/*
-         * The sort only arranges the cards, so it is hidden with them: visible without a grid to arrange, it would
-         * look like a control that does nothing.
+         * The grouping and the order only arrange the cards, so they are hidden with them: visible without a grid to
+         * arrange, they would look like controls that do nothing. Count orders groups, so it is offered only while the
+         * cards are grouped.
          */}
         {!folded && (
-          <label class="sort">
-            <span class="sr">Sort by</span>
-            <select
-              value={sort}
-              onChange={(event) => {
-                const picked = event.currentTarget.value as Sort;
-
-                setSort(picked);
-                storeSort(picked);
-              }}
-            >
-              {SORTS.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div class="arrange">
+            <Grouping group={group} onGroup={onGroup} />
+            <label class="sort">
+              <span class="sr">Sort by</span>
+              <select value={sort} onChange={(event) => onSort(event.currentTarget.value as Sort)}>
+                {SORTS.filter(({ id }) => grouped || id !== 'count').map(({ id, label }) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         )}
       </div>
 
@@ -477,9 +743,63 @@ export function Results({ tree, folded, onFold }: { tree: Node; folded: boolean;
        * re-measures on unfold (no scroll or resize fires, the layout effect's deps do not change). Unmounting and
        * remounting the grid on the fold gives it a fresh layout effect that reads real dimensions every time. The
        * body `<div>` stays with its id so `aria-controls="resultsBody"` keeps pointing at a real node.
+       *
+       * Each grid is keyed by what it holds, so moving between the groups and a group's Pokémon starts the one arrived
+       * at from the top rather than from where the other was scrolled to. The groups' grid stays mounted, hidden, while
+       * a group is open: remounted, it would start short, with no card measured, and the scroll back to a group far down
+       * the list would stop at the bottom of that short page. Hidden, it keeps the rows it last drew and measures again
+       * once it is shown.
        */}
       <div id="resultsBody" hidden={folded}>
-        {!folded && <Grid rows={matches} spriteOf={spriteOf} label="Matches" />}
+        {!folded && opened !== null && (
+          <>
+            <button ref={backRef} type="button" class="back" onClick={() => setOpenKey(null)}>
+              ← All groups
+            </button>
+            <Grid
+              key="opened"
+              items={opened.rows}
+              keyOf={(row) => row.index}
+              card={(row, place, of) => <Card row={row} sprite={spriteOf(row)} place={place} of={of} />}
+              label={textOf(opened.label)}
+            />
+          </>
+        )}
+        {!folded && groups !== null && (
+          <Grid
+            key="groups"
+            hidden={opened !== null}
+            items={groups}
+            keyOf={({ key }) => key}
+            card={(one, place, of) => {
+              const sample = sampleOf(one, group);
+
+              return (
+                <GroupCard
+                  group={one}
+                  sample={sample}
+                  sprite={spriteOf(sample)}
+                  place={place}
+                  of={of}
+                  onOpen={(card) => {
+                    cameFrom.current = { key: one.key, top: card.getBoundingClientRect().top };
+                    setOpenKey(one.key);
+                  }}
+                />
+              );
+            }}
+            label="Groups"
+          />
+        )}
+        {!folded && groups === null && (
+          <Grid
+            key="matches"
+            items={ungrouped}
+            keyOf={(row) => row.index}
+            card={(row, place, of) => <Card row={row} sprite={spriteOf(row)} place={place} of={of} />}
+            label="Matches"
+          />
+        )}
       </div>
     </section>
   );

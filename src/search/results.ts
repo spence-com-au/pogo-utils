@@ -11,34 +11,26 @@
 import type { GameData } from '../core/game-master.mts';
 import { ICON_BASE, spriteOf } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
-import { loadChoice, storeChoice } from '../stored-choice.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
 import { regionOf, type Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
+import type { Sort } from './view.js';
 
-/** The game's six orders, as its sort button lists them. */
-export const SORTS = [
-  { id: 'recent', label: 'Recent' },
-  { id: 'favourite', label: 'Favourite' },
-  { id: 'number', label: 'Number' },
-  { id: 'hp', label: 'HP' },
-  { id: 'cp', label: 'CP' },
-  { id: 'name', label: 'Name' },
-] as const;
+/**
+ * Where the order was kept before the link carried it. Nothing reads it now: a link without an order opens in Recent
+ * wherever it is opened, which a stored order standing in for the missing one would undo.
+ */
+export const STORED_SORT_KEY = `${KEY_PREFIX}search:sort`;
 
-export type Sort = (typeof SORTS)[number]['id'];
-
-/** The order the reader last picked, a choice of how they look rather than part of what they searched for. */
-export const SORT_KEY = `${KEY_PREFIX}search:sort`;
-
-const isSort = (value: unknown): value is Sort => SORTS.some(({ id }) => id === value);
-
-/** The order last picked, or Recent, the game's own default, where storage holds none or will not answer. */
-export const loadSort = (): Sort => loadChoice(SORT_KEY, isSort) ?? 'recent';
-
-/** Keeps the order for the next visit. */
-export const storeSort = (sort: Sort) => storeChoice(SORT_KEY, sort);
+/** Drops the order an earlier visit kept, so a backup stops carrying a choice nothing reads. */
+export function forgetStoredSort() {
+  try {
+    localStorage.removeItem(STORED_SORT_KEY);
+  } catch {
+    // Storage that will not answer holds nothing worth clearing, or clears it on a later visit.
+  }
+}
 
 /** The adjective each region `regionOf` names puts before a species, as the Pokédex spells it. */
 const ADJECTIVES: Record<string, string> = { alola: ALOLA, galar: GALAR, hisui: HISUI, paldea: PALDEA };
@@ -49,7 +41,7 @@ const ADJECTIVES: Record<string, string> = { alola: ALOLA, galar: GALAR, hisui: 
  * Darmanitan (Zen)`) but for `Standard`, the game master's name for the everyday Galarian Darmanitan. Any other form
  * goes in parens, so a single-letter Unown reads `Unown (R)` and a Deoxys form `Deoxys (Attack)`.
  */
-const withForm = (species: string, form: string | null): string => {
+export const withForm = (species: string, form: string | null): string => {
   if (form === null) {
     return species;
   }
@@ -93,6 +85,9 @@ const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
   hp: (one, two) => two.hp - one.hp,
   cp: (one, two) => two.cp - one.cp,
   name: (one, two) => sortName(one).localeCompare(sortName(two)),
+
+  // Every Pokémon is one of its own, so Count leaves them to the tie: inside an opened group, the newest catch first.
+  count: () => 0,
 };
 
 /** `rows` in the order `sort` puts them, ties falling to Recent. */

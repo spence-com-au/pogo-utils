@@ -24,7 +24,7 @@ import {
   withoutFavourite,
   type Favourite,
 } from './favourites.js';
-import { compose, fromFragment, presetTree, toFragment } from './query.js';
+import { compose, emptyState, fromFragment, presetTree, toFragment } from './query.js';
 import { PRESETS, type Preset } from './terms.js';
 
 let storage: FakeStorage;
@@ -165,7 +165,7 @@ test('presets and saved favourites are one list by name, whatever the case of th
 test('a favourite saved from an arrangement composes the string that arrangement did', () => {
   for (const preset of PRESETS) {
     const tree = presetTree(preset);
-    const fragment = toFragment({ tree, optimise: false });
+    const fragment = toFragment({ ...emptyState(), tree });
 
     storeFavourites([{ label: preset.label, fragment }]);
 

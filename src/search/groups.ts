@@ -1,0 +1,184 @@
+/**
+ * The matches gathered into groups, one card apiece: every Pokémon that agrees on each of the fields picked in the Group
+ * list lands in the same group, so grouping by species, costume and form counts how many of each variant a search
+ * found. Each field takes exactly one value of a Pokémon, which is what keeps any Pokémon from landing in two groups.
+ *
+ * **A group's label says what its Pokémon have in common, and its ordinary values say nothing.** No costume, the
+ * ordinary form, not shiny, an average size, neither shadow nor purified and not lucky leave no word, so a plain
+ * Pikachu reads `Pikachu` beside `Pikachu · Party Hat`. Only a label that would be empty that way names them, as
+ * `No costume` does when the costume is the one field picked. A value the export cannot settle is a group of its own
+ * rather than a guess: a costume given only by its number, which the game data has several names for, is grouped under
+ * all of them and reads them out as one choice.
+ */
+
+import type { Row } from '../tools/inventory/snapshot.mts';
+import { sorted, withForm } from './results.js';
+import type { GroupField, Sort } from './view.js';
+
+/** A word of a group's label: what it shows, and what a screen reader is told where the mark is not a word. */
+export interface Word {
+  text: string;
+  spoken: string;
+}
+
+/**
+ * What one field says of a Pokémon: the key it is grouped by, and the word its group's label shows, or null for the
+ * ordinary value, whose name, `plain`, is said only where the label would otherwise be empty.
+ */
+interface Value {
+  key: string;
+  word: Word | null;
+  plain?: Word;
+}
+
+const said = (text: string, spoken = text): Word => ({ text, spoken });
+
+/** A value the export cannot settle, grouped apart from every value it can. */
+const unknown = (field: string): Value => ({ key: '?', word: said(`Unknown ${field}`) });
+
+/** The ordinary value, named `plain` where nothing else in the label is. */
+const ordinary = (plain: string): Value => ({ key: '', word: null, plain: said(plain) });
+
+/** A yes or no, where yes is `word` and no is the ordinary value. */
+const flag = (yes: boolean, word: string, plain: string): Value =>
+  yes ? { key: '1', word: said(word) } : ordinary(plain);
+
+/** The costumes a Pokémon could be wearing, read as one choice: `Party Hat or Holiday Hat`. */
+const EITHER = new Intl.ListFormat('en', { type: 'disjunction' });
+
+const VALUES: Record<GroupField, (row: Row) => Value> = {
+  species: (row) => (row.species === null ? unknown('species') : { key: row.species, word: said(row.species) }),
+
+  // A species the game data does not know has no form to read, as `atoms.ts`'s `form(…)` says.
+  form: (row) => {
+    if (row.species === null) {
+      return unknown('form');
+    }
+
+    return row.form === null ? ordinary('Normal form') : { key: row.form, word: said(row.form) };
+  },
+
+  /*
+   * Null is a costume the game data has no name for, the empty list none worn, and more than one name a costume the
+   * export gave only by its number: every costume the species could be wearing, which is a group of its own, apart from
+   * each one it might be, so a count never claims a Pokémon it is not sure of.
+   */
+  costume: (row) => {
+    if (row.costume === null) {
+      return unknown('costume');
+    }
+
+    if (row.costume.length === 0) {
+      return ordinary('No costume');
+    }
+
+    const names = row.costume.toSorted((one, two) => one.localeCompare(two));
+
+    return { key: names.join('\n'), word: said(EITHER.format(names)) };
+  },
+
+  shiny: (row) => flag(row.shiny, 'Shiny', 'Not shiny'),
+
+  gender: (row) => {
+    switch (row.gender) {
+      case 'male':
+        return { key: 'male', word: said('♂', 'Male') };
+      case 'female':
+        return { key: 'female', word: said('♀', 'Female') };
+      case 'genderunknown':
+        return ordinary('Genderless');
+      default:
+        return unknown('gender');
+    }
+  },
+
+  // Between XS and XL, which the game marks with nothing.
+  size: (row) => (row.size === null ? ordinary('Average size') : { key: row.size, word: said(row.size) }),
+
+  alignment: (row) =>
+    row.shadow
+      ? { key: 'shadow', word: said('Shadow') }
+      : row.purified
+        ? { key: 'purified', word: said('Purified') }
+        : ordinary('Not shadow or purified'),
+
+  lucky: (row) => flag(row.lucky, 'Lucky', 'Not lucky'),
+};
+
+/** One group: the key every one of its Pokémon has, the Pokémon in the order picked, and what its card says. */
+export interface Group {
+  key: string;
+  rows: [Row, ...Row[]];
+  label: Word[];
+}
+
+/** The key `row` is grouped under. */
+const keyOf = (row: Row, fields: readonly GroupField[]) => fields.map((field) => VALUES[field](row).key).join('\u0000');
+
+/**
+ * What the group `row` stands for is called. With the species picked, its form is worked into the name as the card
+ * does it, `Alolan Raichu` rather than `Raichu · Alola`; without it, the form is a word like the rest.
+ */
+export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
+  const values = fields.map((field) => [field, VALUES[field](row)] as const);
+  const words: Word[] = [];
+
+  for (const [field, { word }] of values) {
+    if (field === 'form' && fields.includes('species')) {
+      continue;
+    }
+
+    if (field === 'species' && row.species !== null) {
+      words.push(said(withForm(row.species, fields.includes('form') ? row.form : null)));
+    } else if (word !== null) {
+      words.push(word);
+    }
+  }
+
+  return words.length > 0 ? words : values.flatMap(([, { plain }]) => (plain === undefined ? [] : [plain]));
+}
+
+/**
+ * `rows` in groups by `fields`, in the order `sort` puts them. A group stands where its first Pokémon would under that
+ * order, so Number puts them in dex order and Recent puts the newest catch's group first; Count puts the biggest group
+ * first, ties to the newest catch. Inside a group the Pokémon keep the order, and Count leaves them newest first.
+ */
+export function groupsOf(rows: readonly Row[], fields: readonly GroupField[], sort: Sort): Group[] {
+  const byKey = new Map<string, [Row, ...Row[]]>();
+
+  for (const row of sorted(rows, sort)) {
+    const key = keyOf(row, fields);
+    const members = byKey.get(key);
+
+    if (members === undefined) {
+      byKey.set(key, [row]);
+    } else {
+      members.push(row);
+    }
+  }
+
+  const groups = [...byKey].map(([key, members]) => ({ key, rows: members, label: labelOf(members[0], fields) }));
+
+  return sort === 'count' ? groups.toSorted((one, two) => two.rows.length - one.rows.length) : groups;
+}
+
+/**
+ * The Pokémon a group's card is drawn as: its first, with what the fields picked do not share taken off, so the picture
+ * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even when
+ * a shiny one sorts first, and one not grouped by costume wears none.
+ */
+export function sampleOf({ rows: [first] }: Group, fields: readonly GroupField[]): Row {
+  const has = (field: GroupField) => fields.includes(field);
+
+  return {
+    ...first,
+    form: has('form') ? first.form : null,
+    costume: has('costume') ? first.costume : [],
+    shiny: has('shiny') && first.shiny,
+    lucky: has('lucky') && first.lucky,
+    shadow: has('alignment') && first.shadow,
+    purified: has('alignment') && first.purified,
+    max: null,
+    background: null,
+  };
+}

@@ -10,9 +10,18 @@
 import { expect, test } from 'vitest';
 
 import { all, any, named, no, shape, yes } from '../testing/search.js';
-import { compose, emptyState, fromFragment, nameFragment, presetTree, toFragment, type State } from './query.js';
+import {
+  compose,
+  emptyState,
+  fromFragment,
+  nameFragment,
+  presetTree,
+  presetView,
+  toFragment,
+  type State,
+} from './query.js';
 import { group, isGroup, leafText, NESTING, type Node } from './tree.js';
-import { PRESETS, RANGES, TERMS_BY_ID } from './terms.js';
+import { PRESETS, RANGES, TERMS_BY_ID, type Preset } from './terms.js';
 
 /** A state as the page would have it, with only the part a test is about spelled out. */
 const state = (tree: Node, optimise = false): State => ({ ...emptyState(), tree, optimise });
@@ -186,6 +195,55 @@ test('an arrangement survives the round trip', () => {
   // on by accident.
   expect(fromFragment('s=1').optimise).toBe(true);
   expect(fromFragment('s=true').optimise).toBe(false);
+});
+
+test('the grouping and the order travel in the link, and the defaults go unwritten', () => {
+  const grouped: State = { ...state(all(yes('costume'))), group: ['species', 'form', 'costume'], sort: 'count' };
+
+  expect(toFragment(grouped)).toBe('q=A1_Tcostume&g=species,form,costume&o=count');
+  expect(roundTrip(grouped)).toEqual(grouped);
+  expect(roundTrip({ ...emptyState(), sort: 'cp' })).toEqual({ ...emptyState(), sort: 'cp' });
+
+  // Ungrouped and Recent is what a link with neither opens in, so neither is written: a favourite saved before the
+  // two were carried is a link with neither, and opens the same.
+  expect(toFragment(emptyState())).toBe('');
+  expect(fromFragment('q=A1_Tshiny')).toMatchObject({ group: [], sort: 'recent' });
+});
+
+test("a grouping from a stranger keeps the fields it can, each once and in the list's order", () => {
+  expect(fromFragment('g=costume,species,species').group).toEqual(['species', 'costume']);
+  expect(fromFragment('g=costume,family,,height').group).toEqual(['costume']);
+  expect(fromFragment('g=').group).toEqual([]);
+
+  // An order it does not know is Recent, and so is Count with nothing to count.
+  expect(fromFragment('o=sideways').sort).toBe('recent');
+  expect(fromFragment('o=count').sort).toBe('recent');
+  expect(fromFragment('g=nonsense&o=count').sort).toBe('recent');
+  expect(fromFragment('g=shiny&o=count').sort).toBe('count');
+});
+
+test("a preset sets the grouping and order it names, and leaves the reader's where it names none", () => {
+  const reader = { group: ['shiny'], sort: 'cp' } as const;
+  const plain: Preset = { id: 'plain', label: 'Plain', note: '', query: 'shiny' };
+
+  // None of the presets the page carries names either today, so each leaves the reader's view as it was.
+  for (const preset of PRESETS) {
+    expect(presetView(reader, preset)).toEqual(reader);
+  }
+
+  expect(presetView(reader, plain)).toEqual(reader);
+  expect(presetView(reader, { ...plain, group: ['costume', 'species'] })).toEqual({
+    group: ['species', 'costume'],
+    sort: 'cp',
+  });
+  expect(presetView(reader, { ...plain, group: ['species'], sort: 'count' })).toEqual({
+    group: ['species'],
+    sort: 'count',
+  });
+
+  // Count with no grouping orders nothing, whichever side the grouping was taken from.
+  expect(presetView({ group: [], sort: 'recent' }, { ...plain, sort: 'count' })).toEqual({ group: [], sort: 'recent' });
+  expect(presetView(reader, { ...plain, group: [], sort: 'count' })).toEqual({ group: [], sort: 'recent' });
 });
 
 test('a name carries the characters the token stream uses for itself', () => {

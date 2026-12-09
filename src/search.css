@@ -990,7 +990,11 @@ body[data-page='search'] {
     font-size: 0.85em;
   }
 
-  .sort select {
+  /* The order's pill, which the Group button and the way back from a group wear too, so they read as one set. */
+
+  .sort select,
+  .group-by,
+  .results .back {
     min-height: 44px;
     padding: 0 14px;
     border: 1px solid var(--border);
@@ -1001,9 +1005,93 @@ body[data-page='search'] {
     font-size: 14px;
   }
 
-  .sort select:focus-visible {
+  .sort select:focus-visible,
+  .group-by:focus-visible,
+  .results .back:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
+  }
+
+  /**
+   * The Group button and the order sit together at the end of the heading, under the count on a phone, where the Group
+   * button gives up width to keep the order beside it.
+   */
+
+  .arrange {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .grouping {
+    position: relative;
+    min-width: 0;
+  }
+
+  /**
+   * The Group button names every field picked, cut short past a width the heading can spare, with the whole list in its
+   * title.
+   */
+
+  .group-by,
+  .results .back {
+    max-width: min(20em, 100%);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .results .back {
+    margin-bottom: 12px;
+  }
+
+  /* The list of fields hangs under the button, over the cards, as the top bar's menus hang from theirs. */
+
+  .group-fields {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 6px);
+    right: 0;
+    display: grid;
+    min-width: 13em;
+    gap: 2px;
+    margin: 0;
+    padding: 8px 12px 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+
+  .group-fields[hidden] {
+    display: none !important;
+  }
+
+  .group-fields legend {
+    float: left;
+    width: 100%;
+    padding: 4px 0 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .group-fields label {
+    display: flex;
+    min-height: 36px;
+    gap: 10px;
+    align-items: center;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .group-fields input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
   }
 
   /* The block padding is the grid's own, standing in for the rows it has not drawn. */
@@ -1015,6 +1103,12 @@ body[data-page='search'] {
     margin: 0;
     padding-inline: 0;
     list-style: none;
+  }
+
+  /* The groups behind an opened group, kept to scroll back to. */
+
+  .mons[hidden] {
+    display: none !important;
   }
 
   .mon {
@@ -1031,9 +1125,36 @@ body[data-page='search'] {
   }
 
   /**
-   * Three columns across the top: the status overlays left, CP centred, favourite star right. The side columns each
-   * take `1fr` so the centre column reads as centred in the card, not biased either way by an empty overlays set or a
-   * missing star.
+   * A group's card is a button, the whole card opening the group, so it sets aside a button's own font, colour and
+   * alignment for the card's and fills the grid's cell as a Pokémon's card does.
+   */
+
+  .slot {
+    display: flex;
+    min-width: 0;
+  }
+
+  button.mon.group {
+    width: 100%;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  button.mon.group:hover {
+    border-color: var(--track);
+  }
+
+  button.mon.group:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 2px;
+  }
+
+  /**
+   * Three columns across the top: the status overlays left, CP centred, favourite star right — or, on a group's card,
+   * no CP and its count where the star goes. The side columns each take `1fr` so the centre column reads as centred in
+   * the card, not biased either way by an empty overlays set or a missing star.
    */
 
   .mon .top {
@@ -1056,6 +1177,19 @@ body[data-page='search'] {
     color: var(--muted);
     font-size: 0.72em;
     font-weight: 400;
+  }
+
+  .mon .count {
+    min-width: 22px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    grid-column: 3;
+    justify-self: end;
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
   }
 
   .mon .fav {

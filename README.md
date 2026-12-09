@@ -409,6 +409,28 @@ matches nicknames as well as species, where a dex number matches the species alo
 from [`src/pokemon/evolutions.json`](src/pokemon/evolutions.json), which `pnpm vend:game-master` writes with the game
 master; a species that game master does not hold, as Basculegion, keeps the shortening a name gets.
 
+### Grouping the results
+
+Under the string, the Pokémon of yours the search finds are drawn as cards read from the PGSharp export
+([`src/pages/search-results.tsx`](src/pages/search-results.tsx)). **Group** gathers them into one card per group — every
+Pokémon that agrees on each field picked — with how many it holds in a badge in its corner, so grouping by species, form
+and costume counts how many of each variant a search found. Pressing a card opens its group as ordinary cards, with a
+way back to the groups.
+
+The fields are the ones a Pokémon has exactly one value of — species, form, costume, shiny, gender, size, shadow or
+purified, and lucky — which is what keeps a Pokémon out of two groups at once, and why tags, types and a family are not
+among them. [`src/search/groups.ts`](src/search/groups.ts) builds the groups and says what each card reads: an ordinary
+value says nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless nothing else would be said; a
+costume the export gives only by its number is grouped as every name it could be, apart from each of them; and the
+picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary colours.
+
+The grouping and the order go in the link, `g=species,form,costume&o=count`, from
+[`src/search/view.ts`](src/search/view.ts), so a favourite or a shared link opens laid out as it was left; which group
+is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the order picked,
+and **Count**, offered only while the cards are grouped, puts the biggest first. A preset can name a grouping and an
+order of its own, and one that names neither leaves the reader's. The order used to be kept in storage under
+`pogo-utils:search:sort`, and the page clears that key.
+
 ## Pokédex
 
 The **Pokédex** page ([`src/pages/pokedex.tsx`](src/pages/pokedex.tsx)) is the whole national dex drawn as the game's
