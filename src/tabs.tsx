@@ -27,7 +27,7 @@ export interface Tab<T extends string> {
  * over: with two panes, `at + 1` and `at - 1` are the same index, so both keys selected the focused tab and neither
  * moved focus.
  */
-function stepped<T extends string>(tabs: readonly Tab<T>[], from: T, key: string): T | undefined {
+export function stepped<T extends string>(tabs: readonly Tab<T>[], from: T, key: string): T | undefined {
   const step = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
 
   if (step === 0) {
