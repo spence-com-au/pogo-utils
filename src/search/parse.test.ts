@@ -126,6 +126,40 @@ test('a word the catalogue knows arrives as its own pill rather than as a name',
   expect(shape(treeFor('SHINY&Pikachu'))).toEqual({ all: ['shiny', 'Pikachu'] });
 });
 
+test('the second spelling the game takes of a chip arrives as that chip, and is written as the chip writes', () => {
+  /*
+   * The community phrase list's `favorite` row: "NOTE: 'favourite' also works in all languages." Niantic's FAQ 1486:
+   * "Ultra Beasts: Enter ultra beasts or ultrabeast to see Ultra Beasts that you have caught." Read as names, each drew
+   * a name pill where the reader meant the chip, and the page judged it as a nickname.
+   */
+  const typed = ['favourite', '!favourite', 'ultra beasts', '!ultra beasts', 'Favourite', 'ULTRA BEASTS'];
+
+  expect(Object.fromEntries(typed.map((text) => [text, onlyPill(text)]))).toEqual({
+    'favourite': { kind: 'term', id: 'favorite', negated: false },
+    '!favourite': { kind: 'term', id: 'favorite', negated: true },
+    'ultra beasts': { kind: 'term', id: 'ultrabeast', negated: false },
+    '!ultra beasts': { kind: 'term', id: 'ultrabeast', negated: true },
+    'Favourite': { kind: 'term', id: 'favorite', negated: false },
+    'ULTRA BEASTS': { kind: 'term', id: 'ultrabeast', negated: false },
+  });
+
+  // The chip writes its own word whichever the reader typed, so the page's string is the one it wrote before.
+  expect(Object.fromEntries(typed.map((text) => [text, stringFor(text)]))).toEqual({
+    'favourite': 'favorite',
+    '!favourite': '!favorite',
+    'ultra beasts': 'ultrabeast',
+    '!ultra beasts': '!ultrabeast',
+    'Favourite': 'favorite',
+    'ULTRA BEASTS': 'ultrabeast',
+  });
+
+  // Only the spellings the sources give: a word near one is still a name.
+  expect(['ultra beast', 'favourites'].map(onlyPill)).toEqual([
+    { kind: 'name', text: 'ultra beast', negated: false },
+    { kind: 'name', text: 'favourites', negated: false },
+  ]);
+});
+
 test('a span arrives as the range pill it is', () => {
   const cp = RANGES.find((range) => range.id === 'cp');
 

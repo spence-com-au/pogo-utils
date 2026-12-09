@@ -638,6 +638,10 @@ test('a name pill whose text is a catalogue term reads as that term', () => {
   expect(judge(named('@special', true), PIKACHU)).toBe('yes');
   expect(judge(named('@weather', true), PIKACHU)).toBe('unsure');
 
+  // And by a second spelling the game takes: Pikachu here is a favourite, and no Ultra Beast.
+  expect(judge(named('favourite'), PIKACHU)).toBe('yes');
+  expect(judge(named('ultra beasts'), PIKACHU)).toBe('no');
+
   // The slot wins over the move name where the rest is a type, as the move slots' help says: Pikachu's second
   // charged move is Discharge, Electric. The fast move is Quick Attack, Normal, which is not Electric.
   expect(judge(named('@2electric'), PIKACHU)).toBe('yes');

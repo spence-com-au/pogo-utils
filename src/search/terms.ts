@@ -42,6 +42,13 @@ export interface Term {
    * unchanged — the alias only steers the box's completions.
    */
   aliases?: readonly string[];
+
+  /**
+   * Other words the game reads as this term, so a query typed or pasted with one arrives as the chip. Read and never
+   * written: the chip still writes `term`, and `IDS_BY_TERM` is the one reader. Where `aliases` are words a reader
+   * might look for a chip by, these are words the game itself takes, each resting on a source that says so.
+   */
+  spellings?: readonly string[];
 }
 
 export interface Group {
@@ -176,7 +183,12 @@ export const GROUPS: readonly Group[] = [
     terms: [
       { id: 'legendary', term: 'legendary', label: 'Legendary' },
       { id: 'mythical', term: 'mythical', label: 'Mythical' },
-      { id: 'ultrabeast', term: 'ultrabeast', label: 'Ultra Beast' },
+
+      /**
+       * Niantic's FAQ: "Ultra Beasts: Enter ultra beasts or ultrabeast to see Ultra Beasts that you have caught." The
+       * community phrase list gives `'ultra beasts'` beside `ultrabeast` too.
+       */
+      { id: 'ultrabeast', term: 'ultrabeast', label: 'Ultra Beast', spellings: ['ultra beasts'] },
     ],
   },
   {
@@ -310,7 +322,11 @@ export const GROUPS: readonly Group[] = [
     hue: 35,
     help: 'Worth ruling out before a mass transfer.',
     terms: [
-      { id: 'favorite', term: 'favorite', label: 'Favourite' },
+      /**
+       * The community phrase list's `favorite` row: "NOTE: 'favourite' also works in all languages." The spelling the
+       * chip's own label uses, so the one a reader here is likeliest to type.
+       */
+      { id: 'favorite', term: 'favorite', label: 'Favourite', spellings: ['favourite'] },
 
       /**
        * A tag is searched by the name its owner gave it, so `#` — the game's "has any tag at all" — is the only tag
@@ -821,8 +837,11 @@ export const TERMS_BY_ID: ReadonlyMap<string, Term> = new Map(
 
 /**
  * Every term's id by the text the game reads it as, for the query reader and the optimiser. The game tells no chip from
- * the same word typed, so a typed `dark` is the Dark type, and so is a name pill holding it.
+ * the same word typed, so a typed `dark` is the Dark type, and so is a name pill holding it. A term's `spellings` are
+ * keys here beside its `term`, the game reading `favourite` as it reads `favorite`.
  */
 export const IDS_BY_TERM: ReadonlyMap<string, string> = new Map(
-  GROUPS.flatMap((group) => group.terms).map((term) => [term.term, term.id]),
+  GROUPS.flatMap((group) => group.terms).flatMap((term) =>
+    [term.term, ...(term.spellings ?? [])].map((text) => [text, term.id] as const),
+  ),
 );
