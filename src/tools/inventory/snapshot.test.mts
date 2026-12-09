@@ -9,7 +9,16 @@
  * made up here, the loader that reads the real one living in the scan script.
  */
 
-import { BALLS, parseSnapshot, rowsOf, trainerOf, type Display, type Snapshot } from './snapshot.mts';
+import {
+  BALLS,
+  ORIGINS,
+  parseSnapshot,
+  rowsOf,
+  trainerOf,
+  type Display,
+  type Mon,
+  type Snapshot,
+} from './snapshot.mts';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test } from 'vitest';
@@ -257,6 +266,26 @@ test('a background is a location’s or an event’s by the game master, and unk
   expect(shown(null)).toBe('none');
 });
 
+test('whether a profile can show the background is the game master’s, and unknown for a card it is too old for', () => {
+  const marowak = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'MarowakAlola');
+
+  if (!marowak?.pokemonDisplay) {
+    throw new Error('the fixture has no Alolan Marowak');
+  }
+
+  const display = marowak.pokemonDisplay;
+  const profiled = (card: Display['locationCard']) =>
+    rowsOf({ ...SNAPSHOT, pokemons: [{ ...marowak, pokemonDisplay: { ...display, locationCard: card } }] }, DATA)[0]
+      ?.profileBackground;
+
+  // Card 7 is one a profile can show, and card 108 is not.
+  expect(profiled({ locationCard: 7 })).toBe(true);
+  expect(profiled({ locationCard: 108 })).toBe(false);
+  expect(profiled({ locationCard: 100_000 })).toBeNull();
+  expect(profiled({ locationCard: 0 })).toBe(false);
+  expect(profiled(null)).toBe(false);
+});
+
 test('the raw game IDs are kept beside the row', () => {
   expect(byDex(105)?.raw).toEqual({
     id: '1000000000000000002',
@@ -345,6 +374,74 @@ test('origin fields read off the export, null and empty where an older export le
   expect(byDex(25)?.raw).toMatchObject({ originDetailCase: 1, originEvents: ['gofest2026'] });
   expect(byDex(105)?.raw).toMatchObject({ originDetailCase: 3, originEvents: [] });
   expect(byDex(201)?.raw).toMatchObject({ originDetailCase: null, originEvents: [] });
+
+  expect(byDex(25)).toMatchObject({ origin: 'wild', events: ['gofest2026'] });
+  expect(byDex(105)).toMatchObject({ origin: 'raid', events: [] });
+  expect(byDex(201)).toMatchObject({ origin: 'none', events: [] });
+});
+
+test('how it was caught is named off its case, `none` where no origin was recorded and unknown past the table', () => {
+  const pikachu = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 25);
+
+  if (!pikachu) {
+    throw new Error('the fixture has no Pikachu');
+  }
+
+  const caught = (originDetail: Mon['originDetail']) =>
+    rowsOf({ ...SNAPSHOT, pokemons: [{ ...pikachu, originDetail }] }, DATA)[0]?.origin;
+
+  expect(caught({ originDetailCase: 2 })).toBe('egg');
+  expect(caught({ originDetailCase: 13 })).toBe('breadbattle');
+
+  // Case 0 sets no branch, and an export that leaves `originDetail` out or blank records none either.
+  expect(caught({ originDetailCase: 0 })).toBe('none');
+  expect(caught(null)).toBe('none');
+  expect(caught(undefined)).toBe('none');
+
+  expect(caught({ originDetailCase: 14 })).toBeNull();
+});
+
+/**
+ * Read against the installed protocol package, as the balls are. The export's `originDetailCase` is the number of the
+ * `PokemonCreateDetail` field that is set, which the package's encoder writes into each field's tag as
+ * `number << 3 | 2`, so a version that renumbers the fields fails here rather than naming every origin wrong.
+ */
+test('the origins are numbered as the protocol package numbers `PokemonCreateDetail`’s fields', () => {
+  const compiled = readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.js'), 'utf8');
+  const start = compiled.indexOf('PokemonCreateDetail.encode=function');
+  const encoder = compiled.slice(start, compiled.indexOf('return w}', start));
+  const fields = [...encoder.matchAll(/m\.(\w+)_detail,w\.uint32\((\d+)\)/g)].map(
+    ([, name = '', tag]) => [Number(tag) >> 3, name.replaceAll('_', '')] as const,
+  );
+
+  expect(start).toBeGreaterThan(-1);
+  expect(Object.fromEntries(fields)).toEqual(ORIGINS);
+});
+
+test('the moves keep their slots, an empty one null and one the game master does not number by its number', () => {
+  expect(byDex(105)?.slots).toEqual(['Quick Attack', 'Discharge', 'Focus Blast']);
+  expect(byDex(25)?.slots).toEqual(['Quick Attack', 'Discharge', null]);
+  expect(byDex(9999)?.slots).toEqual(['Quick Attack', 99999, null]);
+});
+
+test('a numbered costume says whether it can evolve, and no costume or one named by its form leaves it unsaid', () => {
+  const sylveon = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 700);
+
+  if (!sylveon?.pokemonDisplay) {
+    throw new Error('the fixture has no Sylveon');
+  }
+
+  const display = sylveon.pokemonDisplay;
+  const wearing = (costume: number) =>
+    rowsOf({ ...SNAPSHOT, pokemons: [{ ...sylveon, pokemonDisplay: { ...display, costume } }] }, DATA)[0];
+
+  // The game's enum numbers `FALL_2022` 57 and `FALL_2022_NOEVOLVE` 58, which share a name.
+  expect(wearing(57)).toMatchObject({ costume: ['Fall 2022'], costumeEvolves: true });
+  expect(wearing(58)).toMatchObject({ costume: ['Fall 2022'], costumeEvolves: false });
+  expect(wearing(100_000)?.costumeEvolves).toBeNull();
+
+  expect(byDex(25)?.costumeEvolves).toBeNull();
+  expect(byForm('PikachuGofest2026CapRed')?.costumeEvolves).toBeNull();
 });
 
 test('the trainer comes off the account block, and is null where the export leaves one out or names none', () => {

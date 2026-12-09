@@ -370,7 +370,7 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
       form: null,
       nickname: 'Great PvP',
       tags: ['Keepers'],
-      raw: { originEvents: ['gofest2026', 'gofest2026_tag'] },
+      events: ['gofest2026', 'gofest2026_tag'],
       ball: 'Great Ball',
     },
     {
@@ -378,7 +378,7 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
       form: 'Alola',
       nickname: '',
       tags: ['Trade', 'Keepers'],
-      raw: { originEvents: ['gofest2026'] },
+      events: ['gofest2026'],
       ball: 'Poké Ball',
     },
     {
@@ -386,11 +386,11 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
       form: 'Alola',
       nickname: 'pvp: ultra',
       tags: [],
-      raw: { originEvents: ['community_day_snivy_event_name'] },
+      events: ['community_day_snivy_event_name'],
       ball: 'Poké Ball',
     },
-    { costume: null, form: 'Origin', nickname: null, tags: ['PvP:Great'], raw: { originEvents: [] }, ball: 'none' },
-    { costume: null, form: null, nickname: null, tags: [], raw: { originEvents: [] }, ball: null },
+    { costume: null, form: 'Origin', nickname: null, tags: ['PvP:Great'], events: [], ball: 'none' },
+    { costume: null, form: null, nickname: null, tags: [], events: [], ball: null },
   ] as unknown as Parameters<typeof ownedBy>[0]);
 
   // The one on the most Pokémon first, and an empty nickname is none, as are no ball and one past the table.

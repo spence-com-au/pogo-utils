@@ -339,7 +339,7 @@ const REGISTRY: readonly Atom[] = [
     (needle, row) => {
       const squashed = needle.replaceAll(' ', '');
 
-      return row.raw.originEvents.some((key) => fold(key).includes(squashed));
+      return row.events.some((key) => fold(key).includes(squashed));
     },
   ),
 

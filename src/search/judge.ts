@@ -18,7 +18,7 @@ import { BANDS, bandOf, effectiveness, type Form, type GameData } from '../core/
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
-import { type MaxMoves, type Row } from '../tools/inventory/snapshot.mts';
+import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
 import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
@@ -29,18 +29,7 @@ export type Verdict = 'yes' | 'no' | 'unsure';
 /** What a search is judged against: every Pokémon the reader has, the game data and the time it is asked at. */
 export interface Collection {
   rows: readonly Row[];
-  data: Pick<
-    GameData,
-    | 'adventure'
-    | 'combat'
-    | 'costumeIcons'
-    | 'costumes'
-    | 'effectiveness'
-    | 'forms'
-    | 'megas'
-    | 'moveNumbers'
-    | 'profileBackgrounds'
-  >;
+  data: Pick<GameData, 'adventure' | 'combat' | 'costumeIcons' | 'effectiveness' | 'forms' | 'megas'>;
   now: number;
 }
 
@@ -49,40 +38,40 @@ const verdict = (answer: Answer): Verdict => (answer === null ? 'unsure' : answe
 type OriginTerm = 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 'postcard' | 'research';
 
 /**
- * Each `originDetailCase` mapped to the Search page's origin term that answers `yes` on it, or to `null` where no
- * Search pill names the case: no origin recorded, the tutorial starter, a Power Spot, an Incense or Lure encounter, a
- * Max Battle. See `snapshot.mts` `Raw` for the game's own name of each.
+ * Each origin mapped to the Search page's origin term that answers `yes` on it, or to `null` where no Search pill names
+ * it: no origin recorded, the tutorial starter, a Power Spot, an Incense or Lure encounter, a Max Battle. `ORIGINS` in
+ * `snapshot.mts` says what each is.
  *
  * No origin recorded is `no` because the game's own search says so. A shiny Lugia caught in March 2018, when Lugia
  * came only from raids, has no `originDetail`, and `lugia&cp2089&raid,research,rocket,gbl,snapshot` finds nothing
  * in the game. The same query finds nothing for an Altaria and a Squirtle in case 0, while a 2020 Lugia in case 3
  * still turns up under `raid`.
  */
-const ORIGIN_TERM_BY_CASE: Record<number, OriginTerm | null> = {
-  0: null,
-  1: 'wild',
-  2: 'hatched',
-  3: 'raid',
-  4: 'research',
-  5: 'gbl',
-  6: 'rocket',
-  7: 'snapshot',
-  8: null,
-  9: 'postcard',
-  10: null,
-  11: null,
-  12: null,
-  13: null,
+const ORIGIN_TERMS: Record<Origin | 'none', OriginTerm | null> = {
+  none: null,
+  wild: 'wild',
+  egg: 'hatched',
+  raid: 'raid',
+  quest: 'research',
+  vsseeker: 'gbl',
+  invasion: 'rocket',
+  photobomb: 'snapshot',
+  tutorial: null,
+  postcard: 'postcard',
+  station: null,
+  incense: null,
+  disk: null,
+  breadbattle: null,
 };
 
 /**
- * The answer an origin term reads off `originDetailCase`. `raid`, `rocket`, `gbl`, `snapshot` and `research` fall
- * straight out of the mapping — the case names one of them, or none of them for a case no pill names, which is `no`
+ * The answer an origin term reads off how the Pokémon was caught. `raid`, `rocket`, `gbl`, `snapshot` and `research`
+ * fall straight out of the mapping — the origin is one of them, or none of them for one no pill names, which is `no`
  * either way. The sub-raid terms (`remote`, `exraid`, `megaraid`, `primalraid`) stay unsure on a raid catch, since
- * the case does not say which kind of raid, and read `no` where the Pokémon is not from a raid at all.
+ * the export does not say which kind of raid, and read `no` where the Pokémon is not from a raid at all.
  *
- * A missing `originDetail` reads as case 0, since both record no origin. A case past the table is a kind of catch
- * newer than it, which might be one the game counts under a pill, so it stays unsure.
+ * An origin past `ORIGINS` is a kind of catch newer than it, which might be one the game counts under a pill, so it
+ * stays unsure.
  *
  * The id for Remote raid is `remote` rather than `remoteraid`, which is the typed term the parser folds into it —
  * `terms.ts` reads `id: 'remote', term: 'remoteraid'` for the pill.
@@ -91,13 +80,11 @@ function originAnswer(
   id: 'raid' | 'remote' | 'exraid' | 'megaraid' | 'primalraid' | 'research' | 'rocket' | 'gbl' | 'snapshot',
   row: Row,
 ): Answer {
-  const c = row.raw.originDetailCase ?? 0;
-
-  if (!Object.hasOwn(ORIGIN_TERM_BY_CASE, c)) {
+  if (row.origin === null) {
     return null;
   }
 
-  const term = ORIGIN_TERM_BY_CASE[c];
+  const term = ORIGIN_TERMS[row.origin];
 
   if (id === 'remote' || id === 'exraid' || id === 'megaraid' || id === 'primalraid') {
     return term === 'raid' ? null : false;
@@ -144,28 +131,18 @@ const barOf = (iv: number) => (iv === 0 ? 0 : iv === 15 ? 4 : Math.min(Math.ceil
 /** The calendar day a moment falls on where the reader is, so a Pokémon caught yesterday evening is a day old. */
 const dayOf = (time: number) => Math.floor((time - new Date(time).getTimezoneOffset() * 60_000) / 86_400_000);
 
-/**
- * The fast move and the two charged moves by slot, from the export's own numbers: null for an empty slot, and
- * `undefined` for a move the game data has no name for, which is a move all the same — one Niantic added since the
- * game master was last vendored.
- */
-function slotsOf(data: Collection['data'], row: Row): (string | null | undefined)[] {
-  return [row.raw.move1, row.raw.move2, row.raw.move3].map((id) => (id === 0 ? null : data.moveNumbers[id]));
-}
+/** Whether any of these slots holds a move the game data has no name for, which is a move all the same. */
+const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move === 'number');
 
 /**
- * Whether any of these moves is one `test` holds of, by its type. A move the game data has no type for is unknown, so
- * it leaves the answer unsure unless another move settles it.
+ * Whether any of these moves is one `test` holds of, by its type. A move the game data has no name or no type for is
+ * unknown, so it leaves the answer unsure unless another move settles it.
  */
-function anyMove(
-  data: Collection['data'],
-  moves: readonly (string | null | undefined)[],
-  test: (type: string) => boolean,
-): Answer {
+function anyMove(data: Collection['data'], moves: readonly Slot[], test: (type: string) => boolean): Answer {
   let unknown = false;
 
   for (const move of moves) {
-    const type = move == null ? undefined : data.combat[move]?.type;
+    const type = typeof move === 'string' ? data.combat[move]?.type : undefined;
 
     if (move !== null && type === undefined) {
       unknown = true;
@@ -283,7 +260,7 @@ export function judging({ rows, data, now }: Collection) {
   // the game: the game master marks nothing else a legacy move could be found by, and the Special moves preset rules
   // out Smeargle, which no TM teaches anything, as though every one turned up. So this takes in Rayquaza's Dragon
   // Ascent and what a change of form hands over, as Black Kyurem's Freeze Shock, as well.
-  const special = (row: Row, moves: readonly (string | null | undefined)[]): Answer => {
+  const special = (row: Row, moves: readonly Slot[]): Answer => {
     const form = formOf(row);
     let unread = false;
 
@@ -292,7 +269,7 @@ export function judging({ rows, data, now }: Collection) {
         continue;
       }
 
-      if (move === undefined || form === null) {
+      if (typeof move === 'number' || form === null) {
         unread = true;
         continue;
       }
@@ -309,9 +286,6 @@ export function judging({ rows, data, now }: Collection) {
 
   // Every move with an Adventure Effect, by name.
   const adventure = new Set(data.adventure);
-
-  // Every background a trainer's profile can show, by number.
-  const profiles = new Set(data.profileBackgrounds);
 
   // Every non-form costume for each dex, by the name it is listed under: a costume with both an evolvable icon and a
   // `_NOEVOLVE` one has two entries, one per variant. Form-costumes are left out (their `evolves` is null), since
@@ -367,10 +341,9 @@ export function judging({ rows, data, now }: Collection) {
 
     const base = formByKey.get(`${row.dex}|${row.form ?? ''}`);
     const baseAnswer = base === undefined ? null : base.evolutions.some((evolution) => evolution[kind]);
-    const numbered = data.costumes[row.raw.costume];
 
-    if (numbered !== undefined && row.costume?.length === 1 && row.costume[0] === numbered.name) {
-      return numbered.evolves ? baseAnswer : false;
+    if (row.costumeEvolves !== null) {
+      return row.costumeEvolves ? baseAnswer : false;
     }
 
     // Enum-only: the costume is one the game master has no form for and no non-form name to enumerate. Nothing to
@@ -493,15 +466,13 @@ export function judging({ rows, data, now }: Collection) {
     const type = typed?.[2] !== undefined && data.effectiveness[titleise(typed[2])] ? titleise(typed[2]) : null;
 
     if (type !== null) {
-      const slots = slotsOf(data, row);
-
       switch (typed?.[1]) {
         case 'weak':
           return types === null ? null : effectiveness(data, type, row.types) > 1;
         case 'strong':
-          return anyMove(data, slots.slice(0, 2), (move) => effectiveness(data, move, [type]) > 1);
+          return anyMove(data, row.slots.slice(0, 2), (move) => effectiveness(data, move, [type]) > 1);
         case 'move':
-          return anyMove(data, slots, (move) => move === type);
+          return anyMove(data, row.slots, (move) => move === type);
         default:
           return types === null ? null : types.includes(type.toLowerCase());
       }
@@ -561,19 +532,19 @@ export function judging({ rows, data, now }: Collection) {
       case 'star4':
         return `star${stars}` === id;
       case 'secondmove':
-        return row.raw.move3 === 0;
+        return row.slots[2] === null;
       case 'special':
-        return special(row, slotsOf(data, row));
+        return special(row, row.slots);
 
       // The three moves the Pokémon holds, as `@special` and a type behind `@` read them. Mega Mewtwo X and Y's mega
       // moves have an Adventure Effect too, but the community phrase list has `@4` working for a move's name and not
       // for a type or `special`, so the game's own checks of a moveset look like they leave the mega move out. Inferred
       // rather than checked, as is whether an Altered Forme Dialga's legacy Roar of Time counts as an Origin Forme's.
-      case 'adventureeffect': {
-        const slots = slotsOf(data, row);
-
-        return slots.some((move) => move != null && adventure.has(move)) || (slots.includes(undefined) ? null : false);
-      }
+      case 'adventureeffect':
+        return (
+          row.slots.some((move) => typeof move === 'string' && adventure.has(move)) ||
+          (unnamed(row.slots) ? null : false)
+        );
 
       case 'traded':
         return row.traded;
@@ -593,7 +564,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'specialbackground':
         return row.background === null ? null : row.background === 'special';
       case 'profilebackground':
-        return row.background === 'none' ? false : row.background === null ? null : profiles.has(row.raw.locationCard);
+        return row.profileBackground;
       case 'favorite':
         return row.favourite;
       case 'tagged':
@@ -679,13 +650,15 @@ export function judging({ rows, data, now }: Collection) {
       const slot = digit === undefined ? null : Number(digit);
 
       /*
-       * Slot 4 is the Mega extra move, which the export does not carry: no slot in `slotsOf` corresponds to it,
+       * Slot 4 is the Mega extra move, which the export does not carry: no slot in `Row.slots` corresponds to it,
        * and the Move panel's help has it taking only a move name. So the verdict is unsure rather than a definite
        * no on a text the data cannot answer.
        */
       if (slot === 4) {
         return null;
       }
+
+      const asked = slot === null ? row.slots : row.slots.slice(slot - 1, slot);
 
       /*
        * A type, `special` or `weather` wins over a move of the same name, per the Move panel's help: `@3fire`
@@ -696,7 +669,7 @@ export function judging({ rows, data, now }: Collection) {
 
       if (typeTerm !== undefined) {
         if (slot !== null && typeTerm === 'special') {
-          return special(row, [slotsOf(data, row)[slot - 1]]);
+          return special(row, asked);
         }
 
         if (slot === null || !typeTerm.startsWith('move')) {
@@ -705,13 +678,10 @@ export function judging({ rows, data, now }: Collection) {
 
         const type = titleise(typeTerm.slice('move'.length));
 
-        return anyMove(data, [slotsOf(data, row)[slot - 1]], (m) => m === type);
+        return anyMove(data, asked, (m) => m === type);
       }
 
-      const slots = slotsOf(data, row);
-      const asked = slot === null ? slots : [slots[slot - 1]];
-
-      return asked.some((move) => move != null && starts(move, rest)) || (asked.includes(undefined) ? null : false);
+      return asked.some((move) => typeof move === 'string' && starts(move, rest)) || (unnamed(asked) ? null : false);
     }
 
     /*
