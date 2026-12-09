@@ -34,8 +34,8 @@ public final class ScreenPower {
         Class<?> surfaceControl = Class.forName("android.view.SurfaceControl");
         Class<?> displays = surfaceControl;
 
-        // Android 14 moved the physical displays out to the system server's `DisplayControl`, which is not on the shell's
-        // classpath and needs the system server's native library loaded beside it.
+        // Android 14 moved the physical displays out to the system server's `DisplayControl`, which is not on the
+        // shell's classpath and needs the system server's native library loaded beside it.
         try {
             surfaceControl.getMethod("getPhysicalDisplayIds");
         } catch (NoSuchMethodException e) {
