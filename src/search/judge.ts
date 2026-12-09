@@ -14,7 +14,7 @@
  * move and the first charged move only, as the community phrase list reports.
  */
 
-import { BANDS, bandOf, effectiveness, type Form, type GameData } from '../core/game-master.mts';
+import { BANDS, bandOf, effectiveness, multiplierOf, type Form, type GameData } from '../core/game-master.mts';
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
@@ -235,7 +235,7 @@ export function judging({ rows, data, now }: Collection) {
   }
 
   const megas = new Set(data.megas.map((mega) => mega.dex));
-  const fortieth = data.cpm.find(([level]) => level === 40)?.[1] ?? Infinity;
+  const fortieth = multiplierOf(data, 40) ?? Infinity;
 
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
   // live on each form, since the costumed and regional forms carry their own — mostly empty, as a costumed Pikachu

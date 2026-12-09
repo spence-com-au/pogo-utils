@@ -309,7 +309,7 @@ export function familiesOf(forms: readonly Pick<Form, 'dex' | 'family'>[]): numb
 }
 
 /** The CP multiplier for a level, or null where nothing is at that level — the half steps stop at 51. */
-export function multiplierOf(data: GameData, level: number): number | null {
+export function multiplierOf(data: Pick<GameData, 'cpm'>, level: number): number | null {
   return data.cpm.find(([l]) => l === level)?.[1] ?? null;
 }
 
