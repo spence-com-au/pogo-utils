@@ -4,12 +4,12 @@
  * chosen for the fields that are worth a test rather than a real account: a form named off the suffix, an accented
  * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by enum alone, a costume on
  * a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is its
- * base multiplier and its boost together, a size the game recorded and one derived from the height, a species the game
- * master does not know, and the egg, which is left out. The move table is made up here, the loader that reads the real
+ * base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
+ * background and an event's, a species the game master does not know, and the egg, which is left out. The move table is made up here, the loader that reads the real
  * one living in the scan script.
  */
 
-import { parseSnapshot, rowsOf, trainerOf, type Snapshot } from './snapshot.mts';
+import { parseSnapshot, rowsOf, trainerOf, type Display, type Snapshot } from './snapshot.mts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { DATA } from '../../testing/game-master.mts';
@@ -148,12 +148,12 @@ test('what only the export knows is read off it, and null where an export leaves
     hatched: false,
     party: true,
     defender: false,
-    background: true,
+    background: 'location',
     megaLevel: 0,
     buddyKm: 4.2,
   });
 
-  expect(byDex(3)).toMatchObject({ traded: false, hatched: true, defender: true, background: false, megaLevel: 2 });
+  expect(byDex(3)).toMatchObject({ traded: false, hatched: true, defender: true, background: 'none', megaLevel: 2 });
 
   expect(byDex(201)).toMatchObject({
     caught: 1553047200000,
@@ -161,10 +161,32 @@ test('what only the export knows is read off it, and null where an export leaves
     hatched: false,
     party: false,
     defender: false,
-    background: false,
+    background: 'none',
     megaLevel: null,
     buddyKm: null,
   });
+});
+
+test('a background is a location’s or an event’s by the game master, and unknown for a card it is too old for', () => {
+  const marowak = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'MarowakAlola');
+
+  if (!marowak?.pokemonDisplay) {
+    throw new Error('the fixture has no Alolan Marowak');
+  }
+
+  const display = marowak.pokemonDisplay;
+  const shown = (card: Display['locationCard']) =>
+    rowsOf({ ...SNAPSHOT, pokemons: [{ ...marowak, pokemonDisplay: { ...display, locationCard: card } }] }, DATA)[0]
+      ?.background;
+
+  expect(byDex(149)?.background).toBe('special');
+  expect(shown({ locationCard: 7 })).toBe('location');
+  expect(shown({ locationCard: 108 })).toBe('special');
+  expect(shown({ locationCard: 100_000 })).toBeNull();
+
+  // 0 is the enum's own unset, as null is the export's.
+  expect(shown({ locationCard: 0 })).toBe('none');
+  expect(shown(null)).toBe('none');
 });
 
 test('the raw game IDs are kept beside the row', () => {

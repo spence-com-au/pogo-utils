@@ -14,7 +14,15 @@
  * strings, and taking them as strings is this function's contract.
  */
 
-import { BANDS, bandOf, type Form, type GameData, type IVs, type Size } from '../../core/game-master.mts';
+import {
+  BANDS,
+  bandOf,
+  type Background,
+  type Form,
+  type GameData,
+  type IVs,
+  type Size,
+} from '../../core/game-master.mts';
 import { type Moves } from '../../core/moves.mts';
 import { fold } from '../../core/ocr.mts';
 import { validateSnapshot } from './schema.mts';
@@ -39,7 +47,7 @@ export interface Display {
   /** How far it has levelled its Mega Evolution, null for one never Mega Evolved. */
   megaEvolutionLevel?: { level: number } | null;
 
-  /** The background it shows, a location's or an event's, null for none. */
+  /** The background it shows, by its number in the game's `LocationCard` enum. Null for none, as is 0, the enum's unset. */
   locationCard: { locationCard: number } | null;
 }
 
@@ -287,8 +295,8 @@ export interface Row {
   /** Defending a gym. */
   defender: boolean;
 
-  /** Whether it shows a background. The export does not say whether a location's or an event's. */
-  background: boolean;
+  /** What its background shows, `none` for no background, and null for a card too new for the game master to know. */
+  background: Background | 'none' | null;
 
   /** The fields below are optional in the export, as `Mon` says, and each is null for an export that does not carry it. */
 
@@ -460,6 +468,10 @@ function enumCostumes(data: GameData, dex: number | null): string[] | null {
 }
 
 /** The row for one stored Pokémon. */
+function backgroundOf(data: GameData, card: number): Row['background'] {
+  return card === 0 ? 'none' : (data.locationCards[card] ?? null);
+}
+
 function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string, string>): Row {
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
@@ -503,7 +515,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     hatched: mon.hatchedFromEgg,
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',
-    background: (display?.locationCard ?? null) !== null,
+    background: backgroundOf(data, display?.locationCard?.locationCard ?? 0),
     megaLevel: display?.megaEvolutionLevel === undefined ? null : (display.megaEvolutionLevel?.level ?? 0),
     buddyKm: mon.buddyKmWalked ?? null,
     maxMoves: mon.breadMoves === undefined ? null : maxMovesOf(mon.breadMoves),

@@ -1,7 +1,7 @@
 /**
- * The game master, the string table and the icon listing, downloaded and cached on disk, which is the half of
- * `../game-master.mts` only the CLIs have: a browser has no disk to keep a week's copy on, and the pages read the
- * vended `data/game-master.json` the build publishes rather than the 23 MB it is made from.
+ * The game master, the string table, the icon listing and the protocol's list of backgrounds, downloaded and cached on
+ * disk, which is the half of `../game-master.mts` only the CLIs have: a browser has no disk to keep a week's copy on,
+ * and the pages read the vended `data/game-master.json` the build publishes rather than the 29 MB it is made from.
  *
  * Every download is cached for a week, the game master being 19 MB and a scan of a few thousand Pokémon not the moment
  * to discover the network is down.
@@ -12,6 +12,7 @@ import { ICON_BASE, ICON_DIR, shinyIcon } from '../../pokedex/icons.ts';
 import { titleise } from '../../pokemon/names.ts';
 import {
   MAX_LEVEL,
+  type Background,
   type CombatMove,
   type Costume,
   type Evolution,
@@ -33,6 +34,13 @@ const GAME_MASTER = 'https://raw.githubusercontent.com/alexelgt/game_masters/mas
 /** The English string table, from PokeMiners' `pogo_assets`, there being none beside alexelgt's game master. */
 const STRINGS =
   'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Texts/Latest%20APK/JSON/i18n_english.json';
+
+/**
+ * The game's protocol as the community decodes it, published to npm as `@na-ji/pogo-protos` and served a file at a time
+ * by jsDelivr. Its `LocationCard` enum is the only place that names the number the export gives a background by. The
+ * typings rather than the module beside them, which is six times the size and would have to be run to be read.
+ */
+const PROTOS = 'https://cdn.jsdelivr.net/npm/@na-ji/pogo-protos/compiled.d.ts';
 
 /**
  * What `pogo_assets` holds under `ICON_DIR`, which is 3,792 names in 874 KB and the only thing that says whether a form
@@ -178,6 +186,9 @@ interface Template {
 
     /** How a form's wild spawns split between the genders, or `genderlessPercent` alone where it has none. */
     genderSettings?: { gender: { malePercent?: number; femalePercent?: number; genderlessPercent?: number } };
+
+    /** A background still in use, by its name in the `LocationCard` enum, and its kind where the template states it. */
+    locationCardSettings?: { locationCard: string; cardType?: string };
   };
 }
 
@@ -280,6 +291,59 @@ async function iconIndex(dir: string, refresh: boolean): Promise<ReadonlySet<str
     console.error(`  ${said(error)}; no form is narrowed by its artwork`);
 
     return new Set();
+  }
+}
+
+/**
+ * Every background's kind by its number in the `LocationCard` enum. The game master states the kind of 80 of the 281
+ * cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card it does not state goes by its
+ * name, as every special background it states is named `LC_SPECIAL…` and no location card is.
+ */
+function locationCardsOf(protos: string, templates: readonly Template[]): Record<number, Background> {
+  const body = /\benum LocationCard \{([^}]*)\}/.exec(protos)?.[1];
+
+  if (body === undefined) {
+    throw new Error('it holds no `LocationCard` enum');
+  }
+
+  const stated = new Map<string, string | undefined>();
+
+  for (const { data } of templates) {
+    if (data.locationCardSettings) {
+      stated.set(data.locationCardSettings.locationCard, data.locationCardSettings.cardType);
+    }
+  }
+
+  const cards: Record<number, Background> = {};
+
+  for (const [, name = '', number] of body.matchAll(/(\w+) = (\d+)/g)) {
+    const type = stated.get(name);
+
+    // 0 is `LOCATION_CARD_UNSET`, which the export writes as no card at all.
+    if (number !== '0') {
+      cards[Number(number)] =
+        type === 'SPECIAL_BACKGROUND' || (type !== 'LOCATION_CARD' && name.startsWith('LC_SPECIAL'))
+          ? 'special'
+          : 'location';
+    }
+  }
+
+  return cards;
+}
+
+/**
+ * The backgrounds' kinds, or none where the protocol cannot be read: a scan reads which of its Pokémon show a background
+ * without them, and only the Search page's kinds of background go unanswered.
+ */
+async function locationCards(dir: string, refresh: boolean, templates: readonly Template[]) {
+  try {
+    return await cachedAs(dir, 'pogo-protos.d.ts', PROTOS, refresh, (bytes) =>
+      locationCardsOf(String(bytes), templates),
+    );
+  } catch (error) {
+    console.error(`  ${said(error)}; no background's kind is known`);
+
+    return {};
   }
 }
 
@@ -682,6 +746,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     costumes: costumed.sort((a, b) => a.dex - b.dex || a.icon.localeCompare(b.icon)),
     moves,
     moveNumbers,
+    locationCards: await locationCards(cacheDir, refresh, templates),
     species: [...new Set(forms.map((f) => f.species))],
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),

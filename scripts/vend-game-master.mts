@@ -3,8 +3,8 @@
  * against, and that the export and the Search page name their rows and pictures from. A page fetches this rather than
  * the two files upstream, which are 22 MB for the 0.85 MB anything here consults.
  *
- * Nothing reads the clock, so the output is a pure function of the three things `loadGameData` downloads and
- * `git diff --quiet` after a run answers exactly "has the game master moved?". That holds only if all three are
+ * Nothing reads the clock, so the output is a pure function of the four things `loadGameData` downloads and
+ * `git diff --quiet` after a run answers exactly "has the game master moved?". That holds only if all four are
  * upstream's as of now, so they go into an empty directory rather than `CACHE` and a failed download throws.
  *
  * Written unpruned. Dropping the per-form move pools would take it from 0.85 MB to 0.35 MB and is the one cut worth
@@ -39,6 +39,11 @@ if (data.forms.every((form) => form.icon === null)) {
   throw new Error('the icon index could not be read, so no form has an icon');
 }
 
+// Nor would a page know any background's kind, for the same reason.
+if (Object.keys(data.locationCards).length === 0) {
+  throw new Error('the protocol could not be read, so no background has a kind');
+}
+
 // Formatted here rather than by a `prettier --write` chained after this in `package.json`, so that running the script
 // on its own cannot leave the tree failing `lint:prettier` — and through Prettier's own config resolution rather than a
 // width written down twice, which is also what keeps the 30,000-line diff of a re-vend readable.
@@ -60,7 +65,8 @@ writeFileSync(
 
 console.error(
   `${GAME_MASTER}: ${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +
-    `${data.moves.length} moves, ${data.types.length} types, ${data.cpm.length} levels`,
+    `${data.moves.length} moves, ${data.types.length} types, ${data.cpm.length} levels, ` +
+    `${Object.keys(data.locationCards).length} backgrounds`,
 );
 
 // Whether the silhouettes still cover this file's form icons, by `assets.test.mts`'s own check, which needs only the
