@@ -25,7 +25,16 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { useInventory } from '../inventory-store.js';
 import { copyHint } from '../platform.js';
-import { compose, emptyState, fromFragment, presetTree, presetView, toFragment, type State } from '../search/query.js';
+import {
+  compose,
+  copyable,
+  emptyState,
+  fromFragment,
+  presetTree,
+  presetView,
+  toFragment,
+  type State,
+} from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import {
@@ -975,7 +984,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class={copyLabel === 'Copy' ? 'copy' : 'copy done'}
                 aria-label={copyLabel}
                 title={copyLabel}
-                disabled={!query || error !== null || localOnly.length > 0}
+                disabled={!copyable({ query, error, localOnly })}
                 onClick={copy}
               >
                 {copyLabel === 'Copy' ? icon(COPY_ICON) : copyLabel === 'Copied' ? icon(DONE_ICON) : copyLabel}

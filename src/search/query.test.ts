@@ -13,6 +13,7 @@ import { all, any, named, no, shape, yes } from '../testing/search.js';
 import {
   compose,
   copiesAs,
+  copyable,
   emptyState,
   fromFragment,
   nameFragment,
@@ -73,6 +74,16 @@ test('`copiesAs` is what Copy writes for typed text, and nothing where Copy is o
   expect(copiesAs('species(saur)')).toBeNull();
   expect(copiesAs('shiny&(fire')).toBeNull();
   expect(copiesAs('')).toBeNull();
+});
+
+test('Copy is on only for a string that composes and holds nothing only the export can answer', () => {
+  const at = (query: string, error: string | null = null, localOnly: readonly string[] = []) =>
+    copyable({ query, error, localOnly });
+
+  expect(at('shiny')).toBe(true);
+  expect(at('')).toBe(false);
+  expect(at('shiny', 'too wide')).toBe(false);
+  expect(at('species(saur)', null, ['species(saur)'])).toBe(false);
 });
 
 test('a query too wide to write says so and composes nothing', () => {
