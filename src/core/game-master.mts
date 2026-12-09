@@ -80,6 +80,12 @@ export interface Form {
   shadowOnly: boolean;
 
   /**
+   * Which kind of Mega this is, by the number a stored Pokémon's `currentTempEvolution` names it by: 1 Mega, 2 Mega X,
+   * 3 Mega Y and 4 Primal, so a Mewtwo at 3 is Mega Mewtwo Y. Absent on every form that is not a Mega.
+   */
+  tempEvolution?: number;
+
+  /**
    * The charged move a Mega holds beside the two it was taught, which it always has: Mega Mewtwo Y's Future Sight+, the
    * game drawing it a third button. Absent on every other form, and on the 44 Megas the game master gives none.
    */

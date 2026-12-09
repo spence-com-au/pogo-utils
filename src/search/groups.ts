@@ -95,8 +95,16 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
     }
   },
 
-  // Between XS and XL, which the game marks with nothing.
-  size: (row) => (row.size === null ? ordinary('Average size') : { key: row.size, word: said(row.size) }),
+  size: (row) => {
+    switch (row.size) {
+      case 'average':
+        return ordinary('Average size');
+      case null:
+        return unknown('size');
+      default:
+        return { key: row.size, word: said(row.size) };
+    }
+  },
 
   alignment: (row) =>
     row.shadow

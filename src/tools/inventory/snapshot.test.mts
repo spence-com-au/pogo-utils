@@ -5,8 +5,8 @@
  * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume
  * on a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is
  * its base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
- * background and an event's, a species the game master does not know, and the egg, which is left out. The move table is
- * made up here, the loader that reads the real one living in the scan script.
+ * background and an event's, a Pokémon in Hyper Training, a species the game master does not know, and the egg, which is
+ * left out. The move table is made up here, the loader that reads the real one living in the scan script.
  */
 
 import {
@@ -57,7 +57,7 @@ test('an ordinary Pokémon reads straight off the export', () => {
     tags: ['Keepers'],
     shiny: false,
     lucky: false,
-    size: null,
+    size: 'average',
     shadow: false,
     purified: false,
     max: null,
@@ -131,6 +131,32 @@ test('size is the recorded enum, or the height band where the game recorded none
 
   // Size 0 (unrecorded) at 0.8 m falls in Charmander's XL band of [0.75, 0.9].
   expect(byDex(4)?.size).toBe('XL');
+
+  // 3 is the middle band, which draws no badge, even on a species the game master lacks.
+  expect(byDex(25)?.size).toBe('average');
+  expect(byDex(9999)?.size).toBe('average');
+});
+
+test('a size the game recorded none of is average in the middle band and unknown where no band holds it', () => {
+  const pikachu = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 25);
+
+  if (!pikachu?.pokemonDisplay) {
+    throw new Error('the fixture has no Pikachu');
+  }
+
+  const display = pikachu.pokemonDisplay;
+  const sized = (fields: Partial<Mon>) => rowsOf({ ...SNAPSHOT, pokemons: [{ ...pikachu, ...fields }] }, DATA)[0]?.size;
+
+  // Pikachu's middle band runs from 0.3 m to 0.5 m, and its bands stop at 0.7 m.
+  expect(sized({ size: 0, heightM: 0.4 })).toBe('average');
+  expect(sized({ size: 0, heightM: 0.9 })).toBeNull();
+
+  // The Minior Meteor forms have no bands at all, and a species the game master lacks has no form to take them from.
+  expect(sized({ size: 0, pokemonId: 774, pokemonDisplay: { ...display, formName: 'MiniorMeteorBlue' } })).toBeNull();
+  expect(sized({ size: 0, pokemonId: 9999 })).toBeNull();
+
+  // An enum past the five is a size newer than this reader, whatever band the height is in.
+  expect(sized({ size: 6, heightM: 0.4 })).toBeNull();
 });
 
 test('a costume named by a form is written under costume, with the base form kept, not under form', () => {
@@ -242,6 +268,12 @@ test('what only the export knows is read off it, and null where an export leaves
     megaLevel: 0,
     buddyKm: null,
   });
+});
+
+test('the last Mega Evolution is kept with when it ends, whether or not it has ended, and none is null', () => {
+  // The fixture's Venusaur was last a Mega Venusaur until 1 June 2026, which the export keeps naming after it ends.
+  expect(byDex(3)?.tempEvolution).toEqual({ kind: 1, until: 1780300800000 });
+  expect(byDex(25)?.tempEvolution).toBeNull();
 });
 
 test('a background is a location’s or an event’s by the game master, and unknown for a card it is too old for', () => {
@@ -367,6 +399,21 @@ test('the balls are numbered as the protocol package’s `Item` enum numbers the
   const balls = [...numbered].filter(([, name]) => /^ITEM_\w*_BALL(?:_\w+)?$/.test(name)).map(([number]) => number);
 
   expect(balls).toEqual(Object.keys(BALLS).map(Number));
+});
+
+test('a Pokémon is in Hyper Training where the export flags it', () => {
+  expect(rows.filter((row) => row.training).map((row) => row.raw.formName)).toEqual(['DeoxysAttack']);
+});
+
+/**
+ * No export seen yet has a Pokémon in training, so the flag is read by its name in the protocol package: a new version
+ * that drops or renames it fails here in its Dependabot pull request.
+ */
+test('the training flag is the protocol package’s `is_actively_training`', () => {
+  const typings = readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.d.ts'), 'utf8');
+  const proto = /\binterface IPokemonProto \{([^}]*)\}/.exec(typings)?.[1] ?? '';
+
+  expect(proto).toMatch(/\bis_actively_training\?: \(boolean\|null\);/);
 });
 
 test('origin fields read off the export, null and empty where an older export leaves them out', () => {

@@ -256,20 +256,11 @@ test('a size is the band its badge draws, and the ordinary size draws none', () 
   expect(ask('xl & !xxl & !xs', MAROWAK)).toBe('yes');
   expect(ask('xxl & !xl', VENUSAUR)).toBe('yes');
   expect(ask('xxs, xs, xl, xxl', PIKACHU)).toBe('no');
+  expect(ask('!xxs & !xs & !xl & !xxl', PIKACHU)).toBe('yes');
 
-  // A size that is not the ordinary one has a badge this has not read, so the band it draws is not known.
-  expect(ask('xs', { ...PIKACHU, size: null, raw: { ...PIKACHU.raw, size: 2 } })).toBe('unsure');
-});
-
-test('a Pokémon caught before the game stored a size is the ordinary size where its height is', () => {
-  // Pikachu's middle band runs from 0.3m to 0.5m, so a 0.4m one with no size stored draws no badge.
-  const old = (height: number): Row => ({ ...PIKACHU, size: null, height, raw: { ...PIKACHU.raw, size: 0 } });
-
-  expect(ask('xxs, xs, xl, xxl', old(0.4))).toBe('no');
-  expect(ask('!xxs & !xs & !xl & !xxl', old(0.4))).toBe('yes');
-
-  // A height past every band leaves its badge unknown.
-  expect(ask('xl', old(0.9))).toBe('unsure');
+  // A size the export cannot settle could be any of the four, or none.
+  expect(ask('xs', { ...PIKACHU, size: null })).toBe('unsure');
+  expect(ask('!xs', { ...PIKACHU, size: null })).toBe('unsure');
 });
 
 test('gender and tags are the export’s own', () => {
@@ -402,6 +393,14 @@ test('how it was got and what it shows are the export’s own fields', () => {
   expect(ask('profilebackground', MAROWAK)).toBe('yes');
   expect(ask('profilebackground', DRAGONITE)).toBe('no');
   expect(ask('profilebackground', newer)).toBe('unsure');
+});
+
+test('Hyper Training is the export’s own flag, so every Pokémon is yes or no', () => {
+  // The fixture's Deoxys is the one in training.
+  expect(ROWS.map((row) => ask('hypertraining', row))).toEqual(
+    ROWS.map((row) => (row.raw.formName === 'DeoxysAttack' ? 'yes' : 'no')),
+  );
+  expect(ask('!hypertraining', PIKACHU)).toBe('yes');
 });
 
 test('the origin terms read off the export’s `originDetailCase`', () => {
@@ -728,12 +727,46 @@ test('a name pill whose text is a catalogue term reads as that term', () => {
   expect(judge(named('@2electric'), PIKACHU)).toBe('yes');
   expect(judge(named('@1electric'), PIKACHU)).toBe('no');
 
-  // Slot 4 is the Mega extra move, which the export does not record: unsure rather than a definite no.
-  expect(judge(named('@4crunch'), PIKACHU)).toBe('unsure');
+  // Slot 4 is the mega move, which a Pikachu never Mega Evolved does not have.
+  expect(judge(named('@4crunch'), PIKACHU)).toBe('no');
 
   // Where the rest is not a type, the name match in the slot still applies.
   expect(judge(named('@1quick'), PIKACHU)).toBe('yes');
   expect(judge(named('@3move'), PIKACHU)).toBe('yes');
+});
+
+test('the fourth slot holds the mega move while the Mega Evolution lasts', () => {
+  const hour = 3_600_000;
+  const megaY: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo', tempEvolution: { kind: 3, until: NOW + hour } };
+
+  // Mega Mewtwo Y's is Future Sight+, which the game completes as it does any move's name; Mega Mewtwo X's is not it.
+  expect(ask('@4future', megaY)).toBe('yes');
+  expect(ask('@4future sight+', megaY)).toBe('yes');
+  expect(ask('@4', megaY)).toBe('yes');
+  expect(ask('@4dynamic', megaY)).toBe('no');
+  expect(ask('!@4future', megaY)).toBe('no');
+  expect(ask('@4dynamic', { ...megaY, tempEvolution: { kind: 2, until: NOW + hour } })).toBe('yes');
+
+  // The other slots keep to the three moves it was taught, Pikachu's here.
+  expect(ask('@future', megaY)).toBe('no');
+  expect(ask('@3future', megaY)).toBe('no');
+
+  // Its Mega Evolution over, the export still names it, and the slot is empty again.
+  expect(ask('@4future', { ...megaY, tempEvolution: { kind: 3, until: NOW - hour } })).toBe('no');
+  expect(ask('@4', { ...megaY, tempEvolution: { kind: 3, until: NOW } })).toBe('no');
+
+  // The fixture's Venusaur was a Mega Venusaur until June, and one still Mega Evolved has no mega move to find.
+  expect(ask('@4', VENUSAUR)).toBe('no');
+  expect(ask('@4', { ...VENUSAUR, tempEvolution: { kind: 1, until: NOW + hour } })).toBe('no');
+
+  // A Mega the game master does not know may hold one, and so may a species it does not know.
+  expect(ask('@4future', { ...VENUSAUR, tempEvolution: { kind: 2, until: NOW + hour } })).toBe('unsure');
+  expect(ask('@4future', { ...UNKNOWN, tempEvolution: { kind: 1, until: NOW + hour } })).toBe('unsure');
+
+  // The community phrase list has `@4` not working with a type, `special` or `weather`, without saying what it finds.
+  expect(ask('@4psychic', megaY)).toBe('unsure');
+  expect(ask('@4special', megaY)).toBe('unsure');
+  expect(ask('@4weather', PIKACHU)).toBe('unsure');
 });
 
 test('a tag pill the Tag box builds completes the name as the game does', () => {

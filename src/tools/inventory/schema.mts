@@ -190,6 +190,8 @@ const REQUIRED_DISPLAY_FIELDS: Record<RequiredKeys<Display>, Check> = {
   alignment: asNumber,
   breadModeEnum: asNumber,
   megaEvolutionLevel: asMegaLevel,
+  currentTempEvolution: asNumber,
+  temporaryEvolutionFinishMs: asNumber,
   locationCard: asLocationCard,
 };
 
@@ -227,6 +229,7 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
   caughtInParty: asBoolean,
   deployedFortId: asString,
   breadMoves: asBreadMoves,
+  isActivelyTraining: asBoolean,
 };
 
 /**

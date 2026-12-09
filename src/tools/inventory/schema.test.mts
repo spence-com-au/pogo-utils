@@ -110,6 +110,16 @@ test('the ball has to be there, by its number', () => {
   expect(pathFor(named)).toBe('$.pokemons[0].pokeball');
 });
 
+test('whether a Pokémon is in Hyper Training has to be there, as true or false', () => {
+  const missing = sample();
+  (missing.pokemons as Bag[])[0] = drop(firstMon(missing), ['isActivelyTraining']);
+  expect(pathFor(missing)).toBe('$.pokemons[0].isActivelyTraining');
+
+  const counted = sample();
+  firstMon(counted).isActivelyTraining = 1;
+  expect(pathFor(counted)).toBe('$.pokemons[0].isActivelyTraining');
+});
+
 test('a Mon field of the wrong type fails there', () => {
   const bad = sample();
   firstMon(bad).individualAttack = '15';
@@ -184,6 +194,18 @@ test('the Mega level and the Max moves have to be there, null and empty for a Po
   const noMax = sample();
   (noMax.pokemons as Bag[])[0] = drop(firstMon(noMax), ['breadMoves']);
   expect(pathFor(noMax)).toBe('$.pokemons[0].breadMoves');
+});
+
+test('the last Mega Evolution and when it ends have to be there, each a number', () => {
+  for (const key of ['currentTempEvolution', 'temporaryEvolutionFinishMs']) {
+    const missing = sample();
+    (missing.pokemons as Bag[])[0] = { ...firstMon(missing), pokemonDisplay: drop(firstDisplay(missing), [key]) };
+    expect(pathFor(missing)).toBe(`$.pokemons[0].pokemonDisplay.${key}`);
+
+    const named = sample();
+    firstDisplay(named)[key] = 'TEMP_EVOLUTION_MEGA_Y';
+    expect(pathFor(named)).toBe(`$.pokemons[0].pokemonDisplay.${key}`);
+  }
 });
 
 test('an optional Mon field is checked when present, left alone when absent', () => {

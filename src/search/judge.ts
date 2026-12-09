@@ -14,7 +14,7 @@
  * the fast move and the first charged move only, as the community phrase list reports.
  */
 
-import { BANDS, bandOf, effectiveness, type Form, type GameData } from '../core/game-master.mts';
+import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
@@ -209,6 +209,30 @@ export function judging({ rows, data, now }: Collection) {
 
   const megas = new Set(data.megas.map((mega) => mega.dex));
 
+  // Each Mega by its species and kind, which is how a stored Pokémon names the one it took last.
+  const megaByKind = new Map(data.megas.map((mega) => [`${mega.dex}|${mega.tempEvolution}`, mega]));
+
+  /*
+   * The move in a Pokémon's fourth slot, which `@4` reads: its Mega's mega move while the Mega Evolution lasts. Null
+   * once it ends, for a Pokémon never Mega Evolved and for a Mega the game master gives no mega move; undefined for a
+   * Mega the game master does not know, which may hold one.
+   *
+   * That the slot empties as the Mega Evolution ends is inferred rather than checked against the game. The user's
+   * export holds two Mewtwo last Mega Evolved into Mega Mewtwo Y, and the user reported a fourth move on the one still
+   * Mega Evolved; the other's ended in July 2026, and nothing says whether the game still finds Future Sight+ on it.
+   */
+  const megaMoveOf = (row: Row): string | null | undefined => {
+    const last = row.tempEvolution;
+
+    if (last === null || last.until <= now) {
+      return null;
+    }
+
+    const mega = row.dex === null ? undefined : megaByKind.get(`${row.dex}|${last.kind}`);
+
+    return mega === undefined ? undefined : (mega.megaMove ?? null);
+  };
+
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
   // live on each form, since the costumed and regional forms carry their own — mostly empty, as a costumed Pikachu
   // evolves nowhere.
@@ -217,19 +241,6 @@ export function judging({ rows, data, now }: Collection) {
   for (const form of data.forms) {
     formByKey.set(`${form.dex}|${form.form ?? ''}`, form);
   }
-
-  // Whether a Pokémon with no badge is the ordinary size, which has none to draw, rather than one whose badge was not
-  // read. A size of 3 says so outright. One caught before the game stored a size, as 0, takes the band its height falls
-  // in by its form's bounds, as `sizeOf` in `snapshot.mts` reads it: the middle band is the ordinary size.
-  const ordinary = (row: Row): boolean => {
-    if (row.raw.size === 3) {
-      return true;
-    }
-
-    const form = row.dex === null ? undefined : formByKey.get(`${row.dex}|${row.form ?? ''}`);
-
-    return row.raw.size === 0 && form !== undefined && BANDS[bandOf(form, row.height)] === null;
-  };
 
   // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
   // the row's `form`. A costume with more than one candidate, as one numbered past the vended `costumes` table has, or
@@ -554,6 +565,9 @@ export function judging({ rows, data, now }: Collection) {
         return row.party;
       case 'defender':
         return row.defender;
+      case 'hypertraining':
+        // Off the export's `isActivelyTraining`, which no export seen yet has true: `Mon` says why it is read so.
+        return row.training;
       case 'background':
         return row.background !== 'none';
 
@@ -582,7 +596,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'xs':
       case 'xl':
       case 'xxl':
-        return row.size !== null ? row.size === id.toUpperCase() : ordinary(row) ? false : null;
+        return row.size === null ? null : row.size === id.toUpperCase();
       case 'kanto':
       case 'johto':
       case 'hoenn':
@@ -650,22 +664,24 @@ export function judging({ rows, data, now }: Collection) {
       const slot = digit === undefined ? null : Number(digit);
 
       /*
-       * Slot 4 is the Mega extra move, which the export does not carry: no slot in `Row.slots` corresponds to it,
-       * and the Move panel's help has it taking only a move name. So the verdict is unsure rather than a definite
-       * no on a text the data cannot answer.
-       */
-      if (slot === 4) {
-        return null;
-      }
-
-      const asked = slot === null ? row.slots : row.slots.slice(slot - 1, slot);
-
-      /*
        * A type, `special` or `weather` wins over a move of the same name, per the Move panel's help: `@3fire`
        * asks for a Fire-type move in slot 3, not a move whose name starts with Fire. A type (id `move<type>`) and
        * `special` narrow to the picked slot; `weather` cannot be judged in any slot, so it goes to the term.
        */
       const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
+
+      /*
+       * Slot 4 is the mega move, and the Move panel's help has it taking a move's name and nothing else: the community
+       * phrase list has `@4` not working with a type, `special` or `weather`, without saying what the game finds
+       * instead, so those stay unsure.
+       */
+      if (slot === 4) {
+        const move = megaMoveOf(row);
+
+        return typeTerm !== undefined || move === undefined ? null : move !== null && starts(move, rest);
+      }
+
+      const asked = slot === null ? row.slots : row.slots.slice(slot - 1, slot);
 
       if (typeTerm !== undefined) {
         if (slot !== null && typeTerm === 'special') {

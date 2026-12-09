@@ -241,8 +241,8 @@ const GRANTED: Record<string, string[]> = {
 /**
  * How the game names each kind of temporary evolution, by its `tempEvoId`. The number is the one its name has in the
  * string table, `pokemon_name_0150_0003` being Mega Mewtwo Y: the game's own enum, which the game master never states,
- * any more than it states `SCALAR_ORDER`. The name is for a Mega the table does not name yet, as 13 of the 63 went
- * unnamed on 2026-11-10, and is how it names every one of the 50 it does.
+ * any more than it states `SCALAR_ORDER`, and the `tempEvolution` a Mega is vended with. The name is for a Mega the
+ * table does not name yet, as 13 of the 63 went unnamed on 2026-11-10, and is how it names every one of the 50 it does.
  */
 const TEMPORARY: Record<string, { number: string; name: (species: string) => string }> = {
   TEMP_EVOLUTION_MEGA: { number: '0001', name: (species) => `Mega ${species}` },
@@ -767,6 +767,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
         family: form.family,
         evolutions: [],
         shadowOnly: false,
+        tempEvolution: Number(kind.number),
         ...(megaMove && { megaMove: megaMove.name }),
       });
     }

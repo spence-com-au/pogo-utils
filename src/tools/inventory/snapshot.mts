@@ -54,6 +54,16 @@ export interface Display {
   /** How far it has levelled its Mega Evolution, null for one never Mega Evolved. */
   megaEvolutionLevel: { level: number } | null;
 
+  /**
+   * The Mega Evolution or Primal Reversion it took last, by the number a Mega's `tempEvolution` gives it, 0 for none.
+   * The game leaves it set after the Mega Evolution ends: the user's export holds 81 Pokémon with one, a Beedrill's
+   * from 2020 among them, and only the one its `account.tempEvolvedPokemonId` names was still Mega Evolved.
+   */
+  currentTempEvolution: number;
+
+  /** When that Mega Evolution ends or ended, in milliseconds since 1970, which is what says whether it still holds. */
+  temporaryEvolutionFinishMs: number;
+
   /** The background it shows, by its number in the game's `LocationCard` enum: null for none, as is 0, its unset. */
   locationCard: { locationCard: number } | null;
 }
@@ -77,6 +87,14 @@ export interface Mon {
   cpMultiplier: number;
   additionalCpMultiplier: number;
 
+  /**
+   * The IVs, with what Hyper Training has added already in them. The export also lists those points on their own,
+   * under a `bonusStatLevel` this does not read: `bonusIndividualAttack`, `bonusIndividualDefense` and
+   * `bonusIndividualStamina`, as the protocol package's `PokemonBonusStatLevelProto` names them. The user's export of
+   * 2 December 2026 carries it on 439 Pokémon, all zero but a Rayquaza's Defence of 3, and that Rayquaza's IVs read
+   * 15/15/15. A training raises a stat one point a task, to 15 at most, and cannot start on a Pokémon whose three are
+   * all 15, so the Rayquaza's Defence was 12 and the 15 is the trained one. Its CP was not checked against either.
+   */
   individualAttack: number;
   individualDefense: number;
   individualStamina: number;
@@ -123,6 +141,14 @@ export interface Mon {
    * 3 lists types 1, 3 and 2 in that order.
    */
   breadMoves: readonly BreadMove[];
+
+  /**
+   * Whether it is in Hyper Training now, which is what the game's `hypertraining` search finds. The protocol package's
+   * `PokemonProto` names it `is_actively_training`, and the account's `activeTrainingPokemon` is its list of the
+   * Pokémon in training by id. Neither has been seen marking one: in the user's export of 2 December 2026 all 13,385
+   * Pokémon are false and the list is empty, and starting a training takes a Bottle Cap.
+   */
+  isActivelyTraining: boolean;
 
   /**
    * The fields below are optional, and a row says null or empty for each one missing rather than guessing. The made-up
@@ -333,7 +359,6 @@ export interface Row {
   shiny: boolean;
   lucky: boolean;
   bestBuddy: boolean;
-  size: Size | null;
   shadow: boolean;
   purified: boolean;
   max: Max | null;
@@ -358,6 +383,9 @@ export interface Row {
   /** The fast move, then the first and second charged, each in the slot the game holds it in. */
   slots: [Slot, Slot, Slot];
 
+  /** Its size badge, `average` for the middle band, which draws none, and null for a size the export cannot settle. */
+  size: Size | 'average' | null;
+
   /** When it was caught, in milliseconds since 1970. */
   caught: number;
 
@@ -370,6 +398,9 @@ export interface Row {
   /** Defending a gym. */
   defender: boolean;
 
+  /** In Hyper Training now. One whose training is done is false. */
+  training: boolean;
+
   /** What its background shows, `none` for no background, and null for a card too new for the game master to know. */
   background: Background | 'none' | null;
 
@@ -381,6 +412,13 @@ export interface Row {
 
   /** Its Mega level, 0 for one never Mega Evolved. */
   megaLevel: number;
+
+  /**
+   * The Mega Evolution it took last, by its `tempEvolution` number, and when that ends, in milliseconds since 1970; null
+   * for a Pokémon that names none. One that has ended keeps its number, so whether it still holds is `until` against
+   * the clock, which the export does not carry and `judge.ts` is handed.
+   */
+  tempEvolution: { kind: number; until: number } | null;
 
   /**
    * The ball it was caught in, `none` for the enum's unset 0, which names no ball, and null for a number past `BALLS`,
@@ -491,15 +529,15 @@ function resolveForm(data: GameData, mon: Mon): Resolved {
 }
 
 /**
- * The size badge the game draws: its own `size` enum, or the height band for the Pokémon caught before it recorded one.
+ * The size the game records: its own `size` enum, 1 to 5, or the height band for a Pokémon caught before it recorded
+ * one, which the export marks 0. The middle band is `average`. A form with no bounds, as the Minior Meteor forms have
+ * none, a height outside them, a species the game master lacks and an enum past 5 leave the size unknown.
  */
-function sizeOf(form: Form | null, mon: Mon): Size | null {
-  if (mon.size >= 1 && mon.size <= 5) {
-    return BANDS[mon.size - 1] ?? null;
-  }
+function sizeOf(form: Form | null, mon: Mon): Row['size'] {
+  const recorded = mon.size >= 1 && mon.size <= 5;
+  const band = recorded ? mon.size - 1 : mon.size === 0 && form !== null ? bandOf(form, mon.heightM) : -1;
 
-  // A height in the middle band, or in none, has no badge to draw; `judge.ts` tells the two apart with `bandOf`.
-  return form === null ? null : (BANDS[bandOf(form, mon.heightM)] ?? null);
+  return band === -1 ? null : (BANDS[band] ?? 'average');
 }
 
 /**
@@ -593,6 +631,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
   const card = display?.locationCard?.locationCard ?? 0;
+  const temporary = display?.currentTempEvolution ?? 0;
 
   // A form-named costume (`worn`) is exact, and so is one the game's costume enum numbers. One numbered past the vended
   // enum is every costume the dex could be wearing, and the empty list is a Pokémon wearing none.
@@ -648,10 +687,12 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     hatched: mon.hatchedFromEgg,
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',
+    training: mon.isActivelyTraining,
     background,
     profileBackground:
       background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
     megaLevel: display?.megaEvolutionLevel?.level ?? 0,
+    tempEvolution: temporary === 0 ? null : { kind: temporary, until: display?.temporaryEvolutionFinishMs ?? 0 },
     ball: named(BALLS, mon.pokeball),
     origin: named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
     events: mon.originEvents ?? [],

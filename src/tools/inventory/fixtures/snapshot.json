@@ -41,6 +41,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1700000000000,
@@ -49,6 +51,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "buddyKmWalked": 0.0,
       "breadMoves": [],
       "originDetail": { "originDetailCase": 1 },
@@ -85,6 +88,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": {
           "locationCard": 7
         }
@@ -95,6 +100,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": true,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "buddyKmWalked": 4.2,
       "originDetail": { "originDetailCase": 3 },
       "originEvents": [],
@@ -131,6 +137,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1553047200000,
@@ -139,6 +147,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "breadMoves": []
     },
     {
@@ -172,6 +181,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1652148000000,
@@ -180,6 +191,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": true,
       "originDetail": { "originDetailCase": 5 },
       "originEvents": [],
       "breadMoves": []
@@ -215,6 +227,8 @@
         "alignment": 1,
         "breadModeEnum": 1,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1581732000000,
@@ -223,6 +237,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "originDetail": { "originDetailCase": 6 },
       "originEvents": [],
       "breadMoves": [
@@ -263,6 +278,8 @@
         "megaEvolutionLevel": {
           "level": 2
         },
+        "currentTempEvolution": 1,
+        "temporaryEvolutionFinishMs": 1780300800000,
         "locationCard": null
       },
       "creationTimeMs": 1480000000000,
@@ -271,6 +288,7 @@
       "hatchedFromEgg": true,
       "caughtInParty": false,
       "deployedFortId": "0f1e2d3c4b5a.16",
+      "isActivelyTraining": false,
       "buddyKmWalked": 0.0,
       "originDetail": { "originDetailCase": 2 },
       "originEvents": [],
@@ -307,6 +325,8 @@
         "alignment": 2,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1627783200000,
@@ -315,6 +335,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "originDetail": { "originDetailCase": 6 },
       "originEvents": [],
       "breadMoves": []
@@ -350,6 +371,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1782525600000,
@@ -358,6 +381,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "originDetail": { "originDetailCase": 7 },
       "originEvents": ["safari_city_2026_brisbane_title"],
       "breadMoves": []
@@ -393,6 +417,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1792893600000,
@@ -401,6 +427,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "originDetail": { "originDetailCase": 4 },
       "originEvents": ["community_day_snivy_event_name"],
       "breadMoves": []
@@ -436,6 +463,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1661479200000,
@@ -444,6 +473,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "breadMoves": []
     },
     {
@@ -477,6 +507,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": null
       },
       "creationTimeMs": 1795140000000,
@@ -485,6 +517,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "breadMoves": []
     },
     {
@@ -518,6 +551,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
+        "currentTempEvolution": 0,
+        "temporaryEvolutionFinishMs": 0,
         "locationCard": {
           "locationCard": 108
         }
@@ -528,6 +563,7 @@
       "hatchedFromEgg": false,
       "caughtInParty": false,
       "deployedFortId": "",
+      "isActivelyTraining": false,
       "originDetail": { "originDetailCase": 13 },
       "originEvents": [],
       "breadMoves": []

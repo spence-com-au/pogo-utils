@@ -1,0 +1,300 @@
+/**
+ * What each frame of the battle under way shows on its HUD, counted into its `Battle`: each side's shields, Poké Balls
+ * and HP, the faints and the opponent's throws those show, who is out and the energy the fight gives either side. Read
+ * by colour, cheaply enough for every frame; the HUD's names, CPs and move labels, slower to read, are read beside the
+ * battle by `text-reads.mts`.
+ */
+
+import { type GameData } from '../../core/game-master.mts';
+import { type Image } from '../../core/png.mts';
+import { type Battle } from './battle.mts';
+import { type Matchup } from './energy.mts';
+import { type Health } from './health.mts';
+import { type Card } from './party.mts';
+import { type State } from './recognise.mts';
+import { type Reporter } from './reporter.mts';
+import { type Clock, type Reads } from './run.mts';
+import { activeOf, type Shown } from './strategy.mts';
+
+/**
+ * How much fuller than before the opponent's bar must read to be a newcomer's, as a fraction of it: ten times the pixel
+ * the bar is read to, so a misread does not pass for one.
+ */
+const NEWCOMER = 0.1;
+
+/**
+ * How many frames the shield prompt must show for to be counted as the opponent's throw, as `Player` settles on it, and
+ * the countdown where the throw puts up no prompt, none of our shields being left.
+ */
+const THROWN = 3;
+
+/**
+ * How long after its last frame the switch prompt is still taken to be up, in milliseconds: still owed its answer, and
+ * our side still forgotten on its frames. Sliding in or out, it reads as the fight for the odd frame. Replayed off a
+ * live run's video, Palkia's prompt showed for a frame, read as the fight for the next 113ms, showed for half a second,
+ * read as the fight for 90ms and showed for a last frame, its frames 152ms apart at the most, at a frame each 25–40ms.
+ * Ended by the first frame of the fight, its later frames were owed nothing: none was tapped, and none forgot our side.
+ * About three times that gap leaves room for a run slower to take frames than the video. Held past the prompt's end it
+ * costs nothing, the fight played meanwhile and no faint coming so soon after one, the newcomer taking 1.5s to fly in.
+ */
+const FLICKER_MS = 500;
+
+/** Pokémon left by the Poké Balls, a faint being for good: the lower of the count before and a read, either if null. */
+export const fewer = (was: number | null, read: number | null) =>
+  read === null ? was : was === null ? read : Math.min(was, read);
+
+/** Whether a frame shows the HUD: the fight, or a charged move under way. */
+export const hudUp = (state: State) => state === 'battle' || state === 'charged' || state === 'playing';
+
+/**
+ * Counts the opponent's charged moves into its energy, each once it has shown for `THROWN` frames: a shield prompt as
+ * it goes, or with none of our shields left, the countdown a throw puts up instead, which `countingDown` says this
+ * frame shows.
+ */
+export function countThrows(battle: Battle, state: State, countingDown: boolean, log: Reporter['event']): void {
+  if (state !== 'shield' && battle.prompted >= THROWN && battle.matchup) {
+    battle.energy.threw(battle.matchup, battle.theirMoves.get(battle.matchup.opponent.species ?? ''));
+  }
+
+  battle.prompted = state === 'shield' ? battle.prompted + 1 : 0;
+  battle.unprompted = hudUp(state) ? 0 : battle.unprompted + (countingDown ? 1 : 0);
+
+  if (countingDown && battle.unprompted === THROWN) {
+    log(`${battle.theirName} threw a charged move`, 'opponent', 'none of our shields left to prompt for');
+
+    if (battle.matchup) {
+      battle.energy.threw(battle.matchup, battle.theirMoves.get(battle.matchup.opponent.species ?? ''));
+    }
+  }
+}
+
+/**
+ * Counts each side's shields and Pokémon left off the HUD, handing `around` the frames of each faint the Poké Balls
+ * show.
+ */
+export function countHud(
+  battle: Battle,
+  frame: Image,
+  state: State,
+  reads: Reads,
+  clock: Clock,
+  log: Reporter['event'],
+  around: (event: string) => void,
+): void {
+  // Never more than the last count, a shield once spent staying spent: a banner over the HUD reads as one of theirs
+  // held, and leaves ours unread.
+  if (hudUp(state)) {
+    const held = Math.min(battle.theirShields, reads.opponentShields(frame));
+
+    if (held < battle.theirShields) {
+      log(`${battle.theirName} shielded${battle.thrown ? ` our ${battle.thrown}` : ''}`, 'opponent');
+    }
+
+    battle.theirShields = held;
+    battle.ourShields = Math.min(battle.ourShields, reads.ownShields(frame) ?? battle.ourShields);
+  }
+
+  // The switch prompt leaves the Poké Balls in view, ours already showing the faint it follows.
+  if (state === 'shield') {
+    return;
+  }
+
+  const balls = reads.pokemonLeft(frame);
+  const ballsLeft = {
+    own: fewer(battle.left.own, balls.own),
+    opponent: fewer(battle.left.opponent, balls.opponent),
+  };
+
+  for (const side of ['own', 'opponent'] as const) {
+    if ((ballsLeft[side] ?? Infinity) < (battle.left[side] ?? -Infinity)) {
+      around(`faint-${side}`);
+    }
+  }
+
+  // The opponent fainting begins its pick, and a throw of ours still to play, tapped before our fast move fainted it,
+  // never plays: its button lights again once the newcomer is in. Live, Dragonite tapped Outrage at 867.0s, Mewtwo's
+  // Poké Ball went grey at 867.5s and Outrage lit again as Kyogre came in at 873.3s, the pick taken for its minigame
+  // and told as thrown at 870.8s.
+  if ((ballsLeft.opponent ?? Infinity) < (battle.left.opponent ?? -Infinity)) {
+    battle.theirFaintAt = clock.now();
+
+    if (battle.pending) {
+      battle.drop(`${battle.theirName} fainted first`);
+      battle.player.forget();
+    }
+  }
+
+  battle.left = ballsLeft;
+}
+
+/**
+ * Reads each side's HP bar into the battle's steady HP, answering the bars as this frame read them, and forgets the
+ * opponent read where its bar shows a newcomer.
+ */
+export function readBars(battle: Battle, frame: Image, state: State, reads: Reads): Health | undefined {
+  // Read at the shield prompt as well as through the fight: the prompt hides the HUD, but not the bars.
+  const bars = state !== 'switch' && !battle.player.minigame ? reads.readHealth(frame) : undefined;
+  const theirs = battle.steady.health.opponent;
+
+  if (bars) {
+    battle.steady.read(frame, bars);
+  }
+
+  const health = battle.steady.health;
+
+  // A bar of theirs fuller than the last is a newcomer's, HP never coming back, sent in with the HUD up throughout:
+  // what was read of the one before is not its, and is read again at once rather than standing for up to `READ_MS`, the
+  // newcomer's hits counted to the energy of the one it replaced. Measured on the HP decided on, a misread low being no
+  // HP for the next steady reading to rise from.
+  if (theirs !== null && health.opponent !== null && health.opponent - theirs >= NEWCOMER) {
+    battle.departed = battle.seen.opponent ?? battle.departed;
+    battle.seen = { ...battle.seen, opponent: null, opponentCp: null, opponentTypes: null };
+    battle.readAt = -Infinity;
+    battle.energy.pause();
+    battle.hits.pause();
+  }
+
+  return bars;
+}
+
+/**
+ * Counts the faints of ours: the one a switch prompt was up for, once it is gone, and the one out, where the Poké Balls
+ * show one fewer of ours than have fainted.
+ */
+export function countFaints(
+  battle: Battle,
+  data: GameData,
+  party: readonly Card[],
+  state: State,
+  clock: Clock,
+  log: Reporter['event'],
+): void {
+  // The prompt is gone once no frame has shown it for `FLICKER_MS`, not at the first frame of the fight, which may be
+  // the prompt sliding in or out. Gone unanswered, the game's timer having picked, it still owes the faint the Poké
+  // Balls caught on it.
+  const over = clock.now() - battle.switchAt >= FLICKER_MS;
+
+  if (
+    over &&
+    battle.prompt?.fainted !== undefined &&
+    !battle.prompt.answered &&
+    !battle.prompt.told &&
+    battle.fainted.has(battle.prompt.fainted)
+  ) {
+    log(`${party[battle.prompt.fainted]?.species ?? '?'} fainted`, 'own', 'the switch prompt went unanswered');
+  }
+
+  battle.prompt = over ? undefined : battle.prompt;
+
+  // One fewer of ours by the Poké Balls than the faints counted is the one out fainting, counted whether or not a
+  // switch prompt is answered for it: the game's timer picks when one is not, or it goes unrecognised, and counted only
+  // off our taps, every slot named after it was the one before. Told here unless this frame is the switch prompt, whose
+  // answer tells it, and kept for the prompt only where none has shown yet.
+  if (battle.left.own === null || battle.left.own >= party.length - battle.fainted.size) {
+    return;
+  }
+
+  // A move read that none of ours still standing can hold is a misread, which says nothing of who is out, and leaves it
+  // to the one last sent in: with our name unread a label is matched among every move, and live `TIVE`, the end of
+  // SUPER EFFECTIVE beneath Xerneas's Moonblast, read as Dive.
+  const gone =
+    activeOf(data, party, battle.fainted, battle.seen.moves.values(), battle.sent) ??
+    activeOf(data, party, battle.fainted, [], battle.sent);
+
+  if (gone !== undefined) {
+    battle.drop(`${battle.seen.own ?? party[gone]?.species ?? 'ours'} fainted first`);
+    battle.player.forget();
+    battle.fainted.add(gone);
+    battle.faintAt = clock.now();
+    battle.caught = battle.prompt ? battle.caught : { slot: gone, told: state !== 'switch' };
+
+    // The prompt forgot it already; with none, as for the last one sent in, nothing else does.
+    if (state !== 'switch') {
+      log(`${battle.seen.own ?? party[gone]?.species ?? '?'} fainted`, 'own', 'one fewer of our Poké Balls');
+      battle.undefer('ours fainted');
+      battle.forgetOwn();
+    }
+  }
+}
+
+/** Who is out on each side, as the HUD and our party have it. */
+export interface Out {
+  /** The slot of ours out, where it is known, and its card's moves, where they are its own. */
+  slot: number | undefined;
+  ours: Card['moves'];
+
+  /** Each side's species and the types its icons show, and with their CPs and the league's cap, the matchup. */
+  us: Shown;
+  them: Shown;
+  facing: Matchup;
+}
+
+/** Who is out on each side, with `cap` the league's CP cap, `undefined` while it is unread. */
+export function outOf(battle: Battle, data: GameData, party: readonly Card[], cap: number | null | undefined): Out {
+  // A nickname in the HUD leaves the species to the party: whichever slot is out. Its card's moves are ours only where
+  // the HUD names no other species than the card.
+  const slot = activeOf(data, party, battle.fainted, battle.seen.moves.values(), battle.sent);
+  const ourCard = slot === undefined ? undefined : party[slot];
+  const own = battle.seen.own ?? ourCard?.species ?? null;
+  const ours = ourCard && (battle.seen.own === null || battle.seen.own === ourCard.species) ? ourCard.moves : undefined;
+  const us = { species: own, types: battle.seen.ownTypes };
+  const them = { species: battle.seen.opponent, types: battle.seen.opponentTypes };
+  const facing: Matchup = {
+    own: { ...us, cp: battle.seen.ownCp },
+    opponent: { ...them, cp: battle.seen.opponentCp },
+    cap: cap ?? null,
+  };
+
+  return { slot, ours, us, them, facing };
+}
+
+/**
+ * Counts the energy the fight gives each side off the bars, `bars` as this frame read them, answering whether this
+ * frame is the fight's own.
+ */
+export function countEnergy(
+  battle: Battle,
+  state: State,
+  bars: Health | undefined,
+  { slot, ours, facing }: Out,
+  clock: Clock,
+): boolean {
+  // Only the fight's own frames count our fast moves, and the opponent's for the most it can hold: the shield prompt, a
+  // charged move under way and a switch pause them. In a kept run, our energy was counted from 52 to 91 through
+  // Garchomp's Sand Tomb and the `Get Ready!` of ours after it. The opponent's hits on our bar are counted through a
+  // charged move under way too, bar our minigame: ours sent in shows no button until it has flown in, and in a kept run
+  // Tyranitar's fast move landed on Dragonite 0.2s before its button was drawn. A frame with our bar not found does
+  // neither, the drop across it still the fight's. A frame that did find it counts the HP decided on, a misread's drop
+  // and the rise back from it being no hits.
+  const health = battle.steady.health;
+  const bar = bars && bars.own !== null ? health.own : null;
+  const theirBar = bars && bars.opponent !== null ? health.opponent : null;
+  const fighting = (state === 'battle' || state === 'charged') && !battle.player.minigame;
+
+  if (!hudUp(state) || battle.player.minigame) {
+    battle.energy.pause();
+  } else if (bar !== null) {
+    battle.energy.read(clock.now(), bar, facing);
+  }
+
+  if (!fighting) {
+    battle.hits.pause();
+    battle.ourEnergy.pause();
+    battle.energy.stood();
+  } else {
+    battle.energy.fought(clock.now(), facing);
+
+    // Our fast moves gain energy only for the one whose card's moves are ours, the one out.
+    if (slot !== undefined && ours) {
+      battle.ourEnergy.read(slot, clock.now());
+    } else {
+      battle.ourEnergy.pause();
+    }
+
+    if (theirBar !== null) {
+      battle.hits.read(clock.now(), theirBar, facing);
+    }
+  }
+
+  return fighting;
+}
