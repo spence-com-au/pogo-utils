@@ -467,11 +467,12 @@ function enumCostumes(data: GameData, dex: number | null): string[] | null {
   return names.length > 0 ? names : null;
 }
 
-/** The row for one stored Pokémon. */
+/** What a background card shows, by its number: 0 is the enum's unset, and a number the game master lacks is null. */
 function backgroundOf(data: GameData, card: number): Row['background'] {
   return card === 0 ? 'none' : (data.locationCards[card] ?? null);
 }
 
+/** The row for one stored Pokémon. */
 function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string, string>): Row {
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
