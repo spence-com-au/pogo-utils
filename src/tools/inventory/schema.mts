@@ -166,6 +166,7 @@ const REQUIRED_DISPLAY_FIELDS: Record<RequiredKeys<Display>, Check> = {
   alignment: asNumber,
   breadModeEnum: asNumber,
   locationCard: asLocationCard,
+  pokemonBadge: asNumber,
 };
 
 /**

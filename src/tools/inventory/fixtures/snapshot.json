@@ -40,7 +40,8 @@
         "alignment": 0,
         "breadModeEnum": 0,
         "megaEvolutionLevel": null,
-        "locationCard": null
+        "locationCard": null,
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1700000000000,
       "tradedTimeMs": 0,
@@ -84,7 +85,8 @@
         "megaEvolutionLevel": null,
         "locationCard": {
           "locationCard": 7
-        }
+        },
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1600000000000,
       "tradedTimeMs": 1650000000000,
@@ -124,7 +126,8 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
-        "locationCard": null
+        "locationCard": null,
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1553047200000,
       "tradedTimeMs": 0,
@@ -161,7 +164,8 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
-        "locationCard": null
+        "locationCard": null,
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1652148000000,
       "tradedTimeMs": 1673056800000,
@@ -200,7 +204,8 @@
         "shiny": false,
         "alignment": 1,
         "breadModeEnum": 1,
-        "locationCard": null
+        "locationCard": null,
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1581732000000,
       "tradedTimeMs": 0,
@@ -246,7 +251,8 @@
         "megaEvolutionLevel": {
           "level": 2
         },
-        "locationCard": null
+        "locationCard": null,
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1480000000000,
       "tradedTimeMs": 0,
@@ -286,7 +292,8 @@
         "shiny": false,
         "alignment": 2,
         "breadModeEnum": 0,
-        "locationCard": null
+        "locationCard": null,
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1627783200000,
       "tradedTimeMs": 0,
@@ -325,7 +332,8 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
-        "locationCard": null
+        "locationCard": null,
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1782525600000,
       "tradedTimeMs": 0,
@@ -364,7 +372,8 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
-        "locationCard": null
+        "locationCard": null,
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1792893600000,
       "tradedTimeMs": 0,
@@ -403,7 +412,8 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
-        "locationCard": null
+        "locationCard": null,
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1661479200000,
       "tradedTimeMs": 0,
@@ -440,7 +450,8 @@
         "shiny": false,
         "alignment": 0,
         "breadModeEnum": 0,
-        "locationCard": null
+        "locationCard": null,
+        "pokemonBadge": 0
       },
       "creationTimeMs": 1795140000000,
       "tradedTimeMs": 0,
@@ -479,7 +490,8 @@
         "breadModeEnum": 0,
         "locationCard": {
           "locationCard": 108
-        }
+        },
+        "pokemonBadge": 1
       },
       "creationTimeMs": 1757469600000,
       "tradedTimeMs": 0,

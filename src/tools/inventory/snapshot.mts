@@ -49,6 +49,13 @@ export interface Display {
 
   /** The background it shows, by its number in the game's `LocationCard` enum: null for none, as is 0, its unset. */
   locationCard: { locationCard: number } | null;
+
+  /**
+   * The game's `PokemonBadge` enum, which has one badge: 1 for a Best Buddy, which keeps it after another Pokémon takes
+   * its place, and 0 for every other Pokémon. The user's export marks 10 of 13469 with it, the 10 Best Buddies its
+   * `player.numBestBuddies` counts.
+   */
+  pokemonBadge: number;
 }
 
 /** The fields this reads of one Pokémon in the export. `id` and `pokemonTagIds` are the 64-bit IDs kept as strings. */
@@ -301,6 +308,9 @@ export interface Row {
   /** What its background shows, `none` for no background, and null for a card too new for the game master to know. */
   background: Background | 'none' | null;
 
+  /** It has reached Best Buddy, the one buddy level the export marks. */
+  bestBuddy: boolean;
+
   /** The fields below are optional in the export, as `Mon` says, and each is null for an export that does not carry it. */
 
   /** Its Mega level, 0 for one never Mega Evolved. */
@@ -325,6 +335,9 @@ export const squash = (text: string): string => fold(text).replace(/[^a-z0-9]/g,
 
 /** A suffix the export spells for the ordinary form, which the game master gives a null `form`. */
 const ORDINARY = new Set(['', 'normal', 'unset']);
+
+/** `POKEMON_BADGE_BEST_BUDDY` in the game's `PokemonBadge` enum. */
+const BEST_BUDDY = 1;
 
 /** What `formName` resolved to: the Pokédex form, the costume worn over it, and a note where a form went unmatched. */
 interface Resolved {
@@ -530,6 +543,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',
     background: backgroundOf(data, card),
+    bestBuddy: display?.pokemonBadge === BEST_BUDDY,
     megaLevel: display?.megaEvolutionLevel === undefined ? null : (display.megaEvolutionLevel?.level ?? 0),
     buddyKm: mon.buddyKmWalked ?? null,
     maxMoves: mon.breadMoves === undefined ? null : maxMovesOf(mon.breadMoves),

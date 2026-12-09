@@ -108,6 +108,7 @@ describe.concurrent('scan', () => {
                 alignment: 0,
                 breadModeEnum: 0,
                 locationCard: null,
+                pokemonBadge: 0,
               },
               creationTimeMs: 1700000000000,
               tradedTimeMs: 0,

@@ -146,6 +146,11 @@ test('a costume numbered past the vended enum lists the dex candidates, not null
   expect(rowsOf({ ...SNAPSHOT, pokemons: [newer] }, DATA)[0]?.costume).toEqual(candidates);
 });
 
+test('a Best Buddy is the one Pokémon the export badges', () => {
+  expect(byForm('DragoniteNormal')?.bestBuddy).toBe(true);
+  expect(rows.filter((row) => row.bestBuddy)).toHaveLength(1);
+});
+
 test('a tag the export does not list is dropped', () => {
   expect(byDex(105)?.tags).toEqual(['Trade']);
 });

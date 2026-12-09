@@ -150,6 +150,19 @@ test('locationCard has to be there, null for a Pokémon with no background', () 
   expect(pathFor(bad)).toBe('$.pokemons[0].pokemonDisplay.locationCard');
 });
 
+test('pokemonBadge has to be there, a number for the badge', () => {
+  const missing = sample();
+  (missing.pokemons as Bag[])[0] = {
+    ...firstMon(missing),
+    pokemonDisplay: drop(firstDisplay(missing), ['pokemonBadge']),
+  };
+  expect(pathFor(missing)).toBe('$.pokemons[0].pokemonDisplay.pokemonBadge');
+
+  const named = sample();
+  firstDisplay(named).pokemonBadge = 'POKEMON_BADGE_BEST_BUDDY';
+  expect(pathFor(named)).toBe('$.pokemons[0].pokemonDisplay.pokemonBadge');
+});
+
 test('an optional Mon field is checked when present, left alone when absent', () => {
   const absent = sample();
   (absent.pokemons as Bag[])[0] = drop(firstMon(absent), [
