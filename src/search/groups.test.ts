@@ -128,6 +128,12 @@ test('what the export cannot settle is a group of its own rather than a guess', 
   // A background card too new for the game data to say which kind it is.
   expect(named(['background'], { background: null })).toBe('Unknown background');
 
+  // A size with no badge to read and no height band to read it off, apart from the average Pikachu beside it.
+  expect(groupsOf([row(1), { ...row(1), index: 100, size: null }], ['size'], 'recent').map(card)).toEqual([
+    'Average size ×1',
+    'Unknown size ×1',
+  ]);
+
   // A costume the export gave by a number newer than the game master is all the ones it might be, apart from each of
   // them, and the same choice whichever order the names come in.
   const choice = ['Holiday 2022', 'May 2023', 'November 2018', 'Spring 2023'];

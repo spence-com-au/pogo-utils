@@ -256,20 +256,11 @@ test('a size is the band its badge draws, and the ordinary size draws none', () 
   expect(ask('xl & !xxl & !xs', MAROWAK)).toBe('yes');
   expect(ask('xxl & !xl', VENUSAUR)).toBe('yes');
   expect(ask('xxs, xs, xl, xxl', PIKACHU)).toBe('no');
+  expect(ask('!xxs & !xs & !xl & !xxl', PIKACHU)).toBe('yes');
 
-  // A size that is not the ordinary one has a badge this has not read, so the band it draws is not known.
-  expect(ask('xs', { ...PIKACHU, size: null, raw: { ...PIKACHU.raw, size: 2 } })).toBe('unsure');
-});
-
-test('a Pokémon caught before the game stored a size is the ordinary size where its height is', () => {
-  // Pikachu's middle band runs from 0.3m to 0.5m, so a 0.4m one with no size stored draws no badge.
-  const old = (height: number): Row => ({ ...PIKACHU, size: null, height, raw: { ...PIKACHU.raw, size: 0 } });
-
-  expect(ask('xxs, xs, xl, xxl', old(0.4))).toBe('no');
-  expect(ask('!xxs & !xs & !xl & !xxl', old(0.4))).toBe('yes');
-
-  // A height past every band leaves its badge unknown.
-  expect(ask('xl', old(0.9))).toBe('unsure');
+  // A size the export cannot settle could be any of the four, or none.
+  expect(ask('xs', { ...PIKACHU, size: null })).toBe('unsure');
+  expect(ask('!xs', { ...PIKACHU, size: null })).toBe('unsure');
 });
 
 test('gender and tags are the export’s own', () => {
