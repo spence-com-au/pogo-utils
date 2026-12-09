@@ -73,6 +73,7 @@ test('an ordinary value says nothing unless the card would say nothing at all', 
   expect(cards(['size'])).toEqual(['Average size ×8', 'XXS ×1', 'XL ×2', 'XXL ×1']);
   expect(cards(['alignment'])).toEqual(['Not shadow or purified ×10', 'Purified ×1', 'Shadow ×1']);
   expect(cards(['lucky'])).toEqual(['Not lucky ×11', 'Lucky ×1']);
+  expect(cards(['background'])).toEqual(['No background ×10', 'Event background ×1', 'Location background ×1']);
 
   // Every ordinary value picked is named where none of them says anything.
   expect(named(['costume', 'shiny'])).toBe('No costume · Not shiny');
@@ -102,6 +103,7 @@ test('each field is read off the Pokémon in the words the card can hold', () =>
     'Charmander · ♂ · XL · Shadow',
   );
   expect(named(['species', 'gender', 'lucky'], row(4))).toBe('Deoxys · Lucky');
+  expect(named(['species', 'background'], row(2))).toBe('Marowak · Location background');
 
   // A mark is told to a screen reader in words.
   expect(labelOf(row(2), ['gender'])).toEqual([{ text: '♀', spoken: 'Female' }]);
@@ -117,6 +119,9 @@ test('what the export cannot settle is a group of its own rather than a guess', 
   expect(named(['costume'], { costume: null })).toBe('Unknown costume');
   expect(named(['gender'], { gender: null })).toBe('Unknown gender');
   expect(named(['species', 'form'], { species: null })).toBe('Unknown species');
+
+  // A background card too new for the game data to say which kind it is.
+  expect(named(['background'], { background: null })).toBe('Unknown background');
 
   // A costume the export gave only by its number is all the ones it might be, apart from each of them, and the same
   // choice whichever order the names come in.
@@ -197,4 +202,6 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   expect(drawn(4, ['species', 'lucky'])).toMatchObject({ lucky: true });
   expect(drawn(5, ['species'])).toMatchObject({ shadow: false });
   expect(drawn(5, ['alignment'])).toMatchObject({ shadow: true, species: 'Charmander' });
+  expect(drawn(2, ['species'])).toMatchObject({ background: 'none' });
+  expect(drawn(2, ['background'])).toMatchObject({ background: 'location', species: 'Marowak' });
 });
