@@ -2,9 +2,9 @@
 
 /**
  * Plays Pokémon GO's trainer battles on an Android phone over `adb`, watching the screen as H.264 from `screenrecord`
- * rather than screenshot by screenshot — a screenshot takes longer than a turn. Team Leader training is what it is built
- * against: a battle with nothing at stake, which is where its timing and its reading of the screen are tuned. GO Battle
- * League plays the same battles against other trainers, with the game's Recommended Battle Party.
+ * rather than screenshot by screenshot — a screenshot takes longer than a turn. Team Leader training is what it is
+ * built against: a battle with nothing at stake, which is where its timing and its reading of the screen are tuned. GO
+ * Battle League plays the same battles against other trainers, with the game's Recommended Battle Party.
  *
  * On a terminal, which a run takes over until it stops, a table shows the battle, ours at the left and the opponent's
  * at the right, and what each side does under it, with how the run stands above it and the menus it taps through
@@ -153,7 +153,8 @@ async function silhouettes(data: GameData): Promise<Icon[]> {
   }
 
   // None at all is every party read against nothing. Where no form even names an icon, it is the listing of the artwork
-  // that failed, which `loadGameData` reports and carries on from: `pnpm inventory` loses only its narrowing by artwork.
+  // that failed, which `loadGameData` reports and carries on from: `pnpm inventory` loses only its narrowing by
+  // artwork.
   if (read.size === 0) {
     throw new Error('no form icon could be had, so no party could be read');
   }

@@ -13,7 +13,7 @@
 export const ICON_DIR = 'Images/Pokemon - 256x256/Addressable Assets';
 
 /** `pogo_assets` itself, which the form icons and the type icons the battle tool reads are both under. */
-export const POGO_ASSETS = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/';
+const POGO_ASSETS = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/';
 
 export const ICON_BASE = `${POGO_ASSETS}${encodeURI(ICON_DIR)}/`;
 
