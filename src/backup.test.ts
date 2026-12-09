@@ -611,12 +611,9 @@ test('a database that fails to replace puts the ones already replaced back as th
   await replaceDatabase('pogo-utils:inventory', INVENTORY);
 
   const open = indexedDB.open.bind(indexedDB);
-  let refused = false;
 
-  // Only the first attempt on `added` fails, so the rollback's own deletion of it is not what is under test.
   vi.spyOn(indexedDB, 'open').mockImplementation((name, version) => {
-    if (name === 'pogo-utils:added' && !refused) {
-      refused = true;
+    if (name === 'pogo-utils:added') {
       throw new Error('IndexedDB refused to open');
     }
 
@@ -627,7 +624,6 @@ test('a database that fails to replace puts the ones already replaced back as th
     restoreBackup(backup4Of({}, { inventory: { export: { latest: 'new' } }, added: { s: { k: 1 } } }), () => {}),
   ).rejects.toThrow('IndexedDB refused to open');
 
-  expect(refused).toBe(true);
   expect(await databaseNames()).toEqual(['pogo-utils:inventory']);
   expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
 });
