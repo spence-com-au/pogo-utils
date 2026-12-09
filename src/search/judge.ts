@@ -275,9 +275,9 @@ export function judging({ rows, data, now }: Collection) {
   };
 
   // A known costume names its own form in the game master, which carries the costume's own branches; prefer that over
-  // the row's `form`. A costume named only by its enum, or by more than one candidate, or by a name the game master
-  // has no form for falls back to the base form, which `evolvesBy` then weighs against the non-form costume variants
-  // it could be wearing.
+  // the row's `form`. A costume with more than one candidate, as one numbered past the vended `costumes` table has, or
+  // with a name the game master has no form for falls back to the base form, which `evolvesBy` then weighs against the
+  // non-form costume variants it could be wearing.
   const formOf = (row: Row): Form | null => {
     if (row.dex === null) {
       return null;
