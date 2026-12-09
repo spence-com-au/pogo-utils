@@ -195,7 +195,7 @@ function badgesOf(row: Row): { kind: string; label: string }[] {
     row.purified && { kind: 'purified', label: 'Purified' },
     row.max === 'dynamax' && { kind: 'dynamax', label: 'Dynamax' },
     row.max === 'gigantamax' && { kind: 'gigantamax', label: 'Gigantamax' },
-    row.background && { kind: 'background', label: 'Background' },
+    row.background !== 'none' && { kind: 'background', label: 'Background' },
   ].filter((badge) => badge !== false);
 }
 
