@@ -424,9 +424,14 @@ function levelsOf(data: GameData, multiplier: number): number[] {
   return nearest === null ? [] : [nearest];
 }
 
-/** The gender the game draws, or null where the export states none. */
-function genderOf(code: number): Gender | null {
-  return code === 1 ? 'male' : code === 2 ? 'female' : code === 3 ? 'genderunknown' : null;
+/**
+ * The gender the game draws, or null where neither the export nor the game master can say. The export leaves a gender
+ * unset on some genderless Pokémon (the user's one Eternatus), which the game master marks genderless all the same.
+ */
+function genderOf(code: number, form: Form | null): Gender | null {
+  const stated = code === 1 ? 'male' : code === 2 ? 'female' : code === 3 ? 'genderunknown' : null;
+
+  return stated ?? (form?.genderless === true ? 'genderunknown' : null);
 }
 
 /** The fast move and the charged moves, by name, a move the game master does not number left out. */
@@ -487,7 +492,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     nickname: mon.nickname === '' ? null : mon.nickname,
     dex: form?.dex ?? null,
     form: form?.form ?? null,
-    gender: genderOf(display?.gender ?? 0),
+    gender: genderOf(display?.gender ?? 0, form),
     favourite: mon.favorite,
     tags: mon.pokemonTagIds.flatMap((id) => {
       const name = tags.get(id);
