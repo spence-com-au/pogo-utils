@@ -168,7 +168,7 @@ function byLevel(a: readonly string[], b: readonly string[]): number {
     }
 
     if (name !== other) {
-      return name < other ? -1 : 1;
+      return byCodeUnit(name, other);
     }
   }
 
