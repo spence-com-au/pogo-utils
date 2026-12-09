@@ -599,6 +599,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'male':
       case 'female':
       case 'genderunknown':
+        // `none`, the Eternatus the export leaves without a gender, is none of the three.
         return row.gender === null ? null : row.gender === id;
       case 'xxs':
       case 'xs':
