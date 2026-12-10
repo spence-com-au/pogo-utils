@@ -706,7 +706,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         </button>
 
         {range && leaf.kind === 'range' && (
-          <span class="bounds">
+          <span class={leaf.from !== null && leaf.from === leaf.to ? 'bounds exact' : 'bounds'}>
             {renderBound(path, range, 'from', leaf.from, leaf.to)}
             <span class="dash">–</span>
             {renderBound(path, range, 'to', leaf.to, leaf.from)}
