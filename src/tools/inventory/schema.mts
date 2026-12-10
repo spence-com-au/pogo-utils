@@ -240,6 +240,8 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
 const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
   buddyKmWalked: asNumber,
   originEvents: asStringArray,
+  preBoostedCp: asNumber,
+  preBoostedAdditionalCpMultiplier: asNumber,
   originDetail: (value, path) => {
     if (value === null) {
       return;
