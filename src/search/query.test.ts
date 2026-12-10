@@ -397,6 +397,10 @@ test('every arrangement this writes, it reads back', () => {
     swept += 1;
   }
 
-  // Enough shapes that the sweep is a sweep, pinned so a generator that stopped generating would be caught.
-  expect(swept).toBeGreaterThan(200);
+  // Derived from the generator's shape rather than transcribed, and exact rather than a floor: each level above the
+  // pills is either junction over the level below alone or with one more pill, so `pills * (2 * (1 + pills)) ** 2` is
+  // the whole sweep. A generator that quietly lost shapes would otherwise read as a pass.
+  const pills = [...trees(1)].length;
+
+  expect(swept).toBe(pills * (2 * (1 + pills)) ** 2);
 });
