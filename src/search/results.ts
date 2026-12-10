@@ -142,8 +142,8 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
  * newer ones are, then among the costumes the game data keeps apart from them, such as Cubone's `Fall 2023`. Null for a
  * species the game data does not know.
  *
- * The species' picture is the one the Pokédex draws, out of `icons`, the table `build:sprites` writes. A group's card is
- * drawn as its species wherever the cards are not grouped by form, and a species the game draws only as a form —
+ * The species' picture is the one the Pokédex draws, out of `icons`, the table `build:sprites` writes. A group's card
+ * is drawn as its species wherever the cards are not grouped by form, and a species the game draws only as a form —
  * Minior, Mimikyu, Unown — has no ordinary form to find, while the name its dex number derives is one `pogo_assets`
  * does not hold for most of them.
  */
