@@ -119,7 +119,8 @@ test("the card's name works in the form the game leaves to the sprite", () => {
 });
 
 test('a Pokémon is drawn in its own form, costume and colouring, else as its species', () => {
-  const spriteOf = sprites(DATA);
+  // Minior's row of the table `build:sprites` writes, as `icons.test.mts` pins it.
+  const spriteOf = sprites(DATA, { 774: 'pm774.fMETEOR.icon.png' });
 
   const byName = (name: string) => {
     const row = ROWS.find((one) => shownName(one) === name);
@@ -143,4 +144,15 @@ test('a Pokémon is drawn in its own form, costume and colouring, else as its sp
   );
   expect(spriteOf({ ...pikachu, form: 'Nowhere' })).toBe(`${ICON_BASE}pm25.icon.png`);
   expect(spriteOf(byName('Unknown'))).toBeNull();
+
+  /*
+   * Minior, which the game draws only as a form, has no ordinary form to find, and its dex number derives
+   * `pm774.icon.png`, which `pogo_assets` does not hold. So with no form to go by, as a group's card not grouped by
+   * form has none, it is drawn as the Pokédex draws it, and in its own form where it has one.
+   */
+  const minior: Row = { ...pikachu, dex: 774, species: 'Minior', form: null };
+
+  expect(spriteOf(minior)).toBe(`${ICON_BASE}pm774.fMETEOR.icon.png`);
+  expect(spriteOf({ ...minior, shiny: true })).toBe(`${ICON_BASE}pm774.fMETEOR.s.icon.png`);
+  expect(spriteOf({ ...minior, form: 'Meteor Blue' })).toBe(`${ICON_BASE}pm774.fMETEOR_BLUE.icon.png`);
 });
