@@ -446,9 +446,9 @@ export function rgb(image: Image, x: number, y: number): [number, number, number
 }
 
 /**
- * The part of a rectangle that lies inside an image. A
- * rectangle running off an edge is trimmed to it rather than slid back inside, and one wholly outside is an empty
- * image, so a band placed by a fraction of the screen can overrun without picking up pixels it never asked for.
+ * The part of a rectangle that lies inside an image. A rectangle running off an edge is trimmed to it rather than
+ * slid back inside, and one wholly outside is an empty image, so a band placed by a fraction of the screen can
+ * overrun without picking up pixels it never asked for.
  */
 export function crop(image: Image, left: number, top: number, width: number, height: number): Image {
   const x0 = Math.max(0, Math.floor(left));
