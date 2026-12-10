@@ -27,6 +27,7 @@ import {
   VENDED_EVENTS,
   type StampedEvent,
 } from '../src/event-feed.ts';
+import { httpStatus } from '../src/core/fetch-ok.mts';
 import { eventRefs, gpxSources, parseGpx } from '../src/gpx-source.mts';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -39,7 +40,7 @@ const now = new Date();
 const res = await fetch(UPSTREAM_URL);
 
 if (!res.ok) {
-  throw new Error(`${UPSTREAM_URL}: ${res.status} ${res.statusText}`);
+  throw new Error(`${UPSTREAM_URL}: ${httpStatus(res)}`);
 }
 
 // The previous copy's stamp wins, with a local entry's standing in for an ID that upstream has only now picked up: the
