@@ -529,11 +529,15 @@ test('the buddy candy distance is the game master’s for the species', () => {
   expect(ask('candykm20', DRAGONITE)).toBe('no');
 
   // The community phrase list has `candykm20` as `legendary,mythical,ultrabeast`, which the game master no longer bears
-  // out: Great Tusk, not yet released, walks 20 km without being any of them.
+  // out for the Paradox Pokémon, none of them released yet. All 20 walk 20 km, but its `pokemonClass` makes Legendary
+  // only Walking Wake, Iron Leaves and Gouging Fire through Iron Crown, leaving Great Tusk and the other 13 as none.
   const greatTusk: Row = { ...PIKACHU, dex: 984, species: 'Great Tusk', form: null, costume: [] };
+  const walkingWake: Row = { ...PIKACHU, dex: 1009, species: 'Walking Wake', form: null, costume: [] };
 
   expect(ask('candykm20', greatTusk)).toBe('yes');
   expect(ask('legendary,mythical,ultrabeast', greatTusk)).toBe('no');
+  expect(ask('candykm20', walkingWake)).toBe('yes');
+  expect(ask('legendary', walkingWake)).toBe('yes');
 
   // A species the game master does not have has no distance to read.
   expect(ask('candykm5', UNKNOWN)).toBe('unsure');
