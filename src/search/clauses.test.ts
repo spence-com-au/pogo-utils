@@ -18,10 +18,10 @@
 
 import { expect, test } from 'vitest';
 
-import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
+import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
 import { CLAUSES, clausesOf } from './clauses.js';
 import { RANGES_BY_ID } from './terms.js';
-import { leafText, spanned, type Leaf, type Node } from './tree.js';
+import { isGroup, leafText, spanned, type Leaf, type Node } from './tree.js';
 
 /**
  * The same question asked of the clauses, read the way the game reads them: every clause has to be satisfied, and a
@@ -287,6 +287,103 @@ test('factoring never changes the answer, over every arrangement the sweep can b
   expect(swept).toBe(pills.length ** 4 * 5);
 });
 
+/*
+ * An `any` whose parts each name species no other part does is written as one of those species and, for each part,
+ * *not those species, or the rest of what it asks*. The truth tables above cannot hold it to the arrangement: they
+ * treat every pill as a question of its own, where no Pokémon is two species, and that is what the rewrite rests on.
+ */
+
+/** A dex pill: one number, the span between two, or the span from one up where `to` is null. */
+const dex = (from: number, to: number | null = from, negated = false): Leaf => ({
+  kind: 'range',
+  id: 'dex',
+  from,
+  to,
+  negated,
+});
+
+/** Whether a Pokémon with dex number `at` and `on` true of it passes one pill, written as the game reads it. */
+function passes(text: string, at: number, on: ReadonlySet<string>) {
+  const negated = text.startsWith('!');
+  const asked = negated ? text.slice(1) : text;
+  const [, low, dash, high] = /^(\d*)(-?)(\d*)$/.exec(asked) ?? [];
+  const from = low ? Number(low) : 1;
+  const to = high ? Number(high) : dash ? Infinity : from;
+  const held = low || high ? at >= from && at <= to : on.has(asked);
+
+  return held !== negated;
+}
+
+/** Whether a tree takes that Pokémon in, each pill read as `passes` reads it in a clause. */
+const takes = (node: Node, at: number, on: ReadonlySet<string>): boolean =>
+  !isGroup(node)
+    ? passes(leafText(node) ?? '', at, on)
+    : node.junction === 'all'
+      ? node.parts.every((part) => takes(part, at, on))
+      : node.parts.some((part) => takes(part, at, on));
+
+/** The tree and its clauses answer alike for a Pokémon of each dex number from 0 to `last`, whatever else is true. */
+function agreesBySpecies(node: Node, terms: readonly string[], last: number) {
+  const clauses = clausesFor(node);
+
+  for (let at = 0; at <= last; at += 1) {
+    for (const on of assignments(terms)) {
+      const passed = clauses.every((clause) => clause.split(',').some((text) => passes(text, at, on)));
+
+      expect({ at, on: [...on].sort(), passed }).toEqual({ at, on: [...on].sort(), passed: takes(node, at, on) });
+    }
+  }
+}
+
+test('an any of species, each with what it asks, is written a clause a part rather than as a product', () => {
+  expect(clausesFor(treeOf('(25 & shiny), (88,89,109,110 & lucky)'))).toEqual([
+    '25,88,89,109,110',
+    '!25,shiny',
+    '!88-110,lucky',
+  ]);
+
+  // Past the cap as a product, and a clause more than the pairs as this.
+  const many = any(...Array.from({ length: UNDER + 1 }, (_, at) => all(dex(at + 1), named(`t${at}`))));
+
+  expect(clausesFor(many)).toHaveLength(UNDER + 2);
+});
+
+test('a span reaches over species no part names, and stops at one another part does', () => {
+  expect(clausesFor(treeOf('(1,5 & shiny), (3 & lucky)'))).toEqual(['1,5,3', '!1,shiny', '!5,shiny', '!3,lucky']);
+  expect(clausesFor(treeOf('(1,5 & shiny), (7 & lucky)'))).toEqual(['1,5,7', '!1-5,shiny', '!7,lucky']);
+});
+
+test('parts that can match one Pokémon between them are left to the product', () => {
+  // Overlapping spans, and a name, which matches a nickname or a tag as readily as a species.
+  for (const typed of ['(1-5 & shiny), (3 & lucky)', '(pikachu & shiny), (25 & lucky)']) {
+    expect(clausesFor(treeOf(typed)), typed).toHaveLength(4);
+  }
+});
+
+test('writing by species never changes the answer, over every arrangement the sweep can build', () => {
+  // Species alone, in spans, in an `any`, open at the top, and a dex ruled out, which confines nothing.
+  const species = [dex(1), dex(2), dex(2, 3), any(dex(1), dex(4)), dex(5, null), dex(3, 3, true)];
+  const rests = [[yes('shiny')], [no('shiny')], [yes('lucky'), yes('fire')], []];
+  const parts = species.flatMap((one) => rests.map((rest) => all(one, ...rest)));
+  let swept = 0;
+
+  for (const one of parts) {
+    for (const two of parts) {
+      agreesBySpecies(any(one, two), ['shiny', 'lucky', 'fire'], 7);
+      swept += 1;
+    }
+  }
+
+  // And three parts, which is where a span has two others' species to stop at.
+  agreesBySpecies(
+    any(all(dex(1), yes('shiny')), all(dex(3), yes('lucky')), all(any(dex(2), dex(6)), yes('fire'))),
+    ['shiny', 'lucky', 'fire'],
+    7,
+  );
+
+  expect(swept).toBe(parts.length ** 2);
+});
+
 test('an arrangement that spreads past the cap is refused rather than built', () => {
   // Derived from the cap rather than transcribed, so a cap moved either way moves both of these with it.
   expect(clausesOf(pairs(UNDER + 1)).error).toContain(String(CLAUSES));
@@ -318,9 +415,10 @@ test('the cap bounds the whole tree rather than the one node it is checked in', 
 });
 
 /*
- * The terms the game mishandles behind a `!`. Nothing between the cards and the string manufactures a negation — the
- * pills carry their own and the reductions only ever drop things — so one of these arrives only as a name a reader
- * typed and turned round themselves. They are named anyway, this page's output ending up in a mass transfer.
+ * The terms the game mishandles behind a `!`. Nothing between the cards and the string negates one of these — the
+ * pills carry their own, the reductions only ever drop things and `bySpecies` rules out dex numbers alone — so one
+ * arrives only as a name a reader typed and turned round themselves. They are named anyway, this page's output ending
+ * up in a mass transfer.
  */
 
 test('a negation the game ignores is named, however the number was spelled', () => {

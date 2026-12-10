@@ -143,8 +143,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * The reader's own text in the box: what they are typing, or what they typed last and want kept for next time where
    * that is a different thing from what the game sees. Why a piece of state is worth it: the composed string has any
    * brackets rewritten out, and this keeps them, so the next time the box is typed in it shows them again. A pill
-   * edit, `arrange` or a fragment load is the only thing that wipes it, since the typed form no longer describes the
-   * tree.
+   * edit, `arrange` or a fragment load is the only thing that replaces it, since the typed form no longer describes the
+   * tree: `arrange` with a preset's own text, the others with nothing.
    */
   const [raw, setRaw] = useState('');
 
@@ -329,16 +329,16 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * A whole arrangement put in the box in place of the one there, which is what a preset, a favourite and a pasted link
    * each are, laid out as clauses on the way in. A span box being typed in names a path in the tree being replaced, and
-   * `raw` is wiped because the reader's typed form no longer describes this tree. The refusal under the box goes too —
-   * it was about text that no longer sits there.
+   * `raw` becomes `text`, the arrangement as written where it came as text, since the reader's typed form no longer
+   * describes this tree. The refusal under the box goes too — it was about text that no longer sits there.
    *
    * `view` is the grouping and order to lay the results out in, which a favourite always carries and a preset only
    * sometimes does (`presetView`); without one, the reader's own stays.
    */
-  function arrange(tree: Node, view?: View) {
+  function arrange(tree: Node, view?: View, text = '') {
     setState((was) => settled({ ...was, ...view, tree: cardsOf(tree) }));
     setTypedBound(null);
-    setRaw('');
+    setRaw(text);
     setRawError(null);
   }
 

@@ -7,6 +7,7 @@ import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing
 import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { cardsOf } from './cards.js';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
 import { compose, presetTree } from './query.js';
@@ -866,7 +867,7 @@ function presetOf(id: string): Node {
     throw new Error(`\`terms.js\` carries no ${id} preset`);
   }
 
-  return presetTree(preset);
+  return cardsOf(presetTree(preset));
 }
 
 /** A tree as the query the page writes for it. */
