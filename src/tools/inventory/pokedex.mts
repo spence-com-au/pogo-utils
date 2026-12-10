@@ -436,7 +436,7 @@ export const regionsButtonOf = (lines: readonly Line[]) => findLine(lines, /^reg
  * The button a pop-up the game puts over the map is put off with: `LATER` under `A mysterious Pokémon has appeared!`
  * (`popup-encounter.png`) and `MAYBE LATER` under the Weekly Challenge (`popup-challenge.png`). `dialogOpen` takes
  * neither for a dialog, and what Back does to either has not been seen, where this is the button a trainer taps. Off
- * `pokedexLines`, which reads it on both under both engines, where `readLines` reads no `LATER` at all off the first.
+ * `pokedexLines`, which reads it on both under both engines, where `ocr` reads no `LATER` at all off the first.
  */
 export const laterOf = (lines: readonly Line[]) => findLine(lines, /^(maybe ?)?later$/);
 

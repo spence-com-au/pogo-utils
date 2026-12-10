@@ -56,7 +56,7 @@ import {
   type Named,
 } from './pokedex.mts';
 import { SCROLL_DRAG_MS, SCROLL_STRIP, settled, type Stillness } from './scroll.mts';
-import { buttonKept, dialogOpen, isMainMenu, readLines, toFront } from './screen.mts';
+import { buttonKept, dialogOpen, isMainMenu, toFront } from './screen.mts';
 import { GENERATIONS, SUB_REGIONS } from '../../pokemon/generations.ts';
 
 /** One of an entry's forms: which it is, whether it is caught, and each category its CAUGHT tab draws a tile for. */
@@ -245,7 +245,7 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
         return;
       }
 
-      const lines = await readLines(image);
+      const lines = await ocr(image);
       const shown = await pokedexLines(image);
       const regions = regionsButtonOf(shown);
 
@@ -286,7 +286,7 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
       await tap(at(image, config.taps.mainMenu), config.waits.menu);
       const after = await device.screenshot();
 
-      if (isMainMenu(await readLines(after))) {
+      if (isMainMenu(await ocr(after))) {
         continue;
       }
 
