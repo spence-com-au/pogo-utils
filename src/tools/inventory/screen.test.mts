@@ -7,9 +7,8 @@
 
 import { Device, type Transport } from '../../core/adb.mts';
 import { DEFAULTS, type Config } from './config.mts';
-import { readLines } from './lines.mts';
 import { decodePng, type Image } from '../../core/png.mts';
-import { dialogOpen, toFront } from './screen.mts';
+import { dialogOpen, readLines, toFront } from './screen.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
