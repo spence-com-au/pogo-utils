@@ -403,8 +403,8 @@ export const FIRST_THREE = [
   },
 ];
 
-export const linesIn = (cwd: string) =>
-  readFileSync(join(cwd, 'pokedex.jsonl'), 'utf8')
+export const linesIn = (cwd: string, file = 'pokedex.jsonl') =>
+  readFileSync(join(cwd, file), 'utf8')
     .split('\n')
     .filter(Boolean)
     .map((line) => JSON.parse(line) as Entry);

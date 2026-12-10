@@ -1,6 +1,6 @@
 /**
- * `pnpm inventory dex` walking the first three entries on the phone `test-pokedex.mts` models: the lines it writes and
- * the counts it checks them against.
+ * `pnpm inventory dex` walking the first three entries on the phone `test-pokedex.mts` models: the lines it writes, the
+ * counts it checks them against, and where `--out` and `--keep-screens` put what it wrote and read.
  */
 
 import { SIZES } from './pokedex.mts';
@@ -16,22 +16,48 @@ import {
   Pokedex,
 } from './node/test-pokedex.mts';
 import { decodePng } from '../../core/png.mts';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 describe('dex', () => {
+  /**
+   * Into the file `--out` names rather than `pokedex.jsonl`, and with every screen read saved to `--keep-screens`, a
+   * directory the walk makes itself: the options ride on this walk rather than one of their own, a walk of three
+   * entries being the slow part of any test of them.
+   */
   test(
-    'walks the first three entries, writes a line for each, and fails the count against a record of only those',
+    'walks the first three entries into `--out`, a line for each, and fails the count against a record of only those',
     { timeout: SLOW },
     async (context) => {
       // A fourth entry that would not read, which a walk to #3 has no reason to swipe to.
       const phone = new Pokedex([...ENTRIES, ['menu']]);
       const { cwd, inventory } = await harness(context, phone, ['Bulbasaur', 'Ivysaur', 'Venusaur'], KANTO_ICONS);
-      const { code, stderr } = await inventory('dex', '--from', '1', '--to', '3');
+      const { code, stderr } = await inventory(
+        'dex',
+        '--from',
+        '1',
+        '--to',
+        '3',
+        '--out',
+        'record.jsonl',
+        '--keep-screens',
+        'shots/here',
+      );
 
-      expect(linesIn(cwd)).toStrictEqual(FIRST_THREE);
-      expect(stderr).toContain('Wrote 3 species to pokedex.jsonl');
+      expect(linesIn(cwd, 'record.jsonl')).toStrictEqual(FIRST_THREE);
+      expect(stderr).toContain('Wrote 3 species to record.jsonl');
+      expect(existsSync(join(cwd, 'pokedex.jsonl')), 'the default file was written as well').toBe(false);
+
+      const screens = readdirSync(join(cwd, 'shots/here'));
+
+      expect(screens.length, 'no screen was kept').toBeGreaterThan(0);
+
+      for (const name of screens) {
+        const { width, height } = decodePng(new Uint8Array(readFileSync(join(cwd, 'shots/here', name))));
+
+        expect({ name, width: width > 0, height: height > 0 }).toStrictEqual({ name, width: true, height: true });
+      }
 
       // Every region the lists print disagrees with a record of three species, Kanto's own included, and the lines it
       // wrote are kept for all that.
@@ -48,7 +74,7 @@ describe('dex', () => {
 
       expect((said?.split(', ') ?? []).sort()).toStrictEqual([...SIZES.keys()].filter((r) => !read.has(r)).sort());
       expect(stderr).toMatch(
-        /the record disagrees with the game in \d+ places; every line read is kept in pokedex\.jsonl/,
+        /the record disagrees with the game in \d+ places; every line read is kept in record\.jsonl/,
       );
     },
   );
