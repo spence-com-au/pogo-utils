@@ -151,6 +151,14 @@ export interface Mon {
   isActivelyTraining: boolean;
 
   /**
+   * Whether it carries the one tag the game makes itself, which Niantic's FAQ 5312 calls the Remote Trade tag. The
+   * export keeps it apart from `pokemonTagIds`, but the game's search reads it as one more tag. Checked in the game on
+   * 2026-12-11 (#1606), with 735 Pokémon marked and 1,251 carrying a tag of the reader's own, one of them both: `#`
+   * found 1,985, and `#remote trade` and `#remote` each found the 735.
+   */
+  markedRemoteTradable: boolean;
+
+  /**
    * The fields below are optional, and a row says null or empty for each one missing rather than guessing. The made-up
    * export the tests and the demo phone read leaves them out on some Pokémon.
    */
@@ -707,11 +715,17 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     form: form?.form ?? null,
     gender: genderOf(display?.gender ?? 0, form),
     favourite: mon.favorite,
-    tags: mon.pokemonTagIds.flatMap((id) => {
-      const name = tags.get(id);
 
-      return name === undefined ? [] : [name];
-    }),
+    // The game's search reads its own Remote Trade tag as one more tag, as `Mon` says, so it joins the reader's under
+    // the name `#remote trade` finds.
+    tags: [
+      ...mon.pokemonTagIds.flatMap((id) => {
+        const name = tags.get(id);
+
+        return name === undefined ? [] : [name];
+      }),
+      ...(mon.markedRemoteTradable ? ['Remote Trade'] : []),
+    ],
 
     costume,
     costumeEvolves: numbered?.evolves ?? null,
