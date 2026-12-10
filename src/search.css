@@ -385,9 +385,10 @@ body[data-page='search'] {
    * between its enabled and disabled weights.
    *
    * *Save*, beside Copy, takes the same geometry and the outline: Copy stays the filled one, being the way out the
-   * string has. The `?` after them that opens the help dialog is outlined as Save is. All three draw icons rather than
-   * words, and take a square of their own below. The naming dialog's two buttons are the same pair again, Save the
-   * filled one, and the help dialog's Close is that filled one alone.
+   * string has. The `?` after them opens the help dialog rather than acting on the search, so it takes the geometry
+   * without the accent: the red there also marks a search that will not parse, and a red `?` beside an empty box would
+   * read as a fault. All three draw icons rather than words, and take a square of their own below. The naming dialog's
+   * two buttons are the same pair again, Save the filled one, and the help dialog's Close is that filled one alone.
    */
 
   button.use,
@@ -408,8 +409,7 @@ body[data-page='search'] {
   }
 
   button.use,
-  .output button.save,
-  .output button.guide {
+  .output button.save {
     background: transparent;
     color: var(--accent);
   }
@@ -417,10 +417,25 @@ body[data-page='search'] {
   button.use:hover:not(:disabled),
   .output button.copy:hover:not(:disabled),
   .output button.save:hover:not(:disabled),
-  .output button.guide:hover,
   .naming button.confirm:hover:not(:disabled),
   .syntax button.confirm:hover {
     filter: brightness(1.05);
+  }
+
+  /**
+   * Grey like a disabled button's outline, but with the icon in the text colour rather than the muted grey, since it is
+   * never disabled. Red on hover, as *Clear* is.
+   */
+
+  .output button.guide {
+    border-color: var(--border);
+    background: transparent;
+    color: var(--text);
+  }
+
+  .output button.guide:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   button.use:disabled,
