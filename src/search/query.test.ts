@@ -212,31 +212,33 @@ test('a preset written as a query composes that query, or the clauses its bracke
   };
 
   /*
-   * And what Compact sends, each species as its dex number. Two keep a name: `porygon` reaches Porygon2 and Porygon-Z
-   * as well, so `pory` is shorter than the three numbers, and `muk` is inside Pyukumuku's name, a reading `dexOf` will
-   * not guess at.
+   * And what Compact sends, each species as its dex number where that is no longer. Two keep a name everywhere:
+   * `porygon` reaches Porygon2 and Porygon-Z as well, so `pory` is shorter than the three numbers, and `muk` is inside
+   * Pyukumuku's name, a reading `dexOf` will not guess at. A ruled-out name as long as its number keeps its fragment,
+   * which rules out more where the number would rule out less: `kof` is `109` beside the other species and `!kof`
+   * beside its move.
    */
   const compact: Record<string, string> = {
     nundo: '0attack&0defense&0hp',
-    specialmoves: '@special&!@frustration&!@return&!235',
+    specialmoves: '@special&!@frustration&!@return&!sme',
     apex: '249-250&shadow,purified&research',
     legacymovesets: [
       '25,88,109-110,113,120-121,172,292,483-484,641-642,645,921,muk,pory',
       '!25,@grass knot',
       '!88,@1acid',
       '!muk,@1acid',
-      '!109,@1acid',
+      '!kof,@1acid',
       '!110,@1acid',
       '!113,@psybeam',
       '!120,@quick attack',
       '!121,@quick attack',
       '!pory,@quick attack',
-      '!172,@quick attack',
+      '!pic,@quick attack',
       '!292,@bite',
       '!483,@roar of time',
       '!484,@spacial rend',
       '!641,@bleakwind storm',
-      '!642,@wildbolt storm',
+      '!thu,@wildbolt storm',
       '!645,@sandsear storm',
       '!921,@brick break',
     ].join('&'),

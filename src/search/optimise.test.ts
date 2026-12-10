@@ -87,13 +87,16 @@ test('a name shortened to a fragment says it now matches more nicknames', () => 
   });
 });
 
-test('a fragment no shorter than the dex number loses to it, which narrows rather than widens', () => {
+test('a required name no shorter as a fragment takes the dex number, and a ruled-out one the fragment', () => {
   // `eev` and `133` are as long as each other, and the number drops a nickname where the fragment would add one.
   expect(told(all(named('eevee')))).toEqual({
     query: '133',
     rewrites: [['eevee', '133']],
     lossy: { narrowed: true, widened: false },
   });
+
+  // Behind a `!` the two trade places: `!133` would let through a Pokémon nicknamed Eevee that `!eevee` rules out.
+  expect(short(all({ kind: 'name', text: 'eevee', negated: true }))).toBe('!eev');
 });
 
 test('a ruled-out name reaching several species keeps its fragment rather than a comma', () => {

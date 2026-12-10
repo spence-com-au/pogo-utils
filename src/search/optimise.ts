@@ -222,9 +222,11 @@ function shortName(token: string, negated: boolean): { text: string; spans: Span
   // into a clause per span with every neighbour copied into each, a length nothing here measures. So a ruled-out name
   // reaching several spans keeps its fragment.
   //
-  // At equal length the numbers win: they narrow where the fragment widens, and a widened match is the one a mass
-  // transfer pays for (`Lossy`).
-  const numbered = numbers.length <= written.length && (spans.length === 1 || !negated);
+  // At equal length a required name takes the numbers, which drop nicknames where the fragment adds them, and an added
+  // match is the one a mass transfer pays for (`Lossy`). A ruled-out name keeps the fragment, the two trading places
+  // behind a `!`: `!eev` rules out more than `!eevee`, and `!133` lets through a Pokémon nicknamed Eevee.
+  const shorter = numbers.length < written.length || (numbers.length === written.length && !negated);
+  const numbered = shorter && (spans.length === 1 || !negated);
 
   return numbered ? { text: numbers, spans, numbered: true } : { text: written, spans: null, numbered: false };
 }
