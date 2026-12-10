@@ -139,6 +139,9 @@ test('a species’ category is the Pokédex’s', () => {
   expect(ask('mythical & !legendary & !ultrabeast', byForm('DeoxysAttack'))).toBe('yes');
   expect(ask('legendary, mythical, ultrabeast, eggsonly', PIKACHU)).toBe('no');
   expect(ask('legendary', UNKNOWN)).toBe('unsure');
+
+  // Toxel is a baby too: the game's `eggsonly&810-905` found all 5 held, checked in the game on 2026-12-11 (#1606).
+  expect(ask('eggsonly', { ...PIKACHU, dex: 848, form: null })).toBe('yes');
 });
 
 test('an unsure pill is settled by a no beside it in an all, and by a yes beside it in an any', () => {
