@@ -684,6 +684,26 @@ test('an Adventure Effect is a move of the Pokémon’s that has one', () => {
   expect(ask('adventureeffect', { ...PIKACHU, slots: ['Quick Attack', 99999, null] })).toBe('unsure');
 });
 
+/*
+ * What the game found in #1338's searches: every Mewtwo that has been Mega Mewtwo X or Y, whose mega moves have an
+ * Adventure Effect, whether or not it is one now, and no Mewtwo that has not.
+ */
+test('an Adventure Effect is also a mega move of any Mega the Pokémon has taken', () => {
+  const mewtwo: Row = holding({ ...PIKACHU, dex: 150, species: 'Mewtwo', costume: [] }, 'Confusion', 'Psystrike');
+
+  expect(ask('adventureeffect', mewtwo)).toBe('no');
+  expect(ask('adventureeffect', { ...mewtwo, megaEvolved: [2] })).toBe('yes');
+  expect(ask('adventureeffect', { ...mewtwo, megaEvolved: [3, 2] })).toBe('yes');
+  expect(ask('!adventureeffect', { ...mewtwo, megaEvolved: [3] })).toBe('no');
+
+  // The fixture's Venusaur has been Mega Venusaur, which has no mega move.
+  expect(VENUSAUR.megaEvolved).toEqual([1]);
+  expect(ask('adventureeffect', VENUSAUR)).toBe('no');
+
+  // A Mega the game master does not know may have one.
+  expect(ask('adventureeffect', { ...VENUSAUR, megaEvolved: [2] })).toBe('unsure');
+});
+
 test('a tag typed by its name is one of the Pokémon’s own, whatever its case', () => {
   expect(ask('#keepers', PIKACHU)).toBe('yes');
   expect(ask('#KEEPERS', PIKACHU)).toBe('yes');

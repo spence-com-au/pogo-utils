@@ -313,6 +313,11 @@ test('the last Mega Evolution is kept with when it ends, whether or not it has e
   expect(byDex(25)?.tempEvolution).toBeNull();
 });
 
+test('every Mega Evolution taken is kept, and an export that leaves them out has taken none', () => {
+  expect(byDex(3)?.megaEvolved).toEqual([1]);
+  expect(byDex(25)?.megaEvolved).toEqual([]);
+});
+
 test('a background is a location’s or an event’s by the game master, and unknown for a card it is too old for', () => {
   const marowak = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'MarowakAlola');
 

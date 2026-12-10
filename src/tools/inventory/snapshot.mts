@@ -180,6 +180,9 @@ export interface Mon {
    */
   preBoostedCp?: number;
   preBoostedAdditionalCpMultiplier?: number;
+
+  /** Every Mega Evolution it has taken, by the number a Mega's `tempEvolution` gives it: `[3, 2]` for Y, then X. */
+  megaEvolvedForms?: readonly number[];
 }
 
 /**
@@ -442,6 +445,12 @@ export interface Row {
    * against the clock, which the export does not carry and `judge.ts` is handed.
    */
   tempEvolution: { kind: number; until: number } | null;
+
+  /**
+   * Every Mega Evolution it has taken, by `tempEvolution` number, empty for none. Not `megaLevel` above: the user's
+   * export of 10 December 2026 names Mega Mewtwo X or Y on 48 Mewtwo and gives none of them a Mega level.
+   */
+  megaEvolved: readonly number[];
 
   /**
    * The ball it was caught in, `none` for the enum's unset 0, which names no ball, and null for a number past `BALLS`,
@@ -729,6 +738,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
     megaLevel: display?.megaEvolutionLevel?.level ?? 0,
     tempEvolution: temporary === 0 ? null : { kind: temporary, until: display?.temporaryEvolutionFinishMs ?? 0 },
+    megaEvolved: mon.megaEvolvedForms ?? [],
     ball: named(BALLS, mon.pokeball),
     origin: named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
     events: mon.originEvents ?? [],
