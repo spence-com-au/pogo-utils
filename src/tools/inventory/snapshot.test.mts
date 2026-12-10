@@ -95,6 +95,42 @@ test("a best buddy's level is its base multiplier and boost together, not the ba
   expect(byDex(149)).toMatchObject({ species: 'Dragonite', level: 50 });
 });
 
+test('the level without the boost is read off the pre-boosted fields the export fills in on the buddy alone', () => {
+  const dragonite = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'DragoniteNormal');
+
+  if (!dragonite) {
+    throw new Error('the fixture has no Dragonite');
+  }
+
+  const levels = (fields: Partial<Mon>) => {
+    const row = rowsOf({ ...SNAPSHOT, pokemons: [{ ...dragonite, ...fields }] }, DATA)[0];
+
+    return { level: row?.level, unboostedLevel: row?.unboostedLevel };
+  };
+
+  // The user's Best Buddy Dialga at 40, out as the buddy, as the export read it on 10 December 2026 (#1586).
+  const buddy = {
+    cpMultiplier: 0.5974000096321106,
+    additionalCpMultiplier: 0.19789999723434448,
+    preBoostedCp: 4020,
+    preBoostedAdditionalCpMultiplier: 0.19290000200271606,
+  };
+
+  expect(levels(buddy)).toEqual({ level: 41, unboostedLevel: 40 });
+
+  // One at 40 never powered up has a pre-boosted multiplier of 0, and `preBoostedCp` still says the boost is in.
+  const unpowered = { cpMultiplier: 0.7903, additionalCpMultiplier: 0.005, preBoostedAdditionalCpMultiplier: 0 };
+
+  expect(levels({ ...buddy, ...unpowered })).toEqual({ level: 41, unboostedLevel: 40 });
+
+  // The rest carry both at 0, and the made-up export leaves them out.
+  expect(levels({ ...buddy, preBoostedCp: 0, preBoostedAdditionalCpMultiplier: 0 })).toEqual({
+    level: 41,
+    unboostedLevel: 41,
+  });
+  expect(byDex(149)).toMatchObject({ level: 50, unboostedLevel: 50 });
+});
+
 test('a Best Buddy is the one Pokémon the export badges', () => {
   expect(byForm('DragoniteNormal')?.bestBuddy).toBe(true);
   expect(rows.filter((row) => row.bestBuddy)).toHaveLength(1);

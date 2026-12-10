@@ -172,6 +172,15 @@ export interface Mon {
    */
   originEvents?: readonly string[];
 
+  /**
+   * The CP and the `additionalCpMultiplier` a Best Buddy has without its boost, filled in on the buddy alone while it
+   * is out, and 0 on the rest. Out as the buddy, the user's Best Buddy Dialga at 40 read `cp` 4071 and an
+   * `additionalCpMultiplier` that puts it at 41, beside a `preBoostedCp` of 4020 and a
+   * `preBoostedAdditionalCpMultiplier` that puts it at 40, and no other of its 13,491 Pokémon had either field set.
+   */
+  preBoostedCp?: number;
+  preBoostedAdditionalCpMultiplier?: number;
+
   /** Every Mega Evolution it has taken, by the number a Mega's `tempEvolution` gives it: `[3, 2]` for Y, then X. */
   megaEvolvedForms?: readonly number[];
 }
@@ -383,6 +392,12 @@ export interface Row {
   types: string[];
   notes: string[];
   costume: string[] | null;
+
+  /**
+   * The level without a Best Buddy's boost, which is what the game's `candyxl` reads. `level` takes the boost in while
+   * the Best Buddy is out as the buddy, as `cp` does, so the two differ on the buddy alone.
+   */
+  unboostedLevel: number;
 
   /**
    * Whether its costume lets it evolve, where the game's costume enum numbers the costume and so says: `_NOEVOLVE` at
@@ -670,6 +685,12 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
 
   const slots = slotsOf(data.moveNumbers, mon);
   const background = backgroundOf(data, card);
+  const level = levelOf(data, mon.cpMultiplier + mon.additionalCpMultiplier);
+
+  // `preBoostedCp` says whether the export filled the pre-boosted fields in, as a CP is never 0, where a Best Buddy
+  // never powered up could carry a `preBoostedAdditionalCpMultiplier` of 0 either way.
+  const unboostedLevel =
+    (mon.preBoostedCp ?? 0) > 0 ? levelOf(data, mon.cpMultiplier + (mon.preBoostedAdditionalCpMultiplier ?? 0)) : level;
 
   return {
     index,
@@ -697,7 +718,8 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     max: display?.breadModeEnum === 1 ? 'dynamax' : display?.breadModeEnum === 2 ? 'gigantamax' : null,
     cp: mon.cp,
     hp: mon.maxStamina,
-    level: levelOf(data, mon.cpMultiplier + mon.additionalCpMultiplier),
+    level,
+    unboostedLevel,
     iv: { attack: mon.individualAttack, defense: mon.individualDefense, stamina: mon.individualStamina },
     moves: movesOf(slots),
     slots,

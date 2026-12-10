@@ -518,8 +518,7 @@ export function judging({ rows, data, now }: Collection) {
         // Null is a costume the export names by its enum alone, which is still a costume.
         return row.costume === null || row.costume.length > 0;
       case 'candyxl':
-        // Past 40 on the level the page draws, power-ups and all, which the export keeps in `additionalCpMultiplier`.
-        return ATOMS.get('level')?.judge('40.5-', row) ?? null;
+        return row.unboostedLevel > 40;
       case 'legendary':
         return species?.legendary ?? null;
       case 'mythical':
@@ -595,7 +594,7 @@ export function judging({ rows, data, now }: Collection) {
         return row.background !== 'none';
 
       // A card's kind and whether the profile can show it come from the game master, so only a card newer than it is
-      // unsure.
+      // unsure. All three were checked in the game on 2026-12-10, as `profileBackgroundsOf` in `download.mts` says.
       case 'locationbackground':
         return row.background === null ? null : row.background === 'location';
       case 'specialbackground':

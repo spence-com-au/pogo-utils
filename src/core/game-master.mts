@@ -257,9 +257,9 @@ export interface GameData {
   backgrounds: Record<number, Background>;
 
   /**
-   * The backgrounds a trainer's profile can show, by number: the cards the game master marks
-   * `backgroundEligibilityStatus: ELIGIBLE`, which `profilebackground` finds. That the flag means the profile is read
-   * off its name and the search term's, not checked against the game.
+   * The backgrounds a trainer's profile can show, by number: the cards the game master gives `cardTreatment:
+   * CROP_BLEED`, which `profilebackground` finds. `profileBackgroundsOf` in `node/download.mts` says how the game
+   * showed it.
    */
   profileBackgrounds: number[];
 

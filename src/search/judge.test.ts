@@ -210,11 +210,18 @@ test('shadow, purified and costume are the export’s own flags', () => {
 });
 
 test('powered past 40 is a level above 40, and level 40 itself is not', () => {
-  const at = (level: number): Row => ({ ...PIKACHU, level });
+  const at = (level: number): Row => ({ ...PIKACHU, level, unboostedLevel: level });
 
   expect(ask('candyxl', at(40.5))).toBe('yes');
   expect(ask('candyxl', at(40))).toBe('no');
   expect(ask('candyxl', PIKACHU)).toBe('no');
+});
+
+test('powered past 40 leaves out a Best Buddy at 40 boosted to 41 as the buddy, as the game does (#1586)', () => {
+  const buddy: Row = { ...DRAGONITE, level: 41, unboostedLevel: 40 };
+
+  expect(ask('candyxl', buddy)).toBe('no');
+  expect(ask('level(41)', buddy)).toBe('yes');
 });
 
 test('powered past 40 counts the power-ups the export keeps apart from the rest of the multiplier', () => {
