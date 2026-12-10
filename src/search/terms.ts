@@ -130,6 +130,9 @@ export type Excluded = string | { range: RangeId; from: number };
  *
  * Safe to transfer stays a list because a misspelt word in a query reads as a name pill, and the exclusion it meant
  * goes missing in silence. A misspelt id writes nothing, which `query.test.js` catches.
+ *
+ * `id` is what a reader's hidden presets are stored by (`HIDDEN_KEY` in `favourites.ts`), so renaming one shows it
+ * again to everyone who hid it. Rename the `label` and leave the `id`, as Legacy moves keeps `legacymovesets`.
  */
 export type Preset = { id: string; label: string; note: string; group?: readonly GroupField[]; sort?: Sort } & (
   { exclude: readonly Excluded[] } | { query: string }
@@ -813,9 +816,9 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a species, each a
  * name typed by hand. Apex is a dex span and three chips that no label on the page puts together, the community phrase
  * list's own `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow Lugia or Ho-Oh
- * caught in a raid. Legacy movesets is seventeen species each with a move of its own, a list nobody keeps in their
- * head. A start a reader could have clicked together out of two chips they can find by name saves them nothing and
- * costs every reader a button to read past, so the chips carry those.
+ * caught in a raid. Legacy moves is seventeen species each with a move of its own, a list nobody keeps in their head.
+ * A start a reader could have clicked together out of two chips they can find by name saves them nothing and costs
+ * every reader a button to read past, so the chips carry those.
  */
 export const PRESETS: readonly Preset[] = [
   {
@@ -825,7 +828,7 @@ export const PRESETS: readonly Preset[] = [
     query: '249-250 & shadow,purified & research',
   },
   {
-    id: 'legacymoves',
+    id: 'legacymovesets',
     label: 'Legacy moves',
     note: 'Moves you can no longer get, even with an Elite TM.',
     query: legacySearch(),
@@ -839,7 +842,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'specialmoves',
     label: 'Special moves',
-    name: 'Exclusive moves that cannot be learnt with regular TMs.',
+    note: 'Exclusive moves that cannot be learnt with regular TMs.',
     query: '@special & !@frustration & !@return & !smeargle',
   },
   {
