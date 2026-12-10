@@ -86,7 +86,9 @@ export async function walkNews(fetchPage: (url: string) => Promise<string>) {
   const seen = new Set<string>();
 
   for (let page = 0; page < MAX_PAGES; page++) {
+    // `?nr=`, not `?no=`: the page ignores `no` and serves the newest thirty, so a walk on it re-reads page one.
     const url = `${NEWS_URL}?nr=${page * PAGE_SIZE}`;
+
     const fresh = parseNewsPage(await fetchPage(url), url).filter((article) => !seen.has(article.slug));
 
     // An empty first page passes both of `parseNewsPage`'s shape checks, and would otherwise read as an archive with

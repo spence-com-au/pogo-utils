@@ -1,45 +1,13 @@
 /**
- * Line up everything pokemongo.com has announced against the two sources the Events page merges, and report what
- * nothing here accounts for, or the local list may account for only in part, and has not yet finished.
+ * Line up everything pokemongo.com has announced against the two sources the Events page merges, and print four lists:
+ * articles no source names that have not yet finished, undated ones whose headline names an event a source holds,
+ * in-person listings no source names, and still-running articles `data/events.json` links to but may hold only in part.
  *
- * Two announcement surfaces are read. The news archive is paginated by `?nr=<offset>`, thirty articles a page, and
- * walking it to exhaustion reaches every article back to mid-2025 in nine fetches. The in-person index carries one
- * schema.org `Event` per listing with its dates stated outright, and is scoped to exactly the kind of event this skill
- * hunts.
+ * Reads the whole news archive, the in-person index, the ScrapedDuck feed and `data/events.json`, matches articles to
+ * events by slug, and dates each unmatched article by the furthest-future date its prose names (`latestDateNamed`).
+ * The feed's URL and the local list's path are the ones `src/event-feed.ts` gives the rest of the repository.
  *
- * Reaching the whole archive rather than the front page is the difference between finding a long-running event and
- * missing it, because the long ones are announced months ahead and are off the front page while still running: an
- * airline partnership running to August 2027, a mall tour to March 2027, a nine-stop tour to January 2027 and a
- * national-trust season extended to December 2026 were all live and all invisible to a front-page-only audit. Beware
- * the near-miss `?no=<offset>`, which the page accepts and ignores, answering with the newest thirty however large it
- * is — so a walk that looks like it paginated can silently re-read page one nine times.
- *
- * Two hundred-odd articles is too many to triage by hand, so each unmatched one is filtered by the furthest-future date
- * its own prose names: see `latestDateNamed`. That cuts roughly two hundred unmatched articles to around twenty worth a
- * human decision, and it cuts them on what the announcement says rather than on a keyword list that would miss whatever
- * Niantic partners with next.
- *
- * That filter has one blind spot, and it is reported separately rather than patched: an article that *changes* an event
- * gives no new date — "rescheduled to a later date" — so it names no future date by construction. An undated article
- * whose headline names an event a source already holds is therefore surfaced too, since it cannot be discovered by date
- * and is worse than a gap when real: a gap omits an event, an update makes one already in the published `events.ics`
- * wrong.
- *
- * Matching is deliberately split in two. An exact slug hit is reported as a match because Leek Duck derives its own
- * slugs from these same announcements, so a news slug equal to a ScrapedDuck `eventID` is the same event with near
- * certainty. Everything else is reported *with candidates* rather than guessed at: the remaining pairs need judgement
- * this script has no business making, because one article can announce eleven events, describe an event that has
- * already ended, or not be an event at all.
- *
- * A hit on a local entry's link proves less, because it matches an article rather than an event. A tour announced in
- * one article has an entry per stop, every one linking that article, so the article is accounted for from its first
- * entry on and a stop it gains afterwards reaches none of the other lists. So every article a local entry links to is
- * listed again while it is still running, beside the entries behind it, and flagged where its prose runs past the last
- * of them, which is how an extension or a stop added at the end shows. A stop added between two we hold moves no date,
- * so only reading the article finds one.
- *
- * The feed's URL and the local list's path are the ones `src/event-feed.ts` gives the rest of the repository, so an
- * audit cannot go on reading a mirror the site has stopped using.
+ * `SKILL.md` has the reasoning behind each list it prints and how to triage it.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -114,12 +82,7 @@ const dated = unmatched.filter((article) => runsTo(article) !== undefined);
 const live = dated.filter((article) => (runsTo(article) as string) >= today);
 const ended = dated.length - live.length;
 
-// An undated article naming an event a source already holds is the one thing the date filter cannot see, and the most
-// urgent thing in the archive: an update says "rescheduled to a later date" and gives no date, so it names no future
-// date by construction and would be counted away with the feature notes. That is the wrong way round, because it does
-// not merely omit an event — it makes one we already publish wrong, and the generated `events.ics` has already gone
-// out. City Safari Boston was postponed for a storm two days before the date `data/events.json` still advertised, and
-// its article names no date at all. Matching what we hold is the signal that finds it.
+// An undated article naming an event a source already holds is one the date filter cannot see: see `SKILL.md`.
 const updates = undated
   .map((article) => ({ article, found: candidatesFor(article.headline, candidates) }))
   .filter(({ found }) => found.length > 0);
