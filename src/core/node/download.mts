@@ -246,6 +246,19 @@ const CLASSES: Record<string, PokemonClass> = {
 const ORDINARY = /(^|_)NORMAL$/;
 
 /**
+ * A form named for the year of the event that handed it out, as `CHARMANDER_GOGGLES_2026` and
+ * `PIKACHU_GOFEST_2024_MTIARA` are, which the game counts as a costume whether or not the game master says `isCostume`.
+ *
+ * Checked in the game on 2026-12-11 (#1606): `costume` found 2,254 where `isCostume` alone gave 2,116, the 138 between
+ * them every Goggles 2026 Charmander and Charizard, Swim 2025 Psyduck and Copy 2019 Pikachu held, four forms the game
+ * master lists without the flag. No field of theirs sets them apart from a regional form, but the name does: of the
+ * game master's 1,482 forms that day, 106 were named for a year, 98 of them with `isCostume` and eight without — the
+ * four, and the Goggles 2026 Charmeleon and Copy 2019 Venusaur, Charizard and Blastoise, which the account holds none
+ * of. The 18 costumes named for no year, as `MEWTWO_A` and `PIKACHU_DOCTOR`, all carry the flag.
+ */
+const EVENT_YEAR = /_20\d\d(_|$)/;
+
+/**
  * The charged moves a form gains with the change into it where no `formChange` says so, by the form's name. The game
  * master gives Origin Forme Dialga and Palkia the Altered Forme's pools and no change into either, but they hold Roar
  * of Time and Spacial Rend: a Pixel 8 Pro showed Palkia's, and PvPoke's `dialga_origin` and `palkia_origin` list both.
@@ -479,7 +492,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
 
   for (const { data } of templates) {
     for (const f of data.formSettings?.forms ?? []) {
-      if (f.isCostume) {
+      if (f.isCostume || (typeof f.form === 'string' && EVENT_YEAR.test(f.form))) {
         costumes.add(f.form);
       }
     }

@@ -432,6 +432,42 @@ test('a form that arrives as its number is named by its template, and is still a
   ]);
 });
 
+/** Swim 2025 Psyduck, which the game finds under `costume` though the game master does not flag it. */
+test('a form named for a year is a costume without the flag, and a regional form is not', async () => {
+  const psyduck = (name: string) => ({
+    templateId: `V0054_POKEMON_${name}`,
+    data: {
+      pokemonSettings: {
+        pokemonId: 'PSYDUCK',
+        form: name,
+        type: 'POKEMON_TYPE_WATER',
+        stats: { baseAttack: 122, baseDefense: 95, baseStamina: 137 },
+      },
+    },
+  });
+
+  const forms = await formsOf([
+    {
+      templateId: 'FORMS_V0054_POKEMON_PSYDUCK',
+      data: {
+        formSettings: {
+          pokemon: 'PSYDUCK',
+          forms: [{ form: 'PSYDUCK_NORMAL' }, { form: 'PSYDUCK_SWIM_2025' }, { form: 'PSYDUCK_ALOLA' }],
+        },
+      },
+    },
+    psyduck('PSYDUCK_NORMAL'),
+    psyduck('PSYDUCK_SWIM_2025'),
+    psyduck('PSYDUCK_ALOLA'),
+  ]);
+
+  expect(forms.map(({ form, costume }) => ({ form, costume }))).toStrictEqual([
+    { form: null, costume: false },
+    { form: 'Swim 2025', costume: true },
+    { form: 'Alola', costume: false },
+  ]);
+});
+
 /**
  * Black Kyurem's Freeze Shock is in no pool, only in the `moveReassignment` of Kyurem's change into it, and Origin
  * Forme Palkia's Spacial Rend not even there: the game master gives it the Altered Forme's pools, and no change into

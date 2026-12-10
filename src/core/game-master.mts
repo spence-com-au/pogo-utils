@@ -161,9 +161,10 @@ export interface Evolution {
 
 /**
  * A costume the game draws a species in, which the `costume` column names. Two kinds, one list: the game master's own
- * `isCostume` forms, whose artwork is `pm25.fGOFEST_2026_CAP_RED.icon.png`, and the older costumes the game master has
- * no form for at all and `pogo_assets` draws as `pm25.cHOLIDAY_2016.icon.png` — Pikachu's Santa hat, Ash's cap and 32
- * more of its own. Neither shows in the Pokédex, which is what keeps them out of `form`.
+ * costume forms, flagged `isCostume` or named for a year, whose artwork is `pm25.fGOFEST_2026_CAP_RED.icon.png`, and
+ * the older costumes the game master has no form for at all and `pogo_assets` draws as `pm25.cHOLIDAY_2016.icon.png` —
+ * Pikachu's Santa hat, Ash's cap and 32 more of its own. Neither shows in the Pokédex, which is what keeps them out of
+ * `form`.
  */
 export interface CostumeIcon {
   dex: number;
