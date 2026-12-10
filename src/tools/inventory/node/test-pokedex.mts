@@ -13,6 +13,7 @@ import { CATEGORIES, countsOn, listLines, regionIn, type Category } from '../pok
 import { TABS, type Entry } from '../pokedex-walk.mts';
 import { direction, heightOf, recording, widthOf } from './test-phone.mts';
 import { decodePng, encodePng, type Image } from '../../../core/png.mts';
+import { KEY } from '../../../core/adb.mts';
 import { LAST_DEX } from '../../../pokemon/generations.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -126,7 +127,8 @@ const SELECTS: Readonly<Record<string, readonly (readonly [number, number, numbe
  * those is showing and by where it lands, of no more than the screen's controls and `SELECTS` do; a swipe moves along
  * the entries, one past the third going nowhere, which is the end of the Pokédex as the walk knows it, and a drag
  * scrolls a list or an entry. Any pop-ups given are over the map at the start, each put off by a tap on its LATER and
- * by nothing else, and `menuTaps` says what the phone makes of the taps on the main menu's button before one opens it.
+ * by nothing else, as a dialog `open`ed is by Back alone, and `menuTaps` says what the phone makes of the taps on the
+ * main menu's button before one opens it.
  *
  * The tab strip is modelled rather than recorded. The tab selected sits in the middle of it but at either end, as the
  * captures draw it — POKÉMON at a fifth of the width with SHINY in the middle, ★ 100% in the middle with PURIFIED at a
@@ -151,7 +153,7 @@ export class Pokedex {
   /** How many of the swipes on to the next entry carry the phone two entries on, as one made too hard can. */
   skips = 0;
 
-  /** The capture a tap on the main menu's button opened instead of it. */
+  /** The capture a tap on the main menu's button opened instead of it, or a dialog `open`ed at the start. */
   #other = '';
 
   /** The screenshot a tap on the entry put in place of its own, until a tap puts that back. */
@@ -168,6 +170,11 @@ export class Pokedex {
     this.#entries = entries;
     this.#popups = [...popups];
     this.screen = popups.length > 0 ? 'popup' : 'map';
+  }
+
+  /** Starts with the dialog captured at `path` over the map, which only Back closes. */
+  open(path: string) {
+    [this.screen, this.#other] = ['other', path];
   }
 
   #shown(): string {
@@ -216,6 +223,10 @@ export class Pokedex {
         this.#tap(x / widthOf(png), y / heightOf(png));
       } else if (rest[1] === 'swipe') {
         this.#swipe(direction([x, y, x2, y2]));
+      }
+
+      if (rest[1] === 'keyevent' && Number(rest[2]) === KEY.BACK && this.screen === 'other') {
+        this.screen = 'map';
       }
 
       return text('');
