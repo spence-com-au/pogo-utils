@@ -10,10 +10,7 @@
 import { MAX_LEVEL } from '../core/game-master.mts';
 import { fold } from '../pokemon/names.js';
 
-/**
- * Numbers from `from` up to but not including `before`, a null end open: whole numbers from 11 to 15 are 11 up to 16.
- * Two kinds that read different things, IVs and moments, are compared with the game's spans in this one shape.
- */
+/** Numbers from `from` up to but not including `before`, a null end open: whole numbers 11 to 15 are 11 up to 16. */
 export interface Stretch {
   from: number | null;
   before: number | null;
@@ -22,10 +19,10 @@ export interface Stretch {
 /**
  * A kind's reader, and what to type for it, which the Search box says under the row of each atom reading it.
  *
- * A kind whose values are spans also says what stretch of numbers each takes in, and the stretch every value falls in,
- * which is what `clauses.ts` matches against the game's own spans to write an atom as one.
+ * A kind whose values are spans the game has terms for also says what stretch of numbers each takes in, which is what
+ * `clauses.ts` matches against the game's own spans to write an atom as one.
  */
-export type Kind<T> = ((value: string) => T) & { help: string; stretch?: (read: T) => Stretch; every?: Stretch };
+export type Kind<T> = ((value: string) => T) & { help: string; stretch?: (read: T) => Stretch };
 
 /** A span of numbers, both ends included: whole ones for an IV, halves as well for a level. A null end is open. */
 export interface Span {
@@ -158,7 +155,6 @@ export function numberRangeUpTo(most: number, what: string): Kind<Span> {
     help: `Type a number from 0 to ${most} between the brackets, or a span such as \`${most - 5}-${most}\`.`,
 
     stretch: ({ from, to }: Span): Stretch => ({ from, before: to === null ? null : to + 1 }),
-    every: { from: 0, before: most + 1 },
   });
 }
 
@@ -251,7 +247,3 @@ export function dateRange(value: string): Period {
 
 dateRange.help =
   'Type a date between the brackets, such as `2024`, `2024-06` or `2024-06-15`, or a span such as `2024-06..2024-08`.';
-
-/** A period is already its stretch, and time has no first or last moment, so an open end stays open. */
-dateRange.stretch = (span: Period): Stretch => span;
-dateRange.every = { from: null, before: null } satisfies Stretch;

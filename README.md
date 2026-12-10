@@ -398,11 +398,11 @@ still groups. A call holds one value, so `, & | ! ; :` inside one is refused wit
 kind from [`src/search/kinds.ts`](src/search/kinds.ts) — part of a name, the start of one, a number range, a level range
 taking halves such as `level(20.5-)` or a date range — so a malformed value is refused as the query is read rather than
 judged unsure. Where the game has a term that finds exactly the same Pokémon, Copy writes that term instead — `iv(45)`
-is `4*`, `attack(11-15)` is `3-4attack` and `caught(2019..2021)` is `year2019-2021`, the whole list being `NATIVE` in
-`atoms.ts`, and `tag(keep)` is always `#keep`, judged by the one function that judges a typed `#keep` — and the box
-keeps the call as typed. Any other call turns Copy off, the game having nowhere to put it. A looser term is never used
-in its place: `costume` for `costume(gofest)` would find more Pokémon where the call is asked for and fewer where it is
-ruled out, on a page whose output ends up in a mass transfer.
+is `4*` and `attack(11-15)` is `3-4attack`, the whole list being `NATIVE` in `atoms.ts`, and `tag(keep)` is always
+`#keep`, judged by the one function that judges a typed `#keep` — and the box keeps the call as typed. Any other call
+turns Copy off, the game having nowhere to put it. A looser term is never used in its place: `costume` for
+`costume(gofest)` would find more Pokémon where the call is asked for and fewer where it is ruled out, on a page whose
+output ends up in a mass transfer.
 
 ### Shortening
 

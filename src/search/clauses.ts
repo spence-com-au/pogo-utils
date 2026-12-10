@@ -178,12 +178,12 @@ const misread = (leaf: Leaf) => MISHANDLED.some(({ pattern }) => pattern.test(wr
 /**
  * An atom as the game's own pills, which are one clause's alternatives, or null where the game has nothing that finds
  * exactly the same Pokémon. `NATIVE` lists each value the game has a term for; a value written here starts where one of
- * those rows starts and ends where one ends, and comes out as the rows between: `attack(11-14)` is `3attack`, `iv(37-)`
- * is `3*,4*` and `caught(2019..2021)` is `year2019-2021`. An end the atom leaves open is open in the span too.
+ * those rows starts and ends where one ends, and comes out as the rows between: `attack(11-14)` is `3attack` and
+ * `iv(37-)` is `3*,4*`. An atom's rows take in every value it can hold, so an end the atom leaves open is open in the
+ * span too.
  *
- * **A negation goes on the pill where the game reads one**, as `!4*` and `!year2019-2021`. The game ignores it on an IV
- * bar, so a negated IV is written as the bars left over instead: `!attack(15)` is `0-3attack`. That takes rows that
- * cover every value the atom can hold, which the IV atoms' do.
+ * **A negation goes on the pill where the game reads one**, as `!4*`. The game ignores it on an IV bar, so a negated IV
+ * is written as the bars left over instead: `!attack(15)` is `0-3attack`.
  *
  * A value taking in every Pokémon, or none, stays as typed. So does one whose span takes in the range's every value,
  * which cannot change what a query matches: `judge.ts` answers it yes without reading the row.
@@ -199,49 +199,35 @@ function nativeOf(call: Call): Leaf[] | null {
     return [{ kind: 'name', text: atom.native(call.value), negated: call.negated }];
   }
 
-  if (atom?.stretch === undefined || atom.every === undefined || rows === undefined) {
+  if (atom?.stretch === undefined || rows === undefined) {
     return null;
   }
 
-  const { stretch, every } = atom;
+  const { stretch } = atom;
   const asked = stretch(call.value);
   const edges = rows.map((row) => stretch(row.value));
   const last = rows.length - 1;
-  const covers = edges[0]?.from === every.from && edges[last]?.before === every.before;
   const start = asked.from === null ? 0 : edges.findIndex((edge) => edge.from === asked.from);
   const end = asked.before === null ? last : edges.findIndex((edge) => edge.before === asked.before);
 
-  if (start < 0 || end < 0 || (covers && start === 0 && end === last)) {
+  if (start < 0 || end < 0 || (start === 0 && end === last)) {
     return null;
   }
 
-  /*
-   * The rows from `first` to `final` as pills. A range writes them as one span, which is open at an end the atom
-   * leaves open, while terms can only be listed — so an open end there is written only where the rows reach the end
-   * of everything the atom can hold, and there is nothing past it to leave out.
-   *
-   * `tree.ts` writes a span open below the range's floor as the floor alone, `year-2016` as `year2016`, which loses
-   * whatever the atom holds below the floor. Nothing is below it where the rows cover everything, as an IV's do; a
-   * catch date can be anything, so `caught(..2016)` stays as typed.
-   */
-  const run = (first: number, final: number, below: boolean, above: boolean): Leaf[] | null => {
+  // The rows from `first` to `final` as pills: a range writes them as one span, open at an end the atom leaves open,
+  // while terms are listed.
+  const run = (first: number, final: number, below: boolean, above: boolean): Leaf[] => {
     const low = rows[first]?.pill;
     const high = rows[final]?.pill;
 
-    if (low?.kind === 'range' && high?.kind === 'range') {
-      const floor = RANGES_BY_ID.get(high.id)?.min ?? 0;
-
-      return below && !covers && (high.to === 0 || high.to === floor)
-        ? null
-        : [{ ...low, from: below ? null : low.from, to: above ? null : high.to }];
-    }
-
-    return (below || above) && !covers ? null : rows.slice(first, final + 1).map((row) => row.pill);
+    return low?.kind === 'range' && high?.kind === 'range'
+      ? [{ ...low, from: below ? null : low.from, to: above ? null : high.to }]
+      : rows.slice(first, final + 1).map((row) => row.pill);
   };
 
   const pills = run(start, end, asked.from === null, asked.before === null);
 
-  if (pills === null || pills.some((pill) => whole(pill) || leafText(pill) === null)) {
+  if (pills.some((pill) => whole(pill) || leafText(pill) === null)) {
     return null;
   }
 
@@ -259,7 +245,7 @@ function nativeOf(call: Call): Leaf[] | null {
   const lower = start > 0 ? run(0, start - 1, false, false) : [];
   const upper = end < last ? run(end + 1, last, false, false) : [];
 
-  return covers && lower !== null && upper !== null ? [...lower, ...upper] : null;
+  return [...lower, ...upper];
 }
 
 /**
