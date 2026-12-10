@@ -14,12 +14,7 @@
 import type { Phone } from './core/browser/webusb.js';
 import { Store, useStore } from './store.js';
 
-/**
- * What the demo phone in `demo-phone.ts` is found by: made up in a Pixel's form, so the phone button's panel reads as a
- * real phone's, but opening on `DEMO` where a Pixel's opens on digits, so nobody takes it for the serial of a phone
- * they own. Here rather than there so the Battle page can refuse it without fetching the demo phone.
- */
-export const DEMO_SERIAL = 'DEMO1FDJG00428';
+export { DEMO_SERIAL } from './demo-serial.js';
 
 /** A class rather than module state so a test can start from nothing; the document has the one instance below. */
 export class PhoneStore extends Store {
