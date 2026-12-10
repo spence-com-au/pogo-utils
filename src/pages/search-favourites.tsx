@@ -115,7 +115,7 @@ export function FavouritesPanel({
   state: State;
   folded: boolean;
   onFold: () => void;
-  onArrange: (tree: Node, view?: View) => void;
+  onArrange: (tree: Node, view?: View, text?: string) => void;
 }) {
   const { favourites, hidden, hiddenCount, showHidden, setShowHidden, unsaved, changeFavourites, toggleHidden } = favs;
 
@@ -146,10 +146,16 @@ export function FavouritesPanel({
               const { preset } = entry;
 
               // A preset is the site's rather than the reader's, so it can be hidden but not removed: only a
-              // favourite has a ✕ beside its eye.
+              // favourite has a ✕ beside its eye. One written as a query lands as that text, brackets and all, for
+              // the box to show when it is typed in.
               return (
                 <span key={`preset:${preset.id}`} class={isHidden ? 'saved hidden' : 'saved'}>
-                  <button type="button" onClick={() => onArrange(presetTree(preset), presetView(state, preset))}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onArrange(presetTree(preset), presetView(state, preset), 'query' in preset ? preset.query : '')
+                    }
+                  >
                     <span>{preset.label}</span>
                     <span class="note">{preset.note}</span>
                   </button>

@@ -137,7 +137,7 @@ test('Safe to transfer is everything it names, ruled out', () => {
   expect(mishandled.map(({ term }) => term)).toEqual(['!buddy1-']);
 });
 
-test('a preset written as a query composes that query, with names only where it means them', () => {
+test('a preset written as a query composes that query, or the clauses its brackets come to, with names only where it means them', () => {
   /*
    * Composing it back makes the string in `terms.js` the search the phone is sent. It cannot catch a misspelt term,
    * which reads as a name pill and writes back as typed, so `0atack` would pass that half: the names are pinned too,
@@ -162,6 +162,28 @@ test('a preset written as a query composes that query, with names only where it 
     ],
     tradeable: [],
   };
+
+  /*
+   * A preset written with brackets the game has none of, and the clauses it goes out as. Pinned to the character,
+   * because these are the clauses `terms.ts` wrote out by hand before the composer could, and anything longer is a
+   * string the reader pastes that has grown for nothing.
+   */
+  const sent: Record<string, string> = {
+    legacymovesets: [
+      '25,88,89,109,110,113,120,121,137,172,292,483,484,641,642,645,921',
+      '!25,@grass knot',
+      '!88-110,@1acid',
+      '!113,@psybeam',
+      '!120-172,@quick attack',
+      '!292,@bite',
+      '!483,@roar of time',
+      '!484,@spacial rend',
+      '!641,@bleakwind storm',
+      '!642,@wildbolt storm',
+      '!645,@sandsear storm',
+      '!921,@brick break',
+    ].join(' & '),
+  };
   const nameTexts = (node: Node): string[] =>
     isGroup(node) ? node.parts.flatMap(nameTexts) : node.kind === 'name' ? [node.text] : [];
   const written = PRESETS.flatMap((preset) => ('query' in preset ? [preset] : []));
@@ -171,7 +193,7 @@ test('a preset written as a query composes that query, with names only where it 
   for (const preset of written) {
     const tree = presetTree(preset);
 
-    expect(compose(state(tree)).query, preset.label).toBe(preset.query);
+    expect(compose(state(tree)).query, preset.label).toBe(sent[preset.id] ?? preset.query);
     expect(nameTexts(tree), preset.label).toEqual(meant[preset.id]);
   }
 });

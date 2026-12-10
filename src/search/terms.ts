@@ -767,36 +767,18 @@ export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
 ];
 
 /**
- * The search for every row of `LEGACY_MOVES`.
- *
- * *This species and its move, or that species and its move* is not a search the game takes: it reads an AND of ORs,
- * and spread into one this is 2¹⁷ clauses. A Pokémon is one species, though, so the same search is *one of these
- * species, and for each, not that species or its move*.
- *
- * Neighbours in dex order that share a move share a clause, `!88-110,@1acid` standing for Grimer, Muk, Koffing and
- * Weezing. Every species between them is already ruled out by the first clause, so a span reaching over them asks
- * nothing more, and it keeps a string the reader pastes short: a clause a species came to 347 characters. Only rows
- * that are neighbours, because a span reaching over a species with another move would ask that species for this move
- * too.
+ * The search for every row of `LEGACY_MOVES`, said the way a reader would: each move with the species that hold it as a
+ * legacy move, `(88,89,109,110 & @1acid)`, any one of which will do. The box shows a reader this text, and
+ * `bySpecies` in `clauses.ts` writes it out as clauses the game takes.
  */
 function legacySearch(): string {
-  const rows = LEGACY_MOVES.toSorted(([one], [two]) => one.dex - two.dex);
-  const runs: { from: number; to: number; move: string }[] = [];
+  const byMove = new Map<string, number[]>();
 
-  for (const [{ dex }, move] of rows) {
-    const last = runs.at(-1);
-
-    if (last?.move === move) {
-      last.to = dex;
-    } else {
-      runs.push({ from: dex, to: dex, move });
-    }
+  for (const [{ dex }, move] of LEGACY_MOVES.toSorted(([one], [two]) => one.dex - two.dex)) {
+    byMove.set(move, [...(byMove.get(move) ?? []), dex]);
   }
 
-  return [
-    rows.map(([{ dex }]) => dex).join(','),
-    ...runs.map(({ from, to, move }) => `!${from === to ? from : `${from}-${to}`},${move}`),
-  ].join(' & ');
+  return [...byMove].map(([move, dexes]) => `(${dexes.join(',')} & ${move})`).join(', ');
 }
 
 /**
