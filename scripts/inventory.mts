@@ -78,7 +78,7 @@ const { values: options, positionals } = parseArgs({
 
 // `--help` stands in for the command rather than going beside it, so `scan --help` prints the usage instead of being
 // refused as a flag `scan` does not act on.
-const [command = 'help'] = options.help ? [] : positionals;
+const [command = 'help', ...stray] = options.help ? [] : positionals;
 
 /**
  * The synopsis out of this file's own header. Read once rather than where it is printed, because an argument error
@@ -118,6 +118,14 @@ const ignored = honoured ? passed.filter((flag) => !honoured.includes(flag)) : [
 // Only for a command that has a list: `help` and a typo fall through to the usage below, which says more than this can.
 if (ignored.length > 0) {
   console.error(`${command} does not act on ${ignored.map((flag) => `--${flag}`).join(', ')}\n`);
+  console.error(USAGE);
+  process.exit(1);
+}
+
+// Refused for the reason a flag is: `scan backup.jsonl` would write `inventory.jsonl` and `dex 150 151` walk the whole
+// Pokédex, each looking like it did what was asked.
+if (honoured && stray.length > 0) {
+  console.error(`${command} takes no arguments, only flags: ${stray.join(' ')}\n`);
   console.error(USAGE);
   process.exit(1);
 }
@@ -192,7 +200,8 @@ function dexRange() {
 
   if (from < 1 || from > to || from > LAST_DEX) {
     throw new Error(
-      `--from ${from} --to ${to} covers no species: --from is at least 1, no more than --to and no more than ${LAST_DEX}`,
+      `--from ${from} --to ${to} covers no species: ` +
+        `--from is at least 1, no more than --to and no more than ${LAST_DEX}`,
     );
   }
 
@@ -268,14 +277,15 @@ async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, c
         .join(''),
     );
 
-    const registered = TABS.slice(1)
+    const tabs = TABS.slice(1)
       .filter((tab) => tab.counts(entry))
       .map((tab) => tab.label.toLowerCase());
+    const registered = tabs.length > 0 ? ` — ${tabs.join(', ')}` : '';
+    const notes = entry.notes.length > 0 ? ` (${entry.notes.join('; ')})` : '';
     const forms = entry.forms.length > 1 ? `, ${entry.forms.length} forms` : '';
     const costumes = entry.costumes.length > 0 ? `, ${entry.costumes.length} costumes` : '';
     console.error(
-      `#${entry.dex} ${entry.species} ${entry.caught ? 'caught' : 'seen'}${forms}${costumes}` +
-        `${registered.length > 0 ? ` — ${registered.join(', ')}` : ''}${entry.notes.length > 0 ? ` (${entry.notes.join('; ')})` : ''}`,
+      `#${entry.dex} ${entry.species} ${entry.caught ? 'caught' : 'seen'}${forms}${costumes}${registered}${notes}`,
     );
   }
 
