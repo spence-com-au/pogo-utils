@@ -414,9 +414,9 @@ export interface Row {
   megaLevel: number;
 
   /**
-   * The Mega Evolution it took last, by its `tempEvolution` number, and when that ends, in milliseconds since 1970; null
-   * for a Pokémon that names none. One that has ended keeps its number, so whether it still holds is `until` against
-   * the clock, which the export does not carry and `judge.ts` is handed.
+   * The Mega Evolution it took last, by its `tempEvolution` number, and when that ends, in milliseconds since 1970;
+   * null for a Pokémon that names none. One that has ended keeps its number, so whether it still holds is `until`
+   * against the clock, which the export does not carry and `judge.ts` is handed.
    */
   tempEvolution: { kind: number; until: number } | null;
 

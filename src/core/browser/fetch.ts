@@ -5,7 +5,7 @@
  */
 
 import { said } from '../../errors.js';
-import { fetchOk as fetchStatus } from '../../fetch-ok.js';
+import { fetchOk as fetchStatus } from '../fetch-ok.mts';
 import { GAME_MASTER } from '../../generated.js';
 import { type GameData } from '../game-master.mts';
 
