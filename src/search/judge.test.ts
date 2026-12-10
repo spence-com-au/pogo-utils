@@ -528,6 +528,19 @@ test('types, what hurts them and what the moves hit are read off the game data',
   expect(ask('>water & !>rock & @electric & @normal & !@fire', PIKACHU)).toBe('yes');
 });
 
+test('a Hidden Power is any type but Normal and Fairy, the export not saying which', () => {
+  const hidden: Row = { ...PIKACHU, slots: ['Hidden Power', 'Discharge', null] };
+
+  expect(ask('!@normal & !@fairy & !@1normal', hidden)).toBe('yes');
+  expect(ask('@fire', hidden)).toBe('unsure');
+  expect(ask('!@fire', hidden)).toBe('unsure');
+  expect(ask('@1electric', hidden)).toBe('unsure');
+
+  // Discharge settles what it can: it is Electric, and Electric hits Water hard. Rock it leaves to the Hidden Power.
+  expect(ask('@electric & >water', hidden)).toBe('yes');
+  expect(ask('>rock', hidden)).toBe('unsure');
+});
+
 test('Mega reads the species where the Pokémon itself says nothing', () => {
   expect(ask('mega2', VENUSAUR)).toBe('yes');
   expect(ask('mega1', VENUSAUR)).toBe('no');

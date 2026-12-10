@@ -160,8 +160,20 @@ const drops = (node: Node): boolean =>
     : node.kind === 'name' && /^@\d?$/.test(node.text.trim());
 
 /**
+ * Hidden Power, whose type is the Pokémon's own and not the Normal the game master gives it, and the types it never
+ * takes. The export holds every one as move 281 with nothing to say which type, and no formula tried reproduces the
+ * game's: Generation 2's from the attack and defence IVs, Generation 3's from the IVs' low bits, nor bits of the
+ * Pokémon's `id`. Checked in the game on 2026-12-11 (#1606) over an export holding 483, `@normal` finds the 4,216 and
+ * `@fairy` the 597 with another move of the type, and each other type finds from 20 to 37 more than its other moves,
+ * 476 in all.
+ */
+const HIDDEN_POWER = 'Hidden Power';
+const NEVER_HIDDEN_POWER = new Set(['Normal', 'Fairy']);
+
+/**
  * Whether any of these moves is one `test` holds of, by its type. A move the game data has no name or no type for is
- * unknown, so it leaves the answer unsure unless another move settles it.
+ * unknown, and so is Hidden Power wherever `test` holds of a type it can take, so either leaves the answer unsure
+ * unless another move settles it.
  */
 function anyMove(data: Collection['data'], moves: readonly Slot[], test: (type: string) => boolean): Answer {
   let unknown = false;
@@ -169,7 +181,9 @@ function anyMove(data: Collection['data'], moves: readonly Slot[], test: (type: 
   for (const move of moves) {
     const type = typeof move === 'string' ? data.combat[move]?.type : undefined;
 
-    if (move !== null && type === undefined) {
+    if (move === HIDDEN_POWER) {
+      unknown ||= Object.keys(data.effectiveness).some((one) => !NEVER_HIDDEN_POWER.has(one) && test(one));
+    } else if (move !== null && type === undefined) {
       unknown = true;
     } else if (type !== undefined && test(type)) {
       return true;
