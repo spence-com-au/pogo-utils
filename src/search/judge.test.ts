@@ -3,7 +3,6 @@
  * reader types them and read through `parse.js` into the tree the page holds.
  */
 
-import { multiplierOf } from '../core/game-master.mts';
 import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
@@ -246,7 +245,7 @@ test('powered past 40 is a level above 40, and level 40 itself is not', () => {
 
 test('powered past 40 counts the power-ups the export keeps apart from the rest of the multiplier', () => {
   // The fixture's Dragonite is at 20 on its `cpMultiplier` alone and at 50 with `additionalCpMultiplier` added (#1351).
-  expect(DRAGONITE.raw.cpMultiplier).toBeLessThan(multiplierOf(DATA, 40) ?? NaN);
+  expect(DRAGONITE.raw.cpMultiplier).toBeLessThan(DATA.cpm.find(([level]) => level === 40)?.[1] ?? NaN);
   expect(DRAGONITE.levels).toEqual([50]);
   expect(ask('candyxl', DRAGONITE)).toBe('yes');
 });
