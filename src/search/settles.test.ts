@@ -1,7 +1,7 @@
 /**
  * Every pill the Search catalogue offers, asked of every kind of Pokémon an export can hold. The page refuses a search
  * that leaves any Pokémon unsure, so a pill `terms.ts` does not leave to the game has to be yes or no on every Pokémon
- * the bundled game data knows all of, and a Pokémon carrying something newer than that data may leave unsure only the
+ * the bundled game data knows all of, and a Pokémon carrying something that data can't place may leave unsure only the
  * pills that read it.
  *
  * The Pokémon are the made-up export's, each also with one field at a time changed to every other value the field
@@ -195,19 +195,19 @@ function idsIn(category: string) {
 }
 
 /**
- * A Pokémon carrying one thing newer than the bundled data, as a release can bring before the data is vended again,
- * beside every pill not left to the game that the thing leaves unsure. A search with one of those is refused until the
- * data catches up.
+ * A Pokémon carrying one thing the bundled data can't place, most often something a release brought before the data
+ * is vended again, beside every pill not left to the game that the thing leaves unsure. A search with one of those is
+ * refused.
  */
-const NEWER: readonly { what: string; row: Row; unsure: readonly string[] }[] = [
+const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[] = [
   {
+    // The export's own species number still answers a dex span, a generation and `count`.
     what: 'a species the game master lacks',
     row: { ...UNKNOWN, slots: ['Quick Attack', 'Discharge', null] },
     unsure: [
       ...idsIn('type'),
       ...idsIn('weakto'),
       ...idsIn('form'),
-      ...idsIn('generation'),
       'legendary',
       'mythical',
       'ultrabeast',
@@ -217,10 +217,8 @@ const NEWER: readonly { what: string; row: Row; unsure: readonly string[] }[] = 
       'evolvequest',
       'fusion',
       'special',
-      'dex',
       'candykm',
       'megalevel',
-      'count',
       'form(…)',
       'species(…)',
       'pika',
@@ -285,7 +283,7 @@ const NEWER: readonly { what: string; row: Row; unsure: readonly string[] }[] = 
   },
 ];
 
-test.each(NEWER)('$what leaves unsure only the pills that read it', ({ row, unsure }) => {
+test.each(UNPLACED)('$what leaves unsure only the pills that read it', ({ row, unsure }) => {
   const found = PILLS.filter((pill) => !pill.leftToGame && unsureOn(pill, row)).map(({ name }) => name);
 
   expect(found.toSorted()).toEqual(unsure.toSorted());
