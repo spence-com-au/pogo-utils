@@ -176,7 +176,7 @@ export interface Mon {
    * The CP and the `additionalCpMultiplier` a Best Buddy has without its boost, filled in on the buddy alone while it
    * is out, and 0 on the rest. Out as the buddy, the user's Best Buddy Dialga at 40 read `cp` 4071 and an
    * `additionalCpMultiplier` that puts it at 41, beside a `preBoostedCp` of 4020 and a
-   * `preBoostedAdditionalCpMultiplier` that puts it at 40, and no other of its 13,497 Pokémon had either field set.
+   * `preBoostedAdditionalCpMultiplier` that puts it at 40, and no other of its 13,491 Pokémon had either field set.
    */
   preBoostedCp?: number;
   preBoostedAdditionalCpMultiplier?: number;
