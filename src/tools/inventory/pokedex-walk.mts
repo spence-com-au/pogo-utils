@@ -463,7 +463,7 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
       return shot;
     }
 
-    throw new Error(`no tile in sight in ${region ?? 'the region'} opened an entry; open one by hand and run again`);
+    throw new Error(`no tile in sight in ${region} opened an entry; open one by hand and run again`);
   };
 
   /**
