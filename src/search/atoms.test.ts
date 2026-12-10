@@ -662,6 +662,9 @@ test('`level(…)` turns Copy off and comes back through a link and the box as t
   expect(localOnly).toEqual(['level(20.5..30)', 'level(25)']);
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
   expect(read(clauses.join('&')).tree).toEqual(tree);
+
+  // Not `candyxl`, which leaves out a Best Buddy at 40 that this reads at 41 while it is out.
+  expect(clausesOf(treeOf('level(40.5-)')).localOnly).toEqual(['level(40.5-)']);
 });
 
 /**
