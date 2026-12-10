@@ -7,7 +7,7 @@ import { multiplierOf } from '../core/game-master.mts';
 import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
-import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
+import { parseSnapshot, rowsOf, type MegaForm, type Row } from '../tools/inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
 import { compose, presetTree } from './query.js';
@@ -419,11 +419,14 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   expect(ask('rocket & !raid & !gbl & !snapshot & !research', CHARMANDER)).toBe('yes');
   expect(ask('snapshot & !raid & !rocket & !gbl & !research', PIKACHU_COSTUME)).toBe('yes');
 
-  // A sub-raid term is `no` where the Pokémon is not from a raid at all, and `unsure` on a raid catch since the case
-  // does not say which kind of raid.
+  // A kind of raid is `no` where the Pokémon is not from a raid at all.
   expect(ask('remoteraid, exraid, megaraid, primalraid', PIKACHU)).toBe('no');
-  expect(ask('remoteraid, exraid, megaraid, primalraid', MAROWAK)).toBe('unsure');
   expect(ask('remoteraid, exraid, megaraid, primalraid', SINISTEA)).toBe('no');
+
+  // On a raid catch nothing says whether the raid was remote, and `exraid` and `primalraid` find nothing, as the
+  // game's own do. Alolan Marowak has no Mega, so no Mega Raid gave it.
+  expect(ask('remoteraid', MAROWAK)).toBe('unsure');
+  expect(ask('exraid, primalraid, megaraid', MAROWAK)).toBe('no');
 
   // A case no pill names reads `no` for every origin term, so an origin exclusion like `!raid & !research & ...` holds:
   // the tutorial starter (8), a Power Spot catch (10), an Incense (11) or Lure (12) encounter, a Max Battle (13).
@@ -447,9 +450,43 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
     expect(ask('remoteraid, exraid, megaraid, primalraid', row)).toBe('no');
   }
 
-  // A case past the game's enum is a kind of catch newer than this reader, which the game might count under a pill.
+  // A case past the game's enum is a kind of catch newer than this reader, which the game might count under a pill —
+  // any but the two that find nothing.
   const NEWER: Row = { ...PIKACHU, origin: null };
   expect(ask('raid, research, rocket, gbl, snapshot', NEWER)).toBe('unsure');
+  expect(ask('remoteraid, megaraid', NEWER)).toBe('unsure');
+  expect(ask('exraid, primalraid', NEWER)).toBe('no');
+});
+
+test('a raid catch with a Mega form it never took itself came from a Super Mega Raid', () => {
+  // Marowak's raid catch, made the species asked for. Starmie and Mewtwo have Megas, and Kyogre a Primal Reversion.
+  const catchOf = (dex: number, megaForms: MegaForm[], megaEvolved: boolean | null, traded = false): Row => ({
+    ...MAROWAK,
+    dex,
+    form: null,
+    traded,
+    megaForms,
+    megaEvolved,
+  });
+
+  // A Super Mega Raid lists the boss's form, Mega Starmie's or Mega Mewtwo Y's, on a Pokémon that never Mega Evolved.
+  expect(ask('raid & megaraid', catchOf(121, ['mega'], false))).toBe('yes');
+  expect(ask('raid & megaraid', catchOf(150, ['megay'], false))).toBe('yes');
+
+  // An ordinary Mega Raid lists nothing, so a raid catch of a species with a Mega may still be one, and so may an
+  // older export's, which carries neither field. A Pokémon that has Mega Evolved since lists the form either way, and a
+  // trade might clear the flag, so neither tells. A Primal Reversion's form is not a Mega's.
+  expect(ask('megaraid', catchOf(121, [], false))).toBe('unsure');
+  expect(ask('megaraid', catchOf(121, [], null))).toBe('unsure');
+  expect(ask('megaraid', catchOf(121, ['mega'], true))).toBe('unsure');
+  expect(ask('megaraid', catchOf(121, ['mega'], false, true))).toBe('unsure');
+  expect(ask('megaraid', catchOf(382, ['primal'], false))).toBe('unsure');
+
+  // A species the game master does not know might have a Mega, so its raid catch is unsure too.
+  expect(ask('megaraid', { ...UNKNOWN, origin: 'raid' })).toBe('unsure');
+
+  // A Mega form on a Pokémon caught in the wild is the reader's own Mega Evolution.
+  expect(ask('megaraid', { ...catchOf(121, ['mega'], true), origin: 'wild' })).toBe('no');
 });
 
 test('the catch date is counted in days where the reader is, and in the year it fell in', () => {

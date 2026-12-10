@@ -171,6 +171,15 @@ export interface Mon {
    * case they are, a wild catch during GO Fest as much as a Community Day research reward.
    */
   originEvents?: readonly string[];
+
+  /**
+   * The Mega forms it lists, by the numbers `MEGA_FORMS` names. Mega Evolving it adds the form and sets
+   * `hasMegaEvolved`. A Super Mega Raid's catch comes with the boss's form listed and `hasMegaEvolved` false.
+   */
+  megaEvolvedForms?: readonly number[];
+
+  /** Whether it has Mega Evolved itself, which the form a Super Mega Raid gives does not set. */
+  hasMegaEvolved?: boolean;
 }
 
 /**
@@ -242,6 +251,9 @@ export interface Raw {
 
   /** The event badges `originEvents` gave, the empty list for a Pokémon caught outside any event. */
   originEvents: readonly string[];
+
+  /** The forms `megaEvolvedForms` gave, empty for one that lists none and for an export that leaves them out. */
+  megaEvolvedForms: readonly number[];
 
   /** The background's number in the game's `LocationCard` enum, 0 for none. */
   locationCard: number;
@@ -320,6 +332,21 @@ export const ORIGINS = {
 } as const satisfies Record<number, string>;
 
 export type Origin = (typeof ORIGINS)[keyof typeof ORIGINS];
+
+/**
+ * The forms a Pokémon takes for a while, by the game's `HoloTemporaryEvolutionId`: the three kinds of Mega Evolution, a
+ * Primal Reversion and an Ultra Burst. A Mega's `tempEvolution` in the game master numbers them the same way, and
+ * `snapshot.test.mts` holds the numbers to the protocol package's.
+ */
+export const MEGA_FORMS = {
+  1: 'mega',
+  2: 'megax',
+  3: 'megay',
+  4: 'primal',
+  6: 'ultra',
+} as const satisfies Record<number, string>;
+
+export type MegaForm = (typeof MEGA_FORMS)[keyof typeof MEGA_FORMS];
 
 /**
  * The move in one slot: its name, the game's number for a move the game master does not name — one Niantic added since
@@ -419,6 +446,18 @@ export interface Row {
    * the clock, which the export does not carry and `judge.ts` is handed.
    */
   tempEvolution: { kind: number; until: number } | null;
+
+  /**
+   * The Mega forms it lists: each it has Mega Evolved into, and the boss's on a Super Mega Raid's catch. A number past
+   * `MEGA_FORMS` is left out, and an export that leaves `megaEvolvedForms` out lists none.
+   */
+  megaForms: readonly MegaForm[];
+
+  /**
+   * Whether it has Mega Evolved itself, null for an export that does not say. The form a Super Mega Raid gives leaves
+   * it false.
+   */
+  megaEvolved: boolean | null;
 
   /**
    * The ball it was caught in, `none` for the enum's unset 0, which names no ball, and null for a number past `BALLS`,
@@ -626,6 +665,15 @@ function named<Name extends string>(table: Readonly<Record<number, Name>>, numbe
   return number === 0 ? 'none' : (table[number] ?? null);
 }
 
+/** The Mega forms `megaEvolvedForms` lists, by name, a number `MEGA_FORMS` lacks left out. */
+function megaFormsOf(numbers: readonly number[]): MegaForm[] {
+  return numbers.flatMap((number) => {
+    const form = named(MEGA_FORMS, number);
+
+    return form === null || form === 'none' ? [] : [form];
+  });
+}
+
 /** The row for one stored Pokémon. */
 function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string, string>): Row {
   const display = mon.pokemonDisplay;
@@ -693,6 +741,8 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
     megaLevel: display?.megaEvolutionLevel?.level ?? 0,
     tempEvolution: temporary === 0 ? null : { kind: temporary, until: display?.temporaryEvolutionFinishMs ?? 0 },
+    megaForms: megaFormsOf(mon.megaEvolvedForms ?? []),
+    megaEvolved: mon.hasMegaEvolved ?? null,
     ball: named(BALLS, mon.pokeball),
     origin: named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
     events: mon.originEvents ?? [],
@@ -715,6 +765,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       additionalCpMultiplier: mon.additionalCpMultiplier,
       originDetailCase: mon.originDetail?.originDetailCase ?? null,
       originEvents: mon.originEvents ?? [],
+      megaEvolvedForms: mon.megaEvolvedForms ?? [],
       locationCard: card,
       pokeball: mon.pokeball,
     },

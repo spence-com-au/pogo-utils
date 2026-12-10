@@ -210,12 +210,37 @@ test('the last Mega Evolution and when it ends have to be there, each a number',
 
 test('an optional Mon field is checked when present, left alone when absent', () => {
   const absent = sample();
-  (absent.pokemons as Bag[])[0] = drop(firstMon(absent), ['buddyKmWalked', 'originDetail', 'originEvents']);
+  (absent.pokemons as Bag[])[0] = drop(firstMon(absent), [
+    'buddyKmWalked',
+    'originDetail',
+    'originEvents',
+    'megaEvolvedForms',
+    'hasMegaEvolved',
+  ]);
   expect(pathFor(absent)).toBeNull();
 
   const bad = sample();
   firstMon(bad).originDetail = { originDetailCase: 'wild' };
   expect(pathFor(bad)).toBe('$.pokemons[0].originDetail.originDetailCase');
+});
+
+test('the Mega forms are a list of numbers beside a boolean, as the export has them', () => {
+  const ok = sample();
+  firstMon(ok).megaEvolvedForms = [2, 3];
+  firstMon(ok).hasMegaEvolved = false;
+  expect(pathFor(ok)).toBeNull();
+
+  const named = sample();
+  firstMon(named).megaEvolvedForms = ['TEMP_EVOLUTION_MEGA_X'];
+  expect(pathFor(named)).toBe('$.pokemons[0].megaEvolvedForms[0]');
+
+  const notList = sample();
+  firstMon(notList).megaEvolvedForms = 2;
+  expect(pathFor(notList)).toBe('$.pokemons[0].megaEvolvedForms');
+
+  const bad = sample();
+  firstMon(bad).hasMegaEvolved = 'no';
+  expect(pathFor(bad)).toBe('$.pokemons[0].hasMegaEvolved');
 });
 
 test('breadMoves is a list of Max moves, each a kind and a level by number', () => {

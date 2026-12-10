@@ -11,6 +11,7 @@
 
 import {
   BALLS,
+  MEGA_FORMS,
   ORIGINS,
   parseSnapshot,
   rowsOf,
@@ -336,6 +337,7 @@ test('the raw game IDs are kept beside the row', () => {
     additionalCpMultiplier: 0,
     originDetailCase: 3,
     originEvents: [],
+    megaEvolvedForms: [],
     locationCard: 7,
     pokeball: 5,
   });
@@ -489,6 +491,48 @@ test('a numbered costume says whether it can evolve, and no costume or one named
 
   expect(byDex(25)?.costumeEvolves).toBeNull();
   expect(byForm('PikachuGofest2026CapRed')?.costumeEvolves).toBeNull();
+});
+
+test('the Mega forms are named off their numbers, and none is listed where an older export leaves them out', () => {
+  // The fixture predates both fields, so none of its Pokémon lists a form or says whether it has Mega Evolved.
+  expect(rows.map((row) => [row.megaForms, row.megaEvolved])).toEqual(rows.map(() => [[], null]));
+
+  const marowak = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'MarowakAlola');
+
+  if (!marowak) {
+    throw new Error('the fixture has no Alolan Marowak');
+  }
+
+  const listing = (megaEvolvedForms: number[], hasMegaEvolved: boolean) =>
+    rowsOf({ ...SNAPSHOT, pokemons: [{ ...marowak, megaEvolvedForms, hasMegaEvolved }] }, DATA)[0];
+
+  // Mega Y's form, as a Super Mega Raid leaves it on a Pokémon that has never Mega Evolved, and Mega Y then Mega X on
+  // one that has.
+  expect(listing([3], false)).toMatchObject({ megaForms: ['megay'], megaEvolved: false });
+  expect(listing([3, 2], true)).toMatchObject({ megaForms: ['megay', 'megax'], megaEvolved: true });
+  expect(listing([1, 4, 6], true)?.megaForms).toEqual(['mega', 'primal', 'ultra']);
+
+  // The enum's unset and a number the table lacks name no form, though the raw numbers keep them.
+  expect(listing([0, 5, 1], true)).toMatchObject({ megaForms: ['mega'], raw: { megaEvolvedForms: [0, 5, 1] } });
+});
+
+/**
+ * Read against the installed protocol package, as the balls are. Its `PokemonProto` lists `mega_evolved_forms` as
+ * `HoloTemporaryEvolutionId`s, so a version that renumbers that enum, adds a form to it, or drops or renames either
+ * field fails here in its Dependabot pull request rather than reading every Pokémon's forms wrong.
+ */
+test('the Mega forms are numbered as the protocol package’s `HoloTemporaryEvolutionId` numbers them', () => {
+  const typings = readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.d.ts'), 'utf8');
+  const proto = /\binterface IPokemonProto \{([^}]*)\}/.exec(typings)?.[1] ?? '';
+  const forms = /\benum HoloTemporaryEvolutionId \{([^}]*)\}/.exec(typings)?.[1] ?? '';
+  const numbered = [...forms.matchAll(/TEMP_EVOLUTION_(\w+) = (\d+)/g)].map(
+    ([, name = '', number]) => [Number(number), name.replaceAll('_', '').toLowerCase()] as const,
+  );
+
+  expect(proto).toMatch(/\bmega_evolved_forms\?: \(POGOProtos\.Rpc\.HoloTemporaryEvolutionId\[\]\|null\);/);
+  expect(proto).toMatch(/\bhas_mega_evolved\?: \(boolean\|null\);/);
+  expect(numbered[0]).toEqual([0, 'unset']);
+  expect(Object.fromEntries(numbered.slice(1))).toEqual(MEGA_FORMS);
 });
 
 test('the trainer comes off the account block, and is null where the export leaves one out or names none', () => {

@@ -2,8 +2,8 @@
  * A query asked of the reader's own Pokémon, read off PGSharp's export rather than typed into the game.
  *
  * **Three answers, not two.** The export and the bundled game data know most of what a search asks but not all of it:
- * nothing here knows which kind of raid a Pokémon came from, its buddy level short of Best Buddy, or the weather
- * where the reader is. A pill asked one of those is `unsure`, and it
+ * nothing here knows whether a raid was remote or an ordinary Mega Raid, a Pokémon's buddy level short of Best Buddy,
+ * or the weather where the reader is. A pill asked one of those is `unsure`, and it
  * stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in an `all` is a `no` and a
  * `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps `yes` and `no` and leaves
  * `unsure` as it is, which is why a pill that cannot be judged is not simply dropped: `!evolve` dropped would match
@@ -18,7 +18,7 @@ import { effectiveness, type Form, type GameData } from '../core/game-master.mts
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
-import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
+import { type MaxMoves, type MegaForm, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
 import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
@@ -64,14 +64,47 @@ const ORIGIN_TERMS: Record<Origin | 'none', OriginTerm | null> = {
   breadbattle: null,
 };
 
+/** The three kinds of Mega Evolution, as against a Primal Reversion or an Ultra Burst. */
+const MEGAS: ReadonlySet<MegaForm> = new Set(['mega', 'megax', 'megay']);
+
+/**
+ * Whether a raid catch came from a Mega Raid. The export keeps no kind of raid, but a Super Mega Raid leaves a mark:
+ * Niantic has a Pokémon "caught from Super Mega Raids" come with Mega Level 1 unlocked, and the export lists the boss's
+ * Mega form on it without the `hasMegaEvolved` that Mega Evolving it sets. In the user's export of 10 December 2026,
+ * the 95 raid catches with a Mega form all came on Super Mega Raid days — GO Fest's Mega Mewtwo, X on the Saturday of
+ * the Mega Finale and Y on the Sunday, then Mega Raichu, Starmie, Staraptor, Chandelure and Clefable — and no Pokémon
+ * outside them had a form without having Mega Evolved. That the game's `megaraid` finds them is inferred from Niantic
+ * calling these "a brand-new type of Mega Raid", not checked.
+ *
+ * An ordinary Mega Raid leaves no mark: in the same export the two Gengar caught in Mega Gengar's raid week list no
+ * form, and nor does any other raid catch of the Mega Finale weekend, though its Gyms without Mega Mewtwo held only
+ * Mega Raids. So the rest of a species with a Mega stays unsure, as does a Super Mega Raid catch that has since Mega
+ * Evolved or been traded, which might have set or cleared the flag. A species with no Mega is a settled `no`: a Mega
+ * Raid's catch is the boss's own species, and no species with a Mega evolves any further.
+ */
+function megaRaid(row: Row, megas: ReadonlySet<number>): Answer {
+  if (row.megaEvolved === false && !row.traded && row.megaForms.some((form) => MEGAS.has(form))) {
+    return true;
+  }
+
+  return row.dex === null || megas.has(row.dex) ? null : false;
+}
+
 /**
  * The answer an origin term reads off how the Pokémon was caught. `raid`, `rocket`, `gbl`, `snapshot` and `research`
  * fall straight out of the mapping — the origin is one of them, or none of them for one no pill names, which is `no`
- * either way. The sub-raid terms (`remote`, `exraid`, `megaraid`, `primalraid`) stay unsure on a raid catch, since
- * the export does not say which kind of raid, and read `no` where the Pokémon is not from a raid at all.
+ * either way. The export does not say which kind of raid, so the kinds of raid read `no` where the Pokémon is not from
+ * a raid at all and part ways on a raid catch:
+ *
+ * - `remote` stays unsure, since nothing in the export tells a remote raid from one done in person.
+ * - `megaraid` is settled where `megaRaid` can settle it.
+ * - `exraid` and `primalraid` are `no` for every Pokémon, as the game answers them. The game has kept the kind of raid
+ *   only since 8 October 2020 and Niantic stopped inviting anyone to EX Raids in March 2020, so the community phrase
+ *   list has `exraid` finding nothing. It has `primalraid` finding nothing too, as a bug, even for a Pokémon whose
+ *   detail screen reads "Caught at a Primal Raid".
  *
  * An origin past `ORIGINS` is a kind of catch newer than it, which might be one the game counts under a pill, so it
- * stays unsure.
+ * stays unsure but for those two.
  *
  * The id for Remote raid is `remote` rather than `remoteraid`, which is the typed term the parser folds into it —
  * `terms.ts` reads `id: 'remote', term: 'remoteraid'` for the pill.
@@ -79,15 +112,24 @@ const ORIGIN_TERMS: Record<Origin | 'none', OriginTerm | null> = {
 function originAnswer(
   id: 'raid' | 'remote' | 'exraid' | 'megaraid' | 'primalraid' | 'research' | 'rocket' | 'gbl' | 'snapshot',
   row: Row,
+  megas: ReadonlySet<number>,
 ): Answer {
+  if (id === 'exraid' || id === 'primalraid') {
+    return false;
+  }
+
   if (row.origin === null) {
     return null;
   }
 
   const term = ORIGIN_TERMS[row.origin];
 
-  if (id === 'remote' || id === 'exraid' || id === 'megaraid' || id === 'primalraid') {
+  if (id === 'remote') {
     return term === 'raid' ? null : false;
+  }
+
+  if (id === 'megaraid') {
+    return term === 'raid' ? megaRaid(row, megas) : false;
   }
 
   return term === id;
@@ -621,7 +663,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'rocket':
       case 'gbl':
       case 'snapshot':
-        return originAnswer(id, row);
+        return originAnswer(id, row, megas);
       default:
         return null;
     }

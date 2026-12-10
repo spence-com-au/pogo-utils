@@ -124,6 +124,10 @@ function asStringArray(value: unknown, path: string): void {
   list.forEach((entry, index) => asString(entry, `${path}[${index}]`));
 }
 
+function asNumberArray(value: unknown, path: string): void {
+  asArray(value, path).forEach((entry, index) => asNumber(entry, `${path}[${index}]`));
+}
+
 /** A background: null for none, or the card it shows. */
 function asLocationCard(value: unknown, path: string): void {
   if (value === null) {
@@ -249,6 +253,8 @@ const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
 
     asNumber(detail.originDetailCase, `${path}.originDetailCase`);
   },
+  megaEvolvedForms: asNumberArray,
+  hasMegaEvolved: asBoolean,
 };
 
 /** Walk a table of `Record<K, Check>` as `[path, check]` pairs, once at module load. */
