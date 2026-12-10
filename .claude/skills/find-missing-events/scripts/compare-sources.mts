@@ -1,6 +1,7 @@
 /**
- * Line up everything pokemongo.com has announced against the two sources the Events page merges, and report what
- * nothing here accounts for.
+ * Line up everything pokemongo.com has announced against the two sources the Events page merges, and print four lists:
+ * articles no source names that have not yet finished, undated ones whose headline names an event a source holds,
+ * in-person listings no source names, and still-running articles `data/events.json` links to but may hold only in part.
  *
  * Reads the whole news archive, the in-person index, the ScrapedDuck feed and `data/events.json`, matches articles to
  * events by slug, and dates each unmatched article by the furthest-future date its prose names (`latestDateNamed`).
