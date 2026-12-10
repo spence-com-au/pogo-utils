@@ -300,8 +300,15 @@ const REGISTRY: readonly Atom[] = [
 
   /*
    * The level, in halves, which the game's search has no term for: the one `levelOf` in `snapshot.mts` reads off the
-   * whole CP multiplier. `judge.ts` reads `candyxl` as `level(40.5-)`, but Copy does not write the one for the other:
-   * nobody has checked on the phone that the game's `candyxl` finds the same Pokémon.
+   * whole CP multiplier. That takes in a Best Buddy's boost while it is out as the buddy, since the export adds the
+   * boost to `additionalCpMultiplier` and keeps the level without it in `preBoostedAdditionalCpMultiplier`: a Best
+   * Buddy at 40 reads as 41 here, and one at 50 as the 51 `LEVEL_SPAN` runs to.
+   *
+   * So Copy does not write `candyxl` for `level(40.5-)`, as the game's `candyxl` reads the level without the boost. On
+   * the user's account on 10 December 2026, with a Best Buddy Dialga at 40 out as the buddy, the game's `candyxl` found
+   * 82 Pokémon and `level(40.5-)` 83. The 82 were the same Pokémon, among them strong catches at 41 to 45 never powered
+   * up and three at 40.5. The 83rd was the Dialga, which the game left out, though its `cp` found the Dialga by the
+   * boosted CP. `judge.ts` still reads `candyxl` as `level(40.5-)`, which counts that Dialga too: #1586.
    */
   atom(
     {
