@@ -133,7 +133,8 @@ test('URL and CATEGORIES are left out when the event has no link or heading', ()
 test.for(['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>'])(
   'a link %s is published neither as the URL nor in the description',
   (link) => {
-    // The calendar leaves this site for whoever subscribed, so a link `webLink` would keep off a page is kept off it too.
+    // The calendar leaves this site for whoever subscribed, so a link `webLink` would keep off a page is kept off it
+    // too.
     const lines = vevent(event({ link }), {});
 
     expect(lines.some((line) => line.startsWith('URL:'))).toBe(false);
