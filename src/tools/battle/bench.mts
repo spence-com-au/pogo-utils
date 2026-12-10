@@ -14,7 +14,17 @@ import { type Card } from './party.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
 import { type Sighting } from './read.mts';
 import { type Reporter } from './reporter.mts';
-import { activeOf, clearerOf, counterOf, nextOut, refugeOf, resisterOf, stripperOf, type Switch } from './strategy.mts';
+import {
+  activeOf,
+  clearerOf,
+  counterOf,
+  nextOut,
+  refugeOf,
+  resisterOf,
+  stripperOf,
+  typesOf,
+  type Switch,
+} from './strategy.mts';
 
 /**
  * How long after a bench card's tap our HUD is read again to see whether the switch took, in milliseconds. Recorded on
@@ -26,11 +36,11 @@ export const SWITCHED_MS = 2_000;
 /**
  * How many reads telling nothing of a switch of ours it waits through for one that does, after which it is taken to
  * have gone through, as its tap took it and the run has played it since. A nickname names neither Pokémon, two cards
- * near the league's cap can show one CP, and labels unread, or held by both cards, tell neither: read after read, the
- * switch would keep every other switch of ours from being decided, the hold for the opponent's charged move from being
- * weighed and any lit button whose label is unread from being thrown, until ours fainted. Three, the first
- * `SWITCHED_MS` after the tap and the rest `READ_MS` apart while the HUD is up, 8s in all, leave room for a read that a
- * fast move's flash or a banner over the HUD spoils.
+ * near the league's cap can show one CP, two species can share a typing, and type icons or labels unread, or labels
+ * held by both cards, tell neither: read after read, the switch would keep every other switch of ours from being
+ * decided, the hold for the opponent's charged move from being weighed and any lit button whose label is unread from
+ * being thrown, until ours fainted. Three, the first `SWITCHED_MS` after the tap and the rest `READ_MS` apart while the
+ * HUD is up, 8s in all, leave room for a read that a fast move's flash or a banner over the HUD spoils.
  */
 const UNTOLD_READS = 3;
 
@@ -132,9 +142,9 @@ export class Bench {
   // Whether the opponent's switch just read is still to be answered, and the switch of ours chosen, tapped on the first
   // frame `Player` lets a bench card be once the opponent's newcomer has flown in, at `landing`: a counter to the
   // opponent's switch, or a switch to bank energy, `strip` where it is to draw a shield. Once tapped, the switch is
-  // judged by the first read from `SWITCHED_MS` on to tell it, by our name, our CP or our labels: the one tapped away
-  // from still out is the tap refused, which leaves it out, and `UNTOLD_READS` telling nothing are the tap taken to
-  // have gone through. And whether a tap has been dropped since the newcomer came in.
+  // judged by the first read from `SWITCHED_MS` on to tell it, by our name, our CP, our types or our labels: the one
+  // tapped away from still out is the tap refused, which leaves it out, and `UNTOLD_READS` telling nothing are the tap
+  // taken to have gone through. And whether a tap has been dropped since the newcomer came in.
   #answer = false;
   #chosen: Chosen | undefined;
   #landing = -Infinity;
@@ -219,13 +229,13 @@ export class Bench {
 
   /**
    * The switch under way judged by our HUD as a read begun at `at` shows it, at `now`: by which of the two it names,
-   * where it names either and they differ, before our CP, and that before the labels. Palkia's `CP 4673` read as
-   * `CP 44673`, and so as no CP at all, for 16s after its switch was dropped, its name read throughout; a nickname
-   * names neither. Undefined where nothing is under way, or the read tells neither and is not yet the `UNTOLD_READS`th
-   * to, which takes the switch to have gone through.
+   * where it names either and they differ, before our CP, that before our types, and those before the labels. Palkia's
+   * `CP 4673` read as `CP 44673`, and so as no CP at all, for 16s after its switch was dropped, its name read
+   * throughout; a nickname names neither. Undefined where nothing is under way, or the read tells neither and is not
+   * yet the `UNTOLD_READS`th to, which takes the switch to have gone through.
    */
   judge(
-    { own, ownCp, moves }: Pick<Sighting, 'own' | 'ownCp' | 'moves'>,
+    { own, ownCp, ownTypes, moves }: Pick<Sighting, 'own' | 'ownCp' | 'ownTypes' | 'moves'>,
     at: number,
     party: readonly Card[],
     now: number,
@@ -258,12 +268,35 @@ export class Bench {
             ? false
             : undefined;
 
-    // The labels read, held by one of the two cards and not the other, tell where the names and CPs do not.
+    // Our type icons, read as a typing one card's species can have and the other's cannot, tell where the CPs do not:
+    // neither a nickname nor a shared CP hides them. An icon not read clearly leaves them unread, and a card whose
+    // species has no typing known tells nothing by them.
+    const typed = (slot: number) => {
+      const species = party[slot]?.species ?? null;
+
+      if (species === null || ownTypes === null) {
+        return undefined;
+      }
+
+      const typings = typesOf(this.#data, { species });
+
+      return typings.length === 0
+        ? undefined
+        : typings.some(
+            (typing) => typing.length === ownTypes.length && typing.every((type) => ownTypes.includes(type)),
+          );
+    };
+
+    const typedWas = typed(switching.from);
+    const typedTo = typed(switching.slot);
+    const byTypes = typedWas === undefined || typedTo === undefined || typedWas === typedTo ? undefined : typedWas;
+
+    // The labels read, held by one of the two cards and not the other, tell where the names, CPs and types do not.
     const fits = (slot: number) => activeOf(this.#data, party, new Set(), moves.values(), slot) === slot;
     const fitsWas = fits(switching.from);
     const byMoves = fitsWas === fits(switching.slot) ? undefined : fitsWas;
 
-    const stayed = byName ? own === was : (byCp ?? byMoves);
+    const stayed = byName ? own === was : (byCp ?? byTypes ?? byMoves);
 
     // A read that tells neither leaves the switch to the next, until `UNTOLD_READS` have: then it stands as tapped,
     // ours taken to have gone in.

@@ -10,7 +10,7 @@ import { NO_STAGE_PAIR, NO_STAGES } from './damage.mts';
 import { place } from './layout.mts';
 import { type Card } from './party.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
-import { nextOut } from './strategy.mts';
+import { nextOut, type Typing } from './strategy.mts';
 import { DATA } from '../../testing/game-master.mts';
 
 /** A stream frame's size, which the bench's cards are placed on. */
@@ -55,12 +55,13 @@ function fieldOf(party: readonly string[], slot: number, over: Partial<Field> = 
   };
 }
 
-/** A read of our HUD naming `own`, at `ownCp`, with `moves` under the buttons. */
-const hud = (own: string | null, ownCp: number | null = null, moves = new Map<number, string>()) => ({
-  own,
-  ownCp,
-  moves,
-});
+/** A read of our HUD naming `own`, at `ownCp`, with `moves` under the buttons and `ownTypes` off the icons. */
+const hud = (
+  own: string | null,
+  ownCp: number | null = null,
+  moves = new Map<number, string>(),
+  ownTypes: Typing | null = null,
+) => ({ own, ownCp, ownTypes, moves });
 
 /** A bench and what it tells, each event after the side it is of. */
 function benchOf(): { bench: Bench; events: string[] } {
@@ -236,7 +237,7 @@ function nicknamed(cps: readonly number[], tappedAt: number | null) {
   return { bench, events, party };
 }
 
-// Near a league's cap, two of ours can share a CP, which then tells neither: the labels do.
+// Near a league's cap, two of ours can share a CP, which then tells neither: with no type icon read, the labels do.
 test.each([
   ['Kyogre’s', 'Blizzard', 'took'],
   ['Tyranitar’s', 'Stone Edge', 'refused'],
@@ -246,6 +247,18 @@ test.each([
   expect(bench.judge(hud(null, 2400), 5_000, party, 5_000), 'no label read').toBe(undefined);
   expect(bench.switching).toBe(true);
   expect(bench.judge(hud(null, 2400, new Map([[0.31, label]])), 6_000, party, 6_000)?.kind).toBe(kind);
+});
+
+// Where the CPs tell neither, our type icons do, drawn in either order: Kyogre is Water, Tyranitar Dark and Rock. A
+// typing neither card's species has, Giratina's here, tells nothing.
+test.each([
+  [['Water'], 'took'],
+  [['Rock', 'Dark'], 'refused'],
+  [['Ghost', 'Dragon'], undefined],
+] as const)('judges a switch between two of the same CP by our type icons showing %j', (types, kind) => {
+  const { bench, party } = nicknamed([2400, 2400], 2400);
+
+  expect(bench.judge(hud(null, 2400, new Map(), types), 5_000, party, 5_000)?.kind).toBe(kind);
 });
 
 // Our CP unread as the card is tapped, as Palkia's `CP 44673` was, the cards' CPs stand for it.
@@ -259,8 +272,8 @@ test.each([
   expect(bench.judge(hud(null, cp), 5_000, party, 5_000)?.kind).toBe(kind);
 });
 
-// Nicknamed, the same CP on both cards and no label read, read after read, the switch is told by nothing: taken to have
-// gone through, as the tap took it, rather than holding back every decision until ours faints.
+// Nicknamed, the same CP on both cards and neither type icon nor label read, read after read, the switch is told by
+// nothing: taken to have gone through, as the tap took it, rather than holding back every decision until ours faints.
 test('takes a switch no read tells as gone through after three reads', () => {
   const { bench, events, party } = nicknamed([2400, 2400], 2400);
   const untold = hud(null, 2400);
@@ -301,8 +314,8 @@ test('sends in after a faint the slot whose banked energy finishes the opponent'
   });
 });
 
-// Nicknamed with no CP or label read, the switch is taken to have gone through, so Giratina is on the bench as the tap
-// left it, with Dragon Pulse banked.
+// Nicknamed with no CP, type icon or label read, the switch is taken to have gone through, so Giratina is on the bench
+// as the tap left it, with Dragon Pulse banked.
 test('keeps what a switch taken to have gone through banked', () => {
   const { bench, party } = giratinaBanked();
 

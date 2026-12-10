@@ -231,16 +231,17 @@ test('throws nothing lit while a switch of ours is still to be judged', async ()
 /**
  * Giratina switches to Umbreon to bank Shadow Sneak, as above with our shields held, and from the tap on, the HUD tells
  * neither: ours named by its nickname, `93%`, as throughout, the `CP` before its CP painted out so that its CP goes
- * unread, and Shadow Sneak's label painted out, its button still lit. The tap forgot our moves, so the lit button waits
- * for a read to judge the switch, which none can: it would wait until ours fainted. Three reads telling nothing, the
- * switch is taken to have gone through, and Shadow Sneak is thrown, unnamed.
+ * unread, our type icons, Giratina's Ghost and Dragon, painted out, and Shadow Sneak's label painted out, its button
+ * still lit. The tap forgot our moves, so the lit button waits for a read to judge the switch, which none can: it would
+ * wait until ours fainted. Three reads telling nothing, the switch is taken to have gone through, and Shadow Sneak is
+ * thrown, unnamed.
  */
 test('takes a switch of ours that no read tells as gone through, and throws what is lit', async () => {
   const icons = withSpecies({ Zeraora: 'Umbreon', Gyarados: 'Giratina' });
   const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...ALL_BALLS);
   const mamoswine = painted(red, [224, 161, 238], ...HELD);
   const untold = painted(
-    painted(mamoswine, [244, 249, 251], [0.27, 0.148, 0.315, 0.185]),
+    painted(mamoswine, [244, 249, 251], [0.27, 0.148, 0.315, 0.185], [0.02, 0.075, 0.12, 0.12]),
     [80, 130, 60],
     [0.3, 1.985, 0.7, 2.06],
   );
