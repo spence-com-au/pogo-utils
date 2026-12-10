@@ -656,7 +656,7 @@ test('an IV atom round-trips through a shared-link fragment', () => {
 });
 
 /** The plain Charmander at the level given, so `level(…)` is judged against numbers the test names. */
-const atLevel = (level: number | null): Row => ({ ...byForm('CharmanderNormal'), level });
+const atLevel = (level: number): Row => ({ ...byForm('CharmanderNormal'), level });
 
 test('`level(…)` reads a level or a span of them, halves included, as one pill holding the value as typed', () => {
   for (const value of ['40', '20.5', '40-', '40.5..', '-30', '30..35.5']) {
@@ -677,10 +677,6 @@ test('`level(…)` holds a level between its ends, both included, and a half pas
   expect(judged('level', '40.5-', atLevel(50))).toBe(true);
   expect(judged('level', '40.5-', atLevel(40))).toBe(false);
   expect(judged('level', '..1.5', atLevel(1))).toBe(true);
-});
-
-test('`level(…)` is unsure of a row with no level', () => {
-  expect(judged('level', '25-', atLevel(null))).toBe(null);
 });
 
 test('`level(…)` judges the fixture’s level as the export works it out', () => {

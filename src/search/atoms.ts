@@ -282,8 +282,8 @@ const REGISTRY: readonly Atom[] = [
 
   /*
    * The level, in halves, which the game's search has no term for: the one `levelOf` in `snapshot.mts` reads off the
-   * whole CP multiplier. A row with none cannot say. `judge.ts` reads `candyxl` as `level(40.5-)`, but Copy does not
-   * write the one for the other: nobody has checked on the phone that the game's `candyxl` finds the same Pokémon.
+   * whole CP multiplier. `judge.ts` reads `candyxl` as `level(40.5-)`, but Copy does not write the one for the other:
+   * nobody has checked on the phone that the game's `candyxl` finds the same Pokémon.
    */
   atom(
     {
@@ -293,7 +293,7 @@ const REGISTRY: readonly Atom[] = [
       example: 'level(40-)',
     },
     levelRange,
-    (span, { level }) => (level === null ? null : holds(span, level)),
+    (span, { level }) => holds(span, level),
   ),
 
   /*
