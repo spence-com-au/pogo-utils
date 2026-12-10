@@ -220,6 +220,8 @@ test.each([
   [['--to=-1'], '--to takes a whole number, not -1'],
   [['--user=-1'], '--user takes a whole number, not -1'],
   [['--user=x'], '--user takes a whole number, not x'],
+  [['--user='], '--user takes a whole number, not \n'],
+  [['--user= '], '--user takes a whole number, not  \n'],
   [['--from=0'], 'covers no species'],
   [['--from=5', '--to=3'], '--from 5 --to 3 covers no species'],
   [['--from=99999'], 'covers no species'],
