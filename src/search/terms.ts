@@ -497,10 +497,9 @@ export const CATEGORIES: readonly Category[] = [
     exhaustive: true,
 
     /*
-     * In slot 4 these are left to the game, as `@4special` and `@4weather` are. Slot 4 holds the move of the Mega a
-     * Pokémon is in, and the community phrase list has `@4` finding a move by its name but not by a type, `special` or
-     * `weather`, without saying what the game finds instead. So `judge.ts` answers none of them, and a search with one
-     * is refused.
+     * In slot 4 these are no more than the start of a move's name, as `@4special` and `@4weather` are. Slot 4 holds the
+     * move of the Mega a Pokémon is in, and in the game `@4psychic` finds nothing on a Mega Mewtwo Y, whose Future
+     * Sight+ is a Psychic move (#1483). So `judge.ts` reads them as names, and no mega move's name starts with a type.
      */
     terms: typeTerms('move', '@'),
   },
