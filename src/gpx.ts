@@ -8,7 +8,7 @@ import { fetchOk } from './core/fetch-ok.mts';
 import { GPX_PATHS } from './generated.js';
 import { GPX_NS, PGR_NS, type PgrField } from './gpx-dialect.js';
 
-/** What a file of ours names as its writer, which is now also what `entryGpx` writes. */
+/** What a file of ours names as its writer. */
 const CREATOR = 'https://github.com/spence-com-au/pogo-utils';
 
 /** Where an `xmlns:` declaration lives, so `setAttributeNS` writes one the serializer reads as a declaration. */
@@ -78,9 +78,9 @@ function childText(el: Element, tag: string, ns?: string): string | null {
 
 /**
  * The text of a `<pgr:*>` field in this element's own `<extensions>`, or null. `tag` is typed by `PGR_FIELDS` rather
- * than left a string: a misspelling answered null, which every caller reads as the file not carrying the field.
- * Matching on namespace and local name leaves the prefix a file's own business, and reads only what the validator's
- * `eventRefs` and field walk read: a foreign `<x:event>` is no event of ours.
+ * than left a string, where a misspelling would answer null, which every caller reads as the file not carrying the
+ * field. Matching on namespace and local name leaves the prefix a file's own business, and reads only what the
+ * validator's `eventRefs` and field walk read: a foreign `<x:event>` is no event of ours.
  *
  * Worth knowing when editing: an editor that does not model foreign extensions drops the whole block on export —
  * gpx.studio is one — so a round trip through such a tool loses these fields.
@@ -154,7 +154,7 @@ export function entryCoords(el: Element): { coords: [number, number]; coordStr: 
 
 /**
  * One `<trk>` or `<wpt>` as a GPX file of its own — what the Copy button hands over. The stored files hold a whole
- * country each, so copying one meant copying all of it under a toast naming the one row that was clicked.
+ * country each, and the toast names only the one row that was clicked, so the copy is that entry alone.
  *
  * Built from the entry's own `ownerDocument` rather than from `document`, and cloned rather than moved, so this
  * neither needs a page nor disturbs the tree the viewer is drawing from. Both namespaces are declared on the `<gpx>`
