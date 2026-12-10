@@ -63,7 +63,7 @@ test('an ordinary Pokémon reads straight off the export', () => {
     max: null,
     cp: 764,
     hp: 86,
-    levels: [20],
+    level: 20,
     iv: { attack: 1, defense: 2, stamina: 3 },
     moves: { fast: 'Quick Attack', charged: ['Discharge'] },
     weight: 6,
@@ -82,7 +82,7 @@ test('a form is named off the suffix, past the species prefix', () => {
     form: 'Attack',
     nickname: 'Sparky',
     lucky: true,
-    levels: [25],
+    level: 25,
   });
 });
 
@@ -92,7 +92,7 @@ test('an accented species folds to meet the export ASCII enum, resolving the for
 
 test("a best buddy's level is its base multiplier and boost together, not the base alone", () => {
   // Dragonite's cpMultiplier (0.5974) is level 20 on its own; its additionalCpMultiplier (0.2429) carries it to 50.
-  expect(byDex(149)).toMatchObject({ species: 'Dragonite', levels: [50] });
+  expect(byDex(149)).toMatchObject({ species: 'Dragonite', level: 50 });
 });
 
 test('a Best Buddy is the one Pokémon the export badges', () => {

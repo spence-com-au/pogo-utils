@@ -364,7 +364,7 @@ export interface Row {
   max: Max | null;
   cp: number;
   hp: number;
-  levels: number[];
+  level: number;
   iv: IVs;
   moves: Moves;
   weight: number;
@@ -543,9 +543,10 @@ function sizeOf(form: Form | null, mon: Mon): Row['size'] {
 /**
  * The level a CP multiplier puts the Pokémon at: the nearest the game master has, which for any real CPM is exact. The
  * caller passes the whole multiplier — `cpMultiplier` plus `additionalCpMultiplier` — since the export keeps what
- * powering a Pokémon up has added apart from the rest, and the level is the two together.
+ * powering a Pokémon up has added apart from the rest, and the level is the two together. A game master with no
+ * multipliers at all is malformed, and throws, as `download.mts` throws over one missing a level.
  */
-function levelsOf(data: GameData, multiplier: number): number[] {
+function levelOf(data: GameData, multiplier: number): number {
   let nearest: number | null = null;
   let closest = Infinity;
 
@@ -558,7 +559,11 @@ function levelsOf(data: GameData, multiplier: number): number[] {
     }
   }
 
-  return nearest === null ? [] : [nearest];
+  if (nearest === null) {
+    throw new Error('the game master has no CP multipliers');
+  }
+
+  return nearest;
 }
 
 /**
@@ -674,7 +679,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     max: display?.breadModeEnum === 1 ? 'dynamax' : display?.breadModeEnum === 2 ? 'gigantamax' : null,
     cp: mon.cp,
     hp: mon.maxStamina,
-    levels: levelsOf(data, mon.cpMultiplier + mon.additionalCpMultiplier),
+    level: levelOf(data, mon.cpMultiplier + mon.additionalCpMultiplier),
     iv: { attack: mon.individualAttack, defense: mon.individualDefense, stamina: mon.individualStamina },
     moves: movesOf(slots),
     slots,

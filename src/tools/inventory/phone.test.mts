@@ -143,7 +143,7 @@ describe.concurrent('scan', () => {
         species: 'Elgyem',
         dex: 605,
         cp: 295,
-        levels: [20],
+        level: 20,
         iv: { attack: 11, defense: 13, stamina: 8 },
         weight: 7.6,
         height: 0.46,
