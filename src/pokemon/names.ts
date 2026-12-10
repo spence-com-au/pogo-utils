@@ -39,20 +39,18 @@ const SPELLINGS: Record<string, string> = {
 };
 
 /**
- * A constant as its name reads, right for every species SPELLINGS does not speak for: `IRON_HANDS` is `Iron Hands`.
+ * Text with its first letter capitalised and the rest left as written: `never a buddy` is `Never a buddy`.
  *
- * `charAt` rather than `word[0]`, which is `string | undefined` to the checker because a segment could be empty — as
- * one would be given a constant spelled `A__B`. None is, checked over every constant `pokedex.js` binds, every form
- * name hung off one and every species, form, type and move constant in the game master. Worth saying rather than
- * assuming, because where the two do differ `charAt` writes a name with a stray space where the index read threw, and
- * quietly is the worse of the two ways to be wrong.
+ * `charAt` rather than `text[0]`, which is `string | undefined` to the checker because the text could be empty — as a
+ * segment `titleise` splits would be given a constant spelled `A__B`. None is, checked over every constant
+ * `pokedex.js` binds, every form name hung off one and every species, form, type and move constant in the game master.
+ * Worth saying rather than assuming, because where the two do differ `charAt` writes a name with a stray space where
+ * the index read threw, and quietly is the worse of the two ways to be wrong.
  */
-export const titleise = (constant: string): string =>
-  constant
-    .toLowerCase()
-    .split('_')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+export const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A constant as its name reads, right for every species SPELLINGS does not speak for: `IRON_HANDS` is `Iron Hands`. */
+export const titleise = (constant: string): string => constant.toLowerCase().split('_').map(capitalise).join(' ');
 
 /**
  * The form names the constant-to-words rule gets wrong: the two Unown that are punctuation, a percentage the constant

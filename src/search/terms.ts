@@ -27,6 +27,7 @@
  */
 
 import { GENERATIONS, LAST_DEX } from '../pokemon/generations.js';
+import { capitalise } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
 import type { GroupField, Sort } from './view.js';
@@ -148,8 +149,6 @@ const TYPES = [
   'steel',
   'fairy',
 ];
-
-const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 /**
  * The eighteen types under one of the four operators that read them, as a group's worth of terms. The game spells each

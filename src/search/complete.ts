@@ -16,7 +16,7 @@
  */
 
 import { ATOMS } from './atoms.js';
-import { fold } from '../pokemon/names.js';
+import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
 import { CATEGORIES, RANGES, wanted, type Category } from './terms.js';
@@ -61,8 +61,6 @@ interface Entry {
   row: Completion;
   aliases?: readonly string[];
 }
-
-const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const RANGE_HELP = 'Add a number or a span, such as `10-20`, `10-` or `-20`.';
 
@@ -111,7 +109,7 @@ const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '')
 
 const LEVEL_ROWS: readonly Entry[] = RANGES.flatMap((range) =>
   (range.levels ?? []).map((name, level) => ({
-    row: { writes: spanned(range, `${level}`), label: capitalised(name), kind: range.label },
+    row: { writes: spanned(range, `${level}`), label: capitalise(name), kind: range.label },
   })),
 );
 
