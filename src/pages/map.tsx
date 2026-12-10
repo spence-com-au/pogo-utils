@@ -382,7 +382,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
           const line = L.polyline(route.latlngs, routeStyle(route)).addTo(map);
           const entry: RouteEntry = { ...route, id: `r${routes.length}`, line, distance: routeDistance(route.latlngs) };
 
-          line.on('click', () => select([entry.id], { pan: false }));
+          line.on('click', (e) => {
+            select([entry.id], { pan: false });
+            bindRoutePopup(entry);
+            line.openPopup(e.latlng);
+          });
           routes.push(entry);
         }
 
@@ -393,7 +397,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
           // An element rather than the string: Leaflet assigns string content with innerHTML, and the name is read out
           // of a GPX file.
           marker.bindTooltip(el('span', null, place.name));
-          marker.on('click', () => select([entry.id], { pan: false }));
+          marker.on('click', (e) => {
+            select([entry.id], { pan: false });
+            bindCityPopup(entry);
+            marker.openPopup(e.latlng);
+          });
           cities.push(entry);
         }
       }
@@ -501,8 +509,10 @@ export default function MapPage({ query: fragment }: { query: string }) {
   }, [selected, loaded]);
 
   /**
-   * An entry's popup, bound by the effect above for every selected entry and by `select` before it opens one: that
-   * effect runs only after the render the selection causes, so a popup opened ahead of it would have nothing bound yet.
+   * An entry's popup, bound by the effect above for every selected entry and by `select` and a layer's click before
+   * they open one: that effect runs only after the render the selection causes, so a popup opened ahead of it would
+   * have nothing bound yet. Leaflet's own click handler cannot stand in for the first click either, since `bindPopup`
+   * adds it during that click's dispatch, which runs only the handlers there when it began.
    */
   function bindRoutePopup(route: RouteEntry) {
     const detail = `${route.country} · ${route.latlngs.length} points · ${fmtDist(route.distance)}`;
