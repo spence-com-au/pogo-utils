@@ -22,8 +22,8 @@ const local: StampedEvent[] = JSON.parse(readFileSync(LOCAL_EVENTS, 'utf8'));
 const index: RouteIndex = JSON.parse(readFileSync(ENTRIES_BY_EVENT, 'utf8'));
 const events = calendarEvents(feed, local);
 
-// Made here rather than taken for granted: the only thing that creates `dist/` is esbuild in `scripts/bundle.mts`,
-// which left `pnpm build:ics` on its own failing on an `ENOENT` for a directory the step before it happened to make.
+// Made here rather than taken for granted: the only other thing that creates `dist/` is esbuild in
+// `scripts/bundle.mts`, which `pnpm build:ics` on its own does not run, so without this it would fail on an `ENOENT`.
 mkdirSync(DIST, { recursive: true });
 writeFileSync(FEED.file, calendar(FEED, events, index));
 console.log(`${FEED.file}: ${events.length} events`);

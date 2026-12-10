@@ -8,7 +8,7 @@ import { fetchOk } from './fetch-ok.js';
 import { GPX_PATHS } from './generated.js';
 import { GPX_NS, PGR_NS, type PgrField } from './gpx-dialect.js';
 
-/** What a file of ours names as its writer, which is now also what `entryGpx` writes. */
+/** What a file of ours names as its writer. */
 const CREATOR = 'https://github.com/spence-com-au/pogo-utils';
 
 /** Where an `xmlns:` declaration lives, so `setAttributeNS` writes one the serializer reads as a declaration. */
@@ -154,7 +154,7 @@ export function entryCoords(el: Element): { coords: [number, number]; coordStr: 
 
 /**
  * One `<trk>` or `<wpt>` as a GPX file of its own — what the Copy button hands over. The stored files hold a whole
- * country each, so copying one meant copying all of it under a toast naming the one row that was clicked.
+ * country each, and the toast names only the one row that was clicked, so the copy is that entry alone.
  *
  * Built from the entry's own `ownerDocument` rather than from `document`, and cloned rather than moved, so this
  * neither needs a page nor disturbs the tree the viewer is drawing from. Both namespaces are declared on the `<gpx>`
