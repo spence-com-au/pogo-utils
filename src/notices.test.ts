@@ -1,12 +1,14 @@
 /**
- * What an event's notice says under its title. The start is matched by pattern rather than spelled out, `dayFmt`
- * following the reader's locale; the relative time is the `Date` the panel words when it draws, so these hold which
- * instant it is rather than the words Intl gives it.
+ * What the list's notices say and what clearing them does. An event's start is matched by pattern rather than spelled
+ * out, `dayFmt` following the reader's locale; a relative time is the `Date` the panel words when it draws, so these
+ * hold which instant it is rather than the words Intl gives it. Each source is held to its own store, the events one
+ * included, whose clear all is one write rather than a loop over the notices' own.
  */
 
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
 import { coinBagReleaseStore } from './coin-bag/release-store.js';
+import { eventStore } from './event-store.js';
 import { eventNotice, SOURCES } from './notices.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
 import { installFakeStorage } from './testing/storage.js';
@@ -86,6 +88,8 @@ beforeEach(() => {
   installFakeStorage();
   pgsharpReleaseStore.release = null;
   coinBagReleaseStore.release = null;
+  eventStore.events = [];
+  eventStore.prefs.seen = { through: null, ids: new Set() };
 });
 
 test('a PGSharp release is an external notice that downloads the APK', () => {
@@ -141,4 +145,51 @@ test.each([
     expect(acknowledged(store)).toBe(current.version);
     expect(acknowledged(other)).toBe('1.0');
   }
+});
+
+/** The events the store holds, upcoming so the default reveals let them through. */
+function upcoming(...ids: string[]) {
+  eventStore.events = ids.map((eventID) => event({ eventID, name: eventID, start: new Date('2099-01-01T10:00:00Z') }));
+}
+
+const keys = () =>
+  source(2)
+    .notices()
+    .map((notice) => notice.key);
+
+const seen = () => [...(eventStore.prefs.seen?.ids ?? [])];
+
+test('the events source answers one notice per event the store reports new', () => {
+  upcoming('a', 'b');
+
+  expect(keys()).toEqual(['event:a', 'event:b']);
+});
+
+test('clearing an event notice acknowledges that event alone', () => {
+  upcoming('a', 'b');
+
+  source(2).notices()[0]?.clear();
+
+  expect(seen()).toEqual(['a']);
+  expect(keys()).toEqual(['event:b']);
+});
+
+test('clearing all acknowledges every event the store reports new, in one write', () => {
+  upcoming('a', 'b');
+  const writes = vi.spyOn(localStorage, 'setItem');
+
+  source(2).clearAll();
+
+  expect(seen()).toEqual(['a', 'b']);
+  expect(source(2).notices()).toEqual([]);
+  expect(writes).toHaveBeenCalledTimes(1);
+});
+
+test('the events source leaves the release stores alone', () => {
+  news(pgsharpReleaseStore, apk);
+  upcoming('a');
+
+  source(2).clearAll();
+
+  expect(acknowledged(pgsharpReleaseStore)).toBe('1.0');
 });
