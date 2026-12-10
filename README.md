@@ -29,10 +29,10 @@ query string and have no opinion about which page they are on.
 Each page is reached through `import()`, so the chunk holding Leaflet and the one holding the Java serialization codec
 are fetched only by the tabs that need them rather than by every reader of the events calendar.
 
-The one exception is the notifications control at the end of the top bar, which every tab shows: it lists the events the
-Events page would mark **New**, so it reads the two event files — `data/events-feed.json` and `data/events.json` — and
-the saved event filters on whichever tab the reader opens, once per page load. The list and the New mark share one
-record of what has been seen, so clearing either clears both. [`src/event-store.ts`](src/event-store.ts) holds it, and
+The one exception is the notifications control in the top bar, which every tab shows: it lists the events the Events
+page would mark **New**, so it reads the two event files — `data/events-feed.json` and `data/events.json` — and the
+saved event filters on whichever tab the reader opens, once per page load. The list and the New mark share one record of
+what has been seen, so clearing either clears both. [`src/event-store.ts`](src/event-store.ts) holds it, and
 [`src/notices.tsx`](src/notices.tsx) is where another kind of notice would join the list.
 
 The list's second kind is a new PGSharp release. The Vend workflow's scheduled run saves the current APK to
@@ -44,6 +44,14 @@ version as the baseline instead of reporting it, as `settleSeen` does for events
 A new [Coin Bag](https://github.com/na-ji/pokemon-go-coin-bag) release is the third, on the same terms: the same run
 saves the tag GitHub's latest release redirects to into `data/coin-bag-release.json`, acknowledged under
 `pogo-utils:coin-bag:acknowledged`. Both stores are a [`src/release-store.ts`](src/release-store.ts) each.
+
+A gear at the end of the top bar, after the notifications and 📱, opens [`src/settings.tsx`](src/settings.tsx) on every
+tab. Its panel exports everything the site keeps in this browser as one JSON file and imports one back: every
+`localStorage` key under `pogo-utils:` and every IndexedDB database named under it. The namespace is the allowlist, so a
+key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed up with nothing added for it.
+[`src/backup.ts`](src/backup.ts) holds the format, which is versioned: it writes version 4 and still reads 1 to 3, since
+a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
+laid out bumps it and keeps a reader for the old one.
 
 Tracks (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
