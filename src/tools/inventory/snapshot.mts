@@ -7,11 +7,11 @@
  * costume enums as the export states them — so a resolution that went wrong is visible and nothing from the export is
  * lost.
  *
- * This is a pure function of the export, the game master and a move table: the loader that reaches the phone and reads
- * the raw game master lives apart, in the scan script, so the suite can hold the conversion to a made-up export without
- * a phone or a 23 MB game master. The export's 64-bit IDs — a Pokémon's own and the IDs it names its tags by — arrive
- * as strings, `JSON.parse` losing the low digits of a number that large, so `parseSnapshot` below keeps them exact as
- * strings, and taking them as strings is this function's contract.
+ * This is a pure function of the export and the game master, whose `moveNumbers` name the moves: the loaders that read
+ * the game master live apart, in `core/node/download.mts` and `core/browser/fetch.ts`, so the suite can hold the
+ * conversion to a made-up export without a phone or a 23 MB game master. The export's 64-bit IDs — a Pokémon's own and
+ * the IDs it names its tags by — arrive as strings, `JSON.parse` losing the low digits of a number that large, so
+ * `parseSnapshot` below keeps them exact as strings, and taking them as strings is this function's contract.
  */
 
 import {
