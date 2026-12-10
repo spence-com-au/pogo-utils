@@ -197,9 +197,9 @@ interface Template {
 
     /**
      * A background still in use, by its name in the `LocationCard` enum, its kind where the template states it, and
-     * `ELIGIBLE` for one a trainer's profile can show.
+     * `CROP_BLEED` for one a trainer's profile can show.
      */
-    locationCardSettings?: { locationCard: string; cardType?: string; backgroundEligibilityStatus?: string };
+    locationCardSettings?: { locationCard: string; cardType?: string; cardTreatment?: string };
   };
 }
 
@@ -340,6 +340,8 @@ function enumOf(typings: string, name: string): Map<string, number> {
  * caught from 28 to 31 October 2026, in Día de Muertos 2026, whose Cubone came with a special background. That card is
  * the one the game master lists that the enum does not name.
  *
+ * Checked in the game on 2026-12-10: `104&specialbackground` found those 7 Cubone, and `104&profilebackground` none.
+ *
  * Read only where the package names neither the card nor its number, so the package's own numbering wins once it has
  * one, and `download.test.mts` fails once it does: either the entry can go, or the match was wrong.
  */
@@ -393,21 +395,25 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
 }
 
 /**
- * The number of every background the game master marks eligible for a trainer's profile, in order. A card it marks
- * that the protocol's typings do not name yet is left out, which leaves a Pokémon with it as unsure as its kind is.
- * Empty where the game master marks none, which `vend-game-master.mts` refuses to publish.
+ * The number of every background a trainer's profile can show, in order: the cards the game master gives
+ * `cardTreatment: CROP_BLEED`. That is every location card it lists and 3 of its 65 special backgrounds on 2026-12-10,
+ * among them GO Wild Area 2026's. Checked in the game that day on a box of 877 Pokémon with a background:
+ * `profilebackground` found 286, the 202 with a location card and the 84 with GO Wild Area 2026's, which no other
+ * template field sets apart from the special backgrounds it did not find. `backgroundEligibilityStatus: ELIGIBLE`, read
+ * here before, marks only 105 of the 216 location cards, and the game found the other 111 all the same.
+ *
+ * A card it gives that the protocol's typings do not name yet is left out, which leaves a Pokémon with it as unsure as
+ * its kind is. Empty where the game master gives none, which `vend-game-master.mts` refuses to publish.
  */
 export function profileBackgroundsOf(typings: string, templates: readonly Template[]): number[] {
-  const eligible = new Set(
+  const cropped = new Set(
     templates.flatMap(({ data }) =>
-      data.locationCardSettings?.backgroundEligibilityStatus === 'ELIGIBLE'
-        ? [data.locationCardSettings.locationCard]
-        : [],
+      data.locationCardSettings?.cardTreatment === 'CROP_BLEED' ? [data.locationCardSettings.locationCard] : [],
     ),
   );
 
   return [...locationCardsOf(typings)]
-    .filter(([name]) => eligible.has(name))
+    .filter(([name]) => cropped.has(name))
     .map(([, number]) => number)
     .sort((a, b) => a - b);
 }
