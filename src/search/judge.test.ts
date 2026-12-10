@@ -827,7 +827,8 @@ test('a slot with nothing after it is left out of the search, and digits after o
   const one: Row = { ...PIKACHU, slots: [fast, charged, null] };
   const two: Row = { ...PIKACHU, slots: [fast, charged, 'Thunderbolt'] };
 
-  // `@3` alone finds a Pokémon with no second charged move, and `!@3` one with.
+  // Alone it finds every Pokémon, negated or not: `@3` and `!@3` each find one with a second charged move and one
+  // without.
   for (const query of ['@', '@1', '@3', '@4', '@5', '!@3', '!@4']) {
     expect(ask(query, one)).toBe('yes');
     expect(ask(query, two)).toBe('yes');
