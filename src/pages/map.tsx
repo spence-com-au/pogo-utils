@@ -636,7 +636,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     /*
      * One fit, not two, for the reason the load effect gives: selecting an entry with its own pan and then widening to
-     * the set landed the wide view and had it silently undone a moment later.
+     * the set would land the wide view and have it silently undone a moment later.
      */
     const layers = [...routes.map((route) => route.line), ...places.map((city) => city.marker)];
 
