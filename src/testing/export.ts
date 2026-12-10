@@ -8,7 +8,7 @@
 
 import { fixture } from './fixture.mts';
 import { DATA } from './game-master.mts';
-import { parseSnapshot, rowsOf } from '../tools/inventory/snapshot.mts';
+import { parseSnapshot, rowsOf, slotsOf, type Row } from '../tools/inventory/snapshot.mts';
 import { judging } from '../search/judge.js';
 
 const bytes = fixture(new URL('../tools/inventory/fixtures/snapshot.json', import.meta.url));
@@ -30,4 +30,33 @@ export function byForm(formName: string) {
   }
 
   return row;
+}
+
+/** The first number the game data gives each move's name. */
+const NUMBERS = new Map(
+  Object.entries(DATA.moveNumbers)
+    .reverse()
+    .map(([number, name]) => [name, Number(number)]),
+);
+
+/** A move by the game's number for it, given that or its name. */
+function numberOf(move: string | number): number {
+  const number = typeof move === 'number' ? move : NUMBERS.get(move);
+
+  if (number === undefined) {
+    throw new Error(`the game data numbers no ${move}`);
+  }
+
+  return number;
+}
+
+/**
+ * `row` holding these moves instead, a fast one and one or two charged ones, each by its name or the game's number for
+ * it, and named in `slots` and typed in `slotTypes` as an export's row is. A name is the first move the game numbers by
+ * it, and a number the game data lacks is a move it has neither a name nor a type for.
+ */
+export function holding(row: Row, fast: string | number, charged: string | number, second: string | number = 0): Row {
+  const mon = { move1: numberOf(fast), move2: numberOf(charged), move3: numberOf(second) };
+
+  return { ...row, slots: slotsOf(DATA.moveNumbers, mon), slotTypes: slotsOf(DATA.moveTypes, mon) };
 }

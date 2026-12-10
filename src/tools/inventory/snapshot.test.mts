@@ -513,6 +513,21 @@ test('the moves keep their slots, an empty one null and one the game master does
   expect(byDex(9999)?.slots).toEqual(['Quick Attack', 99999, null]);
 });
 
+test('each move is typed by its number, the moves sharing a name each keeping its own type', () => {
+  const pikachu = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 25);
+
+  if (!pikachu) {
+    throw new Error('the fixture has no Pikachu');
+  }
+
+  // Weather Ball (Water) and Techno Blast (Douse), which `combat` has by name as the first of each, Fire and Normal.
+  const [row] = rowsOf({ ...SNAPSHOT, pokemons: [{ ...pikachu, move2: 295, move3: 339 }] }, DATA);
+
+  expect(row?.slots).toEqual(['Quick Attack', 'Weather Ball', 'Techno Blast']);
+  expect(row?.slotTypes).toEqual(['Normal', 'Water', 'Water']);
+  expect(byDex(9999)?.slotTypes).toEqual(['Normal', 99999, null]);
+});
+
 test('a numbered costume says whether it can evolve, and no costume or one named by its form leaves it unsaid', () => {
   const sylveon = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 700);
 

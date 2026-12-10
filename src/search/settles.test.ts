@@ -11,7 +11,7 @@
 import { ATOMS } from './atoms.js';
 import { CATEGORIES, RANGES, type Range } from './terms.js';
 import type { Leaf, Node } from './tree.js';
-import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
+import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf, yes } from '../testing/search.js';
 import { BALLS, ORIGINS, type Row } from '../tools/inventory/snapshot.mts';
@@ -208,7 +208,7 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
   {
     // The export's own species number still answers a dex span, a generation and `count`.
     what: 'a species the game master lacks',
-    row: { ...UNKNOWN, slots: ['Quick Attack', 'Discharge', null] },
+    row: holding(UNKNOWN, 'Quick Attack', 'Discharge'),
     unsure: [
       ...idsIn('type'),
       ...idsIn('weakto'),
@@ -235,7 +235,7 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
   {
     // Quick Attack is a Normal move, which settles `@normal`, and Normal is super effective against no type at all.
     what: 'a move the game master lacks',
-    row: { ...PIKACHU, slots: ['Quick Attack', 99999, null] },
+    row: holding(PIKACHU, 'Quick Attack', 99999),
     unsure: [
       'special',
       'adventureeffect',

@@ -4,7 +4,7 @@
  */
 
 import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
-import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
+import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { cardsOf } from './cards.js';
@@ -598,7 +598,7 @@ test('a name is folded as the suggestions fold it, and text that folds to nothin
 
 test('a move the game data does not number is unsure in its own slot and shifts no other', () => {
   // A fast move and a first charged move Niantic added since the game master was vendored, then Discharge.
-  const unnamed: Row = { ...PIKACHU, slots: [99999, 99998, 'Discharge'] };
+  const unnamed = holding(PIKACHU, 99999, 99998, 'Discharge');
 
   expect(ask('@3discharge & @electric', unnamed)).toBe('yes');
   expect(ask('@2discharge', unnamed)).toBe('unsure');
@@ -607,6 +607,25 @@ test('a move the game data does not number is unsure in its own slot and shifts 
 
   // `>type` counts the fast move and the first charged move, both unknown here, and not Discharge.
   expect(ask('>water', unnamed)).toBe('unsure');
+});
+
+/*
+ * What the game found on 2026-12-11 (#1606): 839 Pokémon under `@2water`, 6 of them holding Techno Blast (Douse) and 1
+ * Weather Ball (Water), which by name alone were the first move of each name, Normal and Fire.
+ */
+test('a move’s type is read by its number, as moves of different types share a name', () => {
+  const weatherBall = holding(PIKACHU, 'Thunder Shock', 295);
+  const douse = holding(PIKACHU, 'Thunder Shock', 'Discharge', 339);
+  const auraWheel = holding(PIKACHU, 'Thunder Shock', 407);
+
+  expect(ask('@2water', weatherBall)).toBe('yes');
+  expect(ask('@fire', weatherBall)).toBe('no');
+  expect(ask('>fire', weatherBall)).toBe('yes');
+  expect(ask('>grass', weatherBall)).toBe('no');
+  expect(ask('@3water', douse)).toBe('yes');
+  expect(ask('@normal', douse)).toBe('no');
+  expect(ask('@2dark', auraWheel)).toBe('yes');
+  expect(ask('@2electric', auraWheel)).toBe('no');
 });
 
 test('a move typed behind a slot is asked of that slot', () => {
@@ -627,12 +646,6 @@ test('a move typed behind a slot is asked of that slot', () => {
   // A slot holding a move the game data has no name for is unsure, and one beside it is not.
   expect(ask('@2disch', UNKNOWN)).toBe('unsure');
   expect(ask('@1disch', UNKNOWN)).toBe('no');
-});
-
-/** One of the fixture's Pokémon holding these moves instead, a fast one and one or two charged ones. */
-const holding = (row: Row, fast: string, charged: string, second: string | null = null): Row => ({
-  ...row,
-  slots: [fast, charged, second],
 });
 
 test('a special move is one no TM teaches the Pokémon’s form', () => {
@@ -664,11 +677,11 @@ test('a special move asked of a slot is asked of that slot alone', () => {
 });
 
 test('a special move is unsure where the move or the form is one the game data does not know', () => {
-  const unnamed: Row = { ...PIKACHU, slots: [99999, 'Discharge', 'Surf'] };
+  const unnamed = holding(PIKACHU, 99999, 'Discharge', 'Surf');
 
   expect(ask('@special', unnamed)).toBe('yes');
   expect(ask('@1special', unnamed)).toBe('unsure');
-  expect(ask('@special', { ...PIKACHU, slots: [99999, 'Discharge', null] })).toBe('unsure');
+  expect(ask('@special', holding(PIKACHU, 99999, 'Discharge'))).toBe('unsure');
   expect(ask('@special', UNKNOWN)).toBe('unsure');
 });
 
@@ -682,7 +695,7 @@ test('an Adventure Effect is a move of the Pokémon’s that has one', () => {
   expect(ask('!adventureeffect', PIKACHU)).toBe('yes');
 
   // A move the game data has no name for could be a new one with an effect.
-  expect(ask('adventureeffect', { ...PIKACHU, slots: ['Quick Attack', 99999, null] })).toBe('unsure');
+  expect(ask('adventureeffect', holding(PIKACHU, 'Quick Attack', 99999))).toBe('unsure');
 });
 
 /*
