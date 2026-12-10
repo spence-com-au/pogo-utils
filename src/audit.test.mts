@@ -1,6 +1,7 @@
 /**
  * The pure parts of the `find-missing-events` audit: page parsing, the walk's stop condition and the ordering and floor
- * of the candidates it offers. As in `newsroom.test.mts`, no test touches the network: the walk is given a fake archive.
+ * of the candidates it offers. As in `newsroom.test.mts`, no test touches the network: the walk is given a fake
+ * archive.
  */
 
 import {
@@ -95,7 +96,8 @@ describe('parseNewsPage', () => {
 describe('walkNews', () => {
   const article = (n: number): [string, string, string] => [`article-${n}`, `Article ${n}`, '2026-10-01T00:00:00Z'];
 
-  // An archive of `total` articles served `PAGE_SIZE` a page, its last page reaching back `overlap` into the one before.
+  // An archive of `total` articles served `PAGE_SIZE` a page, its last page reaching back `overlap` into the one
+  // before.
   const archive = (total: number, overlap = 0) => {
     const urls: string[] = [];
 
