@@ -236,6 +236,7 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
   deployedFortId: asString,
   breadMoves: asBreadMoves,
   isActivelyTraining: asBoolean,
+  markedRemoteTradable: asBoolean,
 };
 
 /**
@@ -244,7 +245,6 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
  * check matches.
  */
 const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
-  buddyKmWalked: asNumber,
   originEvents: asStringArray,
   preBoostedCp: asNumber,
   preBoostedAdditionalCpMultiplier: asNumber,

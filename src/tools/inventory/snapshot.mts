@@ -151,11 +151,17 @@ export interface Mon {
   isActivelyTraining: boolean;
 
   /**
+   * Whether it carries the one tag the game makes itself, which Niantic's FAQ 5312 calls the Remote Trade tag. The
+   * export keeps it apart from `pokemonTagIds`, but the game's search reads it as one more tag. Checked in the game on
+   * 2026-12-11 (#1606), with 735 Pokémon marked and 1,251 carrying a tag of the reader's own, one of them both: `#`
+   * found 1,985, and `#remote trade` and `#remote` each found the 735.
+   */
+  markedRemoteTradable: boolean;
+
+  /**
    * The fields below are optional, and a row says null or empty for each one missing rather than guessing. The made-up
    * export the tests and the demo phone read leaves them out on some Pokémon.
    */
-
-  buddyKmWalked?: number;
 
   /**
    * How this Pokémon came into the account. `originDetailCase` is an enum the game stamps on every new catch, its inner
@@ -470,9 +476,6 @@ export interface Row {
   /** Its Max move levels, all 0 for a Pokémon with none. */
   maxMoves: MaxMoves;
 
-  /** How far it has walked as a buddy, null for an export that does not say, as `Mon` allows. */
-  buddyKm: number | null;
-
   raw: Raw;
 }
 
@@ -561,13 +564,22 @@ function resolveForm(data: GameData, mon: Mon): Resolved {
 }
 
 /**
- * The size the game records: its own `size` enum, 1 to 5, or the height band for a Pokémon caught before it recorded
- * one, which the export marks 0. The middle band is `average`. A form with no bounds, as the Minior Meteor forms have
- * none, a height outside them, a species the game master lacks and an enum past 5 leave the size unknown.
+ * The size the game's search finds: the height band, over the `size` enum the export records. The two disagreed on one
+ * Pokémon of the 9,626 in a real export that carried an enum, the one on a band's edge, and the game went by the
+ * height: a Pikachu recorded XXL (`size` 5) at XL's ceiling of 0.6 m is among the 387 `xl` finds and not the 69 `xxl`
+ * does (checked in the game on 2026-12-11, #1606). The middle band is `average`.
+ *
+ * Where no band holds the height — a form with no bounds, as the Minior Meteor forms have none, a height outside them
+ * or a species the game master lacks — the enum, 1 to 5, stands in, and 0, which the export writes for a Pokémon caught
+ * before the game recorded one, leaves the size unknown. So does an enum past 5, a size newer than this reader.
  */
 function sizeOf(form: Form | null, mon: Mon): Row['size'] {
-  const recorded = mon.size >= 1 && mon.size <= 5;
-  const band = recorded ? mon.size - 1 : mon.size === 0 && form !== null ? bandOf(form, mon.heightM) : -1;
+  if (mon.size > 5) {
+    return null;
+  }
+
+  const measured = form === null ? -1 : bandOf(form, mon.heightM);
+  const band = measured === -1 && mon.size >= 1 ? mon.size - 1 : measured;
 
   return band === -1 ? null : (BANDS[band] ?? 'average');
 }
@@ -688,9 +700,15 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
   const level = levelOf(data, mon.cpMultiplier + mon.additionalCpMultiplier);
 
   // `preBoostedCp` says whether the export filled the pre-boosted fields in, as a CP is never 0, where a Best Buddy
-  // never powered up could carry a `preBoostedAdditionalCpMultiplier` of 0 either way.
-  const unboostedLevel =
-    (mon.preBoostedCp ?? 0) > 0 ? levelOf(data, mon.cpMultiplier + (mon.preBoostedAdditionalCpMultiplier ?? 0)) : level;
+  // never powered up could carry a `preBoostedAdditionalCpMultiplier` of 0 either way. The fields are trusted only
+  // where they fit a boost that is still on: a Best Buddy, one level below the level `additionalCpMultiplier` gives.
+  // No export yet says whether the game clears them once the Best Buddy is swapped out (#1594). If it keeps them, a
+  // Pokémon powered up since reads its current level, unless it gained exactly one level, which looks like the boost.
+  const preBoosted =
+    (mon.preBoostedCp ?? 0) > 0 && display?.pokemonBadge === BEST_BUDDY
+      ? levelOf(data, mon.cpMultiplier + (mon.preBoostedAdditionalCpMultiplier ?? 0))
+      : null;
+  const unboostedLevel = preBoosted !== null && preBoosted + 1 === level ? preBoosted : level;
 
   return {
     index,
@@ -701,11 +719,17 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     form: form?.form ?? null,
     gender: genderOf(display?.gender ?? 0, form),
     favourite: mon.favorite,
-    tags: mon.pokemonTagIds.flatMap((id) => {
-      const name = tags.get(id);
 
-      return name === undefined ? [] : [name];
-    }),
+    // The game's search reads its own Remote Trade tag as one more tag, as `Mon` says, so it joins the reader's under
+    // the name `#remote trade` finds.
+    tags: [
+      ...mon.pokemonTagIds.flatMap((id) => {
+        const name = tags.get(id);
+
+        return name === undefined ? [] : [name];
+      }),
+      ...(mon.markedRemoteTradable ? ['Remote Trade'] : []),
+    ],
 
     costume,
     costumeEvolves: numbered?.evolves ?? null,
@@ -743,7 +767,6 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     origin: named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
     events: mon.originEvents ?? [],
     maxMoves: maxMovesOf(mon.breadMoves),
-    buddyKm: mon.buddyKmWalked ?? null,
     raw: {
       id: mon.id,
       pokemonId: mon.pokemonId,

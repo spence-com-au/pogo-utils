@@ -105,12 +105,7 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
     { background: 'special', profileBackground: false },
     { background: 'special', profileBackground: true },
   ],
-  () => [
-    { bestBuddy: false, buddyKm: null },
-    { bestBuddy: false, buddyKm: 0 },
-    { bestBuddy: false, buddyKm: 12.5 },
-    { bestBuddy: true, buddyKm: 300 },
-  ],
+  () => [{ bestBuddy: false }, { bestBuddy: true }],
   (row) => [
     { tempEvolution: null },
     ...megasOf(row).flatMap((kind) => [
@@ -243,6 +238,17 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
       ...idsIn('movetype').filter((id) => id !== 'movenormal'),
       '@2disch',
       '@2fire',
+    ],
+  },
+  {
+    // Hidden Power takes any type but Normal and Fairy, so only Discharge's Electric and the Water and Flying it hits
+    // hard are settled. One of the types Hidden Power takes hits each type hard, which leaves every other `>` to it.
+    what: 'a Hidden Power, whose type the export does not carry',
+    row: { ...PIKACHU, slots: ['Hidden Power', 'Discharge', null] },
+    unsure: [
+      ...idsIn('strongagainst').filter((id) => id !== 'strongwater' && id !== 'strongflying'),
+      ...idsIn('movetype').filter((id) => !['movenormal', 'movefairy', 'moveelectric'].includes(id)),
+      '@1electric',
     ],
   },
   {

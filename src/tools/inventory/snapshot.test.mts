@@ -5,8 +5,8 @@
  * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume
  * on a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is
  * its base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
- * background and an event's, a Pokémon in Hyper Training, a species the game master does not know, and the egg, which
- * is left out.
+ * background and an event's, a Pokémon in Hyper Training, one offered for a Remote Trade, a species the game master
+ * does not know, and the egg, which is left out.
  */
 
 import {
@@ -129,6 +129,18 @@ test('the level without the boost is read off the pre-boosted fields the export 
     unboostedLevel: 41,
   });
   expect(byDex(149)).toMatchObject({ level: 50, unboostedLevel: 50 });
+
+  // Fields left over from a boost no longer on are not read (#1594): the same Dialga swapped out and powered up to
+  // 40.5, with the export still holding the 40 it was at under the boost, reads 40.5.
+  expect(levels({ ...buddy, additionalCpMultiplier: 0.1954 })).toEqual({
+    level: 40.5,
+    unboostedLevel: 40.5,
+  });
+
+  // Nor are they on a Pokémon that is not a Best Buddy, which no boost reaches.
+  const plain = dragonite.pokemonDisplay && { ...dragonite.pokemonDisplay, pokemonBadge: 0 };
+
+  expect(levels({ ...buddy, pokemonDisplay: plain })).toEqual({ level: 41, unboostedLevel: 41 });
 });
 
 test('a Best Buddy is the one Pokémon the export badges', () => {
@@ -160,7 +172,7 @@ test('the Max move levels come off breadMoves, 0 for one not listed', () => {
   expect(byDex(25)?.maxMoves).toEqual({ attack: 0, guard: 0, spirit: 0 });
 });
 
-test('size is the recorded enum, or the height band where the game recorded none', () => {
+test('size is the height band, which the recorded enum stands in for where no band holds the height', () => {
   expect(byDex(105)?.size).toBe('XL');
   expect(byDex(3)?.size).toBe('XXL');
   expect(byDex(700)?.size).toBe('XXS');
@@ -168,12 +180,12 @@ test('size is the recorded enum, or the height band where the game recorded none
   // Size 0 (unrecorded) at 0.8 m falls in Charmander's XL band of [0.75, 0.9].
   expect(byDex(4)?.size).toBe('XL');
 
-  // 3 is the middle band, which draws no badge, even on a species the game master lacks.
+  // The middle band draws no badge, nor does the recorded 3 on a species the game master lacks.
   expect(byDex(25)?.size).toBe('average');
   expect(byDex(9999)?.size).toBe('average');
 });
 
-test('a size the game recorded none of is average in the middle band and unknown where no band holds it', () => {
+test('a size goes by the height over the recorded enum, and is unknown where neither settles it', () => {
   const pikachu = SNAPSHOT.pokemons.find((mon) => mon.pokemonId === 25);
 
   if (!pikachu?.pokemonDisplay) {
@@ -183,12 +195,21 @@ test('a size the game recorded none of is average in the middle band and unknown
   const display = pikachu.pokemonDisplay;
   const sized = (fields: Partial<Mon>) => rowsOf({ ...SNAPSHOT, pokemons: [{ ...pikachu, ...fields }] }, DATA)[0]?.size;
 
-  // Pikachu's middle band runs from 0.3 m to 0.5 m, and its bands stop at 0.7 m.
+  // Pikachu's middle band runs from 0.3 m to 0.5 m, XL's to 0.6 m and XXL's to 0.7 m, where its bands stop.
   expect(sized({ size: 0, heightM: 0.4 })).toBe('average');
   expect(sized({ size: 0, heightM: 0.9 })).toBeNull();
+  expect(sized({ size: 4, heightM: 0.9 })).toBe('XL');
+
+  // The export writes 0.6 m as the 32-bit float it is, a hair over the 64-bit 0.6, and the game still has it on the
+  // edge, which goes to XL, whatever enum is recorded.
+  expect(sized({ size: 5, heightM: 0.6000000238418579 })).toBe('XL');
+  expect(sized({ size: 5, heightM: 0.65 })).toBe('XXL');
 
   // The Minior Meteor forms have no bands at all, and a species the game master lacks has no form to take them from.
-  expect(sized({ size: 0, pokemonId: 774, pokemonDisplay: { ...display, formName: 'MiniorMeteorBlue' } })).toBeNull();
+  const meteor = { pokemonId: 774, pokemonDisplay: { ...display, formName: 'MiniorMeteorBlue' } };
+
+  expect(sized({ ...meteor, size: 0 })).toBeNull();
+  expect(sized({ ...meteor, size: 2 })).toBe('XS');
   expect(sized({ size: 0, pokemonId: 9999 })).toBeNull();
 
   // An enum past the five is a size newer than this reader, whatever band the height is in.
@@ -255,6 +276,21 @@ test('a tag the export does not list is dropped', () => {
   expect(byDex(105)?.tags).toEqual(['Trade']);
 });
 
+test('the game’s own Remote Trade tag is one more tag, called that, beside the reader’s own', () => {
+  // The fixture's Flabébé is the one the export marks, and has no tag of its own.
+  expect(rows.filter((row) => row.tags.includes('Remote Trade')).map((row) => row.raw.formName)).toEqual([
+    'FlabebeBlue',
+  ]);
+  expect(byForm('FlabebeBlue')?.tags).toEqual(['Remote Trade']);
+
+  const marked = rowsOf(
+    { ...SNAPSHOT, pokemons: SNAPSHOT.pokemons.map((mon) => ({ ...mon, markedRemoteTradable: true })) },
+    DATA,
+  );
+
+  expect(marked.find((row) => row.raw.pokemonId === 105)?.tags).toEqual(['Trade', 'Remote Trade']);
+});
+
 test('a gender the export leaves unset is none of the three on a genderless form, and unknown elsewhere', () => {
   // The fixture's Pikachu as another species, its gender left unset.
   const unset = (pokemonId: number, formName: string) => {
@@ -281,7 +317,7 @@ test('a species the game master does not know is left null with a note, not file
   expect(byDex(9999)?.notes).toContain('species 9999 is not in the game master');
 });
 
-test('what only the export knows is read off it, and null where an export leaves out how far it walked', () => {
+test('what only the export knows is read off it', () => {
   expect(byDex(105)).toMatchObject({
     caught: 1600000000000,
     traded: true,
@@ -290,7 +326,6 @@ test('what only the export knows is read off it, and null where an export leaves
     defender: false,
     background: 'location',
     megaLevel: 0,
-    buddyKm: 4.2,
   });
 
   expect(byDex(3)).toMatchObject({ traded: false, hatched: true, defender: true, background: 'none', megaLevel: 2 });
@@ -303,7 +338,6 @@ test('what only the export knows is read off it, and null where an export leaves
     defender: false,
     background: 'none',
     megaLevel: 0,
-    buddyKm: null,
   });
 });
 

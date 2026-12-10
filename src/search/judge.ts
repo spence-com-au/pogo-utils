@@ -140,9 +140,6 @@ const barOf = (iv: number) => (iv === 0 ? 0 : iv === 15 ? 4 : Math.min(Math.ceil
  */
 const numberOf = (row: Row) => row.dex ?? row.number;
 
-/** The calendar day a moment falls on where the reader is, so a Pokémon caught yesterday evening is a day old. */
-const dayOf = (time: number) => Math.floor((time - new Date(time).getTimezoneOffset() * 60_000) / 86_400_000);
-
 /** Whether any of these slots holds a move the game data has no name for, which is a move all the same. */
 const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move === 'number');
 
@@ -160,8 +157,20 @@ const drops = (node: Node): boolean =>
     : node.kind === 'name' && /^@\d?$/.test(node.text.trim());
 
 /**
+ * Hidden Power, whose type is the Pokémon's own and not the Normal the game master gives it, and the types it never
+ * takes. The export holds every one as move 281 with nothing to say which type, and no formula tried reproduces the
+ * game's: Generation 2's from the attack and defence IVs, Generation 3's from the IVs' low bits, nor bits of the
+ * Pokémon's `id`. Checked in the game on 2026-12-11 (#1606) over an export holding 483, `@normal` finds the 4,216 and
+ * `@fairy` the 597 with another move of the type, and each other type finds from 20 to 37 more than its other moves,
+ * 476 in all.
+ */
+const HIDDEN_POWER = 'Hidden Power';
+const NEVER_HIDDEN_POWER = new Set(['Normal', 'Fairy']);
+
+/**
  * Whether any of these moves is one `test` holds of, by its type. A move the game data has no name or no type for is
- * unknown, so it leaves the answer unsure unless another move settles it.
+ * unknown, and so is Hidden Power wherever `test` holds of a type it can take, so either leaves the answer unsure
+ * unless another move settles it.
  */
 function anyMove(data: Collection['data'], moves: readonly Slot[], test: (type: string) => boolean): Answer {
   let unknown = false;
@@ -169,7 +178,9 @@ function anyMove(data: Collection['data'], moves: readonly Slot[], test: (type: 
   for (const move of moves) {
     const type = typeof move === 'string' ? data.combat[move]?.type : undefined;
 
-    if (move !== null && type === undefined) {
+    if (move === HIDDEN_POWER) {
+      unknown ||= Object.keys(data.effectiveness).some((one) => !NEVER_HIDDEN_POWER.has(one) && test(one));
+    } else if (move !== null && type === undefined) {
       unknown = true;
     } else if (type !== undefined && test(type)) {
       return true;
@@ -453,13 +464,11 @@ export function judging({ rows, data, now }: Collection) {
       case 'ivhp':
         return known(barOf(row.iv.stamina));
       case 'buddylevel':
-        // The export marks a Best Buddy, and a Pokémon that has walked as a buddy has been one. Nothing tells a Good
-        // Buddy from an Ultra one, and one that never walked could still have been fed.
-        return row.bestBuddy
-          ? known(BEST_BUDDY)
-          : row.buddyKm !== null && row.buddyKm > 0
-            ? [1, BEST_BUDDY - 1]
-            : [0, BEST_BUDDY - 1];
+        // The export marks a Best Buddy and no level below it. How far a Pokémon walked as a buddy says nothing either
+        // way, checked in the game on 2026-12-11 (#1606): of 182 that had walked, `buddy1-` found 124, so at least 58
+        // that walked are level 0, and `buddy1-&650-721` found 25 where 20 had walked, so some that never walked have
+        // a level.
+        return row.bestBuddy ? known(BEST_BUDDY) : [0, BEST_BUDDY - 1];
       case 'candykm':
         // The game master's distance for the form, which an Excited buddy keeps: with an Excited Rayquaza out,
         // `384&candykm20` finds every Rayquaza in the game and `384&!candykm20` none (#1491). The community phrase list
@@ -484,10 +493,17 @@ export function judging({ rows, data, now }: Collection) {
         return maxLevel(row, 'spirit');
       case 'count':
         return known(counts.get(numberOf(row)));
+
+      // Whole 24-hour periods since the catch, wherever the reader is. Checked in the game on 2026-12-11 at 09:50 AEDT
+      // (#1606), `age0` found 37 and `age0-7` 213, as periods do over the export, where calendar days in Sydney give 5
+      // and 196 and calendar days in UTC 37 and 212.
       case 'age':
-        return known(dayOf(now) - dayOf(row.caught));
+        return known(Math.floor((now - row.caught) / 86_400_000));
+
+      // The year in UTC, wherever the reader is: in the same check `year2020` found 917, UTC's count, where Sydney's
+      // calendar gives 916.
       case 'year':
-        return known(new Date(row.caught).getFullYear());
+        return known(new Date(row.caught).getUTCFullYear());
 
       // Left to the game, for the reasons `terms.ts` gives them.
       default:
@@ -553,10 +569,16 @@ export function judging({ rows, data, now }: Collection) {
         return row.dex === null || megas.has(row.dex) ? null : false;
       case 'item':
         return evolvesBy(row, 'item');
-      case 'tradeevolve':
-        return evolvesBy(row, 'trade');
       case 'evolvequest':
         return evolvesBy(row, 'quest');
+
+      // A Pokémon already traded is left out, though its evolution is free by then. In the game on 2026-12-11 (#1606),
+      // `tradeevolve` found 120 to the 121 the branches give and `tradeevolve&traded` none, the one left out a traded
+      // Graveler. That was the only traded trade-evolver the account held, so that every traded one is left out is
+      // inferred, and the likely reading: the term picks those a trade would make free, and a traded Pokémon cannot be
+      // traded again.
+      case 'tradeevolve':
+        return !row.traded && evolvesBy(row, 'trade');
 
       case 'fusion': {
         const form = formOf(row);

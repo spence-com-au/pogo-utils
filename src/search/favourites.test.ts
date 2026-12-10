@@ -153,6 +153,14 @@ test('hidden presets are kept by id beside the favourites, and a refusal says so
   expect(loadHidden()).toEqual(['nundo']);
 });
 
+test('a preset hidden under an id since renamed stays hidden under the one it became', () => {
+  storage.setItem(HIDDEN_KEY, JSON.stringify(['legacymovesets', 'nundo']));
+
+  expect(loadHidden()).toEqual(['legacymoves', 'nundo']);
+  expect(PRESETS.map(({ id }) => id)).toContain('legacymoves');
+  expect(toggled(loadHidden(), 'legacymoves')).toEqual(['nundo']);
+});
+
 test('a preset hidden is shown again by the same press', () => {
   expect(toggled([], 'nundo')).toEqual(['nundo']);
   expect(toggled(['apex', 'nundo'], 'nundo')).toEqual(['apex']);

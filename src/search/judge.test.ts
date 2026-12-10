@@ -6,6 +6,8 @@
 import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
 import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { nameOf } from '../pokemon/names.js';
+import POKEMON from '../pokemon/pokedex.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { cardsOf } from './cards.js';
 import { judging, type Verdict } from './judge.js';
@@ -72,6 +74,9 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('item & !tradeevolve & !evolvequest', slowpoke)).toBe('yes');
   expect(ask('evolvequest & !item & !tradeevolve', eevee)).toBe('yes');
 
+  // One already traded cannot be traded again, so the game leaves it out of `tradeevolve` though its Gengar is free.
+  expect(ask('tradeevolve', { ...haunter, traded: true })).toBe('no');
+
   // A form-costume Eevee carries its own (empty) branches: the Mtiara costume evolves nowhere, so `evolvequest` is
   // `no` where the ordinary form's three Eeveelutions would read `yes`.
   const tiaraEevee: Row = { ...eevee, costume: ['Gofest 2024 Mtiara'] };
@@ -136,6 +141,9 @@ test('a species’ category is the Pokédex’s', () => {
   expect(ask('mythical & !legendary & !ultrabeast', byForm('DeoxysAttack'))).toBe('yes');
   expect(ask('legendary, mythical, ultrabeast, eggsonly', PIKACHU)).toBe('no');
   expect(ask('legendary', UNKNOWN)).toBe('unsure');
+
+  // Toxel is a baby too: the game's `eggsonly&810-905` found all 5 held, checked in the game on 2026-12-11 (#1606).
+  expect(ask('eggsonly', { ...PIKACHU, dex: 848, form: null })).toBe('yes');
 });
 
 test('an unsure pill is settled by a no beside it in an all, and by a yes beside it in an any', () => {
@@ -440,7 +448,7 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   expect(ask('raid, research, rocket, gbl, snapshot', NEWER)).toBe('unsure');
 });
 
-test('the catch date is counted in days where the reader is, and in the year it fell in', () => {
+test('the catch date is counted in days since the catch, and in the year it fell in', () => {
   // Caught on 14 November 2023 (UTC), which is 1,113 days or so before the clock above, depending on the zone.
   expect(ask('age1000-1200 & year2023', PIKACHU)).toBe('yes');
   expect(ask('age0', PIKACHU)).toBe('no');
@@ -450,32 +458,27 @@ test('the catch date is counted in days where the reader is, and in the year it 
 });
 
 /**
- * Two moments by the local clock, built inside the swept body, because a date built at module scope is in whatever zone
- * the machine is in. The June pairs straddle midnight by an hour, so only a count of calendar days where the reader is
- * can tell a day old from a same-day catch. The clock-change pairs span a 25- or 23-hour day in one of the swept zones,
- * so a count of 86,400,000ms spans is a day out there.
+ * The game's reading of a catch date, which is the same wherever the reader is: `age` counts whole 24-hour periods
+ * since the catch and `year` is the year in UTC. Checked in the game on 2026-12-11 (#1606), where `age0`, `age0-7` and
+ * `year2020` found 37, 213 and 917, and calendar days and years in Sydney gave 5, 196 and 916. Each moment is built
+ * inside the swept body, because a date built at module scope is in whatever zone the machine is in.
  */
-testEveryZone('the catch date is a calendar day old past midnight, whatever the zone and its clock changes', () => {
-  const askAt = (query: string, caught: Date, now: Date) =>
-    judging({ rows: ROWS, data: DATA, now: now.getTime() })(read(query).tree as Node, {
-      ...PIKACHU,
-      caught: caught.getTime(),
-    });
+testEveryZone('the catch date is counted in 24-hour periods and its year in UTC, whatever the zone', () => {
+  const askAt = (query: string, caught: number, now: number) =>
+    judging({ rows: ROWS, data: DATA, now })(read(query).tree as Node, { ...PIKACHU, caught });
+  const hours = (count: number) => count * 3_600_000;
 
-  // Yesterday evening is a day old an hour into today, and the same evening is not yet.
-  expect(askAt('age1', new Date(2026, 5, 10, 23, 30), new Date(2026, 5, 11, 0, 30))).toBe('yes');
-  expect(askAt('age0', new Date(2026, 5, 10, 23, 30), new Date(2026, 5, 11, 0, 30))).toBe('no');
-  expect(askAt('age0', new Date(2026, 5, 11, 0, 30), new Date(2026, 5, 11, 23, 30))).toBe('yes');
-
-  // New York's clocks go back on 1 November 2026 and Sydney's forward on 4 October, so those days are 25 and 23 hours
-  // long: 23:30 the evening before to 00:30 the day after is two days, and 00:30 to 23:30 on the day itself is none.
-  for (const [month, day] of [
-    [10, 1],
-    [9, 4],
-  ] as const) {
-    expect(askAt('age2', new Date(2026, month, day - 1, 23, 30), new Date(2026, month, day + 1, 0, 30))).toBe('yes');
-    expect(askAt('age0', new Date(2026, month, day, 0, 30), new Date(2026, month, day, 23, 30))).toBe('yes');
+  // An hour across midnight, the reader's or UTC's, is no day at all, and a day is 24 hours to the moment.
+  for (const caught of [new Date(2026, 5, 10, 23, 30).getTime(), Date.UTC(2026, 5, 10, 23, 30)]) {
+    expect(askAt('age0', caught, caught + hours(1))).toBe('yes');
+    expect(askAt('age0', caught, caught + hours(24) - 1)).toBe('yes');
+    expect(askAt('age1', caught, caught + hours(24))).toBe('yes');
   }
+
+  // The last moment of 2020 in UTC is 2020 though it is 2021 in Sydney, and the first of 2021 is 2021 though it is
+  // still 2020 in New York.
+  expect(askAt('year2020', Date.UTC(2020, 11, 31, 23, 59, 59, 999), NOW)).toBe('yes');
+  expect(askAt('year2021', Date.UTC(2021, 0, 1), NOW)).toBe('yes');
 });
 
 test('a regional form is its region and not Kanto’s', () => {
@@ -522,6 +525,19 @@ test('types, what hurts them and what the moves hit are read off the game data',
   expect(ask('>water & !>rock & @electric & @normal & !@fire', PIKACHU)).toBe('yes');
 });
 
+test('a Hidden Power is any type but Normal and Fairy, the export not saying which', () => {
+  const hidden: Row = { ...PIKACHU, slots: ['Hidden Power', 'Discharge', null] };
+
+  expect(ask('!@normal & !@fairy & !@1normal', hidden)).toBe('yes');
+  expect(ask('@fire', hidden)).toBe('unsure');
+  expect(ask('!@fire', hidden)).toBe('unsure');
+  expect(ask('@1electric', hidden)).toBe('unsure');
+
+  // Discharge settles what it can: it is Electric, and Electric hits Water hard. Rock it leaves to the Hidden Power.
+  expect(ask('@electric & >water', hidden)).toBe('yes');
+  expect(ask('>rock', hidden)).toBe('unsure');
+});
+
 test('Mega reads the species where the Pokémon itself says nothing', () => {
   expect(ask('mega2', VENUSAUR)).toBe('yes');
   expect(ask('mega1', VENUSAUR)).toBe('no');
@@ -558,18 +574,20 @@ test('the buddy candy distance is the game master’s for the species', () => {
   expect(ask('candykm5', UNKNOWN)).toBe('unsure');
 });
 
-test('a Best Buddy is badged, one that has walked is a buddy short of it, and one that has not may still be one', () => {
+test('a Best Buddy is badged, and any other Pokémon is at some level short of it however far it walked (#1606)', () => {
   // Dragonite carries the Best Buddy badge, which is buddy level 5.
   expect(ask('buddy5', DRAGONITE)).toBe('yes');
   expect(ask('buddy0-4', DRAGONITE)).toBe('no');
 
-  // Marowak has walked 4.2 km as a buddy but carries no badge, so it is somewhere from 1 to 4.
-  expect(ask('buddy1-', MAROWAK)).toBe('yes');
-  expect(ask('buddy0, buddy5', MAROWAK)).toBe('no');
-  expect(ask('buddy2', MAROWAK)).toBe('unsure');
+  // Marowak has walked 4.2 km as a buddy and carries no badge, and in the game walking puts no floor under the level.
+  expect(ask('buddy0', MAROWAK)).toBe('unsure');
+  expect(ask('buddy1-', MAROWAK)).toBe('unsure');
+  expect(ask('buddy0-4', MAROWAK)).toBe('yes');
+  expect(ask('buddy5', MAROWAK)).toBe('no');
 
-  // Pikachu never walked, so it may never have been a buddy, or have been fed to any level short of Best.
+  // Pikachu never walked, and that does not hold it at level 0 either.
   expect(ask('buddy0', PIKACHU)).toBe('unsure');
+  expect(ask('buddy1-', PIKACHU)).toBe('unsure');
   expect(ask('buddy5', PIKACHU)).toBe('no');
 });
 
@@ -739,6 +757,17 @@ test('the Remote Trade tag is the tag the game names that, and a tag of the read
   // A name pill holding either spelling, as a link can carry one, is the chip as well.
   expect(judge(named('remote trade'), offered)).toBe('yes');
   expect(judge(named('#remote trade'), PIKACHU)).toBe('no');
+});
+
+test('the Remote Trade tag the export marks is a tag to `#` and to `#remote` as well as to the chip', () => {
+  // The fixture's Flabébé is the one the export marks `markedRemoteTradable`, and Pikachu and Marowak carry tags of the
+  // reader's own.
+  const found = (query: string) => ROWS.filter((row) => ask(query, row) === 'yes').map((row) => row.raw.formName);
+
+  expect(found('#')).toEqual(['PikachuNormal', 'MarowakAlola', 'FlabebeBlue']);
+  expect(found('#remote trade')).toEqual(['FlabebeBlue']);
+  expect(found('#remote')).toEqual(['FlabebeBlue']);
+  expect(found('!#')).not.toContain('FlabebeBlue');
 });
 
 test('a name pill whose text is a catalogue term reads as that term', () => {
@@ -912,8 +941,9 @@ function judgesPreset(id: string, cases: readonly (readonly [label: string, row:
   expect(faults).toEqual([]);
 }
 
-test('the Legacy movesets preset finds a species holding its own legacy move and no other pairing', () => {
-  const tree = presetOf('legacymovesets');
+test('the Legacy moves preset finds a species holding its own legacy move and no other pairing', () => {
+  const tree = presetOf('legacymoves');
+  const NAMES = new Map(Object.entries(POKEMON).map(([constant, species]) => [Number(species), nameOf(constant)]));
 
   // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
   const holdingOnly = (dex: number, term: string): Row => {
@@ -924,10 +954,13 @@ test('the Legacy movesets preset finds a species holding its own legacy move and
       throw new Error(`the game data has no ${name ?? term}`);
     }
 
+    // Named as the game names it and nothing else, the preset finding a species by its name.
     return {
       ...PIKACHU,
       dex,
-      species: `#${dex}`,
+      species: NAMES.get(dex) ?? `#${dex}`,
+      nickname: null,
+      tags: [],
       form: null,
       costume: [],
       slots: slot === '1' ? [move, null, null] : [null, move, null],
@@ -962,9 +995,8 @@ test('the Safe to transfer preset rules out what it names, and is unsure of one 
   const mew = holding({ ...ordinary, dex: 151, species: 'Mew' }, 'Pound', 'Psychic');
 
   judgesPreset('transfer', [
-    // Unsure rather than yes. The export carries the Best Buddy badge and how far a Pokémon has walked as a buddy, but
-    // no buddy level short of Best, and one that never walked may still have been a buddy. So `!buddy1-` is unsure of
-    // it, and this preset finds no Pokémon for certain.
+    // Unsure rather than yes. The export carries the Best Buddy badge but no buddy level short of Best, so `!buddy1-`
+    // is unsure of it, and this preset finds no Pokémon for certain.
     ['a Pikachu with nothing worth keeping', ordinary, 'unsure'],
     ['a shiny', { ...ordinary, shiny: true }, 'no'],
     ['a Lucky', { ...ordinary, lucky: true }, 'no'],
@@ -975,7 +1007,6 @@ test('the Safe to transfer preset rules out what it names, and is unsure of one 
     ['a Pikachu with Surf', holding(ordinary, 'Quick Attack', 'Surf'), 'no'],
     ['one with a background', { ...ordinary, background: 'location' }, 'no'],
     ['a favourite', { ...ordinary, favourite: true }, 'no'],
-    ['one that has walked as a buddy', { ...ordinary, buddyKm: 1 }, 'no'],
     ['a Best Buddy', { ...ordinary, bestBuddy: true }, 'no'],
     ['a tagged one', { ...ordinary, tags: ['Keepers'] }, 'no'],
     ['a defender', { ...ordinary, defender: true }, 'no'],
