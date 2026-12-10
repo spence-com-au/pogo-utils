@@ -43,20 +43,18 @@ last.
 
 Take from the session what the session already holds. Ask only for what is not there.
 
-| Section  | Where it comes from                                                                              |
-| -------- | ------------------------------------------------------------------------------------------------ |
-| Page     | Which tab, which the fragment names: `#/events` is the Events page.                              |
-| Link     | The address in full. The fragment carries the state, so `#/pokedex?q=pika&n=25` is what to open. |
-| Expected | What the page should have done. Ask when the session never said.                                 |
-| Actual   | What it did instead.                                                                             |
-| Browser  | Which browser and version, phone or desktop. Ask — nothing in the session knows this.            |
-| Console  | What the browser console printed. Empty is a fair answer; a reader need not have looked.         |
+| Section                   | Where it comes from                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------ |
+| Page                      | Which tab, which the fragment names: `#/events` is the Events page.                              |
+| Link                      | The address in full. The fragment carries the state, so `#/pokedex?q=pika&n=25` is what to open. |
+| What should have happened | What the page should have done. Ask when the session never said.                                 |
+| What happened instead     | What it did instead.                                                                             |
+| Browser                   | Which browser and version, phone or desktop. Ask — nothing in the session knows this.            |
+| Console                   | What the browser console printed. Empty is a fair answer; a reader need not have looked.         |
 
-A failure in a `pnpm inventory` command is Page `Pokémon inventory`, and one in a `pnpm battle` command is Page
-`Trainer battles`, with Link and Browser left empty. The command and the Node version it ran under go in
-`What happened instead`, and what it printed goes in Console. The site's own `#/battle` tab is Page `Battle`, filled
-like any other tab. A failure in CI, a hook or a script such as `bin/adb` is Page `Repository tooling`, filled the way a
-command is.
+The Page dropdown's own `description` says which option a command, CI, a hook or a script takes. One of those leaves
+Link and Browser empty, puts the command and the Node version it ran under in `What happened instead`, and puts what it
+printed in Console.
 
 Invoked cold, with no failure in scope, interview for each section in one round rather than one question at a time.
 
