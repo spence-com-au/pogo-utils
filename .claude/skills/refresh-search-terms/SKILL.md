@@ -16,7 +16,7 @@ hand because no machine-readable source has them, each with the source it was re
 
 - **`LEGACY_MOVES`** in `src/search/terms.ts`: each species beside a move it can no longer learn, dated by the doc
   comment above it, which says p337 "listed them on" a given day.
-- **The terms**: `GROUPS`, `RANGE_TABLE`, `SHORTCUTS` and `BUDDY_LEVELS` in the same file, including the `max` of
+- **The terms**: `CATEGORIES`, `RANGE_TABLE`, `SHORTCUTS` and `BUDDY_LEVELS` in the same file, including the `max` of
   `megalevel` and `buddylevel`.
 - **The precedence rule** the whole of `src/search/clauses.ts` rests on: a `,` binds tighter than an `&`.
 

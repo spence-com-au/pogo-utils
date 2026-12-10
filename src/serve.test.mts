@@ -9,8 +9,9 @@
  * shows up as what it is — a dead server rather than a rejected promise.
  *
  * `DIST` in that script is relative, which is the whole of why this is hermetic: the directory a subprocess runs in
- * decides what it serves, so each test gets a `dist/` of its own holding one file per extension and no build is
- * needed. The same property is what `src/tools/inventory/cli.test.mts` uses for the scanner's cache.
+ * decides what it serves, so each test gets a `dist/` of its own holding one file per extension and no build is needed.
+ * The same property is what `src/core/node/test-cache.mts` and `src/tools/inventory/node/test-phone.mts` use for the
+ * scanner's cache.
  *
  * Every crash test asserts twice — the bad request got an answer, and a later good request still gets one. The second
  * assertion is the one that would have caught these: a dead server also "answers" the first request, with a socket
