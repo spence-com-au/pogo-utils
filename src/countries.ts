@@ -2,8 +2,8 @@
  * Every country a GPX file names, each with the continent it groups under in the sidebar and the ISO 3166-1 alpha-2
  * code its flag is drawn from. One table, so a country's continent and code cannot drift out of step.
  *
- * `validate-gpx.mts` refuses a file naming a country missing here, but not a row no file names: the prune deletes a file
- * whose every entry was there for an event that has ended, and the row waits for the next event in that country.
+ * `validate-gpx.mts` refuses a file naming a country missing here, but not a row no file names: the prune deletes a
+ * file whose every entry was there for an event that has ended, and the row waits for the next event in that country.
  *
  * The code is required, a country with no entry here being unflaggable and a PGSharp backup erroring rather than
  * importing it. The continent only groups the sidebar, which falls back to "Other" without one.
