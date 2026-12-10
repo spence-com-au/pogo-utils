@@ -16,7 +16,7 @@
  */
 
 import { said } from './errors.js';
-import { fetchOk } from './fetch-ok.js';
+import { fetchOk } from './core/fetch-ok.mts';
 import type { Release, VendedRelease } from './release.js';
 import { Store } from './store.js';
 import { loadChoice, storeChoice } from './stored-choice.js';
