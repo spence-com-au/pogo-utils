@@ -15,7 +15,7 @@
  */
 
 import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
-import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
+import { GENERATIONS, regionIn } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
@@ -110,14 +110,15 @@ const FIRST_VARIANT_GENERATION = Math.min(
 export const regionOf = (form: string | null) => REGIONS.find((region) => fold(form ?? '').startsWith(region)) ?? null;
 
 /**
- * The region a species comes from, as a region term reads it, or null where its regional form takes that away. The
- * community phrase list, quoted in `terms.ts`, has the early generations "permanently exclude regional forms", so an
- * Alolan Vulpix is not Kantonian, and makes Hisuian Decidueye, an Alola species, the one Pokémon two regions find. So
- * the home region holds for a species from Alola on whatever form it is in, and before that only in no regional form.
+ * The region the game files a species under, as a region term reads it, or null where its regional form takes that
+ * away. The community phrase list, quoted in `terms.ts`, has the early generations "permanently exclude regional
+ * forms", so an Alolan Vulpix is not Kantonian, and makes Hisuian Decidueye, an Alola species, the one Pokémon two
+ * regions find. So the home region holds for a species from Alola on whatever form it is in, and before that only in no
+ * regional form.
  */
 function homeOf(dex: number, region: string | null) {
   const generation = GENERATIONS.find(({ first, last }) => dex >= first && dex <= last);
-  const home = homeRegionOf(dex)?.toLowerCase() ?? null;
+  const home = regionIn(dex)?.toLowerCase() ?? null;
 
   return region === null || (generation?.number ?? 0) >= FIRST_VARIANT_GENERATION ? home : null;
 }

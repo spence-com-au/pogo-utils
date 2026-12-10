@@ -40,12 +40,10 @@ import {
   ownBeside,
   placedForm,
   pokedexLines,
-  regionIn,
   regionsButtonOf,
   seeAllOf,
   silhouettesNamed,
   titleOf,
-  UNIDENTIFIED,
   type Box,
   type Candidate,
   type Category,
@@ -57,7 +55,7 @@ import {
 } from './pokedex.mts';
 import { SCROLL_DRAG_MS, SCROLL_STRIP, settled, type Stillness } from './scroll.mts';
 import { buttonKept, dialogOpen, isMainMenu, toFront } from './screen.mts';
-import { GENERATIONS, SUB_REGIONS } from '../../pokemon/generations.ts';
+import { GENERATIONS, regionIn, SUB_REGIONS, UNIDENTIFIED } from '../../pokemon/generations.ts';
 
 /** One of an entry's forms: which it is, whether it is caught, and each category its CAUGHT tab draws a tile for. */
 export type FormEntry = { form: Named; caught: boolean } & Partial<Record<Category, boolean>>;

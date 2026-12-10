@@ -493,6 +493,13 @@ test('a region is where a species comes from as well as its regional forms', () 
 
   // An Alola species keeps its region in a Hisuian form, which makes it the one Pokémon two regions find.
   expect(ask('alola & hisui', as(724, 'Hisuian'))).toBe('yes');
+
+  // The game files Meltan and Melmetal under no region, so no region finds them: `alola` found 1,191 in the game on
+  // 2026-12-11 (#1606), where keeping in the 22 Meltan and Melmetal held made it 1,213. Zeraora and Grookey, either
+  // side of them, keep their regions.
+  const everyRegion = 'kanto, johto, hoenn, sinnoh, unova, kalos, alola, galar, hisui, paldea';
+
+  expect([807, 808, 809, 810].map((dex) => ask(everyRegion, as(dex)))).toEqual(['yes', 'no', 'no', 'yes']);
 });
 
 test('the five regions between Kanto and Alola leave out regional forms the same way', () => {

@@ -41,11 +41,27 @@ export const SUB_REGIONS: readonly { region: string; first: number; last: number
   { region: 'Hisui', first: 899, last: 905 },
 ];
 
-/** The region a species is from, by its dex number, or null for one past the last generation. */
+/**
+ * Meltan and Melmetal, which came from GO itself, and which the game files under no region of the series. Its Pokédex
+ * lists them under a region of their own, ending on `UNIDENTIFIED 2 / 2` with Alola's `86` counting 722 to 807, and
+ * its search leaves them out of `alola`: checked in the game on 2026-12-11 (#1606), `alola` found 1,191 where keeping
+ * them in finds 1,213, the 22 being the Meltan and Melmetal held.
+ */
+export const UNIDENTIFIED = { region: 'Unidentified', first: 808, last: 809 } as const;
+
+/**
+ * The region a species is from, by the generation or sub-region its dex number falls in, or null for one past the last
+ * generation. That puts Meltan and Melmetal in Alola, beside the rest of generation 7 on the Pokédex page, whose region
+ * cards are generations.
+ */
 export const regionOf = (dex: number) =>
   SUB_REGIONS.find(({ first, last }) => dex >= first && dex <= last)?.region ??
   GENERATIONS.find(({ first, last }) => dex >= first && dex <= last)?.region ??
   null;
+
+/** The region the game files a species under, which is `regionOf`'s but for Meltan and Melmetal. */
+export const regionIn = (dex: number) =>
+  dex >= UNIDENTIFIED.first && dex <= UNIDENTIFIED.last ? UNIDENTIFIED.region : regionOf(dex);
 
 /** Every region a generation covers, joined as one name — `Galar & Hisui` — for a control that picks by generation. */
 export const regionsOf = (row: (typeof GENERATIONS)[number]) =>
