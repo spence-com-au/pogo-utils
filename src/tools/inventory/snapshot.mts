@@ -364,7 +364,7 @@ export interface Row {
   max: Max | null;
   cp: number;
   hp: number;
-  levels: number[];
+  level: number | null;
   iv: IVs;
   moves: Moves;
   weight: number;
@@ -545,7 +545,7 @@ function sizeOf(form: Form | null, mon: Mon): Row['size'] {
  * caller passes the whole multiplier — `cpMultiplier` plus `additionalCpMultiplier` — since the export keeps what
  * powering a Pokémon up has added apart from the rest, and the level is the two together.
  */
-function levelsOf(data: GameData, multiplier: number): number[] {
+function levelOf(data: GameData, multiplier: number): number | null {
   let nearest: number | null = null;
   let closest = Infinity;
 
@@ -558,7 +558,7 @@ function levelsOf(data: GameData, multiplier: number): number[] {
     }
   }
 
-  return nearest === null ? [] : [nearest];
+  return nearest;
 }
 
 /**
@@ -674,7 +674,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     max: display?.breadModeEnum === 1 ? 'dynamax' : display?.breadModeEnum === 2 ? 'gigantamax' : null,
     cp: mon.cp,
     hp: mon.maxStamina,
-    levels: levelsOf(data, mon.cpMultiplier + mon.additionalCpMultiplier),
+    level: levelOf(data, mon.cpMultiplier + mon.additionalCpMultiplier),
     iv: { attack: mon.individualAttack, defense: mon.individualDefense, stamina: mon.individualStamina },
     moves: movesOf(slots),
     slots,

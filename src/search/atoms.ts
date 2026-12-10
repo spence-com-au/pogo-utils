@@ -281,10 +281,9 @@ const REGISTRY: readonly Atom[] = [
   ),
 
   /*
-   * The level, in halves, which the game's search has no term for: the one `levelsOf` in `snapshot.mts` reads off the
-   * whole CP multiplier. Several levels on a row answer as several names do for a text atom, and none cannot say.
-   * `judge.ts` reads `candyxl` as `level(40.5-)`, but Copy does not write the one for the other: nobody has checked on
-   * the phone that the game's `candyxl` finds the same Pokémon.
+   * The level, in halves, which the game's search has no term for: the one `levelOf` in `snapshot.mts` reads off the
+   * whole CP multiplier. A row with none cannot say. `judge.ts` reads `candyxl` as `level(40.5-)`, but Copy does not
+   * write the one for the other: nobody has checked on the phone that the game's `candyxl` finds the same Pokémon.
    */
   atom(
     {
@@ -294,15 +293,7 @@ const REGISTRY: readonly Atom[] = [
       example: 'level(40-)',
     },
     levelRange,
-    (span, { levels }) => {
-      if (levels.length === 0) {
-        return null;
-      }
-
-      const hits = levels.filter((level) => holds(span, level)).length;
-
-      return hits === 0 ? false : hits === levels.length ? true : null;
-    },
+    (span, { level }) => (level === null ? null : holds(span, level)),
   ),
 
   /*

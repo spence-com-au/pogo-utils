@@ -654,8 +654,8 @@ test('an IV atom round-trips through a shared-link fragment', () => {
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
 });
 
-/** The plain Charmander at the levels given, so `level(…)` is judged against numbers the test names. */
-const atLevels = (...levels: number[]): Row => ({ ...byForm('CharmanderNormal'), levels });
+/** The plain Charmander at the level given, so `level(…)` is judged against numbers the test names. */
+const atLevel = (level: number | null): Row => ({ ...byForm('CharmanderNormal'), level });
 
 test('`level(…)` reads a level or a span of them, halves included, as one pill holding the value as typed', () => {
   for (const value of ['40', '20.5', '40-', '40.5..', '-30', '30..35.5']) {
@@ -666,27 +666,23 @@ test('`level(…)` reads a level or a span of them, halves included, as one pill
 });
 
 test('`level(…)` holds a level between its ends, both included, and a half past an end is outside it', () => {
-  expect(judged('level', '40', atLevels(40))).toBe(true);
-  expect(judged('level', '40', atLevels(40.5))).toBe(false);
-  expect(judged('level', '20.5', atLevels(20.5))).toBe(true);
-  expect(judged('level', '30-35', atLevels(30))).toBe(true);
-  expect(judged('level', '30-35', atLevels(35))).toBe(true);
-  expect(judged('level', '30-35', atLevels(35.5))).toBe(false);
-  expect(judged('level', '30-35', atLevels(29.5))).toBe(false);
-  expect(judged('level', '40.5-', atLevels(50))).toBe(true);
-  expect(judged('level', '40.5-', atLevels(40))).toBe(false);
-  expect(judged('level', '..1.5', atLevels(1))).toBe(true);
+  expect(judged('level', '40', atLevel(40))).toBe(true);
+  expect(judged('level', '40', atLevel(40.5))).toBe(false);
+  expect(judged('level', '20.5', atLevel(20.5))).toBe(true);
+  expect(judged('level', '30-35', atLevel(30))).toBe(true);
+  expect(judged('level', '30-35', atLevel(35))).toBe(true);
+  expect(judged('level', '30-35', atLevel(35.5))).toBe(false);
+  expect(judged('level', '30-35', atLevel(29.5))).toBe(false);
+  expect(judged('level', '40.5-', atLevel(50))).toBe(true);
+  expect(judged('level', '40.5-', atLevel(40))).toBe(false);
+  expect(judged('level', '..1.5', atLevel(1))).toBe(true);
 });
 
-test('`level(…)` is unsure of a row whose levels it cannot settle', () => {
-  // Every candidate inside is yes and none is no; only some, or none to look at, cannot say.
-  expect(judged('level', '20-', atLevels(20, 25))).toBe(true);
-  expect(judged('level', '30-', atLevels(20, 25))).toBe(false);
-  expect(judged('level', '25-', atLevels(20, 25))).toBe(null);
-  expect(judged('level', '25-', atLevels())).toBe(null);
+test('`level(…)` is unsure of a row with no level', () => {
+  expect(judged('level', '25-', atLevel(null))).toBe(null);
 });
 
-test('`level(…)` judges the fixture’s levels as the export works them out', () => {
+test('`level(…)` judges the fixture’s level as the export works it out', () => {
   // The fixture's Dragonite is at 20 on its `cpMultiplier` alone and at 50 with `additionalCpMultiplier` added.
   const dragonite = ROWS.find((row) => row.species === 'Dragonite');
 
@@ -694,7 +690,7 @@ test('`level(…)` judges the fixture’s levels as the export works them out', 
     throw new Error('the fixture has no Dragonite');
   }
 
-  expect(dragonite.levels).toEqual([50]);
+  expect(dragonite.level).toBe(50);
   expect(judged('level', '50', dragonite)).toBe(true);
   expect(judged('level', '40.5-', dragonite)).toBe(true);
   expect(judged('level', '-40', dragonite)).toBe(false);
