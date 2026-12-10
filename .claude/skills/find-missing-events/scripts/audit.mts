@@ -184,3 +184,45 @@ export function revisitOf(entries: Pick<FeedEvent, 'end'>[], runsTo: string | un
 
   return heldTo >= today || (runsTo ?? '') >= today ? { heldTo, past: (runsTo ?? '') > heldTo } : undefined;
 }
+
+/**
+ * Which slugs a source already names, and which articles are left to date: `unmatched` ones no source names and `ours`
+ * ones a local entry links to. Local entries are keyed both ways because an `eventID` here is hand-written and need not
+ * equal the slug of the link it carries.
+ */
+export function accountFor(
+  news: Article[],
+  feed: Pick<FeedEvent, 'eventID'>[],
+  local: Pick<FeedEvent, 'eventID' | 'link'>[],
+) {
+  const known = new Set([
+    ...feed.map((entry) => entry.eventID),
+    ...local.map((entry) => slugOf(entry.link)),
+    ...local.map((entry) => entry.eventID),
+  ]);
+
+  return {
+    known,
+    unmatched: news.filter((article) => !known.has(article.slug)),
+    ours: news.filter((article) => local.some((entry) => slugOf(entry.link) === article.slug)),
+  };
+}
+
+/**
+ * Splits the unmatched articles by the furthest-future date their prose names: `undated` names none, `live` names one
+ * from `today` on, and `ended` counts those naming only past dates. `runsTo` is `undefined` for an undated article.
+ */
+export function partitionByDate(unmatched: Article[], runsTo: (article: Article) => string | undefined, today: string) {
+  const undated = unmatched.filter((article) => runsTo(article) === undefined);
+  const dated = unmatched.filter((article) => runsTo(article) !== undefined);
+  const live = dated.filter((article) => (runsTo(article) as string) >= today);
+
+  return { undated, live, ended: dated.length - live.length };
+}
+
+/** The undated articles whose headline names an event a source already holds, with what they might be about. */
+export function updatesAmong(undated: Article[], candidates: Candidate[]) {
+  return undated
+    .map((article) => ({ article, found: candidatesFor(article.headline, candidates) }))
+    .filter(({ found }) => found.length > 0);
+}
