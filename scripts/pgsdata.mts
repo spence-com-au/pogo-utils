@@ -21,6 +21,7 @@
 import { encrypt, read, sectionHash } from '../src/core/hlxbkup.mts';
 import { said } from '../src/errors.ts';
 import { DEFAULT_BACKUP_PASSWORD } from '../src/pgsharp/password.ts';
+import { usageOf } from '../src/core/node/usage.mts';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
@@ -44,10 +45,8 @@ const { values: options, positionals } = parseArgs({
 
 const [command = 'help', file, ...rest] = options.help ? [] : positionals;
 
-/** The synopsis out of this file's own header, as `inventory.mts` reads its own. */
-const USAGE = readFileSync(new URL(import.meta.url), 'utf8')
-  .match(/Usage[^]*?(?=\n \*\/)/)?.[0]
-  .replace(/^ \* ?/gm, '');
+/** The synopsis out of this file's own header. */
+const USAGE = usageOf(import.meta.url);
 
 async function run() {
   if ((command !== 'to-json' && command !== 'to-dat') || file === undefined || rest.length) {

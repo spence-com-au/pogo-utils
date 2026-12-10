@@ -46,6 +46,7 @@ import { Device } from '../src/core/adb.mts';
 import { said } from '../src/errors.ts';
 import { screenPower } from '../src/tools/adb/screen-power.mts';
 import { adbCli } from '../src/core/node/adb-cli.mts';
+import { usageOf } from '../src/core/node/usage.mts';
 import { execFile } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -61,10 +62,8 @@ const { values: options, positionals } = parseArgs({
 
 const [command = 'help', ...rest] = options.help ? [] : positionals;
 
-/** The synopsis out of this file's own header, as `inventory.mts` reads its own. */
-const USAGE = readFileSync(new URL(import.meta.url), 'utf8')
-  .match(/Usage[^]*?(?=\n \*\/)/)?.[0]
-  .replace(/^ \* ?/gm, '');
+/** The synopsis out of this file's own header. */
+const USAGE = usageOf(import.meta.url);
 
 const power = command === 'screen-off' ? 'off' : command === 'screen-on' ? 'on' : undefined;
 
