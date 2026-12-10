@@ -387,21 +387,6 @@ test('a crop wholly outside the image is empty, rather than the pixels of the ne
   }
 });
 
-test('an inverted crop is the same rectangle with every channel turned round', () => {
-  const image = ramp(4, 4);
-  const plain = crop(image, 0, 0, 2, 2);
-  const inverted = crop(image, 0, 0, 2, 2, true);
-
-  expect([inverted.width, inverted.height]).toStrictEqual([2, 2]);
-
-  for (const [x, y] of [
-    [0, 0],
-    [1, 1],
-  ] as [number, number][]) {
-    expect(rgb(inverted, x, y)).toStrictEqual(rgb(plain, x, y).map((c) => 255 - c));
-  }
-});
-
 test('a scale repeats each pixel, nearest neighbour and no blending', () => {
   const image = ramp(3, 2);
   const bigger = scale(image, 2);

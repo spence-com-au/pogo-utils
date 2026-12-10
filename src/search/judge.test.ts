@@ -258,7 +258,11 @@ test('a generation is the dex numbers it spans, both ends in it', () => {
   expect(judge(all(yes('gen1'), no('gen2')), as(1))).toBe('yes');
   expect(judge(all(yes('gen1'), no('gen2')), as(151))).toBe('yes');
   expect(judge(all(no('gen1'), yes('gen2')), as(152))).toBe('yes');
-  expect(judge(yes('gen1'), UNKNOWN)).toBe('unsure');
+
+  // A species the game master lacks is placed by the number the export gives it, which is all a span reads: the
+  // fixture's 9999 is past every generation, and the same species numbered 152 would be in the second.
+  expect(judge(any(yes('gen1'), yes('gen9')), UNKNOWN)).toBe('no');
+  expect(judge(all(no('gen1'), yes('gen2')), { ...UNKNOWN, number: 152 })).toBe('yes');
 });
 
 test('a span is read open at either end and the same whichever way round its ends are written', () => {
@@ -267,7 +271,10 @@ test('a span is read open at either end and the same whichever way round its end
   expect(ask('cp-800 & hp-86 & 25', PIKACHU)).toBe('yes');
   expect(ask('cp-700, hp-85, 26', PIKACHU)).toBe('no');
   expect(ask('hp90-, !cp700-800', PIKACHU)).toBe('no');
-  expect(ask('25', UNKNOWN)).toBe('unsure');
+
+  // A species the game master lacks is spanned by the number the export gives it, the fixture's 9999.
+  expect(ask('25', UNKNOWN)).toBe('no');
+  expect(ask('1000-', UNKNOWN)).toBe('yes');
 
   // The Builder's two boxes can hold the higher number first, which `tree.js` reads as the span it swaps them into.
   const backwards: Leaf = { kind: 'range', id: 'cp', from: 800, to: 700, negated: false };
@@ -529,11 +536,15 @@ test('the buddy candy distance is the game master’s for the species', () => {
   expect(ask('candykm20', DRAGONITE)).toBe('no');
 
   // The community phrase list has `candykm20` as `legendary,mythical,ultrabeast`, which the game master no longer bears
-  // out: Great Tusk, not yet released, walks 20 km without being any of them.
+  // out for the Paradox Pokémon, none of them released yet. All 20 walk 20 km, but its `pokemonClass` makes Legendary
+  // only Walking Wake, Iron Leaves and Gouging Fire through Iron Crown, leaving Great Tusk and the other 13 as none.
   const greatTusk: Row = { ...PIKACHU, dex: 984, species: 'Great Tusk', form: null, costume: [] };
+  const walkingWake: Row = { ...PIKACHU, dex: 1009, species: 'Walking Wake', form: null, costume: [] };
 
   expect(ask('candykm20', greatTusk)).toBe('yes');
   expect(ask('legendary,mythical,ultrabeast', greatTusk)).toBe('no');
+  expect(ask('candykm20', walkingWake)).toBe('yes');
+  expect(ask('legendary', walkingWake)).toBe('yes');
 
   // A species the game master does not have has no distance to read.
   expect(ask('candykm5', UNKNOWN)).toBe('unsure');
@@ -557,6 +568,10 @@ test('a Best Buddy is badged, one that has walked is a buddy short of it, and on
 test('a count is how many of the species the collection holds', () => {
   expect(ask('count2-', PIKACHU)).toBe('yes');
   expect(ask('count2-', MAROWAK)).toBe('no');
+
+  // A species the game master lacks is counted by the number the export gives it: the fixture holds one 9999.
+  expect(ask('count1', UNKNOWN)).toBe('yes');
+  expect(ask('count2-', UNKNOWN)).toBe('no');
 });
 
 test('a species the game data does not know is unsure on a name, settled on its nickname', () => {

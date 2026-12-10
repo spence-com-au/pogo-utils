@@ -1,35 +1,20 @@
 /**
- * The reads and the launch-to-front helper the Pokédex walk shares: the lines OCR reads off the screen, whether a
- * dialog is open over it, whether the main menu is up, whether a tap on the menu's button left the map as it was, and
- * bringing the game to the front where it is not already there. Runs in Node and in the browser alike, reaching the
- * phone only through a `Device` and the screen only through whichever OCR engine was installed.
+ * The reads and the launch-to-front helper the Pokédex walk shares: whether a dialog is open over the screen, whether
+ * the main menu is up, whether a tap on the menu's button left the map as it was, and bringing the game to the front
+ * where it is not already there. Runs in Node and in the browser alike, reaching the phone only through a `Device`, and
+ * reading what OCR read off a screen rather than reading it itself.
  */
 
 import { Device } from '../../core/adb.mts';
 import { type Config, type Point } from './config.mts';
-import { findLine, fold, ocr, type Line } from '../../core/ocr.mts';
+import { findLine, fold, type Line } from '../../core/ocr.mts';
 import { crop, difference, luminance, median, rgb, type Image } from '../../core/png.mts';
 import { SCROLL_STRIP } from './scroll.mts';
 
-/** How far down a screen `readLines` reads it a second time inverted, as a fraction of its height. */
-const SKY = 1 / 5;
-
-/** Everything OCR read off an image: the whole of it, then the top fifth again inverted. */
-export async function readLines(image: Image): Promise<Line[]> {
-  const top = Math.round(image.height * SKY);
-  const [all, sky] = await Promise.all([ocr(image), ocr(crop(image, 0, 0, image.width, top, true))]);
-
-  return [...all, ...sky].sort((a, b) => a.top - b.top || a.left - b.left);
-}
-
 /**
  * A button only a dialog over a detail screen carries: `CANCEL` on the power-up sheet, `YES` on the evolve prompt. The
- * detail screen itself prints neither as a line of its own, nor does the game's Pokémon storage.
- *
- * Taken only below `SKY`, which no dialog reaches with its buttons — the power-up sheet's `CANCEL` sits under the
- * walk's close tap, at 0.93 of the height — and which `readLines` reads again inverted, where the map's rooftops can
- * come out as words: tesseract.js reads a `yes` at 697,242 of `overworld.png`, and a map taken for a dialog is pressed
- * Back on rather than walked from by the main menu (#935).
+ * detail screen itself prints neither as a line of its own, nor does the game's Pokémon storage, nor does the map read
+ * either anywhere on the captures committed under both engines.
  */
 const DIALOG_BUTTON = /^(cancel|yes)$/;
 
@@ -80,8 +65,7 @@ const scrimmed = (image: Image) => margin(image, 0.4, 0.5) > PANEL_LIT && margin
  * swipes a walk makes, which do nothing over a dialog.
  */
 export const dialogOpen = (lines: readonly Line[], image: Image) =>
-  lines.some((l) => l.top >= image.height * SKY && (DIALOG_BUTTON.test(fold(l.text)) || POWER_UP_TITLE.test(l.text))) ||
-  scrimmed(image);
+  lines.some((l) => DIALOG_BUTTON.test(fold(l.text)) || POWER_UP_TITLE.test(l.text)) || scrimmed(image);
 
 /**
  * Whether the main menu is open, by the Pokémon button's label as a line of its own. Whole, because the map can say the

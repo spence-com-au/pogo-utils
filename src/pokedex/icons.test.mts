@@ -97,10 +97,10 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
   /*
    * The counts the game master decides, pinned for the reason its own are in `game-master.test.mts`: a species
    * released upstream changes which of these three a dex number falls in, which refreshing the tests' copy then shows.
-   * 962 of the 1025 draw the game's own render, 50 of them under a name only this table holds.
+   * 964 of the 1025 draw the game's own render, 50 of them under a name only this table holds.
    */
-  expect(rows).toHaveLength(113);
-  expect(rows.filter(([, icon]) => icon === null)).toHaveLength(63);
+  expect(rows).toHaveLength(111);
+  expect(rows.filter(([, icon]) => icon === null)).toHaveLength(61);
 
   // A row is worth its place only where it differs from the derivation, which is what keeps this a table of exceptions
   // rather than a copy of the dex.
@@ -160,6 +160,11 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
 
   // And the ordinary case is absent, so the derivation above is what those cards actually use.
   expect(Object.keys(icons)).not.toContain('25');
+
+  // Scatterbug and Spewpa have no form with artwork of its own, all 20 patterns being named, but the species' bare
+  // render exists, so they derive it rather than fall back to a pixel sprite.
+  expect(Object.keys(icons)).not.toContain('664');
+  expect(Object.keys(icons)).not.toContain('665');
 });
 
 /**
