@@ -15,7 +15,8 @@
  * `vend.yaml` and `prune.yaml` name files by hand: the `paths:` that trigger them, the `files:` each leg of `vend.yaml`
  * commits and the `file_pattern` `prune.yaml` commits. A name left behind by a rename merges clean and fails only on a
  * scheduled run, where `git add` refuses a path that matches nothing, so each is held to match a tracked file. Each
- * leg's `vend:` value is held to a `vend:*` script for the same reason.
+ * leg's `vend:` value is held to a `vend:*` script for the same reason. Both push to `master` without pulling first, so
+ * they are also held to declare the same `concurrency` block: renamed or loosened in one, they stop taking turns.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -128,4 +129,11 @@ test('`vend.yaml` runs only `vend:*` scripts `package.json` defines', () => {
 
   expect(vended.length).toBeGreaterThan(0);
   expect(vended.filter((name) => !scriptsOf('vend').includes(name))).toStrictEqual([]);
+});
+
+test('`vend.yaml` and `prune.yaml` share one `concurrency` block', () => {
+  const block = (name: string) => /^concurrency:\n((?: +.+\n)+)/m.exec(read(`.github/workflows/${name}.yaml`))?.[1];
+
+  expect(block('vend'), '`concurrency` in vend.yaml').toMatch(/^ +group: 'master'$/m);
+  expect(block('prune')).toBe(block('vend'));
 });
