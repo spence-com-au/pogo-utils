@@ -11,7 +11,9 @@
  */
 export const httpStatus = (response: Response): string => `${response.status} ${response.statusText}`.trim();
 
-/** `fetch`, refusing a response that is not ok with its status alone, so each caller names the file in its own words. */
+/**
+ * `fetch`, refusing a response that is not ok with its status alone, so each caller names the file in its own words.
+ */
 export async function fetchOk(url: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(url, init);
 
