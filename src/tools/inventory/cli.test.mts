@@ -180,6 +180,19 @@ test('a flag its command does not act on is refused, not ignored', async () => {
 });
 
 /**
+ * An argument after the command is refused for the same reason: `scan backup.jsonl` would replace `inventory.jsonl`
+ * and `dex 150 151` walk the whole Pokédex, each looking like it did what was asked.
+ */
+test.each([[['scan', 'backup.jsonl']], [['dex', '150', '151']]])('`%j` is refused, not ignored', async (args) => {
+  const failure = await run(process.execPath, [SCRIPT, ...args]).catch((error: unknown) => error);
+
+  expect(failure).toMatchObject({ code: 1 });
+  expect((failure as { stderr: string }).stderr).toContain(
+    `${args[0]} takes no arguments, only flags: ${args.slice(1).join(' ')}`,
+  );
+});
+
+/**
  * A command the script does not know is a failure rather than a silent no-op, and it says what the commands are. The
  * exit code is the half that matters: `help` and a typo print the same text.
  *
