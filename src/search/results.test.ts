@@ -144,4 +144,10 @@ test('a Pokémon is drawn in its own form, costume and colouring, else as its sp
   expect(spriteOf(minior)).toBe(`${ICON_BASE}pm774.fMETEOR.icon.png`);
   expect(spriteOf({ ...minior, shiny: true })).toBe(`${ICON_BASE}pm774.fMETEOR.s.icon.png`);
   expect(spriteOf({ ...minior, form: 'Meteor Blue' })).toBe(`${ICON_BASE}pm774.fMETEOR_BLUE.icon.png`);
+
+  // Scatterbug's patterns are all named and none has artwork, so each draws the species' render, shiny and all.
+  const scatterbug: Row = { ...pikachu, dex: 664, species: 'Scatterbug', form: 'Tundra' };
+
+  expect(spriteOf(scatterbug)).toBe(`${ICON_BASE}pm664.icon.png`);
+  expect(spriteOf({ ...scatterbug, shiny: true })).toBe(`${ICON_BASE}pm664.s.icon.png`);
 });
