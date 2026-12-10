@@ -574,18 +574,20 @@ test('the buddy candy distance is the game master’s for the species', () => {
   expect(ask('candykm5', UNKNOWN)).toBe('unsure');
 });
 
-test('a Best Buddy is badged, one that has walked is a buddy short of it, and one that has not may still be one', () => {
+test('a Best Buddy is badged, and any other Pokémon is at some level short of it however far it walked (#1606)', () => {
   // Dragonite carries the Best Buddy badge, which is buddy level 5.
   expect(ask('buddy5', DRAGONITE)).toBe('yes');
   expect(ask('buddy0-4', DRAGONITE)).toBe('no');
 
-  // Marowak has walked 4.2 km as a buddy but carries no badge, so it is somewhere from 1 to 4.
-  expect(ask('buddy1-', MAROWAK)).toBe('yes');
-  expect(ask('buddy0, buddy5', MAROWAK)).toBe('no');
-  expect(ask('buddy2', MAROWAK)).toBe('unsure');
+  // Marowak has walked 4.2 km as a buddy and carries no badge, and in the game walking puts no floor under the level.
+  expect(ask('buddy0', MAROWAK)).toBe('unsure');
+  expect(ask('buddy1-', MAROWAK)).toBe('unsure');
+  expect(ask('buddy0-4', MAROWAK)).toBe('yes');
+  expect(ask('buddy5', MAROWAK)).toBe('no');
 
-  // Pikachu never walked, so it may never have been a buddy, or have been fed to any level short of Best.
+  // Pikachu never walked, and that does not hold it at level 0 either.
   expect(ask('buddy0', PIKACHU)).toBe('unsure');
+  expect(ask('buddy1-', PIKACHU)).toBe('unsure');
   expect(ask('buddy5', PIKACHU)).toBe('no');
 });
 
@@ -993,9 +995,8 @@ test('the Safe to transfer preset rules out what it names, and is unsure of one 
   const mew = holding({ ...ordinary, dex: 151, species: 'Mew' }, 'Pound', 'Psychic');
 
   judgesPreset('transfer', [
-    // Unsure rather than yes. The export carries the Best Buddy badge and how far a Pokémon has walked as a buddy, but
-    // no buddy level short of Best, and one that never walked may still have been a buddy. So `!buddy1-` is unsure of
-    // it, and this preset finds no Pokémon for certain.
+    // Unsure rather than yes. The export carries the Best Buddy badge but no buddy level short of Best, so `!buddy1-`
+    // is unsure of it, and this preset finds no Pokémon for certain.
     ['a Pikachu with nothing worth keeping', ordinary, 'unsure'],
     ['a shiny', { ...ordinary, shiny: true }, 'no'],
     ['a Lucky', { ...ordinary, lucky: true }, 'no'],
@@ -1006,7 +1007,6 @@ test('the Safe to transfer preset rules out what it names, and is unsure of one 
     ['a Pikachu with Surf', holding(ordinary, 'Quick Attack', 'Surf'), 'no'],
     ['one with a background', { ...ordinary, background: 'location' }, 'no'],
     ['a favourite', { ...ordinary, favourite: true }, 'no'],
-    ['one that has walked as a buddy', { ...ordinary, buddyKm: 1 }, 'no'],
     ['a Best Buddy', { ...ordinary, bestBuddy: true }, 'no'],
     ['a tagged one', { ...ordinary, tags: ['Keepers'] }, 'no'],
     ['a defender', { ...ordinary, defender: true }, 'no'],

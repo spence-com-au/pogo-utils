@@ -210,7 +210,7 @@ test('the last Mega Evolution and when it ends have to be there, each a number',
 
 test('an optional Mon field is checked when present, left alone when absent', () => {
   const absent = sample();
-  (absent.pokemons as Bag[])[0] = drop(firstMon(absent), ['buddyKmWalked', 'originDetail', 'originEvents']);
+  (absent.pokemons as Bag[])[0] = drop(firstMon(absent), ['originDetail', 'originEvents']);
   expect(pathFor(absent)).toBeNull();
 
   const bad = sample();
