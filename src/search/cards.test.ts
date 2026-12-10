@@ -7,10 +7,9 @@
 
 import { expect, test } from 'vitest';
 
-import { all, any, named, no, shape, yes } from '../testing/search.js';
+import { all, any, named, no, shape, treeOf, yes } from '../testing/search.js';
 import { asCards, cardsOf, pillsOf } from './cards.js';
 import { compose, fromFragment } from './query.js';
-import { read } from './parse.js';
 import { type Group, type Node } from './tree.js';
 
 /** The cards a tree is laid out as, which every test here expects to exist. */
@@ -43,12 +42,7 @@ test('a link holding an empty group loads without it', () => {
 });
 
 test('a tree deeper than cards is multiplied out into the clauses its string is written as', () => {
-  const tree = read('(pikachu&shiny),(pumpkaboo&xxl)').tree;
-
-  if (tree === null) {
-    throw new Error('the query did not parse');
-  }
-
+  const tree = treeOf('(pikachu&shiny),(pumpkaboo&xxl)');
   const laid = cards(tree);
 
   expect(laid.parts.every((card) => pillsOf(card).length > 0)).toBe(true);

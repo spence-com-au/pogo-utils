@@ -4,8 +4,9 @@
  */
 
 import { ICON_BASE } from '../pokedex/icons.js';
-import { JUDGE as judge, ROWS, treeOf } from '../testing/export.js';
+import { JUDGE as judge, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';

@@ -10,8 +10,6 @@ import { fixture } from './fixture.mts';
 import { DATA } from './game-master.mts';
 import { parseSnapshot, rowsOf } from '../tools/inventory/snapshot.mts';
 import { judging } from '../search/judge.js';
-import { read } from '../search/parse.js';
-import type { Node } from '../search/tree.js';
 
 const bytes = fixture(new URL('../tools/inventory/fixtures/snapshot.json', import.meta.url));
 
@@ -32,15 +30,4 @@ export function byForm(formName: string) {
   }
 
   return row;
-}
-
-/** A typed query's tree, failing loudly where it does not read. */
-export function treeOf(query: string): Node {
-  const { tree, error } = read(query);
-
-  if (tree === null) {
-    throw new Error(`\`${query}\` ${error === null ? 'read as nothing' : `refused: ${error}`}`);
-  }
-
-  return tree;
 }

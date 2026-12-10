@@ -4,8 +4,8 @@
  */
 
 import { multiplierOf } from '../core/game-master.mts';
-import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
-import { byForm, JUDGE as judge, NOW, ROWS, treeOf } from '../testing/export.js';
+import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
+import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';

@@ -9,7 +9,8 @@
 
 import { expect, test } from 'vitest';
 
-import { byForm, JUDGE, ROWS, treeOf } from '../testing/export.js';
+import { byForm, JUDGE, ROWS } from '../testing/export.js';
+import { treeOf } from '../testing/search.js';
 import { testEveryZone } from '../testing/zones.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { atomsIn, ATOMS, isAtomName, NATIVE } from './atoms.js';

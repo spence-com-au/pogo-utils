@@ -13,31 +13,18 @@
 
 import { expect, test } from 'vitest';
 
-import { all, any, assignments, holds, named, no, shape, yes } from '../testing/search.js';
+import { all, any, assignments, holds, named, no, shape, treeOf, yes } from '../testing/search.js';
 import { clausesOf } from './clauses.js';
 import { read } from './parse.js';
 import { GROUPS, RANGES, SHORTCUTS, TERMS_BY_ID } from './terms.js';
 import { group, isGroup, NESTING, type Node } from './tree.js';
 
-/** The tree a query describes, having described none being a failure rather than an answer. */
-function treeFor(text: string): Node {
-  const { tree, error } = read(text);
-
-  expect({ text, error }).toEqual({ text, error: null });
-
-  if (tree === null) {
-    throw new Error(`\`${text}\` read as nothing`);
-  }
-
-  return tree;
-}
-
 /** What a typed query composes to, which is the whole point of typing one. */
-const stringFor = (text: string) => clausesOf(treeFor(text)).clauses.join('&');
+const stringFor = (text: string) => clausesOf(treeOf(text)).clauses.join('&');
 
 /** The one pill a single-term query reads as, the root always being a group whatever arrived. */
 function onlyPill(text: string): Node | null {
-  const tree = treeFor(text);
+  const tree = treeOf(text);
 
   return isGroup(tree) ? (tree.parts[0] ?? null) : tree;
 }
@@ -51,7 +38,7 @@ function rangeFor(text: string): string | null {
 
 /** The typed query and the arrangement it is meant to describe answer alike for every Pokémon either can tell apart. */
 function means(text: string, meant: Node, terms: readonly string[]) {
-  const tree = treeFor(text);
+  const tree = treeOf(text);
 
   for (const on of assignments(terms)) {
     expect({ text, on: [...on].sort(), holds: holds(tree, on) }).toEqual({
@@ -98,9 +85,9 @@ test('every spelling of the two operators is read the way the game reads it', ()
 
 test('a negation is pushed onto the pills, which is the only shape the cards can draw', () => {
   // `tree.js` has no negated group, so a negated bracket has to arrive as the other junction with its pills turned.
-  expect(shape(treeFor('!(shiny,lucky)'))).toEqual({ all: ['!shiny', '!lucky'] });
-  expect(shape(treeFor('!(shiny&lucky)'))).toEqual({ any: ['!shiny', '!lucky'] });
-  expect(shape(treeFor('!!shiny'))).toEqual({ all: ['shiny'] });
+  expect(shape(treeOf('!(shiny,lucky)'))).toEqual({ all: ['!shiny', '!lucky'] });
+  expect(shape(treeOf('!(shiny&lucky)'))).toEqual({ any: ['!shiny', '!lucky'] });
+  expect(shape(treeOf('!!shiny'))).toEqual({ all: ['shiny'] });
 
   means('legendary&!(shiny,lucky)', all(yes('legendary'), all(no('shiny'), no('lucky'))), [
     'legendary',
@@ -114,7 +101,7 @@ test('a word the catalogue knows arrives as its own pill rather than as a name',
   expect(TERMS_BY_ID.get('shiny')?.term).toBe('shiny');
   expect(TERMS_BY_ID.get('star4')?.term).toBe('4*');
 
-  const tree = treeFor('shiny&4*&pikachu');
+  const tree = treeOf('shiny&4*&pikachu');
 
   expect(isGroup(tree) && tree.parts.map((part) => (isGroup(part) ? 'group' : part.kind))).toEqual([
     'term',
@@ -123,7 +110,7 @@ test('a word the catalogue knows arrives as its own pill rather than as a name',
   ]);
 
   // Case is the game's to ignore, so a term is matched either way — and a name keeps the case it was typed in.
-  expect(shape(treeFor('SHINY&Pikachu'))).toEqual({ all: ['shiny', 'Pikachu'] });
+  expect(shape(treeOf('SHINY&Pikachu'))).toEqual({ all: ['shiny', 'Pikachu'] });
 });
 
 test('the second spelling the game takes of a chip arrives as that chip, and is written as the chip writes', () => {
@@ -198,13 +185,13 @@ test('a span arrives as the range pill it is', () => {
 
   expect(cp?.prefix).toBe('cp');
 
-  const tree = treeFor('cp1500-3000');
+  const tree = treeOf('cp1500-3000');
 
   expect(isGroup(tree) && tree.parts[0]).toEqual({ kind: 'range', id: 'cp', from: 1500, to: 3000, negated: false });
   expect(stringFor('cp1500-3000')).toBe('cp1500-3000');
 
   // One number is a span whose ends meet, which is how the game reads a bare `{phrase}{N}`.
-  const one = treeFor('hp100');
+  const one = treeOf('hp100');
 
   expect(isGroup(one) && one.parts[0]).toEqual({ kind: 'range', id: 'hp', from: 100, to: 100, negated: false });
 
@@ -217,7 +204,7 @@ test('a span arrives as the range pill it is', () => {
    */
   const pills = Object.fromEntries(
     ['cp3000-', 'cp-1500', '-151', 'cp3000-0', 'cp-0'].map((text) => {
-      const parsed = treeFor(text);
+      const parsed = treeOf(text);
 
       return [text, isGroup(parsed) ? parsed.parts[0] : null];
     }),
@@ -299,7 +286,7 @@ test('an IV span carries its phrase behind the numbers, in each of the four shap
   expect(onlyPill('hp200-')).toEqual({ kind: 'range', id: 'hp', from: 200, to: null, negated: false });
 
   // And a word that merely ends in a phrase is a name, the tail in front of it having to be a number.
-  expect(shape(treeFor('php'))).toEqual({ all: ['php'] });
+  expect(shape(treeOf('php'))).toEqual({ all: ['php'] });
 });
 
 test('a phrase that begins another phrase still lands on the range it names', () => {
@@ -342,7 +329,7 @@ test('a shortcut phrase arrives as the span the game reads it as', () => {
   expect(SHORTCUTS.map((one) => one.phrase)).toEqual(['mega', 'count', 'dynamax', 'gigantamax']);
 
   expect(
-    Object.fromEntries(['count', 'mega', 'dynamax', 'gigantamax'].map((text) => [text, shape(treeFor(text))])),
+    Object.fromEntries(['count', 'mega', 'dynamax', 'gigantamax'].map((text) => [text, shape(treeOf(text))])),
   ).toEqual({
     count: { all: ['count2-'] },
     mega: { all: ['mega0-'] },
@@ -351,7 +338,7 @@ test('a shortcut phrase arrives as the span the game reads it as', () => {
   });
 
   // Case again, and a negation riding on the pill rather than on the phrase it was read from.
-  expect(shape(treeFor('!COUNT'))).toEqual({ all: ['!count2-'] });
+  expect(shape(treeOf('!COUNT'))).toEqual({ all: ['!count2-'] });
 });
 
 test('a buddy candy distance arrives as the `candykm` pill it is, in each of the four shapes', () => {
@@ -384,11 +371,11 @@ test('a bare span that a generation chip already spells arrives as that chip', (
 
   expect(gen1?.term).toBe('1-151');
 
-  const asTerm = treeFor('1-151');
+  const asTerm = treeOf('1-151');
 
   expect(isGroup(asTerm) && asTerm.parts[0]).toEqual({ kind: 'term', id: gen1?.id, negated: false });
 
-  const asRange = treeFor('1-100');
+  const asRange = treeOf('1-100');
 
   expect(isGroup(asRange) && asRange.parts[0]).toEqual({ kind: 'range', id: 'dex', from: 1, to: 100, negated: false });
 });
