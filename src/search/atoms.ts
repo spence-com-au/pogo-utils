@@ -23,6 +23,7 @@ import {
   among,
   dateRange,
   holds,
+  LEVEL_SPAN,
   levelRange,
   numberRangeUpTo,
   prefix,
@@ -156,8 +157,10 @@ function atom<T>(about: About, kind: Kind<T>, judge: (value: T, row: Row) => Ans
   };
 }
 
-/** One IV, which runs from 0 to 15. */
-const IV = numberRangeUpTo(15, 'One IV');
+/** The most one IV can be. */
+const MOST_IV = 15;
+
+const IV = numberRangeUpTo(MOST_IV, 'One IV');
 
 const REGISTRY: readonly Atom[] = [
   /*
@@ -255,12 +258,22 @@ const REGISTRY: readonly Atom[] = [
    * these always answer. `stamina` rather than `hp`, which the game already reads as the HP range.
    */
   atom(
-    { name: 'iv', label: 'IV total', description: 'The three IVs added up, from 0 to 45.', example: 'iv(37-45)' },
-    numberRangeUpTo(45, 'An IV total'),
+    {
+      name: 'iv',
+      label: 'IV total',
+      description: `The three IVs added up, from 0 to ${3 * MOST_IV}.`,
+      example: 'iv(37-45)',
+    },
+    numberRangeUpTo(3 * MOST_IV, 'An IV total'),
     (span, { iv }) => holds(span, iv.attack + iv.defense + iv.stamina),
   ),
   atom(
-    { name: 'attack', label: 'Attack IV (exact)', description: 'The Attack IV, from 0 to 15.', example: 'attack(0)' },
+    {
+      name: 'attack',
+      label: 'Attack IV (exact)',
+      description: `The Attack IV, from 0 to ${MOST_IV}.`,
+      example: 'attack(0)',
+    },
     IV,
     (span, row) => holds(span, row.iv.attack),
   ),
@@ -268,14 +281,19 @@ const REGISTRY: readonly Atom[] = [
     {
       name: 'defense',
       label: 'Defence IV (exact)',
-      description: 'The Defence IV, from 0 to 15.',
+      description: `The Defence IV, from 0 to ${MOST_IV}.`,
       example: 'defense(15)',
     },
     IV,
     (span, row) => holds(span, row.iv.defense),
   ),
   atom(
-    { name: 'stamina', label: 'HP IV (exact)', description: 'The HP IV, from 0 to 15.', example: 'stamina(15)' },
+    {
+      name: 'stamina',
+      label: 'HP IV (exact)',
+      description: `The HP IV, from 0 to ${MOST_IV}.`,
+      example: 'stamina(15)',
+    },
     IV,
     (span, row) => holds(span, row.iv.stamina),
   ),
@@ -290,7 +308,7 @@ const REGISTRY: readonly Atom[] = [
     {
       name: 'level',
       label: 'Level',
-      description: 'The level, from 1 to 51, halves included.',
+      description: `The level, from ${LEVEL_SPAN.from} to ${LEVEL_SPAN.to}, halves included.`,
       example: 'level(40-)',
     },
     levelRange,
