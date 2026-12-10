@@ -750,10 +750,9 @@ export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
  * string value, never a number, so it is never touched.
  *
  * On an older runtime that hands the reviver no `context`, an `id` is still returned as a string — a lossy
- * `String(value)` of the number `JSON.parse` has rounded, which is no worse than the number it returned before this
- * check existed. The guarantee is that the schema check `validateSnapshot` sees `id: string` either way, so an older
- * browser without `context.source` is left reading the export with the same precision drift it had before, rather
- * than failed at the validator.
+ * `String(value)` of the number `JSON.parse` has rounded. The guarantee is that the schema check `validateSnapshot`
+ * sees `id: string` either way, so an older browser without `context.source` reads the export with rounded IDs rather
+ * than failing at the validator.
  *
  * `validateSnapshot` runs once the reviver is done, so a PGSharp release that renames or retypes a field `rowOf`
  * depends on fails here with a `SchemaError` naming the first path that broke, rather than at a null row the Search

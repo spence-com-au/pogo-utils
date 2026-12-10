@@ -782,7 +782,7 @@ test('a read that fires before restore has landed still sees the kept trainer an
 test('a kept record saved before the trainer field still prompts, re-parsed to find the name', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
 
-  // Write a legacy record directly: no `trainer` field, the shape saved before this change.
+  // Write a legacy record directly: no `trainer` field, as a record kept by an older version has.
   const legacy = { text: 'alice', at: 123 };
   await new Promise<void>((resolve, reject) => {
     const open = indexedDB.open('pogo-utils:inventory', 1);
