@@ -360,8 +360,8 @@ export function judging({ rows, data, now }: Collection) {
   // buddy-time for Espeon. A form the game master records no branch for — a terminal evolution, as Vaporeon — is `no`
   // for every kind, which is the right answer.
   //
-  // Costumes split two ways. A form-costume (the game master's own `isCostume` form) carries its own `evolutions`:
-  // the Mtiara Eevee has none, the Halloween 2026 01 Zubat evolves to Golbat. A non-form costume — one
+  // Costumes split two ways. A form-costume (a form flagged `isCostume` or named for a year) carries its own
+  // `evolutions`: the Mtiara Eevee has none, the Halloween 2026 01 Zubat evolves to Golbat. A non-form costume — one
   // `pogo_assets` draws as `pm25.cHOLIDAY_2016.icon.png` — is either evolvable (the costume follows the base form's
   // chain) or `_NOEVOLVE` (nothing evolves at all), and a dex can have both variants of one costume name.
   //
