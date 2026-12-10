@@ -187,15 +187,6 @@ const FLAT = 0.55;
  */
 const OTHER = 0.18;
 
-/**
- * What the tile at `box` holds. Its backdrop is taken row by row, by `backdropAt`; a pixel stands out where it is far
- * from its row's, and the ones that do are a silhouette where most of them are within a few steps of their own median
- * colour and next to none are another.
- */
-function lookOf(image: Image, box: Box): Look {
-  return flatness(image, box).look;
-}
-
 /** How far a pixel has to be from its tile's backdrop to stand out from it, summed over the channels. */
 const STANDS_OUT = 45;
 
@@ -215,8 +206,12 @@ function backdropOf(image: Image, box: Box): number[] {
   return [0, 1, 2].map((c) => median(strip.map((p) => p[c] ?? 0)));
 }
 
-/** `lookOf`'s working: how much of the box stands out, and how much of that is one colour and how much another. */
-function flatness(image: Image, box: Box): { filled: number; flat: number; other: number; look: Look } {
+/**
+ * What the tile at `box` holds. Its backdrop is taken row by row, by `backdropAt`; a pixel stands out where it is far
+ * from its row's, and the ones that do are a silhouette where most of them are within a few steps of their own median
+ * colour and next to none are another.
+ */
+function lookOf(image: Image, box: Box): Look {
   const step = Math.max(1, Math.round(box.width / 80));
   const top = backdropOf(image, box);
   const standing: { seen: [number, number, number]; behind: number[] }[] = [];
@@ -238,10 +233,8 @@ function flatness(image: Image, box: Box): { filled: number; flat: number; other
     }
   }
 
-  const filled = standing.length / asked;
-
-  if (filled < FILLED) {
-    return { filled, flat: 0, other: 0, look: 'empty' };
+  if (standing.length / asked < FILLED) {
+    return 'empty';
   }
 
   const middle = [0, 1, 2].map((c) => median(standing.map(({ seen }) => seen[c] ?? 0)));
@@ -250,7 +243,7 @@ function flatness(image: Image, box: Box): { filled: number; flat: number; other
     standing.filter(({ seen, behind }) => apart(seen, blendNearest(seen, middle, behind)) > 60).length /
     standing.length;
 
-  return { filled, flat, other, look: flat >= FLAT && other < OTHER ? 'silhouette' : 'icon' };
+  return flat >= FLAT && other < OTHER ? 'silhouette' : 'icon';
 }
 
 /**
