@@ -3,18 +3,17 @@
  * the frame shows. Our own name is a nickname in all but the Xerneas frames, so `own` is null in the rest.
  */
 
-import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
 import { type Line } from '../../core/ocr.mts';
-import { decodePng } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { merge, readBanner, readBattle, readGetReady, unseen } from './read.mts';
 import { DATA } from '../../testing/game-master.mts';
+import { fixture } from './node/test-fixture.mts';
 
 afterAll(useWasmEngine());
 
 const read = async (name: string) => {
-  const sighting = await readBattle(decodePng(readFileSync(new URL(`fixtures/${name}.png`, import.meta.url))), DATA);
+  const sighting = await readBattle(fixture(name), DATA);
 
   return { ...sighting, moves: Object.fromEntries(sighting.moves) };
 };
@@ -36,12 +35,12 @@ test.each([
 // too long for a CP and so none; the unlit `CRUNCH` as `cence`; and `cP 1387 ee CP 1487`, the two CPs run into one line
 // over the Pixel 8 Pro's darker sky, with 1397 for ours. Scaling the names up three times or four rather than twice,
 // greying them or smoothing the scale's blocks each lost more of the other frames than it won here. A live run reads
-// again every few seconds, and both engines' live misreads were gone by the next read. One that starts reading right
-// fails here, to be moved up.
-test.fails.each([
-  ['charged-two-right', 'Entei', [3813, 4163], { 0.31: 'Hydro Pump', 0.69: 'Avalanche' }],
-  ['battle-crunch-salamence', 'Salamence', [3796, 4495], { 0.499: 'Crunch' }],
-  ['battle-pixel8', 'Combusken', [1387, 1487], { 0.499: 'Dark Pulse' }],
+// again every few seconds, and both engines' live misreads were gone by the next read. Each is pinned to the reading it
+// gets today, so a crash or a different misread fails as well as one that starts reading right, to be moved up.
+test.each([
+  ['charged-two-right', 'Entei', [3813, null], { 0.31: 'Hydro Pump', 0.69: 'Avalanche' }],
+  ['battle-crunch-salamence', 'Salamence', [3796, 4495], {}],
+  ['battle-pixel8', 'Combusken', [1397, 1487], { 0.499: 'Dark Pulse' }],
 ])('%s: against %s, at CPs %j, with %o, misread', async (name, opponent, [ownCp, opponentCp], moves) => {
   expect(await read(name)).toEqual({ ...unseen(), opponent, ownCp, opponentCp, moves });
 });
@@ -77,7 +76,7 @@ test.each<[string, string, string | null, string | null, string]>([
   ['Mega Mewtwo CP 7267', 'CP 7267 Mega Mewtwo', null, null, 'as near Mega Mewtwo X as Y names neither'],
   ['Nidoran CP 512', 'CP 7267 Mega Mewtwo ¥', 'Nidoran♀', 'Mega Mewtwo Y', 'a pair one name folded names the first'],
 ])('%j and %j read as %j and %j: %s', async (own, opponent, ownName, opponentName) => {
-  const image = decodePng(readFileSync(new URL('fixtures/battle-pixel8-mega-mewtwo-y.png', import.meta.url)));
+  const image = fixture('battle-pixel8-mega-mewtwo-y');
   const line = (text: string, left: number): Line => ({ text, left, top: 0, width: 100, height: 20 });
   const sighting = await readBattle(image, DATA, () => Promise.resolve([line(own, 0), line(opponent, 450)]));
 
@@ -162,7 +161,7 @@ test('a read under a Mega’s three keeps the labels of its other buttons, and d
 });
 
 const banner = (name: string, sides: { own: string | null; opponent: string | null }) =>
-  readBanner(decodePng(readFileSync(new URL(`fixtures/${name}.png`, import.meta.url))), DATA, sides);
+  readBanner(fixture(name), DATA, sides);
 
 // Swampert against Quaquaval: Quaquaval's banner names its move, Swampert's is our own, and a mirror says nothing of
 // whose it was. Golem's Stone Edge read as `Golem usedlistras`, which is no move of Golem's. Groudon's is on a Pixel 8
@@ -184,7 +183,7 @@ test.each([
 
 // `stream.mts` frees a frame two frames after yielding it, which can be while the first band's OCR is still running.
 test('reads the second band off a frame freed while the first is read', async () => {
-  const frame = decodePng(readFileSync(new URL('fixtures/playing-banner-quaquaval.png', import.meta.url)));
+  const frame = fixture('playing-banner-quaquaval');
   const lines = ['Swampert used Hydro Cannon!', 'Quaquaval used Aqua Jet!'];
 
   const readLine = () => {
@@ -210,7 +209,7 @@ test.each([
   ['playing-minigame-ready', false],
   ['playing-minigame-pixel8-fly', false],
 ])('reads whether %s shows Get Ready!', async (name, ready) => {
-  expect(await readGetReady(decodePng(readFileSync(new URL(`fixtures/${name}.png`, import.meta.url))))).toBe(ready);
+  expect(await readGetReady(fixture(name))).toBe(ready);
 });
 
 /**
@@ -226,7 +225,7 @@ const label = (image: { width: number }, text: string, x: number): Line => {
 // The labels a Pixel 8 Pro showed under Palkia in Origin Forme, whose Spacial Rend comes with the form rather than from
 // its pools: unmatched, Palkia was weighed as having Aqua Tail alone against a Dragonite.
 test("reads a move the species' form change hands over", async () => {
-  const image = decodePng(readFileSync(new URL('fixtures/battle-pixel8.png', import.meta.url)));
+  const image = fixture('battle-pixel8');
   const bands = [[], [label(image, 'SPACIAL REND', 0.31), label(image, 'AQUA TAIL', 0.69)]];
   const sighting = await readBattle(image, DATA, () => Promise.resolve(bands.shift() ?? []), 'Palkia');
 
@@ -236,7 +235,7 @@ test("reads a move the species' form change hands over", async () => {
 // Gengar's `SLUDGE BOMB` read short as `SLUDGE B`, which was nearer Sludge than Sludge Bomb among every charged move.
 // Among Gengar's own it is nearer none, and so leaves the label read before it standing.
 test("matches a label among our species' moves only, where it is known", async () => {
-  const image = decodePng(readFileSync(new URL('fixtures/battle-gengar-label-short.png', import.meta.url)));
+  const image = fixture('battle-gengar-label-short');
   const short = await readBattle(image, DATA);
   const before = { ...unseen(), own: 'Gengar', moves: new Map([[0.499, 'Sludge Bomb']]) };
 

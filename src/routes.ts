@@ -85,11 +85,7 @@ export function fmtDist(m: number): string {
   return m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m) + ' m';
 }
 
-/**
- * Two keyed pairs in the order `Array#sort` with no comparator would have put their keys in. Both levels of the sidebar
- * were sorted that way before each key started travelling beside its value, and this is that comparison written out
- * rather than a different one — `<` over two distinct strings is exactly what the default does.
- */
+/** Two keyed pairs in the code-unit order of their keys, as `byCodeUnit` orders two strings. */
 export function byKey(a: readonly [string, unknown], b: readonly [string, unknown]): number {
   return byCodeUnit(a[0], b[0]);
 }

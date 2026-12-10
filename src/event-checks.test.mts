@@ -97,10 +97,30 @@ test('a start at hour 24 is named rather than rolled over to the next midnight',
   ]);
 });
 
+test('a UTC end on a day of the month that does not exist is named', () => {
+  // V8 reads September 31 as October 1, so the calendar would publish the event a day late.
+  expect(eventProblems([event({ end: '2026-09-31T22:00:00.000Z' })])).toEqual([
+    'an-event: end "2026-09-31T22:00:00.000Z" is not a datetime — expected one like "2026-12-31T23:59:59.000" or "…Z"',
+  ]);
+});
+
 test('a start after its end is named, the calendar refusing the VEVENT', () => {
   expect(eventProblems([event({ start: '2026-07-20T00:00:00.000', end: '2026-07-18T23:59:59.000' })])).toEqual([
     'an-event: start "2026-07-20T00:00:00.000" is after end "2026-07-18T23:59:59.000"',
   ]);
+});
+
+test('a start after its end is named when both ends carry a zone', () => {
+  expect(eventProblems([event({ start: '2026-07-20T00:00:00.000Z', end: '2026-07-18T23:59:59.000+10:00' })])).toEqual([
+    'an-event: start "2026-07-20T00:00:00.000Z" is after end "2026-07-18T23:59:59.000+10:00"',
+  ]);
+});
+
+test('a pair mixing a zoned and a floating datetime is left alone, no shared offset placing them', () => {
+  // Two days apart, so the pair reads as reversed whichever zone the machine is in: only the guard keeps it from being
+  // named.
+  expect(eventProblems([event({ start: '2026-07-20T00:00:00.000', end: '2026-07-18T00:00:00.000Z' })])).toEqual([]);
+  expect(eventProblems([event({ start: '2026-07-20T00:00:00.000Z', end: '2026-07-18T00:00:00.000' })])).toEqual([]);
 });
 
 test('a start and an end that share an instant pass, the calendar drawing a point in time', () => {

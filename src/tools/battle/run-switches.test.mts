@@ -228,6 +228,49 @@ test('throws nothing lit while a switch of ours is still to be judged', async ()
   }
 });
 
+/**
+ * Giratina switches to Umbreon to bank Shadow Sneak, as above with our shields held, and from the tap on, the HUD tells
+ * neither: ours named by its nickname, `93%`, as throughout, the `CP` before its CP painted out so that its CP goes
+ * unread, our type icons, Giratina's Ghost and Dragon, painted out, and Shadow Sneak's label painted out, its button
+ * still lit. The tap forgot our moves, so the lit button waits for a read to judge the switch, which none can: it would
+ * wait until ours fainted. Three reads telling nothing, the switch is taken to have gone through, and Shadow Sneak is
+ * thrown, unnamed.
+ */
+test('takes a switch of ours that no read tells as gone through, and throws what is lit', async () => {
+  const icons = withSpecies({ Zeraora: 'Umbreon', Gyarados: 'Giratina' });
+  const red = painted(fixture('charged-shadow-sneak'), [220, 40, 40], ...ALL_BALLS);
+  const mamoswine = painted(red, [224, 161, 238], ...HELD);
+  const untold = painted(
+    painted(mamoswine, [244, 249, 251], [0.27, 0.148, 0.315, 0.185], [0.02, 0.075, 0.12, 0.12]),
+    [80, 130, 60],
+    [0.3, 1.985, 0.7, 2.06],
+  );
+  const bench = place(BENCH[0] ?? [0, 0], BENCH_ANCHOR, mamoswine);
+  const { phone, clock, taps } = scripted(
+    {
+      ...battleAndBack(),
+      party: { frame: fixture('menu-party-full'), tap: { at: [0.5, 0.87], to: 'loading' } },
+      loading: { frame: fixture('other-vs-fade'), lasts: { ms: 4000, to: 'glaceon' } },
+      glaceon: { frame: fixture('battle-latias'), swipes: { count: 10, to: 'coming' } },
+      coming: { frame: fixture('other-vs-fade'), lasts: { ms: 3200, to: 'mamoswine' } },
+      mamoswine: { frame: mamoswine, tap: { at: bench, to: 'untold' }, lasts: { ms: 6000, to: 'won' } },
+      untold: { frame: untold, tap: { at: [0.499, 0.889], to: 'minigame' }, lasts: { ms: 15_000, to: 'won' } },
+      minigame: minigameNoneFainted(),
+    },
+    'party',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, icons, count: 1 }, clock, report);
+
+  expect(taps).toContain('untold');
+  expect(report.events.filter((line) => /^own: (switching|Umbreon|threw)/.test(line))).toEqual([
+    "own: switching to Umbreon against Mamoswine, banking Shadow Sneak: Giratina is hit super effectively and banks its energy; Umbreon is safe from Mamoswine's moves",
+    'own: Umbreon taken as sent in: none of 3 reads told whether it was',
+    'own: threw a charged move',
+  ]);
+});
+
 /** A meta in which Mamoswine is run with Powder Snow, Avalanche and Bulldoze: its Avalanche hits Giratina 1.6×. */
 const MAMOSWINE_AVALANCHE: Meta = {
   cup: 'all',

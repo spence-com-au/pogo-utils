@@ -29,10 +29,10 @@ query string and have no opinion about which page they are on.
 Each page is reached through `import()`, so the chunk holding Leaflet and the one holding the Java serialization codec
 are fetched only by the tabs that need them rather than by every reader of the events calendar.
 
-The one exception is the notifications control at the end of the top bar, which every tab shows: it lists the events the
-Events page would mark **New**, so it reads the two event files — `data/events-feed.json` and `data/events.json` — and
-the saved event filters on whichever tab the reader opens, once per page load. The list and the New mark share one
-record of what has been seen, so clearing either clears both. [`src/event-store.ts`](src/event-store.ts) holds it, and
+The one exception is the notifications control in the top bar, which every tab shows: it lists the events the Events
+page would mark **New**, so it reads the two event files — `data/events-feed.json` and `data/events.json` — and the
+saved event filters on whichever tab the reader opens, once per page load. The list and the New mark share one record of
+what has been seen, so clearing either clears both. [`src/event-store.ts`](src/event-store.ts) holds it, and
 [`src/notices.tsx`](src/notices.tsx) is where another kind of notice would join the list.
 
 The list's second kind is a new PGSharp release. The Vend workflow's scheduled run saves the current APK to
@@ -44,6 +44,14 @@ version as the baseline instead of reporting it, as `settleSeen` does for events
 A new [Coin Bag](https://github.com/na-ji/pokemon-go-coin-bag) release is the third, on the same terms: the same run
 saves the tag GitHub's latest release redirects to into `data/coin-bag-release.json`, acknowledged under
 `pogo-utils:coin-bag:acknowledged`. Both stores are a [`src/release-store.ts`](src/release-store.ts) each.
+
+A gear at the end of the top bar, after the notifications and 📱, opens [`src/settings.tsx`](src/settings.tsx) on every
+tab. Its panel exports everything the site keeps in this browser as one JSON file and imports one back: every
+`localStorage` key under `pogo-utils:` and every IndexedDB database named under it. The namespace is the allowlist, so a
+key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed up with nothing added for it.
+[`src/backup.ts`](src/backup.ts) holds the format, which is versioned: it writes version 4 and still reads 1 to 3, since
+a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
+laid out bumps it and keeps a reader for the old one.
 
 Tracks (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
@@ -436,7 +444,7 @@ among them. [`src/search/groups.ts`](src/search/groups.ts) builds the groups and
 value says nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless nothing else would be said; a
 costume the export gives by a number newer than the game data's is grouped as every name it could be, apart from each of
 them; and the picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary
-colours.
+colours, and one not split by form as its species, in the picture the Pokédex draws it in.
 
 The grouping and the order go in the link, `g=species,form,costume&o=count`, from
 [`src/search/view.ts`](src/search/view.ts), so a favourite or a shared link opens laid out as it was left; which group
@@ -475,11 +483,11 @@ only a raid will ever produce one.
 The pictures are the game's own, hotlinked from [PokeMiners' `pogo_assets`](https://github.com/PokeMiners/pogo_assets) —
 the same 256×256 renders [`src/core/game-master.mts`](src/core/game-master.mts) matches a screenshot against, so the two
 cannot disagree about what a species looks like. Most of the dex is `pm{dex}.icon.png`, which the number alone derives;
-`build:sprites` ([`scripts/build-sprites.mts`](scripts/build-sprites.mts)) writes the 113 it does not — and beside them,
-in `data/pokemon-types.json`, each species' types off the same form, which colour its entry — read out of the committed
-game master so the build reaches no network. 961 species draw a render that way. The other 64 have no artwork in the
-game at all — 62 of them are species it has not released, the exceptions being Scatterbug and Spewpa — and fall back to
-[PokeAPI](https://github.com/PokeAPI/sprites), which covers the dex by number. A species whose picture does not load
+`build:sprites` ([`scripts/build-sprites.mts`](scripts/build-sprites.mts)) writes the ones it does not — and beside
+them, in `data/pokemon-types.json`, each species' types off the same form, which colour its entry — read out of the
+committed game master so the build reaches no network, and prints how many species that leaves drawing a render. The
+rest have no artwork in the game at all — all but Scatterbug and Spewpa are species it has not released — and fall back
+to [PokeAPI](https://github.com/PokeAPI/sprites), which covers the dex by number. A species whose picture does not load
 keeps its number.
 
 A species the game draws only as a form — Unown, Burmy, Mimikyu — has no picture of its own, so the table names one of
@@ -695,7 +703,7 @@ shards as its `Tesseract CLI` jobs, and its `tesseract.js` job runs again, with 
 engine that picks, those importing `src/core/node/test-engine.mts`, found with `vitest related`. The WebAssembly build
 is handed the CLI's own model off disk so it reaches no network, and checked to be the same file the page fetches.
 tesseract.js is its own build of Tesseract, so where a reading moves under it the fixtures that pin it fail;
-`storage.test.mts` pins the one such difference known, the `yes` tesseract.js reads into the scenery of `overworld.png`
+`screen.test.mts` pins the one such difference known, the `yes` tesseract.js reads into the scenery of `overworld.png`
 that `dialogOpen` takes for a dialog (#935).
 
 ## Trainer battles

@@ -19,8 +19,8 @@ import type { FeedEvent } from './types.js';
  * - A repeated `eventID` is overridden by the later entry in both merges, the earlier one vanishing without a word.
  *
  * Dates are held to the calendar's reading and the page's both, since neither is the stricter: `icsDate` refuses a
- * datetime with no seconds, which the page takes, and one whose zoneless fields roll over (`"2026-04-31T…"`,
- * `"T24:00:00"`), which the page reads as a real instant on the next day or month. An `end` is held to `ended`'s
+ * datetime with no seconds, which the page takes, and one whose fields roll over (`"2026-04-31T…"`, `"T24:00:00"`),
+ * zoned or not, which the page reads as a real instant on the next day or month. An `end` is held to `ended`'s
  * reading as well, which refuses what `Date.parse` cannot take once it is read as UTC−12. A reversed pair — `start`
  * after `end` — is refused too, since the calendar drops the VEVENT and the page draws a negative span. And `name`
  * is held to a non-empty string, which `escape(ev.name)` in `build-ics` and `ev.name.toLowerCase()` in the page's
@@ -91,7 +91,7 @@ export function eventProblems(events: readonly FeedEvent[]): string[] {
  * Whether both the calendar and the page can read `value`. The page's reader is `parseDate` in
  * `src/event-schedule.ts`, a `new Date` that is the same parse as `Date.parse`; it is not imported because that module
  * names its own imports by `.js`, which Node does not resolve to the `.ts` beside it. `icsDate` carries the
- * rollover check for a zoneless datetime, so this function has nothing to add past the two reads.
+ * rollover check, zoned or not, so this function has nothing to add past the two reads.
  */
 function readable(value: string): boolean {
   return icsDate(value) !== null && !Number.isNaN(Date.parse(value));

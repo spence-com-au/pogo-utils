@@ -179,9 +179,8 @@ test('a preset written as a query composes that query, with names only where it 
 test("the Pokédex's link into this page arrives as the one name it asked for", () => {
   /*
    * `pokedex.tsx` offers *Search for it* and *Search its family*, and builds each link through `nameFragment` rather
-   * than spelling `t=` — the key the name box has — at the call site. A fragment spelled there goes on saying so after
-   * the page it points at has stopped reading it, and the only sign would be a link that opens with no cards. This is
-   * that link followed.
+   * than spelling the fragment at the call site. A fragment spelled there goes on saying so after the page it points at
+   * has stopped reading it, and the only sign would be a link that opens with no cards. This is that link followed.
    */
   for (const text of ['charmander', '+charmander', "farfetch'd", 'mr. mime']) {
     const arrived = fromFragment(nameFragment(text));
@@ -397,6 +396,10 @@ test('every arrangement this writes, it reads back', () => {
     swept += 1;
   }
 
-  // Enough shapes that the sweep is a sweep, pinned so a generator that stopped generating would be caught.
-  expect(swept).toBeGreaterThan(200);
+  // Derived from the generator's shape rather than transcribed, and exact rather than a floor: each level above the
+  // pills is either junction over the level below alone or with one more pill, so `pills * (2 * (1 + pills)) ** 2` is
+  // the whole sweep. A generator that quietly lost shapes would otherwise read as a pass.
+  const pills = [...trees(1)].length;
+
+  expect(swept).toBe(pills * (2 * (1 + pills)) ** 2);
 });

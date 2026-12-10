@@ -10,8 +10,7 @@
  * the screen gives way to the throw: 13 frames that half-second samples of the same footage stepped over.
  */
 
-import { decodePng } from '../../core/png.mts';
-import { createReadStream, readdirSync, readFileSync } from 'node:fs';
+import { createReadStream, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import {
@@ -29,10 +28,13 @@ import {
 } from './recognise.mts';
 import { streamSize } from './record-command.mts';
 import { decodeFrames } from './node/stream.mts';
+import { fixture } from './node/test-fixture.mts';
 
 const FIXTURES = fileURLToPath(new URL('fixtures/', import.meta.url));
 
-const pngs = readdirSync(FIXTURES).filter((name) => name.endsWith('.png'));
+const pngs = readdirSync(FIXTURES)
+  .filter((name) => name.endsWith('.png'))
+  .map((name) => name.replace(/[.]png$/, ''));
 
 // The screens between battles, which `menus.test.mts` reads, are `other` to the stream: none may be taken for a battle,
 // which would have them swiped at.
@@ -42,11 +44,11 @@ const stills = pngs.filter((name) => !menus.includes(name));
 test.each(stills)('%s', (name) => {
   const expected = name.split('-')[0];
 
-  expect(recognise(decodePng(readFileSync(FIXTURES + name)))).toBe(expected);
+  expect(recognise(fixture(name))).toBe(expected);
 });
 
 test.each(menus)('%s is other', (name) => {
-  expect(recognise(decodePng(readFileSync(FIXTURES + name)))).toBe('other');
+  expect(recognise(fixture(name))).toBe('other');
 });
 
 test('covers every state', () => {
@@ -72,7 +74,7 @@ test.each([
   ['playing-minigame-kyogre-great', []],
   ['playing-minigame-kyogre-excellent', []],
 ])('%s has buttons lit at %j', (name, xs) => {
-  const lit = readyButtons(decodePng(readFileSync(`${FIXTURES}${name}.png`)));
+  const lit = readyButtons(fixture(name));
 
   expect(lit.map(([x]) => x)).toEqual(xs);
 });
@@ -86,7 +88,7 @@ test.each([
 const countdowns = pngs.filter((name) => name.startsWith('shield-') || name.startsWith('other-pixel8-countdown'));
 
 test.each(pngs.filter((name) => !name.startsWith('switch-')))('%s shows the countdown only where it is up', (name) => {
-  expect(countdown(decodePng(readFileSync(FIXTURES + name)))).toBe(countdowns.includes(name));
+  expect(countdown(fixture(name))).toBe(countdowns.includes(name));
 });
 
 /**
@@ -119,10 +121,10 @@ const fleeing = [
   'playing-ready-zamazenta',
   'playing-slate-night',
   'playing-zamazenta-swept',
-].map((name) => `${name}.png`);
+];
 
 test.each(pngs)('%s shows the button to flee only where it is drawn clear', (name) => {
-  expect(fleeButton(decodePng(readFileSync(FIXTURES + name)))).toBe(fleeing.includes(name));
+  expect(fleeButton(fixture(name))).toBe(fleeing.includes(name));
 });
 
 /**
@@ -155,22 +157,22 @@ const lines = [
   'playing-shield-blocked',
   'playing-shield-going-up',
   'playing-slate-night',
-].map((name) => `${name}.png`);
+];
 
 test.each(stills)('%s shows a line where the banner is drawn only where one is', (name) => {
-  expect(banner(decodePng(readFileSync(FIXTURES + name)))).toBe(lines.includes(name));
+  expect(banner(fixture(name))).toBe(lines.includes(name));
 });
 
 // The black between a battle's end and its result, and no other still, however dark.
 test.each(pngs)('%s is blank only where the game draws nothing', (name) => {
-  expect(blank(decodePng(readFileSync(FIXTURES + name)))).toBe(name === 'other-pixel8-black.png');
+  expect(blank(fixture(name))).toBe(name === 'other-pixel8-black');
 });
 
 /**
  * `other-pixel8-black` with a white square `side` pixels across near its foot at the left, where PGSharp's star sits.
  */
 function starred(side: number) {
-  const image = decodePng(readFileSync(`${FIXTURES}other-pixel8-black.png`));
+  const image = fixture('other-pixel8-black');
   const top = Math.round(0.86 * image.height);
 
   for (let y = top; y < top + side; y++) {
@@ -188,13 +190,13 @@ test('is blank with PGSharp’s star over the black, and not with more drawn on 
 
 // The Pixel 8 Pro's party screen with the whole game drawn darker, and no other still, however dark or fading.
 test.each(pngs)('%s is darkened only where the game is drawn darker than the status bar', (name) => {
-  const shade = darkened(decodePng(readFileSync(FIXTURES + name)));
+  const shade = darkened(fixture(name));
 
   expect(shade !== undefined).toBe(name.startsWith('menu-pixel8-party-dimmed'));
 });
 
 test('measures the darkening against the status bar’s white', () => {
-  expect(darkened(decodePng(readFileSync(`${FIXTURES}menu-pixel8-party-dimmed.png`)))).toBeCloseTo(224 / 255, 2);
+  expect(darkened(fixture('menu-pixel8-party-dimmed'))).toBeCloseTo(224 / 255, 2);
 });
 
 test('follows a charged move coming ready and being thrown through the decoder', async () => {
@@ -222,7 +224,7 @@ test.each([
   ['charged-two-both', 2],
   ['battle-pixel8', 2],
 ])('%s: the opponent has %i shields left', (name, shields) => {
-  expect(opponentShields(decodePng(readFileSync(`${FIXTURES}${name}.png`)))).toBe(shields);
+  expect(opponentShields(fixture(name))).toBe(shields);
 });
 
 test.each([
@@ -234,11 +236,11 @@ test.each([
   ['charged-shadow-sneak', 0],
   ['playing-shields-spent', 0],
 ])('%s: we have %i shields left', (name, shields) => {
-  expect(ownShields(decodePng(readFileSync(`${FIXTURES}${name}.png`)))).toBe(shields);
+  expect(ownShields(fixture(name))).toBe(shields);
 });
 
 test('our shields go unread where the shield prompt hides the HUD', () => {
-  expect(ownShields(decodePng(readFileSync(`${FIXTURES}shield-glaceon.png`)))).toBeNull();
+  expect(ownShields(fixture('shield-glaceon'))).toBeNull();
 });
 
 test.each<[string, number | null, number | null]>([
@@ -253,5 +255,5 @@ test.each<[string, number | null, number | null]>([
   ['shield-glaceon', null, null],
   ['shield-pixel8', null, null],
 ])('%s: we have %s Pokémon left and the opponent %s', (name, own, opponent) => {
-  expect(pokemonLeft(decodePng(readFileSync(`${FIXTURES}${name}.png`)))).toEqual({ own, opponent });
+  expect(pokemonLeft(fixture(name))).toEqual({ own, opponent });
 });

@@ -33,6 +33,12 @@ const KEPT = 1_000;
 export class Session extends Store {
   phase: Phase = { kind: 'idle' };
 
+  /**
+   * What the latest run was started with, which the form shows while it goes on: the phone it was started on is lent
+   * to it meanwhile, so the phone held now says nothing of it.
+   */
+  playing: { mode: Mode; count: number } | undefined;
+
   /** How the run stands as last told, and what it did, oldest first, kept once it is over until the next starts. */
   status: Status | undefined;
   told: Told[] = [];
@@ -58,6 +64,7 @@ export class Session extends Store {
       return;
     }
 
+    this.playing = { mode, count };
     this.status = undefined;
     this.told = [];
     this.#set({ kind: 'connecting', message: 'Loading the game data…' });

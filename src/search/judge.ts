@@ -17,7 +17,7 @@
 import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
-import POKEMON from '../pokemon/pokedex.js';
+import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
@@ -96,10 +96,15 @@ function originAnswer(
 /** Each species by its dex number, for the categories the game data does not carry. */
 const SPECIES = new Map(Object.values(POKEMON).map((pokemon) => [pokemon.dex, pokemon]));
 
-const REGIONS = ['alola', 'galar', 'hisui', 'paldea'];
+const REGIONS = Object.keys(VARIANT_REGIONS);
 
-/** The generation Alola is, the first whose species a regional form leaves in their own region. */
-const ALOLA = 7;
+/**
+ * The first generation whose region has variants, Alola's, and so the first whose species a regional form leaves in
+ * their own region.
+ */
+const FIRST_VARIANT_GENERATION = Math.min(
+  ...GENERATIONS.filter(({ region }) => REGIONS.includes(region.toLowerCase())).map(({ number }) => number),
+);
 
 /** A regional form's region, from a form name such as `Galarian Zen` or `Paldea Aqua`. */
 export const regionOf = (form: string | null) => REGIONS.find((region) => fold(form ?? '').startsWith(region)) ?? null;
@@ -114,7 +119,7 @@ function homeOf(dex: number, region: string | null) {
   const generation = GENERATIONS.find(({ first, last }) => dex >= first && dex <= last);
   const home = homeRegionOf(dex)?.toLowerCase() ?? null;
 
-  return region === null || (generation?.number ?? 0) >= ALOLA ? home : null;
+  return region === null || (generation?.number ?? 0) >= FIRST_VARIANT_GENERATION ? home : null;
 }
 
 /** The appraisal's star rating: 4 ★ is 45 points in all, 3 ★ is 37 or more, 2 ★ 30, 1 ★ 23, and 0 ★ the rest. */
@@ -435,8 +440,9 @@ export function judging({ rows, data, now }: Collection) {
             ? [1, BEST_BUDDY - 1]
             : [0, BEST_BUDDY - 1];
       case 'candykm':
-        // The game master's distance for the form, which the community phrase list says buddy excitement and the other
-        // bonuses to the distance do not change.
+        // The game master's distance for the form, which an Excited buddy keeps: with an Excited Rayquaza out,
+        // `384&candykm20` finds every Rayquaza in the game and `384&!candykm20` none (#1491). The community phrase list
+        // says an event that shortens the walk leaves it be too.
         return known(formOf(row)?.candyKm);
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
@@ -648,10 +654,10 @@ export function judging({ rows, data, now }: Collection) {
 
     /*
      * `IDS_BY_TERM`'s doc comment has it: the game tells no chip from the same word typed, so a name pill holding
-     * `dark` is the Dark type, and `@fire`, `@special`, `@weather` and `@3move` are the chips the Move box stands
-     * in for. Read the pill the way `parse.ts`'s `pill` reads the same text — otherwise the grid disagrees with the
-     * typed query that writes it. The slotted `@3fire` form and `#tag` lookup are not in the catalogue, so they
-     * fall through to the `@` and `#` branches below.
+     * `dark` is the Dark type, and `@fire`, `@special`, `@weather` and `@3move` are chips too. Read the pill the way
+     * `parse.ts`'s `pill` reads the same text — otherwise the grid disagrees with the typed query that writes it. The
+     * slotted `@3fire` form and `#tag` lookup are not in the catalogue, so they fall through to the `@` and `#`
+     * branches below.
      */
     const asTerm = IDS_BY_TERM.get(text.toLowerCase());
 
@@ -668,14 +674,15 @@ export function judging({ rows, data, now }: Collection) {
       const slot = digit === undefined ? null : Number(digit);
 
       /*
-       * A type, `special` or `weather` wins over a move of the same name, per the Move panel's help: `@3fire`
-       * asks for a Fire-type move in slot 3, not a move whose name starts with Fire. A type (id `move<type>`) and
-       * `special` narrow to the picked slot; `weather` cannot be judged in any slot, so it goes to the term.
+       * A type, `special` or `weather` wins over a move of the same name, as the move slots' help (`SLOT_HELP` in
+       * `complete.ts`) says of a type: `@3fire` asks for a Fire-type move in slot 3, not a move whose name starts with
+       * Fire. A type (id `move<type>`) and `special` narrow to the picked slot; `weather` cannot be judged in any slot,
+       * so it goes to the term.
        */
       const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
 
       /*
-       * Slot 4 is the mega move, and the Move panel's help has it taking a move's name and nothing else: the community
+       * Slot 4 is the mega move, and the move slots' help has it taking a move's name and nothing else: the community
        * phrase list has `@4` not working with a type, `special` or `weather`, without saying what the game finds
        * instead, so those stay unsure.
        */

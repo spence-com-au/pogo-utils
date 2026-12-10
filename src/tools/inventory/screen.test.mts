@@ -1,5 +1,5 @@
 /**
- * `dialogOpen` out of `storage.mts` and `toFront`'s launch logic: whether a dialog is open over the screen, and the
+ * `dialogOpen` out of `screen.mts` and `toFront`'s launch logic: whether a dialog is open over the screen, and the
  * launch that brings the right copy of the game forward. Driven over hand-built lines for the quick dialog cases, real
  * captures for the ones the scrim reads, and a fake `Transport` that answers `dumpsys window` and `dumpsys package`
  * for the launch tests.
@@ -7,9 +7,8 @@
 
 import { Device, type Transport } from '../../core/adb.mts';
 import { DEFAULTS, type Config } from './config.mts';
-import { readLines } from './detail.mts';
 import { decodePng, type Image } from '../../core/png.mts';
-import { dialogOpen, toFront } from './storage.mts';
+import { dialogOpen, readLines, toFront } from './screen.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -18,7 +17,7 @@ const SCREEN: Image = { width: 100, height: 200, data: new Uint8Array(100 * 200 
 
 const capture = (file: string) => decodePng(readFileSync(new URL(`fixtures/${file}`, import.meta.url)));
 
-test("a dialog's buttons and the power-up sheet's title are what tell it from the detail screen beneath it, but not in the sky", () => {
+test("a dialog's buttons and the power-up title tell it from the detail screen beneath it, but not in the sky", () => {
   const line = (text: string, top = 185) => ({ text, left: 0, top, width: 10, height: 10 });
 
   expect(dialogOpen([line('POWER UP: GEODUDE', 60), line('CANCEL')], SCREEN)).toBe(true);

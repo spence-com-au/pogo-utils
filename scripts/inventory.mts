@@ -57,6 +57,7 @@ import { pokedex, TABS, type Entry } from '../src/tools/inventory/pokedex-walk.m
 import { readExport, unreadExport } from '../src/tools/inventory/pgstats.mts';
 import { parseSnapshot, rowsOf } from '../src/tools/inventory/snapshot.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
+import { usageOf } from '../src/core/node/usage.mts';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -64,29 +65,27 @@ import { parseArgs } from 'node:util';
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    'out': { type: 'string', default: 'inventory.jsonl' },
+    'out': { type: 'string' },
     'keep-screens': { type: 'string' },
     'from': { type: 'string' },
     'to': { type: 'string' },
     'config': { type: 'string' },
     'serial': { type: 'string' },
     'user': { type: 'string' },
-    'refresh': { type: 'boolean', default: false },
-    'help': { type: 'boolean', default: false },
+    'refresh': { type: 'boolean' },
+    'help': { type: 'boolean' },
   },
 });
 
 // `--help` stands in for the command rather than going beside it, so `scan --help` prints the usage instead of being
 // refused as a flag `scan` does not act on.
-const [command = 'help'] = options.help ? [] : positionals;
+const [command = 'help', ...stray] = options.help ? [] : positionals;
 
 /**
  * The synopsis out of this file's own header. Read once rather than where it is printed, because an argument error
  * wants it as much as `help` does: a complaint about a flag is most useful beside the list the flag was not on.
  */
-const USAGE = readFileSync(new URL(import.meta.url), 'utf8')
-  .match(/Usage[^]*?(?=\n \*\/)/)?.[0]
-  .replace(/^ \* ?/gm, '');
+const USAGE = usageOf(import.meta.url);
 
 /**
  * Which flags each command acts on. `parseArgs` takes one flat set of options, so nothing else says where a flag
@@ -102,18 +101,11 @@ const HONOURED: Record<string, readonly string[]> = {
   dex: ['out', 'from', 'to', 'keep-screens', 'config', 'serial', 'user', 'refresh'],
 };
 
-/**
- * The flags actually typed, which `options` cannot answer: `parseArgs` fills in every flag carrying a `default`, so
- * `out` and `refresh` are in it whether or not anyone asked for them. `argv` is the only place that still knows the
- * difference, and taking the name up to the `=` is what makes `--out=x` read the same as `--out x`.
- */
-const passed = process.argv.slice(2).flatMap((arg) => /^--([a-z-]+)/.exec(arg)?.[1] ?? []);
-
 // `hasOwn` rather than the lookup alone, because a plain object inherits from `Object.prototype`: `HONOURED.toString`
 // answers a function, which is truthy, so `toString --refresh` reached `.includes` on it and threw where it should have
 // fallen through to the usage. Only ever with a flag alongside, an empty list never invoking the filter.
 const honoured = Object.hasOwn(HONOURED, command) ? HONOURED[command] : undefined;
-const ignored = honoured ? passed.filter((flag) => !honoured.includes(flag)) : [];
+const ignored = honoured ? Object.keys(options).filter((flag) => !honoured.includes(flag)) : [];
 
 // Only for a command that has a list: `help` and a typo fall through to the usage below, which says more than this can.
 if (ignored.length > 0) {
@@ -122,7 +114,19 @@ if (ignored.length > 0) {
   process.exit(1);
 }
 
-/** A flag's whole-number value, or `fallback` where it was not given; refused where it is not a whole number. */
+// Refused for the reason a flag is: `scan backup.jsonl` would write `inventory.jsonl` and `dex 150 151` walk the whole
+// Pokédex, each looking like it did what was asked.
+if (honoured && stray.length > 0) {
+  console.error(`${command} takes no arguments, only flags: ${stray.join(' ')}\n`);
+  console.error(USAGE);
+  process.exit(1);
+}
+
+/**
+ * A flag's whole-number value, or `fallback` where it was not given; refused where it is not a whole number. A blank
+ * one is refused too, though `Number` reads it as 0: `--user=$PROFILE` with the variable unset would otherwise launch
+ * user 0's copy of the game, the guess `onlyInstall` refuses to make (#594).
+ */
 function count(option: string, value: string | undefined, fallback: number): number {
   if (value === undefined) {
     return fallback;
@@ -130,7 +134,7 @@ function count(option: string, value: string | undefined, fallback: number): num
 
   const n = Number(value);
 
-  if (!Number.isInteger(n) || n < 0) {
+  if (value.trim() === '' || !Number.isInteger(n) || n < 0) {
     throw new Error(`--${option} takes a whole number, not ${value}`);
   }
 
@@ -159,6 +163,7 @@ function dexConfig(): Config {
  * no network fails before it writes.
  */
 async function scan() {
+  const out = options.out ?? 'inventory.jsonl';
   const device = new Device(adbCli(options.serial));
 
   // So that an unplugged, unauthorised or offline phone is named as that rather than reported as a missing export.
@@ -178,8 +183,8 @@ async function scan() {
   const data = await loadGameData(CACHE, options.refresh);
   const rows = rowsOf(snapshot, data);
 
-  writeFileSync(options.out, rows.map((row) => JSON.stringify(row)).join('\n') + (rows.length > 0 ? '\n' : ''));
-  console.error(`Wrote ${rows.length} Pokémon to ${options.out}`);
+  writeFileSync(out, rows.map((row) => JSON.stringify(row)).join('\n') + (rows.length > 0 ? '\n' : ''));
+  console.error(`Wrote ${rows.length} Pokémon to ${out}`);
 }
 
 /**
@@ -192,7 +197,8 @@ function dexRange() {
 
   if (from < 1 || from > to || from > LAST_DEX) {
     throw new Error(
-      `--from ${from} --to ${to} covers no species: --from is at least 1, no more than --to and no more than ${LAST_DEX}`,
+      `--from ${from} --to ${to} covers no species: ` +
+        `--from is at least 1, no more than --to and no more than ${LAST_DEX}`,
     );
   }
 
@@ -209,7 +215,7 @@ function dexRange() {
  * `held` is the shell the touchscreen is made on, which the caller closes once the walk is over.
  */
 async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, config: Config) {
-  const out = passed.includes('out') ? options.out : 'pokedex.jsonl';
+  const out = options.out ?? 'pokedex.jsonl';
   const device = new Device(adbCli(options.serial));
   await device.check();
   const data = await loadGameData(CACHE, options.refresh);
@@ -268,14 +274,15 @@ async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, c
         .join(''),
     );
 
-    const registered = TABS.slice(1)
+    const tabs = TABS.slice(1)
       .filter((tab) => tab.counts(entry))
       .map((tab) => tab.label.toLowerCase());
+    const registered = tabs.length > 0 ? ` — ${tabs.join(', ')}` : '';
+    const notes = entry.notes.length > 0 ? ` (${entry.notes.join('; ')})` : '';
     const forms = entry.forms.length > 1 ? `, ${entry.forms.length} forms` : '';
     const costumes = entry.costumes.length > 0 ? `, ${entry.costumes.length} costumes` : '';
     console.error(
-      `#${entry.dex} ${entry.species} ${entry.caught ? 'caught' : 'seen'}${forms}${costumes}` +
-        `${registered.length > 0 ? ` — ${registered.join(', ')}` : ''}${entry.notes.length > 0 ? ` (${entry.notes.join('; ')})` : ''}`,
+      `#${entry.dex} ${entry.species} ${entry.caught ? 'caught' : 'seen'}${forms}${costumes}${registered}${notes}`,
     );
   }
 

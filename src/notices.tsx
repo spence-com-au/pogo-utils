@@ -4,20 +4,20 @@
  *
  * A notice is anything the reader has not acknowledged yet. The list is not a history — clearing one is acknowledging
  * it, and an acknowledged notice is gone rather than greyed. Three kinds so far: new events, and a new release of
- * PGSharp or of the Coin Bag. Another joins by adding a source to `SOURCES` that answers its own unacknowledged notices
- * and knows how to clear one or all of them.
+ * PGSharp or of the Coin Bag. Another joins by adding a source to `SOURCES` that names its store, answers its own
+ * unacknowledged notices and knows how to clear one or all of them.
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { coinBagReleaseStore } from './coin-bag/release-store.js';
 import { relative, type ParsedEvent } from './event-schedule.js';
-import { eventStore, useEventStore } from './event-store.js';
+import { eventStore } from './event-store.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
 import { useDismiss } from './popover.js';
 import { type ReleaseStore } from './release-store.js';
 import { toHash } from './router.js';
-import { useStore } from './store.js';
+import { useStore, type Store } from './store.js';
 
 /** One entry in the list, whatever kind of thing it reports. */
 export interface Notice {
@@ -77,6 +77,8 @@ export function eventNotice(ev: ParsedEvent): Notice {
  * loop over each notice's `clear`, which for events would write the seen set and redraw every reader once per event.
  */
 interface Source {
+  /** What the list redraws on, and what it loads once per document. */
+  store: Store & { ensureLoaded: () => Promise<void> };
   notices: () => Notice[];
   clearAll: () => void;
 }
@@ -105,6 +107,7 @@ function releaseSource(store: ReleaseStore, id: string, name: string, action: st
           ];
     },
     clearAll: () => store.acknowledge(),
+    store,
   };
 }
 
@@ -116,23 +119,24 @@ function releaseSource(store: ReleaseStore, id: string, name: string, action: st
 export const SOURCES: readonly Source[] = [
   releaseSource(pgsharpReleaseStore, 'pgsharp', 'PGSharp', 'Download the APK'),
   releaseSource(coinBagReleaseStore, 'coin-bag', 'Coin Bag', 'See the release'),
-  { notices: eventNotices, clearAll: () => eventStore.acknowledge(eventStore.newlyVisible()) },
+  { store: eventStore, notices: eventNotices, clearAll: () => eventStore.acknowledge(eventStore.newlyVisible()) },
 ];
 
 export function Notices() {
-  // Each redraws this whenever its store changes; the stores themselves are read through `SOURCES`.
-  useEventStore();
-  useStore(pgsharpReleaseStore);
-  useStore(coinBagReleaseStore);
+  // `SOURCES` never changes, so these are the same hooks in the same order on every draw.
+  for (const { store } of SOURCES) {
+    useStore(store);
+  }
+
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
   // Each file once per document, whichever tab it opens on. The Events and Integrations pages ask for the same loads
   // and are handed them.
   useEffect(() => {
-    void eventStore.ensureLoaded();
-    void pgsharpReleaseStore.ensureLoaded();
-    void coinBagReleaseStore.ensureLoaded();
+    for (const { store } of SOURCES) {
+      void store.ensureLoaded();
+    }
   }, []);
 
   useDismiss(open, () => setOpen(false), root);

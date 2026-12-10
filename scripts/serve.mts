@@ -27,9 +27,9 @@ import { SERVED_TYPES } from '../src/served-types.mts';
 import { DIST } from '../src/generated.ts';
 
 /**
- * Where to start looking for a port, and what esbuild's server bound before this, so the URL the README prints still
- * holds. It is where to *start* because esbuild moved to the next free port rather than failing, and with as many
- * worktrees as this repository carries a second `pnpm serve` is ordinary enough to keep that.
+ * Where to start looking for a port, which is the one the README prints. It is where to *start* because a second
+ * `pnpm serve` is ordinary with as many worktrees as this repository carries, so a busy port moves on to the next free
+ * one rather than failing.
  */
 const PORT = 8000;
 

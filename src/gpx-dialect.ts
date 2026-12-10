@@ -1,8 +1,7 @@
 /**
- * The repository's own GPX dialect, in the one place both halves of the tree can read it from. These rules were
- * spelled twice across the Node/browser boundary with nothing but a comment holding them in step, and had drifted: the
- * validator accepted a one-point `<trk>` that `gpxEntries` then threw on, so a file could pass every check and break
- * the page.
+ * The repository's own GPX dialect, in the one place both halves of the tree can read it from. Spelled once on each
+ * side of the Node/browser boundary, the rules could drift apart: a validator accepting a one-point `<trk>` that
+ * `gpxEntries` then throws on would let a file pass every check and break the page.
  *
  * `src/gpx.ts` cannot be imported from `scripts/`, being in the browser project, which is why these live here.
  * `tsconfig.shared.json` keeps them environment-agnostic: a `Document` or a `process` is an error in this file.

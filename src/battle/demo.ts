@@ -10,7 +10,7 @@
  */
 
 import type { Phone as Connection, Process } from '../core/browser/webusb.js';
-import { DEMO_SERIAL } from '../phone-store.js';
+import { DEMO_SERIAL } from '../demo-serial.js';
 import { GAME_ALONE } from '../tools/battle/overlay.mts';
 import { Pictures, type Picture } from '../tools/battle/pictures.mts';
 import { type Clock } from '../tools/battle/run.mts';

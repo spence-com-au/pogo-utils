@@ -18,6 +18,17 @@ export const GALAR = 'Galarian';
 export const HISUI = 'Hisuian';
 export const PALDEA = 'Paldean';
 
+/**
+ * Each region a species can wear a variant of, by the name the game's search term gives it, beside the adjective. The
+ * one list of them, so the Search page reads a form's region and names its variant from here.
+ */
+export const VARIANT_REGIONS: Readonly<Record<string, string>> = {
+  alola: ALOLA,
+  galar: GALAR,
+  hisui: HISUI,
+  paldea: PALDEA,
+};
+
 const POKEMON = {
   // Generation 1
   BULBASAUR: new Pokemon(1),

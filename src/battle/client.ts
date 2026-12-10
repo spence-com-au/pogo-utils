@@ -65,6 +65,8 @@ export async function lend(
 
   const { serial } = phone;
 
+  const another = () => store.phone !== null && store.phone.serial !== DEMO_SERIAL;
+
   /**
    * The phone held by the page again, unless the phone button connected another meanwhile: that one is the user's
    * choice and stays held, so this one is not reopened, or is let go of again where the connect landed while it was
@@ -76,8 +78,6 @@ export async function lend(
    * Taken back, it is connected again as far as `awake.ts` is concerned: a setting the Worker could not put back, its
    * shell gone with the run, is put back now, and where that fails too it is told and kept for the connect after.
    */
-  const another = () => store.phone !== null && store.phone.serial !== DEMO_SERIAL;
-
   const takeBack = async (error?: string) => {
     if (another()) {
       return;

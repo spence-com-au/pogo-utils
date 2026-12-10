@@ -153,9 +153,9 @@ export class Battle {
   // began, which a release and a second hold before a throw both keep, of this move or another, our energy growing
   // whichever is picked, counted only across the fight's own frames, back to back, where alone our fast moves gain it;
   // the frame and the time last counted; and whether it is held now. Ended by a throw of ours playing, ours fainting, a
-  // switch of ours seen to have gone through or the result screen; a tap dropped, a throw or a switch, leaves it
-  // running. `weigh` asks the hold again as it was last weighed, but for the time waited: what a switch under way
-  // leaves it to.
+  // switch of ours seen, or taken, to have gone through or the result screen; a tap dropped, a throw or a switch,
+  // leaves it running. `weigh` asks the hold again as it was last weighed, but for the time waited: what a switch under
+  // way leaves it to.
   deferring:
     | {
         move: string;

@@ -212,6 +212,11 @@ test('an event with no eventID is refused, that being what both merges key on', 
   expect(() => vendable([upstream('ok-2026'), upstream('x', { eventID: undefined })])).toThrow(/eventID/);
 });
 
+test('an event whose name is not a string is refused, the calendar and the search both treating it as text', () => {
+  expect(() => vendable([upstream('ok-2026'), upstream('x', { name: undefined })])).toThrow(/name/);
+  expect(() => vendable([upstream('ok-2026'), upstream('x', { name: 42 })])).toThrow(/name/);
+});
+
 test('a zoned end has passed once its instant has', () => {
   const end = '2026-09-27T08:00:00.000Z';
 

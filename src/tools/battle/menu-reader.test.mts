@@ -4,11 +4,9 @@
  * when the reader waits. Tesseract reads the screens, as for `menus.test.mts`.
  */
 
-import { readFileSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
 import { afterAll, expect, test } from 'vitest';
-import { decodePng, type Image } from '../../core/png.mts';
+import { type Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { type Point } from './layout.mts';
 import { MENU_AFTER_MS, MenuReader, type Read } from './menu-reader.mts';
@@ -17,12 +15,10 @@ import { cardAt } from './party.mts';
 import { type Phone } from './phone.mts';
 import { type Options } from './run.mts';
 import { DATA } from '../../testing/game-master.mts';
+import { fixture } from './node/test-fixture.mts';
 import { ICONS } from './node/test-fixtures.mts';
 
 afterAll(useWasmEngine());
-
-const fixture = (name: string) =>
-  decodePng(readFileSync(fileURLToPath(new URL(`fixtures/${name}.png`, import.meta.url))));
 
 const TRAINING: Mode = { mode: 'training', leader: 'blanche', league: 'ultra' };
 const GBL: Mode = { mode: 'gbl', league: 'ultra' };

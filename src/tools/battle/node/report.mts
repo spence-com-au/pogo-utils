@@ -1,13 +1,16 @@
-import { type Image } from '../../../core/png.mts';
-import { columnsFor, ERASE, type Graphics } from './kitty.mts';
-import { energyOf, PARTY, summary, type Fight, type Reporter, type Side, type Status } from '../reporter.mts';
-
 /**
  * What `run` tells of itself, as a terminal shows it: `plain` writes it as lines, for a log or a pipe; `live` takes
  * over a terminal, laid out in fixed parts.
  */
 
-/** The status's battle as one line, the one `--verbose` has always written. */
+import { type Image } from '../../../core/png.mts';
+import { columnsFor, ERASE, type Graphics } from './kitty.mts';
+import { energyOf, PARTY, summary, type Fight, type Reporter, type Side, type Status } from '../reporter.mts';
+
+/**
+ * The status's battle as one line: both sides' species, CP, HP and shields, with the moves, throw and shield plan, and
+ * each side's energy where it is counted.
+ */
 export function describe({ own, opponent, moves, throwing, bait, shield, energy, ourEnergy }: Fight): string {
   const side = ({ cp, hp }: Side) => `CP ${cp ?? '?'} at ${hp === null ? '?' : Math.round(hp * 100)}%`;
   const ours = ourEnergy ? `; our energy ${energyOf(ourEnergy)}` : '';

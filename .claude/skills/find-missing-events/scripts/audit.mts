@@ -46,9 +46,10 @@ export interface Scored extends Candidate {
 /**
  * One page of the archive.
  *
- * The `ItemList` gives identity and the `<pg-date-format>` timestamps give dates, and the two are joined by position
- * because neither carries the other's key. A count mismatch means the page's shape has moved, so it fails here rather
- * than silently pairing a headline with somebody else's date.
+ * The `ItemList` gives identity and the `<pg-date-format>` timestamps give dates, and the two are joined by the order
+ * each is written in because neither carries the other's key; only afterwards are the articles sorted by their
+ * `position`, so the sort cannot shift a date onto another headline. A count mismatch means the page's shape has moved,
+ * so it fails here rather than silently pairing a headline with somebody else's date.
  */
 export function parseNewsPage(html: string, url: string): Article[] {
   const lists = jsonLd(html, 'ItemList');
@@ -86,7 +87,9 @@ export async function walkNews(fetchPage: (url: string) => Promise<string>) {
   const seen = new Set<string>();
 
   for (let page = 0; page < MAX_PAGES; page++) {
+    // `?nr=`, not `?no=`: the page ignores `no` and serves the newest thirty, so a walk on it re-reads page one.
     const url = `${NEWS_URL}?nr=${page * PAGE_SIZE}`;
+
     const fresh = parseNewsPage(await fetchPage(url), url).filter((article) => !seen.has(article.slug));
 
     // An empty first page passes both of `parseNewsPage`'s shape checks, and would otherwise read as an archive with

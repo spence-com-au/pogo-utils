@@ -13,7 +13,7 @@
  *
  * It writes `src/pokemon/evolutions.json` from the same forms as well, which is all the Search page needs of them, and
  * runs `vend-silhouettes.mts` when their icons no longer match `data/silhouettes.json`, the outlines the battle tool
- * reads a party card against in a page. Only then, since that downloads some 1,300 icons.
+ * reads a party card against in a page. Only then, since that downloads every form icon.
  *
  * `vend.yaml` runs this on a schedule and pushes what moved straight to `master`. The tests read a frozen copy of this
  * file instead, kept by `src/testing/game-master.mts`, so a re-vend that moves the counts they pin fails none of them;
