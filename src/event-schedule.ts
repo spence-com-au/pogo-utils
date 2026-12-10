@@ -95,7 +95,9 @@ export function relativeUnit(target: Date, now: Date) {
 
 const relFmt = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 
-/** `target` worded against `now` — "in 3 days", "yesterday" — for the Events page's cards and the notifications alike. */
+/**
+ * `target` worded against `now` — "in 3 days", "yesterday" — for the Events page's cards and the notifications alike.
+ */
 export function relative(target: Date, now: Date) {
   const { value, unit } = relativeUnit(target, now);
 
