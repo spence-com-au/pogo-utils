@@ -123,9 +123,7 @@ export class InventoryStore extends Store {
     // The demo's made-up rows go with the demo phone even when another takes its place in one step, as a battle handing
     // a phone back over the demo does, so a read that fails falls back to the kept copy rather than leaving them.
     if (this.#serial === DEMO_SERIAL && phone.serial !== DEMO_SERIAL) {
-      this.rows = null;
-      this.trainer = null;
-      this.readAt = null;
+      this.#blank();
     }
 
     this.#serial = phone.serial;
@@ -343,15 +341,7 @@ export class InventoryStore extends Store {
    * once the kept copy is gone.
    */
   clear(): Promise<void> {
-    this.#token++;
-    this.#serial = null;
-    this.#reading = null;
-    this.rows = null;
-    this.trainer = null;
-    this.readAt = null;
-    this.status = { state: 'idle' };
-    this.#dropPending();
-    this.emit();
+    this.#forget();
 
     return this.#keep((store) => store.delete(LATEST));
   }
@@ -363,16 +353,27 @@ export class InventoryStore extends Store {
    * a kept copy out of IndexedDB.
    */
   #dropDemo(): void {
+    this.#forget();
+
+    void this.restore();
+  }
+
+  /** Empties what is shown of a read: the rows, the trainer they came from and when they were read. */
+  #blank(): void {
+    this.rows = null;
+    this.trainer = null;
+    this.readAt = null;
+  }
+
+  /** Back to before any read, the kept copy aside: drops a read under way and an open prompt, then emits. */
+  #forget(): void {
     this.#token++;
     this.#serial = null;
     this.#reading = null;
-    this.rows = null;
-    this.readAt = null;
+    this.#blank();
     this.status = { state: 'idle' };
     this.#dropPending();
     this.emit();
-
-    void this.restore();
   }
 
   /**
