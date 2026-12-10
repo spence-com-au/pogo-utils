@@ -326,7 +326,7 @@ test.each([
 
 test('refuses a league that is not on now, naming those that are', async () => {
   await expect(readMenu(fixture('menu-gbl-league'), { ...GBL, league: 'great' })).rejects.toThrow(
-    '--league great is not on now: ultra league; master league mega edition; fantasy cup great league edition',
+    'League great is not on now: ultra league; master league mega edition; fantasy cup great league edition',
   );
 });
 
