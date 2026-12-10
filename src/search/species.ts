@@ -16,6 +16,7 @@
 import { fold, nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { PUNCTUATION } from './parse.js';
+import { IDS_BY_TERM } from './terms.js';
 
 /** One species the list can offer: its name, and the folded form every keystroke is compared against. */
 interface Species {
@@ -57,6 +58,58 @@ export const offerable = (dex: Record<string, { released: boolean }>): Species[]
     .map((name) => ({ name, folded: fold(name) }));
 
 const SPECIES = offerable(POKEMON);
+
+/**
+ * Every species as the name a search sees and the dex number it answers to. The name is the one the game displays and
+ * the typeahead's species row writes, lower case, so `farfetch'd` reaches Farfetch'd and the constant's own `farfetchd`
+ * reaches nothing, as it does in the game.
+ */
+const NUMBERED = Object.entries(POKEMON).map(([constant, species]) => ({
+  dex: Number(species),
+  name: nameOf(constant).toLowerCase(),
+}));
+
+/**
+ * The species a fragment of a name reaches, as dex numbers, or null where the answer cannot be trusted — the gate every
+ * name has to pass before Compact writes it shorter (`optimise.ts`) or `bySpecies` writes it a clause of its own
+ * (`clauses.ts`).
+ *
+ * Two readings of a partial name are in play and the sources do not agree on which the game uses. The wiki's table says
+ * `T` "Returns all Pokémon that begins with T (including nicknames)", where this page's own help has a partial name
+ * matching anywhere in it. `char` reaches Charmander under both readings; `saur` reaches Bulbasaur under one and
+ * nothing under the other. So a fragment whose two readings disagree is refused rather than guessed at. That costs
+ * `saur` and `mime` their reductions and leaves every reduction that is taken true whichever reading is right.
+ *
+ * The community phrase list looks like it settles this and does not: both its rows saying a name matches "anywhere"
+ * are *Pokédex* rows, where its storage row for `{name}` gives `vulpix` and `vulp` — two prefixes. Widening this on
+ * those quotations would trade every shortened name for a search that finds nothing.
+ */
+export function dexOf(fragment: string): number[] | null {
+  const contains = holding(fragment);
+  const begins = contains.filter((species) => species.name.startsWith(fragment.toLowerCase()));
+
+  // Anything beginning with the fragment contains it, so one set is inside the other and equal sizes are equal sets.
+  if (contains.length === 0 || contains.length !== begins.length) {
+    return null;
+  }
+
+  return contains.map((species) => species.dex);
+}
+
+/** Every species a fragment of a name could reach under either reading `dexOf` weighs, as dex numbers. */
+export const reachable = (fragment: string): number[] => holding(fragment).map((species) => species.dex);
+
+/** The species with a fragment anywhere in their name, which takes in those starting with it. */
+function holding(fragment: string) {
+  // Folded for the game's own reading, so a pill the reader pasted as `Pikachu` or inherited from a shared URL still
+  // reaches what it names: `NUMBERED.name` is kept lower case, and the catalogue terms all are too.
+  const folded = fragment.toLowerCase();
+
+  // A catalogue term is no name to the game. `dark` is the Dark type, where read as a name it reaches Darkrai alone:
+  // the pill `dark` would be written `491`, a ruled-out `!dark` letting every other Dark type through, and `+darkrai`
+  // would be cut to `+dark`, the type's text behind a `+`, which nothing says the game reads as a family.
+  return IDS_BY_TERM.has(folded) ? [] : NUMBERED.filter((species) => species.name.includes(folded));
+}
 
 /**
  * How many rows are offered at once, the list being a shortcut past spelling a name rather than a way to read the dex.

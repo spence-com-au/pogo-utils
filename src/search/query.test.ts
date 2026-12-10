@@ -22,6 +22,8 @@ import {
   toFragment,
   type State,
 } from './query.js';
+import { cardsOf } from './cards.js';
+import { current } from './optimise.js';
 import { group, isGroup, leafText, NESTING, type Node } from './tree.js';
 import { PRESETS, RANGES, TERMS_BY_ID, type Preset } from './terms.js';
 
@@ -146,42 +148,66 @@ test('a preset written as a query composes that query, or the clauses its bracke
   const meant: Record<string, readonly string[]> = {
     nundo: [],
     specialmoves: ['@frustration', '@return', 'smeargle'],
-    apex: [],
+    apex: ['lugia', 'ho-oh'],
     legacymovesets: [
+      'pikachu',
       '@grass knot',
+      'grimer',
+      'muk',
+      'koffing',
+      'weezing',
       '@1acid',
+      'chansey',
       '@psybeam',
+      'staryu',
+      'starmie',
+      'porygon',
+      'pichu',
       '@quick attack',
+      'shedinja',
       '@bite',
+      'dialga',
       '@roar of time',
+      'palkia',
       '@spacial rend',
+      'tornadus',
       '@bleakwind storm',
+      'thundurus',
       '@wildbolt storm',
+      'landorus',
       '@sandsear storm',
+      'pawmi',
       '@brick break',
     ],
-    tradeable: [],
+    tradeable: ['meltan', 'melmetal'],
   };
 
   /*
-   * A preset written with brackets the game has none of, and the clauses it goes out as. Pinned to the character,
-   * because these are the clauses `terms.ts` wrote out by hand before the composer could, and anything longer is a
-   * string the reader pastes that has grown for nothing.
+   * A preset written with brackets the game has none of, and the clauses it goes out as: the species it names, then
+   * each of them ruled out unless it holds its move. Pinned to the character, so a string the reader pastes cannot grow
+   * for nothing.
    */
+  const species = 'pikachu,grimer,muk,koffing,weezing,chansey,staryu,starmie,porygon,pichu,shedinja,dialga,palkia';
   const sent: Record<string, string> = {
     legacymovesets: [
-      '25,88,89,109,110,113,120,121,137,172,292,483,484,641,642,645,921',
-      '!25,@grass knot',
-      '!88-110,@1acid',
-      '!113,@psybeam',
-      '!120-172,@quick attack',
-      '!292,@bite',
-      '!483,@roar of time',
-      '!484,@spacial rend',
-      '!641,@bleakwind storm',
-      '!642,@wildbolt storm',
-      '!645,@sandsear storm',
-      '!921,@brick break',
+      `${species},tornadus,thundurus,landorus,pawmi`,
+      '!pikachu,@grass knot',
+      '!grimer,@1acid',
+      '!muk,@1acid',
+      '!koffing,@1acid',
+      '!weezing,@1acid',
+      '!chansey,@psybeam',
+      '!staryu,@quick attack',
+      '!starmie,@quick attack',
+      '!porygon,@quick attack',
+      '!pichu,@quick attack',
+      '!shedinja,@bite',
+      '!dialga,@roar of time',
+      '!palkia,@spacial rend',
+      '!tornadus,@bleakwind storm',
+      '!thundurus,@wildbolt storm',
+      '!landorus,@sandsear storm',
+      '!pawmi,@brick break',
     ].join(' & '),
   };
   const nameTexts = (node: Node): string[] =>

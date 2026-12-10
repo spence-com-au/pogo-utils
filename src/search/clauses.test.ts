@@ -360,6 +360,20 @@ test('parts that can match one Pokémon between them are left to the product', (
   }
 });
 
+test('names are written by species only where the product is past the cap, there being no other string to send', () => {
+  // Under it a name is left to the product, matching a nickname or a tag as readily as a species.
+  expect(clausesFor(treeOf('(pikachu & shiny), (grimer & lucky)'))).toHaveLength(4);
+
+  // Past it, each name is ruled out on its own beside what its part asks.
+  const names = ['bulbasaur', 'charmander', 'squirtle', 'caterpie', 'weedle', 'pidgey', 'rattata', 'spearow', 'ekans'];
+  const many = [...names, 'pikachu', 'grimer'].slice(0, UNDER + 1);
+
+  expect(clausesFor(any(...many.map((name, at) => all(named(name), named(`t${at}`)))))).toEqual([
+    many.join(','),
+    ...many.map((name, at) => `!${name},t${at}`),
+  ]);
+});
+
 test('writing by species never changes the answer, over every arrangement the sweep can build', () => {
   // Species alone, in spans, in an `any`, open at the top, and a dex ruled out, which confines nothing.
   const species = [dex(1), dex(2), dex(2, 3), any(dex(1), dex(4)), dex(5, null), dex(3, 3, true)];
@@ -416,7 +430,7 @@ test('the cap bounds the whole tree rather than the one node it is checked in', 
 
 /*
  * The terms the game mishandles behind a `!`. Nothing between the cards and the string negates one of these — the
- * pills carry their own, the reductions only ever drop things and `bySpecies` rules out dex numbers alone — so one
+ * pills carry their own, the reductions only ever drop things and `bySpecies` rules out species alone — so one
  * arrives only as a name a reader typed and turned round themselves. They are named anyway, this page's output ending
  * up in a mass transfer.
  */

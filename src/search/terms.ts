@@ -27,7 +27,7 @@
  */
 
 import { GENERATIONS, LAST_DEX } from '../pokemon/generations.js';
-import { capitalise } from '../pokemon/names.js';
+import { capitalise, nameOf } from '../pokemon/names.js';
 import POKEMON, { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
 import type { GroupField, Sort } from './view.js';
@@ -766,19 +766,22 @@ export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
   [POKEMON.PAWMI, '@brick break'],
 ];
 
+/** Each species' name as the typeahead writes it, lower case, for the presets that name one. */
+const NAMES = new Map(Object.entries(POKEMON).map(([constant, species]) => [species, nameOf(constant).toLowerCase()]));
+
 /**
  * The search for every row of `LEGACY_MOVES`, said the way a reader would: each move with the species that hold it as a
- * legacy move, `(88,89,109,110 & @1acid)`, any one of which will do. The box shows a reader this text, and
+ * legacy move, `(grimer,muk,koffing,weezing & @1acid)`, any one of which will do. The box shows a reader this text, and
  * `bySpecies` in `clauses.ts` writes it out as clauses the game takes.
  */
 function legacySearch(): string {
-  const byMove = new Map<string, number[]>();
+  const byMove = new Map<string, string[]>();
 
-  for (const [{ dex }, move] of LEGACY_MOVES.toSorted(([one], [two]) => one.dex - two.dex)) {
-    byMove.set(move, [...(byMove.get(move) ?? []), dex]);
+  for (const [pokemon, move] of LEGACY_MOVES.toSorted(([one], [two]) => one.dex - two.dex)) {
+    byMove.set(move, [...(byMove.get(move) ?? []), NAMES.get(pokemon) ?? String(pokemon.dex)]);
   }
 
-  return [...byMove].map(([move, dexes]) => `(${dexes.join(',')} & ${move})`).join(', ');
+  return [...byMove].map(([move, names]) => `(${names.join(',')} & ${move})`).join(', ');
 }
 
 /**
@@ -811,11 +814,14 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer is a long list of
  * exclusions, every one of which matters, and forgetting any single one of them is how a shiny ends up as candy. Nundo
  * is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a species, each a
- * name typed by hand. Apex is a dex span and three chips that no label on the page puts together, the community phrase
- * list's own `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow Lugia or Ho-Oh
- * caught in a raid. Legacy movesets is seventeen species each with a move of its own, a list nobody keeps in their
- * head. A start a reader could have clicked together out of two chips they can find by name saves them nothing and
- * costs every reader a button to read past, so the chips carry those.
+ * name typed by hand. Apex is two species and three chips that no label on the page puts together, the community
+ * phrase list's own `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow Lugia or
+ * Ho-Oh caught in a raid. Legacy movesets is seventeen species each with a move of its own, a list nobody keeps in
+ * their head. A start a reader could have clicked together out of two chips they can find by name saves them nothing
+ * and costs every reader a button to read past, so the chips carry those.
+ *
+ * A species is named rather than numbered, so the pills a preset lays out say what it is for: `lugia` reads as the
+ * Pokémon where `249` reads as nothing. Compact writes the dex number where that is no longer.
  */
 export const PRESETS: readonly Preset[] = [
   {
@@ -857,7 +863,7 @@ export const PRESETS: readonly Preset[] = [
     id: 'apex',
     label: 'Apex',
     note: 'Apex Lugia and Ho-Oh, shadow or purified.',
-    query: '249-250 & shadow,purified & research',
+    query: 'lugia,ho-oh & shadow,purified & research',
   },
   {
     id: 'legacymovesets',
@@ -868,10 +874,8 @@ export const PRESETS: readonly Preset[] = [
 
   /**
    * Niantic blocks a trade when the Pokémon is Shadow, a Mythical other than Meltan or Melmetal, or has already been
-   * traded — the last of which takes in every Lucky, since the only way to a Lucky is through a trade. Meltan (808)
-   * and Melmetal (809) are the two Mythicals Niantic has made tradeable, so they are named back in by their dex
-   * numbers rather than their names: a name pill matches by prefix, so `melmetal` would take in any other Pokémon
-   * that may ship starting with those letters, where `809` reaches only Melmetal.
+   * traded — the last of which takes in every Lucky, since the only way to a Lucky is through a trade. Meltan and
+   * Melmetal are the two Mythicals Niantic has made tradeable, so they are named back in.
    *
    * No `!defender`, though a Pokémon in a Gym cannot be traded while it is there: a defender lifts the moment it is
    * knocked out or recalled, where the three above do not. A preset reads as a filter a reader applies and leaves on,
@@ -887,7 +891,7 @@ export const PRESETS: readonly Preset[] = [
     id: 'tradeable',
     label: 'Tradeable',
     note: 'Not Shadow, not already traded, not a Mythical apart from Meltan and Melmetal.',
-    query: '!shadow & !traded & !mythical,808,809',
+    query: '!shadow & !traded & !mythical,meltan,melmetal',
   },
 ];
 
