@@ -1,13 +1,13 @@
 /**
  * Writes `data/silhouettes.json`, every form's outline that `pnpm battle` reads a party card against, for a page to
- * fetch once rather than fetching some 1,300 form icons and 40 MB to outline them itself. The forms are the vended game
- * master's, which is the one a page reads, and `assets.test.mts` fails where the two have drifted apart, so
- * `vend-game-master.mts` runs this when its forms' icons move.
+ * fetch once rather than fetching every form icon to outline them itself. The forms are the vended game master's, which
+ * is the one a page reads, and `assets.test.mts` fails where the two have drifted apart, so `vend-game-master.mts` runs
+ * this when its forms' icons move.
  *
  * Vended rather than built, for the reason `build-ics.mts` gives: the build touches nothing on the network, and this
- * would be 1,300 downloads on every deploy and on every pull request's `lint:types`. As with the game master, the icons
- * go into an empty directory rather than `CACHE`, so the output is a function of upstream as it is now and `git diff`
- * after a run says whether any outline has moved.
+ * would be a download per form on every deploy and on every pull request's `lint:types`. As with the game master, the
+ * icons go into an empty directory rather than `CACHE`, so the output is a function of upstream as it is now and
+ * `git diff` after a run says whether any outline has moved.
  */
 
 import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
@@ -27,9 +27,9 @@ let icons;
 
 /*
  * `silhouettesFor` leaves out an icon it could not have, and a form left out here is one a page can never match. A few
- * of the 1,300 downloads time out on most cold runs — 1 to 5 in each of four, a different few each time, each
- * `ETIMEDOUT` and each there when asked again — so a second pass over the same directory fetches only those, and
- * anything still missing after it is refused.
+ * of the downloads time out on most cold runs — 1 to 5 in each of four, a different few each time, each `ETIMEDOUT` and
+ * each there when asked again — so a second pass over the same directory fetches only those, and anything still
+ * missing after it is refused.
  */
 try {
   icons = await silhouettesFor(data, download);
