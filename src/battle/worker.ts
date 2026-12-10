@@ -9,7 +9,7 @@ import { fetchBytes } from '../core/browser/fetch.js';
 import { wasmEngine } from '../core/browser/ocr.js';
 import { reconnect } from '../core/browser/webusb.js';
 import { DEMO_BATTLE } from '../generated.js';
-import { DEMO_SERIAL } from '../phone-store.js';
+import { DEMO_SERIAL } from '../demo-serial.js';
 import { demoConnection } from './demo.js';
 import { decodeFrames } from './feed.js';
 import { host } from './host.js';
