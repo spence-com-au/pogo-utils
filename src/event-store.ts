@@ -26,7 +26,7 @@ import {
 } from './event-prefs.js';
 import { mergeEvents, statusOf, type ParsedEvent } from './event-schedule.js';
 import { said } from './errors.js';
-import { fetchOk } from './fetch-ok.js';
+import { fetchOk } from './core/fetch-ok.mts';
 import { Store, useStore } from './store.js';
 
 import type { FeedEvent } from './types.js';
