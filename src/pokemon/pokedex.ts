@@ -1058,7 +1058,7 @@ const POKEMON = {
   CRAMORANT: new Pokemon(845).isNotShinyEligible(),
   ARROKUDA: new Pokemon(846).isNotShinyEligible(),
   BARRASKEWDA: new Pokemon(847).isNotShinyEligible(),
-  TOXEL: new Pokemon(848),
+  TOXEL: new Pokemon(848).isBaby(),
   TOXTRICITY: new Pokemon(849).addForms('AMPED_FORM', 'LOW_KEY_FORM'),
   SIZZLIPEDE: new Pokemon(850),
   CENTISKORCH: new Pokemon(851),
