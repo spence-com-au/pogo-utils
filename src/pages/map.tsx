@@ -307,8 +307,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     mapRef.current = map;
 
-    // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to take them
-    // with it.
+    // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to remove them.
     return () => {
       map.remove();
       mapRef.current = null;

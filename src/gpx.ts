@@ -79,9 +79,8 @@ function childText(el: Element, tag: string, ns?: string): string | null {
 /**
  * The text of a `<pgr:*>` field in this element's own `<extensions>`, or null. `tag` is typed by `PGR_FIELDS` rather
  * than left a string, where a misspelling would answer null, which every caller reads as the file not carrying the
- * field.
- * Matching on namespace and local name leaves the prefix a file's own business, and reads only what the validator's
- * `eventRefs` and field walk read: a foreign `<x:event>` is no event of ours.
+ * field. Matching on namespace and local name leaves the prefix a file's own business, and reads only what the
+ * validator's `eventRefs` and field walk read: a foreign `<x:event>` is no event of ours.
  *
  * Worth knowing when editing: an editor that does not model foreign extensions drops the whole block on export —
  * gpx.studio is one — so a round trip through such a tool loses these fields.
