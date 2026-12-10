@@ -435,8 +435,9 @@ export function judging({ rows, data, now }: Collection) {
             ? [1, BEST_BUDDY - 1]
             : [0, BEST_BUDDY - 1];
       case 'candykm':
-        // The game master's distance for the form, which the community phrase list says buddy excitement and the other
-        // bonuses to the distance do not change.
+        // The game master's distance for the form, which an Excited buddy keeps: with an Excited Rayquaza out,
+        // `384&candykm20` finds every Rayquaza in the game and `384&!candykm20` none (#1491). The community phrase list
+        // says an event that shortens the walk leaves it be too.
         return known(formOf(row)?.candyKm);
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
