@@ -446,11 +446,11 @@ export function rgb(image: Image, x: number, y: number): [number, number, number
 }
 
 /**
- * The part of a rectangle that lies inside an image, optionally inverted — white text on a sky reads badly. A
+ * The part of a rectangle that lies inside an image. A
  * rectangle running off an edge is trimmed to it rather than slid back inside, and one wholly outside is an empty
  * image, so a band placed by a fraction of the screen can overrun without picking up pixels it never asked for.
  */
-export function crop(image: Image, left: number, top: number, width: number, height: number, invert = false): Image {
+export function crop(image: Image, left: number, top: number, width: number, height: number): Image {
   const x0 = Math.max(0, Math.floor(left));
   const y0 = Math.max(0, Math.floor(top));
   const w = Math.max(0, Math.min(image.width, Math.floor(left) + Math.floor(width)) - x0);
@@ -460,14 +460,6 @@ export function crop(image: Image, left: number, top: number, width: number, hei
   for (let y = 0; y < h; y++) {
     const src = ((y0 + y) * image.width + x0) * 4;
     data.set(image.data.subarray(src, src + w * 4), y * w * 4);
-  }
-
-  if (invert) {
-    for (let i = 0; i < data.length; i += 4) {
-      data[i] = 255 - (data[i] ?? 0);
-      data[i + 1] = 255 - (data[i + 1] ?? 0);
-      data[i + 2] = 255 - (data[i + 2] ?? 0);
-    }
   }
 
   return { width: w, height: h, data };
