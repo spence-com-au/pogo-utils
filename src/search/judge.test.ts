@@ -788,8 +788,9 @@ test('the fourth slot holds the mega move while the Mega Evolution lasts', () =>
   expect(ask('@4weather', PIKACHU)).toBe('unsure');
 });
 
-test('a tag pill the Tag box builds completes the name as the game does', () => {
-  // The Tag panel's help has the game completing a tag name, so `#keep` finds a tag called `keepers`.
+test('a `#` name pill completes the tag’s name as the game does', () => {
+  // The community phrase list's `#{tag}` row has the game completing a tag name, so `#keep` finds a tag called
+  // `keepers`.
   expect(judge(named('#keep'), PIKACHU)).toBe('yes');
   expect(judge(named('#keepers'), PIKACHU)).toBe('yes');
   expect(judge(named('#other'), PIKACHU)).toBe('no');

@@ -47,9 +47,8 @@ body[data-page='search'] {
    * The column everything on this page sits in, and the one place the space between those things is set.
    *
    * A `gap` rather than a `margin-bottom` on each of them: the gap is the column's to say, so nothing in the column can
-   * go without one. A margin per card would miss the category grid, a grid of panels rather than a panel of its own,
-   * and leave nothing between Generation and the Ranges panel where every other pair on this page is 14px apart. Nor
-   * does the grid have to zero its items' margins to stop them doubling its own `gap`.
+   * go without one. A margin per card would leave any one that went without it hard against its neighbour, where every
+   * other pair on this page is 14px apart.
    */
 
   .builder {

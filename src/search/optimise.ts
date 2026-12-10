@@ -55,8 +55,8 @@ export interface Lossy {
 
 /**
  * Every species as the name a search sees and the dex number it answers to. The name is the one the game displays and
- * the name box writes, lower case, so `farfetch'd` reaches Farfetch'd and the constant's own `farfetchd` reaches
- * nothing, as it does in the game.
+ * the typeahead's species row writes, lower case, so `farfetch'd` reaches Farfetch'd and the constant's own `farfetchd`
+ * reaches nothing, as it does in the game.
  */
 const SPECIES = Object.entries(POKEMON).map(([constant, species]) => ({
   dex: Number(species),
