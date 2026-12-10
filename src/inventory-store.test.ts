@@ -396,7 +396,7 @@ test('a real export kept before the demo is brought back when the demo is let go
   expect(next.rows).toStrictEqual([{ dex: 150 }]);
 });
 
-test('a file opened while the demo is held stays cleanly when the demo is let go, with no demo-drop in between', async () => {
+test('a file opened while the demo is held stays when the demo is let go, with no demo-drop in between', async () => {
   mocks.rowsOf.mockReturnValueOnce([{ dex: 25 }]).mockReturnValue([{ dex: 150 }]);
   const store = new InventoryStore(phones);
 

@@ -192,7 +192,8 @@ function dexRange() {
 
   if (from < 1 || from > to || from > LAST_DEX) {
     throw new Error(
-      `--from ${from} --to ${to} covers no species: --from is at least 1, no more than --to and no more than ${LAST_DEX}`,
+      `--from ${from} --to ${to} covers no species: ` +
+        `--from is at least 1, no more than --to and no more than ${LAST_DEX}`,
     );
   }
 
@@ -268,14 +269,15 @@ async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, c
         .join(''),
     );
 
-    const registered = TABS.slice(1)
+    const tabs = TABS.slice(1)
       .filter((tab) => tab.counts(entry))
       .map((tab) => tab.label.toLowerCase());
+    const registered = tabs.length > 0 ? ` — ${tabs.join(', ')}` : '';
+    const notes = entry.notes.length > 0 ? ` (${entry.notes.join('; ')})` : '';
     const forms = entry.forms.length > 1 ? `, ${entry.forms.length} forms` : '';
     const costumes = entry.costumes.length > 0 ? `, ${entry.costumes.length} costumes` : '';
     console.error(
-      `#${entry.dex} ${entry.species} ${entry.caught ? 'caught' : 'seen'}${forms}${costumes}` +
-        `${registered.length > 0 ? ` — ${registered.join(', ')}` : ''}${entry.notes.length > 0 ? ` (${entry.notes.join('; ')})` : ''}`,
+      `#${entry.dex} ${entry.species} ${entry.caught ? 'caught' : 'seen'}${forms}${costumes}${registered}${notes}`,
     );
   }
 
