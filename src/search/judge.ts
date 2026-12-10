@@ -133,6 +133,13 @@ const BEST_BUDDY = 5;
 /** An IV as the appraisal's bar draws it: empty at 0, then a segment for each 5 points, and full only at 15. */
 const barOf = (iv: number) => (iv === 0 ? 0 : iv === 15 ? 4 : Math.min(Math.ceil(iv / 5), 3));
 
+/**
+ * A Pokémon's dex number: the game master's, or the one the export gives a species the game master lacks. That one
+ * settles a dex span, a generation and `count`, none of which asks more of a species than its number, where every pill
+ * that reads its types, its forms or its family stays unsure until the game master is vended again.
+ */
+const numberOf = (row: Row) => row.dex ?? row.number;
+
 /** The calendar day a moment falls on where the reader is, so a Pokémon caught yesterday evening is a day old. */
 const dayOf = (time: number) => Math.floor((time - new Date(time).getTimezoneOffset() * 60_000) / 86_400_000);
 
@@ -207,9 +214,9 @@ export function judging({ rows, data, now }: Collection) {
   const counts = new Map<number, number>();
 
   for (const row of rows) {
-    if (row.dex !== null) {
-      counts.set(row.dex, (counts.get(row.dex) ?? 0) + 1);
-    }
+    const number = numberOf(row);
+
+    counts.set(number, (counts.get(number) ?? 0) + 1);
   }
 
   const megas = new Set(data.megas.map((mega) => mega.dex));
@@ -424,7 +431,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'hp':
         return known(row.hp);
       case 'dex':
-        return known(row.dex);
+        return known(numberOf(row));
       case 'ivattack':
         return known(barOf(row.iv.attack));
       case 'ivdefense':
@@ -462,7 +469,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'maxspirit':
         return maxLevel(row, 'spirit');
       case 'count':
-        return row.dex === null ? unknown : known(counts.get(row.dex));
+        return known(counts.get(numberOf(row)));
       case 'age':
         return known(dayOf(now) - dayOf(row.caught));
       case 'year':
@@ -486,7 +493,7 @@ export function judging({ rows, data, now }: Collection) {
     const generation = GENERATIONS.find(({ number }) => `gen${number}` === id);
 
     if (generation) {
-      return row.dex === null ? null : row.dex >= generation.first && row.dex <= generation.last;
+      return numberOf(row) >= generation.first && numberOf(row) <= generation.last;
     }
 
     const typed = /^(weak|strong|move)?([a-z]+)$/.exec(id);

@@ -352,6 +352,14 @@ export interface Row {
   species: string | null;
   nickname: string | null;
   dex: number | null;
+
+  /**
+   * The species' number in the National Pokédex as the export gives it, which `dex` is too wherever the game master
+   * has the species. A species the game master lacks still has this one, and it settles what needs no more of a species
+   * than its number: a dex span, a generation, and how many of the species there are.
+   */
+  number: number;
+
   form: string | null;
   gender: Gender | null;
   favourite: boolean;
@@ -659,6 +667,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     species: form?.species ?? null,
     nickname: mon.nickname === '' ? null : mon.nickname,
     dex: form?.dex ?? null,
+    number: mon.pokemonId,
     form: form?.form ?? null,
     gender: genderOf(display?.gender ?? 0, form),
     favourite: mon.favorite,
