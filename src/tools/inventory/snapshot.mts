@@ -490,6 +490,9 @@ const ORDINARY = new Set(['', 'normal', 'unset']);
 /** `POKEMON_BADGE_BEST_BUDDY` in the game's `PokemonBadge` enum. */
 const BEST_BUDDY = 1;
 
+/** How many levels a Best Buddy gains while out as the buddy. */
+const BEST_BUDDY_BOOST = 1;
+
 /** What `formName` resolved to: the Pokédex form, the costume worn over it, and a note where a form went unmatched. */
 interface Resolved {
   form: Form | null;
@@ -688,9 +691,12 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
   const level = levelOf(data, mon.cpMultiplier + mon.additionalCpMultiplier);
 
   // `preBoostedCp` says whether the export filled the pre-boosted fields in, as a CP is never 0, where a Best Buddy
-  // never powered up could carry a `preBoostedAdditionalCpMultiplier` of 0 either way.
-  const unboostedLevel =
-    (mon.preBoostedCp ?? 0) > 0 ? levelOf(data, mon.cpMultiplier + (mon.preBoostedAdditionalCpMultiplier ?? 0)) : level;
+  // never powered up could carry a `preBoostedAdditionalCpMultiplier` of 0 either way. The boost is one level, so the
+  // pre-boosted level counts only while it sits exactly one below `level`. Should the export keep the fields after the
+  // Best Buddy is swapped out and powered up (#1594), they fall further behind, and `level` holds every power-up since.
+  const preBoostedLevel =
+    (mon.preBoostedCp ?? 0) > 0 ? levelOf(data, mon.cpMultiplier + (mon.preBoostedAdditionalCpMultiplier ?? 0)) : null;
+  const unboostedLevel = preBoostedLevel === level - BEST_BUDDY_BOOST ? preBoostedLevel : level;
 
   return {
     index,

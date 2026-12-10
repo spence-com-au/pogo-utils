@@ -123,6 +123,11 @@ test('the level without the boost is read off the pre-boosted fields the export 
 
   expect(levels({ ...buddy, ...unpowered })).toEqual({ level: 41, unboostedLevel: 40 });
 
+  // Fields left behind after the swap, then a power-up to 40.5, fall more than the boost behind, so the level stands.
+  const stale = { additionalCpMultiplier: 0.1954, preBoostedCp: 4020 };
+
+  expect(levels({ ...buddy, ...stale })).toEqual({ level: 40.5, unboostedLevel: 40.5 });
+
   // The rest carry both at 0, and the made-up export leaves them out.
   expect(levels({ ...buddy, preBoostedCp: 0, preBoostedAdditionalCpMultiplier: 0 })).toEqual({
     level: 41,
