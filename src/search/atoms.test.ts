@@ -8,32 +8,16 @@
 
 import { expect, test } from 'vitest';
 
-import { fixture } from '../testing/fixture.mts';
-import { DATA } from '../testing/game-master.mts';
+import { byForm, JUDGE, ROWS, treeOf } from '../testing/export.js';
 import { testEveryZone } from '../testing/zones.js';
-import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import { atomsIn, ATOMS, isAtomName, NATIVE } from './atoms.js';
 import { cardsOf } from './cards.js';
 import { clausesOf } from './clauses.js';
-import { judging } from './judge.js';
 import { current } from './optimise.js';
 import { read } from './parse.js';
 import { copiesAs, emptyState, fromFragment, toFragment } from './query.js';
 import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
-
-const decode = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
-const ROWS = rowsOf(parseSnapshot(decode('../tools/inventory/fixtures/snapshot.json')), DATA);
-
-/** The fixture's row for a form the export names, failing loudly rather than testing nothing where it has none. */
-function byForm(formName: string): Row {
-  const row = ROWS.find((one) => one.raw.formName === formName);
-
-  if (!row) {
-    throw new Error(`the fixture has no ${formName}`);
-  }
-
-  return row;
-}
 
 /** What the named atom answers of one row for a value as typed. */
 function judged(name: string, value: string, row: Row) {
@@ -386,17 +370,12 @@ test('the species judge folds accents and punctuation, and an unresolved species
 
 test('a nickname and a species are searched apart, where a bare word finds both', () => {
   // The fixture's Deoxys is nicknamed Sparky: the bare word finds it either way, each atom only by its own name.
-  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
   const deoxys = byForm('DeoxysAttack');
 
   const asked = (query: string) => {
-    const { tree } = read(query);
+    const tree = treeOf(query);
 
-    if (tree === null) {
-      throw new Error(`\`${query}\` read as nothing`);
-    }
-
-    return judge(tree, deoxys);
+    return JUDGE(tree, deoxys);
   };
 
   expect(deoxys.nickname).toBe('Sparky');
@@ -410,18 +389,10 @@ test('an empty `nickname()` is any nickname, so `!nickname()` finds the Pokémon
   expect(onlyLeaf('!Nickname(  )')).toEqual({ kind: 'atom', name: 'nickname', value: '', negated: true });
 
   // The fixture's one nicknamed Pokémon is its Deoxys, Sparky.
-  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
-
   const found = (query: string) => {
-    const asked = read(query);
+    const asked = treeOf(query);
 
-    if (asked.tree === null) {
-      throw new Error(`refused: ${asked.error}`);
-    }
-
-    const { tree: arranged } = asked;
-
-    return ROWS.filter((row) => judge(arranged, row) === 'yes');
+    return ROWS.filter((row) => JUDGE(asked, row) === 'yes');
   };
 
   expect(found('nickname()').map((row) => row.nickname)).toEqual(['Sparky']);
@@ -432,11 +403,7 @@ test('an empty `nickname()` is any nickname, so `!nickname()` finds the Pokémon
   expect(judged('nickname', '', { ...byForm('DragoniteNormal'), nickname: '' })).toBe(false);
 
   // The game has no term for it, so Copy is off, and a link carries the empty call through.
-  const { tree } = read('!nickname()&shiny');
-
-  if (tree === null) {
-    throw new Error('read returned null');
-  }
+  const tree = treeOf('!nickname()&shiny');
 
   expect(clausesOf(tree)).toMatchObject({ clauses: ['!nickname()', 'shiny'], error: null, localOnly: ['nickname()'] });
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
@@ -477,18 +444,13 @@ test('the tag judge completes a tag’s name as the game’s `#` does, and an un
 });
 
 test('`tag(…)` finds what `#` finds, and Copy writes it as `#`', () => {
-  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
   const rows = [...ROWS, { ...byForm('CharmanderNormal'), tags: ['Remote Trade', 'PvP:Great'] }];
 
   /** The rows a query finds, by where each sits, so two queries' answers can be compared whole. */
   const found = (query: string) => {
-    const { tree } = read(query);
+    const tree = treeOf(query);
 
-    if (tree === null) {
-      throw new Error(`\`${query}\` read as nothing`);
-    }
-
-    return rows.map((row) => judge(tree, row));
+    return rows.map((row) => JUDGE(tree, row));
   };
 
   for (const [call, game] of [
@@ -513,9 +475,9 @@ test('`tag(…)` finds what `#` finds, and Copy writes it as `#`', () => {
 
   // The fixture's two tags, each on the one Pokémon carrying it.
   const tagged = (query: string) => {
-    const { tree } = read(query);
+    const tree = treeOf(query);
 
-    return tree === null ? [] : ROWS.filter((row) => judge(tree, row) === 'yes').map((row) => row.raw.formName);
+    return ROWS.filter((row) => JUDGE(tree, row) === 'yes').map((row) => row.raw.formName);
   };
 
   expect(tagged('tag(keep)')).toEqual(['PikachuNormal']);
@@ -607,16 +569,11 @@ test('`attack`, `defense` and `stamina` each judge their own IV alone', () => {
 });
 
 test('a PvP search reads, judges through the tree and lists each IV atom it holds', () => {
-  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
-  const { tree, error } = read('attack(0..1)&defense(14-)&stamina(14-)');
+  const tree = treeOf('attack(0..1)&defense(14-)&stamina(14-)');
 
-  if (tree === null) {
-    throw new Error(`refused: ${error}`);
-  }
-
-  expect(judge(tree, withIVs(1, 15, 14))).toBe('yes');
-  expect(judge(tree, withIVs(2, 15, 14))).toBe('no');
-  expect(judge(tree, withIVs(0, 13, 15))).toBe('no');
+  expect(JUDGE(tree, withIVs(1, 15, 14))).toBe('yes');
+  expect(JUDGE(tree, withIVs(2, 15, 14))).toBe('no');
+  expect(JUDGE(tree, withIVs(0, 13, 15))).toBe('no');
   expect(clausesOf(tree)).toMatchObject({
     clauses: ['attack(0..1)', 'defense(14-)', 'stamina(14-)'],
     error: null,
@@ -710,11 +667,7 @@ test('`level(…)` refuses a level the game has not got as the query is read', (
 
 test('`level(…)` turns Copy off and comes back through a link and the box as typed', () => {
   // A half level puts a `.` in the value, after the one a link ends the atom's name at.
-  const { tree } = read('shiny&level(20.5..30)&!level(25)');
-
-  if (!tree) {
-    throw new Error('read returned null');
-  }
+  const tree = treeOf('shiny&level(20.5..30)&!level(25)');
 
   const { clauses, localOnly } = clausesOf(tree);
 
@@ -787,11 +740,7 @@ test('`caught(…)` refuses a value that is not a date range as the query is rea
 });
 
 test('`caught(…)` turns Copy off and comes back through a link and the box as typed', () => {
-  const { tree } = read('caught(2024-06..2024-08)&!caught(2024-07)');
-
-  if (!tree) {
-    throw new Error('read returned null');
-  }
+  const tree = treeOf('caught(2024-06..2024-08)&!caught(2024-07)');
 
   const { clauses, localOnly } = clausesOf(tree);
 
@@ -844,16 +793,10 @@ test('`event(…)` takes any one of several events, and a Pokémon caught at non
 });
 
 test('`event(…)` answers every Pokémon in the export yes or no', () => {
-  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
-
   const answers = (query: string) => {
-    const { tree } = read(query);
+    const tree = treeOf(query);
 
-    if (tree === null) {
-      throw new Error(`\`${query}\` read as nothing`);
-    }
-
-    return ROWS.map((row) => [row.raw.formName, judge(tree, row)]);
+    return ROWS.map((row) => [row.raw.formName, JUDGE(tree, row)]);
   };
 
   const found = (query: string) => answers(query).flatMap(([form, answer]) => (answer === 'yes' ? [form] : []));
@@ -871,11 +814,7 @@ test('`event(…)` refuses a value it cannot look for as the query is read', () 
 });
 
 test('`event(…)` turns Copy off and comes back through a link and the box as typed', () => {
-  const { tree } = read('shiny&event(gofest 2026)&!event(community_day)');
-
-  if (!tree) {
-    throw new Error('read returned null');
-  }
+  const tree = treeOf('shiny&event(gofest 2026)&!event(community_day)');
 
   const { clauses, localOnly } = clausesOf(tree);
 
@@ -916,16 +855,10 @@ test('`ball(…)` is no where the export records no ball, and unsure only of a b
 });
 
 test('`ball(…)` answers every Pokémon in the export yes or no', () => {
-  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
-
   const answers = (query: string) => {
-    const { tree } = read(query);
+    const tree = treeOf(query);
 
-    if (tree === null) {
-      throw new Error(`\`${query}\` read as nothing`);
-    }
-
-    return ROWS.map((row) => [row.raw.formName, judge(tree, row)]);
+    return ROWS.map((row) => [row.raw.formName, JUDGE(tree, row)]);
   };
 
   const found = (query: string) => answers(query).flatMap(([form, answer]) => (answer === 'yes' ? [form] : []));
@@ -943,11 +876,7 @@ test('`ball(…)` refuses a value it cannot look for as the query is read', () =
 });
 
 test('`ball(…)` turns Copy off and comes back through a link and the box as typed', () => {
-  const { tree } = read('shiny&ball(master)&!ball(poké ball)');
-
-  if (!tree) {
-    throw new Error('read returned null');
-  }
+  const tree = treeOf('shiny&ball(master)&!ball(poké ball)');
 
   const { clauses, localOnly } = clausesOf(tree);
 
@@ -1052,11 +981,10 @@ test('the whole-tree `judge` does not short-circuit atom pills to `yes`', () => 
    * Pokémon in the export. The fix is that an atom's text is `name(value)` — non-null — so `judge()` descends into
    * the leaf and reaches the registered judge function.
    */
-  const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
   const tree = group('all', [{ kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false }]);
 
-  expect(judge(tree, byForm('PikachuGofest2026CapRed'))).toBe('yes');
-  expect(judge(tree, byForm('CharmanderNormal'))).toBe('no');
+  expect(JUDGE(tree, byForm('PikachuGofest2026CapRed'))).toBe('yes');
+  expect(JUDGE(tree, byForm('CharmanderNormal'))).toBe('no');
 });
 
 test('an atom pill has non-null text so `spread` and `size` carry it', () => {
@@ -1067,11 +995,7 @@ test('an atom pill has non-null text so `spread` and `size` carry it', () => {
   expect(leafText(atom)).toBe('costume(Gofest 2026)');
 
   // A typed query that needs to be spread into cards (brackets around an atom) still carries the atom to a pill.
-  const { tree } = read('(costume(Gofest 2026) & shiny) , lucky');
-
-  if (!tree) {
-    throw new Error('read returned null');
-  }
+  const tree = treeOf('(costume(Gofest 2026) & shiny) , lucky');
 
   // The atom shows up somewhere in the laid-out cards — walked here to tolerate however `asCards` arranges them.
   expect(atomsIn(cardsOf(tree))).toContainEqual(atom);
@@ -1098,8 +1022,6 @@ test('a fragment with an unknown atom name drops that pill', () => {
  * term answer alike, ruled out as well as asked for. The sweeps after it hold `clausesOf` to the same claim for every
  * value it writes natively, through the string the page would copy and the reader that takes it back.
  */
-
-const JUDGE = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
 
 /**
  * Every Pokémon that matters to an atom's field, as rows: each IV from 0 to 15 for a stat, each of the 4096 sets of
@@ -1129,17 +1051,6 @@ function sweep(atom: string): Row[] {
 
 /** The verdicts a node gives over rows, for comparing two of them at once. */
 const verdicts = (node: Node, rows: readonly Row[]) => rows.map((row) => JUDGE(node, row));
-
-/** A typed query's tree, failing loudly where it does not read. */
-function treeOf(query: string): Node {
-  const { tree, error } = read(query);
-
-  if (tree === null) {
-    throw new Error(`\`${query}\` refused: ${error}`);
-  }
-
-  return tree;
-}
 
 /** What `clausesOf` writes for a typed query, and which of its atoms it left local-only. */
 function copied(query: string) {

@@ -4,19 +4,14 @@
  */
 
 import { ICON_BASE } from '../pokedex/icons.js';
-import { fixture } from '../testing/fixture.mts';
+import { JUDGE as judge, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { installFakeStorage } from '../testing/storage.js';
-import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
-import { judging } from './judge.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import { read } from './parse.js';
 import { forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';
 import type { Sort } from './view.js';
 import { expect, test } from 'vitest';
-
-const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
-const ROWS = rowsOf(parseSnapshot(text('../tools/inventory/fixtures/snapshot.json')), DATA);
-const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
 
 /** A typed search's results, by the names the grid shows. */
 function results(query: string) {
