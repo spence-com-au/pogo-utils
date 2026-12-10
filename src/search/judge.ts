@@ -192,8 +192,8 @@ function anyMove(data: Collection['data'], moves: readonly Slot[], test: (type: 
 
 /**
  * The value a range reads of one Pokémon, as the lowest and highest it could be: one number where the export settles
- * it, a span where it only narrows it, and null where the Pokémon holds no value at all on a `sparse` range: a species
- * that cannot hold one, a Pokémon with no Max moves, or a Max move still locked.
+ * it, a span where it only narrows it, and null where the Pokémon holds no value at all on a `sparse` range: one that
+ * cannot Dynamax, one with no Max moves, or a Max move still locked. A Mega level is read once for each Mega.
  */
 type Value = readonly [number, number] | null;
 
@@ -242,8 +242,6 @@ export function judging({ rows, data, now }: Collection) {
 
     counts.set(number, (counts.get(number) ?? 0) + 1);
   }
-
-  const megas = new Set(data.megas.map((mega) => mega.dex));
 
   // Each Mega by its species and kind, which is how a stored Pokémon names the ones it has taken.
   const megaByKind = new Map(data.megas.map((mega) => [`${mega.dex}|${mega.tempEvolution}`, mega]));
@@ -296,6 +294,20 @@ export function judging({ rows, data, now }: Collection) {
     }
 
     return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? null;
+  };
+
+  /*
+   * The Megas a Pokémon can take, by `tempEvolution` number: those its form's game master entry names, none on a
+   * shadow, and null where the game data does not know the form.
+   *
+   * Checked in the game on 2026-12-11 (#1606): `mega0-`, which finds every Pokémon holding a Mega level, found 1,079
+   * where the species alone made 1,110. The 31 it passed over were 7 shadows, 4 Alolan Raichu, 1 Galarian Slowbro and
+   * 19 Armored Mewtwo, and it kept the 5 purified ones and the 9 Goggles 2026 Charizard.
+   */
+  const megasOf = (row: Row): readonly number[] | null => {
+    const form = formOf(row);
+
+    return form === null ? null : row.shadow ? [] : (form.tempEvolutions ?? []);
   };
 
   // Whether a move in one of these slots is one no TM teaches the Pokémon's form, which is what `@special` asks:
@@ -449,6 +461,30 @@ export function judging({ rows, data, now }: Collection) {
   const known = (exact: number | null | undefined): Value => (exact == null ? unknown : [exact, exact]);
   const unknown: Value = [-Infinity, Infinity];
 
+  /*
+   * A Pokémon's Mega levels, one for each Mega it can take, which a `mega{N}` span finds it by when any one of them is
+   * in it: 0 for a Mega it has never taken, and for one it has, the level the export gives where it has taken no other,
+   * and anything from 1 up where it gives none or does not say which Mega its one level is of.
+   *
+   * Checked in the game on 2026-12-11 (#1606), where the export names a Mega taken on 171 Pokémon and gives a level on
+   * 112 of them: `mega1-` found the 171. Of the 74 Mewtwo that can Mega Evolve, `mega1-&150` found the 48 that have
+   * been Mega Mewtwo X or Y and `mega0&150` 73, taking in the 47 of those that have not been the other. `mega4` found
+   * a Mewtwo the export gives no level.
+   */
+  const megaLevelsOf = (row: Row): Value[] => {
+    const megas = megasOf(row);
+
+    if (megas === null) {
+      return [unknown];
+    }
+
+    const taken = row.megaEvolved;
+    const level = taken.length === 1 ? row.megaLevel : null;
+    const top = RANGES_BY_ID.get('megalevel')?.max ?? Infinity;
+
+    return megas.map((kind) => (!taken.includes(kind) ? [0, 0] : level === null ? [1, top] : [level, level]));
+  };
+
   function value(id: string, row: Row): Value {
     switch (id) {
       case 'cp':
@@ -474,8 +510,6 @@ export function judging({ rows, data, now }: Collection) {
         // `384&candykm20` finds every Rayquaza in the game and `384&!candykm20` none (#1491). The community phrase list
         // says an event that shortens the walk leaves it be too.
         return known(formOf(row)?.candyKm);
-      case 'megalevel':
-        return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
 
       // The export marks every Pokémon that can Dynamax, so one it does not mark holds no count of Max moves at all.
       case 'dynamaxmoves':
@@ -565,8 +599,8 @@ export function judging({ rows, data, now }: Collection) {
         return row.purified;
       case 'megaevolve':
         // The game asks whether there is the Mega Energy to evolve this one now, which the export does not carry, so
-        // only a species with no Mega is a settled no.
-        return row.dex === null || megas.has(row.dex) ? null : false;
+        // only a Pokémon with no Mega to take is a settled no.
+        return megasOf(row)?.length === 0 ? false : null;
       case 'item':
         return evolvesBy(row, 'item');
       case 'evolvequest':
@@ -813,12 +847,6 @@ export function judging({ rows, data, now }: Collection) {
       return true;
     }
 
-    const read = RANGES_BY_ID.has(node.id) ? value(node.id, row) : unknown;
-
-    if (read === null) {
-      return false;
-    }
-
     // Either end left open is open, and two ends filled the wrong way round are the span `tree.js` swaps them into.
     const { from, to } = node;
     const [low, high] =
@@ -827,9 +855,24 @@ export function judging({ rows, data, now }: Collection) {
         : to == null
           ? [from, Infinity]
           : [Math.min(from, to), Math.max(from, to)];
-    const [least, most] = read;
 
-    return least >= low && most <= high ? true : most < low || least > high ? false : null;
+    const within = (read: Value): Answer => {
+      if (read === null) {
+        return false;
+      }
+
+      const [least, most] = read;
+
+      return least >= low && most <= high ? true : most < low || least > high ? false : null;
+    };
+
+    if (node.id === 'megalevel') {
+      const answers = megaLevelsOf(row).map(within);
+
+      return answers.includes(true) || (answers.includes(null) ? null : false);
+    }
+
+    return within(RANGES_BY_ID.has(node.id) ? value(node.id, row) : unknown);
   }
 
   return function judge(node: Node, row: Row): Verdict {

@@ -113,7 +113,11 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
       { tempEvolution: { kind, until: NOW + HOUR } },
     ]),
   ],
-  () => [0, 1, 2, 3, 4].map((megaLevel) => ({ megaLevel })),
+  (row) => [
+    { megaEvolved: [], megaLevel: null },
+    ...megasOf(row).flatMap((kind) => [null, 1, 2, 3, 4].map((megaLevel) => ({ megaEvolved: [kind], megaLevel }))),
+    { megaEvolved: megasOf(row), megaLevel: 1 },
+  ],
   () => [
     { max: null, maxMoves: { attack: 0, guard: 0, spirit: 0 } },
 
@@ -218,7 +222,6 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
       'fusion',
       'special',
       'candykm',
-      'megalevel',
       'form(…)',
       'species(…)',
       'pika',

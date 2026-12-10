@@ -538,7 +538,7 @@ test('a Hidden Power is any type but Normal and Fairy, the export not saying whi
   expect(ask('>rock', hidden)).toBe('unsure');
 });
 
-test('Mega reads the species where the Pokémon itself says nothing', () => {
+test('Mega reads the level the export gives and the species where the Pokémon itself says nothing', () => {
   expect(ask('mega2', VENUSAUR)).toBe('yes');
   expect(ask('mega1', VENUSAUR)).toBe('no');
   expect(ask('megaevolve', CHARMANDER)).toBe('no');
@@ -548,6 +548,53 @@ test('Mega reads the species where the Pokémon itself says nothing', () => {
 
   // A species with no Mega holds no Mega level at all.
   expect(ask('mega0-', CHARMANDER)).toBe('no');
+});
+
+/**
+ * What the game found in #1606's searches: `mega0-` passed over a shadow, an Alolan Raichu and an Armored Mewtwo,
+ * whose forms the game master gives no Mega, and kept a purified one and a Goggles 2026 Charizard, whose form it does.
+ */
+test('a Mega level is held only where the form can take a Mega, and never by a shadow', () => {
+  const raichu: Row = { ...PIKACHU, dex: 26, species: 'Raichu' };
+  const armoured: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo', costume: ['A'] };
+  const goggles: Row = { ...PIKACHU, dex: 6, species: 'Charizard', form: 'Goggles 2026' };
+
+  expect(ask('mega0-', raichu)).toBe('yes');
+  expect(ask('mega0-', { ...raichu, purified: true })).toBe('yes');
+  expect(ask('mega0-', goggles)).toBe('yes');
+
+  for (const row of [{ ...raichu, form: 'Alola' }, { ...raichu, shadow: true }, armoured]) {
+    expect(ask('mega0-', row)).toBe('no');
+    expect(ask('megaevolve', row)).toBe('no');
+  }
+});
+
+/**
+ * What the game found in #1606's searches: of the Mewtwo, `mega1-` found every one that has been Mega Mewtwo X or Y,
+ * `mega0` every one that has not been both, and `mega4` one the export gives no level.
+ */
+test('a Pokémon holds a Mega level for each Mega it can take, and a span finds it by any of them', () => {
+  const mewtwo: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo' };
+  const x: Row = { ...mewtwo, megaEvolved: [2] };
+  const both: Row = { ...mewtwo, megaEvolved: [3, 2] };
+
+  expect(ask('mega0', mewtwo)).toBe('yes');
+  expect(ask('mega1-', mewtwo)).toBe('no');
+
+  // Mega Mewtwo X taken at a level the export does not give: anything from 1 up, and Mega Mewtwo Y still at 0.
+  expect(ask('mega0', x)).toBe('yes');
+  expect(ask('mega1-', x)).toBe('yes');
+  expect(ask('mega4', x)).toBe('unsure');
+  expect(ask('mega0-4', x)).toBe('yes');
+
+  // Taken alone, it is at the level the export gives.
+  expect(ask('mega2', { ...x, megaLevel: 2 })).toBe('yes');
+  expect(ask('mega3', { ...x, megaLevel: 2 })).toBe('no');
+
+  // Both taken, no Mega is at 0, and the export does not say which of the two its one level is of.
+  expect(ask('mega0', both)).toBe('no');
+  expect(ask('mega1-', both)).toBe('yes');
+  expect(ask('mega1', { ...both, megaLevel: 1 })).toBe('unsure');
 });
 
 test('the buddy candy distance is the game master’s for the species', () => {
