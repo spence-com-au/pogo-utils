@@ -186,11 +186,13 @@ function MovesLine({ dex, form, moves }: { dex: number | null; form: string | nu
   );
 }
 
-/** The status marks a card carries, each with the words a screen reader is given for its corner icon. */
+/**
+ * The status marks a card carries, each with the words a screen reader is given for its corner icon. Lucky is not among
+ * them: it stays as the sprite's gold ring, so it is not drawn in the overlays beside it.
+ */
 function badgesOf(row: Row): { kind: string; label: string }[] {
   return [
     row.shiny && { kind: 'shiny', label: 'Shiny' },
-    row.lucky && { kind: 'lucky', label: 'Lucky' },
     row.shadow && { kind: 'shadow', label: 'Shadow' },
     row.purified && { kind: 'purified', label: 'Purified' },
     row.max === 'dynamax' && { kind: 'dynamax', label: 'Dynamax' },
@@ -258,8 +260,7 @@ function Stage({
 }
 
 function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; place: number; of: number }) {
-  // Lucky stays as the sprite's gold ring, so it is not drawn in the overlays beside it.
-  const marks = badgesOf(row).filter(({ kind }) => kind in CORNERS);
+  const marks = badgesOf(row);
 
   return (
     <li class={row.lucky ? 'mon lucky' : 'mon'} aria-posinset={place} aria-setsize={of}>
@@ -444,7 +445,7 @@ function GroupCard({
   of: number;
   onOpen: (card: HTMLElement) => void;
 }) {
-  const marks = badgesOf(sample).filter(({ kind }) => kind in CORNERS);
+  const marks = badgesOf(sample);
   const [first, ...rest] = group.label;
 
   return (
