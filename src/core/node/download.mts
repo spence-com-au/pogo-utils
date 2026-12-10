@@ -233,8 +233,8 @@ const SCALAR_ORDER = [
 ];
 
 /**
- * The game master's `pokemonClass` values by what `Form.pokemonClass` calls them. A value not here is vended as no class,
- * and `pokedex.test.ts` then fails on whatever species it was given to.
+ * The game master's `pokemonClass` values by what `Form.pokemonClass` calls them. A value not here is vended as no
+ * class, and `pokedex.test.ts` then fails on whatever species it was given to.
  */
 const CLASSES: Record<string, PokemonClass> = {
   POKEMON_CLASS_LEGENDARY: 'legendary',
