@@ -58,16 +58,7 @@ import {
   updatesAmong,
   walkNews,
 } from './audit.mts';
-import {
-  articleHtml,
-  articleText,
-  fail,
-  fetchText,
-  IN_PERSON_URL,
-  latestDateNamed,
-  NEWS_URL,
-  slugOf,
-} from './newsroom.mts';
+import { articleHtml, articleText, fail, fetchText, IN_PERSON_URL, latestDateNamed, NEWS_URL } from './newsroom.mts';
 
 // How many articles are fetched at once when dating them.
 const CONCURRENCY = 8;
@@ -96,9 +87,8 @@ const candidates: Candidate[] = [
   ...local.map(({ eventID, name }) => ({ source: 'local' as const, eventID, name })),
 ];
 
-const linkedFrom = (article: Article) => local.filter((entry) => slugOf(entry.link) === article.slug);
 const { known, unmatched, ours } = accountFor(news, feed, local);
-const toDate = [...unmatched, ...ours];
+const toDate = [...unmatched, ...ours.map(({ article }) => article)];
 const dates = await mapPooled(toDate, CONCURRENCY, (article) => runsUntil(article.slug));
 const until = new Map(toDate.map((article, i) => [article.slug, dates[i]]));
 const runsTo = (article: Article) => until.get(article.slug);
@@ -113,8 +103,7 @@ const { undated, live, ended } = partitionByDate(unmatched, runsTo, today);
 // its article names no date at all. Matching what we hold is the signal that finds it.
 const updates = updatesAmong(undated, candidates);
 
-const revisits = ours.flatMap((article) => {
-  const entries = linkedFrom(article);
+const revisits = ours.flatMap(({ article, entries }) => {
   const revisit = revisitOf(entries, runsTo(article), today);
 
   return revisit ? [{ article, entries, ...revisit }] : [];

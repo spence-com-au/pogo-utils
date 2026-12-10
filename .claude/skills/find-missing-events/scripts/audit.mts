@@ -187,13 +187,13 @@ export function revisitOf(entries: Pick<FeedEvent, 'end'>[], runsTo: string | un
 
 /**
  * Which slugs a source already names, and which articles are left to date: `unmatched` ones no source names and `ours`
- * ones a local entry links to. Local entries are keyed both ways because an `eventID` here is hand-written and need not
- * equal the slug of the link it carries.
+ * ones a local entry links to, each with the entries that link to it. Local entries are keyed both ways because an
+ * `eventID` here is hand-written and need not equal the slug of the link it carries.
  */
-export function accountFor(
+export function accountFor<Entry extends Pick<FeedEvent, 'eventID' | 'link'>>(
   news: Article[],
   feed: Pick<FeedEvent, 'eventID'>[],
-  local: Pick<FeedEvent, 'eventID' | 'link'>[],
+  local: Entry[],
 ) {
   const known = new Set([
     ...feed.map((entry) => entry.eventID),
@@ -204,7 +204,9 @@ export function accountFor(
   return {
     known,
     unmatched: news.filter((article) => !known.has(article.slug)),
-    ours: news.filter((article) => local.some((entry) => slugOf(entry.link) === article.slug)),
+    ours: news
+      .map((article) => ({ article, entries: local.filter((entry) => slugOf(entry.link) === article.slug) }))
+      .filter(({ entries }) => entries.length > 0),
   };
 }
 

@@ -308,8 +308,10 @@ describe('accountFor', () => {
     expect([...result.known].toSorted()).toEqual(['by-id', 'elsewhere', 'hand-written', 'in-feed', 'linked']);
   });
 
-  test('lists the articles a local entry links to, whether or not another source names them', () => {
-    expect(result.ours.map((a) => a.slug)).toEqual(['linked']);
+  test('lists each article a local entry links to, with those entries, whether or not another source names it', () => {
+    expect(result.ours.map(({ article: a, entries }) => [a.slug, entries.map((e) => e.eventID)])).toEqual([
+      ['linked', ['hand-written']],
+    ]);
   });
 });
 
