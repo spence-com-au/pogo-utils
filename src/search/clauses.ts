@@ -444,8 +444,8 @@ function runs(own: readonly Span[], others: readonly Span[]): Span[] {
  * asks the rest of what its part did. One in no part's species fails the first clause, as it failed every part.
  *
  * Here beside `factored` for the same reason: it decides whether an arrangement can be written at all. Spread as a
- * product, the Legacy movesets preset's eleven pairs of species and move are 2¹¹ clauses and past the cap. Said this
- * way they are twelve.
+ * product, the Legacy moves preset's eleven pairs of species and move are 2¹¹ clauses and past the cap. Said this way
+ * they are twelve.
  */
 function bySpecies(node: Node): Node {
   if (!isGroup(node)) {

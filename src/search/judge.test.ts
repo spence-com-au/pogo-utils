@@ -912,7 +912,7 @@ function judgesPreset(id: string, cases: readonly (readonly [label: string, row:
   expect(faults).toEqual([]);
 }
 
-test('the Legacy movesets preset finds a species holding its own legacy move and no other pairing', () => {
+test('the Legacy moves preset finds a species holding its own legacy move and no other pairing', () => {
   const tree = presetOf('legacymovesets');
 
   // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
