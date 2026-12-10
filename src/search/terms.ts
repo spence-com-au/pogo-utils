@@ -388,8 +388,10 @@ export const CATEGORIES: readonly Category[] = [
        * list's `remotetrade` is not a spelling of it: that row is in its Friends table, a different search box, and
        * finds the friends you have a Remote Trade open with rather than any Pokémon.
        *
-       * The tag's English name is read off the FAQ's capitals rather than checked in the game, and a game in another
-       * language names it in that language — a Japanese one calls it リモート交換 — which no English term finds.
+       * The game finds the tag by its English name: checked in the game on 2026-12-11 (#1606), `#remote trade` found
+       * the 735 Pokémon the export marks `markedRemoteTradable`, which the rows carry as a tag called `Remote Trade`. A
+       * game in another language names it in that language — a Japanese one calls it リモート交換 — which no English
+       * term finds.
        */
       { id: 'remotetrade', term: '#remote trade', label: 'Remote Trade Tag', spellings: ['remote trade'] },
     ],

@@ -5,8 +5,8 @@
  * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume
  * on a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is
  * its base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
- * background and an event's, a Pokémon in Hyper Training, a species the game master does not know, and the egg, which
- * is left out.
+ * background and an event's, a Pokémon in Hyper Training, one offered for a Remote Trade, a species the game master
+ * does not know, and the egg, which is left out.
  */
 
 import {
@@ -253,6 +253,21 @@ test('a costume numbered past the vended enum lists the dex candidates, not null
 
 test('a tag the export does not list is dropped', () => {
   expect(byDex(105)?.tags).toEqual(['Trade']);
+});
+
+test('the game’s own Remote Trade tag is one more tag, called that, beside the reader’s own', () => {
+  // The fixture's Flabébé is the one the export marks, and has no tag of its own.
+  expect(rows.filter((row) => row.tags.includes('Remote Trade')).map((row) => row.raw.formName)).toEqual([
+    'FlabebeBlue',
+  ]);
+  expect(byForm('FlabebeBlue')?.tags).toEqual(['Remote Trade']);
+
+  const marked = rowsOf(
+    { ...SNAPSHOT, pokemons: SNAPSHOT.pokemons.map((mon) => ({ ...mon, markedRemoteTradable: true })) },
+    DATA,
+  );
+
+  expect(marked.find((row) => row.raw.pokemonId === 105)?.tags).toEqual(['Trade', 'Remote Trade']);
 });
 
 test('a gender the export leaves unset is none of the three on a genderless form, and unknown elsewhere', () => {

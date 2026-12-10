@@ -741,6 +741,17 @@ test('the Remote Trade tag is the tag the game names that, and a tag of the read
   expect(judge(named('#remote trade'), PIKACHU)).toBe('no');
 });
 
+test('the Remote Trade tag the export marks is a tag to `#` and to `#remote` as well as to the chip', () => {
+  // The fixture's Flabébé is the one the export marks `markedRemoteTradable`, and Pikachu and Marowak carry tags of the
+  // reader's own.
+  const found = (query: string) => ROWS.filter((row) => ask(query, row) === 'yes').map((row) => row.raw.formName);
+
+  expect(found('#')).toEqual(['PikachuNormal', 'MarowakAlola', 'FlabebeBlue']);
+  expect(found('#remote trade')).toEqual(['FlabebeBlue']);
+  expect(found('#remote')).toEqual(['FlabebeBlue']);
+  expect(found('!#')).not.toContain('FlabebeBlue');
+});
+
 test('a name pill whose text is a catalogue term reads as that term', () => {
   // `IDS_BY_TERM`'s doc comment has it: a name pill holding `dark` is the Dark type, and a link can carry `@fire`,
   // `@special`, `@weather` and `@3move` as name pills too. The grid reads each the way a typed query of it does —
