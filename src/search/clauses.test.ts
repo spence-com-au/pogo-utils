@@ -550,8 +550,7 @@ test('a phrase the shortcut leaves alone is not named', () => {
     /*
      * A slot digit between the `@` and the phrase, which is neither of the list's two bullets: both of those put the
      * phrase against the start of a token, where this has a `3` in front of it. Left unnamed because there is no
-     * recorded reading to name it with — the Move panel's help is where a move called after a shortcut is warned
-     * about, that being all there is to say. Pinned so the boundary is a decision rather than something that fell out.
+     * recorded reading to name it with. Pinned so the boundary is a decision rather than something that fell out.
      */
     all(named('@3counter')),
 

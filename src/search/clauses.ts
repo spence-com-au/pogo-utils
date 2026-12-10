@@ -514,7 +514,7 @@ function absorbed(all: readonly (readonly Leaf[])[]) {
  * bullets are `{search}{text}` and `@{search}`, both of them the phrase against the start of a token; `@3counter`
  * puts a `3` in between and is a case the reference does not record, so there is no span to claim it comes to. These
  * notes are the phrases the game is *known* to get wrong, which is the contract the negations above are held to as
- * well — a reading nothing records belongs in the panel's own help, and `pages/search.js` carries it there.
+ * well — a reading nothing records is left unnamed rather than guessed at.
  *
  * The span is spelled by the writer that composes one, rather than carried in the table beside the floor: a note
  * quoting a string nothing produces is a note that can go stale on its own.
