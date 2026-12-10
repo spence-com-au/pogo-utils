@@ -122,7 +122,11 @@ if (ignored.length > 0) {
   process.exit(1);
 }
 
-/** A flag's whole-number value, or `fallback` where it was not given; refused where it is not a whole number. */
+/**
+ * A flag's whole-number value, or `fallback` where it was not given; refused where it is not a whole number. A blank
+ * one is refused too, though `Number` reads it as 0: `--user=$PROFILE` with the variable unset would otherwise launch
+ * user 0's copy of the game, the guess `onlyInstall` refuses to make (#594).
+ */
 function count(option: string, value: string | undefined, fallback: number): number {
   if (value === undefined) {
     return fallback;
@@ -130,7 +134,7 @@ function count(option: string, value: string | undefined, fallback: number): num
 
   const n = Number(value);
 
-  if (!Number.isInteger(n) || n < 0) {
+  if (value.trim() === '' || !Number.isInteger(n) || n < 0) {
     throw new Error(`--${option} takes a whole number, not ${value}`);
   }
 
