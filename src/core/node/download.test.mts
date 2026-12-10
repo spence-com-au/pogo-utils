@@ -1,9 +1,8 @@
 /**
- * Which downloads carry `GITHUB_TOKEN`, with `fetch` stubbed to record what it was sent: the host is the point, and
- * the local servers the CLI tests answer from cannot be `api.github.com`. When the cache answers from disk and when it
- * downloads again or falls back on the copy it has, and what `cachedAs` does with a copy that will not decode.
- * And what `loadGameData` makes of a game master the cache is seeded with, the week's grace reading each file without a
- * word.
+ * Which downloads carry `GITHUB_TOKEN`, with `fetch` stubbed to record what it was sent: the host is the point, and no
+ * local server can be `api.github.com`. When the cache answers from disk and when it downloads again or falls back on
+ * the copy it has, and what `cachedAs` does with a copy that will not decode. And what `loadGameData` makes of a game
+ * master the cache is seeded with, the week's grace reading each file without a word.
  */
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
