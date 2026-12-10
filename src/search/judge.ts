@@ -218,13 +218,12 @@ export function judging({ rows, data, now }: Collection) {
   const megaByKind = new Map(data.megas.map((mega) => [`${mega.dex}|${mega.tempEvolution}`, mega]));
 
   /*
-   * The move in a Pokémon's fourth slot, which `@4` reads: its Mega's mega move while the Mega Evolution lasts. Null
-   * once it ends, for a Pokémon never Mega Evolved and for a Mega the game master gives no mega move; undefined for a
-   * Mega the game master does not know, which may hold one.
+   * The move in a Pokémon's fourth slot, which `@4` and a bare `@` read: its Mega's mega move while the Mega Evolution
+   * lasts. Null once it ends, for a Pokémon never Mega Evolved and for a Mega the game master gives no mega move;
+   * undefined for a Mega the game master does not know, which may hold one.
    *
-   * That the slot empties as the Mega Evolution ends is inferred rather than checked against the game. The user's
-   * export holds two Mewtwo last Mega Evolved into Mega Mewtwo Y, and the user reported a fourth move on the one still
-   * Mega Evolved; the other's ended in July 2026, and nothing says whether the game still finds Future Sight+ on it.
+   * The export goes on naming a Pokémon's last Mega long after it ends, but the game does not: with two Mewtwo last
+   * Mega Evolved into Mega Mewtwo Y and neither still Mega Evolved, `@4future` finds nothing (#1483).
    */
   const megaMoveOf = (row: Row): string | null | undefined => {
     const last = row.tempEvolution;
@@ -558,8 +557,8 @@ export function judging({ rows, data, now }: Collection) {
         return special(row, row.slots);
 
       // The three moves the Pokémon holds, as `@special` and a type behind `@` read them. Mega Mewtwo X and Y's mega
-      // moves have an Adventure Effect too, but the community phrase list has `@4` working for a move's name and not
-      // for a type or `special`, so the game's own checks of a moveset look like they leave the mega move out. Inferred
+      // moves have an Adventure Effect too, but in the game `@4psychic` and `@4special` find nothing on a Mega Mewtwo Y
+      // (#1483), so the checks that read more of a move than its name look like they leave the mega move out. Inferred
       // rather than checked, as is whether an Altered Forme Dialga's legacy Roar of Time counts as an Origin Forme's.
       case 'adventureeffect':
         return (
@@ -674,24 +673,32 @@ export function judging({ rows, data, now }: Collection) {
       const slot = digit === undefined ? null : Number(digit);
 
       /*
+       * Slot 4 is the mega move, and the game reads what follows as a move's name and nothing else: with a Mega Mewtwo
+       * Y out, `@4future` finds it alone, and `@4psychic`, `@4special` and, in the Windy weather that boosts its Future
+       * Sight+, `@4weather` find nothing, not even it (#1483). Two spellings break from that. `@4` alone finds every
+       * Pokémon, and digits are a dex number: `@44` finds every Charmander and `@444` every Gloom.
+       */
+      if (slot === 4) {
+        if (rest === '') {
+          return true;
+        }
+
+        if (/^\d+$/.test(rest)) {
+          return row.dex === null ? null : row.dex === Number(rest);
+        }
+
+        const move = megaMoveOf(row);
+
+        return move === undefined ? null : move !== null && starts(move, rest);
+      }
+
+      /*
        * A type, `special` or `weather` wins over a move of the same name, as the move slots' help (`SLOT_HELP` in
        * `complete.ts`) says of a type: `@3fire` asks for a Fire-type move in slot 3, not a move whose name starts with
        * Fire. A type (id `move<type>`) and `special` narrow to the picked slot; `weather` cannot be judged in any slot,
        * so it goes to the term.
        */
       const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
-
-      /*
-       * Slot 4 is the mega move, and the move slots' help has it taking a move's name and nothing else: the community
-       * phrase list has `@4` not working with a type, `special` or `weather`, without saying what the game finds
-       * instead, so those stay unsure.
-       */
-      if (slot === 4) {
-        const move = megaMoveOf(row);
-
-        return typeTerm !== undefined || move === undefined ? null : move !== null && starts(move, rest);
-      }
-
       const asked = slot === null ? row.slots : row.slots.slice(slot - 1, slot);
 
       if (typeTerm !== undefined) {
@@ -708,7 +715,18 @@ export function judging({ rows, data, now }: Collection) {
         return anyMove(data, asked, (m) => m === type);
       }
 
-      return asked.some((move) => typeof move === 'string' && starts(move, rest)) || (unnamed(asked) ? null : false);
+      // With no slot, the mega move is asked as well: with a Mega Mewtwo Y out, `@future&mewtwo` finds it beside the
+      // six taught Future Sight (#1483).
+      const mega = slot === null ? megaMoveOf(row) : null;
+
+      if (typeof mega === 'string' && starts(mega, rest)) {
+        return true;
+      }
+
+      return (
+        asked.some((move) => typeof move === 'string' && starts(move, rest)) ||
+        (unnamed(asked) || mega === undefined ? null : false)
+      );
     }
 
     /*
