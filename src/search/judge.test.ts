@@ -72,6 +72,9 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('item & !tradeevolve & !evolvequest', slowpoke)).toBe('yes');
   expect(ask('evolvequest & !item & !tradeevolve', eevee)).toBe('yes');
 
+  // One already traded cannot be traded again, so the game leaves it out of `tradeevolve` though its Gengar is free.
+  expect(ask('tradeevolve', { ...haunter, traded: true })).toBe('no');
+
   // A form-costume Eevee carries its own (empty) branches: the Mtiara costume evolves nowhere, so `evolvequest` is
   // `no` where the ordinary form's three Eeveelutions would read `yes`.
   const tiaraEevee: Row = { ...eevee, costume: ['Gofest 2024 Mtiara'] };
