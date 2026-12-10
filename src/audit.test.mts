@@ -54,7 +54,7 @@ describe('parseNewsPage', () => {
     ]);
   });
 
-  test('pairs by position, not by the order the list is written in', () => {
+  test('pairs each date with the article written at its index, then returns them in position order', () => {
     const html =
       ld({
         '@type': 'ItemList',
