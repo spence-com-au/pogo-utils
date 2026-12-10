@@ -46,15 +46,14 @@ import { Device } from '../src/core/adb.mts';
 import { said } from '../src/errors.ts';
 import { screenPower } from '../src/tools/adb/screen-power.mts';
 import { adbCli } from '../src/core/node/adb-cli.mts';
+import { usageOf } from '../src/core/node/usage.mts';
 import { execFile } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 
-/** The synopsis out of this file's own header, as `inventory.mts` reads its own. */
-const USAGE = readFileSync(new URL(import.meta.url), 'utf8')
-  .match(/Usage[^]*?(?=\n \*\/)/)?.[0]
-  .replace(/^ \* ?/gm, '');
+/** The synopsis out of this file's own header. */
+const USAGE = usageOf(import.meta.url);
 
 // Everything that can throw, `parseArgs` on a bad flag included, runs in here so the one `catch` below reports it.
 async function run() {

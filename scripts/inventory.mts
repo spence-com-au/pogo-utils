@@ -57,6 +57,7 @@ import { pokedex, TABS, type Entry } from '../src/tools/inventory/pokedex-walk.m
 import { readExport, unreadExport } from '../src/tools/inventory/pgstats.mts';
 import { parseSnapshot, rowsOf } from '../src/tools/inventory/snapshot.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
+import { usageOf } from '../src/core/node/usage.mts';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -84,9 +85,7 @@ const [command = 'help', ...stray] = options.help ? [] : positionals;
  * The synopsis out of this file's own header. Read once rather than where it is printed, because an argument error
  * wants it as much as `help` does: a complaint about a flag is most useful beside the list the flag was not on.
  */
-const USAGE = readFileSync(new URL(import.meta.url), 'utf8')
-  .match(/Usage[^]*?(?=\n \*\/)/)?.[0]
-  .replace(/^ \* ?/gm, '');
+const USAGE = usageOf(import.meta.url);
 
 /**
  * Which flags each command acts on. `parseArgs` takes one flat set of options, so nothing else says where a flag
