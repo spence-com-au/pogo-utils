@@ -17,7 +17,7 @@
 import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
-import POKEMON from '../pokemon/pokedex.js';
+import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
@@ -96,10 +96,15 @@ function originAnswer(
 /** Each species by its dex number, for the categories the game data does not carry. */
 const SPECIES = new Map(Object.values(POKEMON).map((pokemon) => [pokemon.dex, pokemon]));
 
-const REGIONS = ['alola', 'galar', 'hisui', 'paldea'];
+const REGIONS = Object.keys(VARIANT_REGIONS);
 
-/** The generation Alola is, the first whose species a regional form leaves in their own region. */
-const ALOLA = 7;
+/**
+ * The first generation whose region has variants, Alola's, and so the first whose species a regional form leaves in
+ * their own region.
+ */
+const FIRST_VARIANT_GENERATION = Math.min(
+  ...GENERATIONS.filter(({ region }) => REGIONS.includes(region.toLowerCase())).map(({ number }) => number),
+);
 
 /** A regional form's region, from a form name such as `Galarian Zen` or `Paldea Aqua`. */
 export const regionOf = (form: string | null) => REGIONS.find((region) => fold(form ?? '').startsWith(region)) ?? null;
@@ -114,7 +119,7 @@ function homeOf(dex: number, region: string | null) {
   const generation = GENERATIONS.find(({ first, last }) => dex >= first && dex <= last);
   const home = homeRegionOf(dex)?.toLowerCase() ?? null;
 
-  return region === null || (generation?.number ?? 0) >= ALOLA ? home : null;
+  return region === null || (generation?.number ?? 0) >= FIRST_VARIANT_GENERATION ? home : null;
 }
 
 /** The appraisal's star rating: 4 ★ is 45 points in all, 3 ★ is 37 or more, 2 ★ 30, 1 ★ 23, and 0 ★ the rest. */

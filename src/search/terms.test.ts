@@ -19,7 +19,7 @@ import { expect, test } from 'vitest';
 
 import { type GameData } from '../core/game-master.mts';
 import { fixture } from '../testing/fixture.mts';
-import POKEMON from '../pokemon/pokedex.js';
+import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import {
   bounded,
   CATEGORIES,
@@ -223,6 +223,20 @@ test('typing a region-form adjective still finds its Region chip', () => {
     grouped: true,
     found: pairs.map(([adjective, id]) => ({ adjective, hit: [id], expected: id })),
   });
+});
+
+/**
+ * A region the Pokédex gives variants to is one `regionOf` reads a form as, so a Region chip that does not answer to it
+ * leaves its forms judged by their home region with nothing failing.
+ */
+test('every region with variants has a Region chip answering to its adjective', () => {
+  const region = CATEGORIES.find((category) => category.id === 'form');
+  const chips = Object.keys(VARIANT_REGIONS).map((id) => ({
+    id,
+    aliases: region?.terms.find((term) => term.id === id)?.aliases,
+  }));
+
+  expect(chips).toEqual(Object.entries(VARIANT_REGIONS).map(([id, adjective]) => ({ id, aliases: [adjective] })));
 });
 
 test('a legacy move is one LEGACY_MOVES names for the species, but for the storm a Therian Forme can still learn', () => {
