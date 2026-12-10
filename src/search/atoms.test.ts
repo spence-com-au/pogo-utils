@@ -33,14 +33,7 @@ function judged(name: string, value: string, row: Row) {
 
 /** The one pill a single-call query reads as, so each assertion names only the leaf it is about. */
 function onlyLeaf(query: string): Leaf {
-  const { tree, error } = read(query);
-
-  expect({ query, error }).toEqual({ query, error: null });
-
-  if (tree === null) {
-    throw new Error(`\`${query}\` read as nothing`);
-  }
-
+  const tree = treeOf(query);
   const first = isGroup(tree) ? tree.parts[0] : tree;
 
   if (!first || isGroup(first)) {

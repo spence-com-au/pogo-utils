@@ -4,24 +4,17 @@
  */
 
 import { ICON_BASE } from '../pokedex/icons.js';
-import { JUDGE as judge, ROWS } from '../testing/export.js';
+import { JUDGE as judge, ROWS, treeOf } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { read } from './parse.js';
 import { forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';
 import type { Sort } from './view.js';
 import { expect, test } from 'vitest';
 
 /** A typed search's results, by the names the grid shows. */
 function results(query: string) {
-  const { tree } = read(query);
-
-  if (tree === null) {
-    throw new Error(`${query} read as nothing`);
-  }
-
-  const found = resultsOf(tree, ROWS, judge);
+  const found = resultsOf(treeOf(query), ROWS, judge);
 
   return 'matches' in found ? { matches: found.matches.map(shownName) } : found;
 }
