@@ -224,7 +224,7 @@ test('records a tap made while ours out is unread against the slot the switch wa
  * CP read as `tappedAt` as the card is tapped.
  */
 function nicknamed(cps: readonly number[], tappedAt: number | null) {
-  const { bench } = benchOf();
+  const { bench, events } = benchOf();
   const field = fieldOf(['Tyranitar', 'Kyogre', 'Giratina'], 0);
   const party = field.party.map((card, i) => ({ ...card, cp: cps[i] ?? null }));
   const tapped = { ...field, party, facing: { ...field.facing, own: { ...field.facing.own, cp: tappedAt } } };
@@ -233,7 +233,7 @@ function nicknamed(cps: readonly number[], tappedAt: number | null) {
   bench.decide({ ...tapped, now: 3_000 });
   bench.tapped({ ...tapped, now: 3_000 });
 
-  return { bench, party };
+  return { bench, events, party };
 }
 
 // Near a league's cap, two of ours can share a CP, which then tells neither: the labels do.
@@ -259,6 +259,21 @@ test.each([
   expect(bench.judge(hud(null, cp), 5_000, party, 5_000)?.kind).toBe(kind);
 });
 
+// Nicknamed, the same CP on both cards and no label read, read after read, the switch is told by nothing: taken to have
+// gone through, as the tap took it, rather than holding back every decision until ours faints.
+test('takes a switch no read tells as gone through after three reads', () => {
+  const { bench, events, party } = nicknamed([2400, 2400], 2400);
+  const untold = hud(null, 2400);
+
+  expect(bench.judge(untold, 4_000, party, 4_000), 'read too soon').toEqual({ kind: 'early', due: 5_000 });
+  expect(bench.judge(untold, 5_000, party, 5_000)).toBe(undefined);
+  expect(bench.judge(untold, 8_000, party, 8_000)).toBe(undefined);
+  expect(bench.switching).toBe(true);
+  expect(bench.judge(untold, 11_000, party, 11_000)).toEqual({ kind: 'took' });
+  expect(bench.switching).toBe(false);
+  expect(events.at(-1)).toBe('own: Kyogre taken as sent in: none of 3 reads told whether it was');
+});
+
 /** Giratina out against Salamence, Dragon Pulse lit, switched to Kyogre and banking Dragon Pulse on the bench. */
 function giratinaBanked() {
   const { bench, events } = benchOf();
@@ -280,6 +295,22 @@ test('sends in after a faint the slot whose banked energy finishes the opponent'
   const { bench, party } = giratinaBanked();
 
   expect(bench.judge(hud('Kyogre'), 5_000, cards(party), 5_000)).toEqual({ kind: 'took' });
+  expect(bench.next(fieldOf(party, 1, SALAMENCE_LOW), new Set([1]))).toEqual({
+    slot: 0,
+    why: 'its banked Dragon Pulse finishes Salamence',
+  });
+});
+
+// Nicknamed with no CP or label read, the switch is taken to have gone through, so Giratina is on the bench as the tap
+// left it, with Dragon Pulse banked.
+test('keeps what a switch taken to have gone through banked', () => {
+  const { bench, party } = giratinaBanked();
+
+  for (const at of [5_000, 8_000, 11_000]) {
+    bench.judge(hud(null), at, cards(party), at);
+  }
+
+  expect(bench.switching).toBe(false);
   expect(bench.next(fieldOf(party, 1, SALAMENCE_LOW), new Set([1]))).toEqual({
     slot: 0,
     why: 'its banked Dragon Pulse finishes Salamence',
