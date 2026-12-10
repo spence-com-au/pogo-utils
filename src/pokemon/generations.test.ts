@@ -30,7 +30,7 @@ test('the generations tile the dex: no gap, no overlap, none of them empty', () 
 
 test('the last generation ends where the dex itself ends, which is the one bound that moves', () => {
   // Derived from `pokedex.js` rather than transcribed, because 1025 being the largest number in this table says only
-  // that I typed it twice. A generation extended here without the species arriving leaves the builder writing a span
+  // that it was typed twice. A generation extended here without the species arriving leaves the builder writing a span
   // naming dex numbers nothing holds, and a species added there without this moving leaves it in no generation at all.
   expect(GENERATIONS.at(-1)?.last).toBe(Object.keys(POKEMON).length);
   expect(Object.keys(POKEMON)).toHaveLength(1025);
