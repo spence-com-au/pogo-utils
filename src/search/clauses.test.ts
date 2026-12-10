@@ -111,7 +111,11 @@ test('a pill with nothing written in it yet asks nothing, wherever it is', () =>
 
 test('a clause true of everything earns no clause', () => {
   // `(a&b),(!a&c)` spreads to four clauses, and `a,!a` is one of them: every Pokémon is shiny or is not.
-  expect(clausesFor(any(all(yes('shiny'), yes('fire')), all(no('shiny'), yes('water'))))).not.toContain('shiny,!shiny');
+  expect(clausesFor(any(all(yes('shiny'), yes('fire')), all(no('shiny'), yes('water'))))).toEqual([
+    'shiny,water',
+    'fire,!shiny',
+    'fire,water',
+  ]);
 });
 
 test('a clause offering everything another offers earns no clause of its own', () => {
