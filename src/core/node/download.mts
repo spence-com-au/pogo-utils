@@ -176,9 +176,7 @@ interface Template {
       forms?: { form: string | number; isCostume?: boolean }[];
     };
 
-    /**
-     * The move's type, and the animation it plays, which a mega move shares with the move it is a stronger copy of.
-     */
+    /** The move's type, and the animation it plays, which a mega move shares with the move it is a stronger copy of. */
     moveSettings?: { pokemonType?: string; vfxName?: string };
 
     /** A move's Adventure Effect, which only the moves that have one carry a template of. */

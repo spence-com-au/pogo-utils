@@ -144,10 +144,8 @@ test('a preset written as a query composes that query, or the clauses its bracke
    * and a new query preset fails here until its names are listed.
    */
   const meant: Record<string, readonly string[]> = {
-    nundo: [],
-    specialmoves: ['@frustration', '@return', 'smeargle'],
     apex: [],
-    legacymovesets: [
+    legacymoves: [
       '@grass knot',
       '@1acid',
       '@psybeam',
@@ -160,6 +158,8 @@ test('a preset written as a query composes that query, or the clauses its bracke
       '@sandsear storm',
       '@brick break',
     ],
+    nundo: [],
+    specialmoves: ['@frustration', '@return', 'smeargle'],
     tradeable: [],
   };
 
@@ -169,7 +169,7 @@ test('a preset written as a query composes that query, or the clauses its bracke
    * string the reader pastes that has grown for nothing.
    */
   const sent: Record<string, string> = {
-    legacymovesets: [
+    legacymoves: [
       '25,88,89,109,110,113,120,121,137,172,292,483,484,641,642,645,921',
       '!25,@grass knot',
       '!88-110,@1acid',

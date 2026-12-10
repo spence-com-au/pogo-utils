@@ -72,6 +72,9 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('item & !tradeevolve & !evolvequest', slowpoke)).toBe('yes');
   expect(ask('evolvequest & !item & !tradeevolve', eevee)).toBe('yes');
 
+  // One already traded cannot be traded again, so the game leaves it out of `tradeevolve` though its Gengar is free.
+  expect(ask('tradeevolve', { ...haunter, traded: true })).toBe('no');
+
   // A form-costume Eevee carries its own (empty) branches: the Mtiara costume evolves nowhere, so `evolvequest` is
   // `no` where the ordinary form's three Eeveelutions would read `yes`.
   const tiaraEevee: Row = { ...eevee, costume: ['Gofest 2024 Mtiara'] };
@@ -136,6 +139,9 @@ test('a species’ category is the Pokédex’s', () => {
   expect(ask('mythical & !legendary & !ultrabeast', byForm('DeoxysAttack'))).toBe('yes');
   expect(ask('legendary, mythical, ultrabeast, eggsonly', PIKACHU)).toBe('no');
   expect(ask('legendary', UNKNOWN)).toBe('unsure');
+
+  // Toxel is a baby too: the game's `eggsonly&810-905` found all 5 held, checked in the game on 2026-12-11 (#1606).
+  expect(ask('eggsonly', { ...PIKACHU, dex: 848, form: null })).toBe('yes');
 });
 
 test('an unsure pill is settled by a no beside it in an all, and by a yes beside it in an any', () => {
@@ -520,6 +526,19 @@ test('types, what hurts them and what the moves hit are read off the game data',
 
   // Quick Attack and Discharge, Normal and Electric, of which Electric hits Water hard and Normal hits nothing so.
   expect(ask('>water & !>rock & @electric & @normal & !@fire', PIKACHU)).toBe('yes');
+});
+
+test('a Hidden Power is any type but Normal and Fairy, the export not saying which', () => {
+  const hidden = holding(PIKACHU, 'Hidden Power', 'Discharge');
+
+  expect(ask('!@normal & !@fairy & !@1normal', hidden)).toBe('yes');
+  expect(ask('@fire', hidden)).toBe('unsure');
+  expect(ask('!@fire', hidden)).toBe('unsure');
+  expect(ask('@1electric', hidden)).toBe('unsure');
+
+  // Discharge settles what it can: it is Electric, and Electric hits Water hard. Rock it leaves to the Hidden Power.
+  expect(ask('@electric & >water', hidden)).toBe('yes');
+  expect(ask('>rock', hidden)).toBe('unsure');
 });
 
 test('Mega reads the species where the Pokémon itself says nothing', () => {
@@ -925,8 +944,8 @@ function judgesPreset(id: string, cases: readonly (readonly [label: string, row:
   expect(faults).toEqual([]);
 }
 
-test('the Legacy movesets preset finds a species holding its own legacy move and no other pairing', () => {
-  const tree = presetOf('legacymovesets');
+test('the Legacy moves preset finds a species holding its own legacy move and no other pairing', () => {
+  const tree = presetOf('legacymoves');
 
   // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
   const holdingOnly = (dex: number, term: string): Row => {

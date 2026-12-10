@@ -143,11 +143,12 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
   () => [{ tags: [] }, { tags: ['Keepers'] }, { tags: ['Remote Trade'] }],
   () => [{ nickname: null }, { nickname: 'Sparky' }],
   () => [{ costume: [], costumeEvolves: null }],
-  () => [
-    { slots: ['Quick Attack', 'Discharge', null] },
-    { slots: ['Quick Attack', 'Discharge', 'Focus Blast'] },
-    { slots: ['Quick Attack', 'Return', 'Spacial Rend'] },
-  ],
+  (row) =>
+    [
+      holding(row, 'Quick Attack', 'Discharge'),
+      holding(row, 'Quick Attack', 'Discharge', 'Focus Blast'),
+      holding(row, 'Quick Attack', 'Return', 'Spacial Rend'),
+    ].map(({ slots, slotTypes }) => ({ slots, slotTypes })),
   () => [{ iv: { attack: 15, defense: 15, stamina: 15 } }, { iv: { attack: 0, defense: 0, stamina: 0 } }],
   () => [{ caught: NOW - HOUR }],
 ];
@@ -243,6 +244,17 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
       ...idsIn('movetype').filter((id) => id !== 'movenormal'),
       '@2disch',
       '@2fire',
+    ],
+  },
+  {
+    // Hidden Power takes any type but Normal and Fairy, so only Discharge's Electric and the Water and Flying it hits
+    // hard are settled. One of the types Hidden Power takes hits each type hard, which leaves every other `>` to it.
+    what: 'a Hidden Power, whose type the export does not carry',
+    row: holding(PIKACHU, 'Hidden Power', 'Discharge'),
+    unsure: [
+      ...idsIn('strongagainst').filter((id) => id !== 'strongwater' && id !== 'strongflying'),
+      ...idsIn('movetype').filter((id) => !['movenormal', 'movefairy', 'moveelectric'].includes(id)),
+      '@1electric',
     ],
   },
   {

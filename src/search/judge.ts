@@ -160,14 +160,35 @@ const drops = (node: Node): boolean =>
     : node.kind === 'name' && /^@\d?$/.test(node.text.trim());
 
 /**
- * Whether any of these slots' types, as `Row.slotTypes` gives them, is one `test` holds of. A move the game data has no
- * type for is unknown, so it leaves the answer unsure unless another move settles it.
+ * Hidden Power, whose type is the Pokémon's own and not the Normal the game master gives it, and the types it never
+ * takes. The export holds every one as move 281 with nothing to say which type, and no formula tried reproduces the
+ * game's: Generation 2's from the attack and defence IVs, Generation 3's from the IVs' low bits, nor bits of the
+ * Pokémon's `id`. Checked in the game on 2026-12-11 (#1606) over an export holding 483, `@normal` finds the 4,216 and
+ * `@fairy` the 597 with another move of the type, and each other type finds from 20 to 37 more than its other moves,
+ * 476 in all.
  */
-function anyMove(types: readonly Slot[], test: (type: string) => boolean): Answer {
+const HIDDEN_POWER = 'Hidden Power';
+const NEVER_HIDDEN_POWER = new Set(['Normal', 'Fairy']);
+
+/**
+ * Whether the move in any of these slots, counted from 0, is one `test` holds of, by its type as `Row.slotTypes` gives
+ * it. A move the game data has no type for is unknown, and so is Hidden Power wherever `test` holds of a type it can
+ * take, so either leaves the answer unsure unless another move settles it.
+ */
+function anyMove(
+  data: Collection['data'],
+  row: Row,
+  slots: readonly number[],
+  test: (type: string) => boolean,
+): Answer {
   let unknown = false;
 
-  for (const type of types) {
-    if (typeof type === 'number') {
+  for (const slot of slots) {
+    const type = row.slotTypes[slot] ?? null;
+
+    if (row.slots[slot] === HIDDEN_POWER) {
+      unknown ||= Object.keys(data.effectiveness).some((one) => !NEVER_HIDDEN_POWER.has(one) && test(one));
+    } else if (typeof type === 'number') {
       unknown = true;
     } else if (type !== null && test(type)) {
       return true;
@@ -512,12 +533,12 @@ export function judging({ rows, data, now }: Collection) {
         case 'weak':
           return types === null ? null : effectiveness(data, type, row.types) > 1;
         case 'strong':
-          return anyMove(row.slotTypes.slice(0, 2), (move) => effectiveness(data, move, [type]) > 1);
+          return anyMove(data, row, [0, 1], (move) => effectiveness(data, move, [type]) > 1);
 
         // The taught moves alone, though a bare `@` reads the mega move's name: with a Mega Clefable out, `@4moon`
         // finds it, but `@fairy&clefable` finds only the 6 taught a Fairy move, not it and its Moonblast+ (#1588).
         case 'move':
-          return anyMove(row.slotTypes, (move) => move === type);
+          return anyMove(data, row, [0, 1, 2], (move) => move === type);
         default:
           return types === null ? null : types.includes(type.toLowerCase());
       }
@@ -551,10 +572,16 @@ export function judging({ rows, data, now }: Collection) {
         return row.dex === null || megas.has(row.dex) ? null : false;
       case 'item':
         return evolvesBy(row, 'item');
-      case 'tradeevolve':
-        return evolvesBy(row, 'trade');
       case 'evolvequest':
         return evolvesBy(row, 'quest');
+
+      // A Pokémon already traded is left out, though its evolution is free by then. In the game on 2026-12-11 (#1606),
+      // `tradeevolve` found 120 to the 121 the branches give and `tradeevolve&traded` none, the one left out a traded
+      // Graveler. That was the only traded trade-evolver the account held, so that every traded one is left out is
+      // inferred, and the likely reading: the term picks those a trade would make free, and a traded Pokémon cannot be
+      // traded again.
+      case 'tradeevolve':
+        return !row.traded && evolvesBy(row, 'trade');
 
       case 'fusion': {
         const form = formOf(row);
@@ -740,7 +767,7 @@ export function judging({ rows, data, now }: Collection) {
 
         const type = titleise(typeTerm.slice('move'.length));
 
-        return anyMove(row.slotTypes.slice(slot - 1, slot), (m) => m === type);
+        return anyMove(data, row, [slot - 1], (m) => m === type);
       }
 
       // With no slot, the mega move is asked as well: with a Mega Mewtwo Y out, `@future&mewtwo` finds it beside the

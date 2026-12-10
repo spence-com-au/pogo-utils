@@ -64,7 +64,15 @@ export const loadFavourites = (): Favourite[] => load(FAVOURITES_KEY, isFavourit
  */
 export const storeFavourites = (list: readonly Favourite[]): boolean => store(FAVOURITES_KEY, list);
 
-export const loadHidden = (): string[] => load(HIDDEN_KEY, (value) => typeof value === 'string');
+/**
+ * Preset ids since renamed, each to the id it became. Read through as the hidden set loads rather than rewritten in
+ * storage, so the choice holds for a reader whose storage answers reads but refuses writes, and for a backup taken
+ * before the rename and restored after it. The next hide or unhide writes the new id.
+ */
+const RENAMED_PRESETS: ReadonlyMap<string, string> = new Map([['legacymovesets', 'legacymoves']]);
+
+export const loadHidden = (): string[] =>
+  load(HIDDEN_KEY, (value) => typeof value === 'string').map((id) => RENAMED_PRESETS.get(id) ?? id);
 
 /** Whether the ids were written: the panel reads them from storage as it draws, so a refused hide does nothing. */
 export const storeHidden = (ids: readonly string[]): boolean => store(HIDDEN_KEY, ids);

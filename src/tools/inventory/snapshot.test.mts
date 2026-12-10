@@ -129,6 +129,18 @@ test('the level without the boost is read off the pre-boosted fields the export 
     unboostedLevel: 41,
   });
   expect(byDex(149)).toMatchObject({ level: 50, unboostedLevel: 50 });
+
+  // Fields left over from a boost no longer on are not read (#1594): the same Dialga swapped out and powered up to
+  // 40.5, with the export still holding the 40 it was at under the boost, reads 40.5.
+  expect(levels({ ...buddy, additionalCpMultiplier: 0.1954 })).toEqual({
+    level: 40.5,
+    unboostedLevel: 40.5,
+  });
+
+  // Nor are they on a Pokémon that is not a Best Buddy, which no boost reaches.
+  const plain = dragonite.pokemonDisplay && { ...dragonite.pokemonDisplay, pokemonBadge: 0 };
+
+  expect(levels({ ...buddy, pokemonDisplay: plain })).toEqual({ level: 41, unboostedLevel: 41 });
 });
 
 test('a Best Buddy is the one Pokémon the export badges', () => {

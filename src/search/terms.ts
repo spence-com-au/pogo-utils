@@ -130,6 +130,9 @@ export type Excluded = string | { range: RangeId; from: number };
  *
  * Safe to transfer stays a list because a misspelt word in a query reads as a name pill, and the exclusion it meant
  * goes missing in silence. A misspelt id writes nothing, which `query.test.js` catches.
+ *
+ * `id` is what a reader's hidden presets are stored by (`HIDDEN_KEY` in `favourites.ts`), so a renamed one leaves its
+ * old id in `RENAMED_PRESETS` there, or it shows again to everyone who hid it.
  */
 export type Preset = { id: string; label: string; note: string; group?: readonly GroupField[]; sort?: Sort } & (
   { exclude: readonly Excluded[] } | { query: string }
@@ -813,11 +816,29 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a species, each a
  * name typed by hand. Apex is a dex span and three chips that no label on the page puts together, the community phrase
  * list's own `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow Lugia or Ho-Oh
- * caught in a raid. Legacy movesets is seventeen species each with a move of its own, a list nobody keeps in their
- * head. A start a reader could have clicked together out of two chips they can find by name saves them nothing and
- * costs every reader a button to read past, so the chips carry those.
+ * caught in a raid. Legacy moves is seventeen species each with a move of its own, a list nobody keeps in their head.
+ * A start a reader could have clicked together out of two chips they can find by name saves them nothing and costs
+ * every reader a button to read past, so the chips carry those.
  */
 export const PRESETS: readonly Preset[] = [
+  {
+    id: 'apex',
+    label: 'Apex',
+    note: 'Apex Lugia and Ho-Oh.',
+    query: '249-250 & shadow,purified & research',
+  },
+  {
+    id: 'legacymoves',
+    label: 'Legacy moves',
+    note: 'Moves you can no longer get, even with an Elite TM.',
+    query: legacySearch(),
+  },
+  {
+    id: 'nundo',
+    label: 'Nundo',
+    note: 'Attack, defence and HP IVs all 0.',
+    query: '0attack & 0defense & 0hp',
+  },
   {
     id: 'transfer',
     label: 'Safe to transfer',
@@ -842,28 +863,10 @@ export const PRESETS: readonly Preset[] = [
     ],
   },
   {
-    id: 'nundo',
-    label: 'Nundo',
-    note: 'Attack, defence and HP IVs all 0.',
-    query: '0attack & 0defense & 0hp',
-  },
-  {
     id: 'specialmoves',
     label: 'Special moves',
-    note: 'Exclusive moves, but not Frustration, Return or Smeargle.',
+    note: 'Exclusive moves that cannot be learnt with regular TMs.',
     query: '@special & !@frustration & !@return & !smeargle',
-  },
-  {
-    id: 'apex',
-    label: 'Apex',
-    note: 'Apex Lugia and Ho-Oh, shadow or purified.',
-    query: '249-250 & shadow,purified & research',
-  },
-  {
-    id: 'legacymovesets',
-    label: 'Legacy movesets',
-    note: 'Moves you can no longer get, even with an Elite TM.',
-    query: legacySearch(),
   },
 
   /**
@@ -886,7 +889,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'tradeable',
     label: 'Tradeable',
-    note: 'Not Shadow, not already traded, not a Mythical apart from Meltan and Melmetal.',
+    note: 'Filters out most Pokémon that cannot be traded.',
     query: '!shadow & !traded & !mythical,808,809',
   },
 ];
