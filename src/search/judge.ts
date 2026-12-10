@@ -695,7 +695,7 @@ export function judging({ rows, data, now }: Collection) {
         }
 
         if (/^\d+$/.test(rest)) {
-          return row.dex === null ? null : row.dex === Number(rest);
+          return numberOf(row) === Number(rest);
         }
 
         const move = megaMoveOf(row);

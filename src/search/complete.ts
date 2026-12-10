@@ -75,9 +75,11 @@ const IV_HELP =
  * The move slots the game numbers, and what each of them is. A bare `@` asks about every slot at once, which the
  * Moves and Move type terms already write, so these are for a move in one slot.
  *
- * Slot 4 is the extra charged move a Mega can hold, and it is the one that takes a move *name* and nothing else: the
- * community phrase list has `@4{criteria}` not working with a type, with `special` or with `weather`. Said in the help
- * rather than by withholding the row, the slot working perfectly well for the move names it is mostly wanted for.
+ * Slot 4 is the extra charged move a Mega can hold, and it is the one that takes a move *name* and nothing else: in the
+ * game `@4psychic`, `@4special` and `@4weather` find nothing on a Mega Mewtwo Y, whose Future Sight+ is a Psychic move
+ * (#1483). Said in the help rather than by withholding the row, the slot working perfectly well for the move names it
+ * is mostly wanted for. The help leaves out `@4` alone finding every Pokémon and `@44` every Charmander, which nobody
+ * types meaning to.
  *
  * Left out of the help for its length: a move starting with `count`, `dynamax` or `gigantamax` cannot be searched at
  * all, the game reading it as that filter.
@@ -91,7 +93,7 @@ const SLOTS: readonly (readonly [string, string])[] = [
 
 const SLOT_HELP =
   'Follow it with a move or a type: `@3crunch`. The game completes move names, so `@hydro` finds Hydro Pump. A ' +
-  'type wins over a move of the same name, so search `@psychi` for Psychic. `@4` takes only move names.';
+  'type wins over a move of the same name, so search `@psychi` for Psychic. After `@4`, a type finds nothing.';
 
 /**
  * A range whose phrase is empty has no row, there being nothing for it to write: that is the dex, whose spans a reader

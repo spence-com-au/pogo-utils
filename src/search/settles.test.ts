@@ -37,7 +37,7 @@ function spans({ id, min = 0, max }: Range): Leaf[] {
 
 /**
  * Pills a reader types rather than picks: a name, a family, a move by its name, in a slot or by its type in a slot, the
- * move of a Mega in slot 4, a tag, and any nickname at all.
+ * move of a Mega in slot 4 and what else the game reads there, a tag, and any nickname at all.
  */
 const TYPED = [
   'pika',
@@ -53,12 +53,17 @@ const TYPED = [
   '@1special',
   '@3special',
   '@4out',
+  '@4fire',
+  '@4special',
+  '@4weather',
+  '@4',
+  '@44',
   '#keep',
   'nickname()',
 ];
 
-/** The typed pills left to the game: `@weather` in a slot, and slot 4 with a type, `special` or `weather`. */
-const TYPED_LEFT_TO_GAME = ['@1weather', '@4fire', '@4special', '@4weather'];
+/** The typed pills left to the game: `@weather` in a slot other than 4. */
+const TYPED_LEFT_TO_GAME = ['@1weather'];
 
 const PILLS: readonly Pill[] = [
   ...CATEGORIES.flatMap(({ terms }) =>
@@ -277,9 +282,10 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
     unsure: ['ball(…)'],
   },
   {
+    // Slot 4 reads a type, `special` or `weather` as the start of a move's name, which an unknown mega move may have.
     what: 'a Mega the game master lacks, still in effect',
     row: { ...PIKACHU, tempEvolution: { kind: 1, until: NOW + HOUR } },
-    unsure: ['@4out'],
+    unsure: ['@4out', '@4fire', '@4special', '@4weather'],
   },
 ];
 

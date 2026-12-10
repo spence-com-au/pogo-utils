@@ -789,7 +789,10 @@ test('the fourth slot holds the mega move while the Mega Evolution lasts', () =>
   expect(ask('@44', CHARMANDER)).toBe('yes');
   expect(ask('@44', PIKACHU)).toBe('no');
   expect(ask('@4150', megaY)).toBe('yes');
-  expect(ask('@44', UNKNOWN)).toBe('unsure');
+
+  // A species the game master lacks has the export's own number, as a plain dex search reads it.
+  expect(ask('@44', UNKNOWN)).toBe('no');
+  expect(ask('@4150', { ...UNKNOWN, number: 150 })).toBe('yes');
 });
 
 test('a `#` name pill completes the tag’s name as the game does', () => {
