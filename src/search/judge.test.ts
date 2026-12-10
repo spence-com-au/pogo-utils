@@ -546,6 +546,26 @@ test('Mega reads the species where the Pokémon itself says nothing', () => {
   expect(ask('mega0-', CHARMANDER)).toBe('no');
 });
 
+test('the buddy candy distance is the game master’s for the species', () => {
+  // Pikachu walks 1 km for a candy, Venusaur 3 and Dragonite 5.
+  expect(ask('candykm1', PIKACHU)).toBe('yes');
+  expect(ask('candykm3', PIKACHU)).toBe('no');
+  expect(ask('candykm3-5', VENUSAUR)).toBe('yes');
+  expect(ask('candykm-1', VENUSAUR)).toBe('no');
+  expect(ask('candykm5-', DRAGONITE)).toBe('yes');
+  expect(ask('candykm20', DRAGONITE)).toBe('no');
+
+  // The community phrase list has `candykm20` as `legendary,mythical,ultrabeast`, which the game master no longer bears
+  // out: Great Tusk, not yet released, walks 20 km without being any of them.
+  const greatTusk: Row = { ...PIKACHU, dex: 984, species: 'Great Tusk', form: null, costume: [] };
+
+  expect(ask('candykm20', greatTusk)).toBe('yes');
+  expect(ask('legendary,mythical,ultrabeast', greatTusk)).toBe('no');
+
+  // A species the game master does not have has no distance to read.
+  expect(ask('candykm5', UNKNOWN)).toBe('unsure');
+});
+
 test('a Best Buddy is badged, one that has walked is a buddy short of it, and one that has not may still be one', () => {
   // Dragonite carries the Best Buddy badge, which is buddy level 5.
   expect(ask('buddy5', DRAGONITE)).toBe('yes');

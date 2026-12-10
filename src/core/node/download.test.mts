@@ -786,6 +786,31 @@ test('a form carries its size bands and whether only a shadow has it', async () 
 });
 
 /**
+ * How far a buddy walks for each candy is the template's `kmBuddyDistance`, which `candykm` finds. A Mega's is its
+ * ordinary form's, and a template that gives none leaves it null rather than a distance no species walks.
+ */
+test('a form and its Mega carry how far a buddy walks for a candy', async () => {
+  const data = await load([
+    PLAYER_LEVEL,
+    species('V0001_POKEMON_FOO_NORMAL', {}),
+    species('V0150_POKEMON_MEWTWO_NORMAL', {
+      pokemonId: 'MEWTWO',
+      form: 'MEWTWO_NORMAL',
+      kmBuddyDistance: 20,
+      tempEvoOverrides: [{ tempEvoId: 'TEMP_EVOLUTION_MEGA_Y', typeOverride1: 'POKEMON_TYPE_PSYCHIC' }],
+    }),
+  ]);
+
+  expect(data.forms.map(({ species: name, candyKm }) => ({ species: name, candyKm }))).toStrictEqual([
+    { species: 'Foo', candyKm: null },
+    { species: 'Mewtwo', candyKm: 20 },
+  ]);
+  expect(data.megas.map(({ species: name, candyKm }) => ({ species: name, candyKm }))).toStrictEqual([
+    { species: 'Mega Mewtwo Y', candyKm: 20 },
+  ]);
+});
+
+/**
  * Eevee's eight branches, a trade evolution that is free after a trade, an item evolution that needs a King's Rock,
  * and a buddy-task evolution that carries a `questDisplay`. The family id is the game master's, and the test reads it
  * alongside each kind.

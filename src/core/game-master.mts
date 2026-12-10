@@ -27,6 +27,13 @@ export interface Form {
    */
   heights: readonly [number, number, number, number, number, number] | null;
 
+  /**
+   * How far the form walks as a buddy for each candy, in kilometres: 1, 3, 5 or 20, the game master's
+   * `kmBuddyDistance`, which `candykm` finds. Every form of a species shares one. Null for a form the game master gives
+   * none, which no form lacked on 2026-12-09.
+   */
+  candyKm: number | null;
+
   /** `Alola`, `Paldea Aqua`, or null for the ordinary form. */
   form: string | null;
 

@@ -531,11 +531,11 @@ const BUDDY_LEVELS: readonly string[] = [
  * would read one as a nickname.
  *
  * `candykm` sits beside it as the other reading of the buddy. Its ceiling of 20 is what the community phrase list
- * documents outright — "Currently used km distances: 1, 3, 5, 20" — and the widest walk the game asks for a candy,
- * which Legendaries, Mythicals and Ultra Beasts share. The row is not `sparse`: every species has a value, and a span
- * of the whole asks for all of storage — `candykm1-20` is one the writer drops. The valid distances leave gaps a number
- * box does not refuse, so a `candykm2` composes and matches nothing; naming the four would mean indexing names by the
- * value, 21 slots with only four filled, where the number boxes cost nothing to type a span into.
+ * documents outright — "Currently used km distances: 1, 3, 5, 20" — and the widest walk the game asks for a candy. The
+ * row is not `sparse`: every species has a value, and a span of the whole asks for all of storage — `candykm1-20` is
+ * one the writer drops. The valid distances leave gaps a number box does not refuse, so a `candykm2` composes and
+ * matches nothing; naming the four would mean indexing names by the value, 21 slots with only four filled, where the
+ * number boxes cost nothing to type a span into.
  *
  * A prefix that is the start of another prefix needs no ordering, `pill` in `parse.js` requiring the *tail* to be a
  * span: `countcandy248-` is not a `count` search, because `candy248-` is not a number.
