@@ -444,7 +444,7 @@ among them. [`src/search/groups.ts`](src/search/groups.ts) builds the groups and
 value says nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless nothing else would be said; a
 costume the export gives by a number newer than the game data's is grouped as every name it could be, apart from each of
 them; and the picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary
-colours.
+colours, and one not split by form as its species, in the picture the Pokédex draws it in.
 
 The grouping and the order go in the link, `g=species,form,costume&o=count`, from
 [`src/search/view.ts`](src/search/view.ts), so a favourite or a shared link opens laid out as it was left; which group

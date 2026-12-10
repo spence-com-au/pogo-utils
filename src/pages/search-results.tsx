@@ -19,9 +19,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Fragment, type VNode } from 'preact';
 
-import { gameData } from '../core/browser/fetch.js';
+import { fetchOk, gameData, once } from '../core/browser/fetch.js';
 import type { GameData } from '../core/game-master.mts';
 import { said } from '../errors.js';
+import { POKEMON_ICONS } from '../generated.js';
+import type { Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
 import { useInventory } from '../inventory-store.js';
 import { judging } from '../search/judge.js';
@@ -33,6 +35,13 @@ import { useDismiss } from '../popover.js';
 import type { Node } from '../search/tree.js';
 import type { Moves } from '../core/moves.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
+
+/**
+ * The table `build:sprites` writes of the species whose picture the dex number cannot derive, which the Pokédex draws
+ * them out of and so does a card drawn as its species. Fetched once, as the game data is, so coming back to the page
+ * asks for it no more.
+ */
+const pokemonIcons = once(async (): Promise<Icons> => (await fetchOk(POKEMON_ICONS)).json() as Promise<Icons>);
 
 /** Columns the virtualizer assumes before the first measurement comes back; the real count is read off the grid. */
 const COLUMNS = 3;
@@ -554,6 +563,7 @@ export function Results({
 }) {
   const { rows, status } = useInventory();
   const [data, setData] = useState<GameData | null>(null);
+  const [icons, setIcons] = useState<Icons>({});
   const { group, sort } = view;
   const grouped = group.length > 0;
   const held = rows !== null;
@@ -568,15 +578,22 @@ export function Results({
   const sectionRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
 
-  // The game data the export was read against, fetched once by the read and so answered from memory here.
+  /*
+   * The game data the export was read against, fetched once by the read and so answered from memory here, and the
+   * species' pictures. The cards are drawn without waiting for those, as the Pokédex's are: until they land, a card
+   * drawn as its species asks for the name its dex number derives, which is right for most of the dex.
+   */
   useEffect(() => {
     if (held) {
       gameData().then(setData, (error: unknown) => console.error(`game data: ${said(error)} — no results to show`));
+      pokemonIcons().then(setIcons, (error: unknown) =>
+        console.error(`${POKEMON_ICONS}: ${said(error)} — some cards will show no picture`),
+      );
     }
   }, [held]);
 
   const judge = useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]);
-  const spriteOf = useMemo(() => (data ? sprites(data) : null), [data]);
+  const spriteOf = useMemo(() => (data ? sprites(data, icons) : null), [data, icons]);
   const found = useMemo(() => (rows && judge ? resultsOf(tree, rows, judge) : null), [tree, rows, judge]);
   const matches = useMemo(() => (found && 'matches' in found ? found.matches : null), [found]);
   const groups = useMemo(() => (matches && grouped ? groupsOf(matches, group, sort) : null), [matches, group, sort]);

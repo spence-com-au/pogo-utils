@@ -132,6 +132,7 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
     666: 'pm666.fICY_SNOW.icon.png',
     681: 'pm681.fSHIELD.icon.png',
     745: 'pm745.fMIDDAY.icon.png',
+    774: 'pm774.fMETEOR.icon.png',
     778: 'pm778.fDISGUISED.icon.png',
     854: 'pm854.fPHONY.icon.png',
     876: 'pm876.fMALE.icon.png',

@@ -9,7 +9,7 @@
  */
 
 import type { GameData } from '../core/game-master.mts';
-import { ICON_BASE, spriteOf } from '../pokedex/icons.js';
+import { ICON_BASE, spriteOf, type Icons } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { VARIANT_REGIONS } from '../pokemon/pokedex.js';
@@ -138,11 +138,16 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
  * one, and the species' where the game data has no such form. A costume is looked for among the forms first, where the
  * newer ones are, then among the costumes the game data keeps apart from them, such as Cubone's `Fall 2023`. Null for a
  * species the game data does not know.
+ *
+ * The species' picture is the one the Pokédex draws, out of `icons`, the table `build:sprites` writes. A group's card
+ * is drawn as its species wherever the cards are not grouped by form, and a species the game draws only as a form —
+ * Minior, Mimikyu, Unown — has no ordinary form to find, while the name its dex number derives is one `pogo_assets`
+ * does not hold for most of them.
  */
-export function sprites({
-  forms,
-  costumeIcons,
-}: Pick<GameData, 'forms' | 'costumeIcons'>): (row: Row) => string | null {
+export function sprites(
+  { forms, costumeIcons }: Pick<GameData, 'forms' | 'costumeIcons'>,
+  icons: Icons,
+): (row: Row) => string | null {
   const byName = new Map<string, { icon: string | null; shiny: string | null }>();
 
   for (const form of forms) {
@@ -172,7 +177,7 @@ export function sprites({
       byName.get(`${row.dex} ${row.form ?? ''}`);
 
     if (art === undefined) {
-      return spriteOf(row.dex, row.shiny, {});
+      return spriteOf(row.dex, row.shiny, icons);
     }
 
     if (art.icon === null) {
