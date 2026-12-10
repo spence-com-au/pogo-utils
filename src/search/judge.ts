@@ -3,11 +3,11 @@
  *
  * **Three answers, not two.** The export and the bundled game data know most of what a search asks but not all of it:
  * nothing here knows which kind of raid a Pokémon came from, its buddy level short of Best Buddy, or the weather
- * where the reader is. A pill asked one of those is `unsure`, and it
- * stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in an `all` is a `no` and a
- * `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps `yes` and `no` and leaves
- * `unsure` as it is, which is why a pill that cannot be judged is not simply dropped: `!evolve` dropped would match
- * everything, where every Pokémon it touches is one this cannot answer for.
+ * where the reader is. `terms.ts` marks each pill that asks one with `leftToGame` and says why. A pill asked one of
+ * those is `unsure`, and it stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in
+ * an `all` is a `no` and a `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps
+ * `yes` and `no` and leaves `unsure` as it is, which is why a pill that cannot be judged is not simply dropped:
+ * `!evolve` dropped would match everything, where every Pokémon it touches is one this cannot answer for.
  *
  * Where the game's own matching is not written down this takes the reading that is likeliest and says so beside it: a
  * name matches the start of a species, a nickname or a tag, `@move` the start of a move's name, and `>type` counts
@@ -474,6 +474,8 @@ export function judging({ rows, data, now }: Collection) {
         return known(dayOf(now) - dayOf(row.caught));
       case 'year':
         return known(new Date(row.caught).getFullYear());
+
+      // Left to the game, for the reasons `terms.ts` gives them.
       default:
         return unknown;
     }
@@ -635,6 +637,8 @@ export function judging({ rows, data, now }: Collection) {
       case 'gbl':
       case 'snapshot':
         return originAnswer(id, row);
+
+      // Left to the game, for the reasons `terms.ts` gives them.
       default:
         return null;
     }
