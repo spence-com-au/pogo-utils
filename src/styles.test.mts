@@ -83,12 +83,13 @@ test('every id a stylesheet selects on is one the markup renders', () => {
 function paintedClasses(css: string) {
   const bare = new Set<string>();
   const tagged = new Set<string>();
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, ' ');
 
-  for (const [, , selector] of stripped.matchAll(/(^|[}{;])\s*([^{}@][^{}]*?)\s*[{]/g)) {
-    for (const part of (selector ?? '').split(',')) {
+  postcss.parse(css).walkRules((rule) => {
+    for (const selector of rule.selectors) {
+      // Arguments and attribute values hold spaces, combinators and classes of their own that are not the subject.
       const last =
-        part
+        selector
+          .replace(/\([^()]*\)|\[[^\]]*\]/g, '')
           .trim()
           .split(/[\s>+~]+/)
           .at(-1) ?? '';
@@ -105,7 +106,7 @@ function paintedClasses(css: string) {
         bare.add(name);
       }
     }
-  }
+  });
 
   return { bare, tagged };
 }
