@@ -10,6 +10,7 @@
 import { said } from '../../errors.ts';
 import { ICON_BASE, ICON_DIR, shinyIcon } from '../../pokedex/icons.ts';
 import { titleise } from '../../pokemon/names.ts';
+import { fetchOk } from '../fetch-ok.mts';
 import {
   MAX_LEVEL,
   type Background,
@@ -891,15 +892,8 @@ export async function cached(dir: string, file: string, url: string, refresh: bo
 
   try {
     // `fetch` rejects rather than answering when there is no network at all, which is the case a stale copy is most
-    // wanted for, so the fallback has to cover a throw as well as a status.
-    const response = await fetch(url, { headers: authorised(url) });
-
-    // HTTP/2 sends no reason phrase, so the status can be a bare number with nothing to put a space before. This is
-    // `fetchOk`'s check, repeated because `src/fetch-ok.ts` is outside this project; it would have to move to
-    // `src/core/` for both to share it.
-    if (!response.ok) {
-      throw new Error(`${response.status} ${response.statusText}`.trim());
-    }
+    // wanted for, so the fallback has to cover a throw as well as a status: `fetchOk` makes the status one too.
+    const response = await fetchOk(url, { headers: authorised(url) });
 
     bytes = Buffer.from(await response.arrayBuffer());
   } catch (error) {
