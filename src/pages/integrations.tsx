@@ -18,7 +18,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
 import { eventStore } from '../event-store.js';
-import { fetchOk } from '../fetch-ok.js';
+import { fetchOk } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';

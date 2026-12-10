@@ -7,6 +7,8 @@ import prettier from 'eslint-config-prettier/flat';
 import stylistic from '@stylistic/eslint-plugin';
 import tseslint from 'typescript-eslint';
 
+import prettierConfig from './prettier.config.mjs';
+
 export default [
   // Whatever the repository does not track goes unlinted, so a checkout lints as CI's fresh clone of it does: `dist/`
   // would be a second copy of every module, `.types/` is generated declarations, `.claude/worktrees/` is another
@@ -49,6 +51,20 @@ export default [
           allowTypeStart: true,
           allowEnumStart: true,
           allowModuleStart: true,
+        },
+      ],
+
+      // Prettier holds code to its `printWidth` but leaves a comment's text as it was written, so this holds the
+      // comment to it too. A string, a template literal or a regular expression cannot be broken without changing what
+      // it holds, so a line carrying one goes unmeasured. A URL does not excuse its line: one in code sits in a string
+      // already, and the words around a link in a comment can still be wrapped.
+      '@stylistic/max-len': [
+        'error',
+        {
+          code: prettierConfig.printWidth,
+          ignoreStrings: true,
+          ignoreTemplateLiterals: true,
+          ignoreRegExpLiterals: true,
         },
       ],
 
