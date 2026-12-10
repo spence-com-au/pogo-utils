@@ -97,6 +97,13 @@ test('a start at hour 24 is named rather than rolled over to the next midnight',
   ]);
 });
 
+test('a UTC end on a day of the month that does not exist is named', () => {
+  // V8 reads September 31 as October 1, so the calendar would publish the event a day late.
+  expect(eventProblems([event({ end: '2026-09-31T22:00:00.000Z' })])).toEqual([
+    'an-event: end "2026-09-31T22:00:00.000Z" is not a datetime — expected one like "2026-12-31T23:59:59.000" or "…Z"',
+  ]);
+});
+
 test('a start after its end is named, the calendar refusing the VEVENT', () => {
   expect(eventProblems([event({ start: '2026-07-20T00:00:00.000', end: '2026-07-18T23:59:59.000' })])).toEqual([
     'an-event: start "2026-07-20T00:00:00.000" is after end "2026-07-18T23:59:59.000"',

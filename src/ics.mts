@@ -45,11 +45,13 @@ const PARTS = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/;
 
 /**
  * A feed datetime, written as iCalendar's date-time, or `null` when `raw` is nothing of the kind: not a string, too
- * few digits, no seconds, or — when it is zoneless — fields that would roll over. `Date.UTC(...)` silently normalises
- * April 31 to May 1, `T24:00:00` to the next midnight and so on, where the calendar would otherwise write the
- * original invalid digits into a floating time and the page's `new Date(...)` read a real instant on the next day.
- * Round-tripped through UTC so the check does not turn on the machine's local time zone — a daylight-saving
- * spring-forward gap moves a valid time forward an hour under `new Date(...)`, where CI in UTC would pass it.
+ * few digits, no seconds, or fields that would roll over. `Date.UTC(...)` and V8's `new Date(...)` silently normalise
+ * April 31 to May 1, `T24:00:00` to the next midnight and so on, where the calendar would otherwise write the invalid
+ * digits into a floating time, or the next day for a zoned one, and the page read a real instant on the next day. The
+ * fields are checked as written whether or not a zone follows them, since an offset moves the instant but not whether
+ * its digits name a real day and time. Round-tripped through UTC so the check does not turn on the machine's local
+ * time zone — a daylight-saving spring-forward gap moves a valid time forward an hour under `new Date(...)`, where CI
+ * in UTC would pass it.
  */
 export function icsDate(raw: string | null): string | null {
   if (typeof raw !== 'string') {
@@ -62,27 +64,27 @@ export function icsDate(raw: string | null): string | null {
     return null;
   }
 
+  const [, year, month, day, hour, minute, second] = parts;
+  const y = Number(year);
+  const mo = Number(month);
+  const d = Number(day);
+  const h = Number(hour);
+  const mi = Number(minute);
+  const s = Number(second);
+  const probe = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+
+  if (
+    probe.getUTCFullYear() !== y ||
+    probe.getUTCMonth() !== mo - 1 ||
+    probe.getUTCDate() !== d ||
+    probe.getUTCHours() !== h ||
+    probe.getUTCMinutes() !== mi ||
+    probe.getUTCSeconds() !== s
+  ) {
+    return null;
+  }
+
   if (!HAS_ZONE.test(raw)) {
-    const [, year, month, day, hour, minute, second] = parts;
-    const y = Number(year);
-    const mo = Number(month);
-    const d = Number(day);
-    const h = Number(hour);
-    const mi = Number(minute);
-    const s = Number(second);
-    const probe = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
-
-    if (
-      probe.getUTCFullYear() !== y ||
-      probe.getUTCMonth() !== mo - 1 ||
-      probe.getUTCDate() !== d ||
-      probe.getUTCHours() !== h ||
-      probe.getUTCMinutes() !== mi ||
-      probe.getUTCSeconds() !== s
-    ) {
-      return null;
-    }
-
     return `${year}${month}${day}T${hour}${minute}${second}`;
   }
 
