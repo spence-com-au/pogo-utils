@@ -147,6 +147,19 @@ const dayOf = (time: number) => Math.floor((time - new Date(time).getTimezoneOff
 const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move === 'number');
 
 /**
+ * Whether the game leaves this pill out of its search: an `@` with nothing after it but a digit, which needs no slot
+ * of that number. `@3`, `!@3` and `@5` alone each find every Pokémon, yet `4,@3` and `4&!@3` both find the 164
+ * Charmander alone, and so do `4,@`, `4,@1` and `4,@4` (#1588). No answer stands for that in both junctions, a `yes`
+ * filling an `any` and a `no` emptying an `all`, so the pill is passed over in the group it sits in, as is a group of
+ * nothing else. That group is the clause the game leaves it out of in a search's own shape, an `all` of `any`s, which
+ * every typed search is read into.
+ */
+const drops = (node: Node): boolean =>
+  isGroup(node)
+    ? node.parts.length > 0 && node.parts.every(drops)
+    : node.kind === 'name' && /^@\d?$/.test(node.text.trim());
+
+/**
  * Whether any of these moves is one `test` holds of, by its type. A move the game data has no name or no type for is
  * unknown, so it leaves the answer unsure unless another move settles it.
  */
@@ -502,6 +515,9 @@ export function judging({ rows, data, now }: Collection) {
           return types === null ? null : effectiveness(data, type, row.types) > 1;
         case 'strong':
           return anyMove(data, row.slots.slice(0, 2), (move) => effectiveness(data, move, [type]) > 1);
+
+        // The taught moves alone, though a bare `@` reads the mega move's name: with a Mega Clefable out, `@4moon`
+        // finds it, but `@fairy&clefable` finds only the 6 taught a Fairy move, not it and its Moonblast+ (#1588).
         case 'move':
           return anyMove(data, row.slots, (move) => move === type);
         default:
@@ -684,24 +700,23 @@ export function judging({ rows, data, now }: Collection) {
     }
 
     if (text.startsWith('@')) {
+      // Digits after the first are a dex number, whichever slot the first names: `@14`, `@34`, `@44` and `@54`, there
+      // being no fifth slot, each find the 164 Charmander (#1588), and `@444` the 2 Gloom (#1483).
+      const dex = /^@\d(\d+)$/.exec(text);
+
+      if (dex) {
+        return numberOf(row) === Number(dex[1]);
+      }
+
       const [, digit, rest = ''] = /^@([1-4])?(.*)$/s.exec(text) ?? [];
       const slot = digit === undefined ? null : Number(digit);
 
       /*
        * Slot 4 is the mega move, and the game reads what follows as a move's name and nothing else: with a Mega Mewtwo
        * Y out, `@4future` finds it alone, and `@4psychic`, `@4special` and, in the Windy weather that boosts its Future
-       * Sight+, `@4weather` find nothing, not even it (#1483). Two spellings break from that. `@4` alone finds every
-       * Pokémon, and digits are a dex number: `@44` finds every Charmander and `@444` every Gloom.
+       * Sight+, `@4weather` find nothing, not even it (#1483).
        */
       if (slot === 4) {
-        if (rest === '') {
-          return true;
-        }
-
-        if (/^\d+$/.test(rest)) {
-          return numberOf(row) === Number(rest);
-        }
-
         const move = megaMoveOf(row);
 
         return move === undefined ? null : move !== null && starts(move, rest);
@@ -797,8 +812,8 @@ export function judging({ rows, data, now }: Collection) {
 
   return function judge(node: Node, row: Row): Verdict {
     if (!isGroup(node)) {
-      // A pill that writes nothing asks nothing, which is the search for everything.
-      if (leafText(node) === null) {
+      // A pill that writes nothing asks nothing, which is the search for everything, and so does one the game drops.
+      if (leafText(node) === null || drops(node)) {
         return 'yes';
       }
 
@@ -807,7 +822,7 @@ export function judging({ rows, data, now }: Collection) {
       return verdict(answer === null ? null : answer !== node.negated);
     }
 
-    const verdicts = node.parts.map((part) => judge(part, row));
+    const verdicts = node.parts.filter((part) => !drops(part)).map((part) => judge(part, row));
     const settles = node.junction === 'all' ? 'no' : 'yes';
 
     if (verdicts.includes(settles)) {

@@ -790,6 +790,9 @@ test('the fourth slot holds the mega move while the Mega Evolution lasts', () =>
   expect(ask('@future', megaY)).toBe('yes');
   expect(ask('@3future', megaY)).toBe('no');
 
+  // But not by its type, which a Mega Clefable showed: `@fairy&clefable` passed over it and its Moonblast+ (#1588).
+  expect(ask('@psychic', megaY)).toBe('no');
+
   // Its Mega Evolution over, the export still names it, and the slot is empty again.
   expect(ask('@4future', ended)).toBe('no');
   expect(ask('@4future', { ...megaY, tempEvolution: { kind: 3, until: NOW } })).toBe('no');
@@ -809,17 +812,41 @@ test('the fourth slot holds the mega move while the Mega Evolution lasts', () =>
   expect(ask('@4special', megaY)).toBe('no');
   expect(ask('@4weather', megaY)).toBe('no');
 
-  // `@4` alone finds every Pokémon, and digits behind it are a dex number.
-  expect(ask('@4', PIKACHU)).toBe('yes');
-  expect(ask('@4', ended)).toBe('yes');
-  expect(ask('!@4', megaY)).toBe('no');
-  expect(ask('@44', CHARMANDER)).toBe('yes');
-  expect(ask('@44', PIKACHU)).toBe('no');
+  // Digits behind it are a dex number, a species the game master lacks having the export's own, as a dex search reads.
   expect(ask('@4150', megaY)).toBe('yes');
-
-  // A species the game master lacks has the export's own number, as a plain dex search reads it.
   expect(ask('@44', UNKNOWN)).toBe('no');
   expect(ask('@4150', { ...UNKNOWN, number: 150 })).toBe('yes');
+});
+
+/*
+ * Each answer here is what the game found in the searches #1588 records, among 13,496 Pokémon and 164 Charmander. Each
+ * alone left the count at the whole box, and each beside `4` at the 164 Charmander.
+ */
+test('a slot with nothing after it is left out of the search, and digits after one are a dex number', () => {
+  const [fast, charged] = PIKACHU.slots;
+  const one: Row = { ...PIKACHU, slots: [fast, charged, null] };
+  const two: Row = { ...PIKACHU, slots: [fast, charged, 'Thunderbolt'] };
+
+  // `@3` alone finds a Pokémon with no second charged move, and `!@3` one with.
+  for (const query of ['@', '@1', '@3', '@4', '@5', '!@3', '!@4']) {
+    expect(ask(query, one)).toBe('yes');
+    expect(ask(query, two)).toBe('yes');
+  }
+
+  // Beside another pill, it is no answer either way.
+  for (const query of ['4,@', '4,@1', '4,@3', '4,@4', '4&!@3', '@3,@4&4']) {
+    expect(ask(query, CHARMANDER)).toBe('yes');
+    expect(ask(query, two)).toBe('no');
+  }
+
+  // A slot digit is passed over before a number, even one naming no slot.
+  for (const query of ['@14', '@34', '@44', '@54']) {
+    expect(ask(query, CHARMANDER)).toBe('yes');
+    expect(ask(query, PIKACHU)).toBe('no');
+  }
+
+  expect(ask('!@14', CHARMANDER)).toBe('no');
+  expect(ask('!@14', PIKACHU)).toBe('yes');
 });
 
 test('a `#` name pill completes the tag’s name as the game does', () => {
