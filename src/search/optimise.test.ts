@@ -19,7 +19,7 @@ import POKEMON from '../pokemon/pokedex.js';
 import { all, any, named, no, yes } from '../testing/search.js';
 import { compose, emptyState, fromFragment, nameFragment, type State } from './query.js';
 import { current, optimise } from './optimise.js';
-import { GROUPS, RANGES, TERMS_BY_ID, type Group as Category } from './terms.js';
+import { CATEGORIES, RANGES, TERMS_BY_ID, type Category } from './terms.js';
 import { leafText, type Leaf, type Node } from './tree.js';
 
 const span = (from: number | null, to: number | null): Leaf => ({ kind: 'range', id: 'dex', from, to, negated: false });
@@ -44,7 +44,7 @@ const told = (tree: Node) => {
 
 /** One category by id. It throws rather than defaulting, a category gone being a precondition gone. */
 function category(id: string): Category {
-  const found = GROUPS.find((entry) => entry.id === id);
+  const found = CATEGORIES.find((entry) => entry.id === id);
 
   if (!found) {
     throw new Error(`\`terms.js\` carries no ${id} category`);
@@ -185,7 +185,7 @@ test('a name pill holding a catalogue term is that term to the game, and is not 
   expect(short(all(named('darkrai')))).toBe(`${Number(POKEMON.DARKRAI)}`);
   expect(told(all(named('dark', true)))).toEqual({ query: '!dark', rewrites: [], lossy: EXACT });
 
-  for (const { term: text } of GROUPS.flatMap((entry) => entry.terms)) {
+  for (const { term: text } of CATEGORIES.flatMap((entry) => entry.terms)) {
     expect(told(all(named(text)))).toEqual({ query: text, rewrites: [], lossy: EXACT });
   }
 });
@@ -206,7 +206,7 @@ test('a name is never shortened to a catalogue term', () => {
   // Wherever a family keeps a fragment, it is no term behind the `+`. Ruled out as well, where a family over several
   // spans keeps its fragment however long its numbers are. A term or a species added later can meet another the same
   // way.
-  const terms = new Set(GROUPS.flatMap((entry) => entry.terms).map((entry) => entry.term));
+  const terms = new Set(CATEGORIES.flatMap((entry) => entry.terms).map((entry) => entry.term));
 
   for (const constant of Object.keys(POKEMON)) {
     for (const negated of [false, true]) {
@@ -261,7 +261,7 @@ test('spans covering the whole dex earn no clause either way', () => {
 
   // Every generation at once is every species, which says nothing — and in an `any` it makes the whole group say
   // nothing, where in an `all` it is only those pills that have earned nothing.
-  const every = GROUPS.find((entry) => entry.id === 'generation')?.terms.map((one) => yes(one.id)) ?? [];
+  const every = CATEGORIES.find((entry) => entry.id === 'generation')?.terms.map((one) => yes(one.id)) ?? [];
 
   expect(short(any(...every))).toBe('');
   expect(short(all(yes('shiny'), span(1, 1025), span(1, 1025)))).toBe('shiny');
@@ -483,7 +483,7 @@ test('a union term is named more briefly than the terms it covers', () => {
    * named at more length would still be correct to swap in and would no longer be worth swapping, which wants a field
    * of its own rather than a guard no test could reach.
    */
-  for (const entry of GROUPS) {
+  for (const entry of CATEGORIES) {
     for (const union of entry.terms.filter((one) => one.covers)) {
       const covered = (union.covers ?? []).map((id) => entry.terms.find((one) => one.id === id));
 
