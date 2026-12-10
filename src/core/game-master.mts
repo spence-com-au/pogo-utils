@@ -344,6 +344,10 @@ export const BANDS = ['XXS', 'XS', null, 'XL', 'XXL'] as const;
  * Which of `BANDS` a height falls in by the form's bounds: 2, the middle band, is the ordinary size, which draws no
  * badge. -1 where the height is outside every band or the form has no bounds. A height on an edge goes to the smaller
  * band.
+ *
+ * The edges are compared as 32-bit floats, the precision the export writes a height in, so a `heightM` of
+ * 0.6000000238418579, which is `Math.fround(0.6)`, sits on an edge of 0.6 rather than past it: the game finds a Pikachu
+ * that tall under `xl` and not `xxl` (checked in the game on 2026-12-11, #1606).
  */
 export function bandOf(form: Form, height: number): number {
   const heights = form.heights;
@@ -352,11 +356,13 @@ export function bandOf(form: Form, height: number): number {
     return -1;
   }
 
+  const at = Math.fround(height);
+
   return BANDS.findIndex((_, index) => {
     const low = heights[index];
     const high = heights[index + 1];
 
-    return low !== undefined && high !== undefined && height >= low && height <= high;
+    return low !== undefined && high !== undefined && at >= Math.fround(low) && at <= Math.fround(high);
   });
 }
 
