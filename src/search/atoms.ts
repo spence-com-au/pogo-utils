@@ -308,7 +308,7 @@ const REGISTRY: readonly Atom[] = [
    * the user's account on 10 December 2026, with a Best Buddy Dialga at 40 out as the buddy, the game's `candyxl` found
    * 82 Pokémon and `level(40.5-)` 83. The 82 were the same Pokémon, among them strong catches at 41 to 45 never powered
    * up and three at 40.5. The 83rd was the Dialga, which the game left out, though its `cp` found the Dialga by the
-   * boosted CP. `judge.ts` still reads `candyxl` as `level(40.5-)`, which counts that Dialga too: #1586.
+   * boosted CP. `judge.ts` reads `candyxl` off the row's `unboostedLevel` instead, as the game does.
    */
   atom(
     {
