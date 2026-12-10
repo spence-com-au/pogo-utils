@@ -27,7 +27,9 @@ export interface Query {
   name: string;
 }
 
-/** A display filter's text as a query, read as Live PokeMap imports one, its file named in whatever is wrong with it. */
+/**
+ * A display filter's text as a query, read as Live PokeMap imports one, its file named in whatever is wrong with it.
+ */
 export function parseQuery(name: string, text: string): Query {
   try {
     return { name, config: readDisplayFilter(text) };
