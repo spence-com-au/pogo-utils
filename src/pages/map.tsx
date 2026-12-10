@@ -417,8 +417,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       /*
        * One fit or the other, never both. Leaflet animates a zoom of less than `zoomAnimationThreshold` levels as a CSS
-       * transition and defers the move to its end, so fitting the world first and the event second left the transition
-       * to finish afterwards and restore the world. Ordering cannot fix it.
+       * transition and defers the move to its end, so fitting the world first and the event second would leave the
+       * transition to finish afterwards and restore the world. Ordering cannot fix it.
        */
       if (!focusEvent(read)) {
         const world = L.featureGroup([...routes.map((r) => r.line), ...cities.map((c) => c.marker)]);

@@ -78,7 +78,8 @@ function childText(el: Element, tag: string, ns?: string): string | null {
 
 /**
  * The text of a `<pgr:*>` field in this element's own `<extensions>`, or null. `tag` is typed by `PGR_FIELDS` rather
- * than left a string: a misspelling answered null, which every caller reads as the file not carrying the field.
+ * than left a string, where a misspelling would answer null, which every caller reads as the file not carrying the
+ * field.
  * Matching on namespace and local name leaves the prefix a file's own business, and reads only what the validator's
  * `eventRefs` and field walk read: a foreign `<x:event>` is no event of ours.
  *
