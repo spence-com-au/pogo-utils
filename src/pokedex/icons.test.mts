@@ -148,8 +148,8 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
    * Four of the species the report above names as splitting their forms, pinned because each led with the group the
    * game does not show until that was corrected. In all four an `isRegional()` sits between the two `addForms` calls,
    * and the second call exists so that the marker stops at the forms declared before it: it says nothing about display
-   * order, so the leading group has to be the one the game shows. Pinning the wrong form here is what held the bug in
-   * place last round.
+   * order, so the leading group has to be the one the game shows, and pinning the wrong form here would hold the bug in
+   * place.
    */
   expect(icons).toMatchObject({
     669: 'pm669.fRED.icon.png',
