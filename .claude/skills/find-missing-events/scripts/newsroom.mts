@@ -7,7 +7,7 @@
  * article — so a plain HTTP fetch yields more than a rendered page would, and no browser is needed.
  */
 
-import { statusOf } from '../../../../src/core/fetch-ok.mts';
+import { httpStatus } from '../../../../src/core/fetch-ok.mts';
 
 export const NEWS_URL = 'https://pokemongo.com/en/news';
 export const IN_PERSON_URL = 'https://pokemongo.com/en/featured-in-person-events';
@@ -55,7 +55,7 @@ async function tryFetch(url: string) {
   }
 
   if (!res.ok) {
-    throw new Error(`${url}: ${statusOf(res)}`);
+    throw new Error(`${url}: ${httpStatus(res)}`);
   }
 
   return res.text();

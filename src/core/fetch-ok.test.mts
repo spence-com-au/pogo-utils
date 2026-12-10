@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { fetchOk, statusOf } from './fetch-ok.mts';
+import { fetchOk, httpStatus } from './fetch-ok.mts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -42,8 +42,8 @@ test('a status without a reason phrase is the bare number', async () => {
  * would sit before the comma: `302, not a redirect` rather than `302 , not a redirect`.
  */
 test('a status is named with its reason phrase, or as the bare number where the server sent none', () => {
-  expect(statusOf(new Response(null, { status: 503, statusText: 'Service Unavailable' }))).toBe(
+  expect(httpStatus(new Response(null, { status: 503, statusText: 'Service Unavailable' }))).toBe(
     '503 Service Unavailable',
   );
-  expect(statusOf(new Response(null, { status: 302 }))).toBe('302');
+  expect(httpStatus(new Response(null, { status: 302 }))).toBe('302');
 });

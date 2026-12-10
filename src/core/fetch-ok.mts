@@ -9,14 +9,14 @@
  * printed, so that no space trails it whether it ends the message or something follows it: `…: 404` and
  * `…: 302, not a redirect`.
  */
-export const statusOf = (response: Response): string => `${response.status} ${response.statusText}`.trim();
+export const httpStatus = (response: Response): string => `${response.status} ${response.statusText}`.trim();
 
 /** `fetch`, refusing a response that is not ok with its status alone, so each caller names the file in its own words. */
 export async function fetchOk(url: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(url, init);
 
   if (!response.ok) {
-    throw new Error(statusOf(response));
+    throw new Error(httpStatus(response));
   }
 
   return response;
