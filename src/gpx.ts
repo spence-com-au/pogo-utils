@@ -4,7 +4,7 @@
  * so handing one entry to the clipboard means writing a file for it.
  */
 
-import { fetchOk } from './fetch-ok.js';
+import { fetchOk } from './core/fetch-ok.mts';
 import { GPX_PATHS } from './generated.js';
 import { GPX_NS, PGR_NS, type PgrField } from './gpx-dialect.js';
 
