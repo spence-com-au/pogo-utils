@@ -919,7 +919,7 @@ function judgesPreset(id: string, cases: readonly (readonly [label: string, row:
 }
 
 test('the Legacy moves preset finds a species holding its own legacy move and no other pairing', () => {
-  const tree = presetOf('legacymovesets');
+  const tree = presetOf('legacymoves');
 
   // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
   const holdingOnly = (dex: number, term: string): Row => {

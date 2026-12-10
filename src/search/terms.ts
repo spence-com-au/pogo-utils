@@ -131,8 +131,8 @@ export type Excluded = string | { range: RangeId; from: number };
  * Safe to transfer stays a list because a misspelt word in a query reads as a name pill, and the exclusion it meant
  * goes missing in silence. A misspelt id writes nothing, which `query.test.js` catches.
  *
- * `id` is what a reader's hidden presets are stored by (`HIDDEN_KEY` in `favourites.ts`), so renaming one shows it
- * again to everyone who hid it. Rename the `label` and leave the `id`, as Legacy moves keeps `legacymovesets`.
+ * `id` is what a reader's hidden presets are stored by (`HIDDEN_KEY` in `favourites.ts`), so a renamed one leaves its
+ * old id in `RENAMED_PRESETS` there, or it shows again to everyone who hid it.
  */
 export type Preset = { id: string; label: string; note: string; group?: readonly GroupField[]; sort?: Sort } & (
   { exclude: readonly Excluded[] } | { query: string }
@@ -828,7 +828,7 @@ export const PRESETS: readonly Preset[] = [
     query: '249-250 & shadow,purified & research',
   },
   {
-    id: 'legacymovesets',
+    id: 'legacymoves',
     label: 'Legacy moves',
     note: 'Moves you can no longer get, even with an Elite TM.',
     query: legacySearch(),
