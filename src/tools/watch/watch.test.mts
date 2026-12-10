@@ -361,6 +361,9 @@ test("the poll interval is the server's, never under five seconds", () => {
   expect(refreshInterval(JSON.parse(fixture('config.json')))).toBe(15_000);
   expect(refreshInterval({})).toBe(15_000);
   expect(refreshInterval({ viewport_refresh_seconds: 1 })).toBe(5_000);
+  expect(refreshInterval({ viewport_refresh_seconds: '15s' })).toBe(15_000);
+  expect(refreshInterval({ viewport_refresh_seconds: Infinity })).toBe(15_000);
+  expect(refreshInterval({ viewport_refresh_seconds: 3_000_000 })).toBe(2 ** 31 - 1);
 });
 
 test('a failure is unwrapped from the envelope with its status', () => {

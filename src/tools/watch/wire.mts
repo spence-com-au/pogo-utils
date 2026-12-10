@@ -120,8 +120,11 @@ export interface ViewportResponse {
 
 /** `/api/config`, unauthenticated, of which this reads one field. */
 export interface ClientConfig {
-  viewport_refresh_seconds?: number;
+  viewport_refresh_seconds?: unknown;
 }
+
+/** The longest delay Node's timers take: one past it, or one that is `NaN`, fires after a millisecond instead. */
+const TIMER_LIMIT = 2 ** 31 - 1;
 
 /**
  * The poll interval in milliseconds, as the page derives it:
@@ -130,10 +133,11 @@ export interface ClientConfig {
  * o=1e3*Math.max(r?.viewport_refresh_seconds??15,5)
  * ```
  *
- * Fifteen seconds when the server says nothing, and never under five whatever it says.
+ * Fifteen seconds when the server says nothing or something other than a number, never under five whatever it says,
+ * and never past `TIMER_LIMIT`, since a watcher that took either at its word would ask every millisecond.
  */
-export const refreshInterval = (config: ClientConfig): number =>
-  1000 * Math.max(config.viewport_refresh_seconds ?? 15, 5);
+export const refreshInterval = ({ viewport_refresh_seconds: seconds }: ClientConfig): number =>
+  Math.min(1000 * Math.max(typeof seconds === 'number' && Number.isFinite(seconds) ? seconds : 15, 5), TIMER_LIMIT);
 
 /**
  * `/api/game_data`, unauthenticated, of which this reads the names: `pokemon_names` by dex number, and each species'
