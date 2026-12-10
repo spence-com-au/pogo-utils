@@ -668,14 +668,15 @@ export function judging({ rows, data, now }: Collection) {
       const slot = digit === undefined ? null : Number(digit);
 
       /*
-       * A type, `special` or `weather` wins over a move of the same name, per the Move panel's help: `@3fire`
-       * asks for a Fire-type move in slot 3, not a move whose name starts with Fire. A type (id `move<type>`) and
-       * `special` narrow to the picked slot; `weather` cannot be judged in any slot, so it goes to the term.
+       * A type, `special` or `weather` wins over a move of the same name, as the move slots' help (`SLOT_HELP` in
+       * `complete.ts`) says of a type: `@3fire` asks for a Fire-type move in slot 3, not a move whose name starts with
+       * Fire. A type (id `move<type>`) and `special` narrow to the picked slot; `weather` cannot be judged in any slot,
+       * so it goes to the term.
        */
       const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
 
       /*
-       * Slot 4 is the mega move, and the Move panel's help has it taking a move's name and nothing else: the community
+       * Slot 4 is the mega move, and the move slots' help has it taking a move's name and nothing else: the community
        * phrase list has `@4` not working with a type, `special` or `weather`, without saying what the game finds
        * instead, so those stay unsure.
        */

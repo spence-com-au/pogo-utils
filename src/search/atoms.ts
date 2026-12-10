@@ -88,9 +88,9 @@ export interface Atom {
 }
 
 /**
- * Whether a Pokémon carries a tag starting with `typed`. The game completes a tag's name, per the Tag panel's help, so
- * `#keep` finds a tag called `Keepers`. `judge.ts` reads `#keep` by this too, which keeps `tag(keep)` and the `#keep`
- * Copy writes for it finding the same Pokémon.
+ * Whether a Pokémon carries a tag starting with `typed`. The game completes a tag's name, as the community phrase
+ * list's `#{tag}` row notes, so `#keep` finds a tag called `Keepers`. `judge.ts` reads `#keep` by this too, which keeps
+ * `tag(keep)` and the `#keep` Copy writes for it finding the same Pokémon.
  */
 export const tagged = (typed: string, row: Row): boolean => row.tags.some((tag) => starts(tag, typed));
 
