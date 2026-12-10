@@ -94,6 +94,17 @@ test.each([
   expect(said).toBeUndefined();
 });
 
+test.each([[['about', '--serial']], [['about', '--nope']]])(
+  '%j exits 1 with a message, not a stack trace',
+  async (args) => {
+    const { code, stderr, said } = await adb('exit 1', ...args);
+
+    expect(code).toBe(1);
+    expect(stderr).not.toContain('    at ');
+    expect(said).toBeUndefined();
+  },
+);
+
 test.each([
   ['screen-off', 'off'],
   ['screen-on', 'on'],
