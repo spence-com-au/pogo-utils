@@ -1,9 +1,10 @@
 /**
  * Local-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `level(…)`, `caught(…)`,
- * `event(…)`, `ball(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser reads the call
- * exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge answers the row against the
- * registered judge function, and that `clauses.js` lists the atom in its `localOnly` field so the page knows to disable
- * Copy — three ends of the same wire, which is why they sit in one file rather than threaded through three.
+ * `event(…)`, `ball(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser
+ * reads the call exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge answers the row
+ * against the registered judge function, and that `clauses.js` lists the atom in its `localOnly` field so the page
+ * knows to disable Copy — three ends of the same wire, which is why they sit in one file rather than threaded through
+ * three.
  */
 
 import { expect, test } from 'vitest';
