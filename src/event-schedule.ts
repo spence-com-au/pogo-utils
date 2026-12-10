@@ -108,8 +108,8 @@ export function relative(target: Date, now: Date) {
  * `tbd` is rarely the announced-but-unscheduled event it sounds like. ScrapedDuck reads an event's identity off Leek
  * Duck's list but joins its dates in from a feed that drops them days earlier, so everything under the list's
  * "Recently ended" divider reaches us dateless — on 2026-09-24 the feed's five dateless events were exactly that
- * divider's five. So `tbd` mostly means an event already over, which is why `renderCards` keeps the bucket behind a
- * toggle.
+ * divider's five. So `tbd` mostly means an event already over, which is why `isRevealed` keeps the bucket behind the
+ * `showUndated` toggle.
  */
 export function statusOf(ev: ParsedEvent, now: Date): Status {
   if (!ev.start && !ev.end) {
