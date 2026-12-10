@@ -240,7 +240,8 @@ test('a gender the export leaves unset is none of the three on a genderless form
 });
 
 test('a species the game master does not know is left null with a note, not filed under a guess', () => {
-  expect(byDex(9999)).toMatchObject({ species: null, dex: null, form: null, types: [] });
+  // Its number is the export's own, which is all a dex span, a generation or a count reads.
+  expect(byDex(9999)).toMatchObject({ species: null, dex: null, number: 9999, form: null, types: [] });
   expect(byDex(9999)?.notes).toContain('species 9999 is not in the game master');
 });
 
