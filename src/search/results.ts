@@ -12,7 +12,7 @@ import type { GameData } from '../core/game-master.mts';
 import { ICON_BASE, spriteOf } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
+import { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { regionOf, type Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
 import type { Sort } from './view.js';
@@ -31,9 +31,6 @@ export function forgetStoredSort() {
     // Storage that will not answer holds nothing worth clearing, or clears it on a later visit.
   }
 }
-
-/** The adjective each region `regionOf` names puts before a species, as the Pokédex spells it. */
-const ADJECTIVES: Record<string, string> = { alola: ALOLA, galar: GALAR, hisui: HISUI, paldea: PALDEA };
 
 /**
  * The name with the form worked in: a regional variant takes its region's adjective (`Alolan Raichu`, `Galarian
@@ -55,8 +52,8 @@ export const withForm = (species: string, form: string | null): string => {
   const sub = form.split(' ').slice(1).join(' ');
 
   return sub === '' || sub === 'Standard'
-    ? `${ADJECTIVES[region]} ${species}`
-    : `${ADJECTIVES[region]} ${species} (${sub})`;
+    ? `${VARIANT_REGIONS[region]} ${species}`
+    : `${VARIANT_REGIONS[region]} ${species} (${sub})`;
 };
 
 /**

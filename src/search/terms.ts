@@ -27,7 +27,7 @@
  */
 
 import { GENERATIONS, LAST_DEX } from '../pokemon/generations.js';
-import POKEMON from '../pokemon/pokedex.js';
+import POKEMON, { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
 import type { GroupField, Sort } from './view.js';
 
@@ -413,10 +413,10 @@ export const GROUPS: readonly Group[] = [
       { id: 'sinnoh', term: 'sinnoh', label: 'Sinnoh', aliases: ['Sinnohian'] },
       { id: 'unova', term: 'unova', label: 'Unova', aliases: ['Unovan'] },
       { id: 'kalos', term: 'kalos', label: 'Kalos', aliases: ['Kalosian'] },
-      { id: 'alola', term: 'alola', label: 'Alola', aliases: ['Alolan'] },
-      { id: 'galar', term: 'galar', label: 'Galar', aliases: ['Galarian'] },
-      { id: 'hisui', term: 'hisui', label: 'Hisui', aliases: ['Hisuian'] },
-      { id: 'paldea', term: 'paldea', label: 'Paldea', aliases: ['Paldean'] },
+      { id: 'alola', term: 'alola', label: 'Alola', aliases: [ALOLA] },
+      { id: 'galar', term: 'galar', label: 'Galar', aliases: [GALAR] },
+      { id: 'hisui', term: 'hisui', label: 'Hisui', aliases: [HISUI] },
+      { id: 'paldea', term: 'paldea', label: 'Paldea', aliases: [PALDEA] },
     ],
   },
   {
