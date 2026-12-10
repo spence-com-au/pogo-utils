@@ -16,7 +16,6 @@
 
 import { KEY, type Device } from '../../core/adb.mts';
 import { type Config, type Point } from './config.mts';
-import { readLines } from './detail.mts';
 import { type Form, type GameData } from '../../core/game-master.mts';
 import { centre, fold, ocr, type Line } from '../../core/ocr.mts';
 import { difference, type Image } from '../../core/png.mts';
@@ -57,7 +56,7 @@ import {
   type Named,
 } from './pokedex.mts';
 import { SCROLL_DRAG_MS, SCROLL_STRIP, settled, type Stillness } from './scroll.mts';
-import { buttonKept, dialogOpen, isMainMenu, toFront } from './storage.mts';
+import { buttonKept, dialogOpen, isMainMenu, readLines, toFront } from './screen.mts';
 import { GENERATIONS, SUB_REGIONS } from '../../pokemon/generations.ts';
 
 /** One of an entry's forms: which it is, whether it is caught, and each category its CAUGHT tab draws a tile for. */

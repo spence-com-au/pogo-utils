@@ -22,7 +22,7 @@ export interface Stillness {
   share: number;
 }
 
-/** A detail screen's panel, measured through one swipe: 31%, then 6.2%, then 0.54% and steady. */
+/** A panel's stillness, the default: 31%, then 6.2%, then 0.54% and steady, measured through one swipe of a panel. */
 const PANEL: Stillness = { by: 8, share: 0.02 };
 
 /**
@@ -34,8 +34,8 @@ const PANEL: Stillness = { by: 8, share: 0.02 };
 export const SCROLL_DRAG_MS = 1000;
 
 /**
- * The column every scroll of a detail screen is dragged down, as a fraction of the screen's width: the panel's empty
- * left margin, which scrolls exactly as its middle does and holds no control at all.
+ * The column every scroll of a panel or a grid is dragged down, as a fraction of the screen's width: its empty left
+ * margin, which scrolls exactly as its middle does and holds no control at all.
  *
  * **A drag the phone drops arrives as a tap where it started.** Down the middle, that is the POWER UP or EVOLVE row on
  * most screens and on a scrolled panel, and a walk of 130 Pokémon opened the power-up dialog four times — one tap on
@@ -49,9 +49,9 @@ export const SCROLL_STRIP = 0.043;
 /**
  * A screenshot of a screen that has stopped moving, which is what a fixed wait after a swipe can only guess at. The
  * cost is one extra screenshot where the screen was already still, and the gain is that a walk slowed down by anything
- * — a phone thinking, an animation that ran long — waits for it rather than reading through it. Still as a detail
- * screen's panel is unless told otherwise: a screen whose backdrop moves of itself never is, by that measure, and pays
- * for every attempt instead.
+ * — a phone thinking, an animation that ran long — waits for it rather than reading through it. Still as a panel is
+ * unless told otherwise: a screen whose backdrop moves of itself never is, by that measure, and pays for every attempt
+ * instead.
  */
 export async function settled(device: Device, { by, share }: Stillness = PANEL): Promise<Image> {
   let previous = await device.screenshot();
