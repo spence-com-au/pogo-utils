@@ -13,11 +13,13 @@ import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
 
 const mocks = vi.hoisted(() => ({
+  loadChunk: vi.fn(),
   gameData: vi.fn(),
   parseSnapshot: vi.fn(),
   rowsOf: vi.fn(),
 }));
 
+vi.mock('./chunks.js', () => ({ loadChunk: mocks.loadChunk }));
 vi.mock('./core/browser/fetch.js', () => ({ gameData: mocks.gameData }));
 vi.mock('./tools/inventory/snapshot.mts', async (actual) => ({
   ...(await actual<typeof import('./tools/inventory/snapshot.mts')>()),
@@ -89,6 +91,7 @@ const kept = (rows: unknown) =>
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());
   phones = new PhoneStore();
+  mocks.loadChunk.mockImplementation((load: () => Promise<unknown>) => load());
   mocks.parseSnapshot.mockReturnValue({});
   mocks.gameData.mockResolvedValue({});
   mocks.rowsOf.mockReturnValue([{ dex: 25 }]);
@@ -172,6 +175,30 @@ test('a corrupt export or a failed game master fails without the export-off hint
   await landed(store);
 
   expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Unexpected token' });
+});
+
+test('a file that cannot be opened fails with the reason', async () => {
+  const store = new InventoryStore(phones);
+  const file = new Blob(['the export']);
+
+  file.text = () => Promise.reject(new Error('permission denied'));
+  await store.open(file);
+
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not open that file: permission denied' });
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
+});
+
+test('a reader chunk that fails to load fails the read rather than throwing', async () => {
+  mocks.loadChunk.mockRejectedValue(new Error('Failed to fetch dynamically imported module'));
+
+  const store = new InventoryStore(phones);
+
+  await store.open(new Blob(['the export']));
+
+  expect(store.status).toStrictEqual({
+    state: 'failed',
+    reason: 'could not read the inventory: Failed to fetch dynamically imported module',
+  });
 });
 
 test('a failed read keeps the rows the last one landed', async () => {
