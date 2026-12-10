@@ -1,5 +1,5 @@
 /**
- * `dialogOpen` out of `storage.mts` and `toFront`'s launch logic: whether a dialog is open over the screen, and the
+ * `dialogOpen` out of `screen.mts` and `toFront`'s launch logic: whether a dialog is open over the screen, and the
  * launch that brings the right copy of the game forward. Driven over hand-built lines for the quick dialog cases, real
  * captures for the ones the scrim reads, and a fake `Transport` that answers `dumpsys window` and `dumpsys package`
  * for the launch tests.
@@ -7,9 +7,9 @@
 
 import { Device, type Transport } from '../../core/adb.mts';
 import { DEFAULTS, type Config } from './config.mts';
-import { readLines } from './detail.mts';
+import { readLines } from './lines.mts';
 import { decodePng, type Image } from '../../core/png.mts';
-import { dialogOpen, toFront } from './storage.mts';
+import { dialogOpen, toFront } from './screen.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';

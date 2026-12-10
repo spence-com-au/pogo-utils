@@ -695,7 +695,7 @@ shards as its `Tesseract CLI` jobs, and its `tesseract.js` job runs again, with 
 engine that picks, those importing `src/core/node/test-engine.mts`, found with `vitest related`. The WebAssembly build
 is handed the CLI's own model off disk so it reaches no network, and checked to be the same file the page fetches.
 tesseract.js is its own build of Tesseract, so where a reading moves under it the fixtures that pin it fail;
-`storage.test.mts` pins the one such difference known, the `yes` tesseract.js reads into the scenery of `overworld.png`
+`screen.test.mts` pins the one such difference known, the `yes` tesseract.js reads into the scenery of `overworld.png`
 that `dialogOpen` takes for a dialog (#935).
 
 ## Trainer battles

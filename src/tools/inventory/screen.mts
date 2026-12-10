@@ -7,7 +7,7 @@
 
 import { Device } from '../../core/adb.mts';
 import { type Config, type Point } from './config.mts';
-import { SKY } from './detail.mts';
+import { SKY } from './lines.mts';
 import { findLine, fold, type Line } from '../../core/ocr.mts';
 import { crop, difference, luminance, median, rgb, type Image } from '../../core/png.mts';
 import { SCROLL_STRIP } from './scroll.mts';
