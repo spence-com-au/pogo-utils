@@ -108,6 +108,13 @@ test("canonicalize follows a value's `toJSON` the way `JSON.stringify` does, and
   expect(canonicalize([asNumber, asNumber])).toBe('[42,42,]');
 });
 
+test('canonicalize drops an `undefined` property, as `JSON.stringify` leaves it out of the file', () => {
+  const point = { name: 'Park', lat: 1, lng: 2, tz: undefined };
+
+  expect(canonicalize(point)).toBe('{"lat":1,"lng":2,"name":"Park",}');
+  expect(JSON.parse(JSON.stringify(point))).toEqual({ name: 'Park', lat: 1, lng: 2 });
+});
+
 test('non-ASCII is written raw, as Android org.json does, even where Crockford would escape it', () => {
   // A curly apostrophe (U+2019), an en dash (U+2013) and an accented letter: all above the space, so all raw. Were
   // any of these escaped as \uXXXX, a backup's section hash would not match the one the app computes over the raw text.

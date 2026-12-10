@@ -111,7 +111,11 @@ test('a pill with nothing written in it yet asks nothing, wherever it is', () =>
 
 test('a clause true of everything earns no clause', () => {
   // `(a&b),(!a&c)` spreads to four clauses, and `a,!a` is one of them: every Pokémon is shiny or is not.
-  expect(clausesFor(any(all(yes('shiny'), yes('fire')), all(no('shiny'), yes('water'))))).not.toContain('shiny,!shiny');
+  expect(clausesFor(any(all(yes('shiny'), yes('fire')), all(no('shiny'), yes('water'))))).toEqual([
+    'shiny,water',
+    'fire,!shiny',
+    'fire,water',
+  ]);
 });
 
 test('a clause offering everything another offers earns no clause of its own', () => {
@@ -204,11 +208,10 @@ test('two groups over the same pills are not the same shared part', () => {
 test('a name that spells a group is not that group', () => {
   /*
    * What a part asks for is compared as text, so a pill and a group have to be told apart by more than what they say.
-   * A reader can type anything into the name box — only commas are split there, and a shared `#q=` fragment carries
-   * whatever text it likes — so every character `key` builds a group out of is one a name can hold. Read as one shared
-   * part, the name is lifted out of both branches and the group's own search is dropped with it: `shiny&lucky` stops
-   * being asked at all and the literal text is demanded instead, which is a different search rather than a missed
-   * reduction.
+   * The box reads `PUNCTUATION` between names, but a shared `#q=` fragment carries whatever text it likes, so every
+   * character `key` builds a group out of is one a name can hold. Read as one shared part, the name is lifted out of
+   * both branches and the group's own search is dropped with it: `shiny&lucky` stops being asked at all and the literal
+   * text is demanded instead, which is a different search rather than a missed reduction.
    */
   const spelled = named('all(shiny|lucky)');
   const tree = any(all(spelled, yes('fire')), all(all(yes('shiny'), yes('lucky')), yes('water')));
@@ -513,11 +516,11 @@ test('a swallowed phrase is named as the reader will see it, negation and all', 
 
 /*
  * A pill is one alternative within a clause, so the game's own separators inside one are a search the cards are not
- * showing. The two new boxes split on the comma for this reason — `takeMarked` in `pages/search.js` — where the rest
- * of the punctuation is the line the name box already draws and `parse.js` refuses on the way back.
+ * showing. The box reads a typed comma as an or for this reason (`PUNCTUATION` in `parse.ts`) rather than keeping it
+ * inside a pill.
  */
 
-test('a comma inside one pill is the game’s own or, which is why the boxes split on it', () => {
+test('a comma inside one pill is the game’s own or, which is why the box reads a typed one as an or', () => {
   const whole = clausesOf(all(named('@3crunch,bite'), yes('shiny')));
 
   // One pill on a card, two alternatives in the clause the game reads.
@@ -550,8 +553,7 @@ test('a phrase the shortcut leaves alone is not named', () => {
     /*
      * A slot digit between the `@` and the phrase, which is neither of the list's two bullets: both of those put the
      * phrase against the start of a token, where this has a `3` in front of it. Left unnamed because there is no
-     * recorded reading to name it with — the Move panel's help is where a move called after a shortcut is warned
-     * about, that being all there is to say. Pinned so the boundary is a decision rather than something that fell out.
+     * recorded reading to name it with. Pinned so the boundary is a decision rather than something that fell out.
      */
     all(named('@3counter')),
 

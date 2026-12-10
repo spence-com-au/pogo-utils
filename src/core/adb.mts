@@ -31,10 +31,8 @@ export const NO_ANSWER = `no answer after ${TIMEOUT_MS / 1000}s; is the phone st
  * Whether `type` would send this rather than refuse it: a space, and the characters a storage search is made of —
  * `<` and `>` among them for the type-effectiveness searches, and `.` for Mr. Mime. `type` single-quotes the text, so
  * none of them reaches the shell as anything but itself; a `'` would end the quote, and is refused with the rest.
- * Exported so a caller can refuse a term before it has driven the phone to the box it meant to type into, `type`
- * throwing there leaving storage open with the keyboard up.
  */
-export const typeable = (text: string) => /^[\w&,!@#*+<>.-]*$/.test(text.replaceAll(' ', ''));
+const typeable = (text: string) => /^[\w&,!@#*+<>.-]*$/.test(text.replaceAll(' ', ''));
 
 /**
  * Whether `launch` would start this rather than refuse it: an Android package name, dot-separated segments that each
@@ -291,7 +289,7 @@ export const KEY = { BACK: 4, ENTER: 66, DEL: 67, MOVE_END: 123 } as const;
  * Generous because generosity is free — `device.key` sends every code in one `input keyevent`, and a backspace on an
  * empty field does nothing. A term typed into the box by hand can still exceed it; clear it by hand too.
  */
-export const CLEAR_KEYS = 300;
+const CLEAR_KEYS = 300;
 
 /** Replaces what the focused search box holds with `term`: cleared by `CLEAR_KEYS`, typed unless empty, and entered. */
 export async function replaceSearch(device: Device, term: string): Promise<void> {

@@ -16,7 +16,7 @@ import { expect, test } from 'vitest';
 import { all, any, assignments, holds, named, no, shape, yes } from '../testing/search.js';
 import { clausesOf } from './clauses.js';
 import { read } from './parse.js';
-import { GROUPS, RANGES, SHORTCUTS, TERMS_BY_ID } from './terms.js';
+import { CATEGORIES, RANGES, SHORTCUTS, TERMS_BY_ID } from './terms.js';
 import { group, isGroup, NESTING, type Node } from './tree.js';
 
 /** The tree a query describes, having described none being a failure rather than an answer. */
@@ -380,7 +380,7 @@ test('a buddy candy distance arrives as the `candykm` pill it is, in each of the
 test('a bare span that a generation chip already spells arrives as that chip', () => {
   // `1-151` is both the Gen 1 term and a dex span, and the two write the same string — so the pill that says *Gen 1*
   // is the better of the two to draw. Anything the table does not spell falls through to the dex range.
-  const gen1 = GROUPS.find((one) => one.id === 'generation')?.terms[0];
+  const gen1 = CATEGORIES.find((one) => one.id === 'generation')?.terms[0];
 
   expect(gen1?.term).toBe('1-151');
 
@@ -532,10 +532,10 @@ test('every string this page writes out of readable pills, it reads back into th
 
 test('a name holding the page’s own punctuation is where the round trip stops, and it says so', () => {
   /*
-   * The name box splits on commas and leaves the rest alone, so a reader can put anything else in a name — including
-   * the characters this page gives a meaning the game does not have. The game has no brackets at all, so `Mr. Mime
-   * (shiny)` is a perfectly good name to send it and a string this reader cannot take back; `|` is the game's own
-   * second spelling of `&`, so a name holding one comes back as the two pills it asks for.
+   * The box reads `PUNCTUATION` between names, but a shared `#q=` fragment can put anything in one — including the
+   * characters this page gives a meaning the game does not have. The game has no brackets at all, so `Mr. Mime (shiny)`
+   * is a perfectly good name to send it and a string this reader cannot take back; `|` is the game's own second
+   * spelling of `&`, so a name holding one comes back as the two pills it asks for.
    *
    * Which is why the sweep above is over the pills a typed query returns: none of them holds any of this, and the
    * property is false of the ones that do rather than merely untested. A refusal a reader can act on is the answer

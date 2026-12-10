@@ -52,32 +52,27 @@ import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 
-const { values: options, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    serial: { type: 'string' },
-    help: { type: 'boolean', default: false },
-  },
-});
-
-const [command = 'help', ...rest] = options.help ? [] : positionals;
-
 /** The synopsis out of this file's own header. */
 const USAGE = usageOf(import.meta.url);
 
-const power = command === 'screen-off' ? 'off' : command === 'screen-on' ? 'on' : undefined;
+// Everything that can throw, `parseArgs` on a bad flag included, runs in here so the one `catch` below reports it.
+async function run() {
+  const { values: options, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      serial: { type: 'string' },
+      help: { type: 'boolean', default: false },
+    },
+  });
 
-if (power && rest.length === 0) {
-  const dex = readFileSync(new URL('../src/tools/adb/screen-power/ScreenPower.dex', import.meta.url));
+  const [command = 'help', ...rest] = options.help ? [] : positionals;
+  const power = command === 'screen-off' ? 'off' : command === 'screen-on' ? 'on' : undefined;
 
-  try {
+  if (power && rest.length === 0) {
+    const dex = readFileSync(new URL('../src/tools/adb/screen-power/ScreenPower.dex', import.meta.url));
+
     await screenPower(adbCli(options.serial), dex, power);
-  } catch (error) {
-    console.error(said(error));
-    process.exitCode = 1;
-  }
-} else if (command === 'about' && rest.length === 0) {
-  try {
+  } else if (command === 'about' && rest.length === 0) {
     const { maker, model, android, screen, battery } = await new Device(adbCli(options.serial)).about();
 
     // One line per field the phone named, in the order a reader skims; a field it did not name — as the demo phone
@@ -92,14 +87,8 @@ if (power && rest.length === 0) {
     ].filter((line): line is string => typeof line === 'string');
 
     console.log(lines.join('\n'));
-  } catch (error) {
-    console.error(said(error));
-    process.exitCode = 1;
-  }
-} else if (command === 'find' && rest.length === 1 && rest[0] !== undefined) {
-  const name = rest[0];
-
-  try {
+  } else if (command === 'find' && rest.length === 1 && rest[0] !== undefined) {
+    const name = rest[0];
     const path = await new Device(adbCli(options.serial)).locate(name);
 
     if (path === null) {
@@ -108,17 +97,11 @@ if (power && rest.length === 0) {
     } else {
       console.log(path);
     }
-  } catch (error) {
-    console.error(said(error));
-    process.exitCode = 1;
-  }
-} else if (command === 'pull' && rest[0] !== undefined && rest.length <= 2) {
-  // `rest[0]` here rather than a destructure, so `noUncheckedIndexedAccess` narrows the first argument with the guard
-  // above: a destructured binding does not pick up the narrowing on `rest[0]` that the condition carries.
-  const name = rest[0];
-  const local = rest[1];
-
-  try {
+  } else if (command === 'pull' && rest[0] !== undefined && rest.length <= 2) {
+    // `rest[0]` here rather than a destructure, so `noUncheckedIndexedAccess` narrows the first argument with the
+    // guard above: a destructured binding does not pick up the narrowing on `rest[0]` that the condition carries.
+    const name = rest[0];
+    const local = rest[1];
     const remote = await new Device(adbCli(options.serial)).locate(name);
 
     if (remote === null) {
@@ -141,11 +124,15 @@ if (power && rest.length === 0) {
     // succeeded, since reporting a readable path beats an ENOENT from the follow-up stat.
     const landed = statSync(dest, { throwIfNoEntry: false })?.isDirectory() ? join(dest, basename(remote)) : dest;
     console.log(landed);
-  } catch (error) {
-    console.error(said(error));
-    process.exitCode = 1;
+  } else {
+    (command === 'help' ? console.log : console.error)(USAGE);
+    process.exitCode = command === 'help' ? 0 : 1;
   }
-} else {
-  (command === 'help' ? console.log : console.error)(USAGE);
-  process.exitCode = command === 'help' ? 0 : 1;
+}
+
+try {
+  await run();
+} catch (error) {
+  console.error(said(error));
+  process.exitCode = 1;
 }

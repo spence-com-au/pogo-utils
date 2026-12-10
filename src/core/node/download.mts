@@ -49,9 +49,8 @@ const STRINGS =
 const PROTOS = '@na-ji/pogo-protos/compiled.d.ts';
 
 /**
- * What `pogo_assets` holds under `ICON_DIR`, which is 3,792 names in 874 KB and the only thing that says whether a form
- * has artwork at all. The contents endpoint caps at 1,000 entries and would truncate silently, where this one answers
- * `truncated: false`.
+ * What `pogo_assets` holds under `ICON_DIR`, the only thing that says whether a form has artwork at all. The contents
+ * endpoint caps at 1,000 entries and would truncate silently, where this one answers `truncated: false`.
  */
 const ICON_INDEX =
   'https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master:' + encodeURIComponent(ICON_DIR);
@@ -61,16 +60,16 @@ const ICON_INDEX =
  * name and a week's grace alone, so a fixed name across a change of directory answers the new URL with the old
  * directory's listing until the week is out.
  *
- * Exported for `cli.test.mts` and `inventory/node/test-phone.mts`, which seed a cache to keep the tests off the
- * network: a name transcribed there would seed a file the reader no longer asks for, and the test would pass on a
- * download it meant to have prevented.
+ * Exported for `test-cache.mts`, `inventory/node/test-phone.mts` and `download.test.mts`, which seed a cache to keep
+ * the tests off the network: a name transcribed there would seed a file the reader no longer asks for, and the test
+ * would pass on a download it meant to have prevented.
  */
 export const ICON_CACHE = `icons-${ICON_DIR.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;
 
 /**
  * Where the game master is cached, named for whose dump it is and derived from `GAME_MASTER` for the reason
  * `ICON_CACHE` is: a fixed name across a change of source answers the new one with the old one's copy until the week
- * is out. Exported for `cli.test.mts` and `inventory/node/test-phone.mts`, which seed it.
+ * is out. Exported for `test-cache.mts`, `inventory/node/test-phone.mts` and `download.test.mts`, which seed it.
  */
 export const GAME_MASTER_CACHE = `game-master-${new URL(GAME_MASTER).pathname.split('/')[1]?.toLowerCase()}.json`;
 
@@ -277,17 +276,17 @@ function iconName(index: ReadonlySet<string>, dex: number, suffix: string, form:
 }
 
 /**
- * The directory listing, which makes a form's artwork addressable without probing for it: fetching the 162 files that
- * exist beats probing all 237, and it is what lets a family short of one icon be reported once ahead of the download
- * rather than discovered as a 404 per form on every scan. An improvement rather than a prerequisite, so failing to
- * read one costs the artwork narrowing and not the scan.
+ * The directory listing, which makes a form's artwork addressable without probing for it: fetching the files that exist
+ * beats probing every candidate name, and it is what lets a family short of one icon be reported once ahead of the
+ * download rather than discovered as a 404 per form on every scan. An improvement rather than a prerequisite, so
+ * failing to read one costs the artwork narrowing and not the scan.
  */
 async function iconIndex(dir: string, refresh: boolean): Promise<ReadonlySet<string>> {
   try {
     // Refused rather than read: a truncated listing is the stale directory's failure by another route — every name it
     // carries resolves, and the forms whose icon it dropped go unnarrowed with nothing to say so. Thrown from the
-    // decode so `cachedAs` drops the copy, which kept would answer for the week. There is room for now, 895 KB against
-    // the tree endpoint's 7 MB, but headroom is not a guard.
+    // decode so `cachedAs` drops the copy, which kept would answer for the week. Headroom under the tree endpoint's
+    // 7 MB limit is not a guard.
     const listing = await cachedAs(dir, ICON_CACHE, ICON_INDEX, refresh, (bytes) => {
       const parsed = JSON.parse(String(bytes)) as { tree?: { path: string }[]; truncated?: boolean };
 
@@ -885,8 +884,8 @@ export async function cached(dir: string, file: string, url: string, refresh: bo
   }
 
   // Ungated, because the week's grace above already gates it: this line is reached only where the copy is missing or
-  // out of date, so it prints on the cold or stale run and never on the warm one `--verbose` was added to quieten. That
-  // is also the run that has minutes of silence to account for, and a flag cannot be added once the wait has started.
+  // out of date, so it prints on the cold or stale run and never on the warm one. That is also the run that has minutes
+  // of silence to account for, and a flag cannot be added once the wait has started.
   console.error(`Downloading ${url}`);
 
   let bytes: Buffer;
@@ -929,7 +928,7 @@ export async function cached(dir: string, file: string, url: string, refresh: bo
  *
  * Named here rather than at the two callers, because they are the ones that cannot: each relays a failure as a
  * two-space continuation rather than a crash, and a message naming nothing says neither which of the three files nor
- * which of ~162 icons went unread.
+ * which icon went unread.
  *
  * The copy is dropped rather than kept, this being the only place that knows it is no good — `cached` would read it
  * back for the rest of the week, past its own `Downloading` line. Dropped whether it was downloaded here or read off
