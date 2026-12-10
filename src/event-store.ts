@@ -66,7 +66,8 @@ export interface CardsFilter {
  * weekly Spotlight Hour arrives unrecognised every week and would mark itself for ever, reporting nothing. Hence
  * `settleSeen` storing none of them either.
  *
- * Nothing is new before the first feed has settled the seen record, so a slow fetch cannot flash badges over every card.
+ * Nothing is new before the first feed has settled the seen record, so a slow fetch cannot flash badges over every
+ * card.
  */
 export function isNew(prefs: Prefs, ev: ParsedEvent) {
   return prefs.seen !== null && !RECURRING.has(ev.eventType) && !covers(prefs.seen, ev);
