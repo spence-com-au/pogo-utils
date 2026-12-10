@@ -86,6 +86,24 @@ export default [
       'The battle tool reaches what it shares with the inventory through `src/core/`.',
     ),
   },
+
+  // `rowsOf` decodes PGSharp's export once, and Search reads what it decoded: a `row.raw` read here would decode the
+  // export's enums a second time, in a module nothing ties to `snapshot.mts`. The tests still find a fixture's row by
+  // its `raw.formName`, and `String.raw` is a template tag, not a row.
+  {
+    files: ['src/search/**'],
+    ignores: ['src/search/**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "MemberExpression[property.name='raw']:not([object.name='String']), ObjectPattern > Property[key.name='raw']",
+          message: 'Search reads the `Row` that `rowsOf` decoded, not the export’s own enums under `raw`.',
+        },
+      ],
+    },
+  },
 ];
 
 /**

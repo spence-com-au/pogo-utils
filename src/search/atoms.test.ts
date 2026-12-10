@@ -801,11 +801,7 @@ test('`caught(…)` turns Copy off and comes back through a link and the box as 
 });
 
 /** The plain Charmander caught during the events given, by the keys the export names them by. */
-const atEvents = (...originEvents: string[]): Row => {
-  const row = byForm('CharmanderNormal');
-
-  return { ...row, raw: { ...row.raw, originEvents } };
-};
+const atEvents = (...events: string[]): Row => ({ ...byForm('CharmanderNormal'), events });
 
 test('`event(…)` reads as one pill holding the value as typed', () => {
   expect(onlyLeaf('event(gofest 2026)')).toEqual({ kind: 'atom', name: 'event', value: 'gofest 2026', negated: false });
@@ -822,13 +818,13 @@ test('`event(…)` finds a key with its spaces and underscores folded out of bot
   const pikachu = byForm('PikachuNormal');
   const sinistea = byForm('SinisteaAHalloween202601');
 
-  expect(pikachu.raw.originEvents).toEqual(['gofest2026']);
+  expect(pikachu.events).toEqual(['gofest2026']);
   expect(judged('event', 'gofest 2026', pikachu)).toBe(true);
   expect(judged('event', 'gofest2026', pikachu)).toBe(true);
   expect(judged('event', 'GO Fest', pikachu)).toBe(true);
   expect(judged('event', 'community day', pikachu)).toBe(false);
 
-  expect(sinistea.raw.originEvents).toEqual(['community_day_snivy_event_name']);
+  expect(sinistea.events).toEqual(['community_day_snivy_event_name']);
   expect(judged('event', 'community day', sinistea)).toBe(true);
   expect(judged('event', 'community_day', sinistea)).toBe(true);
   expect(judged('event', 'snivy', sinistea)).toBe(true);

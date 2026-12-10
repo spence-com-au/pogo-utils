@@ -120,12 +120,12 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('item, tradeevolve', multiEevee)).toBe('no');
   expect(ask('evolvequest', multiEevee)).toBe('unsure');
 
-  // A costume the export gives by its number is exact, whichever variants the icons draw: the game's enum numbers
-  // `FALL_2022` 57 and `FALL_2022_NOEVOLVE` 58. No Eevee icon draws Fall 2022, so its name alone settles nothing.
-  const fallEevee = (costume: number): Row => ({ ...eevee, costume: ['Fall 2022'], raw: { ...eevee.raw, costume } });
+  // A costume the export gives by its number is exact, whichever variants the icons draw: the game's enum says whether
+  // it can evolve. No Eevee icon draws Fall 2022, so its name alone settles nothing.
+  const fallEevee = (costumeEvolves: boolean): Row => ({ ...eevee, costume: ['Fall 2022'], costumeEvolves });
   expect(ask('evolvequest', { ...eevee, costume: ['Fall 2022'] })).toBe('unsure');
-  expect(ask('evolvequest & !item & !tradeevolve', fallEevee(57))).toBe('yes');
-  expect(ask('item, tradeevolve, evolvequest', fallEevee(58))).toBe('no');
+  expect(ask('evolvequest & !item & !tradeevolve', fallEevee(true))).toBe('yes');
+  expect(ask('item, tradeevolve, evolvequest', fallEevee(false))).toBe('no');
 
   // An enum-only null row — `formName` named no form-costume and the game master had no non-form name to
   // enumerate — is a costume the data does not describe. Nothing can be said about where it evolves, so every
@@ -382,7 +382,7 @@ test('how it was got and what it shows are the export’s own fields', () => {
   expect(ask('locationbackground, specialbackground, profilebackground', PIKACHU)).toBe('no');
 
   // A card newer than the game master is a background of a kind not known yet.
-  const newer = { ...MAROWAK, background: null };
+  const newer: Row = { ...MAROWAK, background: null, profileBackground: null };
 
   expect(ask('background', newer)).toBe('yes');
   expect(ask('locationbackground', newer)).toBe('unsure');
@@ -431,16 +431,16 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   expect(ask('raid, research, rocket, gbl, snapshot', DRAGONITE)).toBe('no');
   expect(ask('remoteraid, exraid, megaraid, primalraid', DRAGONITE)).toBe('no');
 
-  for (const originDetailCase of [8, 10, 11, 12]) {
-    const row: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, originDetailCase } };
+  for (const origin of ['tutorial', 'station', 'incense', 'disk'] as const) {
+    const row: Row = { ...PIKACHU, origin };
 
     expect(ask('raid, research, rocket, gbl, snapshot', row)).toBe('no');
     expect(ask('remoteraid, exraid, megaraid, primalraid', row)).toBe('no');
   }
 
-  // Case 0 records no origin, and neither does an export that leaves `originDetail` out, which UnownR stands in
-  // for. The game's own search finds neither under any origin term, so every one reads `no`.
-  const NO_ORIGIN: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, originDetailCase: 0 } };
+  // No origin recorded, as an export that leaves `originDetail` out is, which UnownR stands in for. The game's own
+  // search finds none of these under any origin term, so every one reads `no`.
+  const NO_ORIGIN: Row = { ...PIKACHU, origin: 'none' };
 
   for (const row of [NO_ORIGIN, byForm('UnownR')]) {
     expect(ask('raid, research, rocket, gbl, snapshot', row)).toBe('no');
@@ -448,7 +448,7 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   }
 
   // A case past the game's enum is a kind of catch newer than this reader, which the game might count under a pill.
-  const NEWER: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, originDetailCase: 14 } };
+  const NEWER: Row = { ...PIKACHU, origin: null };
   expect(ask('raid, research, rocket, gbl, snapshot', NEWER)).toBe('unsure');
 });
 
@@ -582,7 +582,7 @@ test('a name is folded as the suggestions fold it, and text that folds to nothin
 
 test('a move the game data does not number is unsure in its own slot and shifts no other', () => {
   // A fast move and a first charged move Niantic added since the game master was vendored, then Discharge.
-  const unnamed: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, move1: 99999, move2: 99998, move3: 35 } };
+  const unnamed: Row = { ...PIKACHU, slots: [99999, 99998, 'Discharge'] };
 
   expect(ask('@3discharge & @electric', unnamed)).toBe('yes');
   expect(ask('@2discharge', unnamed)).toBe('unsure');
@@ -613,21 +613,10 @@ test('a move typed behind a slot is asked of that slot', () => {
   expect(ask('@1disch', UNKNOWN)).toBe('no');
 });
 
-/** The number the game gives a move, by its name, as the export names a Pokémon's moves. */
-function numbered(move: string) {
-  const entry = Object.entries(DATA.moveNumbers).find(([, name]) => name === move);
-
-  if (!entry) {
-    throw new Error(`the game data has no ${move}`);
-  }
-
-  return Number(entry[0]);
-}
-
 /** One of the fixture's Pokémon holding these moves instead, a fast one and one or two charged ones. */
-const holding = (row: Row, fast: string, charged: string, second?: string): Row => ({
+const holding = (row: Row, fast: string, charged: string, second: string | null = null): Row => ({
   ...row,
-  raw: { ...row.raw, move1: numbered(fast), move2: numbered(charged), move3: second ? numbered(second) : 0 },
+  slots: [fast, charged, second],
 });
 
 test('a special move is one no TM teaches the Pokémon’s form', () => {
@@ -659,11 +648,11 @@ test('a special move asked of a slot is asked of that slot alone', () => {
 });
 
 test('a special move is unsure where the move or the form is one the game data does not know', () => {
-  const unnamed: Row = { ...PIKACHU, raw: { ...PIKACHU.raw, move1: 99999, move3: numbered('Surf') } };
+  const unnamed: Row = { ...PIKACHU, slots: [99999, 'Discharge', 'Surf'] };
 
   expect(ask('@special', unnamed)).toBe('yes');
   expect(ask('@1special', unnamed)).toBe('unsure');
-  expect(ask('@special', { ...PIKACHU, raw: { ...PIKACHU.raw, move1: 99999 } })).toBe('unsure');
+  expect(ask('@special', { ...PIKACHU, slots: [99999, 'Discharge', null] })).toBe('unsure');
   expect(ask('@special', UNKNOWN)).toBe('unsure');
 });
 
@@ -677,7 +666,7 @@ test('an Adventure Effect is a move of the Pokémon’s that has one', () => {
   expect(ask('!adventureeffect', PIKACHU)).toBe('yes');
 
   // A move the game data has no name for could be a new one with an effect.
-  expect(ask('adventureeffect', { ...PIKACHU, raw: { ...PIKACHU.raw, move2: 99999 } })).toBe('unsure');
+  expect(ask('adventureeffect', { ...PIKACHU, slots: ['Quick Attack', 99999, null] })).toBe('unsure');
 });
 
 test('a tag typed by its name is one of the Pokémon’s own, whatever its case', () => {
@@ -846,8 +835,11 @@ test('the Legacy movesets preset finds a species holding its own legacy move and
   // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
   const holdingOnly = (dex: number, term: string): Row => {
     const [, slot, name] = /^@([123]?)(.+)$/.exec(term) ?? [];
-    const number = numbered(Object.values(DATA.moveNumbers).find((move) => move.toLowerCase() === name) ?? name ?? '');
-    const moves = slot === '1' ? { move1: number, move2: 0 } : { move1: 0, move2: number };
+    const move = Object.values(DATA.moveNumbers).find((one) => one.toLowerCase() === name);
+
+    if (move === undefined) {
+      throw new Error(`the game data has no ${name ?? term}`);
+    }
 
     return {
       ...PIKACHU,
@@ -855,7 +847,7 @@ test('the Legacy movesets preset finds a species holding its own legacy move and
       species: `#${dex}`,
       form: null,
       costume: [],
-      raw: { ...PIKACHU.raw, ...moves, move3: 0 },
+      slots: slot === '1' ? [move, null, null] : [null, move, null],
     };
   };
 
@@ -908,11 +900,12 @@ test('the Special moves preset finds a special move, and not Frustration, Return
 });
 
 test('the Apex preset finds a Shadow or purified Lugia or Ho-Oh from Research, and nothing short of that', () => {
-  /** `originDetailCase` for a Research reward, and for a raid. */
-  const RESEARCH = 4;
-  const RAID = 3;
-
-  const caught = (dex: number, species: string, kind: 'shadow' | 'purified' | null, origin = RESEARCH): Row => ({
+  const caught = (
+    dex: number,
+    species: string,
+    kind: 'shadow' | 'purified' | null,
+    origin: Row['origin'] = 'quest',
+  ): Row => ({
     ...PIKACHU,
     dex,
     species,
@@ -920,7 +913,7 @@ test('the Apex preset finds a Shadow or purified Lugia or Ho-Oh from Research, a
     costume: [],
     shadow: kind === 'shadow',
     purified: kind === 'purified',
-    raw: { ...PIKACHU.raw, originDetailCase: origin },
+    origin,
   });
 
   judgesPreset('apex', [
@@ -930,8 +923,8 @@ test('the Apex preset finds a Shadow or purified Lugia or Ho-Oh from Research, a
     ['a purified Ho-Oh from Research', caught(250, 'Ho-Oh', 'purified'), 'yes'],
     ['a Lugia from Research', caught(249, 'Lugia', null), 'no'],
     ['a Ho-Oh from Research', caught(250, 'Ho-Oh', null), 'no'],
-    ['a Shadow Lugia from a raid', caught(249, 'Lugia', 'shadow', RAID), 'no'],
-    ['a purified Ho-Oh from a raid', caught(250, 'Ho-Oh', 'purified', RAID), 'no'],
+    ['a Shadow Lugia from a raid', caught(249, 'Lugia', 'shadow', 'raid'), 'no'],
+    ['a purified Ho-Oh from a raid', caught(250, 'Ho-Oh', 'purified', 'raid'), 'no'],
     ['a Shadow Tyranitar from Research', caught(248, 'Tyranitar', 'shadow'), 'no'],
     ['a Shadow Celebi from Research', caught(251, 'Celebi', 'shadow'), 'no'],
   ]);

@@ -313,7 +313,7 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
   tag: tally(rows.flatMap((row) => row.tags)),
 
   // Each event by its key with the underscores read as spaces, which is how a reader would write it and still finds it.
-  event: tally(rows.flatMap((row) => row.raw.originEvents.map((key) => key.replaceAll('_', ' ')))),
+  event: tally(rows.flatMap((row) => row.events.map((key) => key.replaceAll('_', ' ')))),
   ball: tally(rows.flatMap((row) => (row.ball === null || row.ball === 'none' ? [] : [row.ball]))),
 });
 

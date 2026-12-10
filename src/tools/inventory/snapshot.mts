@@ -159,9 +159,8 @@ export interface Mon {
 
   /**
    * How this Pokémon came into the account. `originDetailCase` is an enum the game stamps on every new catch, its inner
-   * `originDetail` always null on the exports seen so far; `Raw` documents the values this reader could place and
-   * `judge.ts` answers the Search page's origin terms off it. Null on a row the game left blank — the schema check and
-   * the row converter both allow it.
+   * `originDetail` always null on the exports seen so far, and `ORIGINS` names its values. Null on a row the game left
+   * blank — the schema check and the row converter both allow it.
    */
   originDetail?: { originDetailCase: number; originDetail?: unknown } | null;
 
@@ -221,37 +220,7 @@ export function trainerOf(snapshot: Snapshot): Trainer | null {
   return typeof name === 'string' && name !== '' ? { name } : null;
 }
 
-/**
- * The raw game IDs a row was derived from, kept beside it so a resolution gone wrong is visible.
- *
- * `originDetailCase` is the game's enum for how the Pokémon was caught: which branch of the oneof in
- * `Holoholo.Rpc.PokemonCreateDetail` is set. Niantic does not document it. The names below are the ones a decompiled
- * 0.433.1 client gives `PokemonCreateDetail.OriginDetailOneofCase`, and the user's own export of 13486 Pokémon agrees
- * with every case it holds: the 752 in case 2 all have `hatchedFromEgg: true`, the 122 in case 6 are all Shadow or
- * Purified, and the 341 in case 13 all have a `breadModeEnum` of 1 or 2. Bread is Niantic's name for Dynamax.
- *
- * | Case | Name          | Count | Meaning                                       |
- * | ---- | ------------- | ----- | --------------------------------------------- |
- * |    0 | `NONE`        |   195 | No branch set: the game recorded no origin    |
- * |    1 | `WILD`        |  5303 | Wild encounter                                |
- * |    2 | `EGG`         |   752 | Hatched from an egg                           |
- * |    3 | `RAID`        |  1993 | Raid boss catch (incl. Mega, Remote, Shadow)  |
- * |    4 | `QUEST`       |  1923 | Field, Timed or Special Research reward       |
- * |    5 | `VSSEEKER`    |    91 | GO Battle League encounter reward             |
- * |    6 | `INVASION`    |   122 | Team GO Rocket catch                          |
- * |    7 | `PHOTOBOMB`   |    42 | Photobomb (snapshot)                          |
- * |    8 | `TUTORIAL`    |     0 | The starter caught in the tutorial            |
- * |    9 | `POSTCARD`    |    26 | Vivillon postcard unlock                      |
- * |   10 | `STATION`     |     5 | Caught at a Power Spot                        |
- * |   11 | `INCENSE`     |     0 | Incense encounter                             |
- * |   12 | `DISK`        |     0 | Lure Module encounter                         |
- * |   13 | `BREADBATTLE` |   341 | Max Battle catch (Dynamax or Gigantamax)      |
- *
- * Case 0 and a missing `originDetail` both mean no origin was recorded. The export's 195 case-0 Pokémon run from 2018
- * to 2026, and the 97 from before 2021 are all evolved species. Its 2684 rows with no `originDetail` were caught
- * between 2016 and 2020, before the game wrote one. The game's own origin search finds neither, so the Search
- * page's origin pills answer `no` on both, as `judge.ts` sets out.
- */
+/** The raw game IDs a row was derived from, kept beside it so a resolution gone wrong is visible. */
 export interface Raw {
   id: string;
   pokemonId: number;
@@ -304,6 +273,61 @@ export const BALLS = {
 export type Ball = (typeof BALLS)[keyof typeof BALLS];
 
 /**
+ * How a Pokémon was caught, by the game's `originDetailCase`: which branch of the oneof in
+ * `Holoholo.Rpc.PokemonCreateDetail` is set, numbered as the branch's field is and named after it, as `wild_detail` is
+ * `wild`. Niantic does not document it. `snapshot.test.mts` holds the numbers to the protocol package's, a decompiled
+ * 0.433.1 client gives `PokemonCreateDetail.OriginDetailOneofCase` the same names upper-cased, and the user's own
+ * export of 13486 Pokémon agrees with every case it holds: the 752 in case 2 all have `hatchedFromEgg: true`, the 122
+ * in case 6 are all Shadow or Purified, and the 341 in case 13 all have a `breadModeEnum` of 1 or 2. Bread is Niantic's
+ * name for Dynamax.
+ *
+ * | Case | Name          | Count | Meaning                                      |
+ * | ---- | ------------- | ----- | -------------------------------------------- |
+ * |    0 | `none`        |   195 | No branch set: the game recorded no origin   |
+ * |    1 | `wild`        |  5303 | Wild encounter                               |
+ * |    2 | `egg`         |   752 | Hatched from an egg                          |
+ * |    3 | `raid`        |  1993 | Raid boss catch (incl. Mega, Remote, Shadow) |
+ * |    4 | `quest`       |  1923 | Field, Timed or Special Research reward      |
+ * |    5 | `vsseeker`    |    91 | GO Battle League encounter reward            |
+ * |    6 | `invasion`    |   122 | Team GO Rocket catch                         |
+ * |    7 | `photobomb`   |    42 | Photobomb (snapshot)                         |
+ * |    8 | `tutorial`    |     0 | The starter caught in the tutorial           |
+ * |    9 | `postcard`    |    26 | Vivillon postcard unlock                     |
+ * |   10 | `station`     |     5 | Caught at a Power Spot                       |
+ * |   11 | `incense`     |     0 | Incense encounter                            |
+ * |   12 | `disk`        |     0 | Lure Module encounter                        |
+ * |   13 | `breadbattle` |   341 | Max Battle catch (Dynamax or Gigantamax)     |
+ *
+ * Case 0 and a missing `originDetail` both mean no origin was recorded. The export's 195 case-0 Pokémon run from 2018
+ * to 2026, and the 97 from before 2021 are all evolved species. Its 2684 rows with no `originDetail` were caught
+ * between 2016 and 2020, before the game wrote one. The game's own origin search finds neither, so the Search page's
+ * origin pills answer `no` on both, as `judge.ts` sets out.
+ */
+export const ORIGINS = {
+  1: 'wild',
+  2: 'egg',
+  3: 'raid',
+  4: 'quest',
+  5: 'vsseeker',
+  6: 'invasion',
+  7: 'photobomb',
+  8: 'tutorial',
+  9: 'postcard',
+  10: 'station',
+  11: 'incense',
+  12: 'disk',
+  13: 'breadbattle',
+} as const satisfies Record<number, string>;
+
+export type Origin = (typeof ORIGINS)[keyof typeof ORIGINS];
+
+/**
+ * The move in one slot: its name, the game's number for a move the game master does not name — one Niantic added since
+ * it was last vendored — or null for an empty slot.
+ */
+export type Slot = string | number | null;
+
+/**
  * A Pokémon's gender in the game's own search terms: `genderunknown` is what the game calls a species with no gender,
  * so each value but `none` is the search that finds the Pokémon it describes. `none` is a Pokémon none of the three
  * finds: in the game, none of them finds Eternatus, whose gender the export leaves unset.
@@ -349,6 +373,16 @@ export interface Row {
   notes: string[];
   costume: string[] | null;
 
+  /**
+   * Whether its costume lets it evolve, where the game's costume enum numbers the costume and so says: `_NOEVOLVE` at
+   * the end of the enum's name is a costume that cannot. Null for no costume, one named by its form, whose own
+   * evolutions say, and one numbered past the vended enum.
+   */
+  costumeEvolves: boolean | null;
+
+  /** The fast move, then the first and second charged, each in the slot the game holds it in. */
+  slots: [Slot, Slot, Slot];
+
   /** Its size badge, `average` for the middle band, which draws none, and null for a size the export cannot settle. */
   size: Size | 'average' | null;
 
@@ -370,6 +404,12 @@ export interface Row {
   /** What its background shows, `none` for no background, and null for a card too new for the game master to know. */
   background: Background | 'none' | null;
 
+  /**
+   * Whether a trainer's profile can show its background, which the game master marks card by card: false for no
+   * background, and null for a card too new for the game master to know.
+   */
+  profileBackground: boolean | null;
+
   /** Its Mega level, 0 for one never Mega Evolved. */
   megaLevel: number;
 
@@ -385,6 +425,15 @@ export interface Row {
    * which a ball newer than this table would have.
    */
   ball: Ball | 'none' | null;
+
+  /**
+   * How it was caught, `none` where the game recorded no origin — case 0, or an export that leaves `originDetail` out —
+   * and null for a case past `ORIGINS`, a kind of catch newer than the table.
+   */
+  origin: Origin | 'none' | null;
+
+  /** The event badges it was caught under, by the game's own ids, as `Mon`'s `originEvents` gives them. */
+  events: readonly string[];
 
   /** Its Max move levels, all 0 for a Pokémon with none. */
   maxMoves: MaxMoves;
@@ -523,15 +572,19 @@ function genderOf(code: number, form: Form | null): Gender | null {
   return stated ?? (code === 0 && form?.genderless === true ? 'none' : null);
 }
 
+/** The move in each slot, by its name where the game master numbers it, and by its number where it does not. */
+function slotsOf(moveNumbers: GameData['moveNumbers'], mon: Mon): Row['slots'] {
+  const slot = (number: number): Slot => (number === 0 ? null : (moveNumbers[number] ?? number));
+
+  return [slot(mon.move1), slot(mon.move2), slot(mon.move3)];
+}
+
 /** The fast move and the charged moves, by name, a move the game master does not number left out. */
-function movesOf(moveNumbers: GameData['moveNumbers'], mon: Mon): Moves {
-  const charged = [mon.move2, mon.move3].flatMap((id) => {
-    const name = id ? moveNumbers[id] : undefined;
-
-    return name === undefined ? [] : [name];
-  });
-
-  return { fast: (mon.move1 ? moveNumbers[mon.move1] : undefined) ?? null, charged };
+function movesOf([fast, ...charged]: Row['slots']): Moves {
+  return {
+    fast: typeof fast === 'string' ? fast : null,
+    charged: charged.filter((move) => typeof move === 'string'),
+  };
 }
 
 /** The Max move levels `breadMoves` lists, by `BreadMove`'s numbering. A kind past the three is left out. */
@@ -568,13 +621,9 @@ function backgroundOf(data: GameData, card: number): Row['background'] {
   return card === 0 ? 'none' : (data.backgrounds[card] ?? null);
 }
 
-/** The ball a Pokémon was caught in, by its number: 0 is the enum's unset, and a number `BALLS` lacks is null. */
-function ballOf(number: number): Row['ball'] {
-  if (number === 0) {
-    return 'none';
-  }
-
-  return Object.hasOwn(BALLS, number) ? BALLS[number as keyof typeof BALLS] : null;
+/** A number in one of the game's enums by its name in `table`: `none` for the enum's unset 0, null for one it lacks. */
+function named<Name extends string>(table: Readonly<Record<number, Name>>, number: number): Name | 'none' | null {
+  return number === 0 ? 'none' : (table[number] ?? null);
 }
 
 /** The row for one stored Pokémon. */
@@ -587,7 +636,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
   // A form-named costume (`worn`) is exact, and so is one the game's costume enum numbers. One numbered past the vended
   // enum is every costume the dex could be wearing, and the empty list is a Pokémon wearing none.
   const number = display?.costume ?? 0;
-  const numbered = data.costumes[number];
+  const numbered = worn === null && number !== 0 ? data.costumes[number] : undefined;
   const costume =
     worn !== null
       ? [worn]
@@ -596,6 +645,9 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
         : numbered !== undefined
           ? [numbered.name]
           : enumCostumes(data, form?.dex ?? null);
+
+  const slots = slotsOf(data.moveNumbers, mon);
+  const background = backgroundOf(data, card);
 
   return {
     index,
@@ -612,6 +664,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     }),
 
     costume,
+    costumeEvolves: numbered?.evolves ?? null,
     shiny: display?.shiny ?? false,
     lucky: mon.isLucky,
     bestBuddy: display?.pokemonBadge === BEST_BUDDY,
@@ -623,7 +676,8 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     hp: mon.maxStamina,
     levels: levelsOf(data, mon.cpMultiplier + mon.additionalCpMultiplier),
     iv: { attack: mon.individualAttack, defense: mon.individualDefense, stamina: mon.individualStamina },
-    moves: movesOf(data.moveNumbers, mon),
+    moves: movesOf(slots),
+    slots,
     weight: mon.weightKg,
     height: mon.heightM,
     types: form?.types ?? [],
@@ -634,10 +688,14 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',
     training: mon.isActivelyTraining,
-    background: backgroundOf(data, card),
+    background,
+    profileBackground:
+      background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
     megaLevel: display?.megaEvolutionLevel?.level ?? 0,
     tempEvolution: temporary === 0 ? null : { kind: temporary, until: display?.temporaryEvolutionFinishMs ?? 0 },
-    ball: ballOf(mon.pokeball),
+    ball: named(BALLS, mon.pokeball),
+    origin: named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
+    events: mon.originEvents ?? [],
     maxMoves: maxMovesOf(mon.breadMoves),
     buddyKm: mon.buddyKmWalked ?? null,
     raw: {
