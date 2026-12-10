@@ -890,6 +890,38 @@ test('the Legacy movesets preset finds a species holding its own legacy move and
   expect(faults).toEqual([]);
 });
 
+test('the Safe to transfer preset rules out what it names, and is unsure of one that may have been a buddy', () => {
+  // The fixture's Pikachu is a favourite and tagged, and this one is neither, which leaves it nothing worth keeping.
+  const ordinary: Row = { ...PIKACHU, favourite: false, tags: [] };
+
+  // A Mew holding moves a TM teaches it, so that being Mythical is all that rules it out.
+  const mew = holding({ ...ordinary, dex: 151, species: 'Mew' }, 'Pound', 'Psychic');
+
+  judgesPreset('transfer', [
+    // Unsure rather than yes. The export carries the Best Buddy badge and how far a Pokémon has walked as a buddy, but
+    // no buddy level short of Best, and one that never walked may still have been a buddy. So `!buddy1-` is unsure of
+    // it, and this preset finds no Pokémon for certain.
+    ['a Pikachu with nothing worth keeping', ordinary, 'unsure'],
+    ['a shiny', { ...ordinary, shiny: true }, 'no'],
+    ['a Lucky', { ...ordinary, lucky: true }, 'no'],
+    ['a Shadow', { ...ordinary, shadow: true }, 'no'],
+    ['a purified Pokémon', { ...ordinary, purified: true }, 'no'],
+    ['Mew', mew, 'no'],
+    ['a Pikachu in a costume', { ...ordinary, costume: ['Gofest 2026 Cap Red'] }, 'no'],
+    ['a Pikachu with Surf', holding(ordinary, 'Quick Attack', 'Surf'), 'no'],
+    ['one with a background', { ...ordinary, background: 'location' }, 'no'],
+    ['a favourite', { ...ordinary, favourite: true }, 'no'],
+    ['one that has walked as a buddy', { ...ordinary, buddyKm: 1 }, 'no'],
+    ['a Best Buddy', { ...ordinary, bestBuddy: true }, 'no'],
+    ['a tagged one', { ...ordinary, tags: ['Keepers'] }, 'no'],
+    ['a defender', { ...ordinary, defender: true }, 'no'],
+    ['a 3★', { ...ordinary, iv: { attack: 12, defense: 12, stamina: 13 } }, 'no'],
+    ['a 4★', { ...ordinary, iv: { attack: 15, defense: 15, stamina: 15 } }, 'no'],
+    ['an XXS', { ...ordinary, size: 'XXS' }, 'no'],
+    ['an XXL', { ...ordinary, size: 'XXL' }, 'no'],
+  ]);
+});
+
 test('the Nundo preset finds a Pokémon with every IV at 0, and not one with any IV at 1', () => {
   const at = (attack: number, defense: number, stamina: number): Row => ({
     ...PIKACHU,
