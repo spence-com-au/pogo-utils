@@ -180,18 +180,16 @@ test.each([[['help']], [['--help']], [['to-json', '--help']], [['to-dat', 'file'
 );
 
 test('to-dat refuses a terminal for standard output, since a backup is binary', () => {
-  // `script` gives the child a pseudo-terminal for stdout, which a pipe from `spawnSync` never is.
   const dir = fixture();
   const file = join(dir, 'payload.json');
   writeFileSync(file, PAYLOAD);
 
-  const { stdout } = spawnSync('script', [
-    '--quiet',
-    '--return',
-    '--command',
-    `node ${SCRIPT} to-dat ${file}`,
-    '/dev/null',
-  ]);
+  // The script asks only `isTTY`, so a preload that sets it stands in for a terminal, which a pipe from `spawnSync`
+  // never is.
+  const tty = `data:text/javascript,${encodeURIComponent('process.stdout.isTTY = true')}`;
+  const { status, stdout, stderr } = spawnSync('node', ['--import', tty, SCRIPT, 'to-dat', file]);
 
-  expect(stdout.toString()).toContain('a backup is binary, so send it to a file');
+  expect(status).toBe(1);
+  expect(stdout.toString()).toBe('');
+  expect(stderr.toString()).toContain('a backup is binary, so send it to a file');
 });
