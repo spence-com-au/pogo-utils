@@ -19,7 +19,7 @@ import { ATOMS } from './atoms.js';
 import { fold } from '../pokemon/names.js';
 import { PUNCTUATION, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
-import { GROUPS, RANGES, wanted, type Group } from './terms.js';
+import { CATEGORIES, RANGES, wanted, type Category } from './terms.js';
 import { spanned } from './tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
@@ -128,13 +128,13 @@ const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help
   row: {
     writes: `${name}()`,
     label,
-    kind: GROUPS.find((one) => one.id === group)?.label ?? 'Local only',
+    kind: CATEGORIES.find((one) => one.id === group)?.label ?? 'Local only',
     help,
     caret: name.length + 1,
   },
 }));
 
-const termRows = (group: Group): Entry[] =>
+const termRows = (group: Category): Entry[] =>
   group.terms.map(({ term, label, aliases }) => ({
     row: { writes: term, label, kind: group.label, help: group.help },
     aliases,
@@ -146,7 +146,7 @@ const termRows = (group: Group): Entry[] =>
  * go ahead: `bu` offers Bug before the buddy levels.
  */
 const CATALOGUE: readonly Entry[] = [
-  ...GROUPS.flatMap(termRows),
+  ...CATEGORIES.flatMap(termRows),
   ...RANGE_ROWS,
   ...ATOM_ROWS,
   ...LEVEL_ROWS,
@@ -167,7 +167,7 @@ const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
  * followed by the kinds that read with it, then the local-only atoms.
  */
 const BY_KIND: ReadonlyMap<string, readonly Completion[]> = [
-  ...GROUPS.flatMap((group) => [...termRows(group), ...(FOLLOWING[group.id] ?? [])]),
+  ...CATEGORIES.flatMap((group) => [...termRows(group), ...(FOLLOWING[group.id] ?? [])]),
   ...ATOM_ROWS,
 ].reduce((kinds, { row }) => {
   kinds.set(row.kind, [...(kinds.get(row.kind) ?? []), row]);
@@ -518,7 +518,7 @@ export function joined(text: string) {
 
 /** Every term's group hue by its id, which is what tints a term. */
 const HUES: ReadonlyMap<string, number> = new Map(
-  GROUPS.flatMap((group) => group.terms.map((term) => [term.id, group.hue] as const)),
+  CATEGORIES.flatMap((group) => group.terms.map((term) => [term.id, group.hue] as const)),
 );
 
 /**

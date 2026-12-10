@@ -217,7 +217,7 @@ test('refuses what acts on every phone while another session holds any, taking n
   expect(await adb(b, '-s', 'PHONE', 'disconnect')).toMatchObject({ code: 1 });
   expect(await adb(a, 'kill-server')).toMatchObject({ code: 0 });
 
-  hook(a, 'end');
+  settingsHooks(a, 'SessionEnd');
 
   expect(await adb(b, 'disconnect')).toMatchObject({ code: 0 });
   expect(await adb(a, 'shell', 'true')).toMatchObject({ code: 0 });
@@ -379,9 +379,9 @@ test('gives a phone to exactly one of the subagents of a session racing for it',
 /**
  * Runs the hooks `.claude/settings.json` gives `event` as Claude Code runs them, for those whose matcher, a regular
  * expression, matches `type`: the error or notification type the event fired for. `input` is what the event is given,
- * which for any but `Stop` carries no `background_tasks`.
+ * which for any but `Stop` carries no `background_tasks`. `environment` adds to what the hook runs with.
  */
-function settingsHooks(pid: number, event: string, type = '', input: object = {}) {
+function settingsHooks(pid: number, event: string, type = '', input: object = {}, environment: NodeJS.ProcessEnv = {}) {
   const { hooks } = JSON.parse(readFileSync(SETTINGS, 'utf8')) as {
     hooks: Record<string, { matcher?: string; hooks: { command: string }[] }[]>;
   };
@@ -390,7 +390,7 @@ function settingsHooks(pid: number, event: string, type = '', input: object = {}
 
   for (const { command } of matching.flatMap((entry) => entry.hooks)) {
     execFileSync('sh', ['-c', command], {
-      env: { ...env(pid), CLAUDE_PROJECT_DIR: dirname(dirname(SETTINGS)) },
+      env: { ...env(pid), ...environment, CLAUDE_PROJECT_DIR: dirname(dirname(SETTINGS)) },
       input: JSON.stringify({ hook_event_name: event, ...input }),
     });
   }
@@ -426,7 +426,7 @@ test('lets go as the session ends, whatever is still running', async () => {
   const a = await session('pogo-utils-a');
   const b = await session('pogo-utils-b');
   await start('sh', ['-c', 'adb shell true && echo && exec sleep 1000'], env(a));
-  hook(a, 'end');
+  settingsHooks(a, 'SessionEnd');
 
   expect(await adb(b, 'shell', 'true')).toMatchObject({ code: 0 });
 });
@@ -450,7 +450,7 @@ test.each([
 test('puts the wrapper first on the PATH of a starting session, and names it as `ADB` for scrcpy', async () => {
   const a = await session('pogo-utils-a');
   const file = join(dir, 'env.sh');
-  execFileSync('node', [SCRIPT, 'start'], { env: { ...env(a), CLAUDE_ENV_FILE: file } });
+  settingsHooks(a, 'SessionStart', '', {}, { CLAUDE_ENV_FILE: file });
 
   const sourced = execFileSync('sh', ['-c', `. '${file}'; command -v adb; echo "$ADB"`], {
     env: { PATH: '/usr/bin:/bin' },

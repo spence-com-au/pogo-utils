@@ -62,7 +62,7 @@ test("an override sets a field's value without moving it, which is why the base 
   const hundred = feed('100%');
 
   // `100%` overrides four of the base's fields, and each has to stay where the base put it. Reading the index off the
-  // object rather than off the list above is what makes this about position rather than about my own literal.
+  // object rather than off the list above is what makes this about position rather than about the literal.
   expect(Object.keys(hundred).indexOf('distance')).toBe(2);
   expect([hundred.distance, hundred.minIV, hundred.notif, hundred.priority]).toEqual([10, 100, true, 0]);
 
