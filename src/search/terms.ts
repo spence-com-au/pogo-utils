@@ -840,12 +840,6 @@ export const PRESETS: readonly Preset[] = [
     query: '0attack & 0defense & 0hp',
   },
   {
-    id: 'specialmoves',
-    label: 'Special moves',
-    note: 'Exclusive moves that cannot be learnt with regular TMs.',
-    query: '@special & !@frustration & !@return & !smeargle',
-  },
-  {
     id: 'transfer',
     label: 'Safe to transfer',
     note: 'Rules out everything worth keeping.',
@@ -868,6 +862,12 @@ export const PRESETS: readonly Preset[] = [
       'xxl',
     ],
   },
+  {
+    id: 'specialmoves',
+    label: 'Special moves',
+    note: 'Exclusive moves that cannot be learnt with regular TMs.',
+    query: '@special & !@frustration & !@return & !smeargle',
+  },
 
   /**
    * Niantic blocks a trade when the Pokémon is Shadow, a Mythical other than Meltan or Melmetal, or has already been
@@ -889,7 +889,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'tradeable',
     label: 'Tradeable',
-    note: 'Filters out everything that cannot be traded.',
+    note: 'Filters out most Pokémon that cannot be traded.',
     query: '!shadow & !traded & !mythical,808,809',
   },
 ];
