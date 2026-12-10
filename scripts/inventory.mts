@@ -78,7 +78,7 @@ const { values: options, positionals } = parseArgs({
 
 // `--help` stands in for the command rather than going beside it, so `scan --help` prints the usage instead of being
 // refused as a flag `scan` does not act on.
-const [command = 'help'] = options.help ? [] : positionals;
+const [command = 'help', ...stray] = options.help ? [] : positionals;
 
 /**
  * The synopsis out of this file's own header. Read once rather than where it is printed, because an argument error
@@ -118,6 +118,14 @@ const ignored = honoured ? passed.filter((flag) => !honoured.includes(flag)) : [
 // Only for a command that has a list: `help` and a typo fall through to the usage below, which says more than this can.
 if (ignored.length > 0) {
   console.error(`${command} does not act on ${ignored.map((flag) => `--${flag}`).join(', ')}\n`);
+  console.error(USAGE);
+  process.exit(1);
+}
+
+// Refused for the reason a flag is: `scan backup.jsonl` would write `inventory.jsonl` and `dex 150 151` walk the whole
+// Pokédex, each looking like it did what was asked.
+if (honoured && stray.length > 0) {
+  console.error(`${command} takes no arguments, only flags: ${stray.join(' ')}\n`);
   console.error(USAGE);
   process.exit(1);
 }
