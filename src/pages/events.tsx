@@ -41,7 +41,7 @@ import {
   useEventStore,
   type Reveals,
 } from '../event-store.js';
-import { fetchOk } from '../fetch-ok.js';
+import { fetchOk } from '../core/fetch-ok.mts';
 import { ENTRIES_BY_EVENT, EVENTS_FEED } from '../generated.js';
 import { toHash } from '../router.js';
 

@@ -10,6 +10,7 @@
  * released.
  */
 
+import { statusOf } from '../src/core/fetch-ok.mts';
 import { stampRelease } from '../src/release.ts';
 import { LATEST_URL, releaseFromTagPage, VENDED_RELEASE } from '../src/coin-bag/release.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ const res = await fetch(LATEST_URL, { redirect: 'manual' });
 const location = res.headers.get('location');
 
 if (res.status < 300 || res.status >= 400 || location === null) {
-  throw new Error(`${LATEST_URL}: ${res.status} ${res.statusText}, not a redirect`);
+  throw new Error(`${LATEST_URL}: ${statusOf(res)}, not a redirect`);
 }
 
 const release = releaseFromTagPage(new URL(location, LATEST_URL).href);

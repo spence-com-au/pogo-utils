@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { fetchOk } from './fetch-ok.js';
+import { fetchOk, statusOf } from './fetch-ok.mts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,4 +35,15 @@ test('a status the server refused on names itself', async () => {
 test('a status without a reason phrase is the bare number', async () => {
   vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
   await expect(fetchOk('data/gpx-paths.json')).rejects.toThrow(/^404$/);
+});
+
+/**
+ * The status as the Node scripts name it in messages of their own, which can go on past it, where a trailing space
+ * would sit before the comma: `302, not a redirect` rather than `302 , not a redirect`.
+ */
+test('a status is named with its reason phrase, or as the bare number where the server sent none', () => {
+  expect(statusOf(new Response(null, { status: 503, statusText: 'Service Unavailable' }))).toBe(
+    '503 Service Unavailable',
+  );
+  expect(statusOf(new Response(null, { status: 302 }))).toBe('302');
 });
