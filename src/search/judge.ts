@@ -648,10 +648,10 @@ export function judging({ rows, data, now }: Collection) {
 
     /*
      * `IDS_BY_TERM`'s doc comment has it: the game tells no chip from the same word typed, so a name pill holding
-     * `dark` is the Dark type, and `@fire`, `@special`, `@weather` and `@3move` are the chips the Move box stands
-     * in for. Read the pill the way `parse.ts`'s `pill` reads the same text — otherwise the grid disagrees with the
-     * typed query that writes it. The slotted `@3fire` form and `#tag` lookup are not in the catalogue, so they
-     * fall through to the `@` and `#` branches below.
+     * `dark` is the Dark type, and `@fire`, `@special`, `@weather` and `@3move` are chips too. Read the pill the way
+     * `parse.ts`'s `pill` reads the same text — otherwise the grid disagrees with the typed query that writes it. The
+     * slotted `@3fire` form and `#tag` lookup are not in the catalogue, so they fall through to the `@` and `#`
+     * branches below.
      */
     const asTerm = IDS_BY_TERM.get(text.toLowerCase());
 

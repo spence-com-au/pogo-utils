@@ -513,11 +513,11 @@ test('a swallowed phrase is named as the reader will see it, negation and all', 
 
 /*
  * A pill is one alternative within a clause, so the game's own separators inside one are a search the cards are not
- * showing. The two new boxes split on the comma for this reason — `takeMarked` in `pages/search.js` — where the rest
- * of the punctuation is the line the name box already draws and `parse.js` refuses on the way back.
+ * showing. The box reads a typed comma as an or for this reason (`PUNCTUATION` in `parse.ts`) rather than keeping it
+ * inside a pill.
  */
 
-test('a comma inside one pill is the game’s own or, which is why the boxes split on it', () => {
+test('a comma inside one pill is the game’s own or, which is why the box reads a typed one as an or', () => {
   const whole = clausesOf(all(named('@3crunch,bite'), yes('shiny')));
 
   // One pill on a card, two alternatives in the clause the game reads.
