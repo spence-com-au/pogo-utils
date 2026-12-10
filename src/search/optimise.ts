@@ -44,9 +44,9 @@ interface Told {
 /**
  * How the shortened string strays from the one arranged, in each of the two directions it can. A name matches
  * nicknames and tags as well as species, so the two rewrites of a name miss in opposite directions: a dex number
- * matches the species alone and so *narrows*, and a shorter fragment matches every nickname and tag beginning with it
- * and so *widens*. They are kept apart because the second is the one that matters on a mass transfer — an added match
- * is a Pokémon the reader did not ask to see, and may not notice in the list.
+ * matches the species alone and so *narrows*, and a shorter fragment matches every nickname beginning with it and so
+ * *widens*. They are kept apart because the second is the one that matters on a mass transfer — an added match is a
+ * Pokémon the reader did not ask to see, and may not notice in the list.
  */
 export interface Lossy {
   narrowed: boolean;
@@ -205,7 +205,7 @@ function kinOf(dex: readonly number[]): number[] | null {
 /**
  * One name written as short as it goes. The name itself, the shortest leading fragment of it that still reaches the
  * same species, and those species as dex numbers are three spellings of one search *as far as species go* — the game
- * matches a name against nicknames and tags too, which the fragment widens and the numbers drop, and `short` says so.
+ * matches a name against nicknames and tags too, which the fragment changes and the numbers drop, and `short` says so.
  * Behind a `+` the species asked for are every one in the families the name reaches, so a fragment reaching others of
  * those families is as good, and the numbers are the families'.
  *

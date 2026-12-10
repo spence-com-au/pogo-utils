@@ -155,7 +155,7 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
           <dt>
             <code>pika</code>
           </dt>
-          <dd>A word finds Pokémon whose species, nickname or tag starts with it.</dd>
+          <dd>A word finds Pokémon whose species or nickname starts with it, or whose tag is that word.</dd>
         </dl>
 
         <h3>Functions</h3>
