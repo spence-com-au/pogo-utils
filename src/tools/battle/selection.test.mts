@@ -4,20 +4,16 @@
  * for the inventory readers.
  */
 
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { afterAll, expect, test } from 'vitest';
 import { ocr, type Line } from '../../core/ocr.mts';
-import { decodePng, type Image } from '../../core/png.mts';
+import { type Image } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { type Point } from './layout.mts';
 import { isSelection, pinkCell, query, readCard, readPanel, searched, type Hands } from './selection.mts';
 import { DATA } from '../../testing/game-master.mts';
+import { fixture } from './node/test-fixtures.mts';
 
 afterAll(useWasmEngine());
-
-const fixture = (name: string) =>
-  decodePng(readFileSync(fileURLToPath(new URL(`fixtures/${name}.png`, import.meta.url))));
 
 test.each([
   ['menu-pixel8-selection', true, false],

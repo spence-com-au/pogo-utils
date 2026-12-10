@@ -21,8 +21,8 @@ import {
   type Side,
   type Stages,
 } from './damage.mts';
-import { type Meta } from './meta.mts';
 import { DATA } from '../../testing/game-master.mts';
+import { metaOf } from './test-helpers.mts';
 
 const ULTRA = 2500;
 const CHARIZARD = { species: 'Charizard', cp: 2495 };
@@ -127,13 +127,6 @@ test('Frustration and Return are left out, which only a shadow or a purified Mag
   // Return, 130 power and neutral on Charizard without STAB, would take floor(0.5 × 130 × 147.626 / 143.723 × 1.3) + 1
   // = 87, past nine tenths of the 89 HP left at 0.6.
   expect(wouldFaint(DATA, CHARIZARD, MAGMAR, 0.6, ULTRA).faints).toBe(false);
-});
-
-/** A meta in which `species` is run with `chargedMoves` alone. */
-const metaOf = (species: string, chargedMoves: string[]): Meta => ({
-  cup: 'all',
-  cap: 2500,
-  movesets: new Map([[species, { fast: '', fastMoves: [], chargedMoves }]]),
 });
 
 test('in a league PvPoke ranks, only the charged moves the opponent’s players run are allowed for', () => {

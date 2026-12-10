@@ -5,12 +5,12 @@
  * stream frames.
  */
 
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { decodePng, type Image } from '../../core/png.mts';
+import { type Image } from '../../core/png.mts';
 import { readHealth, Steady } from './health.mts';
+import { fixture } from './node/test-fixtures.mts';
 
-const read = (name: string) => readHealth(decodePng(readFileSync(new URL(`fixtures/${name}.png`, import.meta.url))));
+const read = (name: string) => readHealth(fixture(name));
 
 const within = (measured: number | null, expected: number) =>
   measured !== null && Math.abs(measured - expected) <= 0.05;
@@ -66,7 +66,7 @@ test.each([
 test('artwork inside a bar where its fill has gone leaves the bar read', () => {
   // Red painted where the opponent's 42% has gone, inside the outline, as their own artwork, PGSharp's star and the
   // orange trail's red end lie there: unlike foliage left of a bar, it starts past a fill the outline runs over.
-  const image = decodePng(readFileSync(new URL('fixtures/charged-two-right.png', import.meta.url)));
+  const image = fixture('charged-two-right');
 
   for (let y = 282; y < 288; y++) {
     for (let x = 236; x < 242; x++) {
@@ -140,7 +140,7 @@ test('a bar as short as the map between letters, just above another, is a bar ra
   // Sylveon's bar emptied to 6%, its own emptied part copied over the rest of its fill: the outline runs along all of
   // where the fill has gone, which letters break above a strip of the map. Taken for that map, it would leave our
   // Kyogre's bar below read as theirs.
-  const image = decodePng(readFileSync(new URL('fixtures/other-two-bars.png', import.meta.url)));
+  const image = fixture('other-two-bars');
 
   for (let y = 396; y < 402; y++) {
     for (let x = 246; x < 264; x++) {

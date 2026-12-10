@@ -5,7 +5,6 @@
 
 import { expect, test } from 'vitest';
 import { type Meta } from './meta.mts';
-import { type Card } from './party.mts';
 import {
   activeOf,
   beforeFainting,
@@ -25,16 +24,7 @@ import {
   worth,
 } from './strategy.mts';
 import { DATA } from '../../testing/game-master.mts';
-
-/** A party of cards whose silhouettes named `species`, and of which nothing else was read. */
-const cards = (species: readonly (string | null)[]): Card[] => species.map((name) => ({ species: name, cp: null }));
-
-/** A meta in which `species` is run with `chargedMoves` alone. */
-const metaOf = (species: string, chargedMoves: string[]): Meta => ({
-  cup: 'all',
-  cap: 2500,
-  movesets: new Map([[species, { fast: '', fastMoves: [], chargedMoves }]]),
-});
+import { cards, metaOf } from './test-helpers.mts';
 
 const KYOGRE = new Map([
   [0.31, 'Hydro Pump'],

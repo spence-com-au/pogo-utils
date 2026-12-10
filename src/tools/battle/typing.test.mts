@@ -5,14 +5,11 @@
  * for an emblem.
  */
 
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { decodePng, type Colour, type Image } from '../../core/png.mts';
+import { type Colour, type Image } from '../../core/png.mts';
 import { down, TOP } from './layout.mts';
 import { readTypes } from './typing.mts';
-import { TYPE_COLOURS } from './node/test-fixtures.mts';
-
-const png = (name: string) => decodePng(readFileSync(new URL(`fixtures/${name}.png`, import.meta.url)));
+import { fixture, TYPE_COLOURS } from './node/test-fixtures.mts';
 
 const KYOGRE = ['Water'];
 const ENTEI = ['Fire'];
@@ -71,12 +68,12 @@ test.each([
   ['charged-pixel8', ['Normal'], COMBUSKEN],
   ['playing-minigame-pixel8-dark', ['Normal'], COMBUSKEN],
 ])('%s: %j against %j', (name, own, opponent) => {
-  expect(readTypes(png(name), TYPE_COLOURS)).toEqual({ own, opponent });
+  expect(readTypes(fixture(name), TYPE_COLOURS)).toEqual({ own, opponent });
 });
 
 test('a screen without the HUD reads neither side', () => {
   for (const name of ['shield-glaceon', 'shield-sneasel', 'other-win', 'other-vs-fade', 'menu-main']) {
-    expect(readTypes(png(name), TYPE_COLOURS), name).toEqual({ own: null, opponent: null });
+    expect(readTypes(fixture(name), TYPE_COLOURS), name).toEqual({ own: null, opponent: null });
   }
 });
 
@@ -102,7 +99,7 @@ function redraw(frame: Image, x: number, colour: Colour): Image {
 }
 
 test('an icon neither clearly a type nor clearly absent leaves its whole side unread', () => {
-  const frame = png('battle-crunch-entei');
+  const frame = fixture('battle-crunch-entei');
   const dark = TYPE_COLOURS.Dark ?? expect.unreachable('the game master names Dark');
   const nearest = ([r, g, b]: Colour) =>
     Math.min(...Object.values(TYPE_COLOURS).map((type) => Math.hypot(type[0] - r, type[1] - g, type[2] - b)));
