@@ -246,6 +246,17 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
     ],
   },
   {
+    // Hidden Power takes any type but Normal and Fairy, so only Discharge's Electric and the Water and Flying it hits
+    // hard are settled. One of the types Hidden Power takes hits each type hard, which leaves every other `>` to it.
+    what: 'a Hidden Power, whose type the export does not carry',
+    row: { ...PIKACHU, slots: ['Hidden Power', 'Discharge', null] },
+    unsure: [
+      ...idsIn('strongagainst').filter((id) => id !== 'strongwater' && id !== 'strongflying'),
+      ...idsIn('movetype').filter((id) => !['movenormal', 'movefairy', 'moveelectric'].includes(id)),
+      '@1electric',
+    ],
+  },
+  {
     what: 'a costume the game master has no name for',
     row: { ...PIKACHU, costume: null, costumeEvolves: null },
     unsure: ['item', 'tradeevolve', 'evolvequest', 'costume(…)'],
