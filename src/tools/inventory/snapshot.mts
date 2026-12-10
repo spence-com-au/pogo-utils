@@ -564,13 +564,22 @@ function resolveForm(data: GameData, mon: Mon): Resolved {
 }
 
 /**
- * The size the game records: its own `size` enum, 1 to 5, or the height band for a Pokémon caught before it recorded
- * one, which the export marks 0. The middle band is `average`. A form with no bounds, as the Minior Meteor forms have
- * none, a height outside them, a species the game master lacks and an enum past 5 leave the size unknown.
+ * The size the game's search finds: the height band, over the `size` enum the export records. The two disagreed on one
+ * Pokémon of the 9,626 in a real export that carried an enum, the one on a band's edge, and the game went by the
+ * height: a Pikachu recorded XXL (`size` 5) at XL's ceiling of 0.6 m is among the 387 `xl` finds and not the 69 `xxl`
+ * does (checked in the game on 2026-12-11, #1606). The middle band is `average`.
+ *
+ * Where no band holds the height — a form with no bounds, as the Minior Meteor forms have none, a height outside them
+ * or a species the game master lacks — the enum, 1 to 5, stands in, and 0, which the export writes for a Pokémon caught
+ * before the game recorded one, leaves the size unknown. So does an enum past 5, a size newer than this reader.
  */
 function sizeOf(form: Form | null, mon: Mon): Row['size'] {
-  const recorded = mon.size >= 1 && mon.size <= 5;
-  const band = recorded ? mon.size - 1 : mon.size === 0 && form !== null ? bandOf(form, mon.heightM) : -1;
+  if (mon.size > 5) {
+    return null;
+  }
+
+  const measured = form === null ? -1 : bandOf(form, mon.heightM);
+  const band = measured === -1 && mon.size >= 1 ? mon.size - 1 : measured;
 
   return band === -1 ? null : (BANDS[band] ?? 'average');
 }
