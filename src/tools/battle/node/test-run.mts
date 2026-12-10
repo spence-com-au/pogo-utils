@@ -20,7 +20,8 @@ import { GAME_ALONE } from '../overlay.mts';
 import { BALLS } from '../recognise.mts';
 import { DATA } from '../../../testing/game-master.mts';
 import { LOST_MS, run, type Clock, type Options } from '../run.mts';
-import { fixture, ICONS, TYPE_ICONS } from './test-fixtures.mts';
+import { fixture } from './test-fixture.mts';
+import { ICONS, TYPE_ICONS } from './test-fixtures.mts';
 
 /**
  * How long Tesseract takes over a band of a battle's frame, in milliseconds: 33 on average over 112 bands of two live

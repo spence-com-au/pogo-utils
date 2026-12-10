@@ -11,7 +11,7 @@ import { FETCH_BATCH, ICON_BASE } from '../../pokedex/icons.ts';
 import { decodeSilhouettes, formIcons, silhouettesFor, typeIcons, type Download, type Silhouettes } from './assets.mts';
 import { silhouetteOfIcon } from './party.mts';
 import { DATA } from '../../testing/game-master.mts';
-import { fixture } from './node/test-fixtures.mts';
+import { fixture } from './node/test-fixture.mts';
 
 const root = new URL('../../../', import.meta.url);
 const LIVE = JSON.parse(readFileSync(new URL(GAME_MASTER, root), 'utf8')) as GameData;

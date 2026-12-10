@@ -28,7 +28,7 @@ import {
 } from './recognise.mts';
 import { streamSize } from './record-command.mts';
 import { decodeFrames } from './node/stream.mts';
-import { fixture } from './node/test-fixtures.mts';
+import { fixture } from './node/test-fixture.mts';
 
 const FIXTURES = fileURLToPath(new URL('fixtures/', import.meta.url));
 

@@ -7,7 +7,7 @@
 
 import { expect, test } from 'vitest';
 import { bubbleSwipes, typeColour } from './minigame.mts';
-import { fixture } from './node/test-fixtures.mts';
+import { fixture } from './node/test-fixture.mts';
 import { crosses } from './test-helpers.mts';
 
 const colour = (type: string) => typeColour(fixture(`types/POKEMON_TYPE_${type}`));

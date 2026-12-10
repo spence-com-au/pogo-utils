@@ -8,7 +8,7 @@ import { ahead, BENCH, BENCH_ANCHOR, Player, TAPS, type Action } from './play.mt
 import { LAYOUTS, readyButtons, recognise, type State } from './recognise.mts';
 import { streamSize } from './record-command.mts';
 import { decodeFrames } from './node/stream.mts';
-import { fixture } from './node/test-fixtures.mts';
+import { fixture } from './node/test-fixture.mts';
 import { crosses } from './test-helpers.mts';
 
 /** The size of the committed frames, a Pixel 4 XL's stream. */

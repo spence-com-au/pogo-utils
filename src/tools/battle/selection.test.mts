@@ -11,7 +11,7 @@ import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { type Point } from './layout.mts';
 import { isSelection, pinkCell, query, readCard, readPanel, searched, type Hands } from './selection.mts';
 import { DATA } from '../../testing/game-master.mts';
-import { fixture } from './node/test-fixtures.mts';
+import { fixture } from './node/test-fixture.mts';
 
 afterAll(useWasmEngine());
 

@@ -33,7 +33,8 @@ import {
 import { areas as selectionAreas, isSelection, pinkCell, readPanel } from './selection.mts';
 import { areas as typingAreas, readTypes } from './typing.mts';
 import { DATA } from '../../testing/game-master.mts';
-import { fixture, ICONS, TYPE_COLOURS } from './node/test-fixtures.mts';
+import { fixture } from './node/test-fixture.mts';
+import { ICONS, TYPE_COLOURS } from './node/test-fixtures.mts';
 
 afterAll(useWasmEngine());
 

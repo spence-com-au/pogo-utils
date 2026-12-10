@@ -3,15 +3,11 @@
  * engine of its own as it is imported, so that a reader's test can take these without one.
  */
 
-import { decodePng } from '../../../core/png.mts';
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { readdirSync } from 'node:fs';
 import { silhouetteOfIcon } from '../party.mts';
 import { iconColour } from '../typing.mts';
 import { DATA } from '../../../testing/game-master.mts';
-
-export const fixture = (name: string) =>
-  decodePng(readFileSync(fileURLToPath(new URL(`../fixtures/${name}.png`, import.meta.url))));
+import { fixture } from './test-fixture.mts';
 
 /** Every committed form icon's silhouette, by the species the game master names it for. */
 export const ICONS = readdirSync(new URL('../fixtures/icons/', import.meta.url)).map((icon) => ({

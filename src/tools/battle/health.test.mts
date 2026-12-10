@@ -8,7 +8,7 @@
 import { expect, test } from 'vitest';
 import { type Image } from '../../core/png.mts';
 import { readHealth, Steady } from './health.mts';
-import { fixture } from './node/test-fixtures.mts';
+import { fixture } from './node/test-fixture.mts';
 
 const read = (name: string) => readHealth(fixture(name));
 

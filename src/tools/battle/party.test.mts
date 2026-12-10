@@ -16,7 +16,8 @@
 import { afterAll, expect, test } from 'vitest';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { readCps, readParty } from './party.mts';
-import { fixture, ICONS } from './node/test-fixtures.mts';
+import { fixture } from './node/test-fixture.mts';
+import { ICONS } from './node/test-fixtures.mts';
 
 afterAll(useWasmEngine());
 
