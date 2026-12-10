@@ -10,6 +10,7 @@
 import { said } from '../../errors.ts';
 import { ICON_BASE, ICON_DIR, shinyIcon } from '../../pokedex/icons.ts';
 import { titleise } from '../../pokemon/names.ts';
+import { fetchOk } from '../fetch-ok.mts';
 import {
   MAX_LEVEL,
   type Background,
@@ -60,16 +61,16 @@ const ICON_INDEX =
  * name and a week's grace alone, so a fixed name across a change of directory answers the new URL with the old
  * directory's listing until the week is out.
  *
- * Exported for `cli.test.mts` and `inventory/node/test-phone.mts`, which seed a cache to keep the tests off the
- * network: a name transcribed there would seed a file the reader no longer asks for, and the test would pass on a
- * download it meant to have prevented.
+ * Exported for `test-cache.mts`, `inventory/node/test-phone.mts` and `download.test.mts`, which seed a cache to keep
+ * the tests off the network: a name transcribed there would seed a file the reader no longer asks for, and the test
+ * would pass on a download it meant to have prevented.
  */
 export const ICON_CACHE = `icons-${ICON_DIR.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;
 
 /**
  * Where the game master is cached, named for whose dump it is and derived from `GAME_MASTER` for the reason
  * `ICON_CACHE` is: a fixed name across a change of source answers the new one with the old one's copy until the week
- * is out. Exported for `cli.test.mts` and `inventory/node/test-phone.mts`, which seed it.
+ * is out. Exported for `test-cache.mts`, `inventory/node/test-phone.mts` and `download.test.mts`, which seed it.
  */
 export const GAME_MASTER_CACHE = `game-master-${new URL(GAME_MASTER).pathname.split('/')[1]?.toLowerCase()}.json`;
 
@@ -892,15 +893,8 @@ export async function cached(dir: string, file: string, url: string, refresh: bo
 
   try {
     // `fetch` rejects rather than answering when there is no network at all, which is the case a stale copy is most
-    // wanted for, so the fallback has to cover a throw as well as a status.
-    const response = await fetch(url, { headers: authorised(url) });
-
-    // HTTP/2 sends no reason phrase, so the status can be a bare number with nothing to put a space before. This is
-    // `fetchOk`'s check, repeated because `src/fetch-ok.ts` is outside this project; it would have to move to
-    // `src/core/` for both to share it.
-    if (!response.ok) {
-      throw new Error(`${response.status} ${response.statusText}`.trim());
-    }
+    // wanted for, so the fallback has to cover a throw as well as a status: `fetchOk` makes the status one too.
+    const response = await fetchOk(url, { headers: authorised(url) });
 
     bytes = Buffer.from(await response.arrayBuffer());
   } catch (error) {
