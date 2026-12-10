@@ -459,11 +459,12 @@ function runs(own: readonly Span[], others: readonly Span[]): Span[] {
  * of the clauses after the first only its own part's asks anything of it — and that asks the rest of what its part
  * did. One in no part's species fails the first clause, as it failed every part.
  *
- * Not exact for names, which is why only `loose` reads them and `spreadOut` asks for that only where the product would
- * be past the cap. A name matches nicknames and tags too, so the Grimer holding Acid and nicknamed Pikachu that
- * `(pikachu & @grass knot), (grimer & @1acid)` finds fails `!pikachu,@grass knot`. It can only narrow: a Pokémon
- * passing every clause answers to some part's name, and that part's clause asks the rest of what it did. A name is
- * ruled out on its own, `!grimer` and `!muk` each beside `@1acid`, there being no span to join it into.
+ * Not exact for names, which is why only `loose` reads them, `fitted` asks for that only where the product would be
+ * past the cap, and `readsAsSpecies` tells the page it did. A name matches nicknames and tags too, so the Grimer
+ * holding Acid and nicknamed Pikachu that `(pikachu & @grass knot), (grimer & @1acid)` finds fails
+ * `!pikachu,@grass knot`. It can only narrow: a Pokémon passing every clause answers to some part's name, and that
+ * part's clause asks the rest of what it did. A name is ruled out on its own, `!grimer` and `!muk` each beside
+ * `@1acid`, there being no span to join it into.
  *
  * Here beside `factored` for the same reason: it decides whether an arrangement can be written at all. Spread as a
  * product, the Legacy movesets preset's eleven pairs of species and move are 2¹¹ clauses and past the cap.
@@ -745,23 +746,41 @@ function mishandling(clauses: readonly (readonly Leaf[])[]): Mishandled[] {
 }
 
 /**
+ * The tree rewritten to be measured against the cap, the point of both rewrites being to bring it under. Names are read
+ * as species only where the exact writing is past it, the alternative then being no string at all, and `loose` says
+ * so.
+ */
+function fitted(node: Node) {
+  const tree = factored(node);
+  const exact = bySpecies(tree, false);
+
+  return size(exact) > CLAUSES ? { tree: bySpecies(tree, true), loose: true } : { tree: exact, loose: false };
+}
+
+/**
+ * Whether a query fits a search box only by reading its names as species, which can miss a Pokémon one name matched by
+ * its nickname or tag (`bySpecies`). The page says so under the box, being the one rewrite here that is not exact.
+ */
+export function readsAsSpecies(node: Node): boolean {
+  const { tree, loose } = fitted(node);
+
+  return loose && size(tree) <= CLAUSES;
+}
+
+/**
  * The pills of each clause a query comes to, or null where it spreads past `CLAUSES`. Exported for `cards.js`, which
  * lays a tree out as these when it is deeper than a card can draw: the cards are then the clauses the string is
  * written from, and nothing the Builder shows is a rearrangement the string does not make.
  */
 export function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
-  // Rewritten before it is measured, the point of both rewrites being to bring the measurement under the cap. Names are
-  // read as species only where the exact writing is past it, the alternative then being no string at all.
-  const tree = factored(node);
-  const exact = bySpecies(tree, false);
-  const fitted = size(exact) > CLAUSES ? bySpecies(tree, true) : exact;
+  const { tree } = fitted(node);
 
-  if (size(fitted) > CLAUSES) {
+  if (size(tree) > CLAUSES) {
     return null;
   }
 
   return absorbed(
-    spread(fitted)
+    spread(tree)
       .map(clause)
       .filter((one) => one !== null),
   );
