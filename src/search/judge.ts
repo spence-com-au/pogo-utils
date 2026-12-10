@@ -553,10 +553,16 @@ export function judging({ rows, data, now }: Collection) {
         return row.dex === null || megas.has(row.dex) ? null : false;
       case 'item':
         return evolvesBy(row, 'item');
-      case 'tradeevolve':
-        return evolvesBy(row, 'trade');
       case 'evolvequest':
         return evolvesBy(row, 'quest');
+
+      // A Pokémon already traded is left out, though its evolution is free by then. In the game on 2026-12-11 (#1606),
+      // `tradeevolve` found 120 to the 121 the branches give and `tradeevolve&traded` none, the one left out a traded
+      // Graveler. That was the only traded trade-evolver the account held, so that every traded one is left out is
+      // inferred, and the likely reading: the term picks those a trade would make free, and a traded Pokémon cannot be
+      // traded again.
+      case 'tradeevolve':
+        return !row.traded && evolvesBy(row, 'trade');
 
       case 'fusion': {
         const form = formOf(row);

@@ -74,6 +74,9 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('item & !tradeevolve & !evolvequest', slowpoke)).toBe('yes');
   expect(ask('evolvequest & !item & !tradeevolve', eevee)).toBe('yes');
 
+  // One already traded cannot be traded again, so the game leaves it out of `tradeevolve` though its Gengar is free.
+  expect(ask('tradeevolve', { ...haunter, traded: true })).toBe('no');
+
   // A form-costume Eevee carries its own (empty) branches: the Mtiara costume evolves nowhere, so `evolvequest` is
   // `no` where the ordinary form's three Eeveelutions would read `yes`.
   const tiaraEevee: Row = { ...eevee, costume: ['Gofest 2024 Mtiara'] };
@@ -138,6 +141,9 @@ test('a species’ category is the Pokédex’s', () => {
   expect(ask('mythical & !legendary & !ultrabeast', byForm('DeoxysAttack'))).toBe('yes');
   expect(ask('legendary, mythical, ultrabeast, eggsonly', PIKACHU)).toBe('no');
   expect(ask('legendary', UNKNOWN)).toBe('unsure');
+
+  // Toxel is a baby too: the game's `eggsonly&810-905` found all 5 held, checked in the game on 2026-12-11 (#1606).
+  expect(ask('eggsonly', { ...PIKACHU, dex: 848, form: null })).toBe('yes');
 });
 
 test('an unsure pill is settled by a no beside it in an all, and by a yes beside it in an any', () => {
@@ -914,8 +920,8 @@ function judgesPreset(id: string, cases: readonly (readonly [label: string, row:
   expect(faults).toEqual([]);
 }
 
-test('the Legacy movesets preset finds a species holding its own legacy move and no other pairing', () => {
-  const tree = presetOf('legacymovesets');
+test('the Legacy moves preset finds a species holding its own legacy move and no other pairing', () => {
+  const tree = presetOf('legacymoves');
   const NAMES = new Map(Object.entries(POKEMON).map(([constant, species]) => [Number(species), nameOf(constant)]));
 
   // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.

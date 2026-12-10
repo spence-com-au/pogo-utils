@@ -146,10 +146,8 @@ test('a preset written as a query composes that query, or the clauses its bracke
    * and a new query preset fails here until its names are listed.
    */
   const meant: Record<string, readonly string[]> = {
-    nundo: [],
-    specialmoves: ['@frustration', '@return', 'smeargle'],
     apex: ['lugia', 'ho-oh'],
-    legacymovesets: [
+    legacymoves: [
       'pikachu',
       '@grass knot',
       'grimer',
@@ -179,6 +177,8 @@ test('a preset written as a query composes that query, or the clauses its bracke
       'pawmi',
       '@brick break',
     ],
+    nundo: [],
+    specialmoves: ['@frustration', '@return', 'smeargle'],
     tradeable: ['meltan', 'melmetal'],
   };
 
@@ -189,7 +189,7 @@ test('a preset written as a query composes that query, or the clauses its bracke
    */
   const species = 'pikachu,grimer,muk,koffing,weezing,chansey,staryu,starmie,porygon,pichu,shedinja,dialga,palkia';
   const sent: Record<string, string> = {
-    legacymovesets: [
+    legacymoves: [
       `${species},tornadus,thundurus,landorus,pawmi`,
       '!pikachu,@grass knot',
       '!grimer,@1acid',
@@ -219,10 +219,8 @@ test('a preset written as a query composes that query, or the clauses its bracke
    * beside its move.
    */
   const compact: Record<string, string> = {
-    nundo: '0attack&0defense&0hp',
-    specialmoves: '@special&!@frustration&!@return&!sme',
     apex: '249-250&shadow,purified&research',
-    legacymovesets: [
+    legacymoves: [
       '25,88,109-110,113,120-121,172,292,483-484,641-642,645,921,muk,pory',
       '!25,@grass knot',
       '!88,@1acid',
@@ -242,6 +240,8 @@ test('a preset written as a query composes that query, or the clauses its bracke
       '!645,@sandsear storm',
       '!921,@brick break',
     ].join('&'),
+    nundo: '0attack&0defense&0hp',
+    specialmoves: '@special&!@frustration&!@return&!sme',
     tradeable: '!shadow&!traded&!mythical,808-809',
   };
   const nameTexts = (node: Node): string[] =>
