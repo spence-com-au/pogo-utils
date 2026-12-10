@@ -43,7 +43,7 @@ afterEach(() => {
 });
 
 describe('parseNewsPage', () => {
-  test('joins each article to the date at its position', () => {
+  test('joins each article to the date written at the same index', () => {
     const html = newsPage([
       ['harvest-festival', 'Harvest Festival', '2026-10-01T10:00:00Z'],
       ['wild-area', 'Wild Area', '2026-09-15T10:00:00Z'],
