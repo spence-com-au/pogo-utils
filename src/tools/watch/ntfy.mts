@@ -8,6 +8,8 @@
  * and stops there.
  */
 
+import { httpStatus } from '../../core/fetch-ok.mts';
+
 export interface Notification {
   title: string;
   message: string;
@@ -72,6 +74,6 @@ export async function publish(ntfy: Ntfy, notification: Notification, signal?: A
   await response.arrayBuffer();
 
   if (!response.ok) {
-    throw new Error(`ntfy at ${new URL(ntfy.server).host} answered ${response.status} ${response.statusText}`);
+    throw new Error(`ntfy at ${new URL(ntfy.server).host} answered ${httpStatus(response)}`);
   }
 }
