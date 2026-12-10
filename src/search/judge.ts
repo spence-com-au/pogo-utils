@@ -221,13 +221,20 @@ export function judging({ rows, data, now }: Collection) {
 
   const megas = new Set(data.megas.map((mega) => mega.dex));
 
-  // Each Mega by its species and kind, which is how a stored Pokémon names the one it took last.
+  // Each Mega by its species and kind, which is how a stored Pokémon names the ones it has taken.
   const megaByKind = new Map(data.megas.map((mega) => [`${mega.dex}|${mega.tempEvolution}`, mega]));
+
+  // The mega move of one of a Pokémon's Megas: null for a Mega the game master gives none, and undefined for one it
+  // does not know, which may hold one.
+  const megaMoveBy = (row: Row, kind: number): string | null | undefined => {
+    const mega = row.dex === null ? undefined : megaByKind.get(`${row.dex}|${kind}`);
+
+    return mega === undefined ? undefined : (mega.megaMove ?? null);
+  };
 
   /*
    * The move in a Pokémon's fourth slot, which `@4` and a bare `@` read: its Mega's mega move while the Mega Evolution
-   * lasts. Null once it ends, for a Pokémon never Mega Evolved and for a Mega the game master gives no mega move;
-   * undefined for a Mega the game master does not know, which may hold one.
+   * lasts, and null once it ends and for a Pokémon never Mega Evolved.
    *
    * The export goes on naming a Pokémon's last Mega long after it ends, but the game does not: with two Mewtwo last
    * Mega Evolved into Mega Mewtwo Y and neither still Mega Evolved, `@4future` finds nothing (#1483).
@@ -235,13 +242,7 @@ export function judging({ rows, data, now }: Collection) {
   const megaMoveOf = (row: Row): string | null | undefined => {
     const last = row.tempEvolution;
 
-    if (last === null || last.until <= now) {
-      return null;
-    }
-
-    const mega = row.dex === null ? undefined : megaByKind.get(`${row.dex}|${last.kind}`);
-
-    return mega === undefined ? undefined : (mega.megaMove ?? null);
+    return last === null || last.until <= now ? null : megaMoveBy(row, last.kind);
   };
 
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
@@ -278,10 +279,11 @@ export function judging({ rows, data, now }: Collection) {
   // Elite TM moves, legacy moves, Frustration and Return. A move missing from the form's pool altogether is legacy, as
   // an Altered Forme Dialga's Roar of Time is.
   //
-  // That every move no TM teaches is special, however the Pokémon came by it, is inferred rather than checked against
-  // the game: the game master marks nothing else a legacy move could be found by, and the Special moves preset rules
-  // out Smeargle, which no TM teaches anything, as though every one turned up. So this takes in Rayquaza's Dragon
-  // Ascent and what a change of form hands over, as Black Kyurem's Freeze Shock, as well.
+  // Every move no TM teaches is special, however the Pokémon came by it, which takes in Rayquaza's Dragon Ascent and
+  // what a change of form hands over. Checked in the game on 2026-12-11 (#1338): `@special&rayquaza` found both
+  // Rayquaza holding Dragon Ascent, `@special&kyurem` Black and White Kyurem, `@special&dialga` and `@special&palkia`
+  // every Origin Forme holding Roar of Time or Spacial Rend, and `@special` the Crowned Zacian and Zamazenta and the
+  // Resolute Keldeo. Dusk Mane and Dawn Wings Necrozma went unchecked, since the account holds neither.
   const special = (row: Row, moves: readonly Slot[]): Answer => {
     const form = formOf(row);
     let unread = false;
@@ -565,15 +567,18 @@ export function judging({ rows, data, now }: Collection) {
       case 'special':
         return special(row, row.slots);
 
-      // The three moves the Pokémon holds, as `@special` and a type behind `@` read them. Mega Mewtwo X and Y's mega
-      // moves have an Adventure Effect too, but in the game `@4psychic` and `@4special` find nothing on a Mega Mewtwo Y
-      // (#1483), so the checks that read more of a move than its name look like they leave the mega move out. Inferred
-      // rather than checked, as is whether an Altered Forme Dialga's legacy Roar of Time counts as an Origin Forme's.
-      case 'adventureeffect':
+      // A move it holds with an Adventure Effect, or a Mega it has ever taken whose mega move has one. In the game on
+      // 2026-12-11 (#1338), `adventureeffect&mewtwo` found the 48 Mewtwo that have been Mega Mewtwo X or Y, whether or
+      // not one is now, and none of the rest, Psystrike or not. Whether an Altered Forme Dialga's legacy Roar of Time
+      // counts as an Origin Forme's is unchecked, since the account holds none.
+      case 'adventureeffect': {
+        const megaMoves = row.megaEvolved.map((kind) => megaMoveBy(row, kind));
+
         return (
-          row.slots.some((move) => typeof move === 'string' && adventure.has(move)) ||
-          (unnamed(row.slots) ? null : false)
+          [...row.slots, ...megaMoves].some((move) => typeof move === 'string' && adventure.has(move)) ||
+          (unnamed(row.slots) || megaMoves.includes(undefined) ? null : false)
         );
+      }
 
       case 'traded':
         return row.traded;

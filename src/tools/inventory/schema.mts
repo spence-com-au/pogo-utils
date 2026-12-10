@@ -124,6 +124,12 @@ function asStringArray(value: unknown, path: string): void {
   list.forEach((entry, index) => asString(entry, `${path}[${index}]`));
 }
 
+function asNumberArray(value: unknown, path: string): void {
+  const list = asArray(value, path);
+
+  list.forEach((entry, index) => asNumber(entry, `${path}[${index}]`));
+}
+
 /** A background: null for none, or the card it shows. */
 function asLocationCard(value: unknown, path: string): void {
   if (value === null) {
@@ -240,6 +246,7 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
 const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
   buddyKmWalked: asNumber,
   originEvents: asStringArray,
+  megaEvolvedForms: asNumberArray,
   originDetail: (value, path) => {
     if (value === null) {
       return;
