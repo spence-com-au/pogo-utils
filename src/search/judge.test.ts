@@ -3,10 +3,10 @@
  * reader types them and read through `parse.js` into the tree the page holds.
  */
 
-import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
-import { fixture } from '../testing/fixture.mts';
+import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
+import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
 import { compose, presetTree } from './query.js';
@@ -14,24 +14,6 @@ import { LEGACY_MOVES, PRESETS } from './terms.js';
 import { isGroup, update, type Leaf, type Node, type Path } from './tree.js';
 import { testEveryZone } from '../testing/zones.js';
 import { expect, test } from 'vitest';
-
-const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
-const ROWS = rowsOf(parseSnapshot(text('../tools/inventory/fixtures/snapshot.json')), DATA);
-
-/** Noon on 1 December 2026, where the suite runs. */
-const NOW = new Date(2026, 11, 1, 12).getTime();
-
-const judge = judging({ rows: ROWS, data: DATA, now: NOW });
-
-const byForm = (formName: string) => {
-  const row = ROWS.find((one) => one.raw.formName === formName);
-
-  if (!row) {
-    throw new Error(`the fixture has no ${formName}`);
-  }
-
-  return row;
-};
 
 const PIKACHU = byForm('PikachuNormal');
 const MAROWAK = byForm('MarowakAlola');
@@ -42,15 +24,7 @@ const DRAGONITE = byForm('DragoniteNormal');
 const SYLVEON = byForm('Unset');
 
 /** A typed search's verdict on one Pokémon. */
-function ask(query: string, row: Row): Verdict {
-  const { tree, error } = read(query);
-
-  if (tree === null) {
-    throw new Error(error ?? `${query} read as nothing`);
-  }
-
-  return judge(tree, row);
-}
+const ask = (query: string, row: Row): Verdict => judge(treeOf(query), row);
 
 test('a pill nothing here can judge is unsure, and turning it round leaves it unsure', () => {
   // `evolve` and `evolvenew` lean on candy counts and the reader's Pokédex, neither of which the export carries; a

@@ -1,10 +1,11 @@
 /**
- * The trees a search test is written in, and the truth tables it checks them against.
+ * The trees a search test is written in or reads from a typed query, and the truth tables it checks them against.
  *
  * Shared rather than declared per file because a copy drifts, and a case copied between two files whose `named` or
  * `holds` disagree quietly asks a different question in its new home.
  */
 
+import { read } from '../search/parse.js';
 import { RANGES } from '../search/terms.js';
 import { group, isGroup, leafText, type Leaf, type Node } from '../search/tree.js';
 
@@ -23,6 +24,17 @@ export const any = (...parts: Node[]) => group('any', parts);
 /** A tree said in the shape a failure can be read in: every pill as its text, every group as its junction. */
 export const shape = (node: Node): unknown =>
   isGroup(node) ? { [node.junction]: node.parts.map(shape) } : (leafText(node) ?? '…');
+
+/** A typed query's tree, failing loudly where it does not read. */
+export function treeOf(query: string): Node {
+  const { tree, error } = read(query);
+
+  if (tree === null) {
+    throw new Error(`\`${query}\` ${error === null ? 'read as nothing' : `refused: ${error}`}`);
+  }
+
+  return tree;
+}
 
 /** One range from the table, so a test pins the floor and ceiling its literals were derived from. */
 export function range(id: string) {
