@@ -155,8 +155,6 @@ export interface Mon {
    * export the tests and the demo phone read leaves them out on some Pokémon.
    */
 
-  buddyKmWalked?: number;
-
   /**
    * How this Pokémon came into the account. `originDetailCase` is an enum the game stamps on every new catch, its inner
    * `originDetail` always null on the exports seen so far, and `ORIGINS` names its values. Null on a row the game left
@@ -470,9 +468,6 @@ export interface Row {
   /** Its Max move levels, all 0 for a Pokémon with none. */
   maxMoves: MaxMoves;
 
-  /** How far it has walked as a buddy, null for an export that does not say, as `Mon` allows. */
-  buddyKm: number | null;
-
   raw: Raw;
 }
 
@@ -743,7 +738,6 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     origin: named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
     events: mon.originEvents ?? [],
     maxMoves: maxMovesOf(mon.breadMoves),
-    buddyKm: mon.buddyKmWalked ?? null,
     raw: {
       id: mon.id,
       pokemonId: mon.pokemonId,

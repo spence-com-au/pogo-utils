@@ -597,7 +597,7 @@ const RANGE_TABLE = [
     label: 'Buddy Level',
     max: 5,
     levels: BUDDY_LEVELS,
-    leftToGame: 'The export marks a Best Buddy and how far a buddy walked, not the levels below Best.',
+    leftToGame: 'The export marks a Best Buddy, not the levels below Best.',
   },
   { id: 'candykm', prefix: 'candykm', label: 'Buddy Candy Distance', min: 1, max: 20 },
   { id: 'megalevel', prefix: 'mega', label: 'Mega Level', max: 4, sparse: true },

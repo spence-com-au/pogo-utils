@@ -453,13 +453,11 @@ export function judging({ rows, data, now }: Collection) {
       case 'ivhp':
         return known(barOf(row.iv.stamina));
       case 'buddylevel':
-        // The export marks a Best Buddy, and a Pokémon that has walked as a buddy has been one. Nothing tells a Good
-        // Buddy from an Ultra one, and one that never walked could still have been fed.
-        return row.bestBuddy
-          ? known(BEST_BUDDY)
-          : row.buddyKm !== null && row.buddyKm > 0
-            ? [1, BEST_BUDDY - 1]
-            : [0, BEST_BUDDY - 1];
+        // The export marks a Best Buddy and no level below it. How far a Pokémon walked as a buddy says nothing either
+        // way, checked in the game on 2026-12-11 (#1606): of 182 that had walked, `buddy1-` found 124, so at least 58
+        // that walked are level 0, and `buddy1-&650-721` found 25 where 20 had walked, so some that never walked have
+        // a level.
+        return row.bestBuddy ? known(BEST_BUDDY) : [0, BEST_BUDDY - 1];
       case 'candykm':
         // The game master's distance for the form, which an Excited buddy keeps: with an Excited Rayquaza out,
         // `384&candykm20` finds every Rayquaza in the game and `384&!candykm20` none (#1491). The community phrase list

@@ -105,12 +105,7 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
     { background: 'special', profileBackground: false },
     { background: 'special', profileBackground: true },
   ],
-  () => [
-    { bestBuddy: false, buddyKm: null },
-    { bestBuddy: false, buddyKm: 0 },
-    { bestBuddy: false, buddyKm: 12.5 },
-    { bestBuddy: true, buddyKm: 300 },
-  ],
+  () => [{ bestBuddy: false }, { bestBuddy: true }],
   (row) => [
     { tempEvolution: null },
     ...megasOf(row).flatMap((kind) => [
