@@ -167,3 +167,31 @@ test.each([[['to-json']], [['to-xml', 'file']], [['to-dat', 'file', 'extra']]])(
   expect(status).toBe(1);
   expect(stderr.toString()).toContain('pnpm pgsdata to-json FILE');
 });
+
+test.each([[['help']], [['--help']], [['to-json', '--help']], [['to-dat', 'file', '--help']]])(
+  'prints the usage to standard output and succeeds for %j',
+  (args) => {
+    const { status, stdout, stderr } = pgsdata(args);
+
+    expect(status).toBe(0);
+    expect(stderr.toString()).toBe('');
+    expect(stdout.toString()).toContain('pnpm pgsdata to-json FILE');
+  },
+);
+
+test('to-dat refuses a terminal for standard output, since a backup is binary', () => {
+  // `script` gives the child a pseudo-terminal for stdout, which a pipe from `spawnSync` never is.
+  const dir = fixture();
+  const file = join(dir, 'payload.json');
+  writeFileSync(file, PAYLOAD);
+
+  const { stdout } = spawnSync('script', [
+    '--quiet',
+    '--return',
+    '--command',
+    `node ${SCRIPT} to-dat ${file}`,
+    '/dev/null',
+  ]);
+
+  expect(stdout.toString()).toContain('a backup is binary, so send it to a file');
+});
