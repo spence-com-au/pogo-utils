@@ -218,7 +218,7 @@ function Panel() {
   const runs = told.filter(({ side }) => !side).slice(-RUN_SHOWN);
 
   return (
-    <section class="panel board">
+    <section class="panel">
       <p class="summary">{summary(status)}</p>
       <Battle fight={status?.fight} />
       {/* Newest at the foot, kept in view by laying the list out from the foot up. */}
