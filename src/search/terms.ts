@@ -767,6 +767,30 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  */
 export const PRESETS: readonly Preset[] = [
   {
+    id: 'apex',
+    label: 'Apex',
+    note: 'Apex Lugia and Ho-Oh.',
+    query: '249-250 & shadow,purified & research',
+  },
+  {
+    id: 'legacymoves',
+    label: 'Legacy moves',
+    note: 'Moves you can no longer get, even with an Elite TM.',
+    query: legacySearch(),
+  },
+  {
+    id: 'nundo',
+    label: 'Nundo',
+    note: 'Attack, defence and HP IVs all 0.',
+    query: '0attack & 0defense & 0hp',
+  },
+  {
+    id: 'specialmoves',
+    label: 'Special moves',
+    name: 'Exclusive moves that cannot be learnt with regular TMs.',
+    query: '@special & !@frustration & !@return & !smeargle',
+  },
+  {
     id: 'transfer',
     label: 'Safe to transfer',
     note: 'Rules out everything worth keeping.',
@@ -789,30 +813,6 @@ export const PRESETS: readonly Preset[] = [
       'xxl',
     ],
   },
-  {
-    id: 'nundo',
-    label: 'Nundo',
-    note: 'Attack, defence and HP IVs all 0.',
-    query: '0attack & 0defense & 0hp',
-  },
-  {
-    id: 'specialmoves',
-    label: 'Special moves',
-    note: 'Exclusive moves, but not Frustration, Return or Smeargle.',
-    query: '@special & !@frustration & !@return & !smeargle',
-  },
-  {
-    id: 'apex',
-    label: 'Apex',
-    note: 'Apex Lugia and Ho-Oh, shadow or purified.',
-    query: '249-250 & shadow,purified & research',
-  },
-  {
-    id: 'legacymovesets',
-    label: 'Legacy movesets',
-    note: 'Moves you can no longer get, even with an Elite TM.',
-    query: legacySearch(),
-  },
 
   /**
    * Niantic blocks a trade when the Pokémon is Shadow, a Mythical other than Meltan or Melmetal, or has already been
@@ -834,7 +834,7 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'tradeable',
     label: 'Tradeable',
-    note: 'Not Shadow, not already traded, not a Mythical apart from Meltan and Melmetal.',
+    note: 'Filters out everything that cannot be traded.',
     query: '!shadow & !traded & !mythical,808,809',
   },
 ];
