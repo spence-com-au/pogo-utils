@@ -21,7 +21,7 @@ import {
 } from './snapshot.mts';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { DATA } from '../../testing/game-master.mts';
 
 const SNAPSHOT = JSON.parse(readFileSync(new URL('./fixtures/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
@@ -526,4 +526,31 @@ test('parseSnapshot keeps the ids as strings whatever their length and leaves ot
   // CP and a 13-digit timestamp are not id fields, so they stay numbers.
   expect(mon?.cp).toBe(764);
   expect((mon as unknown as { creationTimeMs: number }).creationTimeMs).toBe(1_607_999_501_342);
+});
+
+test('parseSnapshot still returns string ids, and tags that meet their Pokémon, when the reviver gets no context', () => {
+  // A browser without JSON source-text access calls the reviver with two arguments. Dropping the third from the pinned
+  // runtime's call stands in for one: the id and the tag id are strings all the same, so the validator and the tag
+  // lookup behave as they do with the source text to hand.
+  const parse = JSON.parse.bind(JSON);
+  const spy = vi
+    .spyOn(JSON, 'parse')
+    .mockImplementation((text, reviver) =>
+      parse(text, reviver === undefined ? undefined : (key, value) => reviver.call(undefined, key, value)),
+    );
+
+  try {
+    const snapshot = parseSnapshot(
+      '{"pokemons":[{"id":123,"isEgg":false,"cp":764,"creationTimeMs":1607999501342,' +
+        '"pokemonTagIds":[456],"pokemonDisplay":null}],' +
+        '"tags":[{"id":"456","name":"Short"}]}',
+    );
+    const mon = snapshot.pokemons[0];
+    const byId = new Map(snapshot.tags.map((tag) => [tag.id, tag.name]));
+
+    expect(mon?.id).toBe('123');
+    expect(mon?.pokemonTagIds.map((id) => byId.get(id))).toEqual(['Short']);
+  } finally {
+    spy.mockRestore();
+  }
 });
