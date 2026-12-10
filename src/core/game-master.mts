@@ -80,6 +80,13 @@ export interface Form {
   evolutions: readonly Evolution[];
 
   /**
+   * The `_NOEVOLVE` costumes the game lets this form evolve in all the same, named as `CostumeIcon.name` names them:
+   * the game master's `allowNoevolveEvolution`, which gives Togetic `April 2020`, so a Togetic in that costume follows
+   * the ordinary form's branches. Absent on every form the game master gives none.
+   */
+  allowNoEvolve?: readonly string[];
+
+  /**
    * Whether the game hands this form out only as a shadow, which purifying one keeps: Lugia's and Ho-Oh's Apex forms,
    * `LUGIA_S` and `HO_OH_S`, from the Apex event. They share every number the ordinary form has, so a Pokémon that is
    * neither shadow nor purified is the one thing that can rule them out.
@@ -157,6 +164,9 @@ export interface Evolution {
 
   /** Whether a buddy task gates the evolution, as Eevee's Espeon and Umbreon are. */
   quest: boolean;
+
+  /** The one gender the branch takes, as only a female Snorunt becomes Froslass. Absent on a branch either takes. */
+  gender?: 'male' | 'female';
 }
 
 /**
