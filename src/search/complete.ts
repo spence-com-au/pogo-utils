@@ -78,8 +78,8 @@ const IV_HELP =
  * Slot 4 is the extra charged move a Mega can hold, and it is the one that takes a move *name* and nothing else: in the
  * game `@4psychic`, `@4special` and `@4weather` find nothing on a Mega Mewtwo Y, whose Future Sight+ is a Psychic move
  * (#1483). Said in the help rather than by withholding the row, the slot working perfectly well for the move names it
- * is mostly wanted for. The help leaves out `@4` alone finding every Pokémon and `@44` every Charmander, which nobody
- * types meaning to.
+ * is mostly wanted for. The help leaves out that the game drops a slot with nothing after it from the search, and
+ * reads digits after one as a dex number, `@14` finding every Charmander (#1588): nobody types those meaning to.
  *
  * Left out of the help for its length: a move starting with `count`, `dynamax` or `gigantamax` cannot be searched at
  * all, the game reading it as that filter.
