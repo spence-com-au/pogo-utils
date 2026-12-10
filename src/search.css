@@ -1021,6 +1021,21 @@ body[data-page='search'] {
   }
 
   /**
+   * A span whose ends are one number says it once, as `0` rather than `0 – 0`, and opens out to both ends while the
+   * reader is in it, so it can still be widened. Hidden visually rather than with `display: none`, so a screen reader
+   * still reads both ends and Tab still reaches the second, which opens the pill out as it takes the focus.
+   */
+
+  .pill .bounds.exact:not(:focus-within) > :not(:first-child) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /**
    * The reader's own Pokémon the search finds, as cards in three columns the way the game's storage screen lays them
    * out. Every card is the same height, which `search-results.tsx` counts on to draw only the rows near the window: the
    * name and the costume run to one line each, held even when empty, the moves to two and the corner marks to one, cut
