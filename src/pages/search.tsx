@@ -37,7 +37,7 @@ import { stepped } from '../search/species.js';
 import { RANGES_BY_ID, type Range } from '../search/terms.js';
 import { boxText, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
 import { asCards, cardsOf, pillsOf } from '../search/cards.js';
-import { clausesOf } from '../search/clauses.js';
+import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import {
   awaiting,
   browse,
@@ -206,6 +206,16 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   const { query, unshortened, rewrites, lossy, error, localOnly, mishandled } = current(state);
   const root = cardsOf(state.tree);
+
+  /**
+   * Whether the text the pills were read from fits only with its names read as species. Read off `raw`, since laying
+   * that text out is where it happens: the pills are the clauses it came to, and an edit to them wipes `raw` with it.
+   */
+  const asSpecies = useMemo(() => {
+    const { tree } = read(raw);
+
+    return tree !== null && readsAsSpecies(tree);
+  }, [raw]);
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -973,6 +983,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 `${localOnly.length === 1 ? 'only works' : 'only work'} on your PGSharp export, so it can't be ` +
                 'copied into Pokémon GO. You can still save it.',
             )}
+          </p>
+
+          <p class="help" hidden={!asSpecies}>
+            Each name here only matches that species, so a Pokémon nicknamed or tagged with another of these names may
+            be missed.
           </p>
 
           <p class="caveat" hidden={mishandled.length === 0}>

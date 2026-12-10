@@ -6,6 +6,8 @@
 import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
 import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { nameOf } from '../pokemon/names.js';
+import POKEMON from '../pokemon/pokedex.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { cardsOf } from './cards.js';
 import { judging, type Verdict } from './judge.js';
@@ -939,6 +941,7 @@ function judgesPreset(id: string, cases: readonly (readonly [label: string, row:
 
 test('the Legacy moves preset finds a species holding its own legacy move and no other pairing', () => {
   const tree = presetOf('legacymoves');
+  const NAMES = new Map(Object.entries(POKEMON).map(([constant, species]) => [Number(species), nameOf(constant)]));
 
   // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
   const holdingOnly = (dex: number, term: string): Row => {
@@ -949,10 +952,13 @@ test('the Legacy moves preset finds a species holding its own legacy move and no
       throw new Error(`the game data has no ${name ?? term}`);
     }
 
+    // Named as the game names it and nothing else, the preset finding a species by its name.
     return {
       ...PIKACHU,
       dex,
-      species: `#${dex}`,
+      species: NAMES.get(dex) ?? `#${dex}`,
+      nickname: null,
+      tags: [],
       form: null,
       costume: [],
       slots: slot === '1' ? [move, null, null] : [null, move, null],
