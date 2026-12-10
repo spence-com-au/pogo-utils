@@ -319,6 +319,19 @@ test.each([
   expect(near(menu, x, y)).toBe(true);
 });
 
+// Two open cups that both start with what `--league` names, and neither is it in full: which to play is not for the bot
+// to guess.
+test('refuses a league that starts more than one title on now, naming them', async () => {
+  const cups = async (image: Parameters<typeof ocr>[0]) =>
+    (await ocr(image)).map((line) =>
+      fold(line.text) === 'ultra league' ? { ...line, text: 'Fantasy Cup Ultra League Edition' } : line,
+    );
+
+  await expect(readMenu(fixture('menu-gbl-league'), { ...GBL, league: 'fantasy cup' }, cups)).rejects.toThrow(
+    '--league fantasy cup is more than one league: fantasy cup ultra league edition; fantasy cup great league edition',
+  );
+});
+
 test('refuses a league that is not on now, naming those that are', async () => {
   await expect(readMenu(fixture('menu-gbl-league'), { ...GBL, league: 'great' })).rejects.toThrow(
     '--league great is not on now: ultra league; master league mega edition; fantasy cup great league edition',
