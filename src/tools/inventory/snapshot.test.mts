@@ -307,6 +307,8 @@ test('the raw game IDs are kept beside the row', () => {
     additionalCpMultiplier: 0,
     originDetailCase: 3,
     originEvents: [],
+    megaEvolvedForms: [],
+    hasMegaEvolved: null,
     locationCard: 7,
     pokeball: 5,
   });
@@ -392,6 +394,25 @@ test('origin fields read off the export, null and empty where an older export le
   expect(byDex(25)?.raw).toMatchObject({ originDetailCase: 1, originEvents: ['gofest2026'] });
   expect(byDex(105)?.raw).toMatchObject({ originDetailCase: 3, originEvents: [] });
   expect(byDex(201)?.raw).toMatchObject({ originDetailCase: null, originEvents: [] });
+});
+
+test('the Mega forms read off the export, empty and null where an older export leaves them out', () => {
+  // The fixture predates both fields, so none of its Pokémon carries them.
+  expect(rows.map((row) => [row.raw.megaEvolvedForms, row.raw.hasMegaEvolved])).toEqual(rows.map(() => [[], null]));
+
+  // Both come through as the export states them: Mega Y's form, as a Super Mega Raid leaves it on a Pokémon that has
+  // never Mega Evolved, and Mega Y then Mega X on one that has.
+  const marowak = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'MarowakAlola');
+
+  if (!marowak) {
+    throw new Error('the fixture has no Alolan Marowak');
+  }
+
+  const raw = (megaEvolvedForms: number[], hasMegaEvolved: boolean) =>
+    rowsOf({ ...SNAPSHOT, pokemons: [{ ...marowak, megaEvolvedForms, hasMegaEvolved }] }, DATA)[0]?.raw;
+
+  expect(raw([3], false)).toMatchObject({ megaEvolvedForms: [3], hasMegaEvolved: false });
+  expect(raw([3, 2], true)).toMatchObject({ megaEvolvedForms: [3, 2], hasMegaEvolved: true });
 });
 
 test('the trainer comes off the account block, and is null where the export leaves one out or names none', () => {

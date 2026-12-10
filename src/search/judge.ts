@@ -2,8 +2,8 @@
  * A query asked of the reader's own Pokémon, read off PGSharp's export rather than typed into the game.
  *
  * **Three answers, not two.** The export and the bundled game data know most of what a search asks but not all of it:
- * nothing here knows which kind of raid a Pokémon came from, its buddy level short of Best Buddy, or the weather
- * where the reader is. A pill asked one of those is `unsure`, and it
+ * nothing here knows whether a raid was remote or an ordinary Mega Raid, a Pokémon's buddy level short of Best Buddy,
+ * or the weather where the reader is. A pill asked one of those is `unsure`, and it
  * stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in an `all` is a `no` and a
  * `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps `yes` and `no` and leaves
  * `unsure` as it is, which is why a pill that cannot be judged is not simply dropped: `!evolve` dropped would match
@@ -75,14 +75,51 @@ const ORIGIN_TERM_BY_CASE: Record<number, OriginTerm | null> = {
   13: null,
 };
 
+/** The `tempEvolution` numbers of a Mega, a Mega X and a Mega Y, as against 4, a Primal Reversion. */
+const MEGA_FORMS = new Set([1, 2, 3]);
+
+/**
+ * Whether a raid catch came from a Mega Raid. The export keeps no kind of raid, but a Super Mega Raid leaves a mark:
+ * Niantic has a Pokémon "caught from Super Mega Raids" come with Mega Level 1 unlocked, and the export lists the boss's
+ * Mega form in its `megaEvolvedForms` without the `hasMegaEvolved` that Mega Evolving it sets. In the user's export of
+ * 10 December 2026, the 95 raid catches with a Mega form all came on Super Mega Raid days — GO Fest's Mega Mewtwo, X on
+ * the Saturday of the Mega Finale and Y on the Sunday, then Mega Raichu, Starmie, Staraptor, Chandelure and Clefable —
+ * and no Pokémon outside them had a form without having Mega Evolved. That the game's `megaraid` finds them is inferred
+ * from Niantic calling these "a brand-new type of Mega Raid", not checked.
+ *
+ * An ordinary Mega Raid leaves no mark: in the same export the two Gengar caught in Mega Gengar's raid week list no
+ * form, and nor does any other raid catch of the Mega Finale weekend, though its Gyms without Mega Mewtwo held only Mega
+ * Raids. So the rest of a species with a Mega stays unsure, as does a Super Mega Raid catch that has since Mega Evolved
+ * or been traded, which might have set or cleared the flag. A species with no Mega is a settled `no`: a Mega Raid's
+ * catch is the boss's own species, and no species with a Mega evolves any further.
+ */
+function megaRaid(row: Row, megas: ReadonlySet<number>): Answer {
+  if (
+    row.raw.hasMegaEvolved === false &&
+    !row.traded &&
+    row.raw.megaEvolvedForms.some((form) => MEGA_FORMS.has(form))
+  ) {
+    return true;
+  }
+
+  return row.dex === null || megas.has(row.dex) ? null : false;
+}
+
 /**
  * The answer an origin term reads off `originDetailCase`. `raid`, `rocket`, `gbl`, `snapshot` and `research` fall
  * straight out of the mapping — the case names one of them, or none of them for a case no pill names, which is `no`
- * either way. The sub-raid terms (`remote`, `exraid`, `megaraid`, `primalraid`) stay unsure on a raid catch, since
- * the case does not say which kind of raid, and read `no` where the Pokémon is not from a raid at all.
+ * either way. The case does not say which kind of raid, so the kinds of raid read `no` where the Pokémon is not from a
+ * raid at all and part ways on a raid catch:
+ *
+ * - `remote` stays unsure, since nothing in the export tells a remote raid from one done in person.
+ * - `megaraid` is settled where `megaRaid` can settle it.
+ * - `exraid` and `primalraid` are `no` for every Pokémon, as the game answers them. The game has kept the kind of raid
+ *   only since 8 October 2020 and Niantic stopped inviting anyone to EX Raids in March 2020, so the community phrase
+ *   list has `exraid` finding nothing. It has `primalraid` finding nothing too, as a bug, even for a Pokémon whose
+ *   detail screen reads "Caught at a Primal Raid".
  *
  * A missing `originDetail` reads as case 0, since both record no origin. A case past the table is a kind of catch
- * newer than it, which might be one the game counts under a pill, so it stays unsure.
+ * newer than it, which might be one the game counts under a pill, so it stays unsure but for those two.
  *
  * The id for Remote raid is `remote` rather than `remoteraid`, which is the typed term the parser folds into it —
  * `terms.ts` reads `id: 'remote', term: 'remoteraid'` for the pill.
@@ -90,7 +127,12 @@ const ORIGIN_TERM_BY_CASE: Record<number, OriginTerm | null> = {
 function originAnswer(
   id: 'raid' | 'remote' | 'exraid' | 'megaraid' | 'primalraid' | 'research' | 'rocket' | 'gbl' | 'snapshot',
   row: Row,
+  megas: ReadonlySet<number>,
 ): Answer {
+  if (id === 'exraid' || id === 'primalraid') {
+    return false;
+  }
+
   const c = row.raw.originDetailCase ?? 0;
 
   if (!Object.hasOwn(ORIGIN_TERM_BY_CASE, c)) {
@@ -99,8 +141,12 @@ function originAnswer(
 
   const term = ORIGIN_TERM_BY_CASE[c];
 
-  if (id === 'remote' || id === 'exraid' || id === 'megaraid' || id === 'primalraid') {
+  if (id === 'remote') {
     return term === 'raid' ? null : false;
+  }
+
+  if (id === 'megaraid') {
+    return term === 'raid' ? megaRaid(row, megas) : false;
   }
 
   return term === id;
@@ -646,7 +692,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'rocket':
       case 'gbl':
       case 'snapshot':
-        return originAnswer(id, row);
+        return originAnswer(id, row, megas);
       default:
         return null;
     }

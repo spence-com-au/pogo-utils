@@ -172,6 +172,16 @@ export interface Mon {
    * case they are, a wild catch during GO Fest as much as a Community Day research reward.
    */
   originEvents?: readonly string[];
+
+  /**
+   * The Mega forms it has taken, by the numbers `currentTempEvolution` uses: 1 Mega, 2 Mega X, 3 Mega Y and 4 Primal.
+   * Mega Evolving it adds the form and sets `hasMegaEvolved`. A Super Mega Raid's catch comes with the boss's form
+   * listed and `hasMegaEvolved` false, so `judge.ts` finds one by the two together.
+   */
+  megaEvolvedForms?: readonly number[];
+
+  /** Whether it has Mega Evolved itself, which the form a Super Mega Raid gives does not set. */
+  hasMegaEvolved?: boolean;
 }
 
 /**
@@ -273,6 +283,12 @@ export interface Raw {
 
   /** The event badges `originEvents` gave, the empty list for a Pokémon caught outside any event. */
   originEvents: readonly string[];
+
+  /** The forms `megaEvolvedForms` gave, empty for one that has taken none and for an export that leaves them out. */
+  megaEvolvedForms: readonly number[];
+
+  /** Whether it has Mega Evolved, as `hasMegaEvolved` says, null for an export that leaves it out. */
+  hasMegaEvolved: boolean | null;
 
   /** The background's number in the game's `LocationCard` enum, 0 for none. */
   locationCard: number;
@@ -657,6 +673,8 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       additionalCpMultiplier: mon.additionalCpMultiplier,
       originDetailCase: mon.originDetail?.originDetailCase ?? null,
       originEvents: mon.originEvents ?? [],
+      megaEvolvedForms: mon.megaEvolvedForms ?? [],
+      hasMegaEvolved: mon.hasMegaEvolved ?? null,
       locationCard: card,
       pokeball: mon.pokeball,
     },

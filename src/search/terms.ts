@@ -271,7 +271,8 @@ export const GROUPS: readonly Group[] = [
      * Three of these the game does not answer the way the label reads, per the community phrase list. They keep their
      * chips — the game takes all three terms — but the help says so, this page's output being what a mass transfer is
      * run from, and says whose claim it is: none of the three was checked against the game, and `primalraid` is a bug
-     * Niantic can fix out from under the sentence.
+     * Niantic can fix out from under the sentence. `judge.ts` takes the same claim for `exraid` and `primalraid`,
+     * answering `no` for every Pokémon, so a fix to either moves it too.
      */
     help:
       'The community phrase list reports three that fail: `EX Raid` finds nothing now, `Primal Raid` is broken, and ' +
