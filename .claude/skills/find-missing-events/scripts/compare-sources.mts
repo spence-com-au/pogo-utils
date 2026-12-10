@@ -16,23 +16,17 @@ import { LOCAL_EVENTS, UPSTREAM_URL } from '../../../../src/event-feed.ts';
 import type { FeedEvent } from '../../../../src/types.js';
 import {
   type Article,
+  accountFor,
   type Candidate,
   candidatesFor,
   mapPooled,
   parseInPerson,
+  partitionByDate,
   revisitOf,
+  updatesAmong,
   walkNews,
 } from './audit.mts';
-import {
-  articleHtml,
-  articleText,
-  fail,
-  fetchText,
-  IN_PERSON_URL,
-  latestDateNamed,
-  NEWS_URL,
-  slugOf,
-} from './newsroom.mts';
+import { articleHtml, articleText, fail, fetchText, IN_PERSON_URL, latestDateNamed, NEWS_URL } from './newsroom.mts';
 
 // How many articles are fetched at once when dating them.
 const CONCURRENCY = 8;
@@ -56,39 +50,23 @@ const feed: FeedEvent[] = JSON.parse(await fetchText(UPSTREAM_URL));
 const news = await walkNews(fetchText);
 const inPerson = parseInPerson(await fetchText(IN_PERSON_URL));
 
-// An article is accounted for when its slug is one a source already names. Local entries are keyed both ways because an
-// `eventID` here is hand-written and need not equal the slug of the link it carries.
-const known = new Set([
-  ...feed.map((entry) => entry.eventID),
-  ...local.map((entry) => slugOf(entry.link)),
-  ...local.map((entry) => entry.eventID),
-]);
-
 const candidates: Candidate[] = [
   ...feed.map(({ eventID, name }) => ({ source: 'feed' as const, eventID, name })),
   ...local.map(({ eventID, name }) => ({ source: 'local' as const, eventID, name })),
 ];
 
-const linkedFrom = (article: Article) => local.filter((entry) => slugOf(entry.link) === article.slug);
-const unmatched = news.filter((article) => !known.has(article.slug));
-const ours = news.filter((article) => linkedFrom(article).length > 0);
-const toDate = [...unmatched, ...ours];
+const { known, unmatched, ours } = accountFor(news, feed, local);
+const toDate = [...unmatched, ...ours.map(({ article }) => article)];
 const dates = await mapPooled(toDate, CONCURRENCY, (article) => runsUntil(article.slug));
 const until = new Map(toDate.map((article, i) => [article.slug, dates[i]]));
 const runsTo = (article: Article) => until.get(article.slug);
 
-const undated = unmatched.filter((article) => runsTo(article) === undefined);
-const dated = unmatched.filter((article) => runsTo(article) !== undefined);
-const live = dated.filter((article) => (runsTo(article) as string) >= today);
-const ended = dated.length - live.length;
+const { undated, live, ended } = partitionByDate(unmatched, runsTo, today);
 
 // An undated article naming an event a source already holds is one the date filter cannot see: see `SKILL.md`.
-const updates = undated
-  .map((article) => ({ article, found: candidatesFor(article.headline, candidates) }))
-  .filter(({ found }) => found.length > 0);
+const updates = updatesAmong(undated, candidates);
 
-const revisits = ours.flatMap((article) => {
-  const entries = linkedFrom(article);
+const revisits = ours.flatMap(({ article, entries }) => {
   const revisit = revisitOf(entries, runsTo(article), today);
 
   return revisit ? [{ article, entries, ...revisit }] : [];
