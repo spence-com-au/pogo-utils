@@ -7,11 +7,11 @@
  * costume enums as the export states them — so a resolution that went wrong is visible and nothing from the export is
  * lost.
  *
- * This is a pure function of the export, the game master and a move table: the loader that reaches the phone and reads
- * the raw game master lives apart, in the scan script, so the suite can hold the conversion to a made-up export without
- * a phone or a 23 MB game master. The export's 64-bit IDs — a Pokémon's own and the IDs it names its tags by — arrive
- * as strings, `JSON.parse` losing the low digits of a number that large, so `parseSnapshot` below keeps them exact as
- * strings, and taking them as strings is this function's contract.
+ * This is a pure function of the export and the game master, whose `moveNumbers` name the moves: the loaders that read
+ * the game master live apart, in `core/node/download.mts` and `core/browser/fetch.ts`, so the suite can hold the
+ * conversion to a made-up export without a phone or a 23 MB game master. The export's 64-bit IDs — a Pokémon's own and
+ * the IDs it names its tags by — arrive as strings, `JSON.parse` losing the low digits of a number that large, so
+ * `parseSnapshot` below keeps them exact as strings, and taking them as strings is this function's contract.
  */
 
 import {
@@ -750,10 +750,9 @@ export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
  * string value, never a number, so it is never touched.
  *
  * On an older runtime that hands the reviver no `context`, an `id` is still returned as a string — a lossy
- * `String(value)` of the number `JSON.parse` has rounded, which is no worse than the number it returned before this
- * check existed. The guarantee is that the schema check `validateSnapshot` sees `id: string` either way, so an older
- * browser without `context.source` is left reading the export with the same precision drift it had before, rather
- * than failed at the validator.
+ * `String(value)` of the number `JSON.parse` has rounded. The guarantee is that the schema check `validateSnapshot`
+ * sees `id: string` either way, so an older browser without `context.source` reads the export with rounded IDs rather
+ * than failing at the validator.
  *
  * `validateSnapshot` runs once the reviver is done, so a PGSharp release that renames or retypes a field `rowOf`
  * depends on fails here with a `SchemaError` naming the first path that broke, rather than at a null row the Search
