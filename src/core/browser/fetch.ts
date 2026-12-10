@@ -5,7 +5,7 @@
  */
 
 import { said } from '../../errors.js';
-import { fetchOk as fetchStatus } from '../../fetch-ok.js';
+import { fetchOk as fetchStatus } from '../fetch-ok.mts';
 import { GAME_MASTER } from '../../generated.js';
 import { type GameData } from '../game-master.mts';
 
@@ -26,11 +26,10 @@ export async function fetchBytes(url: string): Promise<Uint8Array> {
 /**
  * `make`, run by the first call with its arguments, and the promise it made answered to every call after. A promise
  * that rejected is let go, so the next call runs `make` again rather than answering every later one with the network
- * as it was the first time, and so is one whose value `keeps` refuses.
+ * as it was the first time.
  */
 export function once<Args extends unknown[], Value>(
   make: (...args: Args) => Promise<Value>,
-  keeps: (value: Value) => boolean = () => true,
 ): (...args: Args) => Promise<Value> {
   let kept: Promise<Value> | null = null;
 
@@ -38,17 +37,11 @@ export function once<Args extends unknown[], Value>(
     if (kept === null) {
       const promise = (kept = make(...args));
 
-      const forget = () => {
+      promise.catch(() => {
         if (kept === promise) {
           kept = null;
         }
-      };
-
-      promise.then((value) => {
-        if (!keeps(value)) {
-          forget();
-        }
-      }, forget);
+      });
     }
 
     return kept;

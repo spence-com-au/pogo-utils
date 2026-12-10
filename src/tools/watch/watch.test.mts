@@ -11,7 +11,7 @@ import { FILTER_DEFAULTS, type FilterConfig } from '../../livepokemap/filter-for
 import { Backoff } from './backoff.mts';
 import { LoginRefused } from './client.mts';
 import { namesOf, notificationFor, reasonsFor } from './message.mts';
-import { publishUrl } from './ntfy.mts';
+import { publish, publishUrl } from './ntfy.mts';
 import { admits, blindSpots, parseQuery, shows, wants, widest, type Query } from './query.mts';
 import { Seen } from './seen.mts';
 import { firstAnswer, match, messageOf } from './watcher.mts';
@@ -25,7 +25,7 @@ import {
   type WireSpawn,
 } from './wire.mts';
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 const fixture = (name: string) => readFileSync(new URL(`fixtures/${name}`, import.meta.url), 'utf8');
 
@@ -361,6 +361,9 @@ test("the poll interval is the server's, never under five seconds", () => {
   expect(refreshInterval(JSON.parse(fixture('config.json')))).toBe(15_000);
   expect(refreshInterval({})).toBe(15_000);
   expect(refreshInterval({ viewport_refresh_seconds: 1 })).toBe(5_000);
+  expect(refreshInterval({ viewport_refresh_seconds: '15s' })).toBe(15_000);
+  expect(refreshInterval({ viewport_refresh_seconds: Infinity })).toBe(15_000);
+  expect(refreshInterval({ viewport_refresh_seconds: 3_000_000 })).toBe(2 ** 31 - 1);
 });
 
 test('a failure is unwrapped from the envelope with its status', () => {
@@ -453,4 +456,20 @@ test("a publish goes to the ntfy server's own root, a subpath and all", () => {
   expect(String(publishUrl('https://ntfy.sh/'))).toBe('https://ntfy.sh/');
   expect(String(publishUrl('https://example.com/ntfy'))).toBe('https://example.com/ntfy/');
   expect(String(publishUrl('https://example.com/ntfy/'))).toBe('https://example.com/ntfy/');
+});
+
+/**
+ * A server need not send a reason phrase with its status, and over HTTP/2 has none to send, so the status a publish was
+ * refused with can be the bare number, which then ends the failure rather than a space after it.
+ */
+test('a refused publish names the status it was refused with, bare where no reason phrase came with it', async () => {
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 429 }));
+
+  try {
+    await expect(
+      publish({ server: 'https://ntfy.example', topic: 't' }, { title: 'Dratini', message: '100%', tags: [] }),
+    ).rejects.toThrow(/^ntfy at ntfy\.example answered 429$/);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

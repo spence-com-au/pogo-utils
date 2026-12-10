@@ -97,7 +97,13 @@ test.for([
 
   // Hour 25 rolls past the clock.
   '2026-07-18T25:00:00',
-])('icsDate refuses a zoneless datetime whose fields roll over (%s)', (raw) => {
+
+  // A zone moves the instant, not whether the day exists: September 31 in UTC rolls to October 1.
+  '2026-09-31T22:00:00.000Z',
+
+  // `T24:00:00` with an offset rolls to the next midnight all the same.
+  '2026-07-18T24:00:00+10:00',
+])('icsDate refuses a datetime whose fields roll over (%s)', (raw) => {
   expect(icsDate(raw)).toBeNull();
 });
 
@@ -127,7 +133,8 @@ test('URL and CATEGORIES are left out when the event has no link or heading', ()
 test.for(['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>'])(
   'a link %s is published neither as the URL nor in the description',
   (link) => {
-    // The calendar leaves this site for whoever subscribed, so a link `webLink` would keep off a page is kept off it too.
+    // The calendar leaves this site for whoever subscribed, so a link `webLink` would keep off a page is kept off it
+    // too.
     const lines = vevent(event({ link }), {});
 
     expect(lines.some((line) => line.startsWith('URL:'))).toBe(false);

@@ -7,11 +7,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import { GAME_MASTER, SILHOUETTES } from '../../generated.ts';
 import { type GameData } from '../../core/game-master.mts';
-import { decodePng } from '../../core/png.mts';
 import { FETCH_BATCH, ICON_BASE } from '../../pokedex/icons.ts';
 import { decodeSilhouettes, formIcons, silhouettesFor, typeIcons, type Download, type Silhouettes } from './assets.mts';
 import { silhouetteOfIcon } from './party.mts';
 import { DATA } from '../../testing/game-master.mts';
+import { fixture } from './node/test-fixture.mts';
 
 const root = new URL('../../../', import.meta.url);
 const LIVE = JSON.parse(readFileSync(new URL(GAME_MASTER, root), 'utf8')) as GameData;
@@ -22,7 +22,7 @@ const DECODED = decodeSilhouettes(ASSET);
 const ICONS = readdirSync(new URL('fixtures/icons/', import.meta.url));
 
 test.each(ICONS)('%s is vended as `silhouetteOfIcon` outlines it', (icon) => {
-  const outline = silhouetteOfIcon(decodePng(readFileSync(new URL(`fixtures/icons/${icon}`, import.meta.url))));
+  const outline = silhouetteOfIcon(fixture(`icons/${icon.replace(/[.]png$/, '')}`));
 
   expect(DECODED.get(icon)?.silhouette).toStrictEqual(outline);
 });

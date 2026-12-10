@@ -115,10 +115,11 @@ export function datesOf(events: readonly Pick<FeedEvent, 'eventID' | 'start' | '
  * was always undated — one announced before it is scheduled — comes out dateless, since the previous copy's nulls
  * are all it has to fall back on.
  *
- * Throwing beats writing what it was given, on either count. An empty list is what a broken scrape looks like, and
+ * Throwing beats writing what it was given, on every count. An empty list is what a broken scrape looks like, and
  * writing one would empty the page and the calendar until the next good run; an event with no `eventID` has nothing
- * for either merge to key on, both `mergeEvents` and `build-ics.mts` keying a `Map` on it. The previous copy is
- * committed, so a refusal here leaves the pages serving what they already held.
+ * for either merge to key on, both `mergeEvents` and `build-ics.mts` keying a `Map` on it; and one whose `name` is not
+ * a string throws in `ics.mts`'s `escape`, failing every build, and in the page's search, both calling string methods
+ * on it. The previous copy is committed, so a refusal here leaves the pages serving what they already held.
  */
 export function vendable(raw: unknown, previous: ReadonlyMap<string, FeedDates> = new Map()): FeedEvent[] {
   if (!Array.isArray(raw) || raw.length === 0) {
@@ -128,6 +129,10 @@ export function vendable(raw: unknown, previous: ReadonlyMap<string, FeedDates> 
   const events = raw.map((ev: FeedEvent): FeedEvent => {
     if (typeof ev?.eventID !== 'string' || !ev.eventID) {
       throw new Error(`an event without an eventID: ${JSON.stringify(ev)}`);
+    }
+
+    if (typeof ev.name !== 'string') {
+      throw new Error(`an event without a name: ${JSON.stringify(ev)}`);
     }
 
     const held = previous.get(ev.eventID);

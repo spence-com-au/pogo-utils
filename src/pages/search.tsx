@@ -22,32 +22,19 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
-import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
+import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { useInventory } from '../inventory-store.js';
 import { copyHint } from '../platform.js';
-import { copyable, emptyState, fromFragment, presetTree, presetView, toFragment, type State } from '../search/query.js';
+import { copyable, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { settled, withGroup, type View } from '../search/view.js';
-import {
-  loadCollapsed,
-  loadFavourites,
-  loadHidden,
-  shelved,
-  storeCollapsed,
-  storeFavourites,
-  storeHidden,
-  toggled,
-  withFavourite,
-  withoutFavourite,
-  withToggledFavourite,
-  type Favourite,
-} from '../search/favourites.js';
+import { loadCollapsed, storeCollapsed, toggled } from '../search/favourites.js';
 import { current } from '../search/optimise.js';
 import { read } from '../search/parse.js';
 import { replaceQuery } from '../router.js';
 import { ticked } from '../ticked.js';
 import { stepped } from '../search/species.js';
-import { PRESETS, RANGES_BY_ID, type Range } from '../search/terms.js';
+import { RANGES_BY_ID, type Range } from '../search/terms.js';
 import { boxText, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
 import { asCards, cardsOf, pillsOf } from '../search/cards.js';
 import { clausesOf } from '../search/clauses.js';
@@ -65,6 +52,7 @@ import {
   type Completion,
   type Word,
 } from '../search/complete.js';
+import { FavouritesPanel, NamingDialog, useFavourites } from './search-favourites.js';
 import { SearchHelp } from './search-help.js';
 import { Results } from './search-results.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
@@ -81,13 +69,6 @@ const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 
  * panel keeps it that way: the next render reads storage, which the press has written.
  */
 const DEFAULT_COLLAPSED: readonly string[] = ['favourites'];
-
-/**
- * How many presets and favourites are hidden. Counted over the presets rather than the stored ids, as the Events page
- * counts its dismissed events: an id whose preset has since been dropped is nothing the toggle could show again.
- */
-const countHidden = (hidden: readonly string[], favourites: readonly Favourite[]) =>
-  PRESETS.filter(({ id }) => hidden.includes(id)).length + favourites.filter((one) => one.hidden).length;
 
 /**
  * How long a reader has to stop typing in the box before what is there is read, in milliseconds. Long enough to sit
@@ -152,17 +133,6 @@ function tinted(text: string) {
   return parts;
 }
 
-/** The eye on a preset or a favourite in the Favourites panel: open while it is shown, struck through while hidden. */
-function HideToggle({ label, isHidden, onToggle }: { label: string; isHidden: boolean; onToggle: () => void }) {
-  const action = isHidden ? 'Unhide' : 'Hide';
-
-  return (
-    <button type="button" class="drop" title={action} aria-label={`${action} ${label}`} onClick={onToggle}>
-      {icon(isHidden ? EYE_OFF_ICON : EYE_ICON)}
-    </button>
-  );
-}
-
 export default function SearchPage({ query: fragment }: { query: string }) {
   const [state, setState] = useState<State>(() => arrived(fragment));
 
@@ -173,8 +143,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * The reader's own text in the box: what they are typing, or what they typed last and want kept for next time where
    * that is a different thing from what the game sees. Why a piece of state is worth it: the composed string has any
    * brackets rewritten out, and this keeps them, so the next time the box is typed in it shows them again. A pill
-   * edit, `arrange` or a fragment load is the only thing that wipes it, since the typed form no longer describes the
-   * tree.
+   * edit, `arrange` or a fragment load is the only thing that replaces it, since the typed form no longer describes the
+   * tree: `arrange` with a preset's own text, the others with nothing.
    */
   const [raw, setRaw] = useState('');
 
@@ -199,34 +169,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const { rows } = useInventory();
   const owned = useMemo(() => ownedBy(rows ?? []), [rows]);
 
-  /**
-   * The name and description being typed for the next favourite, and whether the last write of the list was refused.
-   * The list itself is not state: it is read from storage on every render and every write, as `release-store.ts` reads
-   * its version, so an import from Settings is what the next save builds on rather than something a copy held here
-   * would overwrite. The hidden presets are read the same way. `redraw` is for a removal or a hide, which change
-   * nothing else a render reads.
-   */
-  const [naming, setNaming] = useState('');
-  const [describing, setDescribing] = useState('');
-  const [unsaved, setUnsaved] = useState(false);
-  const [, redraw] = useState(0);
-  const favourites = loadFavourites();
-  const hidden = loadHidden();
+  /** What the favourites panel and the naming dialog share: the saved lists and whether a write of them was refused. */
+  const favs = useFavourites();
 
   /**
-   * The ids of the panels the reader has folded shut. State, not storage-every-render as `favourites` and `hidden`
-   * above: storage that will not answer, as Safari private mode's does, answers every `loadCollapsed` the same, so a
-   * panel started folded could never be opened again. The list is seeded off the first `loadCollapsed` read — or off
-   * `DEFAULT_COLLAPSED` on a first visit — and each toggle writes through to storage so the next visit arrives on what
-   * the reader left. A refused write is silently ignored: the state carries the press for this visit, and the next one
-   * arrives on the default where storage is still refusing.
+   * The ids of the panels the reader has folded shut. State, not storage-every-render as the favourites and the
+   * hidden presets are: storage that will not answer, as Safari private mode's does, answers every `loadCollapsed`
+   * the same, so a panel started folded could never be opened again. The list is seeded off the first `loadCollapsed`
+   * read — or off `DEFAULT_COLLAPSED` on a first visit — and each toggle writes through to storage so the next visit
+   * arrives on what the reader left. A refused write is silently ignored: the state carries the press for this visit,
+   * and the next one arrives on the default where storage is still refusing.
    */
   const [collapsed, setCollapsed] = useState<readonly string[]>(() => loadCollapsed() ?? DEFAULT_COLLAPSED);
-
-  const hiddenCount = countHidden(hidden, favourites);
-
-  /** Whether hidden presets and favourites are drawn, dimmed, to be shown again. Not stored, as `editing` is not. */
-  const [showHidden, setShowHidden] = useState(false);
 
   const [copyLabel, setCopyLabel] = useState('Copy');
 
@@ -375,25 +329,17 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * A whole arrangement put in the box in place of the one there, which is what a preset, a favourite and a pasted link
    * each are, laid out as clauses on the way in. A span box being typed in names a path in the tree being replaced, and
-   * `raw` is wiped because the reader's typed form no longer describes this tree. The refusal under the box goes too —
-   * it was about text that no longer sits there.
+   * `raw` becomes `text`, the arrangement as written where it came as text, since the reader's typed form no longer
+   * describes this tree. The refusal under the box goes too — it was about text that no longer sits there.
    *
    * `view` is the grouping and order to lay the results out in, which a favourite always carries and a preset only
    * sometimes does (`presetView`); without one, the reader's own stays.
    */
-  function arrange(tree: Node, view?: View) {
+  function arrange(tree: Node, view?: View, text = '') {
     setState((was) => settled({ ...was, ...view, tree: cardsOf(tree) }));
     setTypedBound(null);
-    setRaw('');
+    setRaw(text);
     setRawError(null);
-  }
-
-  /**
-   * The favourites written back with one change made, and the reader told if this browser would not keep it. Answers
-   * whether it did, which is what the naming dialog closes on.
-   */
-  function changeFavourites(change: (list: readonly Favourite[]) => Favourite[]) {
-    return written(storeFavourites(change(loadFavourites())));
   }
 
   /**
@@ -410,22 +356,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
       return next;
     });
-  }
-
-  /**
-   * A write of the favourites or the hidden presets told to the reader. Showing the hidden ones ends once none is left
-   * hidden, whether the last was shown again, removed or saved over, as the toggle is taken away. Left on, it would
-   * draw the next one hidden dimmed in place, a press that seemed to do nothing.
-   */
-  function written(stored: boolean) {
-    setUnsaved(!stored);
-    redraw((count) => count + 1);
-
-    if (stored && countHidden(loadHidden(), loadFavourites()) === 0) {
-      setShowHidden(false);
-    }
-
-    return stored;
   }
 
   /**
@@ -474,24 +404,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   function openNaming() {
-    setNaming('');
-    setDescribing('');
-    setUnsaved(false);
+    favs.setUnsaved(false);
     namingRef.current?.showModal();
-  }
-
-  /**
-   * The pills saved as a favourite under the name typed, the dialog staying open on a refusal to say so. A blank
-   * description is `undefined`, which `JSON.stringify` leaves out of what is stored.
-   */
-  function saveFavourite(event: Event) {
-    event.preventDefault();
-
-    const favourite = { label: naming.trim(), fragment: keeping, description: describing.trim() || undefined };
-
-    if (changeFavourites((list) => withFavourite(list, favourite))) {
-      namingRef.current?.close();
-    }
   }
 
   useEffect(() => {
@@ -792,7 +706,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         </button>
 
         {range && leaf.kind === 'range' && (
-          <span class="bounds">
+          <span class={leaf.from !== null && leaf.from === leaf.to ? 'bounds exact' : 'bounds'}>
             {renderBound(path, range, 'from', leaf.from, leaf.to)}
             <span class="dash">–</span>
             {renderBound(path, range, 'to', leaf.to, leaf.from)}
@@ -1087,102 +1001,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           </p>
         </section>
 
-        <section class="panel" aria-labelledby="presetsLabel">
-          {/*
-           * The heading is the fold control, so the whole row is a click target rather than a small caret beside the
-           * label. The button sits inside the `<h2>` as the Events page's group buttons do: the label stays a heading
-           * to navigate by, and the button it holds says which way a press goes through `aria-expanded`.
-           */}
-          <h2 class="label" id="presetsLabel">
-            <button
-              type="button"
-              class="fold"
-              aria-controls="presetsBody"
-              aria-expanded={!collapsed.includes('favourites')}
-              onClick={() => toggleCollapsed('favourites')}
-            >
-              <span class="ico" aria-hidden="true">
-                ⭐
-              </span>{' '}
-              Favourites
-            </button>
-          </h2>
-          <div id="presetsBody" hidden={collapsed.includes('favourites')}>
-            <div class="presets">
-              {shelved(
-                PRESETS.filter(({ id }) => showHidden || !hidden.includes(id)),
-                favourites.filter((one) => showHidden || !one.hidden),
-              ).map((entry) => {
-                const isHidden =
-                  'preset' in entry ? hidden.includes(entry.preset.id) : (entry.favourite.hidden ?? false);
-
-                if ('preset' in entry) {
-                  const { preset } = entry;
-
-                  // A preset is the site's rather than the reader's, so it can be hidden but not removed: only a
-                  // favourite has a ✕ beside its eye.
-                  return (
-                    <span key={`preset:${preset.id}`} class={isHidden ? 'saved hidden' : 'saved'}>
-                      <button type="button" onClick={() => arrange(presetTree(preset), presetView(state, preset))}>
-                        <span>{preset.label}</span>
-                        <span class="note">{preset.note}</span>
-                      </button>
-                      <HideToggle
-                        label={preset.label}
-                        isHidden={isHidden}
-                        onToggle={() => written(storeHidden(toggled(loadHidden(), preset.id)))}
-                      />
-                    </span>
-                  );
-                }
-
-                // A saved search notes what the reader wrote about it, if anything, where a preset notes what it finds.
-                // It is a link, so it carries how its results were laid out as well, and one saved before links carried
-                // that opens ungrouped in Recent.
-                const { label, fragment: saved, description } = entry.favourite;
-                const { tree, group, sort } = fromFragment(saved);
-
-                return (
-                  <span key={`saved:${label}`} class={isHidden ? 'saved hidden' : 'saved'}>
-                    <button type="button" onClick={() => arrange(tree, { group, sort })}>
-                      <span>{label}</span>
-                      {description !== undefined && <span class="note">{description}</span>}
-                    </button>
-                    <HideToggle
-                      label={label}
-                      isHidden={isHidden}
-                      onToggle={() => changeFavourites((list) => withToggledFavourite(list, label))}
-                    />
-                    <button
-                      type="button"
-                      class="drop"
-                      aria-label={`Remove ${label} from favourites`}
-                      onClick={() => changeFavourites((list) => withoutFavourite(list, label))}
-                    >
-                      ✕
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-
-            {hiddenCount > 0 && (
-              <label class="toggle">
-                <input
-                  type="checkbox"
-                  checked={showHidden}
-                  onChange={(event) => setShowHidden(event.currentTarget.checked)}
-                />
-                Show {hiddenCount} hidden
-              </label>
-            )}
-
-            <p class="broken" role="alert" hidden={!unsaved}>
-              This browser could not save your favourites. To keep this search, bookmark the page: its link holds the
-              search.
-            </p>
-          </div>
-        </section>
+        <FavouritesPanel
+          favs={favs}
+          state={state}
+          folded={collapsed.includes('favourites')}
+          onFold={() => toggleCollapsed('favourites')}
+          onArrange={arrange}
+        />
 
         <Results
           tree={state.tree}
@@ -1195,56 +1020,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       </main>
 
       <SearchHelp dialogRef={helpRef} />
-
-      {/*
-       * The name to save the search under. A modal <dialog> brings the focus trap and Escape, as the Pokédex's does,
-       * and a click on the backdrop lands on the dialog itself, which is how it is told from a click inside.
-       */}
-      <dialog
-        ref={namingRef}
-        class="modal naming"
-        aria-labelledby="namingLabel"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            namingRef.current?.close();
-          }
-        }}
-      >
-        <form onSubmit={saveFavourite}>
-          <h2 id="namingLabel">Save this search</h2>
-          <input
-            class="field"
-            aria-label="Name"
-            placeholder="Name"
-            value={naming}
-            autocomplete="off"
-            autofocus
-            onInput={(event) => setNaming(event.currentTarget.value)}
-          />
-          <input
-            class="field"
-            aria-label="Description"
-            placeholder="Description (optional)"
-            value={describing}
-            autocomplete="off"
-            onInput={(event) => setDescribing(event.currentTarget.value)}
-          />
-          <p class="help" hidden={!favourites.some(({ label }) => label === naming.trim())}>
-            This replaces the favourite already saved under that name.
-          </p>
-          <p class="broken" role="alert" hidden={!unsaved}>
-            This browser could not save it. To keep this search, bookmark the page: its link holds the search.
-          </p>
-          <div class="buttons">
-            <button type="button" class="use" onClick={() => namingRef.current?.close()}>
-              Cancel
-            </button>
-            <button type="submit" class="confirm" disabled={naming.trim() === ''}>
-              Save
-            </button>
-          </div>
-        </form>
-      </dialog>
+      <NamingDialog dialogRef={namingRef} favs={favs} fragment={keeping} />
     </>
   );
 }

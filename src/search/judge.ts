@@ -3,11 +3,11 @@
  *
  * **Three answers, not two.** The export and the bundled game data know most of what a search asks but not all of it:
  * nothing here knows which kind of raid a Pokémon came from, its buddy level short of Best Buddy, or the weather
- * where the reader is. A pill asked one of those is `unsure`, and it
- * stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in an `all` is a `no` and a
- * `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps `yes` and `no` and leaves
- * `unsure` as it is, which is why a pill that cannot be judged is not simply dropped: `!evolve` dropped would match
- * everything, where every Pokémon it touches is one this cannot answer for.
+ * where the reader is. `terms.ts` marks each pill that asks one with `leftToGame` and says why. A pill asked one of
+ * those is `unsure`, and it stays unsure only where it could change the answer — Kleene's logic, so a `no` anywhere in
+ * an `all` is a `no` and a `yes` anywhere in an `any` is a `yes` whatever sits beside it. Turning a pill round swaps
+ * `yes` and `no` and leaves `unsure` as it is, which is why a pill that cannot be judged is not simply dropped:
+ * `!evolve` dropped would match everything, where every Pokémon it touches is one this cannot answer for.
  *
  * Where the game's own matching is not written down this takes the reading that is likeliest and says so beside it: a
  * name matches the start of a species, a nickname or a tag, `@move` the start of a move's name, and `>type` counts
@@ -17,7 +17,7 @@
 import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
 import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
-import POKEMON from '../pokemon/pokedex.js';
+import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
@@ -96,10 +96,15 @@ function originAnswer(
 /** Each species by its dex number, for the categories the game data does not carry. */
 const SPECIES = new Map(Object.values(POKEMON).map((pokemon) => [pokemon.dex, pokemon]));
 
-const REGIONS = ['alola', 'galar', 'hisui', 'paldea'];
+const REGIONS = Object.keys(VARIANT_REGIONS);
 
-/** The generation Alola is, the first whose species a regional form leaves in their own region. */
-const ALOLA = 7;
+/**
+ * The first generation whose region has variants, Alola's, and so the first whose species a regional form leaves in
+ * their own region.
+ */
+const FIRST_VARIANT_GENERATION = Math.min(
+  ...GENERATIONS.filter(({ region }) => REGIONS.includes(region.toLowerCase())).map(({ number }) => number),
+);
 
 /** A regional form's region, from a form name such as `Galarian Zen` or `Paldea Aqua`. */
 export const regionOf = (form: string | null) => REGIONS.find((region) => fold(form ?? '').startsWith(region)) ?? null;
@@ -114,7 +119,7 @@ function homeOf(dex: number, region: string | null) {
   const generation = GENERATIONS.find(({ first, last }) => dex >= first && dex <= last);
   const home = homeRegionOf(dex)?.toLowerCase() ?? null;
 
-  return region === null || (generation?.number ?? 0) >= ALOLA ? home : null;
+  return region === null || (generation?.number ?? 0) >= FIRST_VARIANT_GENERATION ? home : null;
 }
 
 /** The appraisal's star rating: 4 ★ is 45 points in all, 3 ★ is 37 or more, 2 ★ 30, 1 ★ 23, and 0 ★ the rest. */
@@ -128,11 +133,31 @@ const BEST_BUDDY = 5;
 /** An IV as the appraisal's bar draws it: empty at 0, then a segment for each 5 points, and full only at 15. */
 const barOf = (iv: number) => (iv === 0 ? 0 : iv === 15 ? 4 : Math.min(Math.ceil(iv / 5), 3));
 
+/**
+ * A Pokémon's dex number: the game master's, or the one the export gives a species the game master lacks. That one
+ * settles a dex span, a generation and `count`, none of which asks more of a species than its number, where every pill
+ * that reads its types, its forms or its family stays unsure until the game master is vended again.
+ */
+const numberOf = (row: Row) => row.dex ?? row.number;
+
 /** The calendar day a moment falls on where the reader is, so a Pokémon caught yesterday evening is a day old. */
 const dayOf = (time: number) => Math.floor((time - new Date(time).getTimezoneOffset() * 60_000) / 86_400_000);
 
 /** Whether any of these slots holds a move the game data has no name for, which is a move all the same. */
 const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move === 'number');
+
+/**
+ * Whether the game leaves this pill out of its search: an `@` with nothing after it but a digit, which needs no slot
+ * of that number. `@3`, `!@3` and `@5` alone each find every Pokémon, yet `4,@3` and `4&!@3` both find the 164
+ * Charmander alone, and so do `4,@`, `4,@1` and `4,@4` (#1588). No answer stands for that in both junctions, a `yes`
+ * filling an `any` and a `no` emptying an `all`, so the pill is passed over in the group it sits in, as is a group of
+ * nothing else. That group is the clause the game leaves it out of in a search's own shape, an `all` of `any`s, which
+ * every typed search is read into.
+ */
+const drops = (node: Node): boolean =>
+  isGroup(node)
+    ? node.parts.length > 0 && node.parts.every(drops)
+    : node.kind === 'name' && /^@\d?$/.test(node.text.trim());
 
 /**
  * Whether any of these moves is one `test` holds of, by its type. A move the game data has no name or no type for is
@@ -202,35 +227,35 @@ export function judging({ rows, data, now }: Collection) {
   const counts = new Map<number, number>();
 
   for (const row of rows) {
-    if (row.dex !== null) {
-      counts.set(row.dex, (counts.get(row.dex) ?? 0) + 1);
-    }
+    const number = numberOf(row);
+
+    counts.set(number, (counts.get(number) ?? 0) + 1);
   }
 
   const megas = new Set(data.megas.map((mega) => mega.dex));
 
-  // Each Mega by its species and kind, which is how a stored Pokémon names the one it took last.
+  // Each Mega by its species and kind, which is how a stored Pokémon names the ones it has taken.
   const megaByKind = new Map(data.megas.map((mega) => [`${mega.dex}|${mega.tempEvolution}`, mega]));
 
+  // The mega move of one of a Pokémon's Megas: null for a Mega the game master gives none, and undefined for one it
+  // does not know, which may hold one.
+  const megaMoveBy = (row: Row, kind: number): string | null | undefined => {
+    const mega = row.dex === null ? undefined : megaByKind.get(`${row.dex}|${kind}`);
+
+    return mega === undefined ? undefined : (mega.megaMove ?? null);
+  };
+
   /*
-   * The move in a Pokémon's fourth slot, which `@4` reads: its Mega's mega move while the Mega Evolution lasts. Null
-   * once it ends, for a Pokémon never Mega Evolved and for a Mega the game master gives no mega move; undefined for a
-   * Mega the game master does not know, which may hold one.
+   * The move in a Pokémon's fourth slot, which `@4` and a bare `@` read: its Mega's mega move while the Mega Evolution
+   * lasts, and null once it ends and for a Pokémon never Mega Evolved.
    *
-   * That the slot empties as the Mega Evolution ends is inferred rather than checked against the game. The user's
-   * export holds two Mewtwo last Mega Evolved into Mega Mewtwo Y, and the user reported a fourth move on the one still
-   * Mega Evolved; the other's ended in July 2026, and nothing says whether the game still finds Future Sight+ on it.
+   * The export goes on naming a Pokémon's last Mega long after it ends, but the game does not: with two Mewtwo last
+   * Mega Evolved into Mega Mewtwo Y and neither still Mega Evolved, `@4future` finds nothing (#1483).
    */
   const megaMoveOf = (row: Row): string | null | undefined => {
     const last = row.tempEvolution;
 
-    if (last === null || last.until <= now) {
-      return null;
-    }
-
-    const mega = row.dex === null ? undefined : megaByKind.get(`${row.dex}|${last.kind}`);
-
-    return mega === undefined ? undefined : (mega.megaMove ?? null);
+    return last === null || last.until <= now ? null : megaMoveBy(row, last.kind);
   };
 
   // One form of a Pokémon's dex is enough to settle its family: every form of a species shares it. Evolution branches
@@ -267,10 +292,11 @@ export function judging({ rows, data, now }: Collection) {
   // Elite TM moves, legacy moves, Frustration and Return. A move missing from the form's pool altogether is legacy, as
   // an Altered Forme Dialga's Roar of Time is.
   //
-  // That every move no TM teaches is special, however the Pokémon came by it, is inferred rather than checked against
-  // the game: the game master marks nothing else a legacy move could be found by, and the Special moves preset rules
-  // out Smeargle, which no TM teaches anything, as though every one turned up. So this takes in Rayquaza's Dragon
-  // Ascent and what a change of form hands over, as Black Kyurem's Freeze Shock, as well.
+  // Every move no TM teaches is special, however the Pokémon came by it, which takes in Rayquaza's Dragon Ascent and
+  // what a change of form hands over. Checked in the game on 2026-12-11 (#1338): `@special&rayquaza` found both
+  // Rayquaza holding Dragon Ascent, `@special&kyurem` Black and White Kyurem, `@special&dialga` and `@special&palkia`
+  // every Origin Forme holding Roar of Time or Spacial Rend, and `@special` the Crowned Zacian and Zamazenta and the
+  // Resolute Keldeo. Dusk Mane and Dawn Wings Necrozma went unchecked, since the account holds neither.
   const special = (row: Row, moves: readonly Slot[]): Answer => {
     const form = formOf(row);
     let unread = false;
@@ -419,7 +445,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'hp':
         return known(row.hp);
       case 'dex':
-        return known(row.dex);
+        return known(numberOf(row));
       case 'ivattack':
         return known(barOf(row.iv.attack));
       case 'ivdefense':
@@ -435,8 +461,9 @@ export function judging({ rows, data, now }: Collection) {
             ? [1, BEST_BUDDY - 1]
             : [0, BEST_BUDDY - 1];
       case 'candykm':
-        // The game master's distance for the form, which the community phrase list says buddy excitement and the other
-        // bonuses to the distance do not change.
+        // The game master's distance for the form, which an Excited buddy keeps: with an Excited Rayquaza out,
+        // `384&candykm20` finds every Rayquaza in the game and `384&!candykm20` none (#1491). The community phrase list
+        // says an event that shortens the walk leaves it be too.
         return known(formOf(row)?.candyKm);
       case 'megalevel':
         return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
@@ -456,11 +483,13 @@ export function judging({ rows, data, now }: Collection) {
       case 'maxspirit':
         return maxLevel(row, 'spirit');
       case 'count':
-        return row.dex === null ? unknown : known(counts.get(row.dex));
+        return known(counts.get(numberOf(row)));
       case 'age':
         return known(dayOf(now) - dayOf(row.caught));
       case 'year':
         return known(new Date(row.caught).getFullYear());
+
+      // Left to the game, for the reasons `terms.ts` gives them.
       default:
         return unknown;
     }
@@ -474,7 +503,7 @@ export function judging({ rows, data, now }: Collection) {
     const generation = GENERATIONS.find(({ number }) => `gen${number}` === id);
 
     if (generation) {
-      return row.dex === null ? null : row.dex >= generation.first && row.dex <= generation.last;
+      return numberOf(row) >= generation.first && numberOf(row) <= generation.last;
     }
 
     const typed = /^(weak|strong|move)?([a-z]+)$/.exec(id);
@@ -486,6 +515,9 @@ export function judging({ rows, data, now }: Collection) {
           return types === null ? null : effectiveness(data, type, row.types) > 1;
         case 'strong':
           return anyMove(data, row.slots.slice(0, 2), (move) => effectiveness(data, move, [type]) > 1);
+
+        // The taught moves alone, though a bare `@` reads the mega move's name: with a Mega Clefable out, `@4moon`
+        // finds it, but `@fairy&clefable` finds only the 6 taught a Fairy move, not it and its Moonblast+ (#1588).
         case 'move':
           return anyMove(data, row.slots, (move) => move === type);
         default:
@@ -502,8 +534,7 @@ export function judging({ rows, data, now }: Collection) {
         // Null is a costume the export names by its enum alone, which is still a costume.
         return row.costume === null || row.costume.length > 0;
       case 'candyxl':
-        // Past 40 on the level the page draws, power-ups and all, which the export keeps in `additionalCpMultiplier`.
-        return ATOMS.get('level')?.judge('40.5-', row) ?? null;
+        return row.unboostedLevel > 40;
       case 'legendary':
         return species?.legendary ?? null;
       case 'mythical':
@@ -551,15 +582,18 @@ export function judging({ rows, data, now }: Collection) {
       case 'special':
         return special(row, row.slots);
 
-      // The three moves the Pokémon holds, as `@special` and a type behind `@` read them. Mega Mewtwo X and Y's mega
-      // moves have an Adventure Effect too, but the community phrase list has `@4` working for a move's name and not
-      // for a type or `special`, so the game's own checks of a moveset look like they leave the mega move out. Inferred
-      // rather than checked, as is whether an Altered Forme Dialga's legacy Roar of Time counts as an Origin Forme's.
-      case 'adventureeffect':
+      // A move it holds with an Adventure Effect, or a Mega it has ever taken whose mega move has one. In the game on
+      // 2026-12-11 (#1338), `adventureeffect&mewtwo` found the 48 Mewtwo that have been Mega Mewtwo X or Y, whether or
+      // not one is now, and none of the rest, Psystrike or not. Whether an Altered Forme Dialga's legacy Roar of Time
+      // counts as an Origin Forme's is unchecked, since the account holds none.
+      case 'adventureeffect': {
+        const megaMoves = row.megaEvolved.map((kind) => megaMoveBy(row, kind));
+
         return (
-          row.slots.some((move) => typeof move === 'string' && adventure.has(move)) ||
-          (unnamed(row.slots) ? null : false)
+          [...row.slots, ...megaMoves].some((move) => typeof move === 'string' && adventure.has(move)) ||
+          (unnamed(row.slots) || megaMoves.includes(undefined) ? null : false)
         );
+      }
 
       case 'traded':
         return row.traded;
@@ -576,7 +610,7 @@ export function judging({ rows, data, now }: Collection) {
         return row.background !== 'none';
 
       // A card's kind and whether the profile can show it come from the game master, so only a card newer than it is
-      // unsure.
+      // unsure. All three were checked in the game on 2026-12-10, as `profileBackgroundsOf` in `download.mts` says.
       case 'locationbackground':
         return row.background === null ? null : row.background === 'location';
       case 'specialbackground':
@@ -622,6 +656,8 @@ export function judging({ rows, data, now }: Collection) {
       case 'gbl':
       case 'snapshot':
         return originAnswer(id, row);
+
+      // Left to the game, for the reasons `terms.ts` gives them.
       default:
         return null;
     }
@@ -648,10 +684,10 @@ export function judging({ rows, data, now }: Collection) {
 
     /*
      * `IDS_BY_TERM`'s doc comment has it: the game tells no chip from the same word typed, so a name pill holding
-     * `dark` is the Dark type, and `@fire`, `@special`, `@weather` and `@3move` are the chips the Move box stands
-     * in for. Read the pill the way `parse.ts`'s `pill` reads the same text — otherwise the grid disagrees with the
-     * typed query that writes it. The slotted `@3fire` form and `#tag` lookup are not in the catalogue, so they
-     * fall through to the `@` and `#` branches below.
+     * `dark` is the Dark type, and `@fire`, `@special`, `@weather` and `@3move` are chips too. Read the pill the way
+     * `parse.ts`'s `pill` reads the same text — otherwise the grid disagrees with the typed query that writes it. The
+     * slotted `@3fire` form and `#tag` lookup are not in the catalogue, so they fall through to the `@` and `#`
+     * branches below.
      */
     const asTerm = IDS_BY_TERM.get(text.toLowerCase());
 
@@ -664,27 +700,35 @@ export function judging({ rows, data, now }: Collection) {
     }
 
     if (text.startsWith('@')) {
+      // Digits after the first are a dex number, whichever slot the first names: `@14`, `@34`, `@44` and `@54`, there
+      // being no fifth slot, each find the 164 Charmander (#1588), and `@444` the 2 Gloom (#1483).
+      const dex = /^@\d(\d+)$/.exec(text);
+
+      if (dex) {
+        return numberOf(row) === Number(dex[1]);
+      }
+
       const [, digit, rest = ''] = /^@([1-4])?(.*)$/s.exec(text) ?? [];
       const slot = digit === undefined ? null : Number(digit);
 
       /*
-       * A type, `special` or `weather` wins over a move of the same name, per the Move panel's help: `@3fire`
-       * asks for a Fire-type move in slot 3, not a move whose name starts with Fire. A type (id `move<type>`) and
-       * `special` narrow to the picked slot; `weather` cannot be judged in any slot, so it goes to the term.
-       */
-      const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
-
-      /*
-       * Slot 4 is the mega move, and the Move panel's help has it taking a move's name and nothing else: the community
-       * phrase list has `@4` not working with a type, `special` or `weather`, without saying what the game finds
-       * instead, so those stay unsure.
+       * Slot 4 is the mega move, and the game reads what follows as a move's name and nothing else: with a Mega Mewtwo
+       * Y out, `@4future` finds it alone, and `@4psychic`, `@4special` and, in the Windy weather that boosts its Future
+       * Sight+, `@4weather` find nothing, not even it (#1483).
        */
       if (slot === 4) {
         const move = megaMoveOf(row);
 
-        return typeTerm !== undefined || move === undefined ? null : move !== null && starts(move, rest);
+        return move === undefined ? null : move !== null && starts(move, rest);
       }
 
+      /*
+       * A type, `special` or `weather` wins over a move of the same name, as the move slots' help (`SLOT_HELP` in
+       * `complete.ts`) says of a type: `@3fire` asks for a Fire-type move in slot 3, not a move whose name starts with
+       * Fire. A type (id `move<type>`) and `special` narrow to the picked slot; `weather` cannot be judged in any slot,
+       * so it goes to the term.
+       */
+      const typeTerm = IDS_BY_TERM.get(`@${rest.toLowerCase()}`);
       const asked = slot === null ? row.slots : row.slots.slice(slot - 1, slot);
 
       if (typeTerm !== undefined) {
@@ -701,7 +745,18 @@ export function judging({ rows, data, now }: Collection) {
         return anyMove(data, asked, (m) => m === type);
       }
 
-      return asked.some((move) => typeof move === 'string' && starts(move, rest)) || (unnamed(asked) ? null : false);
+      // With no slot, the mega move is asked as well: with a Mega Mewtwo Y out, `@future&mewtwo` finds it beside the
+      // six taught Future Sight (#1483).
+      const mega = slot === null ? megaMoveOf(row) : null;
+
+      if (typeof mega === 'string' && starts(mega, rest)) {
+        return true;
+      }
+
+      return (
+        asked.some((move) => typeof move === 'string' && starts(move, rest)) ||
+        (unnamed(asked) || mega === undefined ? null : false)
+      );
     }
 
     /*
@@ -757,8 +812,8 @@ export function judging({ rows, data, now }: Collection) {
 
   return function judge(node: Node, row: Row): Verdict {
     if (!isGroup(node)) {
-      // A pill that writes nothing asks nothing, which is the search for everything.
-      if (leafText(node) === null) {
+      // A pill that writes nothing asks nothing, which is the search for everything, and so does one the game drops.
+      if (leafText(node) === null || drops(node)) {
         return 'yes';
       }
 
@@ -767,7 +822,7 @@ export function judging({ rows, data, now }: Collection) {
       return verdict(answer === null ? null : answer !== node.negated);
     }
 
-    const verdicts = node.parts.map((part) => judge(part, row));
+    const verdicts = node.parts.filter((part) => !drops(part)).map((part) => judge(part, row));
     const settles = node.junction === 'all' ? 'no' : 'yes';
 
     if (verdicts.includes(settles)) {

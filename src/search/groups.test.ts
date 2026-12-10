@@ -4,16 +4,13 @@
  */
 
 import { ICON_BASE } from '../pokedex/icons.js';
-import { fixture } from '../testing/fixture.mts';
+import { ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import { groupsOf, labelOf, sampleOf, type Group } from './groups.js';
 import { sprites } from './results.js';
 import type { GroupField, Sort } from './view.js';
 import { expect, test } from 'vitest';
-
-const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
-const ROWS = rowsOf(parseSnapshot(text('../tools/inventory/fixtures/snapshot.json')), DATA);
 
 /** A group as its card reads: the label, then how many it holds. */
 const card = ({ label, rows }: Group) => `${label.map(({ text: word }) => word).join(' · ')} ×${rows.length}`;
@@ -187,10 +184,11 @@ test('Count puts the biggest group first, ties and the Pokémon inside each goin
 });
 
 test("a group's card is drawn as what its Pokémon have in common", () => {
-  const spriteOf = sprites(DATA);
+  // Minior's row of the table `build:sprites` writes, as `icons.test.mts` pins it.
+  const spriteOf = sprites(DATA, { 774: 'pm774.fMETEOR.icon.png' });
 
-  const drawn = (index: number, fields: readonly GroupField[]) => {
-    const [group] = groupsOf([row(index)], fields, 'recent');
+  const drawn = (index: number, fields: readonly GroupField[], over: Partial<Row> = {}) => {
+    const [group] = groupsOf([{ ...row(index), ...over }], fields, 'recent');
 
     if (!group) {
       throw new Error(`row ${index} made no group`);
@@ -207,6 +205,12 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   // A costume is drawn only where the costume is picked.
   expect(spriteOf(drawn(8, ['species']))).toBe(`${ICON_BASE}pm25.icon.png`);
   expect(spriteOf(drawn(8, ['species', 'costume']))).toBe(`${ICON_BASE}pm25.fGOFEST_2026_CAP_RED.icon.png`);
+
+  // Minior has no ordinary form to fall back on, so a group not split by form is drawn as the Pokédex draws it.
+  const minior = { dex: 774, species: 'Minior', form: 'Meteor Blue' };
+
+  expect(spriteOf(drawn(1, ['size'], minior))).toBe(`${ICON_BASE}pm774.fMETEOR.icon.png`);
+  expect(spriteOf(drawn(1, ['size', 'form'], minior))).toBe(`${ICON_BASE}pm774.fMETEOR_BLUE.icon.png`);
 
   // The marks and the lucky shimmer follow the same rule.
   expect(drawn(4, ['species'])).toMatchObject({ lucky: false });

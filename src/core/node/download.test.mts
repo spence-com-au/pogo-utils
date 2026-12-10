@@ -1,9 +1,8 @@
 /**
- * Which downloads carry `GITHUB_TOKEN`, with `fetch` stubbed to record what it was sent: the host is the point, and
- * the local server `progress.test.mts` answers from cannot be `api.github.com`. When the cache answers from disk and
- * when it downloads again or falls back on the copy it has, and what `cachedAs` does with a copy that will not decode.
- * And what `loadGameData` makes of a game master the cache is seeded with, the week's grace reading each file without a
- * word.
+ * Which downloads carry `GITHUB_TOKEN`, with `fetch` stubbed to record what it was sent: the host is the point, and no
+ * local server can be `api.github.com`. When the cache answers from disk and when it downloads again or falls back on
+ * the copy it has, and what `cachedAs` does with a copy that will not decode. And what `loadGameData` makes of a game
+ * master the cache is seeded with, the week's grace reading each file without a word.
  */
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
@@ -330,26 +329,29 @@ test('a card numbered by hand fills a gap the protocol package leaves, and the p
 });
 
 /**
- * The game master marks which cards a trainer's profile can show as well as the Pokémon. Read against the installed
- * package's `LocationCard` enum, as the kinds above are, so a card the game master marks but the enum does not name yet
- * is left out rather than given a number.
+ * The cards a trainer's profile can show are the ones the game master crops to bleed, whatever their kind, as the
+ * game's `profilebackground` found on 2026-12-10: every location card, whether or not marked `ELIGIBLE`, and GO Wild
+ * Area 2026's special background, but not Team Instinct's. Read against the installed package's `LocationCard` enum, as
+ * the kinds above are, so a card the game master gives but the enum does not name yet is left out rather than given a
+ * number.
  */
-test('a background the game master marks eligible is one the profile can show', async () => {
-  const card = (locationCard: string, backgroundEligibilityStatus?: string) => ({
+test('a background the game master crops to bleed is one the profile can show, and the eligibility flag is not', async () => {
+  const card = (locationCard: string, settings: { cardTreatment?: string; backgroundEligibilityStatus?: string }) => ({
     templateId: locationCard,
-    data: { locationCardSettings: { locationCard, backgroundEligibilityStatus } },
+    data: { locationCardSettings: { locationCard, ...settings } },
   });
 
   const { profileBackgrounds } = await load([
     PLAYER_LEVEL,
-    card('LC_SPECIALBACKGROUND_2025_SEASON19', 'ELIGIBLE'),
-    card('LC_2023_BARCELONA_CITYSAFARI_001', 'ELIGIBLE'),
-    card('LC_2023_LASVEGAS_GOTOUR_001', 'INELIGIBLE'),
-    card('LC_2023_NYC_GOFEST_001'),
-    card('LC_NOT_IN_THE_ENUM_YET', 'ELIGIBLE'),
+    card('LC_2023_LASVEGAS_GOTOUR_001', { cardTreatment: 'CROP_BLEED' }),
+    card('LC_2023_BARCELONA_CITYSAFARI_001', { cardTreatment: 'CROP_BLEED', backgroundEligibilityStatus: 'ELIGIBLE' }),
+    card('LC_SPECIALBACKGROUND_TEAM_YELLOW', { cardTreatment: 'EXTENDED_HEIGHT' }),
+    card('LC_SPECIALBACKGROUND_2025_SEASON19', { backgroundEligibilityStatus: 'ELIGIBLE' }),
+    card('LC_SPECIALBACKGROUND_2026_GOWA', { cardTreatment: 'CROP_BLEED' }),
+    card('LC_NOT_IN_THE_ENUM_YET', { cardTreatment: 'CROP_BLEED' }),
   ]);
 
-  expect(profileBackgrounds).toEqual([7, 108]);
+  expect(profileBackgrounds).toEqual([1, 7, 420]);
 });
 
 /**

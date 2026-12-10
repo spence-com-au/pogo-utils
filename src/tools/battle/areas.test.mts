@@ -8,10 +8,10 @@
  * wholly inside its areas, as though everything else were covered.
  */
 
-import { decodePng, type Image } from '../../core/png.mts';
+import { type Image } from '../../core/png.mts';
 import { ocr, type Line } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, expect, test } from 'vitest';
 import { type Area } from './layout.mts';
@@ -33,12 +33,12 @@ import {
 import { areas as selectionAreas, isSelection, pinkCell, readPanel } from './selection.mts';
 import { areas as typingAreas, readTypes } from './typing.mts';
 import { DATA } from '../../testing/game-master.mts';
+import { fixture } from './node/test-fixture.mts';
 import { ICONS, TYPE_COLOURS } from './node/test-fixtures.mts';
 
 afterAll(useWasmEngine());
 
 const dir = fileURLToPath(new URL('fixtures/', import.meta.url));
-const fixture = (name: string) => decodePng(readFileSync(`${dir}${name}.png`));
 const fixtures = (pattern: RegExp) =>
   readdirSync(dir)
     .map((file) => file.replace(/[.]png$/, ''))

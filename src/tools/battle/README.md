@@ -221,9 +221,9 @@ for text and done every few seconds.
    HUD goes on naming it until after the next is sent in, which is read again at once. A second of the fainted species
    sent in has only the party's name until the 3s are up, its CP and labels unread and its lit buttons unthrown. While a
    read is under way, no lit button is thrown if any is unnamed, unless a named one is to go now, a finish or a throw
-   for fear of fainting: that covers ours sent in after a faint, read at once, but not one switched in from the bench,
-   whose first read waits 2s. After the opponent's throw, a shield prompt or its countdown, the banner is looked for for
-   8s, beside the battle too.
+   for fear of fainting: that covers ours sent in after a faint, read at once, and one switched in from the bench, whose
+   first read waits 2s, until the switch is [judged](#when-the-opponent-switches). After the opponent's throw, a shield
+   prompt or its countdown, the banner is looked for for 8s, beside the battle too.
 4. **Update the opponent's energy count** from our bar ([below](#the-opponents-energy)), and what our hits take off its.
 5. **Decide:** whether a shield would be taken, which button to throw if any, which card to send in after a faint, and
    whether to switch when the opponent does. That is [`throws.mts`](throws.mts), by `strategy.mts`, `damage.mts` and
@@ -309,8 +309,8 @@ nothing measurable. `--no-graphics` rules the picture out when chasing a timing 
 - **[`assets.mts`](assets.mts)** reads the type icons and outlines the form icons, and `meta.mts` reads PvPoke's files,
   each with whatever `Download` its caller hands it: the CLI's week-long cache, or `fetch` in a page
   ([`src/battle/load.ts`](../../battle/load.ts)).
-- **The silhouettes** the party screen is read against are outlined from every form icon, some 1,300 files and 40 MB.
-  The CLI downloads and outlines them itself, so a form newer than the last vend is still read. A page fetches
+- **The silhouettes** the party screen is read against are outlined from every form icon, some 40 MB in all. The CLI
+  downloads and outlines them itself, so a form newer than the last vend is still read. A page fetches
   [`data/silhouettes.json`](../../../data/silhouettes.json) instead: every outline packed to a bit a cell, under 100 KB
   gzipped, written by `pnpm vend:silhouettes` out of the vended game master. `assets.test.mts` fails when
   `data/silhouettes.json` and the vended game master name different forms, so a re-vend of the game master that adds one
@@ -647,12 +647,17 @@ once, with nothing to confirm, but does nothing while the opponent's newcomer fl
 field, or while our own switch timer runs. The switch is decided the moment a read names the newcomer, and tapped 2s
 later (`FLY_IN_MS`), with nothing thrown meanwhile, so that it still banks a lit move. On recordings of both phones the
 banner was last drawn 1.5–2.0s after the HUD first named the newcomer; the game master's fly-in is three turns, 1.5s.
-The run reads our HUD again 2s after the tap: still naming the Pokémon tapped away from, or where it names neither,
-showing the same CP, means the tap was refused, and that Pokémon is taken to still be out. Within 45s of our last switch
-(the game master's `quickSwapCooldownDurationSeconds`), that is logged as
-`Latias not sent in: the switch timer is running`. Otherwise it's taken as dropped, logged as
-`Latias not sent in: taken as dropped, no switch of ours in the last 45s`, and the switch is decided and tapped once
-more; a second drop against the same newcomer is left.
+The run reads our HUD again 2s after the tap: still naming the Pokémon tapped away from, or where a nickname names
+neither, showing its CP still, means the tap was refused, and that Pokémon is taken to still be out. Two cards of the
+same CP can't be told apart that way, so then our type icons tell, where only one of the two has the typing shown, and
+after them the move labels, by which of the two can hold them. Within 45s of our last switch (the game master's
+`quickSwapCooldownDurationSeconds`), a refusal is logged as `Latias not sent in: the switch timer is running`. Otherwise
+it's taken as dropped, logged as `Latias not sent in: taken as dropped, no switch of ours in the last 45s`, and the
+switch is decided and tapped once more; a second drop against the same newcomer is left. Until a read tells, no other
+switch is decided, a hold to [take their hit first](#which-charged-move-to-throw) isn't weighed again, and no lit button
+whose label is unread is thrown. So after three reads that tell nothing, as for a nicknamed Pokémon switched to one of
+the same CP and typing with no label read, the switch is taken to have gone through, as the tap took it, logged as
+`Latias taken as sent in: none of 3 reads told whether it was`.
 
 ### Banking energy
 

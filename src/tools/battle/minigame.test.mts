@@ -5,24 +5,12 @@
  * the frame, which the first swipe has to cross; the Get Ready! that comes before them has none.
  */
 
-import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { decodePng } from '../../core/png.mts';
 import { bubbleSwipes, typeColour } from './minigame.mts';
-import { type Point } from './layout.mts';
+import { fixture } from './node/test-fixture.mts';
+import { crosses } from './test-helpers.mts';
 
-const png = (path: string) => decodePng(readFileSync(new URL(`fixtures/${path}.png`, import.meta.url)));
-
-const colour = (type: string) => typeColour(png(`types/POKEMON_TYPE_${type}`));
-
-/** Whether a swipe passes through a box, sampled along its length. */
-const crosses = ([from, to]: readonly [Point, Point], [left, top, right, bottom]: readonly number[]) =>
-  Array.from({ length: 21 }, (_, i) => i / 20).some((t) => {
-    const x = from[0] + (to[0] - from[0]) * t;
-    const y = from[1] + (to[1] - from[1]) * t;
-
-    return x >= (left ?? 0) && x <= (right ?? 1) && y >= (top ?? 0) && y <= (bottom ?? 1);
-  });
+const colour = (type: string) => typeColour(fixture(`types/POKEMON_TYPE_${type}`));
 
 test('a type’s bubbles are the commonest colour of its icon, the white emblem aside', () => {
   expect(colour('DARK')).toEqual([106, 102, 119]);
@@ -39,7 +27,7 @@ test.each([
   ['playing-minigame-pixel8-dark', 'DARK', [0.11, 0.59, 0.44, 0.81]],
   ['playing-minigame-dedenne', 'FAIRY', [0.42, 0.55, 0.58, 0.66]],
 ] as const)('%s: the first swipe crosses the %s bubbles', (name, type, box) => {
-  const first = bubbleSwipes(png(name), colour(type))[0]?.swipe;
+  const first = bubbleSwipes(fixture(name), colour(type))[0]?.swipe;
 
   expect(first).toBeDefined();
   expect(first && crosses(first, box)).toBe(true);
@@ -53,7 +41,7 @@ test.each([
   ['playing-minigame-tyranitar', 'DARK', 0.35],
   ['playing-minigame-swampert', 'WATER', 0.6],
 ] as const)('%s: a chain is swiped along its length', (name, type, length) => {
-  const first = bubbleSwipes(png(name), colour(type))[0]?.swipe;
+  const first = bubbleSwipes(fixture(name), colour(type))[0]?.swipe;
   const across = first ? Math.abs(first[1][0] - first[0][0]) : 0;
 
   expect(across).toBeGreaterThan(length);
@@ -64,7 +52,7 @@ test.each([
  * blob on it, and three still to pop around it: at the bottom left, and at the right going up.
  */
 test('a bubble popped is swiped after those still to pop', () => {
-  const first = bubbleSwipes(png('playing-minigame-palkia-popped'), colour('WATER'))[0]?.swipe;
+  const first = bubbleSwipes(fixture('playing-minigame-palkia-popped'), colour('WATER'))[0]?.swipe;
   const live = [
     [0, 0.79, 0.26, 0.91],
     [0.62, 0.37, 0.85, 0.48],
@@ -81,7 +69,7 @@ test('a bubble popped is swiped after those still to pop', () => {
  * there, and the bubble is found, marked as found so and as a bubble's top half.
  */
 test('a bubble found in part is found by the emblem its box cuts short', () => {
-  const swipes = bubbleSwipes(png('playing-minigame-zamazenta-glow'), colour('FIGHTING'));
+  const swipes = bubbleSwipes(fixture('playing-minigame-zamazenta-glow'), colour('FIGHTING'));
   const first = swipes[0];
 
   expect(first && crosses(first.swipe, [0.47, 0.68, 0.65, 0.84])).toBe(true);
@@ -94,18 +82,18 @@ test('a bubble found in part is found by the emblem its box cuts short', () => {
  * head stands for its emblem, so it is kept as a bubble found in part, but swelled past a bubble's top half.
  */
 test('a bubble popped found by the emblem its box cuts short is no bubble’s top half', () => {
-  const cut = bubbleSwipes(png('playing-minigame-tyranitar-popped'), colour('DARK')).filter((bubble) => bubble.cut);
+  const cut = bubbleSwipes(fixture('playing-minigame-tyranitar-popped'), colour('DARK')).filter((bubble) => bubble.cut);
 
   expect(cut).not.toEqual([]);
   expect(cut.some((bubble) => bubble.halved)).toBe(false);
 });
 
 test('the Get Ready! before the bubbles has none to swipe', () => {
-  expect(bubbleSwipes(png('playing-minigame-ready'), colour('DARK'))).toEqual([]);
+  expect(bubbleSwipes(fixture('playing-minigame-ready'), colour('DARK'))).toEqual([]);
 });
 
 test('a Pokémon the colour of its bubbles is not taken for them', () => {
-  const swipes = bubbleSwipes(png('playing-minigame-kyogre-excellent'), colour('WATER'));
+  const swipes = bubbleSwipes(fixture('playing-minigame-kyogre-excellent'), colour('WATER'));
 
   // Kyogre's body, the same blue, fills the bottom left of the frame below y 0.6.
   expect(swipes.every(({ swipe }) => !crosses(swipe, [0, 0.65, 0.5, 1]))).toBe(true);
@@ -113,7 +101,7 @@ test('a Pokémon the colour of its bubbles is not taken for them', () => {
 
 /** Mewtwo's lavender holds Psychic's share of pink in green and blue, though not in red. */
 test('a Pokémon only partly the colour of its bubbles is not taken for them once they are gone', () => {
-  expect(bubbleSwipes(png('playing-minigame-mewtwo-over'), colour('PSYCHIC'))).toEqual([]);
+  expect(bubbleSwipes(fixture('playing-minigame-mewtwo-over'), colour('PSYCHIC'))).toEqual([]);
 });
 
 /**
@@ -121,7 +109,7 @@ test('a Pokémon only partly the colour of its bubbles is not taken for them onc
  * may reach, for its size and middle to be matched against the frame before's; the swipe made is brought within reach.
  */
 test('a bubble at an edge keeps its length', () => {
-  const swipes = bubbleSwipes(png('playing-minigame-palkia-before'), colour('WATER'));
+  const swipes = bubbleSwipes(fixture('playing-minigame-palkia-before'), colour('WATER'));
 
   expect(swipes.some(({ swipe: [from, to] }) => Math.max(from[0], to[0]) > 0.95)).toBe(true);
 });

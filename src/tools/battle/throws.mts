@@ -257,7 +257,8 @@ function holdFor(
   // Only once it is lit, and never once tapped, as for the hold for the next; never for a finish or a throw for fear of
   // fainting, which go at once. Told as it begins and as it ends. Not weighed afresh while a switch of ours is under
   // way, which leaves who is out unknown: a hold then stands as it was last weighed, its time limit running, in force
-  // but for a finish or a fear, until the switch is seen to take, ending it, or to be refused.
+  // but for a finish or a fear, until the switch is seen to take, or taken to for want of a read that tells, ending
+  // it, or seen to be refused.
   const deferrable =
     spared === undefined &&
     throwing === pick &&
@@ -453,10 +454,10 @@ export function choose(
   // While a read of the `seen` now held is under way, no lit button is thrown if any is unnamed, for as long as the
   // read takes, about 70ms: thrown unnamed, a move could be the weaker of two, and its minigame's bubbles would be of
   // no colour known. That covers one of ours sent in after a faint with energy banked, lit at once and read at once. So
-  // too until a read judges a switch of ours under way, whose tap forgot our moves: its first read waits out
-  // `SWITCHED_MS`, and a move lit as it was tapped, which the switch was to bank, would otherwise be thrown on the next
-  // frame, of no type known (#994). Not a named move that is to go now, a finish or a throw for fear of fainting, the
-  // turn waited being what either is thrown to save.
+  // too until a read judges a switch of ours under way, or `UNTOLD_READS` tell nothing of it, whose tap forgot our
+  // moves: its first read waits out `SWITCHED_MS`, and a move lit as it was tapped, which the switch was to bank, would
+  // otherwise be thrown on the next frame, of no type known (#994). Not a named move that is to go now, a finish or a
+  // throw for fear of fainting, the turn waited being what either is thrown to save.
   const naming =
     (finish ?? now) === undefined &&
     (battle.sighting?.from === battle.seen || battle.bench.switching) &&

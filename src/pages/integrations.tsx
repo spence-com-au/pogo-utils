@@ -18,7 +18,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
 import { eventStore } from '../event-store.js';
-import { fetchOk } from '../fetch-ok.js';
+import { fetchOk } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
@@ -166,7 +166,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
       setFilterStatus(
         copied
-          ? { message: `Copied ${listed} species. Press Import under Live PokeMap's display filters.`, kind: 'ok' }
+          ? { message: `Copied ${listed} species.`, kind: 'ok' }
           : { message: 'Could not copy. This page needs HTTPS, or a browser that allows copying.', kind: 'err' },
       );
     } catch (e) {

@@ -7535,7 +7535,8 @@
       "family": "FAMILY_ARTICUNO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 144,
@@ -7566,7 +7567,8 @@
       "family": "FAMILY_ARTICUNO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 145,
@@ -7594,7 +7596,8 @@
       "family": "FAMILY_ZAPDOS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 145,
@@ -7624,7 +7627,8 @@
       "family": "FAMILY_ZAPDOS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 146,
@@ -7652,7 +7656,8 @@
       "family": "FAMILY_MOLTRES",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 146,
@@ -7682,7 +7687,8 @@
       "family": "FAMILY_MOLTRES",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 147,
@@ -7796,7 +7802,8 @@
       "family": "FAMILY_MEWTWO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 150,
@@ -7829,7 +7836,8 @@
       "family": "FAMILY_MEWTWO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 151,
@@ -7888,7 +7896,8 @@
       "family": "FAMILY_MEW",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 152,
@@ -11320,7 +11329,8 @@
       "family": "FAMILY_RAIKOU",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 243,
@@ -11349,7 +11359,8 @@
       "family": "FAMILY_RAIKOU",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 244,
@@ -11379,7 +11390,8 @@
       "family": "FAMILY_ENTEI",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 244,
@@ -11409,7 +11421,8 @@
       "family": "FAMILY_ENTEI",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 245,
@@ -11441,7 +11454,8 @@
       "family": "FAMILY_SUICUNE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 245,
@@ -11473,7 +11487,8 @@
       "family": "FAMILY_SUICUNE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 246,
@@ -11584,7 +11599,8 @@
       "family": "FAMILY_LUGIA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 249,
@@ -11614,7 +11630,8 @@
       "family": "FAMILY_LUGIA",
       "evolutions": [],
       "shadowOnly": true,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 250,
@@ -11645,7 +11662,8 @@
       "family": "FAMILY_HO_OH",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 250,
@@ -11676,7 +11694,8 @@
       "family": "FAMILY_HO_OH",
       "evolutions": [],
       "shadowOnly": true,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 251,
@@ -11705,7 +11724,8 @@
       "family": "FAMILY_CELEBI",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 252,
@@ -15661,7 +15681,8 @@
       "family": "FAMILY_REGIROCK",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 378,
@@ -15691,7 +15712,8 @@
       "family": "FAMILY_REGICE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 379,
@@ -15720,7 +15742,8 @@
       "family": "FAMILY_REGISTEEL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 380,
@@ -15749,7 +15772,8 @@
       ],
       "family": "FAMILY_LATIAS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 380,
@@ -15778,7 +15802,8 @@
       ],
       "family": "FAMILY_LATIAS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 381,
@@ -15806,7 +15831,8 @@
       ],
       "family": "FAMILY_LATIOS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 381,
@@ -15834,7 +15860,8 @@
       ],
       "family": "FAMILY_LATIOS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 382,
@@ -15863,7 +15890,8 @@
       "family": "FAMILY_KYOGRE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 383,
@@ -15892,7 +15920,8 @@
       "family": "FAMILY_GROUDON",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 384,
@@ -15920,7 +15949,8 @@
       "family": "FAMILY_RAYQUAZA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 385,
@@ -15946,7 +15976,8 @@
       "family": "FAMILY_JIRACHI",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 386,
@@ -15971,7 +16002,8 @@
       "family": "FAMILY_DEOXYS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 386,
@@ -15997,7 +16029,8 @@
       "family": "FAMILY_DEOXYS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 386,
@@ -16022,7 +16055,8 @@
       "family": "FAMILY_DEOXYS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 386,
@@ -16047,7 +16081,8 @@
       "family": "FAMILY_DEOXYS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 387,
@@ -18878,7 +18913,8 @@
       "family": "FAMILY_UXIE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 481,
@@ -18903,7 +18939,8 @@
       "family": "FAMILY_MESPRIT",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 482,
@@ -18928,7 +18965,8 @@
       "family": "FAMILY_AZELF",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 483,
@@ -18955,7 +18993,8 @@
       "family": "FAMILY_DIALGA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 483,
@@ -18983,7 +19022,8 @@
       "family": "FAMILY_DIALGA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 484,
@@ -19011,7 +19051,8 @@
       "family": "FAMILY_PALKIA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 484,
@@ -19040,7 +19081,8 @@
       "family": "FAMILY_PALKIA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 485,
@@ -19069,7 +19111,8 @@
       ],
       "family": "FAMILY_HEATRAN",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 486,
@@ -19097,7 +19140,8 @@
       "family": "FAMILY_REGIGIGAS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 487,
@@ -19125,7 +19169,8 @@
       "family": "FAMILY_GIRATINA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 487,
@@ -19153,7 +19198,8 @@
       "family": "FAMILY_GIRATINA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 488,
@@ -19180,7 +19226,8 @@
       ],
       "family": "FAMILY_CRESSELIA",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 489,
@@ -19205,7 +19252,8 @@
       "family": "FAMILY_PHIONE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 490,
@@ -19230,7 +19278,8 @@
       "family": "FAMILY_MANAPHY",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 491,
@@ -19260,7 +19309,8 @@
       "family": "FAMILY_DARKRAI",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 492,
@@ -19287,7 +19337,8 @@
       "family": "FAMILY_SHAYMIN",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 492,
@@ -19314,7 +19365,8 @@
       "family": "FAMILY_SHAYMIN",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19339,7 +19391,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19364,7 +19417,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19389,7 +19443,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19414,7 +19469,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19439,7 +19495,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19464,7 +19521,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19489,7 +19547,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19514,7 +19573,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19539,7 +19599,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19564,7 +19625,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19589,7 +19651,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19614,7 +19677,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19639,7 +19703,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19664,7 +19729,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19689,7 +19755,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19714,7 +19781,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19739,7 +19807,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 493,
@@ -19764,7 +19833,8 @@
       "family": "FAMILY_ARCEUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 494,
@@ -19791,7 +19861,8 @@
       "family": "FAMILY_VICTINI",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 495,
@@ -24100,7 +24171,8 @@
       "family": "FAMILY_COBALION",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 639,
@@ -24127,7 +24199,8 @@
       "family": "FAMILY_TERRAKION",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 640,
@@ -24154,7 +24227,8 @@
       "family": "FAMILY_VIRIZION",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 641,
@@ -24181,7 +24255,8 @@
       ],
       "family": "FAMILY_TORNADUS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 641,
@@ -24209,7 +24284,8 @@
       ],
       "family": "FAMILY_TORNADUS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 642,
@@ -24236,7 +24312,8 @@
       ],
       "family": "FAMILY_THUNDURUS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 642,
@@ -24264,7 +24341,8 @@
       ],
       "family": "FAMILY_THUNDURUS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 643,
@@ -24293,7 +24371,8 @@
       "family": "FAMILY_RESHIRAM",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 644,
@@ -24322,7 +24401,8 @@
       "family": "FAMILY_ZEKROM",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 645,
@@ -24349,7 +24429,8 @@
       ],
       "family": "FAMILY_LANDORUS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 645,
@@ -24377,7 +24458,8 @@
       ],
       "family": "FAMILY_LANDORUS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 646,
@@ -24406,7 +24488,8 @@
       "evolutions": [],
       "shadowOnly": false,
       "fusion": true,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 646,
@@ -24433,7 +24516,8 @@
       "evolutions": [],
       "shadowOnly": false,
       "fusion": true,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 646,
@@ -24463,7 +24547,8 @@
       "evolutions": [],
       "shadowOnly": false,
       "fusion": true,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 647,
@@ -24490,7 +24575,8 @@
       "family": "FAMILY_KELDEO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 647,
@@ -24518,7 +24604,8 @@
       "family": "FAMILY_KELDEO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 648,
@@ -24544,7 +24631,8 @@
       "family": "FAMILY_MELOETTA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 648,
@@ -24570,7 +24658,8 @@
       "family": "FAMILY_MELOETTA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 649,
@@ -24596,7 +24685,8 @@
       "family": "FAMILY_GENESECT",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 649,
@@ -24622,7 +24712,8 @@
       "family": "FAMILY_GENESECT",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 649,
@@ -24648,7 +24739,8 @@
       "family": "FAMILY_GENESECT",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 649,
@@ -24674,7 +24766,8 @@
       "family": "FAMILY_GENESECT",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 649,
@@ -24700,7 +24793,8 @@
       "family": "FAMILY_GENESECT",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 650,
@@ -28601,7 +28695,8 @@
       "family": "FAMILY_XERNEAS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 717,
@@ -28630,7 +28725,8 @@
       "family": "FAMILY_YVELTAL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 718,
@@ -28658,7 +28754,8 @@
       "family": "FAMILY_ZYGARDE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 718,
@@ -28686,7 +28783,8 @@
       "family": "FAMILY_ZYGARDE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 718,
@@ -28714,7 +28812,8 @@
       "family": "FAMILY_ZYGARDE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 718,
@@ -28742,7 +28841,8 @@
       "family": "FAMILY_ZYGARDE",
       "evolutions": [{ "species": "Zygarde", "item": true, "trade": false, "quest": false }],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 718,
@@ -28770,7 +28870,8 @@
       "family": "FAMILY_ZYGARDE",
       "evolutions": [{ "species": "Zygarde", "item": true, "trade": false, "quest": false }],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 719,
@@ -28795,7 +28896,8 @@
       "family": "FAMILY_DIANCIE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 720,
@@ -28820,7 +28922,8 @@
       "family": "FAMILY_HOOPA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 720,
@@ -28845,7 +28948,8 @@
       "family": "FAMILY_HOOPA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 721,
@@ -28873,7 +28977,8 @@
       "family": "FAMILY_VOLCANION",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 722,
@@ -30469,7 +30574,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [{ "species": "Silvally", "item": false, "trade": false, "quest": true }],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30496,7 +30602,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30523,7 +30630,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30550,7 +30658,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30577,7 +30686,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30604,7 +30714,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30631,7 +30742,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30658,7 +30770,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30685,7 +30798,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30712,7 +30826,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30739,7 +30854,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30766,7 +30882,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30793,7 +30910,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30820,7 +30938,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30847,7 +30966,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30874,7 +30994,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30901,7 +31022,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30928,7 +31050,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 773,
@@ -30955,7 +31078,8 @@
       "family": "FAMILY_TYPE_NULL",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 774,
@@ -31641,7 +31765,8 @@
       "family": "FAMILY_TAPU_KOKO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 786,
@@ -31669,7 +31794,8 @@
       "family": "FAMILY_TAPU_LELE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 787,
@@ -31696,7 +31822,8 @@
       "family": "FAMILY_TAPU_BULU",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 788,
@@ -31723,7 +31850,8 @@
       "family": "FAMILY_TAPU_FINI",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 789,
@@ -31745,7 +31873,8 @@
       "family": "FAMILY_COSMOG",
       "evolutions": [{ "species": "Cosmoem", "item": false, "trade": false, "quest": false }],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 790,
@@ -31770,7 +31899,8 @@
         { "species": "Lunala", "item": false, "trade": false, "quest": false }
       ],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 791,
@@ -31796,7 +31926,8 @@
       "family": "FAMILY_COSMOG",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 792,
@@ -31823,7 +31954,8 @@
       "family": "FAMILY_COSMOG",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 793,
@@ -31850,7 +31982,8 @@
       "family": "FAMILY_NIHILEGO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 794,
@@ -31876,7 +32009,8 @@
       "family": "FAMILY_BUZZWOLE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 795,
@@ -31902,7 +32036,8 @@
       "family": "FAMILY_PHEROMOSA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 796,
@@ -31928,7 +32063,8 @@
       "family": "FAMILY_XURKITREE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 797,
@@ -31954,7 +32090,8 @@
       "family": "FAMILY_CELESTEELA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 798,
@@ -31982,7 +32119,8 @@
       "family": "FAMILY_KARTANA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 799,
@@ -32008,7 +32146,8 @@
       "family": "FAMILY_GUZZLORD",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 800,
@@ -32037,7 +32176,8 @@
       "evolutions": [],
       "shadowOnly": false,
       "fusion": true,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 800,
@@ -32066,7 +32206,8 @@
       "evolutions": [],
       "shadowOnly": false,
       "fusion": true,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 800,
@@ -32094,7 +32235,8 @@
       "evolutions": [],
       "shadowOnly": false,
       "fusion": true,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 800,
@@ -32116,7 +32258,8 @@
       "family": "FAMILY_NECROZMA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 801,
@@ -32138,7 +32281,8 @@
       "family": "FAMILY_MAGEARNA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 801,
@@ -32160,7 +32304,8 @@
       "family": "FAMILY_MAGEARNA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 802,
@@ -32189,7 +32334,8 @@
       "family": "FAMILY_MARSHADOW",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 803,
@@ -32214,7 +32360,8 @@
       "family": "FAMILY_POIPOLE",
       "evolutions": [{ "species": "Naganadel", "item": false, "trade": false, "quest": true }],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 804,
@@ -32241,7 +32388,8 @@
       "family": "FAMILY_POIPOLE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 805,
@@ -32266,7 +32414,8 @@
       "family": "FAMILY_STAKATAKA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 806,
@@ -32292,7 +32441,8 @@
       "family": "FAMILY_BLACEPHALON",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "ultraBeast"
     },
     {
       "dex": 807,
@@ -32319,7 +32469,8 @@
       "family": "FAMILY_ZERAORA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 808,
@@ -32342,7 +32493,8 @@
       "family": "FAMILY_MELTAN",
       "evolutions": [{ "species": "Melmetal", "item": false, "trade": false, "quest": false }],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 809,
@@ -32370,7 +32522,8 @@
       "family": "FAMILY_MELTAN",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 810,
@@ -34647,7 +34800,8 @@
       "family": "FAMILY_ZACIAN",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 888,
@@ -34675,7 +34829,8 @@
       "family": "FAMILY_ZACIAN",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 889,
@@ -34701,7 +34856,8 @@
       "family": "FAMILY_ZAMAZENTA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 889,
@@ -34729,7 +34885,8 @@
       "family": "FAMILY_ZAMAZENTA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 890,
@@ -34755,7 +34912,8 @@
       "family": "FAMILY_ETERNATUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 890,
@@ -34781,7 +34939,8 @@
       "family": "FAMILY_ETERNATUS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 891,
@@ -34808,7 +34967,8 @@
         { "species": "Urshifu", "item": false, "trade": false, "quest": true },
         { "species": "Urshifu", "item": false, "trade": false, "quest": true }
       ],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 892,
@@ -34834,7 +34994,8 @@
       ],
       "family": "FAMILY_KUBFU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 892,
@@ -34860,7 +35021,8 @@
       ],
       "family": "FAMILY_KUBFU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 893,
@@ -34885,7 +35047,8 @@
       "family": "FAMILY_ZARUDE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     },
     {
       "dex": 894,
@@ -34912,7 +35075,8 @@
       "family": "FAMILY_REGIELEKI",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 895,
@@ -34940,7 +35104,8 @@
       "family": "FAMILY_REGIDRAGO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 896,
@@ -34965,7 +35130,8 @@
       "family": "FAMILY_GLASTRIER",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 897,
@@ -34990,7 +35156,8 @@
       "family": "FAMILY_SPECTRIER",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 898,
@@ -35016,7 +35183,8 @@
       "family": "FAMILY_CALYREX",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 898,
@@ -35041,7 +35209,8 @@
       "family": "FAMILY_CALYREX",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 898,
@@ -35067,7 +35236,8 @@
       "family": "FAMILY_CALYREX",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 899,
@@ -35232,7 +35402,8 @@
       ],
       "family": "FAMILY_ENAMORUS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 905,
@@ -35258,7 +35429,8 @@
       ],
       "family": "FAMILY_ENAMORUS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 906,
@@ -37933,7 +38105,8 @@
       "family": "FAMILY_WOCHIEN",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1002,
@@ -37958,7 +38131,8 @@
       "family": "FAMILY_CHIENPAO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1003,
@@ -37983,7 +38157,8 @@
       "family": "FAMILY_TINGLU",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1004,
@@ -38008,7 +38183,8 @@
       "family": "FAMILY_CHIYU",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1005,
@@ -38078,7 +38254,8 @@
       "family": "FAMILY_KORAIDON",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1008,
@@ -38104,7 +38281,8 @@
       "family": "FAMILY_MIRAIDON",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1009,
@@ -38126,7 +38304,8 @@
       "family": "FAMILY_WALKINGWAKE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1010,
@@ -38148,7 +38327,8 @@
       "family": "FAMILY_IRONLEAVES",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1011,
@@ -38297,7 +38477,8 @@
       ],
       "family": "FAMILY_OKIDOGI",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1015,
@@ -38321,7 +38502,8 @@
       ],
       "family": "FAMILY_MUNKIDORI",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1016,
@@ -38345,7 +38527,8 @@
       ],
       "family": "FAMILY_FEZANDIPITI",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1017,
@@ -38370,7 +38553,8 @@
       ],
       "family": "FAMILY_OGERPON",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1018,
@@ -38441,7 +38625,8 @@
       "family": "FAMILY_GOUGINGFIRE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1021,
@@ -38463,7 +38648,8 @@
       "family": "FAMILY_RAGINGBOLT",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1022,
@@ -38485,7 +38671,8 @@
       "family": "FAMILY_IRONBOULDER",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1023,
@@ -38507,7 +38694,8 @@
       "family": "FAMILY_IRONCROWN",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1024,
@@ -38529,7 +38717,8 @@
       "family": "FAMILY_TERAPAGOS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "legendary"
     },
     {
       "dex": 1025,
@@ -38553,7 +38742,8 @@
       "family": "FAMILY_PECHARUNT",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "pokemonClass": "mythical"
     }
   ],
   "costumeIcons": [
@@ -41962,11 +42152,15 @@
     "439": "location"
   },
   "profileBackgrounds": [
-    2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 22, 23, 27, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 59, 61, 62, 63,
-    64, 72, 74, 75, 77, 80, 93, 94, 98, 100, 101, 105, 107, 134, 145, 148, 151, 152, 153, 157, 158, 162, 199, 214, 215,
-    226, 244, 245, 252, 256, 257, 261, 262, 264, 271, 278, 280, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292,
-    294, 295, 296, 297, 298, 299, 301, 302, 303, 304, 305, 307, 312, 313, 315, 316, 318, 319, 321, 322, 323, 324, 325,
-    326, 327, 328, 329, 418
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 21, 22, 23, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
+    41, 42, 59, 61, 62, 63, 64, 72, 73, 74, 75, 77, 78, 79, 80, 93, 94, 98, 100, 101, 102, 103, 104, 105, 106, 107, 134,
+    143, 145, 146, 147, 148, 149, 150, 151, 152, 153, 157, 158, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170,
+    171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193,
+    194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 206, 212, 214, 215, 225, 226, 240, 241, 243, 244, 245, 246,
+    247, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 271, 272, 273, 274, 278, 280, 282, 283, 284,
+    285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307,
+    308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 332,
+    334, 335, 336, 337, 342, 343, 344, 345, 346, 347, 410, 411, 412, 413, 414, 415, 416, 417, 418, 419, 420, 421, 422
   ],
   "species": [
     "Bulbasaur",
@@ -42994,6 +43188,7 @@
     "Terapagos",
     "Pecharunt"
   ],
+  "speciesIcons": { "664": "pm664.icon.png", "665": "pm665.icon.png" },
   "types": [
     "Grass",
     "Poison",

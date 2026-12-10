@@ -13,7 +13,7 @@
  *
  * It writes `src/pokemon/evolutions.json` from the same forms as well, which is all the Search page needs of them, and
  * runs `vend-silhouettes.mts` when their icons no longer match `data/silhouettes.json`, the outlines the battle tool
- * reads a party card against in a page. Only then, since that downloads some 1,300 icons.
+ * reads a party card against in a page. Only then, since that downloads every form icon.
  *
  * `vend.yaml` runs this on a schedule and pushes what moved straight to `master`. The tests read a frozen copy of this
  * file instead, kept by `src/testing/game-master.mts`, so a re-vend that moves the counts they pin fails none of them;
@@ -40,11 +40,11 @@ if (data.forms.every((form) => form.icon === null)) {
   throw new Error('the icon index could not be read, so no form has an icon');
 }
 
-// The game master marked 107 backgrounds eligible for the trainer profile on 2026-12-09, so none at all is the flag
+// The game master gave 219 backgrounds the trainer profile's treatment on 2026-12-10, so none at all is the field
 // renamed or moved rather than every background withdrawn, and publishing that would answer `profilebackground` no on
 // every Pokémon.
 if (data.profileBackgrounds.length === 0) {
-  throw new Error('the game master marks no background `backgroundEligibilityStatus: ELIGIBLE`');
+  throw new Error('the game master gives no background `cardTreatment: CROP_BLEED`');
 }
 
 // Formatted here rather than by a `prettier --write` chained after this in `package.json`, so that running the script

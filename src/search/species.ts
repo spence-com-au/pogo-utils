@@ -1,6 +1,6 @@
 /**
- * The species the name box offers, and what a row of them writes. Kept out of the page for the reason `query.js` is:
- * what a row means is worth being able to check without a DOM around it.
+ * The species the Search box's typeahead offers, and what a row of them writes. Kept out of the page for the reason
+ * `query.js` is: what a row means is worth being able to check without a DOM around it.
  *
  * The list is the Pokédex rather than a copy of it, and only the released species are offered — one the game has not
  * put out cannot be in the storage this string is typed into.

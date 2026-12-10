@@ -3,11 +3,11 @@
  * reader types them and read through `parse.js` into the tree the page holds.
  */
 
-import { multiplierOf } from '../core/game-master.mts';
-import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
-import { fixture } from '../testing/fixture.mts';
+import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
+import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
+import type { Row } from '../tools/inventory/snapshot.mts';
+import { cardsOf } from './cards.js';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
 import { compose, presetTree } from './query.js';
@@ -15,24 +15,6 @@ import { LEGACY_MOVES, PRESETS } from './terms.js';
 import { isGroup, update, type Leaf, type Node, type Path } from './tree.js';
 import { testEveryZone } from '../testing/zones.js';
 import { expect, test } from 'vitest';
-
-const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
-const ROWS = rowsOf(parseSnapshot(text('../tools/inventory/fixtures/snapshot.json')), DATA);
-
-/** Noon on 1 December 2026, where the suite runs. */
-const NOW = new Date(2026, 11, 1, 12).getTime();
-
-const judge = judging({ rows: ROWS, data: DATA, now: NOW });
-
-const byForm = (formName: string) => {
-  const row = ROWS.find((one) => one.raw.formName === formName);
-
-  if (!row) {
-    throw new Error(`the fixture has no ${formName}`);
-  }
-
-  return row;
-};
 
 const PIKACHU = byForm('PikachuNormal');
 const MAROWAK = byForm('MarowakAlola');
@@ -43,15 +25,7 @@ const DRAGONITE = byForm('DragoniteNormal');
 const SYLVEON = byForm('Unset');
 
 /** A typed search's verdict on one Pokémon. */
-function ask(query: string, row: Row): Verdict {
-  const { tree, error } = read(query);
-
-  if (tree === null) {
-    throw new Error(error ?? `${query} read as nothing`);
-  }
-
-  return judge(tree, row);
-}
+const ask = (query: string, row: Row): Verdict => judge(treeOf(query), row);
 
 test('a pill nothing here can judge is unsure, and turning it round leaves it unsure', () => {
   // `evolve` and `evolvenew` lean on candy counts and the reader's Pokédex, neither of which the export carries; a
@@ -237,17 +211,24 @@ test('shadow, purified and costume are the export’s own flags', () => {
 });
 
 test('powered past 40 is a level above 40, and level 40 itself is not', () => {
-  const at = (level: number): Row => ({ ...PIKACHU, levels: [level] });
+  const at = (level: number): Row => ({ ...PIKACHU, level, unboostedLevel: level });
 
   expect(ask('candyxl', at(40.5))).toBe('yes');
   expect(ask('candyxl', at(40))).toBe('no');
   expect(ask('candyxl', PIKACHU)).toBe('no');
 });
 
+test('powered past 40 leaves out a Best Buddy at 40 boosted to 41 as the buddy, as the game does (#1586)', () => {
+  const buddy: Row = { ...DRAGONITE, level: 41, unboostedLevel: 40 };
+
+  expect(ask('candyxl', buddy)).toBe('no');
+  expect(ask('level(41)', buddy)).toBe('yes');
+});
+
 test('powered past 40 counts the power-ups the export keeps apart from the rest of the multiplier', () => {
   // The fixture's Dragonite is at 20 on its `cpMultiplier` alone and at 50 with `additionalCpMultiplier` added (#1351).
-  expect(DRAGONITE.raw.cpMultiplier).toBeLessThan(multiplierOf(DATA, 40) ?? NaN);
-  expect(DRAGONITE.levels).toEqual([50]);
+  expect(DRAGONITE.raw.cpMultiplier).toBeLessThan(DATA.cpm.find(([level]) => level === 40)?.[1] ?? NaN);
+  expect(DRAGONITE.level).toBe(50);
   expect(ask('candyxl', DRAGONITE)).toBe('yes');
 });
 
@@ -285,7 +266,11 @@ test('a generation is the dex numbers it spans, both ends in it', () => {
   expect(judge(all(yes('gen1'), no('gen2')), as(1))).toBe('yes');
   expect(judge(all(yes('gen1'), no('gen2')), as(151))).toBe('yes');
   expect(judge(all(no('gen1'), yes('gen2')), as(152))).toBe('yes');
-  expect(judge(yes('gen1'), UNKNOWN)).toBe('unsure');
+
+  // A species the game master lacks is placed by the number the export gives it, which is all a span reads: the
+  // fixture's 9999 is past every generation, and the same species numbered 152 would be in the second.
+  expect(judge(any(yes('gen1'), yes('gen9')), UNKNOWN)).toBe('no');
+  expect(judge(all(no('gen1'), yes('gen2')), { ...UNKNOWN, number: 152 })).toBe('yes');
 });
 
 test('a span is read open at either end and the same whichever way round its ends are written', () => {
@@ -294,7 +279,10 @@ test('a span is read open at either end and the same whichever way round its end
   expect(ask('cp-800 & hp-86 & 25', PIKACHU)).toBe('yes');
   expect(ask('cp-700, hp-85, 26', PIKACHU)).toBe('no');
   expect(ask('hp90-, !cp700-800', PIKACHU)).toBe('no');
-  expect(ask('25', UNKNOWN)).toBe('unsure');
+
+  // A species the game master lacks is spanned by the number the export gives it, the fixture's 9999.
+  expect(ask('25', UNKNOWN)).toBe('no');
+  expect(ask('1000-', UNKNOWN)).toBe('yes');
 
   // The Builder's two boxes can hold the higher number first, which `tree.js` reads as the span it swaps them into.
   const backwards: Leaf = { kind: 'range', id: 'cp', from: 800, to: 700, negated: false };
@@ -556,11 +544,15 @@ test('the buddy candy distance is the game master’s for the species', () => {
   expect(ask('candykm20', DRAGONITE)).toBe('no');
 
   // The community phrase list has `candykm20` as `legendary,mythical,ultrabeast`, which the game master no longer bears
-  // out: Great Tusk, not yet released, walks 20 km without being any of them.
+  // out for the Paradox Pokémon, none of them released yet. All 20 walk 20 km, but its `pokemonClass` makes Legendary
+  // only Walking Wake, Iron Leaves and Gouging Fire through Iron Crown, leaving Great Tusk and the other 13 as none.
   const greatTusk: Row = { ...PIKACHU, dex: 984, species: 'Great Tusk', form: null, costume: [] };
+  const walkingWake: Row = { ...PIKACHU, dex: 1009, species: 'Walking Wake', form: null, costume: [] };
 
   expect(ask('candykm20', greatTusk)).toBe('yes');
   expect(ask('legendary,mythical,ultrabeast', greatTusk)).toBe('no');
+  expect(ask('candykm20', walkingWake)).toBe('yes');
+  expect(ask('legendary', walkingWake)).toBe('yes');
 
   // A species the game master does not have has no distance to read.
   expect(ask('candykm5', UNKNOWN)).toBe('unsure');
@@ -584,6 +576,10 @@ test('a Best Buddy is badged, one that has walked is a buddy short of it, and on
 test('a count is how many of the species the collection holds', () => {
   expect(ask('count2-', PIKACHU)).toBe('yes');
   expect(ask('count2-', MAROWAK)).toBe('no');
+
+  // A species the game master lacks is counted by the number the export gives it: the fixture holds one 9999.
+  expect(ask('count1', UNKNOWN)).toBe('yes');
+  expect(ask('count2-', UNKNOWN)).toBe('no');
 });
 
 test('a species the game data does not know is unsure on a name, settled on its nickname', () => {
@@ -689,6 +685,26 @@ test('an Adventure Effect is a move of the Pokémon’s that has one', () => {
   expect(ask('adventureeffect', { ...PIKACHU, slots: ['Quick Attack', 99999, null] })).toBe('unsure');
 });
 
+/*
+ * What the game found in #1338's searches: every Mewtwo that has been Mega Mewtwo X or Y, whose mega moves have an
+ * Adventure Effect, whether or not it is one now, and no Mewtwo that has not.
+ */
+test('an Adventure Effect is also a mega move of any Mega the Pokémon has taken', () => {
+  const mewtwo: Row = holding({ ...PIKACHU, dex: 150, species: 'Mewtwo', costume: [] }, 'Confusion', 'Psystrike');
+
+  expect(ask('adventureeffect', mewtwo)).toBe('no');
+  expect(ask('adventureeffect', { ...mewtwo, megaEvolved: [2] })).toBe('yes');
+  expect(ask('adventureeffect', { ...mewtwo, megaEvolved: [3, 2] })).toBe('yes');
+  expect(ask('!adventureeffect', { ...mewtwo, megaEvolved: [3] })).toBe('no');
+
+  // The fixture's Venusaur has been Mega Venusaur, which has no mega move.
+  expect(VENUSAUR.megaEvolved).toEqual([1]);
+  expect(ask('adventureeffect', VENUSAUR)).toBe('no');
+
+  // A Mega the game master does not know may have one.
+  expect(ask('adventureeffect', { ...VENUSAUR, megaEvolved: [2] })).toBe('unsure');
+});
+
 test('a tag typed by its name is one of the Pokémon’s own, whatever its case', () => {
   expect(ask('#keepers', PIKACHU)).toBe('yes');
   expect(ask('#KEEPERS', PIKACHU)).toBe('yes');
@@ -755,42 +771,89 @@ test('a name pill whose text is a catalogue term reads as that term', () => {
   expect(judge(named('@3move'), PIKACHU)).toBe('yes');
 });
 
+/*
+ * Each answer here is what the game found in the searches #1483 records: two Mewtwo last Mega Evolved into Mega Mewtwo
+ * Y, then one of them Mega Evolved again.
+ */
 test('the fourth slot holds the mega move while the Mega Evolution lasts', () => {
   const hour = 3_600_000;
   const megaY: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo', tempEvolution: { kind: 3, until: NOW + hour } };
+  const ended: Row = { ...megaY, tempEvolution: { kind: 3, until: NOW - hour } };
 
   // Mega Mewtwo Y's is Future Sight+, which the game completes as it does any move's name; Mega Mewtwo X's is not it.
   expect(ask('@4future', megaY)).toBe('yes');
   expect(ask('@4future sight+', megaY)).toBe('yes');
-  expect(ask('@4', megaY)).toBe('yes');
   expect(ask('@4dynamic', megaY)).toBe('no');
   expect(ask('!@4future', megaY)).toBe('no');
   expect(ask('@4dynamic', { ...megaY, tempEvolution: { kind: 2, until: NOW + hour } })).toBe('yes');
 
-  // The other slots keep to the three moves it was taught, Pikachu's here.
-  expect(ask('@future', megaY)).toBe('no');
+  // A bare `@` asks it too, as `@future&mewtwo` finds it beside those taught Future Sight; slot 3 keeps to its own.
+  expect(ask('@future', megaY)).toBe('yes');
   expect(ask('@3future', megaY)).toBe('no');
 
+  // But not by its type, which a Mega Clefable showed: `@fairy&clefable` passed over it and its Moonblast+ (#1588).
+  expect(ask('@psychic', megaY)).toBe('no');
+
   // Its Mega Evolution over, the export still names it, and the slot is empty again.
-  expect(ask('@4future', { ...megaY, tempEvolution: { kind: 3, until: NOW - hour } })).toBe('no');
-  expect(ask('@4', { ...megaY, tempEvolution: { kind: 3, until: NOW } })).toBe('no');
+  expect(ask('@4future', ended)).toBe('no');
+  expect(ask('@4future', { ...megaY, tempEvolution: { kind: 3, until: NOW } })).toBe('no');
+  expect(ask('@future', ended)).toBe('no');
 
   // The fixture's Venusaur was a Mega Venusaur until June, and one still Mega Evolved has no mega move to find.
-  expect(ask('@4', VENUSAUR)).toBe('no');
-  expect(ask('@4', { ...VENUSAUR, tempEvolution: { kind: 1, until: NOW + hour } })).toBe('no');
+  expect(ask('@4frenzy', VENUSAUR)).toBe('no');
+  expect(ask('@4frenzy', { ...VENUSAUR, tempEvolution: { kind: 1, until: NOW + hour } })).toBe('no');
 
   // A Mega the game master does not know may hold one, and so may a species it does not know.
   expect(ask('@4future', { ...VENUSAUR, tempEvolution: { kind: 2, until: NOW + hour } })).toBe('unsure');
   expect(ask('@4future', { ...UNKNOWN, tempEvolution: { kind: 1, until: NOW + hour } })).toBe('unsure');
+  expect(ask('@zzz', { ...UNKNOWN, tempEvolution: { kind: 1, until: NOW + hour } })).toBe('unsure');
 
-  // The community phrase list has `@4` not working with a type, `special` or `weather`, without saying what it finds.
-  expect(ask('@4psychic', megaY)).toBe('unsure');
-  expect(ask('@4special', megaY)).toBe('unsure');
-  expect(ask('@4weather', PIKACHU)).toBe('unsure');
+  // A type, `special` or `weather` is no more than a move's name in slot 4, which Future Sight+ does not start with.
+  expect(ask('@4psychic', megaY)).toBe('no');
+  expect(ask('@4special', megaY)).toBe('no');
+  expect(ask('@4weather', megaY)).toBe('no');
+
+  // Digits behind it are a dex number, a species the game master lacks having the export's own, as a dex search reads.
+  expect(ask('@4150', megaY)).toBe('yes');
+  expect(ask('@44', UNKNOWN)).toBe('no');
+  expect(ask('@4150', { ...UNKNOWN, number: 150 })).toBe('yes');
 });
 
-test('a tag pill the Tag box builds completes the name as the game does', () => {
-  // The Tag panel's help has the game completing a tag name, so `#keep` finds a tag called `keepers`.
+/*
+ * Each answer here is what the game found in the searches #1588 records, among 13,496 Pokémon and 164 Charmander. Each
+ * alone left the count at the whole box, and each beside `4` at the 164 Charmander.
+ */
+test('a slot with nothing after it is left out of the search, and digits after one are a dex number', () => {
+  const [fast, charged] = PIKACHU.slots;
+  const one: Row = { ...PIKACHU, slots: [fast, charged, null] };
+  const two: Row = { ...PIKACHU, slots: [fast, charged, 'Thunderbolt'] };
+
+  // Alone it finds every Pokémon, negated or not: `@3` and `!@3` each find one with a second charged move and one
+  // without.
+  for (const query of ['@', '@1', '@3', '@4', '@5', '!@3', '!@4']) {
+    expect(ask(query, one)).toBe('yes');
+    expect(ask(query, two)).toBe('yes');
+  }
+
+  // Beside another pill, it is no answer either way.
+  for (const query of ['4,@', '4,@1', '4,@3', '4,@4', '4&!@3', '@3,@4&4']) {
+    expect(ask(query, CHARMANDER)).toBe('yes');
+    expect(ask(query, two)).toBe('no');
+  }
+
+  // A slot digit is passed over before a number, even one naming no slot.
+  for (const query of ['@14', '@34', '@44', '@54']) {
+    expect(ask(query, CHARMANDER)).toBe('yes');
+    expect(ask(query, PIKACHU)).toBe('no');
+  }
+
+  expect(ask('!@14', CHARMANDER)).toBe('no');
+  expect(ask('!@14', PIKACHU)).toBe('yes');
+});
+
+test('a `#` name pill completes the tag’s name as the game does', () => {
+  // The community phrase list's `#{tag}` row has the game completing a tag name, so `#keep` finds a tag called
+  // `keepers`.
   expect(judge(named('#keep'), PIKACHU)).toBe('yes');
   expect(judge(named('#keepers'), PIKACHU)).toBe('yes');
   expect(judge(named('#other'), PIKACHU)).toBe('no');
@@ -804,7 +867,7 @@ function presetOf(id: string): Node {
     throw new Error(`\`terms.js\` carries no ${id} preset`);
   }
 
-  return presetTree(preset);
+  return cardsOf(presetTree(preset));
 }
 
 /** A tree as the query the page writes for it. */
@@ -889,6 +952,38 @@ test('the Legacy movesets preset finds a species holding its own legacy move and
   }
 
   expect(faults).toEqual([]);
+});
+
+test('the Safe to transfer preset rules out what it names, and is unsure of one that may have been a buddy', () => {
+  // The fixture's Pikachu is a favourite and tagged, and this one is neither, which leaves it nothing worth keeping.
+  const ordinary: Row = { ...PIKACHU, favourite: false, tags: [] };
+
+  // A Mew holding moves a TM teaches it, so that being Mythical is all that rules it out.
+  const mew = holding({ ...ordinary, dex: 151, species: 'Mew' }, 'Pound', 'Psychic');
+
+  judgesPreset('transfer', [
+    // Unsure rather than yes. The export carries the Best Buddy badge and how far a Pokémon has walked as a buddy, but
+    // no buddy level short of Best, and one that never walked may still have been a buddy. So `!buddy1-` is unsure of
+    // it, and this preset finds no Pokémon for certain.
+    ['a Pikachu with nothing worth keeping', ordinary, 'unsure'],
+    ['a shiny', { ...ordinary, shiny: true }, 'no'],
+    ['a Lucky', { ...ordinary, lucky: true }, 'no'],
+    ['a Shadow', { ...ordinary, shadow: true }, 'no'],
+    ['a purified Pokémon', { ...ordinary, purified: true }, 'no'],
+    ['Mew', mew, 'no'],
+    ['a Pikachu in a costume', { ...ordinary, costume: ['Gofest 2026 Cap Red'] }, 'no'],
+    ['a Pikachu with Surf', holding(ordinary, 'Quick Attack', 'Surf'), 'no'],
+    ['one with a background', { ...ordinary, background: 'location' }, 'no'],
+    ['a favourite', { ...ordinary, favourite: true }, 'no'],
+    ['one that has walked as a buddy', { ...ordinary, buddyKm: 1 }, 'no'],
+    ['a Best Buddy', { ...ordinary, bestBuddy: true }, 'no'],
+    ['a tagged one', { ...ordinary, tags: ['Keepers'] }, 'no'],
+    ['a defender', { ...ordinary, defender: true }, 'no'],
+    ['a 3★', { ...ordinary, iv: { attack: 12, defense: 12, stamina: 13 } }, 'no'],
+    ['a 4★', { ...ordinary, iv: { attack: 15, defense: 15, stamina: 15 } }, 'no'],
+    ['an XXS', { ...ordinary, size: 'XXS' }, 'no'],
+    ['an XXL', { ...ordinary, size: 'XXL' }, 'no'],
+  ]);
 });
 
 test('the Nundo preset finds a Pokémon with every IV at 0, and not one with any IV at 1', () => {

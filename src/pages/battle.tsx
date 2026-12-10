@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useSession, session, type Told } from '../battle/session.js';
 import { DEMO_BATTLE } from '../generated.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
-import { LEADERS, LEAGUES } from '../tools/battle/menus.mts';
+import { LEADERS, LEAGUES, type Mode } from '../tools/battle/menus.mts';
 import { OptionError, readOptions, type Asked } from '../tools/battle/options.mts';
 import { energyOf, PARTY, summary, type Fight, type Side } from '../tools/battle/reporter.mts';
 import { type Image } from '../core/png.mts';
@@ -69,6 +69,17 @@ export function optionsOf(fields: Fields): ReturnType<typeof readOptions> | { re
 
     throw error;
   }
+}
+
+/** `fields` showing the run asked for, as `optionsOf` would read it back. */
+export function fieldsOf({ mode, count }: { mode: Mode; count: number }, fields: Fields): Fields {
+  return {
+    ...fields,
+    ...(mode.mode === 'training'
+      ? { mode: 'training', leader: mode.leader, league: mode.league }
+      : { mode: 'gbl', gblLeague: mode.league, party: mode.party ?? '' }),
+    count: count === Infinity ? '' : String(count),
+  };
 }
 
 /**
@@ -218,7 +229,7 @@ function Panel() {
   const runs = told.filter(({ side }) => !side).slice(-RUN_SHOWN);
 
   return (
-    <section class="panel board">
+    <section class="panel">
       <p class="summary">{summary(status)}</p>
       <Battle fight={status?.fight} />
       {/* Newest at the foot, kept in view by laying the list out from the foot up. */}
@@ -241,7 +252,7 @@ function Panel() {
 }
 
 export default function BattlePage() {
-  const { phase } = useSession();
+  const { phase, playing } = useSession();
   const phone = usePhone();
   const [fields, setFields] = useState<Fields>({
     mode: 'training',
@@ -253,14 +264,19 @@ export default function BattlePage() {
   });
   const [refused, setRefused] = useState<string | null>(null);
 
-  // The demo phone plays the one battle it recorded, whatever is asked of it, so the form says which and is held there.
-  const demo = phone?.serial === DEMO_SERIAL;
-  const shown: Fields = demo
-    ? { ...fields, mode: 'training', leader: DEMO_BATTLE.leader, league: DEMO_BATTLE.league }
-    : fields;
-  const recorded = demo ? 'The demo phone only plays its recorded battle' : undefined;
-
   const busy = phase.kind === 'connecting' || phase.kind === 'running';
+
+  // The demo phone plays the one battle it recorded, whatever is asked of it, so the form says which and is held there.
+  // A run under way shows what it was started with instead, since its phone is lent to it rather than held here.
+  const demo = phone?.serial === DEMO_SERIAL;
+  const shown: Fields =
+    busy && playing
+      ? fieldsOf(playing, fields)
+      : demo
+        ? { ...fields, mode: 'training', leader: DEMO_BATTLE.leader, league: DEMO_BATTLE.league }
+        : fields;
+  const recorded = demo && !busy ? 'The demo phone only plays its recorded battle' : undefined;
+
   const field = (name: keyof Fields) => (event: Event) =>
     setFields({ ...fields, [name]: (event.currentTarget as HTMLInputElement | HTMLSelectElement).value });
 
@@ -344,7 +360,7 @@ export default function BattlePage() {
                     type="text"
                     autocomplete="off"
                     placeholder="ultra, fantasy cup…"
-                    value={fields.gblLeague}
+                    value={shown.gblLeague}
                     disabled={busy}
                     onInput={field('gblLeague')}
                   />
@@ -355,7 +371,7 @@ export default function BattlePage() {
                     type="text"
                     autocomplete="off"
                     placeholder="the one already selected"
-                    value={fields.party}
+                    value={shown.party}
                     disabled={busy}
                     onInput={field('party')}
                   />
@@ -370,7 +386,7 @@ export default function BattlePage() {
                 inputMode="numeric"
                 autocomplete="off"
                 placeholder="until stopped"
-                value={fields.count}
+                value={shown.count}
                 disabled={busy}
                 onInput={field('count')}
               />

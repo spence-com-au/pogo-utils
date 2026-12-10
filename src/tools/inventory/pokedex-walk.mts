@@ -16,7 +16,6 @@
 
 import { KEY, type Device } from '../../core/adb.mts';
 import { type Config, type Point } from './config.mts';
-import { readLines } from './detail.mts';
 import { type Form, type GameData } from '../../core/game-master.mts';
 import { centre, fold, ocr, type Line } from '../../core/ocr.mts';
 import { difference, type Image } from '../../core/png.mts';
@@ -57,7 +56,7 @@ import {
   type Named,
 } from './pokedex.mts';
 import { SCROLL_DRAG_MS, SCROLL_STRIP, settled, type Stillness } from './scroll.mts';
-import { buttonKept, dialogOpen, isMainMenu, toFront } from './storage.mts';
+import { buttonKept, dialogOpen, isMainMenu, toFront } from './screen.mts';
 import { GENERATIONS, SUB_REGIONS } from '../../pokemon/generations.ts';
 
 /** One of an entry's forms: which it is, whether it is caught, and each category its CAUGHT tab draws a tile for. */
@@ -246,7 +245,7 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
         return;
       }
 
-      const lines = await readLines(image);
+      const lines = await ocr(image);
       const shown = await pokedexLines(image);
       const regions = regionsButtonOf(shown);
 
@@ -287,7 +286,7 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
       await tap(at(image, config.taps.mainMenu), config.waits.menu);
       const after = await device.screenshot();
 
-      if (isMainMenu(await readLines(after))) {
+      if (isMainMenu(await ocr(after))) {
         continue;
       }
 
@@ -463,7 +462,7 @@ export function pokedex({ device, config, data, icon, drag, keep, say }: Walking
       return shot;
     }
 
-    throw new Error(`no tile in sight in ${region ?? 'the region'} opened an entry; open one by hand and run again`);
+    throw new Error(`no tile in sight in ${region} opened an entry; open one by hand and run again`);
   };
 
   /**

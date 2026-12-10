@@ -87,8 +87,8 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
    * The species that declare their forms over more than one `addForms`, held here and not only printed. For these the
    * order in `pokedex.ts` is the only thing saying which form stands for the species — a second call scopes a trailing
    * modifier and claims nothing about display order — so a thirteenth is a species whose leading group is suddenly
-   * load-bearing and which nobody has checked. That is the case this list exists to stop passing quietly; the four
-   * pinned below are the ones that were already wrong.
+   * load-bearing and which nobody has checked. That is the case this list exists to stop passing quietly; four of the
+   * twelve are also pinned below to the form the game shows.
    */
   expect(stderr).toContain(
     '12 species split their forms over several calls — 327, 479, 550, 555, 648, 666, 669, 670, 671, 800, 931, 999',
@@ -97,10 +97,10 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
   /*
    * The counts the game master decides, pinned for the reason its own are in `game-master.test.mts`: a species
    * released upstream changes which of these three a dex number falls in, which refreshing the tests' copy then shows.
-   * 962 of the 1025 draw the game's own render, 50 of them under a name only this table holds.
+   * 964 of the 1025 draw the game's own render, 50 of them under a name only this table holds.
    */
-  expect(rows).toHaveLength(113);
-  expect(rows.filter(([, icon]) => icon === null)).toHaveLength(63);
+  expect(rows).toHaveLength(111);
+  expect(rows.filter(([, icon]) => icon === null)).toHaveLength(61);
 
   // A row is worth its place only where it differs from the derivation, which is what keeps this a table of exceptions
   // rather than a copy of the dex.
@@ -132,6 +132,7 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
     666: 'pm666.fICY_SNOW.icon.png',
     681: 'pm681.fSHIELD.icon.png',
     745: 'pm745.fMIDDAY.icon.png',
+    774: 'pm774.fMETEOR.icon.png',
     778: 'pm778.fDISGUISED.icon.png',
     854: 'pm854.fPHONY.icon.png',
     876: 'pm876.fMALE.icon.png',
@@ -145,11 +146,10 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
   expect(icons).toHaveProperty('327', 'pm327.f00.icon.png');
 
   /*
-   * Four of the species the report above names as splitting their forms, pinned because each led with the group the
-   * game does not show until that was corrected. In all four an `isRegional()` sits between the two `addForms` calls,
-   * and the second call exists so that the marker stops at the forms declared before it: it says nothing about display
-   * order, so the leading group has to be the one the game shows. Pinning the wrong form here is what held the bug in
-   * place last round.
+   * Four of the species the report above names as splitting their forms, pinned to the form the game shows. In all four
+   * an `isRegional()` sits between the two `addForms` calls, and the second call exists so that the marker stops at the
+   * forms declared before it: it says nothing about display order, so the leading group has to be the one the game
+   * shows, and pinning the wrong form here would let a wrong leading group pass.
    */
   expect(icons).toMatchObject({
     669: 'pm669.fRED.icon.png',
@@ -160,6 +160,11 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
 
   // And the ordinary case is absent, so the derivation above is what those cards actually use.
   expect(Object.keys(icons)).not.toContain('25');
+
+  // Scatterbug and Spewpa have no form with artwork of its own, all 20 patterns being named, but the species' bare
+  // render exists, so they derive it rather than fall back to a pixel sprite.
+  expect(Object.keys(icons)).not.toContain('664');
+  expect(Object.keys(icons)).not.toContain('665');
 });
 
 /**

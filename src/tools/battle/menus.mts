@@ -540,7 +540,7 @@ export async function readMenu(
       const chosen = named ? [named] : offered.filter(({ title }) => title.startsWith(wanted));
 
       if (chosen.length > 1) {
-        throw new Error(`--league ${mode.league} is more than one league: ${chosen.map((l) => l.title).join('; ')}`);
+        throw new Error(`League ${mode.league} is more than one league: ${chosen.map((l) => l.title).join('; ')}`);
       }
 
       if (chosen[0]) {
@@ -550,7 +550,7 @@ export async function readMenu(
       // The heading over the first card read, and none is the one: the list is the leagues on now from its top, and it
       // is not among them. Without the heading the list may have opened part way down, the one asked for above it.
       if (offered.length > 0 && lines.some((line) => fold(line.text) === 'choose your league')) {
-        throw new Error(`--league ${mode.league} is not on now: ${offered.map((l) => l.title).join('; ')}`);
+        throw new Error(`League ${mode.league} is not on now: ${offered.map((l) => l.title).join('; ')}`);
       }
 
       return { screen: 'league', swipe: LIST_TO_TOP };

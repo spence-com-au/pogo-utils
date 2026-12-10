@@ -6,8 +6,8 @@ import { species, SHINY_HUNTING_FILTERS, WILD_SPAWN_FILTERS } from './narrow.js'
 
 /**
  * A name `pokedex.js` does not define reads as `undefined`, which is the whole reason `species` looks before it filters
- * — an undefined would reach a caller's list as a null. Nothing exercised that throw before: both callers pass the
- * curated Sets, so the error only fires on a list someone has just mistyped, which is exactly when it has to be right.
+ * — an undefined would reach a caller's list as a null. Neither caller exercises that throw, as both pass the curated
+ * Sets, so the error only fires on a list someone has just mistyped, which is exactly when it has to be right.
  */
 test('a list holding something that is not a species says which position to look at', () => {
   const undefinedConstant = undefined as unknown as Pokemon;

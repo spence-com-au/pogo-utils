@@ -5,18 +5,13 @@
  * on.
  */
 
-import { decodePng } from '../../core/png.mts';
 import { fold, ocr } from '../../core/ocr.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { afterAll, expect, test, vi } from 'vitest';
 import { carousel, isParty, readMenu, readOutcome, searchParty, type Menu } from './menus.mts';
+import { fixture } from './node/test-fixture.mts';
 
 afterAll(useWasmEngine());
-
-const fixture = (name: string) =>
-  decodePng(readFileSync(fileURLToPath(new URL(`fixtures/${name}.png`, import.meta.url))));
 
 const near = (menu: Menu, x: number, y: number) =>
   'tap' in menu && Math.abs(menu.tap[0] - x) < 0.04 && Math.abs(menu.tap[1] - y) < 0.03;
@@ -324,9 +319,22 @@ test.each([
   expect(near(menu, x, y)).toBe(true);
 });
 
+// Two open cups that both start with what `--league` names, and neither is it in full: which to play is not for the bot
+// to guess.
+test('refuses a league that starts more than one title on now, naming them', async () => {
+  const cups = async (image: Parameters<typeof ocr>[0]) =>
+    (await ocr(image)).map((line) =>
+      fold(line.text) === 'ultra league' ? { ...line, text: 'Fantasy Cup Ultra League Edition' } : line,
+    );
+
+  await expect(readMenu(fixture('menu-gbl-league'), { ...GBL, league: 'fantasy cup' }, cups)).rejects.toThrow(
+    'League fantasy cup is more than one league: fantasy cup ultra league edition; fantasy cup great league edition',
+  );
+});
+
 test('refuses a league that is not on now, naming those that are', async () => {
   await expect(readMenu(fixture('menu-gbl-league'), { ...GBL, league: 'great' })).rejects.toThrow(
-    '--league great is not on now: ultra league; master league mega edition; fantasy cup great league edition',
+    'League great is not on now: ultra league; master league mega edition; fantasy cup great league edition',
   );
 });
 

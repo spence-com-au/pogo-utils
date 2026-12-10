@@ -25,7 +25,8 @@
  * shortcoming: `(a&b),(c&d)` really is four clauses in a language with no brackets.
  *
  * Nothing here pushes a negation anywhere, `tree.js` keeping negation on the pills: the tree arrives in negation
- * normal form and De Morgan is the reader's own doing.
+ * normal form and De Morgan is the reader's own doing. The one negation written here is a new pill, the dex numbers
+ * `bySpecies` rules out.
  *
  * The one pill written as something else is an atom the game has a term for, which `inGameTerms` writes as that term.
  */
@@ -108,8 +109,9 @@ const IGNORES_NEGATION = 'the game ignores a negation on an IV term, so this ask
  * Pokémon it was supposed to hold back, and nothing about it looks wrong. `mishandling` reads the negated clauses for
  * that reason rather than for want of the other half.
  *
- * None of the three is this page's doing — nothing between here and the string manufactures a negation. They are named
- * because this page's output ends up in a mass transfer, where a term that means its own opposite is worth a sentence.
+ * None of the three is this page's doing — the one negation made between here and the string is a dex number's, in
+ * `bySpecies`. They are named because this page's output ends up in a mass transfer, where a term that means its own
+ * opposite is worth a sentence.
  */
 const MISHANDLED = [
   { pattern: spanOf('ivattack', false), note: IGNORES_NEGATION },
@@ -367,6 +369,126 @@ function factored(node: Node): Node {
   return group('all', [...lifted.slice(0, at), rest, ...lifted.slice(at)]);
 }
 
+/** A run of dex numbers, inclusive at both ends: `25` is `[25, 25]`. */
+type Span = [number, number];
+
+const DEX = RANGES_BY_ID.get('dex');
+
+/**
+ * The species a pill confines a Pokémon to, as a span with its open ends closed against the dex range's own, or null
+ * where the pill is not a required dex number. A name is never read as one: it matches nicknames and tags as well as
+ * species, so two names can both match one Pokémon.
+ */
+function dexSpan(node: Node): Span | null {
+  if (isGroup(node) || node.kind !== 'range' || node.id !== 'dex' || node.negated || !DEX) {
+    return null;
+  }
+
+  if (node.from == null && node.to == null) {
+    return null;
+  }
+
+  const from = node.from ?? DEX.min ?? 0;
+  const to = node.to ?? DEX.max;
+
+  return [Math.min(from, to), Math.max(from, to)];
+}
+
+/**
+ * A part of an `any` split into the dex pills it is confined to and the rest of what it asks, or null where it names no
+ * species. The species are the first of its parts that is a dex pill or an `any` of nothing else.
+ */
+function confined(part: Node) {
+  const within = isGroup(part) && part.junction === 'all' ? part.parts : [part];
+  const at = within.findIndex((one) =>
+    isGroup(one) ? one.junction === 'any' && one.parts.every((pill) => dexSpan(pill) !== null) : dexSpan(one) !== null,
+  );
+  const species = within[at];
+
+  if (species === undefined) {
+    return null;
+  }
+
+  const pills = isGroup(species) ? species.parts : [species];
+
+  return { pills, spans: pills.map(dexSpan).filter((span) => span !== null), rest: within.toSpliced(at, 1) };
+}
+
+/**
+ * One part's spans run together across every gap no other part's species sit in, so `88,89,109,110` beside nothing
+ * between 90 and 108 is ruled out as the one span `!88-110`. Every species in such a gap is outside all the parts, so
+ * the clause naming them all has ruled it out already and reaching over it asks nothing more.
+ */
+function runs(own: readonly Span[], others: readonly Span[]): Span[] {
+  const joined: Span[] = [];
+
+  for (const [from, to] of own.toSorted(([one], [two]) => one - two)) {
+    const last = joined.at(-1);
+
+    if (last && !others.some(([low, high]) => low <= to && high >= last[0])) {
+      last[1] = Math.max(last[1], to);
+    } else {
+      joined.push([from, to]);
+    }
+  }
+
+  return joined;
+}
+
+/**
+ * An `any` whose parts each confine a Pokémon to species no other part names, written as one of those species and, for
+ * each part, *not these species, or the rest of what this part asks*: `(25&a),(88&b)` is `25,88&!25,a&!88,b`.
+ *
+ * Exact rather than a reduction a reader might want undone, because a Pokémon is one species. One in a part's species
+ * is outside every other part's, so of the clauses after the first only its own part's asks anything of it — and that
+ * asks the rest of what its part did. One in no part's species fails the first clause, as it failed every part.
+ *
+ * Here beside `factored` for the same reason: it decides whether an arrangement can be written at all. Spread as a
+ * product, the Legacy movesets preset's eleven pairs of species and move are 2¹¹ clauses and past the cap. Said this
+ * way they are twelve.
+ */
+function bySpecies(node: Node): Node {
+  if (!isGroup(node)) {
+    return node;
+  }
+
+  const parts = node.parts.map(bySpecies);
+
+  if (node.junction !== 'any' || parts.length < 2) {
+    return { ...node, parts };
+  }
+
+  const split = parts.map(confined);
+
+  // An `any` of nothing but species is already one clause, and left as it is, it is still species to the `any` above.
+  if (!split.every((part) => part !== null) || split.every(({ rest }) => rest.length === 0)) {
+    return { ...node, parts };
+  }
+
+  const others = (at: number) => split.flatMap(({ spans }, index) => (index === at ? [] : spans));
+  const overlapping = split.some(({ spans }, at) =>
+    spans.some(([from, to]) => others(at).some(([low, high]) => low <= to && high >= from)),
+  );
+
+  if (overlapping) {
+    return { ...node, parts };
+  }
+
+  return group('all', [
+    group(
+      'any',
+      split.flatMap(({ pills }) => pills),
+    ),
+    ...split.flatMap(({ spans, rest }, at) =>
+      rest.length === 0
+        ? []
+        : runs(spans, others(at)).map(([from, to]) =>
+            group('any', [{ kind: 'range', id: 'dex', from, to, negated: true }, group('all', rest)]),
+          ),
+    ),
+  ]);
+}
+
 /**
  * How many clauses `spread` builds at most, which is the same arithmetic it performs and none of the
  * allocation: a pill is one, an `all` is the sum of its parts and an `any` is their product.
@@ -383,7 +505,7 @@ function factored(node: Node): Node {
  * product of none is one, so an empty `any` would be a clause of nothing at all, which is why it is read as the
  * unfinished group it is.
  */
-export function size(node: Node): number {
+function size(node: Node): number {
   if (!isGroup(node)) {
     return leafText(node) === null ? 0 : 1;
   }
@@ -514,7 +636,7 @@ function absorbed(all: readonly (readonly Leaf[])[]) {
  * bullets are `{search}{text}` and `@{search}`, both of them the phrase against the start of a token; `@3counter`
  * puts a `3` in between and is a case the reference does not record, so there is no span to claim it comes to. These
  * notes are the phrases the game is *known* to get wrong, which is the contract the negations above are held to as
- * well — a reading nothing records belongs in the panel's own help, and `pages/search.js` carries it there.
+ * well, so a reading nothing records is not one of them.
  *
  * The span is spelled by the writer that composes one, rather than carried in the table beside the floor: a note
  * quoting a string nothing produces is a note that can go stale on its own.
@@ -603,8 +725,8 @@ function mishandling(clauses: readonly (readonly Leaf[])[]): Mishandled[] {
  * written from, and nothing the Builder shows is a rearrangement the string does not make.
  */
 export function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
-  // Factored before it is measured, the point of factoring being to bring the measurement under the cap.
-  const tree = factored(node);
+  // Rewritten before it is measured, the point of both rewrites being to bring the measurement under the cap.
+  const tree = bySpecies(factored(node));
 
   if (size(tree) > CLAUSES) {
     return null;

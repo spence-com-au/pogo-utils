@@ -7,11 +7,11 @@
  * costume enums as the export states them — so a resolution that went wrong is visible and nothing from the export is
  * lost.
  *
- * This is a pure function of the export, the game master and a move table: the loader that reaches the phone and reads
- * the raw game master lives apart, in the scan script, so the suite can hold the conversion to a made-up export without
- * a phone or a 23 MB game master. The export's 64-bit IDs — a Pokémon's own and the IDs it names its tags by — arrive
- * as strings, `JSON.parse` losing the low digits of a number that large, so `parseSnapshot` below keeps them exact as
- * strings, and taking them as strings is this function's contract.
+ * This is a pure function of the export and the game master, whose `moveNumbers` name the moves: the loaders that read
+ * the game master live apart, in `core/node/download.mts` and `core/browser/fetch.ts`, so the suite can hold the
+ * conversion to a made-up export without a phone or a 23 MB game master. The export's 64-bit IDs — a Pokémon's own and
+ * the IDs it names its tags by — arrive as strings, `JSON.parse` losing the low digits of a number that large, so
+ * `parseSnapshot` below keeps them exact as strings, and taking them as strings is this function's contract.
  */
 
 import {
@@ -171,6 +171,18 @@ export interface Mon {
    * case they are, a wild catch during GO Fest as much as a Community Day research reward.
    */
   originEvents?: readonly string[];
+
+  /**
+   * The CP and the `additionalCpMultiplier` a Best Buddy has without its boost, filled in on the buddy alone while it
+   * is out, and 0 on the rest. Out as the buddy, the user's Best Buddy Dialga at 40 read `cp` 4071 and an
+   * `additionalCpMultiplier` that puts it at 41, beside a `preBoostedCp` of 4020 and a
+   * `preBoostedAdditionalCpMultiplier` that puts it at 40, and no other of its 13,491 Pokémon had either field set.
+   */
+  preBoostedCp?: number;
+  preBoostedAdditionalCpMultiplier?: number;
+
+  /** Every Mega Evolution it has taken, by the number a Mega's `tempEvolution` gives it: `[3, 2]` for Y, then X. */
+  megaEvolvedForms?: readonly number[];
 }
 
 /**
@@ -352,6 +364,14 @@ export interface Row {
   species: string | null;
   nickname: string | null;
   dex: number | null;
+
+  /**
+   * The species' number in the National Pokédex as the export gives it, which `dex` is too wherever the game master
+   * has the species. A species the game master lacks still has this one, and it settles what needs no more of a species
+   * than its number: a dex span, a generation, and how many of the species there are.
+   */
+  number: number;
+
   form: string | null;
   gender: Gender | null;
   favourite: boolean;
@@ -364,7 +384,7 @@ export interface Row {
   max: Max | null;
   cp: number;
   hp: number;
-  levels: number[];
+  level: number;
   iv: IVs;
   moves: Moves;
   weight: number;
@@ -372,6 +392,12 @@ export interface Row {
   types: string[];
   notes: string[];
   costume: string[] | null;
+
+  /**
+   * The level without a Best Buddy's boost, which is what the game's `candyxl` reads. `level` takes the boost in while
+   * the Best Buddy is out as the buddy, as `cp` does, so the two differ on the buddy alone.
+   */
+  unboostedLevel: number;
 
   /**
    * Whether its costume lets it evolve, where the game's costume enum numbers the costume and so says: `_NOEVOLVE` at
@@ -414,11 +440,17 @@ export interface Row {
   megaLevel: number;
 
   /**
-   * The Mega Evolution it took last, by its `tempEvolution` number, and when that ends, in milliseconds since 1970; null
-   * for a Pokémon that names none. One that has ended keeps its number, so whether it still holds is `until` against
-   * the clock, which the export does not carry and `judge.ts` is handed.
+   * The Mega Evolution it took last, by its `tempEvolution` number, and when that ends, in milliseconds since 1970;
+   * null for a Pokémon that names none. One that has ended keeps its number, so whether it still holds is `until`
+   * against the clock, which the export does not carry and `judge.ts` is handed.
    */
   tempEvolution: { kind: number; until: number } | null;
+
+  /**
+   * Every Mega Evolution it has taken, by `tempEvolution` number, empty for none. Not `megaLevel` above: the user's
+   * export of 10 December 2026 names Mega Mewtwo X or Y on 48 Mewtwo and gives none of them a Mega level.
+   */
+  megaEvolved: readonly number[];
 
   /**
    * The ball it was caught in, `none` for the enum's unset 0, which names no ball, and null for a number past `BALLS`,
@@ -543,9 +575,10 @@ function sizeOf(form: Form | null, mon: Mon): Row['size'] {
 /**
  * The level a CP multiplier puts the Pokémon at: the nearest the game master has, which for any real CPM is exact. The
  * caller passes the whole multiplier — `cpMultiplier` plus `additionalCpMultiplier` — since the export keeps what
- * powering a Pokémon up has added apart from the rest, and the level is the two together.
+ * powering a Pokémon up has added apart from the rest, and the level is the two together. A game master with no
+ * multipliers at all is malformed, and throws, as `download.mts` throws over one missing a level.
  */
-function levelsOf(data: GameData, multiplier: number): number[] {
+function levelOf(data: GameData, multiplier: number): number {
   let nearest: number | null = null;
   let closest = Infinity;
 
@@ -558,7 +591,11 @@ function levelsOf(data: GameData, multiplier: number): number[] {
     }
   }
 
-  return nearest === null ? [] : [nearest];
+  if (nearest === null) {
+    throw new Error('the game master has no CP multipliers');
+  }
+
+  return nearest;
 }
 
 /**
@@ -648,12 +685,19 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
 
   const slots = slotsOf(data.moveNumbers, mon);
   const background = backgroundOf(data, card);
+  const level = levelOf(data, mon.cpMultiplier + mon.additionalCpMultiplier);
+
+  // `preBoostedCp` says whether the export filled the pre-boosted fields in, as a CP is never 0, where a Best Buddy
+  // never powered up could carry a `preBoostedAdditionalCpMultiplier` of 0 either way.
+  const unboostedLevel =
+    (mon.preBoostedCp ?? 0) > 0 ? levelOf(data, mon.cpMultiplier + (mon.preBoostedAdditionalCpMultiplier ?? 0)) : level;
 
   return {
     index,
     species: form?.species ?? null,
     nickname: mon.nickname === '' ? null : mon.nickname,
     dex: form?.dex ?? null,
+    number: mon.pokemonId,
     form: form?.form ?? null,
     gender: genderOf(display?.gender ?? 0, form),
     favourite: mon.favorite,
@@ -674,7 +718,8 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     max: display?.breadModeEnum === 1 ? 'dynamax' : display?.breadModeEnum === 2 ? 'gigantamax' : null,
     cp: mon.cp,
     hp: mon.maxStamina,
-    levels: levelsOf(data, mon.cpMultiplier + mon.additionalCpMultiplier),
+    level,
+    unboostedLevel,
     iv: { attack: mon.individualAttack, defense: mon.individualDefense, stamina: mon.individualStamina },
     moves: movesOf(slots),
     slots,
@@ -693,6 +738,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
       background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
     megaLevel: display?.megaEvolutionLevel?.level ?? 0,
     tempEvolution: temporary === 0 ? null : { kind: temporary, until: display?.temporaryEvolutionFinishMs ?? 0 },
+    megaEvolved: mon.megaEvolvedForms ?? [],
     ball: named(BALLS, mon.pokeball),
     origin: named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
     events: mon.originEvents ?? [],
@@ -750,10 +796,9 @@ export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
  * string value, never a number, so it is never touched.
  *
  * On an older runtime that hands the reviver no `context`, an `id` is still returned as a string — a lossy
- * `String(value)` of the number `JSON.parse` has rounded, which is no worse than the number it returned before this
- * check existed. The guarantee is that the schema check `validateSnapshot` sees `id: string` either way, so an older
- * browser without `context.source` is left reading the export with the same precision drift it had before, rather
- * than failed at the validator.
+ * `String(value)` of the number `JSON.parse` has rounded. The guarantee is that the schema check `validateSnapshot`
+ * sees `id: string` either way, so an older browser without `context.source` reads the export with rounded IDs rather
+ * than failing at the validator.
  *
  * `validateSnapshot` runs once the reviver is done, so a PGSharp release that renames or retypes a field `rowOf`
  * depends on fails here with a `SchemaError` naming the first path that broke, rather than at a null row the Search

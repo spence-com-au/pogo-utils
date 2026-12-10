@@ -38,9 +38,14 @@ const PANEL_MS = 1_500;
 /**
  * The phone as the loop plays through it: frames off `screen`, screenshots and typing through `device`, and touches
  * through `touch`. A hold screenshots what it shows as it goes on, a screenshot being a process of its own beside the
- * shell the touchscreen is held on.
+ * shell the touchscreen is held on, and waits out its panel through `sleep`.
  */
-export function phoneOf(screen: Screen, device: Device, touch: Touchscreen): Phone {
+export function phoneOf(
+  screen: Screen,
+  device: Device,
+  touch: Touchscreen,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Phone {
   return {
     frame: () => screen.latest()?.image,
     screenshot: () => device.screenshot(),
@@ -50,7 +55,7 @@ export function phoneOf(screen: Screen, device: Device, touch: Touchscreen): Pho
       await touch.down(point);
 
       try {
-        await new Promise((resolve) => setTimeout(resolve, PANEL_MS));
+        await sleep(PANEL_MS);
 
         return await device.screenshot();
       } finally {

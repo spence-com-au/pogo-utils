@@ -46,9 +46,10 @@ export interface Scored extends Candidate {
 /**
  * One page of the archive.
  *
- * The `ItemList` gives identity and the `<pg-date-format>` timestamps give dates, and the two are joined by position
- * because neither carries the other's key. A count mismatch means the page's shape has moved, so it fails here rather
- * than silently pairing a headline with somebody else's date.
+ * The `ItemList` gives identity and the `<pg-date-format>` timestamps give dates, and the two are joined by the order
+ * each is written in because neither carries the other's key; only afterwards are the articles sorted by their
+ * `position`, so the sort cannot shift a date onto another headline. A count mismatch means the page's shape has moved,
+ * so it fails here rather than silently pairing a headline with somebody else's date.
  */
 export function parseNewsPage(html: string, url: string): Article[] {
   const lists = jsonLd(html, 'ItemList');
@@ -86,7 +87,9 @@ export async function walkNews(fetchPage: (url: string) => Promise<string>) {
   const seen = new Set<string>();
 
   for (let page = 0; page < MAX_PAGES; page++) {
+    // `?nr=`, not `?no=`: the page ignores `no` and serves the newest thirty, so a walk on it re-reads page one.
     const url = `${NEWS_URL}?nr=${page * PAGE_SIZE}`;
+
     const fresh = parseNewsPage(await fetchPage(url), url).filter((article) => !seen.has(article.slug));
 
     // An empty first page passes both of `parseNewsPage`'s shape checks, and would otherwise read as an archive with
@@ -183,4 +186,48 @@ export function revisitOf(entries: Pick<FeedEvent, 'end'>[], runsTo: string | un
   const heldTo = entries.map((entry) => entry.end?.slice(0, 10) ?? '').reduce((a, b) => (a > b ? a : b));
 
   return heldTo >= today || (runsTo ?? '') >= today ? { heldTo, past: (runsTo ?? '') > heldTo } : undefined;
+}
+
+/**
+ * Which slugs a source already names, and which articles are left to date: `unmatched` ones no source names and `ours`
+ * ones a local entry links to, each with the entries that link to it. Local entries are keyed both ways because an
+ * `eventID` here is hand-written and need not equal the slug of the link it carries.
+ */
+export function accountFor<Entry extends Pick<FeedEvent, 'eventID' | 'link'>>(
+  news: Article[],
+  feed: Pick<FeedEvent, 'eventID'>[],
+  local: Entry[],
+) {
+  const known = new Set([
+    ...feed.map((entry) => entry.eventID),
+    ...local.map((entry) => slugOf(entry.link)),
+    ...local.map((entry) => entry.eventID),
+  ]);
+
+  return {
+    known,
+    unmatched: news.filter((article) => !known.has(article.slug)),
+    ours: news
+      .map((article) => ({ article, entries: local.filter((entry) => slugOf(entry.link) === article.slug) }))
+      .filter(({ entries }) => entries.length > 0),
+  };
+}
+
+/**
+ * Splits the unmatched articles by the furthest-future date their prose names: `undated` names none, `live` names one
+ * from `today` on, and `ended` counts those naming only past dates. `runsTo` is `undefined` for an undated article.
+ */
+export function partitionByDate(unmatched: Article[], runsTo: (article: Article) => string | undefined, today: string) {
+  const undated = unmatched.filter((article) => runsTo(article) === undefined);
+  const dated = unmatched.filter((article) => runsTo(article) !== undefined);
+  const live = dated.filter((article) => (runsTo(article) as string) >= today);
+
+  return { undated, live, ended: dated.length - live.length };
+}
+
+/** The undated articles whose headline names an event a source already holds, with what they might be about. */
+export function updatesAmong(undated: Article[], candidates: Candidate[]) {
+  return undated
+    .map((article) => ({ article, found: candidatesFor(article.headline, candidates) }))
+    .filter(({ found }) => found.length > 0);
 }

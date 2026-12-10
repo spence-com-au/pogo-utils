@@ -1,16 +1,21 @@
 /**
  * The pure parts of the `find-missing-events` audit: page parsing, the walk's stop condition and the ordering and floor
- * of the candidates it offers. As in `newsroom.test.mts`, no test touches the network: the walk is given a fake archive.
+ * of the candidates it offers. As in `newsroom.test.mts`, no test touches the network: the walk is given a fake
+ * archive.
  */
 
 import {
+  accountFor,
+  type Article,
   type Candidate,
   candidatesFor,
   mapPooled,
   PAGE_SIZE,
   parseInPerson,
   parseNewsPage,
+  partitionByDate,
   revisitOf,
+  updatesAmong,
   walkNews,
 } from '../.claude/skills/find-missing-events/scripts/audit.mts';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -42,7 +47,7 @@ afterEach(() => {
 });
 
 describe('parseNewsPage', () => {
-  test('joins each article to the date at its position', () => {
+  test('joins each article to the date written at the same index', () => {
     const html = newsPage([
       ['harvest-festival', 'Harvest Festival', '2026-10-01T10:00:00Z'],
       ['wild-area', 'Wild Area', '2026-09-15T10:00:00Z'],
@@ -54,7 +59,7 @@ describe('parseNewsPage', () => {
     ]);
   });
 
-  test('pairs by position, not by the order the list is written in', () => {
+  test('pairs each date with the article written at its index, then returns them in position order', () => {
     const html =
       ld({
         '@type': 'ItemList',
@@ -91,7 +96,8 @@ describe('parseNewsPage', () => {
 describe('walkNews', () => {
   const article = (n: number): [string, string, string] => [`article-${n}`, `Article ${n}`, '2026-10-01T00:00:00Z'];
 
-  // An archive of `total` articles served `PAGE_SIZE` a page, its last page reaching back `overlap` into the one before.
+  // An archive of `total` articles served `PAGE_SIZE` a page, its last page reaching back `overlap` into the one
+  // before.
   const archive = (total: number, overlap = 0) => {
     const urls: string[] = [];
 
@@ -281,5 +287,59 @@ describe('revisitOf', () => {
 
   test('an entry with no end holds to nothing, and a prose date past it is flagged', () => {
     expect(revisitOf([{ end: null }], '2027-03-28', today)).toEqual({ heldTo: '', past: true });
+  });
+});
+
+describe('accountFor', () => {
+  const article = (slug: string): Article => ({ slug, headline: slug, published: '2026-01-01' });
+  const news = ['in-feed', 'linked', 'by-id', 'unknown'].map(article);
+
+  const result = accountFor(
+    news,
+    [{ eventID: 'in-feed' }],
+    [
+      { eventID: 'hand-written', link: 'https://pokemongo.com/en/news/linked' },
+      { eventID: 'by-id', link: 'https://example.com/elsewhere' },
+    ],
+  );
+
+  test('accounts for a slug named by the feed, a local link or a local ID', () => {
+    expect(result.unmatched.map((a) => a.slug)).toEqual(['unknown']);
+    expect([...result.known].toSorted()).toEqual(['by-id', 'elsewhere', 'hand-written', 'in-feed', 'linked']);
+  });
+
+  test('lists each article a local entry links to, with those entries, whether or not another source names it', () => {
+    expect(result.ours.map(({ article: a, entries }) => [a.slug, entries.map((e) => e.eventID)])).toEqual([
+      ['linked', ['hand-written']],
+    ]);
+  });
+});
+
+describe('partitionByDate', () => {
+  const article = (slug: string): Article => ({ slug, headline: slug, published: '2026-01-01' });
+  const unmatched = ['future', 'today', 'past', 'none'].map(article);
+  const dates: Record<string, string | undefined> = { future: '2026-12-11', today: '2026-12-10', past: '2026-12-09' };
+
+  const result = partitionByDate(unmatched, (a) => dates[a.slug], '2026-12-10');
+
+  test('keeps an article naming today or later, and counts one naming only past dates as ended', () => {
+    expect(result.live.map((a) => a.slug)).toEqual(['future', 'today']);
+    expect(result.ended).toBe(1);
+  });
+
+  test('sets aside an article naming no date', () => {
+    expect(result.undated.map((a) => a.slug)).toEqual(['none']);
+  });
+});
+
+describe('updatesAmong', () => {
+  const candidates: Candidate[] = [{ source: 'local', eventID: 'boston', name: 'City Safari Boston' }];
+  const article = (headline: string): Article => ({ slug: headline, headline, published: '2026-01-01' });
+
+  test('finds an undated article whose headline names an event we hold, and drops one that names nothing', () => {
+    const found = updatesAmong([article('City Safari Boston update'), article('New feature notes')], candidates);
+
+    expect(found.map(({ article: a }) => a.slug)).toEqual(['City Safari Boston update']);
+    expect(found[0]?.found[0]?.eventID).toBe('boston');
   });
 });

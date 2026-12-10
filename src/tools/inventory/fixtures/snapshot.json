@@ -292,6 +292,7 @@
       "buddyKmWalked": 0.0,
       "originDetail": { "originDetailCase": 2 },
       "originEvents": [],
+      "megaEvolvedForms": [1],
       "breadMoves": [{ "moveLevel": 1, "moveType": 1 }]
     },
     {

@@ -20,7 +20,7 @@ import COUNTRIES from '../countries.js';
 import { byKey, fmtDist, gpxEntries, routeDistance, type Route, type Waypoint } from '../routes.js';
 import { copyText, el } from '../dom.js';
 import { eventStore } from '../event-store.js';
-import { fetchOk } from '../fetch-ok.js';
+import { fetchOk } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
@@ -144,8 +144,7 @@ function buildPopup(name: string, detail: string, copyLabel: string, text: strin
 /**
  * A copy button that says how it went: the Search page's copy icon, turned to a tick for a moment once a copy has
  * worked. A copy that failed leaves the icon be, the toast saying so in words a tick has no opposite for. Its own
- * component so the tick is state belonging to the one button rather than a timer and a captured label in a WeakMap
- * keyed by element, which is what it took to do this to a node.
+ * component so the tick is state belonging to the one button.
  */
 function CopyButton({ text, title, onCopied }: { text: string; title: string; onCopied: (ok: boolean) => void }) {
   const [copied, setCopied] = useState(false);
@@ -308,8 +307,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     mapRef.current = map;
 
-    // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to take them with
-    // it — which the imperative page never had to say, the map living as long as the document did.
+    // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to remove them.
     return () => {
       map.remove();
       mapRef.current = null;
@@ -382,6 +380,14 @@ export default function MapPage({ query: fragment }: { query: string }) {
           const line = L.polyline(route.latlngs, routeStyle(route)).addTo(map);
           const entry: RouteEntry = { ...route, id: `r${routes.length}`, line, distance: routeDistance(route.latlngs) };
 
+          // Bound as the layer is made, so Leaflet's own click handler is there for the first click; built as it opens.
+          line.bindPopup(() => {
+            const detail = `${route.country} · ${route.latlngs.length} points · ${fmtDist(entry.distance)}`;
+
+            return buildPopup(route.name, detail, 'Copy GPX', route.gpx, (ok) =>
+              setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
+            );
+          });
           line.on('click', () => select([entry.id], { pan: false }));
           routes.push(entry);
         }
@@ -393,6 +399,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
           // An element rather than the string: Leaflet assigns string content with innerHTML, and the name is read out
           // of a GPX file.
           marker.bindTooltip(el('span', null, place.name));
+          marker.bindPopup(() =>
+            buildPopup(place.name, `${place.country} · ${place.coordStr}`, 'Copy coordinates', place.coordStr, (ok) =>
+              setToast(ok ? `Copied ${place.name} coordinates to clipboard` : 'Copy failed'),
+            ),
+          );
           marker.on('click', () => select([entry.id], { pan: false }));
           cities.push(entry);
         }
@@ -418,8 +429,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       /*
        * One fit or the other, never both. Leaflet animates a zoom of less than `zoomAnimationThreshold` levels as a CSS
-       * transition and defers the move to its end, so fitting the world first and the event second left the transition
-       * to finish afterwards and restore the world. Ordering cannot fix it.
+       * transition and defers the move to its end, so fitting the world first and the event second would leave the
+       * transition to finish afterwards and restore the world. Ordering cannot fix it.
        */
       if (!focusEvent(read)) {
         const world = L.featureGroup([...routes.map((r) => r.line), ...cities.map((c) => c.marker)]);
@@ -484,8 +495,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
         dot(a, cssVar('--start'), 'Start').addTo(map),
         dot(b, cssVar('--end'), 'End').addTo(map),
       ]);
-
-      bindRoutePopup(route);
     }
 
     for (const city of loaded.cities) {
@@ -496,31 +505,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       city.marker.setStyle({ radius: 8, fillColor: cssVar('--accent') });
       city.marker.bringToFront();
-      bindCityPopup(city);
     }
   }, [selected, loaded]);
-
-  /**
-   * An entry's popup, bound by the effect above for every selected entry and by `select` before it opens one: that
-   * effect runs only after the render the selection causes, so a popup opened ahead of it would have nothing bound yet.
-   */
-  function bindRoutePopup(route: RouteEntry) {
-    const detail = `${route.country} · ${route.latlngs.length} points · ${fmtDist(route.distance)}`;
-
-    route.line.bindPopup(
-      buildPopup(route.name, detail, 'Copy GPX', route.gpx, (ok) =>
-        setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
-      ),
-    );
-  }
-
-  function bindCityPopup(city: CityEntry) {
-    city.marker.bindPopup(
-      buildPopup(city.name, `${city.country} · ${city.coordStr}`, 'Copy coordinates', city.coordStr, (ok) =>
-        setToast(ok ? `Copied ${city.name} coordinates to clipboard` : 'Copy failed'),
-      ),
-    );
-  }
 
   /**
    * Select a set of entries, opening the groups above their rows and scrolling the first into view. Only one place can
@@ -552,7 +538,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     if (route) {
       map.fitBounds(route.line.getBounds(), { padding: [24, 24], maxZoom: 17 });
-      bindRoutePopup(route);
       route.line.openPopup();
       return;
     }
@@ -561,7 +546,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     if (city) {
       map.setView(city.coords, Math.max(map.getZoom(), 12));
-      bindCityPopup(city);
       city.marker.openPopup();
     }
   }
@@ -637,7 +621,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     /*
      * One fit, not two, for the reason the load effect gives: selecting an entry with its own pan and then widening to
-     * the set landed the wide view and had it silently undone a moment later.
+     * the set would land the wide view and have it silently undone a moment later.
      */
     const layers = [...routes.map((route) => route.line), ...places.map((city) => city.marker)];
 

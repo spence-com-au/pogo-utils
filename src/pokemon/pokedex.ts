@@ -18,6 +18,17 @@ export const GALAR = 'Galarian';
 export const HISUI = 'Hisuian';
 export const PALDEA = 'Paldean';
 
+/**
+ * Each region a species can wear a variant of, by the name the game's search term gives it, beside the adjective. The
+ * one list of them, so the Search page reads a form's region and names its variant from here.
+ */
+export const VARIANT_REGIONS: Readonly<Record<string, string>> = {
+  alola: ALOLA,
+  galar: GALAR,
+  hisui: HISUI,
+  paldea: PALDEA,
+};
+
 const POKEMON = {
   // Generation 1
   BULBASAUR: new Pokemon(1),
@@ -1214,8 +1225,8 @@ const POKEMON = {
   IRON_VALIANT: new Pokemon(1006).isNotReleased(),
   KORAIDON: new Pokemon(1007).isLegendary().isNotReleased(),
   MIRAIDON: new Pokemon(1008).isLegendary().isNotReleased(),
-  WALKING_WAKE: new Pokemon(1009).isNotReleased(),
-  IRON_LEAVES: new Pokemon(1010).isNotReleased(),
+  WALKING_WAKE: new Pokemon(1009).isLegendary().isNotReleased(),
+  IRON_LEAVES: new Pokemon(1010).isLegendary().isNotReleased(),
   DIPPLIN: new Pokemon(1011).isNotShinyEligible(),
   POLTCHAGEIST: new Pokemon(1012).isNotShinyEligible().addForms('COUNTERFEIT_FORM', 'ARTISAN_FORM'),
   SINISTCHA: new Pokemon(1013).isNotShinyEligible().addForms('UNREMARKABLE_FORM', 'MASTERPIECE_FORM'),
@@ -1225,10 +1236,10 @@ const POKEMON = {
   OGERPON: new Pokemon(1017).isLegendary().isNotReleased().addForm('TEAL_MASK'),
   ARCHALUDON: new Pokemon(1018).isNotReleased(),
   HYDRAPPLE: new Pokemon(1019).isNotShinyEligible(),
-  GOUGING_FIRE: new Pokemon(1020).isNotReleased(),
-  RAGING_BOLT: new Pokemon(1021).isNotReleased(),
-  IRON_BOULDER: new Pokemon(1022).isNotReleased(),
-  IRON_CROWN: new Pokemon(1023).isNotReleased(),
+  GOUGING_FIRE: new Pokemon(1020).isLegendary().isNotReleased(),
+  RAGING_BOLT: new Pokemon(1021).isLegendary().isNotReleased(),
+  IRON_BOULDER: new Pokemon(1022).isLegendary().isNotReleased(),
+  IRON_CROWN: new Pokemon(1023).isLegendary().isNotReleased(),
   TERAPAGOS: new Pokemon(1024).isLegendary().isNotReleased().addForms('NORMAL_FORM', 'TERASTAL_FORM', 'STELLAR_FORM'),
   PECHARUNT: new Pokemon(1025).isMythical().isNotReleased(),
 };

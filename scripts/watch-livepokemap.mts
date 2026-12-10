@@ -33,18 +33,15 @@ import { LIVE_POKEMAP, LivePokeMap } from '../src/tools/watch/client.mts';
 import { CONNECT_ATTEMPT_TIMEOUT, publishUrl } from '../src/tools/watch/ntfy.mts';
 import { blindSpots, parseQuery, type Query } from '../src/tools/watch/query.mts';
 import { messageOf, watch } from '../src/tools/watch/watcher.mts';
+import { usageOf } from '../src/core/node/usage.mts';
 import { existsSync, readFileSync } from 'node:fs';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { parseArgs } from 'node:util';
 
 /**
- * The synopsis out of this file's own header, as `inventory.mts` reads its own. Empty where the header no longer
- * matches, which `cli.test.mts` fails on.
+ * The synopsis out of this file's own header. Empty where the header no longer matches, which `cli.test.mts` fails on.
  */
-const USAGE =
-  readFileSync(new URL(import.meta.url), 'utf8')
-    .match(/Usage[^]*?(?=\n \*\/)/)?.[0]
-    .replace(/^ \* ?/gm, '') ?? '';
+const USAGE = usageOf(import.meta.url);
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,

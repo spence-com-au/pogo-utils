@@ -1,0 +1,296 @@
+/**
+ * Every pill the Search catalogue offers, asked of every kind of Pokémon an export can hold. The page refuses a search
+ * that leaves any Pokémon unsure, so a pill `terms.ts` does not leave to the game has to be yes or no on every Pokémon
+ * the bundled game data knows all of, and a Pokémon carrying something that data can't place may leave unsure only the
+ * pills that read it.
+ *
+ * The Pokémon are the made-up export's, each also with one field at a time changed to every other value the field
+ * takes, so a pill that settles on a wild Pikachu but not on one caught in a Max Battle is caught on that Pokémon.
+ */
+
+import { ATOMS } from './atoms.js';
+import { CATEGORIES, RANGES, type Range } from './terms.js';
+import type { Leaf, Node } from './tree.js';
+import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
+import { DATA } from '../testing/game-master.mts';
+import { treeOf, yes } from '../testing/search.js';
+import { BALLS, ORIGINS, type Row } from '../tools/inventory/snapshot.mts';
+import { expect, test } from 'vitest';
+
+/** One pill as a failure names it, whether `terms.ts` leaves it to the game, and the trees it is asked as. */
+interface Pill {
+  name: string;
+  leftToGame: boolean;
+  asked: readonly Node[];
+}
+
+/** A range asked at a few values: each value alone, and each as the floor and as the ceiling of a span open past it. */
+function spans({ id, min = 0, max }: Range): Leaf[] {
+  const values = [...new Set([min, min + 1, 2, 3, 4, 5, max - 1, max])].filter((value) => value >= min && value <= max);
+
+  return values.flatMap((value): Leaf[] => [
+    { kind: 'range', id, from: value, to: value, negated: false },
+    { kind: 'range', id, from: value, to: null, negated: false },
+    { kind: 'range', id, from: null, to: value, negated: false },
+  ]);
+}
+
+/**
+ * Pills a reader types rather than picks: a name, a family, a move by its name, in a slot or by its type in a slot, the
+ * move of a Mega in slot 4 and what else the game reads there, a tag, and any nickname at all.
+ */
+const TYPED = [
+  'pika',
+  '+pika',
+  '+char',
+  '@quick',
+  '@1quick',
+  '@2disch',
+  '@3focus',
+  '@1electric',
+  '@2fire',
+  '@3fighting',
+  '@1special',
+  '@3special',
+  '@4out',
+  '@4fire',
+  '@4special',
+  '@4weather',
+  '@4',
+  '@44',
+  '#keep',
+  'nickname()',
+];
+
+/** The typed pills left to the game: `@weather` in a slot other than 4. */
+const TYPED_LEFT_TO_GAME = ['@1weather'];
+
+const PILLS: readonly Pill[] = [
+  ...CATEGORIES.flatMap(({ terms }) =>
+    terms.map(({ id, leftToGame }) => ({ name: id, leftToGame: leftToGame !== undefined, asked: [yes(id)] })),
+  ),
+  ...RANGES.map((range) => ({ name: range.id, leftToGame: range.leftToGame !== undefined, asked: spans(range) })),
+  ...[...ATOMS.values()].map(({ name, example }) => ({
+    name: `${name}(…)`,
+    leftToGame: false,
+    asked: [treeOf(example)],
+  })),
+  ...TYPED.map((text) => ({ name: text, leftToGame: false, asked: [treeOf(text)] })),
+  ...TYPED_LEFT_TO_GAME.map((text) => ({ name: text, leftToGame: true, asked: [treeOf(text)] })),
+];
+
+const PIKACHU = byForm('PikachuNormal');
+const UNKNOWN = byForm('MysterymonNormal');
+const HOUR = 3_600_000;
+
+/** Each Mega the game master has of a Pokémon's species, by the number a Pokémon names the one it took last by. */
+const megasOf = (row: Row) =>
+  DATA.megas.flatMap(({ dex, tempEvolution }) =>
+    dex === row.dex && tempEvolution !== undefined ? [tempEvolution] : [],
+  );
+
+/**
+ * Every value each field takes on a Pokémon the bundled game data knows all of, as changes to one Pokémon: off the
+ * converter's own tables where it has one, and off what `Row` says the field holds where it does not.
+ */
+const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
+  () => (['male', 'female', 'genderunknown', 'none'] as const).map((gender) => ({ gender })),
+  () => (['XXS', 'XS', 'average', 'XL', 'XXL'] as const).map((size) => ({ size })),
+  () => (['none', ...Object.values(ORIGINS)] as const).map((origin) => ({ origin })),
+  () => (['none', ...Object.values(BALLS)] as const).map((ball) => ({ ball })),
+  () => [
+    { background: 'none', profileBackground: false },
+    { background: 'location', profileBackground: false },
+    { background: 'location', profileBackground: true },
+    { background: 'special', profileBackground: false },
+    { background: 'special', profileBackground: true },
+  ],
+  () => [
+    { bestBuddy: false, buddyKm: null },
+    { bestBuddy: false, buddyKm: 0 },
+    { bestBuddy: false, buddyKm: 12.5 },
+    { bestBuddy: true, buddyKm: 300 },
+  ],
+  (row) => [
+    { tempEvolution: null },
+    ...megasOf(row).flatMap((kind) => [
+      { tempEvolution: { kind, until: NOW - HOUR } },
+      { tempEvolution: { kind, until: NOW + HOUR } },
+    ]),
+  ],
+  () => [0, 1, 2, 3, 4].map((megaLevel) => ({ megaLevel })),
+  () => [
+    { max: null, maxMoves: { attack: 0, guard: 0, spirit: 0 } },
+
+    // A Crowned Zacian, Crowned Zamazenta or Eternatus, whose Max moves the export lists without marking it as a Max.
+    { max: null, maxMoves: { attack: 1, guard: 1, spirit: 0 } },
+    { max: 'dynamax', maxMoves: { attack: 0, guard: 0, spirit: 0 } },
+    { max: 'dynamax', maxMoves: { attack: 3, guard: 2, spirit: 1 } },
+    { max: 'gigantamax', maxMoves: { attack: 1, guard: 0, spirit: 0 } },
+  ],
+  (row) => [
+    { favourite: !row.favourite },
+    { shiny: !row.shiny },
+    { lucky: !row.lucky },
+    { shadow: !row.shadow },
+    { purified: !row.purified },
+    { traded: !row.traded },
+    { hatched: !row.hatched },
+    { party: !row.party },
+    { defender: !row.defender },
+    { training: !row.training },
+  ],
+  () => [{ tags: [] }, { tags: ['Keepers'] }, { tags: ['Remote Trade'] }],
+  () => [{ nickname: null }, { nickname: 'Sparky' }],
+  () => [{ costume: [], costumeEvolves: null }],
+  () => [
+    { slots: ['Quick Attack', 'Discharge', null] },
+    { slots: ['Quick Attack', 'Discharge', 'Focus Blast'] },
+    { slots: ['Quick Attack', 'Return', 'Spacial Rend'] },
+  ],
+  () => [{ iv: { attack: 15, defense: 15, stamina: 15 } }, { iv: { attack: 0, defense: 0, stamina: 0 } }],
+  () => [{ caught: NOW - HOUR }],
+];
+
+/** A Pokémon asked, and what was changed to make it, for a failure to name. */
+interface Asked {
+  row: Row;
+  said: string;
+}
+
+/** The made-up export's Pokémon but the one species the game master lacks, each as it is and with every change. */
+const POKEMON: readonly Asked[] = ROWS.filter(({ dex }) => dex !== null).flatMap((row) => [
+  { row, said: row.raw.formName },
+  ...CHANGES.flatMap((change) =>
+    change(row).map((fields) => ({
+      row: { ...row, ...fields },
+      said: `${row.raw.formName} with ${JSON.stringify(fields)}`,
+    })),
+  ),
+]);
+
+/** Whether any of a pill's trees is unsure on a Pokémon. */
+const unsureOn = (pill: Pill, row: Row) => pill.asked.some((node) => judge(node, row) === 'unsure');
+
+test('a pill not left to the game is yes or no on every Pokémon the bundled game data knows all of', () => {
+  const unsettled = PILLS.filter((pill) => !pill.leftToGame).flatMap((pill) => {
+    const on = POKEMON.filter(({ row }) => unsureOn(pill, row));
+
+    return on.length === 0 ? [] : [`${pill.name} is unsure on ${on.length}, such as ${on[0]?.said}`];
+  });
+
+  expect(unsettled).toEqual([]);
+});
+
+test('a pill left to the game is unsure on some Pokémon, or it would need no leaving', () => {
+  const settled = PILLS.filter((pill) => pill.leftToGame && !POKEMON.some(({ row }) => unsureOn(pill, row)));
+
+  expect(settled.map(({ name }) => name)).toEqual([]);
+});
+
+/** A category's term ids, failing loudly where `terms.ts` has no such category. */
+function idsIn(category: string) {
+  const found = CATEGORIES.find(({ id }) => id === category);
+
+  if (!found) {
+    throw new Error(`\`terms.ts\` has no ${category} category`);
+  }
+
+  return found.terms.map(({ id }) => id);
+}
+
+/**
+ * A Pokémon carrying one thing the bundled data can't place, most often something a release brought before the data
+ * is vended again, beside every pill not left to the game that the thing leaves unsure. A search with one of those is
+ * refused.
+ */
+const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[] = [
+  {
+    // The export's own species number still answers a dex span, a generation and `count`.
+    what: 'a species the game master lacks',
+    row: { ...UNKNOWN, slots: ['Quick Attack', 'Discharge', null] },
+    unsure: [
+      ...idsIn('type'),
+      ...idsIn('weakto'),
+      ...idsIn('form'),
+      'legendary',
+      'mythical',
+      'ultrabeast',
+      'eggsonly',
+      'item',
+      'tradeevolve',
+      'evolvequest',
+      'fusion',
+      'special',
+      'candykm',
+      'megalevel',
+      'form(…)',
+      'species(…)',
+      'pika',
+      '+pika',
+      '+char',
+      '@1special',
+    ],
+  },
+  {
+    // Quick Attack is a Normal move, which settles `@normal`, and Normal is super effective against no type at all.
+    what: 'a move the game master lacks',
+    row: { ...PIKACHU, slots: ['Quick Attack', 99999, null] },
+    unsure: [
+      'special',
+      'adventureeffect',
+      ...idsIn('strongagainst'),
+      ...idsIn('movetype').filter((id) => id !== 'movenormal'),
+      '@2disch',
+      '@2fire',
+    ],
+  },
+  {
+    what: 'a costume the game master has no name for',
+    row: { ...PIKACHU, costume: null, costumeEvolves: null },
+    unsure: ['item', 'tradeevolve', 'evolvequest', 'costume(…)'],
+  },
+  {
+    // One of the two can evolve and the other cannot, but Pikachu evolves by candy alone, so the evolutions settle.
+    what: 'a costume numbered past the vended table, which could be either of two',
+    row: { ...PIKACHU, costume: ['Holiday 2016', 'Jan 2020'], costumeEvolves: null },
+    unsure: ['costume(…)'],
+  },
+  {
+    what: 'a background card the game master lacks',
+    row: { ...PIKACHU, background: null, profileBackground: null },
+    unsure: ['locationbackground', 'specialbackground', 'profilebackground'],
+  },
+  {
+    what: 'a size the export cannot settle',
+    row: { ...PIKACHU, size: null },
+    unsure: idsIn('size'),
+  },
+  {
+    what: 'a gender the export leaves unset on a form that has genders',
+    row: { ...PIKACHU, gender: null },
+    unsure: idsIn('gender'),
+  },
+  {
+    what: 'a kind of catch newer than the converter knows',
+    row: { ...PIKACHU, origin: null },
+    unsure: ['raid', 'research', 'rocket', 'gbl', 'snapshot'],
+  },
+  {
+    what: 'a ball newer than the converter knows',
+    row: { ...PIKACHU, ball: null },
+    unsure: ['ball(…)'],
+  },
+  {
+    // Slot 4 reads a type, `special` or `weather` as the start of a move's name, which an unknown mega move may have.
+    what: 'a Mega the game master lacks, still in effect',
+    row: { ...PIKACHU, tempEvolution: { kind: 1, until: NOW + HOUR } },
+    unsure: ['@4out', '@4fire', '@4special', '@4weather'],
+  },
+];
+
+test.each(UNPLACED)('$what leaves unsure only the pills that read it', ({ row, unsure }) => {
+  const found = PILLS.filter((pill) => !pill.leftToGame && unsureOn(pill, row)).map(({ name }) => name);
+
+  expect(found.toSorted()).toEqual(unsure.toSorted());
+});

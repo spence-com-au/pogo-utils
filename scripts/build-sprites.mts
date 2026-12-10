@@ -1,6 +1,7 @@
 /**
  * Writes the table the Pokédex page reads a species' picture out of: the icon to ask `pogo_assets` for, where the dex
- * number alone does not derive it. And beside it the types each species' entry is coloured by, read off the same form.
+ * number alone does not derive it. The Search page reads it too, for a group's card drawn as its species. And beside it
+ * the types each species' entry is coloured by, read off the same form.
  *
  * Read from the committed game master rather than from PokeMiners' directory listing, so the build stays off the
  * network and the names cannot disagree with the ones the inventory tool matches a screenshot against. That file
@@ -154,7 +155,9 @@ if (forms.size === 0) {
 
 for (let dex = 1; dex <= last; dex++) {
   const form = formOf(dex);
-  const icon = form?.icon ?? null;
+
+  // A species none of whose forms has artwork falls back to the one the vend found for the species as a whole.
+  const icon = form?.icon ?? data.speciesIcons[dex] ?? null;
   const typed = form ?? (forms.get(dex) ?? []).find(({ costume }) => !costume);
 
   if (typed !== undefined) {

@@ -76,8 +76,9 @@ import { CACHE, cachedAs, loadGameData } from '../src/core/node/download.mts';
 import { type GameData } from '../src/core/game-master.mts';
 import { useEngine } from '../src/core/ocr.mts';
 import { MODEL, MODEL_SHA256, tesseractWasm } from '../src/core/ocr-wasm.mts';
+import { usageOf } from '../src/core/node/usage.mts';
 import { createHash } from 'node:crypto';
-import { createWriteStream, readFileSync } from 'node:fs';
+import { createWriteStream } from 'node:fs';
 import { constants } from 'node:os';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -106,10 +107,8 @@ const { values: options, positionals } = parseArgs({
 // refused as a flag `run` does not act on.
 const [command = 'help', ...rest] = options.help ? [] : positionals;
 
-/** The synopsis out of this file's own header, as `inventory.mts` reads its own. */
-const USAGE = readFileSync(new URL(import.meta.url), 'utf8')
-  .match(/Usage[^]*?(?=\n \*\/)/)?.[0]
-  .replace(/^ \* ?/gm, '');
+/** The synopsis out of this file's own header. */
+const USAGE = usageOf(import.meta.url);
 
 /** Which flags each command acts on, for the reason `inventory.mts` gives beside its own. */
 const HONOURED: Record<string, readonly string[]> = {

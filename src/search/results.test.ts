@@ -4,29 +4,18 @@
  */
 
 import { ICON_BASE } from '../pokedex/icons.js';
-import { fixture } from '../testing/fixture.mts';
+import { JUDGE as judge, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
-import { parseSnapshot, rowsOf, type Row } from '../tools/inventory/snapshot.mts';
-import { judging } from './judge.js';
-import { read } from './parse.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 import { forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';
 import type { Sort } from './view.js';
 import { expect, test } from 'vitest';
 
-const text = (path: string) => new TextDecoder().decode(fixture(new URL(path, import.meta.url)));
-const ROWS = rowsOf(parseSnapshot(text('../tools/inventory/fixtures/snapshot.json')), DATA);
-const judge = judging({ rows: ROWS, data: DATA, now: new Date(2026, 11, 1, 12).getTime() });
-
 /** A typed search's results, by the names the grid shows. */
 function results(query: string) {
-  const { tree } = read(query);
-
-  if (tree === null) {
-    throw new Error(`${query} read as nothing`);
-  }
-
-  const found = resultsOf(tree, ROWS, judge);
+  const found = resultsOf(treeOf(query), ROWS, judge);
 
   return 'matches' in found ? { matches: found.matches.map(shownName) } : found;
 }
@@ -119,7 +108,8 @@ test("the card's name works in the form the game leaves to the sprite", () => {
 });
 
 test('a Pokémon is drawn in its own form, costume and colouring, else as its species', () => {
-  const spriteOf = sprites(DATA);
+  // Minior's row of the table `build:sprites` writes, as `icons.test.mts` pins it.
+  const spriteOf = sprites(DATA, { 774: 'pm774.fMETEOR.icon.png' });
 
   const byName = (name: string) => {
     const row = ROWS.find((one) => shownName(one) === name);
@@ -143,4 +133,21 @@ test('a Pokémon is drawn in its own form, costume and colouring, else as its sp
   );
   expect(spriteOf({ ...pikachu, form: 'Nowhere' })).toBe(`${ICON_BASE}pm25.icon.png`);
   expect(spriteOf(byName('Unknown'))).toBeNull();
+
+  /*
+   * Minior, which the game draws only as a form, has no ordinary form to find, and its dex number derives
+   * `pm774.icon.png`, which `pogo_assets` does not hold. So with no form to go by, as a group's card not grouped by
+   * form has none, it is drawn as the Pokédex draws it, and in its own form where it has one.
+   */
+  const minior: Row = { ...pikachu, dex: 774, species: 'Minior', form: null };
+
+  expect(spriteOf(minior)).toBe(`${ICON_BASE}pm774.fMETEOR.icon.png`);
+  expect(spriteOf({ ...minior, shiny: true })).toBe(`${ICON_BASE}pm774.fMETEOR.s.icon.png`);
+  expect(spriteOf({ ...minior, form: 'Meteor Blue' })).toBe(`${ICON_BASE}pm774.fMETEOR_BLUE.icon.png`);
+
+  // Scatterbug's patterns are all named and none has artwork, so each draws the species' render, shiny and all.
+  const scatterbug: Row = { ...pikachu, dex: 664, species: 'Scatterbug', form: 'Tundra' };
+
+  expect(spriteOf(scatterbug)).toBe(`${ICON_BASE}pm664.icon.png`);
+  expect(spriteOf({ ...scatterbug, shiny: true })).toBe(`${ICON_BASE}pm664.s.icon.png`);
 });

@@ -34,9 +34,9 @@ const kept = events.filter((event) => !gone.has(event.eventID));
 /**
  * Every GPX edit computed before anything is written, which is what makes the run all-or-nothing. The two writes have
  * to agree — `validate-gpx.mts` refuses a reference whose event is gone — so writing `data/events.json` first and then
- * throwing in here left exactly the tree the build rejects, under a log line that said `removed …` as though it had
- * worked. CI discarded that, the failed step running before the commit; whoever ran `pnpm prune:events` by hand, which
- * the README documents, was left holding it.
+ * throwing in here would leave exactly the tree the build rejects, under a log line that says `removed …` as though it
+ * had worked. CI would discard that, the failed step running before the commit, but whoever runs `pnpm prune:events` by
+ * hand, which the README documents, would be left holding it.
  */
 const edits = gpxSources().flatMap(({ fileName, contents }) => {
   const doc = parseGpx(contents);

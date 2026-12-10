@@ -48,7 +48,8 @@ test('a start while one is connecting or running is ignored', async () => {
   const first = session.start(STORE, PLAY);
 
   expect(session.phase.kind).toBe('connecting');
-  await session.start(STORE, PLAY);
+  await session.start(STORE, { mode: { mode: 'training', leader: 'spark', league: 'great' }, count: 1 });
+  expect(session.playing).toStrictEqual(PLAY);
   expect(loadBattle).toHaveBeenCalledTimes(1);
 
   await settle();

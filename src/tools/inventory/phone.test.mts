@@ -8,7 +8,7 @@
  */
 
 import { harness, SLOW } from './node/test-phone.mts';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
@@ -57,12 +57,70 @@ class Phone {
   }
 }
 
-/** The rows a scan wrote, one JSON object to a line. */
-const rowsIn = (cwd: string) =>
-  readFileSync(join(cwd, 'inventory.jsonl'), 'utf8')
+/** The rows a scan wrote to `file`, one JSON object to a line. */
+const rowsIn = (cwd: string, file = 'inventory.jsonl') =>
+  readFileSync(join(cwd, file), 'utf8')
     .split('\n')
     .filter(Boolean)
     .map((line) => JSON.parse(line) as Record<string, unknown>);
+
+/**
+ * One Elgyem and an egg, written with bare strings for the 64-bit ids so the parse keeps them exact. The moves
+ * are left at 0: the seeded game master numbers its moves from 1000, so a real move number would not resolve
+ * here, and `snapshot.test.mts` holds the number-to-name mapping against the whole game master instead.
+ */
+const EXPORT = new TextEncoder().encode(
+  JSON.stringify({
+    tags: [{ id: '111', name: 'Keepers' }],
+    pokemons: [
+      {
+        id: '5550000000000000001',
+        pokemonId: 605,
+        nickname: '',
+        cp: 295,
+        cpMultiplier: 0.5974,
+        additionalCpMultiplier: 0,
+        individualAttack: 11,
+        individualDefense: 13,
+        individualStamina: 8,
+        maxStamina: 57,
+        move1: 0,
+        move2: 0,
+        move3: 0,
+        weightKg: 7.6,
+        heightM: 0.46,
+        size: 3,
+        favorite: false,
+        isLucky: false,
+        isEgg: false,
+        pokemonTagIds: ['111'],
+        pokemonDisplay: {
+          form: 0,
+          formName: 'ElgyemNormal',
+          costume: 0,
+          gender: 1,
+          shiny: false,
+          pokemonBadge: 0,
+          alignment: 0,
+          breadModeEnum: 0,
+          megaEvolutionLevel: null,
+          currentTempEvolution: 0,
+          temporaryEvolutionFinishMs: 0,
+          locationCard: null,
+        },
+        creationTimeMs: 1700000000000,
+        pokeball: 1,
+        tradedTimeMs: 0,
+        hatchedFromEgg: false,
+        caughtInParty: false,
+        deployedFortId: '',
+        isActivelyTraining: false,
+        breadMoves: [],
+      },
+      { id: '5550000000000000002', isEgg: true, pokemonDisplay: null },
+    ],
+  }),
+);
 
 describe.concurrent('scan', () => {
   test(
@@ -71,61 +129,7 @@ describe.concurrent('scan', () => {
     async (context) => {
       const phone = new Phone();
 
-      // One Elgyem and an egg, written with bare strings for the 64-bit ids so the parse keeps them exact. The moves
-      // are left at 0: the seeded game master numbers its moves from 1000, so a real move number would not resolve
-      // here, and `snapshot.test.mts` holds the number-to-name mapping against the whole game master instead.
-      phone.export = new TextEncoder().encode(
-        JSON.stringify({
-          tags: [{ id: '111', name: 'Keepers' }],
-          pokemons: [
-            {
-              id: '5550000000000000001',
-              pokemonId: 605,
-              nickname: '',
-              cp: 295,
-              cpMultiplier: 0.5974,
-              additionalCpMultiplier: 0,
-              individualAttack: 11,
-              individualDefense: 13,
-              individualStamina: 8,
-              maxStamina: 57,
-              move1: 0,
-              move2: 0,
-              move3: 0,
-              weightKg: 7.6,
-              heightM: 0.46,
-              size: 3,
-              favorite: false,
-              isLucky: false,
-              isEgg: false,
-              pokemonTagIds: ['111'],
-              pokemonDisplay: {
-                form: 0,
-                formName: 'ElgyemNormal',
-                costume: 0,
-                gender: 1,
-                shiny: false,
-                pokemonBadge: 0,
-                alignment: 0,
-                breadModeEnum: 0,
-                megaEvolutionLevel: null,
-                currentTempEvolution: 0,
-                temporaryEvolutionFinishMs: 0,
-                locationCard: null,
-              },
-              creationTimeMs: 1700000000000,
-              pokeball: 1,
-              tradedTimeMs: 0,
-              hatchedFromEgg: false,
-              caughtInParty: false,
-              deployedFortId: '',
-              isActivelyTraining: false,
-              breadMoves: [],
-            },
-            { id: '5550000000000000002', isEgg: true, pokemonDisplay: null },
-          ],
-        }),
-      );
+      phone.export = EXPORT;
 
       const { cwd, inventory } = await harness(context, phone, ['Elgyem']);
       const { code, stderr } = await inventory('scan');
@@ -143,7 +147,7 @@ describe.concurrent('scan', () => {
         species: 'Elgyem',
         dex: 605,
         cp: 295,
-        levels: [20],
+        level: 20,
         iv: { attack: 11, defense: 13, stamina: 8 },
         weight: 7.6,
         height: 0.46,
@@ -167,5 +171,41 @@ describe.concurrent('scan', () => {
     expect(code).toBe(1);
     expect(stderr).toContain('found no PGSStats.json on the phone');
     expect(stderr).toContain("switch PGSharp's inventory export on");
+  });
+
+  /** The one place `scan` and `dex` differ in where they write: `--out` names the file, and the default is not left. */
+  test('writes to the file `--out` names rather than `inventory.jsonl`', { timeout: SLOW }, async (context) => {
+    const phone = new Phone();
+    phone.export = EXPORT;
+
+    const { cwd, inventory } = await harness(context, phone, ['Elgyem']);
+    const { code, stderr } = await inventory('scan', '--out', 'box.jsonl');
+
+    expect(code, stderr).toBe(0);
+    expect(stderr).toContain('Wrote 1 Pokémon to box.jsonl');
+    expect(rowsIn(cwd, 'box.jsonl')).toMatchObject([{ species: 'Elgyem', dex: 605 }]);
+    expect(existsSync(join(cwd, 'inventory.jsonl')), 'the default file was written as well').toBe(false);
+  });
+
+  /**
+   * An export the phone has but that does not parse, which `scan` leaves to the parse rather than the read: it fails
+   * saying what is wrong with the file, not that there is none to read or that the export is off, and writes nothing.
+   */
+  test.for([
+    // V8's own `SyntaxError`, `Unexpected end of JSON input` on this Node, held loosely since its wording is V8's.
+    ['is cut short', '{"pokemons": [', /JSON/],
+    ['is not the shape the export has', '{"pokemons": "none"}', '$.pokemons: expected array, got string'],
+  ] as const)('fails on an export that %s, writing nothing', { timeout: SLOW }, async ([, text, said], context) => {
+    const phone = new Phone();
+    phone.export = new TextEncoder().encode(text);
+
+    const { cwd, inventory } = await harness(context, phone, ['Elgyem']);
+    const { code, stderr } = await inventory('scan');
+
+    expect(code).toBe(1);
+    expect(stderr).toMatch(said);
+    expect(stderr).not.toContain('could not read the export');
+    expect(stderr).not.toContain('found no PGSStats.json');
+    expect(existsSync(join(cwd, 'inventory.jsonl')), 'a file was written for an export that did not parse').toBe(false);
   });
 });

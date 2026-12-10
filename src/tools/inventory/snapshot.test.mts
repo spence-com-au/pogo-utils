@@ -5,8 +5,8 @@
  * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume
  * on a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is
  * its base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
- * background and an event's, a Pokémon in Hyper Training, a species the game master does not know, and the egg, which is
- * left out. The move table is made up here, the loader that reads the real one living in the scan script.
+ * background and an event's, a Pokémon in Hyper Training, a species the game master does not know, and the egg, which
+ * is left out.
  */
 
 import {
@@ -21,7 +21,7 @@ import {
 } from './snapshot.mts';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { DATA } from '../../testing/game-master.mts';
 
 const SNAPSHOT = JSON.parse(readFileSync(new URL('./fixtures/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
@@ -63,7 +63,7 @@ test('an ordinary Pokémon reads straight off the export', () => {
     max: null,
     cp: 764,
     hp: 86,
-    levels: [20],
+    level: 20,
     iv: { attack: 1, defense: 2, stamina: 3 },
     moves: { fast: 'Quick Attack', charged: ['Discharge'] },
     weight: 6,
@@ -82,7 +82,7 @@ test('a form is named off the suffix, past the species prefix', () => {
     form: 'Attack',
     nickname: 'Sparky',
     lucky: true,
-    levels: [25],
+    level: 25,
   });
 });
 
@@ -92,7 +92,43 @@ test('an accented species folds to meet the export ASCII enum, resolving the for
 
 test("a best buddy's level is its base multiplier and boost together, not the base alone", () => {
   // Dragonite's cpMultiplier (0.5974) is level 20 on its own; its additionalCpMultiplier (0.2429) carries it to 50.
-  expect(byDex(149)).toMatchObject({ species: 'Dragonite', levels: [50] });
+  expect(byDex(149)).toMatchObject({ species: 'Dragonite', level: 50 });
+});
+
+test('the level without the boost is read off the pre-boosted fields the export fills in on the buddy alone', () => {
+  const dragonite = SNAPSHOT.pokemons.find((mon) => mon.pokemonDisplay?.formName === 'DragoniteNormal');
+
+  if (!dragonite) {
+    throw new Error('the fixture has no Dragonite');
+  }
+
+  const levels = (fields: Partial<Mon>) => {
+    const row = rowsOf({ ...SNAPSHOT, pokemons: [{ ...dragonite, ...fields }] }, DATA)[0];
+
+    return { level: row?.level, unboostedLevel: row?.unboostedLevel };
+  };
+
+  // The user's Best Buddy Dialga at 40, out as the buddy, as the export read it on 10 December 2026 (#1586).
+  const buddy = {
+    cpMultiplier: 0.5974000096321106,
+    additionalCpMultiplier: 0.19789999723434448,
+    preBoostedCp: 4020,
+    preBoostedAdditionalCpMultiplier: 0.19290000200271606,
+  };
+
+  expect(levels(buddy)).toEqual({ level: 41, unboostedLevel: 40 });
+
+  // One at 40 never powered up has a pre-boosted multiplier of 0, and `preBoostedCp` still says the boost is in.
+  const unpowered = { cpMultiplier: 0.7903, additionalCpMultiplier: 0.005, preBoostedAdditionalCpMultiplier: 0 };
+
+  expect(levels({ ...buddy, ...unpowered })).toEqual({ level: 41, unboostedLevel: 40 });
+
+  // The rest carry both at 0, and the made-up export leaves them out.
+  expect(levels({ ...buddy, preBoostedCp: 0, preBoostedAdditionalCpMultiplier: 0 })).toEqual({
+    level: 41,
+    unboostedLevel: 41,
+  });
+  expect(byDex(149)).toMatchObject({ level: 50, unboostedLevel: 50 });
 });
 
 test('a Best Buddy is the one Pokémon the export badges', () => {
@@ -106,7 +142,7 @@ test('Normal and Unset fall back to the ordinary form', () => {
 });
 
 test('moves resolve through the real game master, a second charged move kept and an unknown number left out', () => {
-  // 219 is Quick Attack, 35 Discharge, 247 Focus Blast — the real numbers, which a made-up table could not vouch for.
+  // 219 is Quick Attack, 35 Discharge, 247 Focus Blast — the game master's own numbers.
   expect(byDex(105)?.moves).toEqual({ fast: 'Quick Attack', charged: ['Discharge', 'Focus Blast'] });
   expect(byDex(9999)?.moves).toEqual({ fast: 'Quick Attack', charged: [] });
 });
@@ -240,7 +276,8 @@ test('a gender the export leaves unset is none of the three on a genderless form
 });
 
 test('a species the game master does not know is left null with a note, not filed under a guess', () => {
-  expect(byDex(9999)).toMatchObject({ species: null, dex: null, form: null, types: [] });
+  // Its number is the export's own, which is all a dex span, a generation or a count reads.
+  expect(byDex(9999)).toMatchObject({ species: null, dex: null, number: 9999, form: null, types: [] });
   expect(byDex(9999)?.notes).toContain('species 9999 is not in the game master');
 });
 
@@ -274,6 +311,11 @@ test('the last Mega Evolution is kept with when it ends, whether or not it has e
   // The fixture's Venusaur was last a Mega Venusaur until 1 June 2026, which the export keeps naming after it ends.
   expect(byDex(3)?.tempEvolution).toEqual({ kind: 1, until: 1780300800000 });
   expect(byDex(25)?.tempEvolution).toBeNull();
+});
+
+test('every Mega Evolution taken is kept, and an export that leaves them out has taken none', () => {
+  expect(byDex(3)?.megaEvolved).toEqual([1]);
+  expect(byDex(25)?.megaEvolved).toEqual([]);
 });
 
 test('a background is a location’s or an event’s by the game master, and unknown for a card it is too old for', () => {
@@ -526,4 +568,31 @@ test('parseSnapshot keeps the ids as strings whatever their length and leaves ot
   // CP and a 13-digit timestamp are not id fields, so they stay numbers.
   expect(mon?.cp).toBe(764);
   expect((mon as unknown as { creationTimeMs: number }).creationTimeMs).toBe(1_607_999_501_342);
+});
+
+test('parseSnapshot still returns string ids, and tags that meet their Pokémon, when the reviver gets no context', () => {
+  // A browser without JSON source-text access calls the reviver with two arguments. Dropping the third from the pinned
+  // runtime's call stands in for one: the id and the tag id are strings all the same, so the validator and the tag
+  // lookup behave as they do with the source text to hand.
+  const parse = JSON.parse.bind(JSON);
+  const spy = vi
+    .spyOn(JSON, 'parse')
+    .mockImplementation((text, reviver) =>
+      parse(text, reviver === undefined ? undefined : (key, value) => reviver.call(undefined, key, value)),
+    );
+
+  try {
+    const snapshot = parseSnapshot(
+      '{"pokemons":[{"id":123,"isEgg":false,"cp":764,"creationTimeMs":1607999501342,' +
+        '"pokemonTagIds":[456],"pokemonDisplay":null}],' +
+        '"tags":[{"id":"456","name":"Short"}]}',
+    );
+    const mon = snapshot.pokemons[0];
+    const byId = new Map(snapshot.tags.map((tag) => [tag.id, tag.name]));
+
+    expect(mon?.id).toBe('123');
+    expect(mon?.pokemonTagIds.map((id) => byId.get(id))).toEqual(['Short']);
+  } finally {
+    spy.mockRestore();
+  }
 });

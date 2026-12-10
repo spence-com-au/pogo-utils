@@ -27,7 +27,8 @@
  */
 
 import { GENERATIONS, LAST_DEX } from '../pokemon/generations.js';
-import POKEMON from '../pokemon/pokedex.js';
+import { capitalise } from '../pokemon/names.js';
+import POKEMON, { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
 import type { GroupField, Sort } from './view.js';
 
@@ -51,9 +52,17 @@ export interface Term {
    * might look for a chip by, these are words the game itself takes, each resting on a source that says so.
    */
   spellings?: readonly string[];
+
+  /**
+   * Why the page leaves the term to the game: what the game reads to answer it that the export does not carry. The
+   * judge still answers it where the export settles it anyway, as `megaevolve` is no on a species with no Mega, and
+   * is unsure on the rest, which has the page refuse the search and say to run it in the game. A term without one is
+   * yes or no on every Pokémon the bundled game data knows all of, as `settles.test.ts` holds the judge to.
+   */
+  leftToGame?: string;
 }
 
-export interface Group {
+export interface Category {
   id: string;
   label: string;
   hue: number;
@@ -99,6 +108,9 @@ export interface Range {
    * span open below, and `tree.js` writes a single value with both its ends.
    */
   bareIsCeiling?: boolean;
+
+  /** Why the page leaves the range to the game, as a term's `leftToGame` says. */
+  leftToGame?: string;
 }
 
 /**
@@ -149,8 +161,6 @@ const TYPES = [
   'fairy',
 ];
 
-const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
-
 /**
  * The eighteen types under one of the four operators that read them, as a group's worth of terms. The game spells each
  * reading as a mark in front of the type — nothing for the type a Pokémon is, `<` for what hurts it, `>` for what it
@@ -163,7 +173,10 @@ const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
 const typeTerms = (id: string, mark: string): Term[] =>
   TYPES.map((type) => ({ id: `${id}${type}`, term: `${mark}${type}`, label: `${mark} ${capitalise(type)}`.trim() }));
 
-export const GROUPS: readonly Group[] = [
+/** Why the four kinds of raid are left to the game, which still read no on a Pokémon from no raid at all. */
+const RAID_KIND = 'The export says a Pokémon came from a raid, not which kind of raid.';
+
+export const CATEGORIES: readonly Category[] = [
   {
     id: 'status',
     label: 'Status',
@@ -213,7 +226,12 @@ export const GROUPS: readonly Group[] = [
       'Can Mega Evolve needs enough Mega Energy to evolve now, which the page cannot check. `dynamax` leaves out ' +
       'Gigantamax.',
     terms: [
-      { id: 'megaevolve', term: 'megaevolve', label: 'Can Mega Evolve' },
+      {
+        id: 'megaevolve',
+        term: 'megaevolve',
+        label: 'Can Mega Evolve',
+        leftToGame: 'Needs the Mega Energy to evolve it now, which the export does not carry.',
+      },
       { id: 'dynamax', term: 'dynamax', label: 'Can Dynamax' },
       { id: 'gigantamax', term: 'gigantamax', label: 'Can Gigantamax' },
     ],
@@ -239,8 +257,19 @@ export const GROUPS: readonly Group[] = [
     hue: 265,
     help: '`New to the Dex` evolves into a species you have not registered.',
     terms: [
-      { id: 'evolve', term: 'evolve', label: 'Can Evolve Now' },
-      { id: 'evolvenew', term: 'evolvenew', label: 'New to the Dex' },
+      {
+        id: 'evolve',
+        term: 'evolve',
+        label: 'Can Evolve Now',
+        leftToGame: 'Needs the candy to evolve it now, which the export does not carry.',
+      },
+      {
+        id: 'evolvenew',
+        term: 'evolvenew',
+        label: 'New to the Dex',
+        leftToGame:
+          'Needs the candy to evolve it now and the species in your Pokédex, which the export does not carry.',
+      },
       { id: 'item', term: 'item', label: 'Needs an Item' },
       { id: 'tradeevolve', term: 'tradeevolve', label: 'Evolves Free After Trade' },
       { id: 'evolvequest', term: 'evolvequest', label: 'Needs a Buddy Task' },
@@ -258,7 +287,12 @@ export const GROUPS: readonly Group[] = [
     terms: [
       { id: 'special', term: '@special', label: 'Exclusive Move' },
       { id: 'adventureeffect', term: 'adventureeffect', label: 'Adventure Effect' },
-      { id: 'weather', term: '@weather', label: 'Weather Boosted' },
+      {
+        id: 'weather',
+        term: '@weather',
+        label: 'Weather Boosted',
+        leftToGame: 'Needs the weather where you are now, which the export does not carry.',
+      },
       { id: 'secondmove', term: '@3move', label: 'No Second Charged Move' },
     ],
   },
@@ -281,12 +315,17 @@ export const GROUPS: readonly Group[] = [
       { id: 'traded', term: 'traded', label: 'Traded' },
       { id: 'hatched', term: 'hatched', label: 'Hatched' },
       { id: 'raid', term: 'raid', label: 'Raid' },
-      { id: 'remote', term: 'remoteraid', label: 'Remote Raid' },
-      { id: 'exraid', term: 'exraid', label: 'EX Raid' },
-      { id: 'megaraid', term: 'megaraid', label: 'Mega Raid' },
-      { id: 'primalraid', term: 'primalraid', label: 'Primal Raid' },
+      { id: 'remote', term: 'remoteraid', label: 'Remote Raid', leftToGame: RAID_KIND },
+      { id: 'exraid', term: 'exraid', label: 'EX Raid', leftToGame: RAID_KIND },
+      { id: 'megaraid', term: 'megaraid', label: 'Mega Raid', leftToGame: RAID_KIND },
+      { id: 'primalraid', term: 'primalraid', label: 'Primal Raid', leftToGame: RAID_KIND },
       { id: 'research', term: 'research', label: 'Research' },
-      { id: 'languagetag', term: 'languagetag', label: 'Language Tag' },
+      {
+        id: 'languagetag',
+        term: 'languagetag',
+        label: 'Language Tag',
+        leftToGame: 'The export carries no language tag.',
+      },
       { id: 'party', term: 'party', label: 'Party Play' },
       { id: 'rocket', term: 'rocket', label: 'From Team GO Rocket' },
       { id: 'gbl', term: 'gbl', label: 'GO Battle League' },
@@ -413,10 +452,10 @@ export const GROUPS: readonly Group[] = [
       { id: 'sinnoh', term: 'sinnoh', label: 'Sinnoh', aliases: ['Sinnohian'] },
       { id: 'unova', term: 'unova', label: 'Unova', aliases: ['Unovan'] },
       { id: 'kalos', term: 'kalos', label: 'Kalos', aliases: ['Kalosian'] },
-      { id: 'alola', term: 'alola', label: 'Alola', aliases: ['Alolan'] },
-      { id: 'galar', term: 'galar', label: 'Galar', aliases: ['Galarian'] },
-      { id: 'hisui', term: 'hisui', label: 'Hisui', aliases: ['Hisuian'] },
-      { id: 'paldea', term: 'paldea', label: 'Paldea', aliases: ['Paldean'] },
+      { id: 'alola', term: 'alola', label: 'Alola', aliases: [ALOLA] },
+      { id: 'galar', term: 'galar', label: 'Galar', aliases: [GALAR] },
+      { id: 'hisui', term: 'hisui', label: 'Hisui', aliases: [HISUI] },
+      { id: 'paldea', term: 'paldea', label: 'Paldea', aliases: [PALDEA] },
     ],
   },
   {
@@ -457,6 +496,11 @@ export const GROUPS: readonly Group[] = [
      */
     exhaustive: true,
 
+    /*
+     * In slot 4 these are no more than the start of a move's name, as `@4special` and `@4weather` are. Slot 4 holds the
+     * move of the Mega a Pokémon is in, and in the game `@4psychic` finds nothing on a Mega Mewtwo Y, whose Future
+     * Sight+ is a Psychic move (#1483). So `judge.ts` reads them as names, and no mega move's name starts with a type.
+     */
     terms: typeTerms('move', '@'),
   },
   {
@@ -547,7 +591,14 @@ const RANGE_TABLE = [
   { id: 'ivattack', prefix: '', suffix: 'attack', label: 'Attack IV', max: 4 },
   { id: 'ivdefense', prefix: '', suffix: 'defense', label: 'Defence IV', max: 4 },
   { id: 'ivhp', prefix: '', suffix: 'hp', label: 'HP IV', max: 4 },
-  { id: 'buddylevel', prefix: 'buddy', label: 'Buddy Level', max: 5, levels: BUDDY_LEVELS },
+  {
+    id: 'buddylevel',
+    prefix: 'buddy',
+    label: 'Buddy Level',
+    max: 5,
+    levels: BUDDY_LEVELS,
+    leftToGame: 'The export marks a Best Buddy and how far a buddy walked, not the levels below Best.',
+  },
   { id: 'candykm', prefix: 'candykm', label: 'Buddy Candy Distance', min: 1, max: 20 },
   { id: 'megalevel', prefix: 'mega', label: 'Mega Level', max: 4, sparse: true },
   { id: 'dynamaxmoves', prefix: 'dynamax', label: 'Dynamax Moves', min: 1, max: 3, sparse: true },
@@ -556,10 +607,29 @@ const RANGE_TABLE = [
   { id: 'maxguard', prefix: 'maxguard', label: 'Max Guard Level', min: 1, max: 3, sparse: true },
   { id: 'maxspirit', prefix: 'maxspirit', label: 'Max Spirit Level', min: 1, max: 3, sparse: true },
   { id: 'count', prefix: 'count', label: 'How Many You Have', min: 1, max: 99999 },
-  { id: 'countcandy', prefix: 'countcandy', label: 'Candy', max: 99999 },
-  { id: 'countcandyxl', prefix: 'countcandyxl', label: 'Candy XL', max: 99999 },
+  {
+    id: 'countcandy',
+    prefix: 'countcandy',
+    label: 'Candy',
+    max: 99999,
+    leftToGame: 'Needs the candy you have, which the export does not carry.',
+  },
+  {
+    id: 'countcandyxl',
+    prefix: 'countcandyxl',
+    label: 'Candy XL',
+    max: 99999,
+    leftToGame: 'Needs the Candy XL you have, which the export does not carry.',
+  },
   { id: 'age', prefix: 'age', label: 'Age', max: 99999 },
-  { id: 'distance', prefix: 'distance', label: 'Kilometres From Home', max: 40000, bareIsCeiling: true },
+  {
+    id: 'distance',
+    prefix: 'distance',
+    label: 'Kilometres From Home',
+    max: 40000,
+    bareIsCeiling: true,
+    leftToGame: 'Needs where you are in the game, which the export does not carry.',
+  },
   { id: 'year', prefix: 'year', label: 'Year Caught', min: 2016, max: 2099 },
 ] as const satisfies readonly Range[];
 
@@ -697,36 +767,18 @@ export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
 ];
 
 /**
- * The search for every row of `LEGACY_MOVES`.
- *
- * *This species and its move, or that species and its move* is not a search the game takes: it reads an AND of ORs,
- * and spread into one this is 2¹⁷ clauses. A Pokémon is one species, though, so the same search is *one of these
- * species, and for each, not that species or its move*.
- *
- * Neighbours in dex order that share a move share a clause, `!88-110,@1acid` standing for Grimer, Muk, Koffing and
- * Weezing. Every species between them is already ruled out by the first clause, so a span reaching over them asks
- * nothing more, and it keeps a string the reader pastes short: a clause a species came to 347 characters. Only rows
- * that are neighbours, because a span reaching over a species with another move would ask that species for this move
- * too.
+ * The search for every row of `LEGACY_MOVES`, said the way a reader would: each move with the species that hold it as a
+ * legacy move, `(88,89,109,110 & @1acid)`, any one of which will do. The box shows a reader this text, and
+ * `bySpecies` in `clauses.ts` writes it out as clauses the game takes.
  */
 function legacySearch(): string {
-  const rows = LEGACY_MOVES.toSorted(([one], [two]) => one.dex - two.dex);
-  const runs: { from: number; to: number; move: string }[] = [];
+  const byMove = new Map<string, number[]>();
 
-  for (const [{ dex }, move] of rows) {
-    const last = runs.at(-1);
-
-    if (last?.move === move) {
-      last.to = dex;
-    } else {
-      runs.push({ from: dex, to: dex, move });
-    }
+  for (const [{ dex }, move] of LEGACY_MOVES.toSorted(([one], [two]) => one.dex - two.dex)) {
+    byMove.set(move, [...(byMove.get(move) ?? []), dex]);
   }
 
-  return [
-    rows.map(([{ dex }]) => dex).join(','),
-    ...runs.map(({ from, to, move }) => `!${from === to ? from : `${from}-${to}`},${move}`),
-  ].join(' & ');
+  return [...byMove].map(([move, dexes]) => `(${dexes.join(',')} & ${move})`).join(', ');
 }
 
 /**
@@ -856,7 +908,7 @@ export const RANGES_BY_ID: ReadonlyMap<string, Range> = new Map(RANGES.map((rang
  * Every term by id, for the link reader and the query writer — both are handed ids and need the term behind one.
  */
 export const TERMS_BY_ID: ReadonlyMap<string, Term> = new Map(
-  GROUPS.flatMap((group) => group.terms).map((term) => [term.id, term]),
+  CATEGORIES.flatMap((group) => group.terms).map((term) => [term.id, term]),
 );
 
 /**
@@ -865,7 +917,7 @@ export const TERMS_BY_ID: ReadonlyMap<string, Term> = new Map(
  * keys here beside its `term`, the game reading `favourite` as it reads `favorite`.
  */
 export const IDS_BY_TERM: ReadonlyMap<string, string> = new Map(
-  GROUPS.flatMap((group) => group.terms).flatMap((term) =>
+  CATEGORIES.flatMap((group) => group.terms).flatMap((term) =>
     [term.term, ...(term.spellings ?? [])].map((text) => [text, term.id] as const),
   ),
 );

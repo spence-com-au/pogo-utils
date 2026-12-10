@@ -75,11 +75,11 @@ prefix.help = 'Type a name, or the start of one, between the brackets.';
  * Mime. Text the fold leaves nothing of, a Japanese nickname say, is compared as typed instead: folded to nothing, it
  * would be the start of every name.
  */
-export function starts(name: string, typed: string, exactly = false) {
+export function starts(name: string, typed: string) {
   const asked = fold(typed);
   const [one, other] = asked === '' ? [name.toLowerCase(), typed.toLowerCase()] : [fold(name), asked];
 
-  return exactly ? one === other : one.startsWith(other);
+  return one.startsWith(other);
 }
 
 /**

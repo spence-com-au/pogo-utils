@@ -1,7 +1,6 @@
-import { createReadStream, readFileSync } from 'node:fs';
+import { createReadStream } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
-import { decodePng } from '../../core/png.mts';
 import { BOTTOM, place, type Point } from './layout.mts';
 import { bubbleSwipes, typeColour, type Bubble } from './minigame.mts';
 import { swipeAround, type Panel } from './overlay.mts';
@@ -9,6 +8,8 @@ import { ahead, BENCH, BENCH_ANCHOR, Player, TAPS, type Action } from './play.mt
 import { LAYOUTS, readyButtons, recognise, type State } from './recognise.mts';
 import { streamSize } from './record-command.mts';
 import { decodeFrames } from './node/stream.mts';
+import { fixture } from './node/test-fixture.mts';
+import { crosses } from './test-helpers.mts';
 
 /** The size of the committed frames, a Pixel 4 XL's stream. */
 const SIZE = streamSize({ width: 1440, height: 3040 });
@@ -39,16 +40,6 @@ const swipes = (actions: readonly Action[]) => actions.flatMap((action) => (acti
 const onBench = ([x, y]: Point) => x > 0.8 && y > 0.53 && y < 0.7;
 const onButton = ([x, y]: Point) =>
   [LEFT, CENTRE, RIGHT].some(([bx, by]) => Math.hypot(x - bx, (y - by) * (760 / 360)) < 0.12);
-
-const png = (path: string) => decodePng(readFileSync(new URL(`fixtures/${path}.png`, import.meta.url)));
-
-/** Whether a swipe passes through a box, sampled along its length. */
-const crosses = ([from, to]: readonly [Point, Point], [left, top, right, bottom]: readonly number[]) =>
-  Array.from({ length: 21 }, (_, i) => i / 20).some((t) => {
-    const [x, y] = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
-
-    return x >= (left ?? 0) && x <= (right ?? 1) && y >= (top ?? 0) && y <= (bottom ?? 1);
-  });
 
 test('swipes through the fight, clear of the bench and the charged-move buttons', () => {
   const actions = swipes(play(Array(10).fill('battle')));
@@ -215,9 +206,9 @@ test.each([
 test('runs a swipe on ahead of a bubble seen moving, to where it is as the swipe lands', () => {
   const screen = { width: 360, height: 802 };
   const player = new Player(screen);
-  const water = typeColour(png('types/POKEMON_TYPE_WATER'));
+  const water = typeColour(fixture('types/POKEMON_TYPE_WATER'));
   const [before, seen] = ['playing-minigame-palkia-before', 'playing-minigame-palkia'].map((name) =>
-    bubbleSwipes(png(name), water),
+    bubbleSwipes(fixture(name), water),
   );
   const lands: [number, number, number, number] = [0.22 - 0.1, 0.8 - 0.046, 0.22 + 0.1, 0.8 + 0.046];
 
@@ -243,9 +234,9 @@ test('runs a swipe on ahead of a bubble seen moving, to where it is as the swipe
  */
 test('waits through Palkia’s wing found alone among the bubbles', () => {
   const player = new Player({ width: 360, height: 802 });
-  const water = typeColour(png('types/POKEMON_TYPE_WATER'));
+  const water = typeColour(fixture('types/POKEMON_TYPE_WATER'));
   const [bubbles, wing] = ['playing-minigame-palkia-popped', 'playing-minigame-palkia-wing'].map((name) =>
-    bubbleSwipes(png(name), water),
+    bubbleSwipes(fixture(name), water),
   );
 
   play(['charged', 'charged'], player);
@@ -394,7 +385,7 @@ test.each([
 
 /** Mewtwo's bubbles low on the screen run past where a swipe may reach as found, and are swiped only within it. */
 test('no minigame swipe starts or ends on an edge Android takes for its own gestures', () => {
-  const found = bubbleSwipes(png('playing-minigame-mewtwo'), typeColour(png('types/POKEMON_TYPE_PSYCHIC')));
+  const found = bubbleSwipes(fixture('playing-minigame-mewtwo'), typeColour(fixture('types/POKEMON_TYPE_PSYCHIC')));
   const made = found.map((bubble) => {
     const player = new Player(SIZE);
 
@@ -532,9 +523,9 @@ test('waits through what is paler than half the bubbles found, though it keeps t
  */
 test('waits through Palkia’s wing found before the first bubble', () => {
   const player = new Player({ width: 360, height: 802 });
-  const water = typeColour(png('types/POKEMON_TYPE_WATER'));
+  const water = typeColour(fixture('types/POKEMON_TYPE_WATER'));
   const [wing, bubbles] = ['playing-minigame-palkia-wing', 'playing-minigame-palkia-before'].map((name) =>
-    bubbleSwipes(png(name), water),
+    bubbleSwipes(fixture(name), water),
   );
 
   play(['charged', 'charged'], player);
@@ -765,7 +756,7 @@ test('sweeps rows through a minigame whose bubbles are never found, though the l
  */
 test('sweeps rows through a minigame where nothing as saturated as a bubble is ever found', () => {
   const player = new Player(SIZE);
-  const pale = bubbleSwipes(png('playing-minigame-giratina'), typeColour(png('types/POKEMON_TYPE_ICE')));
+  const pale = bubbleSwipes(fixture('playing-minigame-giratina'), typeColour(fixture('types/POKEMON_TYPE_ICE')));
 
   play(['charged', 'charged'], player);
 

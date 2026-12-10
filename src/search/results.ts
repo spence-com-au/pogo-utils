@@ -9,10 +9,10 @@
  */
 
 import type { GameData } from '../core/game-master.mts';
-import { ICON_BASE, spriteOf } from '../pokedex/icons.js';
+import { ICON_BASE, spriteOf, type Icons } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
+import { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { regionOf, type Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
 import type { Sort } from './view.js';
@@ -31,9 +31,6 @@ export function forgetStoredSort() {
     // Storage that will not answer holds nothing worth clearing, or clears it on a later visit.
   }
 }
-
-/** The adjective each region `regionOf` names puts before a species, as the Pokédex spells it. */
-const ADJECTIVES: Record<string, string> = { alola: ALOLA, galar: GALAR, hisui: HISUI, paldea: PALDEA };
 
 /**
  * The name with the form worked in: a regional variant takes its region's adjective (`Alolan Raichu`, `Galarian
@@ -55,8 +52,8 @@ export const withForm = (species: string, form: string | null): string => {
   const sub = form.split(' ').slice(1).join(' ');
 
   return sub === '' || sub === 'Standard'
-    ? `${ADJECTIVES[region]} ${species}`
-    : `${ADJECTIVES[region]} ${species} (${sub})`;
+    ? `${VARIANT_REGIONS[region]} ${species}`
+    : `${VARIANT_REGIONS[region]} ${species} (${sub})`;
 };
 
 /**
@@ -141,11 +138,17 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
  * one, and the species' where the game data has no such form. A costume is looked for among the forms first, where the
  * newer ones are, then among the costumes the game data keeps apart from them, such as Cubone's `Fall 2023`. Null for a
  * species the game data does not know.
+ *
+ * The species' picture is the one the Pokédex draws, out of `icons`, the table `build:sprites` writes. A group's card
+ * is drawn as its species wherever the cards are not grouped by form, and a species the game draws only as a form —
+ * Minior, Mimikyu, Unown — has no ordinary form to find, while the name its dex number derives is one `pogo_assets`
+ * does not hold for most of them. A form the game has no artwork for draws the pixel sprite, or the species' render
+ * where `speciesIcons` holds one, as Scatterbug's and Spewpa's patterns do.
  */
-export function sprites({
-  forms,
-  costumeIcons,
-}: Pick<GameData, 'forms' | 'costumeIcons'>): (row: Row) => string | null {
+export function sprites(
+  { forms, costumeIcons, speciesIcons }: Pick<GameData, 'forms' | 'costumeIcons' | 'speciesIcons'>,
+  icons: Icons,
+): (row: Row) => string | null {
   const byName = new Map<string, { icon: string | null; shiny: string | null }>();
 
   for (const form of forms) {
@@ -175,11 +178,13 @@ export function sprites({
       byName.get(`${row.dex} ${row.form ?? ''}`);
 
     if (art === undefined) {
-      return spriteOf(row.dex, row.shiny, {});
+      return spriteOf(row.dex, row.shiny, icons);
     }
 
+    // A form with no artwork of its own draws its species' only where the game has nothing finer: each of Scatterbug's
+    // patterns is the one render, where Ultra Necrozma drawn as the plain species would be the wrong Pokémon.
     if (art.icon === null) {
-      return spriteOf(row.dex, row.shiny, { [row.dex]: null });
+      return spriteOf(row.dex, row.shiny, { [row.dex]: speciesIcons[row.dex] ?? null });
     }
 
     return ICON_BASE + (row.shiny && art.shiny !== null ? art.shiny : art.icon);

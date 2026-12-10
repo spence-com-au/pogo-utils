@@ -47,9 +47,8 @@ body[data-page='search'] {
    * The column everything on this page sits in, and the one place the space between those things is set.
    *
    * A `gap` rather than a `margin-bottom` on each of them: the gap is the column's to say, so nothing in the column can
-   * go without one. A margin per card would miss the category grid, a grid of panels rather than a panel of its own,
-   * and leave nothing between Generation and the Ranges panel where every other pair on this page is 14px apart. Nor
-   * does the grid have to zero its items' margins to stop them doubling its own `gap`.
+   * go without one. A margin per card would leave any one that went without it hard against its neighbour, where every
+   * other pair on this page is 14px apart.
    */
 
   .builder {
@@ -386,9 +385,10 @@ body[data-page='search'] {
    * between its enabled and disabled weights.
    *
    * *Save*, beside Copy, takes the same geometry and the outline: Copy stays the filled one, being the way out the
-   * string has. The `?` after them that opens the help dialog is outlined as Save is. All three draw icons rather than
-   * words, and take a square of their own below. The naming dialog's two buttons are the same pair again, Save the
-   * filled one, and the help dialog's Close is that filled one alone.
+   * string has. The `?` after them opens the help dialog rather than acting on the search, so it takes the geometry
+   * without the accent: the red there also marks a search that will not parse, and a red `?` beside an empty box would
+   * read as a fault. All three draw icons rather than words, and take a square of their own below. The naming dialog's
+   * two buttons are the same pair again, Save the filled one, and the help dialog's Close is that filled one alone.
    */
 
   button.use,
@@ -409,8 +409,7 @@ body[data-page='search'] {
   }
 
   button.use,
-  .output button.save,
-  .output button.guide {
+  .output button.save {
     background: transparent;
     color: var(--accent);
   }
@@ -418,10 +417,25 @@ body[data-page='search'] {
   button.use:hover:not(:disabled),
   .output button.copy:hover:not(:disabled),
   .output button.save:hover:not(:disabled),
-  .output button.guide:hover,
   .naming button.confirm:hover:not(:disabled),
   .syntax button.confirm:hover {
     filter: brightness(1.05);
+  }
+
+  /**
+   * Grey like a disabled button's outline, but with the icon in the text colour rather than the muted grey, since it is
+   * never disabled. Red on hover, as *Clear* is.
+   */
+
+  .output button.guide {
+    border-color: var(--border);
+    background: transparent;
+    color: var(--text);
+  }
+
+  .output button.guide:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
   button.use:disabled,
@@ -1019,6 +1033,21 @@ body[data-page='search'] {
   .pill .bounds .dash {
     color: var(--muted);
     font-size: 11px;
+  }
+
+  /**
+   * A span whose ends are one number says it once, as `0` rather than `0 – 0`, and opens out to both ends while the
+   * reader is in it, so it can still be widened. Hidden visually rather than with `display: none`, so a screen reader
+   * still reads both ends and Tab still reaches the second, which opens the pill out as it takes the focus.
+   */
+
+  .pill .bounds.exact:not(:focus-within) > :not(:first-child) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /**

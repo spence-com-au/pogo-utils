@@ -117,7 +117,16 @@ export interface Form {
    * ♀ or both. Absent on every other form, and on every Mega, which nothing reads it of.
    */
   genderless?: true;
+
+  /**
+   * The game master's `pokemonClass`, which the game's `legendary`, `mythical` and `ultrabeast` searches follow. Every
+   * form of a species shares it. Absent on every other species, and on every Mega.
+   */
+  pokemonClass?: PokemonClass;
 }
+
+/** What the game master's `pokemonClass` makes a species, as `Form.pokemonClass` names it. */
+export type PokemonClass = 'legendary' | 'mythical' | 'ultraBeast';
 
 export interface Move {
   name: string;
@@ -236,6 +245,13 @@ export interface GameData {
 
   moves: Move[];
   species: string[];
+
+  /**
+   * The icon of each species none of whose forms has artwork of its own, by dex number: Scatterbug's and Spewpa's
+   * patterns are all named, and `pogo_assets` holds only the bare `pm664.icon.png` and `pm665.icon.png`. The Pokédex
+   * draws it; no form is given it, so `pnpm inventory` never takes it for one form's picture.
+   */
+  speciesIcons: Record<number, string>;
   types: string[];
 
   /**
@@ -250,9 +266,9 @@ export interface GameData {
   backgrounds: Record<number, Background>;
 
   /**
-   * The backgrounds a trainer's profile can show, by number: the cards the game master marks
-   * `backgroundEligibilityStatus: ELIGIBLE`, which `profilebackground` finds. That the flag means the profile is read
-   * off its name and the search term's, not checked against the game.
+   * The backgrounds a trainer's profile can show, by number: the cards the game master gives `cardTreatment:
+   * CROP_BLEED`, which `profilebackground` finds. `profileBackgroundsOf` in `node/download.mts` says how the game
+   * showed it.
    */
   profileBackgrounds: number[];
 
@@ -319,11 +335,6 @@ export function familiesOf(forms: readonly Pick<Form, 'dex' | 'family'>[]): numb
   return [...byFamily.values()]
     .map((species) => [...species].sort((one, two) => one - two))
     .sort((one, two) => (one[0] ?? 0) - (two[0] ?? 0));
-}
-
-/** The CP multiplier for a level, or null where nothing is at that level — the half steps stop at 51. */
-export function multiplierOf(data: Pick<GameData, 'cpm'>, level: number): number | null {
-  return data.cpm.find(([l]) => l === level)?.[1] ?? null;
 }
 
 /** The bands `Form.heights` bounds, smallest first, with no badge for the middle one. */

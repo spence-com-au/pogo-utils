@@ -16,10 +16,10 @@
  */
 
 import { ATOMS } from './atoms.js';
-import { fold } from '../pokemon/names.js';
+import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
-import { GROUPS, RANGES, wanted, type Group } from './terms.js';
+import { CATEGORIES, RANGES, wanted, type Category } from './terms.js';
 import { spanned } from './tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
@@ -62,8 +62,6 @@ interface Entry {
   aliases?: readonly string[];
 }
 
-const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
 const RANGE_HELP = 'Add a number or a span, such as `10-20`, `10-` or `-20`.';
 
 /**
@@ -77,9 +75,11 @@ const IV_HELP =
  * The move slots the game numbers, and what each of them is. A bare `@` asks about every slot at once, which the
  * Moves and Move type terms already write, so these are for a move in one slot.
  *
- * Slot 4 is the extra charged move a Mega can hold, and it is the one that takes a move *name* and nothing else: the
- * community phrase list has `@4{criteria}` not working with a type, with `special` or with `weather`. Said in the help
- * rather than by withholding the row, the slot working perfectly well for the move names it is mostly wanted for.
+ * Slot 4 is the extra charged move a Mega can hold, and it is the one that takes a move *name* and nothing else: in the
+ * game `@4psychic`, `@4special` and `@4weather` find nothing on a Mega Mewtwo Y, whose Future Sight+ is a Psychic move
+ * (#1483). Said in the help rather than by withholding the row, the slot working perfectly well for the move names it
+ * is mostly wanted for. The help leaves out that the game drops a slot with nothing after it from the search, and
+ * reads digits after one as a dex number, `@14` finding every Charmander (#1588): nobody types those meaning to.
  *
  * Left out of the help for its length: a move starting with `count`, `dynamax` or `gigantamax` cannot be searched at
  * all, the game reading it as that filter.
@@ -93,7 +93,7 @@ const SLOTS: readonly (readonly [string, string])[] = [
 
 const SLOT_HELP =
   'Follow it with a move or a type: `@3crunch`. The game completes move names, so `@hydro` finds Hydro Pump. A ' +
-  'type wins over a move of the same name, so search `@psychi` for Psychic. `@4` takes only move names.';
+  'type wins over a move of the same name, so search `@psychi` for Psychic. After `@4`, a type finds nothing.';
 
 /**
  * A range whose phrase is empty has no row, there being nothing for it to write: that is the dex, whose spans a reader
@@ -111,7 +111,7 @@ const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '')
 
 const LEVEL_ROWS: readonly Entry[] = RANGES.flatMap((range) =>
   (range.levels ?? []).map((name, level) => ({
-    row: { writes: spanned(range, `${level}`), label: capitalised(name), kind: range.label },
+    row: { writes: spanned(range, `${level}`), label: capitalise(name), kind: range.label },
   })),
 );
 
@@ -128,13 +128,13 @@ const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help
   row: {
     writes: `${name}()`,
     label,
-    kind: GROUPS.find((one) => one.id === group)?.label ?? 'Local only',
+    kind: CATEGORIES.find((one) => one.id === group)?.label ?? 'Local only',
     help,
     caret: name.length + 1,
   },
 }));
 
-const termRows = (group: Group): Entry[] =>
+const termRows = (group: Category): Entry[] =>
   group.terms.map(({ term, label, aliases }) => ({
     row: { writes: term, label, kind: group.label, help: group.help },
     aliases,
@@ -146,7 +146,7 @@ const termRows = (group: Group): Entry[] =>
  * go ahead: `bu` offers Bug before the buddy levels.
  */
 const CATALOGUE: readonly Entry[] = [
-  ...GROUPS.flatMap(termRows),
+  ...CATEGORIES.flatMap(termRows),
   ...RANGE_ROWS,
   ...ATOM_ROWS,
   ...LEVEL_ROWS,
@@ -167,7 +167,7 @@ const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
  * followed by the kinds that read with it, then the local-only atoms.
  */
 const BY_KIND: ReadonlyMap<string, readonly Completion[]> = [
-  ...GROUPS.flatMap((group) => [...termRows(group), ...(FOLLOWING[group.id] ?? [])]),
+  ...CATEGORIES.flatMap((group) => [...termRows(group), ...(FOLLOWING[group.id] ?? [])]),
   ...ATOM_ROWS,
 ].reduce((kinds, { row }) => {
   kinds.set(row.kind, [...(kinds.get(row.kind) ?? []), row]);
@@ -518,7 +518,7 @@ export function joined(text: string) {
 
 /** Every term's group hue by its id, which is what tints a term. */
 const HUES: ReadonlyMap<string, number> = new Map(
-  GROUPS.flatMap((group) => group.terms.map((term) => [term.id, group.hue] as const)),
+  CATEGORIES.flatMap((group) => group.terms.map((term) => [term.id, group.hue] as const)),
 );
 
 /**
