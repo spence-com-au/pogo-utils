@@ -383,7 +383,7 @@ function factored(node: Node): Node {
  * product of none is one, so an empty `any` would be a clause of nothing at all, which is why it is read as the
  * unfinished group it is.
  */
-export function size(node: Node): number {
+function size(node: Node): number {
   if (!isGroup(node)) {
     return leafText(node) === null ? 0 : 1;
   }
