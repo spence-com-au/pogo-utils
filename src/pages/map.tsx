@@ -20,7 +20,7 @@ import COUNTRIES from '../countries.js';
 import { byKey, fmtDist, gpxEntries, routeDistance, type Route, type Waypoint } from '../routes.js';
 import { copyText, el } from '../dom.js';
 import { eventStore } from '../event-store.js';
-import { fetchOk } from '../fetch-ok.js';
+import { fetchOk } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';

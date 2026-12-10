@@ -9,6 +9,7 @@
  * released.
  */
 
+import { httpStatus } from '../src/core/fetch-ok.mts';
 import { stampRelease } from '../src/release.ts';
 import { DOWNLOAD_URL, releaseFromApk, VENDED_RELEASE } from '../src/pgsharp/release.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -24,7 +25,7 @@ for (let hops = 0; !new URL(url).pathname.endsWith('.apk'); hops++) {
   const location = res.headers.get('location');
 
   if (res.status < 300 || res.status >= 400 || location === null) {
-    throw new Error(`${url}: ${res.status} ${res.statusText}, not a redirect`);
+    throw new Error(`${url}: ${httpStatus(res)}, not a redirect`);
   }
 
   url = new URL(location, url).href;
