@@ -28,7 +28,7 @@ import {
 } from '../pokedex/state.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
 import { said } from '../errors.js';
-import { fetchOk } from '../fetch-ok.js';
+import { fetchOk } from '../core/fetch-ok.mts';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { replaceQuery, toHash } from '../router.js';
