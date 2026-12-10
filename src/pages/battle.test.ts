@@ -5,7 +5,7 @@
 
 import { expect, test } from 'vitest';
 
-import { optionsOf, type Fields } from './battle.js';
+import { fieldsOf, optionsOf, type Fields } from './battle.js';
 
 const TRAINING: Fields = { mode: 'training', leader: 'spark', league: 'great', gblLeague: '', party: '', count: '' };
 const GBL: Fields = { mode: 'gbl', leader: 'spark', league: 'great', gblLeague: 'ultra', party: '', count: '' };
@@ -40,4 +40,12 @@ test.each<[Fields, string]>([
   [{ ...GBL, count: '1.5' }, 'Count takes a whole number of battles, 1 or more.'],
 ])('refuses %j, saying which field and why', (fields, refused) => {
   expect(optionsOf(fields)).toEqual({ refused });
+});
+
+test.each([
+  { mode: { mode: 'training', leader: 'candela', league: 'master' }, count: Infinity },
+  { mode: { mode: 'gbl', league: 'Fantasy Cup' }, count: 3 },
+  { mode: { mode: 'gbl', league: 'ultra', party: 'GBL' }, count: 1 },
+] as const)('shows the run %j as the form that asks for it', (play) => {
+  expect(optionsOf(fieldsOf(play, { ...GBL, gblLeague: 'master', party: 'other', count: '9' }))).toEqual(play);
 });
