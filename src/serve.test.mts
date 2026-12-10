@@ -1,8 +1,8 @@
 /**
- * The local server, driven as a subprocess. Nothing imported `scripts/serve.mts` before this, and nothing under
- * `scripts/` is reachable by the suite at all — `vitest.config.mjs` scopes `dir` to `src/` — so three inputs that
- * ended the process rather than the request passed 1272 tests without being seen: `/%` through `decodeURIComponent`,
- * `/%00.html` through `statSync`, and an unreadable file through a `createReadStream` whose `'error'` nothing handled.
+ * The local server, driven as a subprocess. Nothing under `scripts/` is reachable by the suite by import —
+ * `vitest.config.mjs` scopes `dir` to `src/` — so this is what covers three inputs that end the process rather than the
+ * request: `/%` through `decodeURIComponent`, `/%00.html` through `statSync`, and an unreadable file through a
+ * `createReadStream` whose `'error'` nothing handles.
  *
  * Driven rather than imported because importing it runs it: the `dist/` guard, `createServer` and `listen` are all at
  * the top level. A subprocess is also the interface a person uses, and the one where a `throw` in a request listener
