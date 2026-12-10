@@ -380,6 +380,14 @@ export default function MapPage({ query: fragment }: { query: string }) {
           const line = L.polyline(route.latlngs, routeStyle(route)).addTo(map);
           const entry: RouteEntry = { ...route, id: `r${routes.length}`, line, distance: routeDistance(route.latlngs) };
 
+          // Bound as the layer is made, so Leaflet's own click handler is there for the first click; built as it opens.
+          line.bindPopup(() => {
+            const detail = `${route.country} · ${route.latlngs.length} points · ${fmtDist(entry.distance)}`;
+
+            return buildPopup(route.name, detail, 'Copy GPX', route.gpx, (ok) =>
+              setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
+            );
+          });
           line.on('click', () => select([entry.id], { pan: false }));
           routes.push(entry);
         }
@@ -391,6 +399,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
           // An element rather than the string: Leaflet assigns string content with innerHTML, and the name is read out
           // of a GPX file.
           marker.bindTooltip(el('span', null, place.name));
+          marker.bindPopup(() =>
+            buildPopup(place.name, `${place.country} · ${place.coordStr}`, 'Copy coordinates', place.coordStr, (ok) =>
+              setToast(ok ? `Copied ${place.name} coordinates to clipboard` : 'Copy failed'),
+            ),
+          );
           marker.on('click', () => select([entry.id], { pan: false }));
           cities.push(entry);
         }
@@ -482,8 +495,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
         dot(a, cssVar('--start'), 'Start').addTo(map),
         dot(b, cssVar('--end'), 'End').addTo(map),
       ]);
-
-      bindRoutePopup(route);
     }
 
     for (const city of loaded.cities) {
@@ -494,31 +505,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       city.marker.setStyle({ radius: 8, fillColor: cssVar('--accent') });
       city.marker.bringToFront();
-      bindCityPopup(city);
     }
   }, [selected, loaded]);
-
-  /**
-   * An entry's popup, bound by the effect above for every selected entry and by `select` before it opens one: that
-   * effect runs only after the render the selection causes, so a popup opened ahead of it would have nothing bound yet.
-   */
-  function bindRoutePopup(route: RouteEntry) {
-    const detail = `${route.country} · ${route.latlngs.length} points · ${fmtDist(route.distance)}`;
-
-    route.line.bindPopup(
-      buildPopup(route.name, detail, 'Copy GPX', route.gpx, (ok) =>
-        setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
-      ),
-    );
-  }
-
-  function bindCityPopup(city: CityEntry) {
-    city.marker.bindPopup(
-      buildPopup(city.name, `${city.country} · ${city.coordStr}`, 'Copy coordinates', city.coordStr, (ok) =>
-        setToast(ok ? `Copied ${city.name} coordinates to clipboard` : 'Copy failed'),
-      ),
-    );
-  }
 
   /**
    * Select a set of entries, opening the groups above their rows and scrolling the first into view. Only one place can
@@ -550,7 +538,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     if (route) {
       map.fitBounds(route.line.getBounds(), { padding: [24, 24], maxZoom: 17 });
-      bindRoutePopup(route);
       route.line.openPopup();
       return;
     }
@@ -559,7 +546,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     if (city) {
       map.setView(city.coords, Math.max(map.getZoom(), 12));
-      bindCityPopup(city);
       city.marker.openPopup();
     }
   }
