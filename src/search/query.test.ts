@@ -210,16 +210,50 @@ test('a preset written as a query composes that query, or the clauses its bracke
       '!pawmi,@brick break',
     ].join(' & '),
   };
+
+  /*
+   * And what Compact sends, each species as its dex number. Two keep a name: `porygon` reaches Porygon2 and Porygon-Z
+   * as well, so `pory` is shorter than the three numbers, and `muk` is inside Pyukumuku's name, a reading `dexOf` will
+   * not guess at.
+   */
+  const compact: Record<string, string> = {
+    nundo: '0attack&0defense&0hp',
+    specialmoves: '@special&!@frustration&!@return&!235',
+    apex: '249-250&shadow,purified&research',
+    legacymovesets: [
+      '25,88,109-110,113,120-121,172,292,483-484,641-642,645,921,muk,pory',
+      '!25,@grass knot',
+      '!88,@1acid',
+      '!muk,@1acid',
+      '!109,@1acid',
+      '!110,@1acid',
+      '!113,@psybeam',
+      '!120,@quick attack',
+      '!121,@quick attack',
+      '!pory,@quick attack',
+      '!172,@quick attack',
+      '!292,@bite',
+      '!483,@roar of time',
+      '!484,@spacial rend',
+      '!641,@bleakwind storm',
+      '!642,@wildbolt storm',
+      '!645,@sandsear storm',
+      '!921,@brick break',
+    ].join('&'),
+    tradeable: '!shadow&!traded&!mythical,808-809',
+  };
   const nameTexts = (node: Node): string[] =>
     isGroup(node) ? node.parts.flatMap(nameTexts) : node.kind === 'name' ? [node.text] : [];
   const written = PRESETS.flatMap((preset) => ('query' in preset ? [preset] : []));
 
   expect(written.map(({ id }) => id)).toEqual(Object.keys(meant));
+  expect(written.map(({ id }) => id)).toEqual(Object.keys(compact));
 
   for (const preset of written) {
     const tree = presetTree(preset);
 
     expect(compose(state(tree)).query, preset.label).toBe(sent[preset.id] ?? preset.query);
+    expect(current(state(cardsOf(tree), true)).query, preset.label).toBe(compact[preset.id]);
     expect(nameTexts(tree), preset.label).toEqual(meant[preset.id]);
   }
 });

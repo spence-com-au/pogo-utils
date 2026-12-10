@@ -221,7 +221,10 @@ function shortName(token: string, negated: boolean): { text: string; spans: Span
   // 29, *or* 32, which is every Pokémon. Ruling out each span is `!29&!32`, an `all` that an enclosing `any` spreads
   // into a clause per span with every neighbour copied into each, a length nothing here measures. So a ruled-out name
   // reaching several spans keeps its fragment.
-  const numbered = numbers.length < written.length && (spans.length === 1 || !negated);
+  //
+  // At equal length the numbers win: they narrow where the fragment widens, and a widened match is the one a mass
+  // transfer pays for (`Lossy`).
+  const numbered = numbers.length <= written.length && (spans.length === 1 || !negated);
 
   return numbered ? { text: numbers, spans, numbered: true } : { text: written, spans: null, numbered: false };
 }
