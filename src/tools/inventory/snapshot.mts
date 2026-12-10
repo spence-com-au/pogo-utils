@@ -688,9 +688,15 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
   const level = levelOf(data, mon.cpMultiplier + mon.additionalCpMultiplier);
 
   // `preBoostedCp` says whether the export filled the pre-boosted fields in, as a CP is never 0, where a Best Buddy
-  // never powered up could carry a `preBoostedAdditionalCpMultiplier` of 0 either way.
-  const unboostedLevel =
-    (mon.preBoostedCp ?? 0) > 0 ? levelOf(data, mon.cpMultiplier + (mon.preBoostedAdditionalCpMultiplier ?? 0)) : level;
+  // never powered up could carry a `preBoostedAdditionalCpMultiplier` of 0 either way. The fields are trusted only
+  // where they fit a boost that is still on: a Best Buddy, one level below the level `additionalCpMultiplier` gives.
+  // No export yet says whether the game clears them once the Best Buddy is swapped out (#1594). If it keeps them, a
+  // Pokémon powered up since reads its current level, unless it gained exactly one level, which looks like the boost.
+  const preBoosted =
+    (mon.preBoostedCp ?? 0) > 0 && display?.pokemonBadge === BEST_BUDDY
+      ? levelOf(data, mon.cpMultiplier + (mon.preBoostedAdditionalCpMultiplier ?? 0))
+      : null;
+  const unboostedLevel = preBoosted !== null && preBoosted + 1 === level ? preBoosted : level;
 
   return {
     index,
