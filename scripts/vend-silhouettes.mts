@@ -5,8 +5,8 @@
  * this when its forms' icons move.
  *
  * Vended rather than built, for the reason `build-ics.mts` gives: the build touches nothing on the network, and this
- * would be a download per form on every deploy and on every pull request's `lint:types`. As with the game master, the
- * icons go into an empty directory rather than `CACHE`, so the output is a function of upstream as it is now and
+ * would be a download per form icon on every deploy and on every pull request's `lint:types`. As with the game master,
+ * the icons go into an empty directory rather than `CACHE`, so the output is a function of upstream as it is now and
  * `git diff` after a run says whether any outline has moved.
  */
 
