@@ -21,6 +21,7 @@ import {
   type Form,
   type GameData,
   type Move,
+  type PokemonClass,
 } from '../game-master.mts';
 import { decodePng, type Image } from '../png.mts';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -120,6 +121,9 @@ interface Template {
 
       /** How far the form walks as a buddy for each candy, in kilometres: 1, 3, 5 or 20. */
       kmBuddyDistance?: number;
+
+      /** `POKEMON_CLASS_LEGENDARY`, `POKEMON_CLASS_MYTHIC` or `POKEMON_CLASS_ULTRA_BEAST`, and absent on the rest. */
+      pokemonClass?: string;
 
       /**
        * Each evolution: the id of the target species, and what gates it where the game asks for more than candy. A mega
@@ -227,6 +231,16 @@ const SCALAR_ORDER = [
   'DARK',
   'FAIRY',
 ];
+
+/**
+ * The game master's `pokemonClass` values by what `Form.pokemonClass` calls them. A value not here is vended as no
+ * class, and `pokedex.test.ts` then fails on whatever species it was given to.
+ */
+const CLASSES: Record<string, PokemonClass> = {
+  POKEMON_CLASS_LEGENDARY: 'legendary',
+  POKEMON_CLASS_MYTHIC: 'mythical',
+  POKEMON_CLASS_ULTRA_BEAST: 'ultraBeast',
+};
 
 /** What a form has to be called to be the species' ordinary one, which decides its display name and its icon alike. */
 const ORDINARY = /(^|_)NORMAL$/;
@@ -744,6 +758,8 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
       // A fused form carries the change that splits it as surely as the unfused one carries the change that fuses it.
       ...(settings.formChange?.some((change) => change.componentPokemonSettings !== undefined) && { fusion: true }),
       ...(genderless.has(templateId) && { genderless: true }),
+      ...(settings.pokemonClass !== undefined &&
+        settings.pokemonClass in CLASSES && { pokemonClass: CLASSES[settings.pokemonClass] }),
     };
 
     // A Mega is the ordinary form's, whose bare template and `_NORMAL` one both carry it, as some costumes do too. It

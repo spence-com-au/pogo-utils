@@ -117,7 +117,16 @@ export interface Form {
    * ♀ or both. Absent on every other form, and on every Mega, which nothing reads it of.
    */
   genderless?: true;
+
+  /**
+   * The game master's `pokemonClass`, which the game's `legendary`, `mythical` and `ultrabeast` searches follow. Every
+   * form of a species shares it. Absent on every other species, and on every Mega.
+   */
+  pokemonClass?: PokemonClass;
 }
+
+/** What the game master's `pokemonClass` makes a species, as `Form.pokemonClass` names it. */
+export type PokemonClass = 'legendary' | 'mythical' | 'ultraBeast';
 
 export interface Move {
   name: string;
