@@ -41,7 +41,7 @@ import {
   useEventStore,
   type Reveals,
 } from '../event-store.js';
-import { fetchOk } from '../fetch-ok.js';
+import { fetchOk } from '../core/fetch-ok.mts';
 import { ENTRIES_BY_EVENT, EVENTS_FEED } from '../generated.js';
 import { toHash } from '../router.js';
 
@@ -152,8 +152,8 @@ const TRACK_LABEL_PX = 132;
  * reconciler believes it still owns.
  *
  * What failed is remembered as the URL rather than as a boolean, for the reason `Sprite` gives on the Pokédex: a fresh
- * `src` deserves a fresh chance to load. Cards are keyed by event ID, so the refetch hands this same instance a rehosted
- * image under an unchanged event, and a flag would keep it hidden for the life of the page.
+ * `src` deserves a fresh chance to load. Cards are keyed by event ID, so the refetch hands this same instance a
+ * rehosted image under an unchanged event, and a flag would keep it hidden for the life of the page.
  */
 function Thumb({ src }: { src: string }) {
   const [failed, setFailed] = useState<string | null>(null);
@@ -301,8 +301,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /**
    * Whether an event survives the type-filter, dismissal and search-term filters of the view that is open, and the new
    * and dismissed events filters while they are on. `newlyVisible` is not built on this, so narrowing the page does not
-   * change the count the reader pressed to narrow it, nor the top bar's. Narrowed to the dismissed events, the page lets
-   * them through whichever way the "Hidden" chip is set.
+   * change the count the reader pressed to narrow it, nor the top bar's. Narrowed to the dismissed events, the page
+   * lets them through whichever way the "Hidden" chip is set.
    */
   const isVisible = (ev: ParsedEvent) =>
     admits(
