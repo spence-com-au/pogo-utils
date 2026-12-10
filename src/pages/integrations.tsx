@@ -166,7 +166,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
       setFilterStatus(
         copied
-          ? { message: `Copied ${listed} species. Press Import under Live PokeMap's display filters.`, kind: 'ok' }
+          ? { message: `Copied ${listed} species.`, kind: 'ok' }
           : { message: 'Could not copy. This page needs HTTPS, or a browser that allows copying.', kind: 'err' },
       );
     } catch (e) {
