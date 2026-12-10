@@ -167,8 +167,8 @@ test('a family the game master does not hold keeps the fragment that reaches its
 });
 
 test('a name is matched as the game spells it, punctuation and all', () => {
-  // The game's name is `Farfetch'd`, which is what the name box writes, so `farfetch` reaches it and the constant's
-  // apostrophe-less `farfetchd` reaches nothing.
+  // The game's name is `Farfetch'd`, which is what the typeahead's species row writes, so `farfetch` reaches it and the
+  // constant's apostrophe-less `farfetchd` reaches nothing.
   expect(short(all(named('farfetch')))).toBe(`${Number(POKEMON.FARFETCHD)}`);
   expect(told(all(named('farfetchd')))).toEqual({ query: 'farfetchd', rewrites: [], lossy: EXACT });
 
