@@ -10,7 +10,7 @@ import { GAME_MASTER } from '../../generated.js';
 import { type GameData } from '../game-master.mts';
 
 /** The shared `fetchOk`, naming the URL in whatever it throws: the readers that call it report a failure as thrown. */
-async function fetchOk(url: string): Promise<Response> {
+export async function fetchOk(url: string): Promise<Response> {
   try {
     return await fetchStatus(url);
   } catch (e) {
@@ -28,7 +28,7 @@ export async function fetchBytes(url: string): Promise<Uint8Array> {
  * that rejected is let go, so the next call runs `make` again rather than answering every later one with the network
  * as it was the first time.
  */
-function once<Args extends unknown[], Value>(
+export function once<Args extends unknown[], Value>(
   make: (...args: Args) => Promise<Value>,
 ): (...args: Args) => Promise<Value> {
   let kept: Promise<Value> | null = null;

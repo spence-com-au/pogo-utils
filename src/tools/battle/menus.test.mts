@@ -328,7 +328,7 @@ test('refuses a league that starts more than one title on now, naming them', asy
     );
 
   await expect(readMenu(fixture('menu-gbl-league'), { ...GBL, league: 'fantasy cup' }, cups)).rejects.toThrow(
-    '--league fantasy cup is more than one league: fantasy cup ultra league edition; fantasy cup great league edition',
+    'League fantasy cup is more than one league: fantasy cup ultra league edition; fantasy cup great league edition',
   );
 });
 
