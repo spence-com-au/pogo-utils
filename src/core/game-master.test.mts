@@ -8,7 +8,7 @@
  */
 
 import { expect, test } from 'vitest';
-import { closest, cpOf, distance, multiplierOf, type Form } from './game-master.mts';
+import { closest, cpOf, distance, type Form } from './game-master.mts';
 import { DATA } from '../testing/game-master.mts';
 
 const form = (species: string, name: string | null = null) => {
@@ -22,6 +22,9 @@ const form = (species: string, name: string | null = null) => {
 };
 
 const iv = (attack: number, defense: number, stamina: number) => ({ attack, defense, stamina });
+
+/** The CP multiplier for a level, or null where the table has nothing at that level. */
+const multiplierOf = (level: number) => DATA.cpm.find(([at]) => at === level)?.[1] ?? null;
 
 /**
  * The fixture's own shape, pinned because every assertion below is read out of it and a truncated or swapped file
@@ -98,17 +101,17 @@ test('a move is read with its trainer-battle power, energy and turns', () => {
 test('the multiplier table runs from 1 to 51 in half steps', () => {
   expect(DATA.cpm[0]?.[0], 'the table no longer starts at level 1').toBe(1);
   expect(DATA.cpm.at(-1)?.[0], 'the table no longer stops at level 51').toBe(51);
-  expect(multiplierOf(DATA, 1)).toBeCloseTo(0.094, 6);
-  expect(multiplierOf(DATA, 40)).toBeCloseTo(0.7903, 4);
+  expect(multiplierOf(1)).toBeCloseTo(0.094, 6);
+  expect(multiplierOf(40)).toBeCloseTo(0.7903, 4);
 
   // Half levels exist and whole ones above the top do not, which is what a reader offering `51.5` has to be told.
-  expect(multiplierOf(DATA, 20.5)).not.toBe(null);
-  expect(multiplierOf(DATA, 51.5), 'the half steps no longer stop at 51').toBe(null);
-  expect(multiplierOf(DATA, 0), 'there is no level 0').toBe(null);
+  expect(multiplierOf(20.5)).not.toBe(null);
+  expect(multiplierOf(51.5), 'the half steps no longer stop at 51').toBe(null);
+  expect(multiplierOf(0), 'there is no level 0').toBe(null);
 
-  const whole = multiplierOf(DATA, 20) ?? 0;
-  const next = multiplierOf(DATA, 21) ?? 0;
-  expect(multiplierOf(DATA, 20.5), 'a half level is no longer the root mean square of its neighbours').toBeCloseTo(
+  const whole = multiplierOf(20) ?? 0;
+  const next = multiplierOf(21) ?? 0;
+  expect(multiplierOf(20.5), 'a half level is no longer the root mean square of its neighbours').toBeCloseTo(
     Math.sqrt((whole * whole + next * next) / 2),
     12,
   );
@@ -125,7 +128,7 @@ test('a CP derives to the number the game printed', () => {
     ['Nidoran♂', null, 20, iv(15, 15, 15), 491],
     ['Thundurus', 'Incarnate', 20, iv(7, 7, 10), 1792],
   ] as [string, string | null, number, ReturnType<typeof iv>, number][]) {
-    const multiplier = multiplierOf(DATA, level);
+    const multiplier = multiplierOf(level);
     expect(multiplier, `there is no multiplier for level ${level}`).not.toBe(null);
     expect(cpOf(form(species, name), ivs, multiplier ?? 0), `${species} at level ${level}`).toBe(cp);
   }

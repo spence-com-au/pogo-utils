@@ -170,6 +170,22 @@ test('a duplicate name keeps the first and is counted in the notes', async () =>
   expect(backup.notes).toContain('1 duplicate waypoint name(s) skipped');
 });
 
+test('each route is sorted by name, since PGSharp lists them in order', async () => {
+  const backup = await buildBackup(favouritesFrom(trk('Zebra') + trk('Alpha') + trk('Beta')), PASSWORD);
+  const items = (await reread(backup.bytes)).personal.sections.routes.items as { name: string }[];
+
+  expect(items.map((it) => it.name)).toEqual(['🇦🇺 Alpha, Australia', '🇦🇺 Beta, Australia', '🇦🇺 Zebra, Australia']);
+});
+
+test('a duplicate route name keeps one and is counted in the notes', async () => {
+  const backup = await buildBackup(favouritesFrom(trk('Loop') + trk('Loop') + trk('Out and back')), PASSWORD);
+  const items = (await reread(backup.bytes)).personal.sections.routes.items as { name: string }[];
+
+  expect(items).toHaveLength(2);
+  expect(backup.routes).toBe(2);
+  expect(backup.notes).toContain('1 duplicate route name(s) skipped');
+});
+
 test('a point outside tz-lookup gets no `tz` and the count lands in the notes', async () => {
   const backup = await buildBackup({ points: [{ name: 'None', lat: 999, lng: 999 }], routes: [], hidden: 0 }, PASSWORD);
   const items = (await reread(backup.bytes)).personal.sections.points.items as { tz?: string }[];

@@ -35,12 +35,12 @@ test.each([
 // too long for a CP and so none; the unlit `CRUNCH` as `cence`; and `cP 1387 ee CP 1487`, the two CPs run into one line
 // over the Pixel 8 Pro's darker sky, with 1397 for ours. Scaling the names up three times or four rather than twice,
 // greying them or smoothing the scale's blocks each lost more of the other frames than it won here. A live run reads
-// again every few seconds, and both engines' live misreads were gone by the next read. One that starts reading right
-// fails here, to be moved up.
-test.fails.each([
-  ['charged-two-right', 'Entei', [3813, 4163], { 0.31: 'Hydro Pump', 0.69: 'Avalanche' }],
-  ['battle-crunch-salamence', 'Salamence', [3796, 4495], { 0.499: 'Crunch' }],
-  ['battle-pixel8', 'Combusken', [1387, 1487], { 0.499: 'Dark Pulse' }],
+// again every few seconds, and both engines' live misreads were gone by the next read. Each is pinned to the reading it
+// gets today, so a crash or a different misread fails as well as one that starts reading right, to be moved up.
+test.each([
+  ['charged-two-right', 'Entei', [3813, null], { 0.31: 'Hydro Pump', 0.69: 'Avalanche' }],
+  ['battle-crunch-salamence', 'Salamence', [3796, 4495], {}],
+  ['battle-pixel8', 'Combusken', [1397, 1487], { 0.499: 'Dark Pulse' }],
 ])('%s: against %s, at CPs %j, with %o, misread', async (name, opponent, [ownCp, opponentCp], moves) => {
   expect(await read(name)).toEqual({ ...unseen(), opponent, ownCp, opponentCp, moves });
 });
