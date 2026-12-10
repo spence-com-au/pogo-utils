@@ -14,6 +14,7 @@ on:
       - 'src/core/game-master.mts'
       - 'src/core/node/download.mts'
       - 'src/event-feed.ts'
+      - 'src/gpx-source.mts'
       - 'src/pgsharp/release.ts'
       - 'src/release.ts'
       - 'src/tools/battle/assets.mts'
