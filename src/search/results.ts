@@ -142,10 +142,11 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
  * The species' picture is the one the Pokédex draws, out of `icons`, the table `build:sprites` writes. A group's card
  * is drawn as its species wherever the cards are not grouped by form, and a species the game draws only as a form —
  * Minior, Mimikyu, Unown — has no ordinary form to find, while the name its dex number derives is one `pogo_assets`
- * does not hold for most of them.
+ * does not hold for most of them. A form the game has no artwork for draws the pixel sprite, or the species' render
+ * where `speciesIcons` holds one, as Scatterbug's and Spewpa's patterns do.
  */
 export function sprites(
-  { forms, costumeIcons }: Pick<GameData, 'forms' | 'costumeIcons'>,
+  { forms, costumeIcons, speciesIcons }: Pick<GameData, 'forms' | 'costumeIcons' | 'speciesIcons'>,
   icons: Icons,
 ): (row: Row) => string | null {
   const byName = new Map<string, { icon: string | null; shiny: string | null }>();
@@ -180,8 +181,10 @@ export function sprites(
       return spriteOf(row.dex, row.shiny, icons);
     }
 
+    // A form with no artwork of its own draws its species' only where the game has nothing finer: each of Scatterbug's
+    // patterns is the one render, where Ultra Necrozma drawn as the plain species would be the wrong Pokémon.
     if (art.icon === null) {
-      return spriteOf(row.dex, row.shiny, { [row.dex]: null });
+      return spriteOf(row.dex, row.shiny, { [row.dex]: speciesIcons[row.dex] ?? null });
     }
 
     return ICON_BASE + (row.shiny && art.shiny !== null ? art.shiny : art.icon);

@@ -8,7 +8,7 @@
  */
 
 import { said } from '../../errors.ts';
-import { ICON_BASE, ICON_DIR, shinyIcon } from '../../pokedex/icons.ts';
+import { ICON_BASE, ICON_DIR, ordinaryIcon, shinyIcon } from '../../pokedex/icons.ts';
 import { titleise } from '../../pokemon/names.ts';
 import { fetchOk } from '../fetch-ok.mts';
 import {
@@ -792,6 +792,20 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
+  // The bare `pm{dex}.icon.png` of a species none of whose forms has artwork of its own, which `iconName` holds back
+  // from a named form so that two forms never share one picture: Scatterbug's and Spewpa's 20 patterns are all named,
+  // and `pogo_assets` holds a render of each species and none of a pattern. Kept apart from the forms so the scan,
+  // which narrows a form by its artwork, still has nothing to tell them apart by, while the Pokédex has a picture.
+  const speciesIcons: Record<number, string> = {};
+
+  for (const dex of new Set(forms.map((f) => f.dex))) {
+    const own = forms.filter((f) => f.dex === dex && !f.costume);
+
+    if (own.every((f) => f.icon === null) && index.has(ordinaryIcon(dex))) {
+      speciesIcons[dex] = ordinaryIcon(dex);
+    }
+  }
+
   // The game master's costumes and the ones only the artwork knows, as `CostumeIcon` describes. `_NOEVOLVE` is a second
   // icon for a costume the game also hands out unable to evolve, which the chip reader needs to tell `item`,
   // `tradeevolve` and `evolvequest` yes from no: a costume name with both icons has two entries here, one per icon.
@@ -852,6 +866,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     backgrounds: protocol.backgrounds,
     profileBackgrounds: protocol.profileBackgrounds,
     species: [...new Set(forms.map((f) => f.species))],
+    speciesIcons,
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),
     cpm,
