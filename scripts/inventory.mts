@@ -64,15 +64,15 @@ import { parseArgs } from 'node:util';
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    'out': { type: 'string', default: 'inventory.jsonl' },
+    'out': { type: 'string' },
     'keep-screens': { type: 'string' },
     'from': { type: 'string' },
     'to': { type: 'string' },
     'config': { type: 'string' },
     'serial': { type: 'string' },
     'user': { type: 'string' },
-    'refresh': { type: 'boolean', default: false },
-    'help': { type: 'boolean', default: false },
+    'refresh': { type: 'boolean' },
+    'help': { type: 'boolean' },
   },
 });
 
@@ -102,18 +102,11 @@ const HONOURED: Record<string, readonly string[]> = {
   dex: ['out', 'from', 'to', 'keep-screens', 'config', 'serial', 'user', 'refresh'],
 };
 
-/**
- * The flags actually typed, which `options` cannot answer: `parseArgs` fills in every flag carrying a `default`, so
- * `out` and `refresh` are in it whether or not anyone asked for them. `argv` is the only place that still knows the
- * difference, and taking the name up to the `=` is what makes `--out=x` read the same as `--out x`.
- */
-const passed = process.argv.slice(2).flatMap((arg) => /^--([a-z-]+)/.exec(arg)?.[1] ?? []);
-
 // `hasOwn` rather than the lookup alone, because a plain object inherits from `Object.prototype`: `HONOURED.toString`
 // answers a function, which is truthy, so `toString --refresh` reached `.includes` on it and threw where it should have
 // fallen through to the usage. Only ever with a flag alongside, an empty list never invoking the filter.
 const honoured = Object.hasOwn(HONOURED, command) ? HONOURED[command] : undefined;
-const ignored = honoured ? passed.filter((flag) => !honoured.includes(flag)) : [];
+const ignored = honoured ? Object.keys(options).filter((flag) => !honoured.includes(flag)) : [];
 
 // Only for a command that has a list: `help` and a typo fall through to the usage below, which says more than this can.
 if (ignored.length > 0) {
@@ -167,6 +160,7 @@ function dexConfig(): Config {
  * no network fails before it writes.
  */
 async function scan() {
+  const out = options.out ?? 'inventory.jsonl';
   const device = new Device(adbCli(options.serial));
 
   // So that an unplugged, unauthorised or offline phone is named as that rather than reported as a missing export.
@@ -186,8 +180,8 @@ async function scan() {
   const data = await loadGameData(CACHE, options.refresh);
   const rows = rowsOf(snapshot, data);
 
-  writeFileSync(options.out, rows.map((row) => JSON.stringify(row)).join('\n') + (rows.length > 0 ? '\n' : ''));
-  console.error(`Wrote ${rows.length} Pokémon to ${options.out}`);
+  writeFileSync(out, rows.map((row) => JSON.stringify(row)).join('\n') + (rows.length > 0 ? '\n' : ''));
+  console.error(`Wrote ${rows.length} Pokémon to ${out}`);
 }
 
 /**
@@ -218,7 +212,7 @@ function dexRange() {
  * `held` is the shell the touchscreen is made on, which the caller closes once the walk is over.
  */
 async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, config: Config) {
-  const out = passed.includes('out') ? options.out : 'pokedex.jsonl';
+  const out = options.out ?? 'pokedex.jsonl';
   const device = new Device(adbCli(options.serial));
   await device.check();
   const data = await loadGameData(CACHE, options.refresh);
