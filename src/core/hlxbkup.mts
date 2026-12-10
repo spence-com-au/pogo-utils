@@ -187,7 +187,8 @@ export async function read(bytes: Uint8Array, password?: string): Promise<Uint8A
  * `toJSON` is honoured the way `JSON.stringify` honours it — a `Pokemon` carrying its dex number, a `Date` carrying
  * its ISO string, anything else that says it should round-trip through JSON as something else — so the hash and the
  * file text cannot disagree for a value that has one. The dispatch sits at the top of the object branch and recurses
- * on the return value, because the replacement is what a reader of the file would see.
+ * on the return value, because the replacement is what a reader of the file would see. A property whose value is
+ * `undefined` is dropped for the same reason, since `JSON.stringify` leaves it out of the file.
  */
 export function canonicalize(value: unknown): string {
   if (value === null || value === undefined) {
@@ -216,9 +217,12 @@ export function canonicalize(value: unknown): string {
     return canonicalize((toJSON as () => unknown).call(value));
   }
 
-  const keys = Object.keys(value as Record<string, unknown>).sort();
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record)
+    .filter((k) => record[k] !== undefined)
+    .sort();
 
-  return `{${keys.map((k) => `${quote(k)}:${canonicalize((value as Record<string, unknown>)[k])},`).join('')}}`;
+  return `{${keys.map((k) => `${quote(k)}:${canonicalize(record[k])},`).join('')}}`;
 }
 
 /**

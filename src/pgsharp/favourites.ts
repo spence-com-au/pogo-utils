@@ -48,7 +48,6 @@ export type Route = { name: string; points: RoutePoint[] };
  * `tz` it has; a Route carries the `mode` and neutral `state` PGSharp keeps beside every path, the same for all of
  * them, so written here rather than read from the GPX.
  */
-
 export const pointItems = (entries: readonly Point[]): Point[] =>
   entries.map((e) =>
     e.tz ? { name: e.name, lat: e.lat, lng: e.lng, tz: e.tz } : { name: e.name, lat: e.lat, lng: e.lng },
@@ -210,13 +209,6 @@ export function dedupeByName<T extends { name: string }>(entries: readonly T[]) 
   return { out, dropped };
 }
 
-/**
- * Order favourites the way pgsedit's `reorder` does: fold accents (decompose with NFKD, then drop the combining marks)
- * and case, so "São Paulo" files under S rather than after every ASCII name. A tie on the folded key falls back to the
- * exact spelling, so names differing only by accent still order deterministically. Each kind is sorted within itself,
- * as PGSharp lists them separately. A favourite's leading flag is decoration rather than part of how the list reads, so
- * it is folded out too — otherwise every place would sort by its country's regional-indicator code instead of by name.
- */
 const sortKey = (name: string) =>
   (name || '')
     .replace(/^[^\p{L}\p{N}]+/u, '')
@@ -224,6 +216,13 @@ const sortKey = (name: string) =>
     .replace(/\p{M}/gu, '')
     .toLowerCase();
 
+/**
+ * Order favourites the way pgsedit's `reorder` does: fold accents (decompose with NFKD, then drop the combining marks)
+ * and case, so "São Paulo" files under S rather than after every ASCII name. A tie on the folded key falls back to the
+ * exact spelling, so names differing only by accent still order deterministically. Each kind is sorted within itself,
+ * as PGSharp lists them separately. A favourite's leading flag is decoration rather than part of how the list reads, so
+ * it is folded out too — otherwise every place would sort by its country's regional-indicator code instead of by name.
+ */
 export function byName(a: { name: string }, b: { name: string }) {
   const ka = sortKey(a.name),
     kb = sortKey(b.name);

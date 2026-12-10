@@ -21,7 +21,7 @@ import {
   type Owned,
 } from './complete.js';
 import { read } from './parse.js';
-import { GROUPS, RANGES, TERMS_BY_ID } from './terms.js';
+import { CATEGORIES, RANGES, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText } from './tree.js';
 
 /** The rows a word is offered, as what each writes. */
@@ -179,7 +179,7 @@ test('a family row says what it adds to the species', () => {
 });
 
 test('a term row carries its group’s help, and a range row says how to write a span', () => {
-  const status = GROUPS.find((group) => group.id === 'status');
+  const status = CATEGORIES.find((group) => group.id === 'status');
 
   expect(completions('shiny').find((row) => row.writes === 'shiny')?.help).toBe(status?.help);
   expect(completions('cp').find((row) => row.writes === 'cp')?.help).toMatch(/span/);
@@ -286,7 +286,7 @@ test('an atom’s row writes its empty call with the caret between the brackets,
 });
 
 test('a typed word finds an atom’s row beside the term it shares letters with, which is left as it was', () => {
-  const status = GROUPS.find((group) => group.id === 'status');
+  const status = CATEGORIES.find((group) => group.id === 'status');
 
   expect(writes('cost')).toEqual(expect.arrayContaining(['costume', 'costume()']));
   expect(writes('iv')).toContain('iv()');
@@ -481,7 +481,7 @@ test('text is made ready for another clause with one `&`, and an empty box with 
 
 test('each word is tinted by what it reads as, its group’s hue for a term', () => {
   const text = 'shiny & !fire,pikachu & cp1500- & costume(gofest)';
-  const hue = (id: string) => GROUPS.find((group) => group.terms.some((term) => term.id === id))?.hue;
+  const hue = (id: string) => CATEGORIES.find((group) => group.terms.some((term) => term.id === id))?.hue;
 
   expect(tints(text).map(({ start, end, kind, hue: tint }) => [text.slice(start, end), kind, tint])).toEqual([
     ['shiny', 'term', hue('shiny')],

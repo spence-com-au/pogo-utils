@@ -16,7 +16,7 @@ import { expect, test } from 'vitest';
 import { all, any, assignments, holds, named, no, shape, treeOf, yes } from '../testing/search.js';
 import { clausesOf } from './clauses.js';
 import { read } from './parse.js';
-import { GROUPS, RANGES, SHORTCUTS, TERMS_BY_ID } from './terms.js';
+import { CATEGORIES, RANGES, SHORTCUTS, TERMS_BY_ID } from './terms.js';
 import { group, isGroup, NESTING, type Node } from './tree.js';
 
 /** What a typed query composes to, which is the whole point of typing one. */
@@ -367,7 +367,7 @@ test('a buddy candy distance arrives as the `candykm` pill it is, in each of the
 test('a bare span that a generation chip already spells arrives as that chip', () => {
   // `1-151` is both the Gen 1 term and a dex span, and the two write the same string — so the pill that says *Gen 1*
   // is the better of the two to draw. Anything the table does not spell falls through to the dex range.
-  const gen1 = GROUPS.find((one) => one.id === 'generation')?.terms[0];
+  const gen1 = CATEGORIES.find((one) => one.id === 'generation')?.terms[0];
 
   expect(gen1?.term).toBe('1-151');
 

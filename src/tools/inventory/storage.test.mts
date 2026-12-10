@@ -18,7 +18,7 @@ const SCREEN: Image = { width: 100, height: 200, data: new Uint8Array(100 * 200 
 
 const capture = (file: string) => decodePng(readFileSync(new URL(`fixtures/${file}`, import.meta.url)));
 
-test("a dialog's buttons and the power-up sheet's title are what tell it from the detail screen beneath it, but not in the sky", () => {
+test("a dialog's buttons and the power-up title tell it from the detail screen beneath it, but not in the sky", () => {
   const line = (text: string, top = 185) => ({ text, left: 0, top, width: 10, height: 10 });
 
   expect(dialogOpen([line('POWER UP: GEODUDE', 60), line('CANCEL')], SCREEN)).toBe(true);

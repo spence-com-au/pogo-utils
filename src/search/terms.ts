@@ -53,7 +53,7 @@ export interface Term {
   spellings?: readonly string[];
 }
 
-export interface Group {
+export interface Category {
   id: string;
   label: string;
   hue: number;
@@ -163,7 +163,7 @@ const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
 const typeTerms = (id: string, mark: string): Term[] =>
   TYPES.map((type) => ({ id: `${id}${type}`, term: `${mark}${type}`, label: `${mark} ${capitalise(type)}`.trim() }));
 
-export const GROUPS: readonly Group[] = [
+export const CATEGORIES: readonly Category[] = [
   {
     id: 'status',
     label: 'Status',
@@ -856,7 +856,7 @@ export const RANGES_BY_ID: ReadonlyMap<string, Range> = new Map(RANGES.map((rang
  * Every term by id, for the link reader and the query writer — both are handed ids and need the term behind one.
  */
 export const TERMS_BY_ID: ReadonlyMap<string, Term> = new Map(
-  GROUPS.flatMap((group) => group.terms).map((term) => [term.id, term]),
+  CATEGORIES.flatMap((group) => group.terms).map((term) => [term.id, term]),
 );
 
 /**
@@ -865,7 +865,7 @@ export const TERMS_BY_ID: ReadonlyMap<string, Term> = new Map(
  * keys here beside its `term`, the game reading `favourite` as it reads `favorite`.
  */
 export const IDS_BY_TERM: ReadonlyMap<string, string> = new Map(
-  GROUPS.flatMap((group) => group.terms).flatMap((term) =>
+  CATEGORIES.flatMap((group) => group.terms).flatMap((term) =>
     [term.term, ...(term.spellings ?? [])].map((text) => [text, term.id] as const),
   ),
 );

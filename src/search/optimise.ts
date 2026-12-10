@@ -27,7 +27,7 @@
 import FAMILIES from '../pokemon/evolutions.json' with { type: 'json' };
 import { nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
-import { GROUPS, IDS_BY_TERM, RANGES_BY_ID, SPAN, type Group as Category, type Term } from './terms.js';
+import { CATEGORIES, IDS_BY_TERM, RANGES_BY_ID, SPAN, type Category, type Term } from './terms.js';
 import { inGameTerms } from './clauses.js';
 import { isGroup, leafText, whole, type Group, type Leaf, type Node } from './tree.js';
 import { compose, type Search } from './query.js';
@@ -276,7 +276,7 @@ function shortName(token: string, negated: boolean): { text: string; spans: Span
 
 /** Every category a term belongs to, by term id, so a junction's parts can be sorted into the ones they came from. */
 const CATEGORY_BY_TERM = new Map(
-  GROUPS.flatMap((category) => category.terms.map((term) => [term.id, category] as [string, Category])),
+  CATEGORIES.flatMap((category) => category.terms.map((term) => [term.id, category] as [string, Category])),
 );
 
 type TermPill = Leaf & { kind: 'term' };
@@ -519,7 +519,7 @@ function short(node: Node, told: Told): Node {
   }
 
   // Each category settled among this junction's own parts, which neither reads nor disturbs the spans below.
-  for (const category of GROUPS) {
+  for (const category of CATEGORIES) {
     const pills = parts.filter((part) => {
       const pill = termPill(part);
 
