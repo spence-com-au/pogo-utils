@@ -476,10 +476,6 @@ export function judging({ rows, data, now }: Collection) {
         return known(new Date(row.caught).getFullYear());
 
       // Left to the game, for the reasons `terms.ts` gives them.
-      case 'countcandy':
-      case 'countcandyxl':
-      case 'distance':
-        return unknown;
       default:
         return unknown;
     }
@@ -643,11 +639,6 @@ export function judging({ rows, data, now }: Collection) {
         return originAnswer(id, row);
 
       // Left to the game, for the reasons `terms.ts` gives them.
-      case 'evolve':
-      case 'evolvenew':
-      case 'weather':
-      case 'languagetag':
-        return null;
       default:
         return null;
     }
