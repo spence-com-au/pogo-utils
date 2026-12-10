@@ -192,9 +192,10 @@ describe.concurrent('scan', () => {
    * saying what is wrong with the file, not that there is none to read or that the export is off, and writes nothing.
    */
   test.for([
-    ['is cut short', '{"pokemons": ['],
-    ['is not the shape the export has', '{"pokemons": "none"}'],
-  ] as const)('fails on an export that %s, writing nothing', { timeout: SLOW }, async ([, text], context) => {
+    // V8's own `SyntaxError`, `Unexpected end of JSON input` on this Node, held loosely since its wording is V8's.
+    ['is cut short', '{"pokemons": [', /JSON/],
+    ['is not the shape the export has', '{"pokemons": "none"}', '$.pokemons: expected array, got string'],
+  ] as const)('fails on an export that %s, writing nothing', { timeout: SLOW }, async ([, text, said], context) => {
     const phone = new Phone();
     phone.export = new TextEncoder().encode(text);
 
@@ -202,6 +203,7 @@ describe.concurrent('scan', () => {
     const { code, stderr } = await inventory('scan');
 
     expect(code).toBe(1);
+    expect(stderr).toMatch(said);
     expect(stderr).not.toContain('could not read the export');
     expect(stderr).not.toContain('found no PGSStats.json');
     expect(existsSync(join(cwd, 'inventory.jsonl')), 'a file was written for an export that did not parse').toBe(false);
