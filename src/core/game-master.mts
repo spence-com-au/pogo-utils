@@ -236,6 +236,13 @@ export interface GameData {
 
   moves: Move[];
   species: string[];
+
+  /**
+   * The icon of each species none of whose forms has artwork of its own, by dex number: Scatterbug's and Spewpa's
+   * patterns are all named, and `pogo_assets` holds only the bare `pm664.icon.png` and `pm665.icon.png`. The Pokédex
+   * draws it; no form is given it, so `pnpm inventory` never takes it for one form's picture.
+   */
+  speciesIcons: Record<number, string>;
   types: string[];
 
   /**

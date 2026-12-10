@@ -42711,6 +42711,7 @@
     "Terapagos",
     "Pecharunt"
   ],
+  "speciesIcons": { "664": "pm664.icon.png", "665": "pm665.icon.png" },
   "types": [
     "Grass",
     "Poison",

@@ -155,7 +155,9 @@ if (forms.size === 0) {
 
 for (let dex = 1; dex <= last; dex++) {
   const form = formOf(dex);
-  const icon = form?.icon ?? null;
+
+  // A species none of whose forms has artwork falls back to the one the vend found for the species as a whole.
+  const icon = form?.icon ?? data.speciesIcons[dex] ?? null;
   const typed = form ?? (forms.get(dex) ?? []).find(({ costume }) => !costume);
 
   if (typed !== undefined) {
