@@ -97,7 +97,13 @@ test.for([
 
   // Hour 25 rolls past the clock.
   '2026-07-18T25:00:00',
-])('icsDate refuses a zoneless datetime whose fields roll over (%s)', (raw) => {
+
+  // A zone moves the instant, not whether the day exists: September 31 in UTC rolls to October 1.
+  '2026-09-31T22:00:00.000Z',
+
+  // `T24:00:00` with an offset rolls to the next midnight all the same.
+  '2026-07-18T24:00:00+10:00',
+])('icsDate refuses a datetime whose fields roll over (%s)', (raw) => {
   expect(icsDate(raw)).toBeNull();
 });
 
