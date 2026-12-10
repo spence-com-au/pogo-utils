@@ -321,11 +321,6 @@ export function familiesOf(forms: readonly Pick<Form, 'dex' | 'family'>[]): numb
     .sort((one, two) => (one[0] ?? 0) - (two[0] ?? 0));
 }
 
-/** The CP multiplier for a level, or null where nothing is at that level — the half steps stop at 51. */
-export function multiplierOf(data: Pick<GameData, 'cpm'>, level: number): number | null {
-  return data.cpm.find(([l]) => l === level)?.[1] ?? null;
-}
-
 /** The bands `Form.heights` bounds, smallest first, with no badge for the middle one. */
 export const BANDS = ['XXS', 'XS', null, 'XL', 'XXL'] as const;
 

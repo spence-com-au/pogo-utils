@@ -167,3 +167,29 @@ test.each([[['to-json']], [['to-xml', 'file']], [['to-dat', 'file', 'extra']]])(
   expect(status).toBe(1);
   expect(stderr.toString()).toContain('pnpm pgsdata to-json FILE');
 });
+
+test.each([[['help']], [['--help']], [['to-json', '--help']], [['to-dat', 'file', '--help']]])(
+  'prints the usage to standard output and succeeds for %j',
+  (args) => {
+    const { status, stdout, stderr } = pgsdata(args);
+
+    expect(status).toBe(0);
+    expect(stderr.toString()).toBe('');
+    expect(stdout.toString()).toContain('pnpm pgsdata to-json FILE');
+  },
+);
+
+test('to-dat refuses a terminal for standard output, since a backup is binary', () => {
+  const dir = fixture();
+  const file = join(dir, 'payload.json');
+  writeFileSync(file, PAYLOAD);
+
+  // The script asks only `isTTY`, so a preload that sets it stands in for a terminal, which a pipe from `spawnSync`
+  // never is.
+  const tty = `data:text/javascript,${encodeURIComponent('process.stdout.isTTY = true')}`;
+  const { status, stdout, stderr } = spawnSync('node', ['--import', tty, SCRIPT, 'to-dat', file]);
+
+  expect(status).toBe(1);
+  expect(stdout.toString()).toBe('');
+  expect(stderr.toString()).toContain('a backup is binary, so send it to a file');
+});

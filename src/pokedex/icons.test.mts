@@ -87,8 +87,8 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
    * The species that declare their forms over more than one `addForms`, held here and not only printed. For these the
    * order in `pokedex.ts` is the only thing saying which form stands for the species — a second call scopes a trailing
    * modifier and claims nothing about display order — so a thirteenth is a species whose leading group is suddenly
-   * load-bearing and which nobody has checked. That is the case this list exists to stop passing quietly; the four
-   * pinned below are the ones that were already wrong.
+   * load-bearing and which nobody has checked. That is the case this list exists to stop passing quietly; four of the
+   * twelve are also pinned below to the form the game shows.
    */
   expect(stderr).toContain(
     '12 species split their forms over several calls — 327, 479, 550, 555, 648, 666, 669, 670, 671, 800, 931, 999',
@@ -145,11 +145,10 @@ test('`build:sprites` names every species whose icon the dex number cannot deriv
   expect(icons).toHaveProperty('327', 'pm327.f00.icon.png');
 
   /*
-   * Four of the species the report above names as splitting their forms, pinned because each led with the group the
-   * game does not show until that was corrected. In all four an `isRegional()` sits between the two `addForms` calls,
-   * and the second call exists so that the marker stops at the forms declared before it: it says nothing about display
-   * order, so the leading group has to be the one the game shows. Pinning the wrong form here is what held the bug in
-   * place last round.
+   * Four of the species the report above names as splitting their forms, pinned to the form the game shows. In all four
+   * an `isRegional()` sits between the two `addForms` calls, and the second call exists so that the marker stops at the
+   * forms declared before it: it says nothing about display order, so the leading group has to be the one the game
+   * shows, and pinning the wrong form here would let a wrong leading group pass.
    */
   expect(icons).toMatchObject({
     669: 'pm669.fRED.icon.png',
