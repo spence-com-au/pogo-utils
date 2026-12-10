@@ -5,8 +5,8 @@
  * species whose ASCII enum must fold to meet it, a costume named off a form and one stated by number alone, a costume
  * on a species with no ordinary form, a shadow and a purified, a Dynamax and a Gigantamax, a best buddy whose level is
  * its base multiplier and its boost together, a size the game recorded and one derived from the height, a location's
- * background and an event's, a Pokémon in Hyper Training, a species the game master does not know, and the egg, which is
- * left out. The move table is made up here, the loader that reads the real one living in the scan script.
+ * background and an event's, a Pokémon in Hyper Training, a species the game master does not know, and the egg, which
+ * is left out.
  */
 
 import {
@@ -106,7 +106,7 @@ test('Normal and Unset fall back to the ordinary form', () => {
 });
 
 test('moves resolve through the real game master, a second charged move kept and an unknown number left out', () => {
-  // 219 is Quick Attack, 35 Discharge, 247 Focus Blast — the real numbers, which a made-up table could not vouch for.
+  // 219 is Quick Attack, 35 Discharge, 247 Focus Blast — the game master's own numbers.
   expect(byDex(105)?.moves).toEqual({ fast: 'Quick Attack', charged: ['Discharge', 'Focus Blast'] });
   expect(byDex(9999)?.moves).toEqual({ fast: 'Quick Attack', charged: [] });
 });
