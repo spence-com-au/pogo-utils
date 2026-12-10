@@ -25,13 +25,14 @@
  * shortcoming: `(a&b),(c&d)` really is four clauses in a language with no brackets.
  *
  * Nothing here pushes a negation anywhere, `tree.js` keeping negation on the pills: the tree arrives in negation
- * normal form and De Morgan is the reader's own doing. The one negation written here is a new pill, the dex numbers
+ * normal form and De Morgan is the reader's own doing. The one negation written here is a new pill, the species
  * `bySpecies` rules out.
  *
  * The one pill written as something else is an atom the game has a term for, which `inGameTerms` writes as that term.
  */
 
 import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
+import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
 import { group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
@@ -109,7 +110,7 @@ const IGNORES_NEGATION = 'the game ignores a negation on an IV term, so this ask
  * Pokémon it was supposed to hold back, and nothing about it looks wrong. `mishandling` reads the negated clauses for
  * that reason rather than for want of the other half.
  *
- * None of the three is this page's doing — the one negation made between here and the string is a dex number's, in
+ * None of the three is this page's doing — the one negation made between here and the string is a species', in
  * `bySpecies`. They are named because this page's output ends up in a mass transfer, where a term that means its own
  * opposite is worth a sentence.
  */
@@ -178,12 +179,12 @@ const misread = (leaf: Leaf) => MISHANDLED.some(({ pattern }) => pattern.test(wr
 /**
  * An atom as the game's own pills, which are one clause's alternatives, or null where the game has nothing that finds
  * exactly the same Pokémon. `NATIVE` lists each value the game has a term for; a value written here starts where one of
- * those rows starts and ends where one ends, and comes out as the rows between: `attack(11-14)` is `3attack`, `iv(37-)`
- * is `3*,4*` and `caught(2019..2021)` is `year2019-2021`. An end the atom leaves open is open in the span too.
+ * those rows starts and ends where one ends, and comes out as the rows between: `attack(11-14)` is `3attack` and
+ * `iv(37-)` is `3*,4*`. An atom's rows take in every value it can hold, so an end the atom leaves open is open in the
+ * span too.
  *
- * **A negation goes on the pill where the game reads one**, as `!4*` and `!year2019-2021`. The game ignores it on an IV
- * bar, so a negated IV is written as the bars left over instead: `!attack(15)` is `0-3attack`. That takes rows that
- * cover every value the atom can hold, which the IV atoms' do.
+ * **A negation goes on the pill where the game reads one**, as `!4*`. The game ignores it on an IV bar, so a negated IV
+ * is written as the bars left over instead: `!attack(15)` is `0-3attack`.
  *
  * A value taking in every Pokémon, or none, stays as typed. So does one whose span takes in the range's every value,
  * which cannot change what a query matches: `judge.ts` answers it yes without reading the row.
@@ -199,49 +200,35 @@ function nativeOf(call: Call): Leaf[] | null {
     return [{ kind: 'name', text: atom.native(call.value), negated: call.negated }];
   }
 
-  if (atom?.stretch === undefined || atom.every === undefined || rows === undefined) {
+  if (atom?.stretch === undefined || rows === undefined) {
     return null;
   }
 
-  const { stretch, every } = atom;
+  const { stretch } = atom;
   const asked = stretch(call.value);
   const edges = rows.map((row) => stretch(row.value));
   const last = rows.length - 1;
-  const covers = edges[0]?.from === every.from && edges[last]?.before === every.before;
   const start = asked.from === null ? 0 : edges.findIndex((edge) => edge.from === asked.from);
   const end = asked.before === null ? last : edges.findIndex((edge) => edge.before === asked.before);
 
-  if (start < 0 || end < 0 || (covers && start === 0 && end === last)) {
+  if (start < 0 || end < 0 || (start === 0 && end === last)) {
     return null;
   }
 
-  /*
-   * The rows from `first` to `final` as pills. A range writes them as one span, which is open at an end the atom
-   * leaves open, while terms can only be listed — so an open end there is written only where the rows reach the end
-   * of everything the atom can hold, and there is nothing past it to leave out.
-   *
-   * `tree.ts` writes a span open below the range's floor as the floor alone, `year-2016` as `year2016`, which loses
-   * whatever the atom holds below the floor. Nothing is below it where the rows cover everything, as an IV's do; a
-   * catch date can be anything, so `caught(..2016)` stays as typed.
-   */
-  const run = (first: number, final: number, below: boolean, above: boolean): Leaf[] | null => {
+  // The rows from `first` to `final` as pills: a range writes them as one span, open at an end the atom leaves open,
+  // while terms are listed.
+  const run = (first: number, final: number, below: boolean, above: boolean): Leaf[] => {
     const low = rows[first]?.pill;
     const high = rows[final]?.pill;
 
-    if (low?.kind === 'range' && high?.kind === 'range') {
-      const floor = RANGES_BY_ID.get(high.id)?.min ?? 0;
-
-      return below && !covers && (high.to === 0 || high.to === floor)
-        ? null
-        : [{ ...low, from: below ? null : low.from, to: above ? null : high.to }];
-    }
-
-    return (below || above) && !covers ? null : rows.slice(first, final + 1).map((row) => row.pill);
+    return low?.kind === 'range' && high?.kind === 'range'
+      ? [{ ...low, from: below ? null : low.from, to: above ? null : high.to }]
+      : rows.slice(first, final + 1).map((row) => row.pill);
   };
 
   const pills = run(start, end, asked.from === null, asked.before === null);
 
-  if (pills === null || pills.some((pill) => whole(pill) || leafText(pill) === null)) {
+  if (pills.some((pill) => whole(pill) || leafText(pill) === null)) {
     return null;
   }
 
@@ -259,7 +246,7 @@ function nativeOf(call: Call): Leaf[] | null {
   const lower = start > 0 ? run(0, start - 1, false, false) : [];
   const upper = end < last ? run(end + 1, last, false, false) : [];
 
-  return covers && lower !== null && upper !== null ? [...lower, ...upper] : null;
+  return [...lower, ...upper];
 }
 
 /**
@@ -375,9 +362,8 @@ type Span = [number, number];
 const DEX = RANGES_BY_ID.get('dex');
 
 /**
- * The species a pill confines a Pokémon to, as a span with its open ends closed against the dex range's own, or null
- * where the pill is not a required dex number. A name is never read as one: it matches nicknames and tags as well as
- * species, so two names can both match one Pokémon.
+ * The species a required dex pill confines a Pokémon to, as a span with its open ends closed against the dex range's
+ * own, or null where the pill is not one.
  */
 function dexSpan(node: Node): Span | null {
   if (isGroup(node) || node.kind !== 'range' || node.id !== 'dex' || node.negated || !DEX) {
@@ -395,23 +381,39 @@ function dexSpan(node: Node): Span | null {
 }
 
 /**
- * A part of an `any` split into the dex pills it is confined to and the rest of what it asks, or null where it names no
- * species. The species are the first of its parts that is a dex pill or an `any` of nothing else.
+ * The species a required pill confines a Pokémon to, or null where it confines it to none. A dex pill confines it to
+ * its span. A name is read as every species it could reach (`reachable`), and only where `loose`, since it matches
+ * nicknames and tags as well: a Grimer nicknamed Pikachu answers to both `grimer` and `pikachu`.
  */
-function confined(part: Node) {
+function reached(node: Node, loose: boolean): Span[] | null {
+  const span = dexSpan(node);
+
+  if (span || !loose || isGroup(node) || node.kind !== 'name' || node.negated) {
+    return span && [span];
+  }
+
+  const species = reachable(node.text.trim());
+
+  return species.length === 0 ? null : species.map((dex): Span => [dex, dex]);
+}
+
+/**
+ * A part of an `any` split into the species pills it is confined to and the rest of what it asks, or null where it
+ * names no species. The species are the first of its parts that `reached` reads, or an `any` of nothing else.
+ */
+function confined(part: Node, loose: boolean) {
   const within = isGroup(part) && part.junction === 'all' ? part.parts : [part];
-  const at = within.findIndex((one) =>
-    isGroup(one) ? one.junction === 'any' && one.parts.every((pill) => dexSpan(pill) !== null) : dexSpan(one) !== null,
-  );
+  const reads = (one: Node) => reached(one, loose) !== null;
+  const at = within.findIndex((one) => (isGroup(one) ? one.junction === 'any' && one.parts.every(reads) : reads(one)));
   const species = within[at];
 
   if (species === undefined) {
     return null;
   }
 
-  const pills = isGroup(species) ? species.parts : [species];
+  const pills = (isGroup(species) ? species.parts : [species]).filter((pill) => !isGroup(pill));
 
-  return { pills, spans: pills.map(dexSpan).filter((span) => span !== null), rest: within.toSpliced(at, 1) };
+  return { pills, spans: pills.flatMap((pill) => reached(pill, loose) ?? []), rest: within.toSpliced(at, 1) };
 }
 
 /**
@@ -439,26 +441,32 @@ function runs(own: readonly Span[], others: readonly Span[]): Span[] {
  * An `any` whose parts each confine a Pokémon to species no other part names, written as one of those species and, for
  * each part, *not these species, or the rest of what this part asks*: `(25&a),(88&b)` is `25,88&!25,a&!88,b`.
  *
- * Exact rather than a reduction a reader might want undone, because a Pokémon is one species. One in a part's species
- * is outside every other part's, so of the clauses after the first only its own part's asks anything of it — and that
- * asks the rest of what its part did. One in no part's species fails the first clause, as it failed every part.
+ * Exact for dex numbers, because a Pokémon is one species. One in a part's species is outside every other part's, so
+ * of the clauses after the first only its own part's asks anything of it — and that asks the rest of what its part
+ * did. One in no part's species fails the first clause, as it failed every part.
+ *
+ * Not exact for names, which is why only `loose` reads them, `fitted` asks for that only where the product would be
+ * past the cap, and `readsAsSpecies` tells the page it did. A name matches nicknames and tags too, so the Grimer
+ * holding Acid and nicknamed Pikachu that `(pikachu & @grass knot), (grimer & @1acid)` finds fails
+ * `!pikachu,@grass knot`. It can only narrow: a Pokémon passing every clause answers to some part's name, and that
+ * part's clause asks the rest of what it did. A name is ruled out on its own, `!grimer` and `!muk` each beside
+ * `@1acid`, there being no span to join it into.
  *
  * Here beside `factored` for the same reason: it decides whether an arrangement can be written at all. Spread as a
- * product, the Legacy moves preset's eleven pairs of species and move are 2¹¹ clauses and past the cap. Said this way
- * they are twelve.
+ * product, the Legacy moves preset's eleven pairs of species and move are 2¹¹ clauses and past the cap.
  */
-function bySpecies(node: Node): Node {
+function bySpecies(node: Node, loose: boolean): Node {
   if (!isGroup(node)) {
     return node;
   }
 
-  const parts = node.parts.map(bySpecies);
+  const parts = node.parts.map((part) => bySpecies(part, loose));
 
   if (node.junction !== 'any' || parts.length < 2) {
     return { ...node, parts };
   }
 
-  const split = parts.map(confined);
+  const split = parts.map((part) => confined(part, loose));
 
   // An `any` of nothing but species is already one clause, and left as it is, it is still species to the `any` above.
   if (!split.every((part) => part !== null) || split.every(({ rest }) => rest.length === 0)) {
@@ -474,17 +482,21 @@ function bySpecies(node: Node): Node {
     return { ...node, parts };
   }
 
+  const ruledOut = (pills: readonly Leaf[], at: number): Leaf[] => [
+    ...runs(
+      pills.map(dexSpan).filter((span) => span !== null),
+      others(at),
+    ).map(([from, to]): Leaf => ({ kind: 'range', id: 'dex', from, to, negated: true })),
+    ...pills.filter((pill) => dexSpan(pill) === null).map((pill) => ({ ...pill, negated: true })),
+  ];
+
   return group('all', [
     group(
       'any',
       split.flatMap(({ pills }) => pills),
     ),
-    ...split.flatMap(({ spans, rest }, at) =>
-      rest.length === 0
-        ? []
-        : runs(spans, others(at)).map(([from, to]) =>
-            group('any', [{ kind: 'range', id: 'dex', from, to, negated: true }, group('all', rest)]),
-          ),
+    ...split.flatMap(({ pills, rest }, at) =>
+      rest.length === 0 ? [] : ruledOut(pills, at).map((pill) => group('any', [pill, group('all', rest)])),
     ),
   ]);
 }
@@ -720,13 +732,34 @@ function mishandling(clauses: readonly (readonly Leaf[])[]): Mishandled[] {
 }
 
 /**
+ * The tree rewritten to be measured against the cap, the point of both rewrites being to bring it under. Names are read
+ * as species only where the exact writing is past it, the alternative then being no string at all, and `loose` says
+ * so.
+ */
+function fitted(node: Node) {
+  const tree = factored(node);
+  const exact = bySpecies(tree, false);
+
+  return size(exact) > CLAUSES ? { tree: bySpecies(tree, true), loose: true } : { tree: exact, loose: false };
+}
+
+/**
+ * Whether a query fits a search box only by reading its names as species, which can miss a Pokémon one name matched by
+ * its nickname or tag (`bySpecies`). The page says so under the box, being the one rewrite here that is not exact.
+ */
+export function readsAsSpecies(node: Node): boolean {
+  const { tree, loose } = fitted(node);
+
+  return loose && size(tree) <= CLAUSES;
+}
+
+/**
  * The pills of each clause a query comes to, or null where it spreads past `CLAUSES`. Exported for `cards.js`, which
  * lays a tree out as these when it is deeper than a card can draw: the cards are then the clauses the string is
  * written from, and nothing the Builder shows is a rearrangement the string does not make.
  */
 export function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
-  // Rewritten before it is measured, the point of both rewrites being to bring the measurement under the cap.
-  const tree = bySpecies(factored(node));
+  const { tree } = fitted(node);
 
   if (size(tree) > CLAUSES) {
     return null;

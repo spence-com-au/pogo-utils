@@ -115,6 +115,7 @@ const EXPORT = new TextEncoder().encode(
         caughtInParty: false,
         deployedFortId: '',
         isActivelyTraining: false,
+        markedRemoteTradable: false,
         breadMoves: [],
       },
       { id: '5550000000000000002', isEgg: true, pokemonDisplay: null },

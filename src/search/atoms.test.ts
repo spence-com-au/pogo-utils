@@ -1014,9 +1014,8 @@ test('a fragment with an unknown atom name drops that pill', () => {
  */
 
 /**
- * Every Pokémon that matters to an atom's field, as rows: each IV from 0 to 15 for a stat, each of the 4096 sets of
- * IVs for the total, and for the catch date the first, middle and last moment of every year either side of the ones
- * the game's `year` takes.
+ * Every Pokémon that matters to an atom's field, as rows: each IV from 0 to 15 for a stat, and each of the 4096 sets of
+ * IVs for the total.
  */
 function sweep(atom: string): Row[] {
   const ivs = Array.from({ length: 16 }, (_, iv) => iv);
@@ -1030,10 +1029,6 @@ function sweep(atom: string): Row[] {
       return ivs.map((iv) => withIVs(7, 12, iv));
     case 'iv':
       return ivs.flatMap((attack) => ivs.flatMap((defense) => ivs.map((stamina) => withIVs(attack, defense, stamina))));
-    case 'caught':
-      return Array.from({ length: 19 }, (_, step) => 2014 + step).flatMap((year) =>
-        [startOf(year), startOf(year, 7, 2), endOf(year, 12, 31)].map(caughtAt),
-      );
     default:
       throw new Error(`nothing to sweep for \`${atom}\``);
   }
@@ -1114,15 +1109,6 @@ test('an atom whose value starts and ends where the game’s terms do is written
     ['!iv(45)', '!4*'],
     ['!iv(37-)', '0*,1*,2*'],
 
-    // A catch date, against the year, however the dates at its ends are spelled.
-    ['caught(2019)', 'year2019'],
-    ['caught(2019..2021)', 'year2019-2021'],
-    ['caught(2019-01..2020-12)', 'year2019-2020'],
-    ['caught(2019-01-01..2019-12-31)', 'year2019'],
-    ['caught(..2020)', 'year-2020'],
-    ['caught(2020..)', 'year2020-'],
-    ['!caught(2019..2021)', '!year2019-2021'],
-
     // Beside everything else, in the clause it was arranged in.
     ['shiny & iv(45),lucky & !attack(15)', 'shiny&4*,lucky&0-3attack'],
   ] as const) {
@@ -1132,26 +1118,21 @@ test('an atom whose value starts and ends where the game’s terms do is written
 
 test('an atom the game has no term for stays as typed and turns Copy off', () => {
   for (const query of [
-    // Ends that fall inside a bar, a star or a year.
+    // Ends that fall inside a bar or a star.
     'attack(14)',
     'attack(0..1)',
     'iv(44-)',
-    'caught(2024-06)',
-    'caught(2019-02..2021)',
 
-    // Years the game's `year` does not take, and one it would write as only its first year.
-    'caught(2015)',
-    'caught(2100..)',
-    'caught(..2016)',
-
-    // Every Pokémon, or none: the game has no term for none, and `judge.ts` answers a span over the whole range
-    // without reading the row, where `caught(…)` is unsure of a Pokémon the export gives no catch date.
+    // Every Pokémon, or none: the game has no term for none, and `judge.ts` answers a span over the whole range without
+    // reading the row.
     'attack(0-15)',
     '!attack(..15)',
     'iv(0..)',
-    'caught(2016..)',
-    '!caught(..2099)',
-    'caught(2016..2099)',
+
+    // A catch date, even a whole year, since the game's `year` is the year in UTC rather than where the reader is.
+    'caught(2024)',
+    'caught(2019..2021)',
+    '!caught(2020..)',
 
     // And the text atoms, which no term matches exactly.
     'costume(gofest)',
@@ -1186,7 +1167,6 @@ test('every value an atom is written natively as finds what the atom finds, thro
    */
   const ivs = Array.from({ length: 16 }, (_, iv) => iv);
   const totals = Array.from({ length: 46 }, (_, total) => total);
-  const years = Array.from({ length: 19 }, (_, step) => 2014 + step);
   let written = 0;
 
   for (const [atom, values] of [
@@ -1194,7 +1174,6 @@ test('every value an atom is written natively as finds what the atom finds, thro
     ['defense', valuesOf(ivs)],
     ['stamina', valuesOf(ivs)],
     ['iv', valuesOf(totals)],
-    ['caught', valuesOf(years)],
   ] as const) {
     // One set of IVs per total for `iv`, the stars reading nothing else, which keeps 2000-odd spans quick to judge.
     const rows =
@@ -1228,22 +1207,19 @@ test('every value an atom is written natively as finds what the atom finds, thro
   /*
    * Worked out by hand, and the same for either polarity. Of five bars or five stars, the closed spans that are not
    * all five are 14 and the open ones 8, missing the two open spans of all five: 22 for each stat and for the total.
-   * Of the seventeen years from 2016 to 2032, which is as far as the list above goes, the closed spans are 153 and
-   * the open ones 32, missing the `2016..` that takes in every year and the `..2016` that `tree.ts` would close:
-   * 185.
    */
-  expect(written).toBe(2 * (22 * 4 + 185));
+  expect(written).toBe(2 * 22 * 4);
 });
 
 test('Copy is on where every atom has a term, and the box seeds from the atoms as typed', () => {
   // The string a reader copies is the game's; the one they go back to edit is their own, so reading it again keeps
   // `iv(45)` an atom rather than swapping it for a `4*` pill.
-  const tree = treeOf('iv(45) & !attack(15) & caught(2024)');
+  const tree = treeOf('iv(45) & !attack(15) & tag(keep)');
   const shown = current({ tree, optimise: false });
 
   expect(shown).toMatchObject({
-    query: '4* & 0-3attack & year2024',
-    unshortened: 'iv(45) & !attack(15) & caught(2024)',
+    query: '4* & 0-3attack & #keep',
+    unshortened: 'iv(45) & !attack(15) & tag(keep)',
     localOnly: [],
   });
   expect(treeOf(shown.unshortened)).toEqual(tree);

@@ -32,7 +32,7 @@ import {
   type Kind,
   type Stretch,
 } from './kinds.js';
-import { RANGES_BY_ID, type RangeId } from './terms.js';
+import { type RangeId } from './terms.js';
 import { isGroup, type Leaf, type Node } from './tree.js';
 
 /** True or false where the export settles the atom, null where the row cannot answer. */
@@ -66,14 +66,11 @@ export interface Atom {
   judge: (value: string, row: Row) => Answer;
 
   /**
-   * The stretch of numbers a value takes in, for an atom whose value is a span: `attack(11-14)` is the IVs 11 up to 15,
-   * `attack(11-)` the IVs from 11 with no end, and `caught(2024)` the moments from the first of 2024 up to the first of
-   * 2025. `clauses.ts` matches it against the stretches of `NATIVE`'s values. None for a text value.
+   * The stretch of numbers a value takes in, for an atom whose value is a span the game has terms for: `attack(11-14)`
+   * is the IVs 11 up to 15, and `attack(11-)` the IVs from 11 with no end. `clauses.ts` matches it against the
+   * stretches of `NATIVE`'s values.
    */
   stretch?: (value: string) => Stretch;
-
-  /** The stretch every value of the atom falls in: 0 up to 16 for one IV, and no end either way for a date. */
-  every?: Stretch;
 
   /**
    * The name the game reads as this atom, for one whose every value has one: `tag(keep)` is `#keep`. `clauses.ts`
@@ -121,7 +118,7 @@ interface Empty {
  */
 function atom<T>(about: About, kind: Kind<T>, judge: (value: T, row: Row) => Answer, empty?: Empty): Atom {
   const { name } = about;
-  const { stretch, every } = kind;
+  const { stretch } = kind;
 
   return {
     ...about,
@@ -153,7 +150,6 @@ function atom<T>(about: About, kind: Kind<T>, judge: (value: T, row: Row) => Ans
     },
     judge: (value, row) => (value === '' && empty ? empty.judge(row) : judge(kind(value), row)),
     stretch: stretch && ((value) => stretch(kind(value))),
-    every,
   };
 }
 
@@ -325,6 +321,9 @@ const REGISTRY: readonly Atom[] = [
    * When it was caught, against a span of the reader's own calendar: `caught(2024)` runs from midnight on New Year's
    * Day to the last moment of New Year's Eve where the reader is. The export dates every Pokémon, so this always
    * answers.
+   *
+   * The game has no term for any of it, so Copy is off: the game's `year` is the year in UTC, as `judge.ts` says, where
+   * this is the year on the reader's own calendar.
    */
   atom(
     {
@@ -408,18 +407,11 @@ const bars = (name: string, id: RangeId): Native[] =>
     ] as const
   ).map(([value, bar]) => ({ atom: name, value, pill: only(id, bar) }));
 
-/** The `year` range, whose bounds are the years the game's search takes. */
-const YEAR = RANGES_BY_ID.get('year');
-
-if (!YEAR) {
-  throw new Error('`terms.ts` carries no `year` range');
-}
-
 /**
  * Every value of an atom that the game has a term for, beside that term. Each atom's rows run on from one another in
- * order, and `clauses.ts` writes an atom whose value starts where one row does and ends where one row does as the
- * rows between: `attack(11-15)` is `3-4attack`, and `iv(37-45)` is `3*,4*`. A value that starts or ends anywhere
- * else, such as `attack(14)` or `caught(2024-06)`, has no term and stays local-only.
+ * order and take in every value the atom can hold, and `clauses.ts` writes an atom whose value starts where one row
+ * does and ends where one row does as the rows between: `attack(11-15)` is `3-4attack`, and `iv(37-45)` is `3*,4*`. A
+ * value that starts or ends anywhere else, such as `attack(14)` or `iv(44-)`, has no term and stays local-only.
  *
  * Only exact matches are here, so Copy never finds more or fewer Pokémon than the page shows. A looser term, such as
  * `costume` for `costume(gofest)`, would find more where the atom is wanted and fewer where it is ruled out, and this
@@ -436,13 +428,6 @@ export const NATIVE: readonly Native[] = [
   { atom: 'iv', value: '30-36', pill: { kind: 'term', id: 'star2', negated: false } },
   { atom: 'iv', value: '37-44', pill: { kind: 'term', id: 'star3', negated: false } },
   { atom: 'iv', value: '45', pill: { kind: 'term', id: 'star4', negated: false } },
-
-  // A calendar year against the game's `year`, over the years that range takes. Both read the year where the reader is.
-  ...Array.from({ length: YEAR.max - (YEAR.min ?? 0) + 1 }, (_, step) => (YEAR.min ?? 0) + step).map((year) => ({
-    atom: 'caught',
-    value: `${year}`,
-    pill: only('year', year),
-  })),
 ];
 
 /**

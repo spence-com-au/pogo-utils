@@ -6,6 +6,8 @@
 import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
 import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { nameOf } from '../pokemon/names.js';
+import POKEMON from '../pokemon/pokedex.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { cardsOf } from './cards.js';
 import { judging, type Verdict } from './judge.js';
@@ -446,7 +448,7 @@ test('the origin terms read off the export’s `originDetailCase`', () => {
   expect(ask('raid, research, rocket, gbl, snapshot', NEWER)).toBe('unsure');
 });
 
-test('the catch date is counted in days where the reader is, and in the year it fell in', () => {
+test('the catch date is counted in days since the catch, and in the year it fell in', () => {
   // Caught on 14 November 2023 (UTC), which is 1,113 days or so before the clock above, depending on the zone.
   expect(ask('age1000-1200 & year2023', PIKACHU)).toBe('yes');
   expect(ask('age0', PIKACHU)).toBe('no');
@@ -456,32 +458,27 @@ test('the catch date is counted in days where the reader is, and in the year it 
 });
 
 /**
- * Two moments by the local clock, built inside the swept body, because a date built at module scope is in whatever zone
- * the machine is in. The June pairs straddle midnight by an hour, so only a count of calendar days where the reader is
- * can tell a day old from a same-day catch. The clock-change pairs span a 25- or 23-hour day in one of the swept zones,
- * so a count of 86,400,000ms spans is a day out there.
+ * The game's reading of a catch date, which is the same wherever the reader is: `age` counts whole 24-hour periods
+ * since the catch and `year` is the year in UTC. Checked in the game on 2026-12-11 (#1606), where `age0`, `age0-7` and
+ * `year2020` found 37, 213 and 917, and calendar days and years in Sydney gave 5, 196 and 916. Each moment is built
+ * inside the swept body, because a date built at module scope is in whatever zone the machine is in.
  */
-testEveryZone('the catch date is a calendar day old past midnight, whatever the zone and its clock changes', () => {
-  const askAt = (query: string, caught: Date, now: Date) =>
-    judging({ rows: ROWS, data: DATA, now: now.getTime() })(read(query).tree as Node, {
-      ...PIKACHU,
-      caught: caught.getTime(),
-    });
+testEveryZone('the catch date is counted in 24-hour periods and its year in UTC, whatever the zone', () => {
+  const askAt = (query: string, caught: number, now: number) =>
+    judging({ rows: ROWS, data: DATA, now })(read(query).tree as Node, { ...PIKACHU, caught });
+  const hours = (count: number) => count * 3_600_000;
 
-  // Yesterday evening is a day old an hour into today, and the same evening is not yet.
-  expect(askAt('age1', new Date(2026, 5, 10, 23, 30), new Date(2026, 5, 11, 0, 30))).toBe('yes');
-  expect(askAt('age0', new Date(2026, 5, 10, 23, 30), new Date(2026, 5, 11, 0, 30))).toBe('no');
-  expect(askAt('age0', new Date(2026, 5, 11, 0, 30), new Date(2026, 5, 11, 23, 30))).toBe('yes');
-
-  // New York's clocks go back on 1 November 2026 and Sydney's forward on 4 October, so those days are 25 and 23 hours
-  // long: 23:30 the evening before to 00:30 the day after is two days, and 00:30 to 23:30 on the day itself is none.
-  for (const [month, day] of [
-    [10, 1],
-    [9, 4],
-  ] as const) {
-    expect(askAt('age2', new Date(2026, month, day - 1, 23, 30), new Date(2026, month, day + 1, 0, 30))).toBe('yes');
-    expect(askAt('age0', new Date(2026, month, day, 0, 30), new Date(2026, month, day, 23, 30))).toBe('yes');
+  // An hour across midnight, the reader's or UTC's, is no day at all, and a day is 24 hours to the moment.
+  for (const caught of [new Date(2026, 5, 10, 23, 30).getTime(), Date.UTC(2026, 5, 10, 23, 30)]) {
+    expect(askAt('age0', caught, caught + hours(1))).toBe('yes');
+    expect(askAt('age0', caught, caught + hours(24) - 1)).toBe('yes');
+    expect(askAt('age1', caught, caught + hours(24))).toBe('yes');
   }
+
+  // The last moment of 2020 in UTC is 2020 though it is 2021 in Sydney, and the first of 2021 is 2021 though it is
+  // still 2020 in New York.
+  expect(askAt('year2020', Date.UTC(2020, 11, 31, 23, 59, 59, 999), NOW)).toBe('yes');
+  expect(askAt('year2021', Date.UTC(2021, 0, 1), NOW)).toBe('yes');
 });
 
 test('a regional form is its region and not Kanto’s', () => {
@@ -773,6 +770,17 @@ test('the Remote Trade tag is the tag the game names that, and a tag of the read
   expect(judge(named('#remote trade'), PIKACHU)).toBe('no');
 });
 
+test('the Remote Trade tag the export marks is a tag to `#` and to `#remote` as well as to the chip', () => {
+  // The fixture's Flabébé is the one the export marks `markedRemoteTradable`, and Pikachu and Marowak carry tags of the
+  // reader's own.
+  const found = (query: string) => ROWS.filter((row) => ask(query, row) === 'yes').map((row) => row.raw.formName);
+
+  expect(found('#')).toEqual(['PikachuNormal', 'MarowakAlola', 'FlabebeBlue']);
+  expect(found('#remote trade')).toEqual(['FlabebeBlue']);
+  expect(found('#remote')).toEqual(['FlabebeBlue']);
+  expect(found('!#')).not.toContain('FlabebeBlue');
+});
+
 test('a name pill whose text is a catalogue term reads as that term', () => {
   // `IDS_BY_TERM`'s doc comment has it: a name pill holding `dark` is the Dark type, and a link can carry `@fire`,
   // `@special`, `@weather` and `@3move` as name pills too. The grid reads each the way a typed query of it does —
@@ -946,6 +954,7 @@ function judgesPreset(id: string, cases: readonly (readonly [label: string, row:
 
 test('the Legacy moves preset finds a species holding its own legacy move and no other pairing', () => {
   const tree = presetOf('legacymoves');
+  const NAMES = new Map(Object.entries(POKEMON).map(([constant, species]) => [Number(species), nameOf(constant)]));
 
   // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
   const holdingOnly = (dex: number, term: string): Row => {
@@ -956,10 +965,13 @@ test('the Legacy moves preset finds a species holding its own legacy move and no
       throw new Error(`the game data has no ${name ?? term}`);
     }
 
+    // Named as the game names it and nothing else, the preset finding a species by its name.
     return {
       ...PIKACHU,
       dex,
-      species: `#${dex}`,
+      species: NAMES.get(dex) ?? `#${dex}`,
+      nickname: null,
+      tags: [],
       form: null,
       costume: [],
       slots: slot === '1' ? [move, null, null] : [null, move, null],

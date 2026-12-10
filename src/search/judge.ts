@@ -140,9 +140,6 @@ const barOf = (iv: number) => (iv === 0 ? 0 : iv === 15 ? 4 : Math.min(Math.ceil
  */
 const numberOf = (row: Row) => row.dex ?? row.number;
 
-/** The calendar day a moment falls on where the reader is, so a Pokémon caught yesterday evening is a day old. */
-const dayOf = (time: number) => Math.floor((time - new Date(time).getTimezoneOffset() * 60_000) / 86_400_000);
-
 /** Whether any of these slots holds a move the game data has no name for, which is a move all the same. */
 const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move === 'number');
 
@@ -503,10 +500,17 @@ export function judging({ rows, data, now }: Collection) {
         return maxLevel(row, 'spirit');
       case 'count':
         return known(counts.get(numberOf(row)));
+
+      // Whole 24-hour periods since the catch, wherever the reader is. Checked in the game on 2026-12-11 at 09:50 AEDT
+      // (#1606), `age0` found 37 and `age0-7` 213, as periods do over the export, where calendar days in Sydney give 5
+      // and 196 and calendar days in UTC 37 and 212.
       case 'age':
-        return known(dayOf(now) - dayOf(row.caught));
+        return known(Math.floor((now - row.caught) / 86_400_000));
+
+      // The year in UTC, wherever the reader is: in the same check `year2020` found 917, UTC's count, where Sydney's
+      // calendar gives 916.
       case 'year':
-        return known(new Date(row.caught).getFullYear());
+        return known(new Date(row.caught).getUTCFullYear());
 
       // Left to the game, for the reasons `terms.ts` gives them.
       default:

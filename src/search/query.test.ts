@@ -22,6 +22,8 @@ import {
   toFragment,
   type State,
 } from './query.js';
+import { cardsOf } from './cards.js';
+import { current } from './optimise.js';
 import { group, isGroup, leafText, NESTING, type Node } from './tree.js';
 import { PRESETS, RANGES, TERMS_BY_ID, type Preset } from './terms.js';
 
@@ -144,56 +146,116 @@ test('a preset written as a query composes that query, or the clauses its bracke
    * and a new query preset fails here until its names are listed.
    */
   const meant: Record<string, readonly string[]> = {
-    apex: [],
+    apex: ['lugia', 'ho-oh'],
     legacymoves: [
+      'pikachu',
       '@grass knot',
+      'grimer',
+      'muk',
+      'koffing',
+      'weezing',
       '@1acid',
+      'chansey',
       '@psybeam',
+      'staryu',
+      'starmie',
+      'porygon',
+      'pichu',
       '@quick attack',
+      'shedinja',
       '@bite',
+      'dialga',
       '@roar of time',
+      'palkia',
       '@spacial rend',
+      'tornadus',
       '@bleakwind storm',
+      'thundurus',
       '@wildbolt storm',
+      'landorus',
       '@sandsear storm',
+      'pawmi',
       '@brick break',
     ],
     nundo: [],
     specialmoves: ['@frustration', '@return', 'smeargle'],
-    tradeable: [],
+    tradeable: ['meltan', 'melmetal'],
   };
 
   /*
-   * A preset written with brackets the game has none of, and the clauses it goes out as. Pinned to the character,
-   * because these are the clauses `terms.ts` wrote out by hand before the composer could, and anything longer is a
-   * string the reader pastes that has grown for nothing.
+   * A preset written with brackets the game has none of, and the clauses it goes out as: the species it names, then
+   * each of them ruled out unless it holds its move. Pinned to the character, so a string the reader pastes cannot grow
+   * for nothing.
    */
+  const species = 'pikachu,grimer,muk,koffing,weezing,chansey,staryu,starmie,porygon,pichu,shedinja,dialga,palkia';
   const sent: Record<string, string> = {
     legacymoves: [
-      '25,88,89,109,110,113,120,121,137,172,292,483,484,641,642,645,921',
+      `${species},tornadus,thundurus,landorus,pawmi`,
+      '!pikachu,@grass knot',
+      '!grimer,@1acid',
+      '!muk,@1acid',
+      '!koffing,@1acid',
+      '!weezing,@1acid',
+      '!chansey,@psybeam',
+      '!staryu,@quick attack',
+      '!starmie,@quick attack',
+      '!porygon,@quick attack',
+      '!pichu,@quick attack',
+      '!shedinja,@bite',
+      '!dialga,@roar of time',
+      '!palkia,@spacial rend',
+      '!tornadus,@bleakwind storm',
+      '!thundurus,@wildbolt storm',
+      '!landorus,@sandsear storm',
+      '!pawmi,@brick break',
+    ].join(' & '),
+  };
+
+  /*
+   * And what Compact sends, each species as its dex number where that is no longer. Two keep a name everywhere:
+   * `porygon` reaches Porygon2 and Porygon-Z as well, so `pory` is shorter than the three numbers, and `muk` is inside
+   * Pyukumuku's name, a reading `dexOf` will not guess at. A ruled-out name as long as its number keeps its fragment,
+   * which rules out more where the number would rule out less: `kof` is `109` beside the other species and `!kof`
+   * beside its move.
+   */
+  const compact: Record<string, string> = {
+    apex: '249-250&shadow,purified&research',
+    legacymoves: [
+      '25,88,109-110,113,120-121,172,292,483-484,641-642,645,921,muk,pory',
       '!25,@grass knot',
-      '!88-110,@1acid',
+      '!88,@1acid',
+      '!muk,@1acid',
+      '!kof,@1acid',
+      '!110,@1acid',
       '!113,@psybeam',
-      '!120-172,@quick attack',
+      '!120,@quick attack',
+      '!121,@quick attack',
+      '!pory,@quick attack',
+      '!pic,@quick attack',
       '!292,@bite',
       '!483,@roar of time',
       '!484,@spacial rend',
       '!641,@bleakwind storm',
-      '!642,@wildbolt storm',
+      '!thu,@wildbolt storm',
       '!645,@sandsear storm',
       '!921,@brick break',
-    ].join(' & '),
+    ].join('&'),
+    nundo: '0attack&0defense&0hp',
+    specialmoves: '@special&!@frustration&!@return&!sme',
+    tradeable: '!shadow&!traded&!mythical,808-809',
   };
   const nameTexts = (node: Node): string[] =>
     isGroup(node) ? node.parts.flatMap(nameTexts) : node.kind === 'name' ? [node.text] : [];
   const written = PRESETS.flatMap((preset) => ('query' in preset ? [preset] : []));
 
   expect(written.map(({ id }) => id)).toEqual(Object.keys(meant));
+  expect(written.map(({ id }) => id)).toEqual(Object.keys(compact));
 
   for (const preset of written) {
     const tree = presetTree(preset);
 
     expect(compose(state(tree)).query, preset.label).toBe(sent[preset.id] ?? preset.query);
+    expect(current(state(cardsOf(tree), true)).query, preset.label).toBe(compact[preset.id]);
     expect(nameTexts(tree), preset.label).toEqual(meant[preset.id]);
   }
 });
