@@ -8,16 +8,13 @@ import { expect, test } from 'vitest';
 import { Bench, type Field } from './bench.mts';
 import { NO_STAGE_PAIR, NO_STAGES } from './damage.mts';
 import { place } from './layout.mts';
-import { type Card } from './party.mts';
 import { BENCH, BENCH_ANCHOR } from './play.mts';
 import { nextOut } from './strategy.mts';
 import { DATA } from '../../testing/game-master.mts';
+import { cards } from './test-helpers.mts';
 
 /** A stream frame's size, which the bench's cards are placed on. */
 const SCREEN = { width: 360, height: 760 };
-
-/** A party of cards whose silhouettes named `species`, and of which nothing else was read. */
-const cards = (species: readonly string[]): Card[] => species.map((name) => ({ species: name, cp: null }));
 
 /**
  * A frame of the fight against a Salamence of CP 2480, both sides whole with both shields, `party`'s slot `slot` out at

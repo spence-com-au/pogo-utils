@@ -13,16 +13,13 @@
  * beside it, Falinks and Avalugg beside Metagross, Wyrdeer and Tapu Bulu beside Xerneas.
  */
 
-import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
-import { decodePng } from '../../core/png.mts';
 import { useWasmEngine } from '../../core/node/test-wasm.mts';
 import { readCps, readParty } from './party.mts';
+import { fixture } from './node/test-fixture.mts';
 import { ICONS } from './node/test-fixtures.mts';
 
 afterAll(useWasmEngine());
-
-const png = (path: string) => decodePng(readFileSync(new URL(path, import.meta.url)));
 
 test.each([
   ['menu-party', ['Latias', 'Mamoswine', 'Giratina']],
@@ -31,7 +28,7 @@ test.each([
   ['menu-pixel8-party', ['Absol', 'Stunfisk', 'Wartortle']],
   ['menu-pixel8-party-master', ['Palkia', 'Metagross', 'Xerneas']],
 ])('%s holds %o', (name, party) => {
-  expect(readParty(png(`fixtures/${name}.png`), ICONS)).toEqual(party);
+  expect(readParty(fixture(name), ICONS)).toEqual(party);
 });
 
 /**
@@ -41,7 +38,7 @@ test.each([
 test('a card no species is clearly nearest is declined rather than guessed', () => {
   const others = ICONS.filter(({ species }) => ['Hippowdon', 'Seismitoad', 'Hariyama', 'Crustle'].includes(species));
 
-  expect(readParty(png('fixtures/menu-party.png'), others).slice(1)).toEqual([null, null]);
+  expect(readParty(fixture('menu-party'), others).slice(1)).toEqual([null, null]);
 });
 
 // The cards' CPs off both phones.
@@ -55,5 +52,5 @@ test.each([
   ['menu-party-full', [1435, 1451, 1444]],
   ['menu-party-master', [3796, 3748, 3813]],
 ])('%s shows CPs %o', async (name, cps) => {
-  expect(await readCps(png(`fixtures/${name}.png`))).toEqual(cps);
+  expect(await readCps(fixture(name))).toEqual(cps);
 });
