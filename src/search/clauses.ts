@@ -383,7 +383,7 @@ function factored(node: Node): Node {
  * product of none is one, so an empty `any` would be a clause of nothing at all, which is why it is read as the
  * unfinished group it is.
  */
-export function size(node: Node): number {
+function size(node: Node): number {
   if (!isGroup(node)) {
     return leafText(node) === null ? 0 : 1;
   }
@@ -514,7 +514,7 @@ function absorbed(all: readonly (readonly Leaf[])[]) {
  * bullets are `{search}{text}` and `@{search}`, both of them the phrase against the start of a token; `@3counter`
  * puts a `3` in between and is a case the reference does not record, so there is no span to claim it comes to. These
  * notes are the phrases the game is *known* to get wrong, which is the contract the negations above are held to as
- * well — a reading nothing records is left unnamed rather than guessed at.
+ * well, so a reading nothing records is not one of them.
  *
  * The span is spelled by the writer that composes one, rather than carried in the table beside the floor: a note
  * quoting a string nothing produces is a note that can go stale on its own.

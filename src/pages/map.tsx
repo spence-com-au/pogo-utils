@@ -144,8 +144,7 @@ function buildPopup(name: string, detail: string, copyLabel: string, text: strin
 /**
  * A copy button that says how it went: the Search page's copy icon, turned to a tick for a moment once a copy has
  * worked. A copy that failed leaves the icon be, the toast saying so in words a tick has no opposite for. Its own
- * component so the tick is state belonging to the one button rather than a timer and a captured label in a WeakMap
- * keyed by element, which is what it took to do this to a node.
+ * component so the tick is state belonging to the one button.
  */
 function CopyButton({ text, title, onCopied }: { text: string; title: string; onCopied: (ok: boolean) => void }) {
   const [copied, setCopied] = useState(false);
@@ -308,8 +307,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     mapRef.current = map;
 
-    // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to take them with
-    // it — which the imperative page never had to say, the map living as long as the document did.
+    // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to remove them.
     return () => {
       map.remove();
       mapRef.current = null;
@@ -418,8 +416,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       /*
        * One fit or the other, never both. Leaflet animates a zoom of less than `zoomAnimationThreshold` levels as a CSS
-       * transition and defers the move to its end, so fitting the world first and the event second left the transition
-       * to finish afterwards and restore the world. Ordering cannot fix it.
+       * transition and defers the move to its end, so fitting the world first and the event second would leave the
+       * transition to finish afterwards and restore the world. Ordering cannot fix it.
        */
       if (!focusEvent(read)) {
         const world = L.featureGroup([...routes.map((r) => r.line), ...cities.map((c) => c.marker)]);
@@ -637,7 +635,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     /*
      * One fit, not two, for the reason the load effect gives: selecting an entry with its own pan and then widening to
-     * the set landed the wide view and had it silently undone a moment later.
+     * the set would land the wide view and have it silently undone a moment later.
      */
     const layers = [...routes.map((route) => route.line), ...places.map((city) => city.marker)];
 

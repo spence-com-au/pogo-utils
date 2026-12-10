@@ -27,7 +27,7 @@
 import FAMILIES from '../pokemon/evolutions.json' with { type: 'json' };
 import { nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
-import { GROUPS, IDS_BY_TERM, RANGES_BY_ID, SPAN, type Group as Category, type Term } from './terms.js';
+import { CATEGORIES, IDS_BY_TERM, RANGES_BY_ID, SPAN, type Category, type Term } from './terms.js';
 import { inGameTerms } from './clauses.js';
 import { isGroup, leafText, whole, type Group, type Leaf, type Node } from './tree.js';
 import { compose, type Search } from './query.js';
@@ -55,8 +55,8 @@ export interface Lossy {
 
 /**
  * Every species as the name a search sees and the dex number it answers to. The name is the one the game displays and
- * the name box writes, lower case, so `farfetch'd` reaches Farfetch'd and the constant's own `farfetchd` reaches
- * nothing, as it does in the game.
+ * the typeahead's species row writes, lower case, so `farfetch'd` reaches Farfetch'd and the constant's own `farfetchd`
+ * reaches nothing, as it does in the game.
  */
 const SPECIES = Object.entries(POKEMON).map(([constant, species]) => ({
   dex: Number(species),
@@ -276,7 +276,7 @@ function shortName(token: string, negated: boolean): { text: string; spans: Span
 
 /** Every category a term belongs to, by term id, so a junction's parts can be sorted into the ones they came from. */
 const CATEGORY_BY_TERM = new Map(
-  GROUPS.flatMap((category) => category.terms.map((term) => [term.id, category] as [string, Category])),
+  CATEGORIES.flatMap((category) => category.terms.map((term) => [term.id, category] as [string, Category])),
 );
 
 type TermPill = Leaf & { kind: 'term' };
@@ -519,7 +519,7 @@ function short(node: Node, told: Told): Node {
   }
 
   // Each category settled among this junction's own parts, which neither reads nor disturbs the spans below.
-  for (const category of GROUPS) {
+  for (const category of CATEGORIES) {
     const pills = parts.filter((part) => {
       const pill = termPill(part);
 

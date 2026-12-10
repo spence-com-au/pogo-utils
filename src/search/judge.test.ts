@@ -3,7 +3,6 @@
  * reader types them and read through `parse.js` into the tree the page holds.
  */
 
-import { multiplierOf } from '../core/game-master.mts';
 import { all, any, assignments, holds, named, no, yes } from '../testing/search.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
@@ -237,7 +236,7 @@ test('shadow, purified and costume are the export’s own flags', () => {
 });
 
 test('powered past 40 is a level above 40, and level 40 itself is not', () => {
-  const at = (level: number): Row => ({ ...PIKACHU, levels: [level] });
+  const at = (level: number): Row => ({ ...PIKACHU, level });
 
   expect(ask('candyxl', at(40.5))).toBe('yes');
   expect(ask('candyxl', at(40))).toBe('no');
@@ -246,8 +245,8 @@ test('powered past 40 is a level above 40, and level 40 itself is not', () => {
 
 test('powered past 40 counts the power-ups the export keeps apart from the rest of the multiplier', () => {
   // The fixture's Dragonite is at 20 on its `cpMultiplier` alone and at 50 with `additionalCpMultiplier` added (#1351).
-  expect(DRAGONITE.raw.cpMultiplier).toBeLessThan(multiplierOf(DATA, 40) ?? NaN);
-  expect(DRAGONITE.levels).toEqual([50]);
+  expect(DRAGONITE.raw.cpMultiplier).toBeLessThan(DATA.cpm.find(([level]) => level === 40)?.[1] ?? NaN);
+  expect(DRAGONITE.level).toBe(50);
   expect(ask('candyxl', DRAGONITE)).toBe('yes');
 });
 
@@ -789,8 +788,9 @@ test('the fourth slot holds the mega move while the Mega Evolution lasts', () =>
   expect(ask('@4weather', PIKACHU)).toBe('unsure');
 });
 
-test('a tag pill the Tag box builds completes the name as the game does', () => {
-  // The Tag panel's help has the game completing a tag name, so `#keep` finds a tag called `keepers`.
+test('a `#` name pill completes the tag’s name as the game does', () => {
+  // The community phrase list's `#{tag}` row has the game completing a tag name, so `#keep` finds a tag called
+  // `keepers`.
   expect(judge(named('#keep'), PIKACHU)).toBe('yes');
   expect(judge(named('#keepers'), PIKACHU)).toBe('yes');
   expect(judge(named('#other'), PIKACHU)).toBe('no');

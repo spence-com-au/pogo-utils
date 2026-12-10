@@ -22,7 +22,7 @@ import { fixture } from '../testing/fixture.mts';
 import POKEMON from '../pokemon/pokedex.js';
 import {
   bounded,
-  GROUPS,
+  CATEGORIES,
   IDS_BY_TERM,
   isLegacyMove,
   LEGACY_MOVES,
@@ -45,12 +45,12 @@ const DATA = JSON.parse(
 const ticks = (text: string) => [...text].filter((character) => character === '`').length;
 
 test('every help sentence closes the backticks it opens', () => {
-  const open = GROUPS.filter((category) => ticks(category.help ?? '') % 2 === 1);
+  const open = CATEGORIES.filter((category) => ticks(category.help ?? '') % 2 === 1);
 
   // Whether any of them quotes at all is the other half: this would pass just as quietly over a table of plain prose.
   expect({
     open: open.map((category) => category.id),
-    quotes: GROUPS.some((category) => ticks(category.help ?? '') > 0),
+    quotes: CATEGORIES.some((category) => ticks(category.help ?? '') > 0),
   }).toEqual({ open: [], quotes: true });
 });
 
@@ -62,7 +62,7 @@ test('every help sentence closes the backticks it opens', () => {
 test('no label leans on the heading above it to say what it is', () => {
   const bare = new Set(['all', 'any', 'both', 'either', 'neither', 'none']);
   const leans = (label: string) => bare.has(label.trim().toLowerCase());
-  const labels = [...GROUPS.flatMap((category) => category.terms), ...RANGES].map((one) => one.label);
+  const labels = [...CATEGORIES.flatMap((category) => category.terms), ...RANGES].map((one) => one.label);
 
   // `caught` is the other half, as above: the filter would report an empty list just as quietly over no labels at all.
   expect({ leaning: labels.filter(leans), caught: leans('Any'), some: labels.length > 0 }).toEqual({
@@ -82,7 +82,7 @@ test('no range is named the same as a term, and no two terms the same as each ot
    * Terms against each other is the same fault one table over, `TERMS_BY_ID` being flat across every group: the four
    * groups that read a type hold eighteen words apiece and only the `id` prefix keeps `fire` from meaning four things.
    */
-  const terms = GROUPS.flatMap((category) => category.terms.map((term) => term.id));
+  const terms = CATEGORIES.flatMap((category) => category.terms.map((term) => term.id));
   const shared = RANGES.filter((range) => terms.includes(range.id)).map((range) => range.id);
 
   /*
@@ -104,13 +104,16 @@ test('every word the game reads as a term is one term’s alone, and lower case'
    * a spelling that is also another chip's word would move that word onto this chip without a sound. The reader folds
    * what was typed before looking it up, so a word with a capital in it would never be found at all.
    */
-  const words = GROUPS.flatMap((category) => category.terms).flatMap((term) => [term.term, ...(term.spellings ?? [])]);
+  const words = CATEGORIES.flatMap((category) => category.terms).flatMap((term) => [
+    term.term,
+    ...(term.spellings ?? []),
+  ]);
 
   // Whether any term has a second spelling is the other half, as with the ticks above.
   expect({
     repeated: words.length - IDS_BY_TERM.size,
     capitals: words.filter((word) => word !== word.toLowerCase()),
-    spelt: GROUPS.some((category) => category.terms.some((term) => (term.spellings ?? []).length > 0)),
+    spelt: CATEGORIES.some((category) => category.terms.some((term) => (term.spellings ?? []).length > 0)),
   }).toEqual({ repeated: 0, capitals: [], spelt: true });
 });
 
@@ -191,12 +194,12 @@ test('every legacy move names a move and takes in no other its species learns', 
 
 /**
  * The Region chips once took the form adjectives as their labels, which is how someone looking for a regional form
- * usually says the name — "Alolan Vulpix" rather than "Alola Vulpix". The labels moved to the region's own name, so
- * the adjective lives in `aliases` now: the sheet's search box reads it, and typing `alolan` still finds the Alola
- * chip. A reader going by the longer name would otherwise have the Region group fall out of the sheet.
+ * usually says the name — "Alolan Vulpix" rather than "Alola Vulpix". The labels moved to the region's own name, so the
+ * adjective lives in `aliases` now: the typeahead reads it, and typing `alolan` still finds the Alola chip. A reader
+ * going by the longer name would otherwise have the Region group fall out of the suggestions.
  */
 test('typing a region-form adjective still finds its Region chip', () => {
-  const region = GROUPS.find((category) => category.id === 'form');
+  const region = CATEGORIES.find((category) => category.id === 'form');
   const pairs: readonly (readonly [string, string])[] = [
     ['kantonian', 'kanto'],
     ['johtonian', 'johto'],

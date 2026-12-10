@@ -1,7 +1,7 @@
 /**
- * The rows the name box offers, which close a gap nothing else here can: `pokedex.js` names a species by a constant
- * with its punctuation dropped, so a reader can type `farfetchd` where the game answers to `Farfetch'd`. The fold is
- * on the matching side and the row writes the game's own spelling back.
+ * The species rows the Search box's typeahead offers, which close a gap nothing else here can: `pokedex.js` names a
+ * species by a constant with its punctuation dropped, so a reader can type `farfetchd` where the game answers to
+ * `Farfetch'd`. The fold is on the matching side and the row writes the game's own spelling back.
  *
  * So every failure here is a query that looks right and finds the wrong thing, or nothing — and a row is taken on
  * trust and pasted into a search that drives a mass transfer, so none of it surfaces as an error.

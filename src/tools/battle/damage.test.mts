@@ -4,7 +4,7 @@
  */
 
 import { expect, test } from 'vitest';
-import { cpOf, multiplierOf, type Form } from '../../core/game-master.mts';
+import { cpOf, type Form } from '../../core/game-master.mts';
 import {
   afterThrow,
   buildsOf,
@@ -58,7 +58,7 @@ test('a CP read is matched exactly where some spread shows it, rank 1 among thos
     defense: 15,
     stamina: 15,
   });
-  expect(build && cpOf(azumarill, build.iv, multiplierOf(DATA, build.level) ?? 0)).toBe(1500);
+  expect(build && cpOf(azumarill, build.iv, DATA.cpm.find(([level]) => level === build.level)?.[1] ?? 0)).toBe(1500);
   expect(rankOne(DATA, azumarill, 9), 'below the floor of 10').toBe(null);
 });
 
