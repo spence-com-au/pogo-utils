@@ -1,16 +1,17 @@
 /**
  * The cards the Search box lays a query out as, and the trees that arrive in some other shape.
  *
- * The property everything here rests on is that laying a tree out as cards never changes what it searches for: a card
- * is a clause, so the string composed from the cards has to be the string composed from the tree they came from.
+ * The property everything here rests on is that laying a tree out never changes what it searches for: the string
+ * composed from what the box draws has to be the string composed from the tree it came from.
  */
 
 import { expect, test } from 'vitest';
 
 import { all, any, named, no, shape, treeOf, yes } from '../testing/search.js';
-import { asCards, cardsOf, pillsOf } from './cards.js';
-import { compose, fromFragment } from './query.js';
-import { type Group, type Node } from './tree.js';
+import { asCards, cardsOf } from './cards.js';
+import { compose, emptyState, fromFragment, toFragment } from './query.js';
+import { CLAUSES, clausesOf } from './clauses.js';
+import { isGroup, update, type Group, type Leaf, type Node } from './tree.js';
 
 /** The cards a tree is laid out as, which every test here expects to exist. */
 function cards(tree: Node): Group {
@@ -41,12 +42,29 @@ test('a link holding an empty group loads without it', () => {
   expect(shape(cards(tree))).toEqual({ all: ['pikachu'] });
 });
 
-test('a tree deeper than cards is multiplied out into the clauses its string is written as', () => {
+test('a tree with brackets in it is kept as it was arranged, and writes the string its clauses come to', () => {
   const tree = treeOf('(pikachu&shiny),(pumpkaboo&xxl)');
   const laid = cards(tree);
 
-  expect(laid.parts.every((card) => pillsOf(card).length > 0)).toBe(true);
+  expect(shape(laid)).toEqual({ all: [{ any: [{ all: ['pikachu', 'shiny'] }, { all: ['pumpkaboo', 'xxl'] }] }] });
   expect(written(laid)).toBe(written(tree));
+});
+
+test('a group joined the way the one holding it is, or holding one part, says nothing apart from it', () => {
+  expect(shape(cards(all(all(yes('shiny'), yes('lucky')), any(any(yes('fire'), yes('water')), yes('grass')))))).toEqual(
+    { all: ['shiny', 'lucky', { any: ['fire', 'water', 'grass'] }] },
+  );
+  expect(shape(cards(any(all(yes('shiny')), yes('lucky'))))).toEqual({ all: [{ any: ['shiny', 'lucky'] }] });
+});
+
+test('an edit inside a pair keeps the pairs, and so does the link it is written to', () => {
+  const laid = cards(treeOf('(pikachu&shiny),(grimer,muk&lucky)'));
+
+  // The second pair's `muk` taken out, which leaves its species a pill of their own.
+  const edited = cardsOf(update(laid, [0, 1, 0, 1], () => null));
+
+  expect(shape(edited)).toEqual({ all: [{ any: [{ all: ['pikachu', 'shiny'] }, { all: ['grimer', 'lucky'] }] }] });
+  expect(shape(cards(fromFragment(toFragment({ ...emptyState(), tree: edited })).tree))).toEqual(shape(edited));
 });
 
 test('a root joined with any is one card of alternatives', () => {
@@ -59,4 +77,17 @@ test('a tree spreading past what a search box takes has no cards', () => {
   expect(asCards(any(...pairs))).toBeNull();
   expect(shape(cardsOf(any(...pairs)))).toEqual({ all: [] });
   expect(shape(cardsOf(all(yes('shiny'))))).toEqual({ all: ['shiny'] });
+});
+
+test('filling in an empty span can spread a search past what a search box takes, which the page refuses', () => {
+  // Three OR'd groups of `side` pills multiply to `side`³ clauses, which fits; one pill more in a group does not. A
+  // span with neither end set writes nothing, so it is that one pill more only once an end is filled in.
+  const side = Math.floor(Math.cbrt(CLAUSES));
+  const pills = (at: number) => Array.from({ length: side }, (_, index) => named(`g${at}p${index}`));
+  const empty: Leaf = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
+  const laid = cards(any(all(...pills(0), empty), all(...pills(1)), all(...pills(2))));
+  const filled = update(laid, [0, 0, side], (node) => (isGroup(node) ? node : { ...node, from: 1500 }));
+
+  expect(asCards(filled)).toBeNull();
+  expect(clausesOf(filled).error).toContain(String(CLAUSES));
 });

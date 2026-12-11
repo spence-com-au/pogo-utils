@@ -185,8 +185,16 @@ test('a pill not left to the game is yes or no on every Pokémon the bundled gam
   expect(unsettled).toEqual([]);
 });
 
+/**
+ * A Slowpoke, whose King's Rock costs candy as well, for `item`: the made-up export holds no Pokémon that evolves by an
+ * item. It stands in this test alone, since the export holds no Slowpoke for `count` to count.
+ */
+const SLOWPOKE: Asked = { row: { ...PIKACHU, dex: 79, form: null }, said: 'a Slowpoke' };
+
 test('a pill left to the game is unsure on some Pokémon, or it would need no leaving', () => {
-  const settled = PILLS.filter((pill) => pill.leftToGame && !POKEMON.some(({ row }) => unsureOn(pill, row)));
+  const settled = PILLS.filter(
+    (pill) => pill.leftToGame && ![...POKEMON, SLOWPOKE].some(({ row }) => unsureOn(pill, row)),
+  );
 
   expect(settled.map(({ name }) => name)).toEqual([]);
 });
@@ -220,7 +228,6 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
       'mythical',
       'ultrabeast',
       'eggsonly',
-      'item',
       'tradeevolve',
       'evolvequest',
       'fusion',
@@ -261,7 +268,7 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
   {
     what: 'a costume the game master has no name for',
     row: { ...PIKACHU, costume: null, costumeEvolves: null },
-    unsure: ['item', 'tradeevolve', 'evolvequest', 'costume(…)'],
+    unsure: ['tradeevolve', 'evolvequest', 'costume(…)'],
   },
   {
     // One of the two can evolve and the other cannot, but Pikachu evolves by candy alone, so the evolutions settle.

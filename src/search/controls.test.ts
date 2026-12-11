@@ -203,7 +203,7 @@ test('every state the ends can hold empties, in no more than three picks', () =>
 /*
  * And a bound the control would not offer is still offered while it is set, which is the difference between a level a
  * reader cannot pick and one the end cannot show. A tree arrives holding a `from` of nought from the top input or a
- * link — `buddy0` is the documented spelling of *never a buddy* — and a `select` whose value matches none of its
+ * link — `buddy0` is the documented spelling of *no buddy level* — and a `select` whose value matches none of its
  * options selects nothing, rendering the end blank over a query matching the whole of storage.
  */
 

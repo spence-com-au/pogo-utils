@@ -39,7 +39,7 @@ const SPELLINGS: Record<string, string> = {
 };
 
 /**
- * Text with its first letter capitalised and the rest left as written: `never a buddy` is `Never a buddy`.
+ * Text with its first letter capitalised and the rest left as written: `no buddy level` is `No buddy level`.
  *
  * `charAt` rather than `text[0]`, which is `string | undefined` to the checker because the text could be empty — as a
  * segment `titleise` splits would be given a constant spelled `A__B`. None is, checked over every constant

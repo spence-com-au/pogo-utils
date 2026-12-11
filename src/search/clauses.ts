@@ -768,12 +768,11 @@ export function readsAsSpecies(node: Node): boolean {
   return loose && size(tree) <= CLAUSES;
 }
 
-/**
- * The pills of each clause a query comes to, or null where it spreads past `CLAUSES`. Exported for `cards.js`, which
- * lays a tree out as these when it is deeper than a card can draw: the cards are then the clauses the string is
- * written from, and nothing the Builder shows is a rearrangement the string does not make.
- */
-export function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
+/** Whether a query can be written at all, inside `CLAUSES` once rewritten: what `cards.js` lets into the box. */
+export const fits = (node: Node): boolean => size(fitted(node).tree) <= CLAUSES;
+
+/** The pills of each clause a query comes to, or null where it spreads past `CLAUSES`. */
+function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
   const { tree } = fitted(node);
 
   if (size(tree) > CLAUSES) {

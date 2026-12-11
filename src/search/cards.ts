@@ -1,54 +1,63 @@
 /**
- * The query as the Search box lays it out: cards that all have to match, each holding pills of which any one will do.
- * That is the game's own shape — clauses joined by `&`, alternatives within one joined by `,` — so a card is a clause,
- * and the string Copy writes is the cards as they stand rather than a rearrangement of them.
+ * The query as the Search box lays it out: the tree as it was arranged, pills in groups that each ask for all of their
+ * parts or any of them, drawn as nested boxes. The root is an `all`, the game's own string being clauses joined by `&`,
+ * so a pill typed on its own beside the rest is one more thing to match.
  *
- * In the tree, a card is one part of the root `all`: a pill on its own, or an `any` of pills. Nothing deeper, which is
- * what `asCards` holds every tree to on its way in — a link or a typed query with brackets in it arrives multiplied out
- * into the clauses `clauses.js` would have written it as anyway.
+ * A typed query, a link or a built-in filter with brackets in it keeps them, so Legacy moves reads as the pairs of
+ * species and move it is made of. The string Copy writes is `clauses.ts`'s business: the game takes no brackets, so
+ * that string is the tree multiplied out into clauses, and the box no longer has to look like it.
  */
 
-import { spreadOut } from './clauses.js';
-import { emptyTree, group, isGroup, type Group, type Leaf, type Node } from './tree.js';
-
-/** The pills one card holds. */
-export const pillsOf = (card: Node): readonly Leaf[] =>
-  isGroup(card) ? card.parts.filter((part): part is Leaf => !isGroup(part)) : [card];
-
-/** A card holding these pills, or nothing where there are none. A lone pill is a card itself, not an `any` of one. */
-const cardOf = (pills: readonly Leaf[]): Node | null => {
-  const [only] = pills;
-
-  return only === undefined ? null : pills.length === 1 ? only : group('any', pills);
-};
-
-/** Whether a tree is already cards: an `all` at the root, and nothing under it deeper than an `any` of pills. */
-const drawable = (tree: Node): tree is Group =>
-  isGroup(tree) &&
-  tree.junction === 'all' &&
-  tree.parts.every((part) => !isGroup(part) || (part.junction === 'any' && part.parts.every((one) => !isGroup(one))));
+import { fits } from './clauses.js';
+import { emptyTree, group, isGroup, type Group, type Node } from './tree.js';
 
 /**
- * Any tree as cards, or null where it multiplies out past what a search box takes.
- *
- * A tree already in the shape is tidied rather than rewritten: an empty card goes and an `any` of one pill becomes that
- * pill, so every edit can pass through here and the link stays the shortest spelling of the cards on screen. Only a
- * deeper tree is spread out, and a pill asking nothing yet — a span with neither end set — is lost from one, there
- * being no clause for it to be written in.
+ * A node with the groups that say nothing taken out, or null where nothing is left. An empty group goes, a group of one
+ * part is that part, and a group joined the way the one holding it is joins its parts into that one, `a & (b & c)`
+ * being `a & b & c`. Each is a shape an edit leaves behind — a removal can empty a group or leave it one pill — and a
+ * link a stranger wrote can carry any of them.
  */
-export function asCards(tree: Node): Group | null {
-  const cards = drawable(tree) ? tree.parts.map(pillsOf) : spreadOut(tree);
+function tidy(node: Node): Node | null {
+  if (!isGroup(node)) {
+    return node;
+  }
 
-  return cards === null
-    ? null
-    : group(
-        'all',
-        cards.map(cardOf).filter((card) => card !== null),
-      );
+  const parts = node.parts.flatMap((part) => {
+    const kept = tidy(part);
+
+    if (kept === null) {
+      return [];
+    }
+
+    return isGroup(kept) && kept.junction === node.junction ? kept.parts : [kept];
+  });
+
+  const [only] = parts;
+
+  return only === undefined ? null : parts.length === 1 ? only : { ...node, parts };
 }
 
 /**
- * A tree as the cards the page draws. One spreading past what a search box takes has none: only a hand-made link can
+ * Any tree as the box lays it out, or null where it multiplies out past what a search box takes.
+ *
+ * Every edit passes through here, so the link stays the shortest spelling of what is on screen.
+ */
+export function asCards(tree: Node): Group | null {
+  if (!fits(tree)) {
+    return null;
+  }
+
+  const kept = tidy(tree);
+
+  if (kept === null) {
+    return emptyTree();
+  }
+
+  return isGroup(kept) && kept.junction === 'all' ? kept : group('all', [kept]);
+}
+
+/**
+ * A tree as the box draws it. One spreading past what a search box takes has nothing to draw: only a hand-made link can
  * arrive like that, the top input refusing such a query before it reaches here.
  */
 export const cardsOf = (tree: Node): Group => asCards(tree) ?? emptyTree();

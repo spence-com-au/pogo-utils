@@ -1042,6 +1042,28 @@ test('a branch carries the one gender it takes, and a form the `_NOEVOLVE` costu
   expect(togetic?.allowNoEvolve).toStrictEqual(['April 2020']);
 });
 
+/** Zygarde's ten percent form as the dump has it: Zygarde Cells, and no `candyCost` at all. */
+test('a branch that costs no candy says so', async () => {
+  const forms = await formsOf([
+    species('V0718_POKEMON_ZYGARDE_TEN_PERCENT', {
+      pokemonId: 'ZYGARDE',
+      form: 'ZYGARDE_TEN_PERCENT',
+      evolutionBranch: [
+        {
+          evolution: 'ZYGARDE',
+          evolutionItemRequirement: 'ITEM_BEANS',
+          form: 'ZYGARDE_FIFTY_PERCENT',
+          evolutionItemRequirementCost: 50,
+        },
+      ],
+    }),
+  ]);
+
+  expect(forms.find((f) => f.dex === 718)?.evolutions).toStrictEqual([
+    { species: 'Zygarde', item: true, trade: false, quest: false, noCandy: true },
+  ]);
+});
+
 /**
  * Minior's Meteor shell, which the change of form mid-battle on its bare template turns it into, and Cramorant's two,
  * which the dump lists under its own spelling, `AlternateForms`. The core the shell breaks open into, and every form no
