@@ -74,15 +74,10 @@ export interface Atom {
 
   /**
    * The name the game reads as this atom, for one whose every value has one: `tag(keep)` is `#keep`. `clauses.ts`
-   * writes that in its place, as it writes `NATIVE`'s terms for the atoms with only some values the game can take.
+   * writes that in its place, as it writes `NATIVE`'s terms for the atoms with only some values the game can take, and
+   * `judge.ts` judges the atom as that name rather than by `judge`, so Copy and the cards always agree.
    */
   native?: (value: string) => string;
-
-  /**
-   * Judged as the name `native` writes rather than by `judge`, for an atom whose answer needs the game master that
-   * `judge.ts` holds: `family(pika)` is judged as `+pika` is, so the cards and Copy cannot disagree.
-   */
-  judgedAsNative?: true;
 
   /**
    * The id of the group in `terms.ts` the Search box lists the atom's row under, for one the game can always spell:
@@ -201,7 +196,6 @@ const REGISTRY: readonly Atom[] = [
       () => null,
     ),
     native: (value) => `+${value.toLowerCase()}`,
-    judgedAsNative: true,
     group: 'evolution',
   },
 

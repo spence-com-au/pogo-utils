@@ -883,8 +883,9 @@ export function judging({ rows, data, now }: Collection) {
       // error.
       const atom = ATOMS.get(node.name);
 
-      // An atom that needs the game master, as `family(…)` does, is judged as the name Copy writes for it.
-      if (atom?.judgedAsNative && atom.native) {
+      // An atom the game can always spell is judged as the name Copy writes for it, so the two cannot disagree:
+      // `tag(keep)` as `#keep`, and `family(pika)` as `+pika`, whose family only the game master here can read.
+      if (atom?.native) {
         return byName(atom.native(node.value), row);
       }
 
