@@ -324,6 +324,16 @@ test('a filter ruled out is its search ruled out, as a bracketed group is', () =
   expect(copied('!filter(Nundo) & shiny')).toBe('!0attack,!0defense,!0hp & shiny');
 });
 
+test('a blank pill in a filter does not stop it being ruled out', () => {
+  const blank: Node = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
+  const tree: Node = { kind: 'group', junction: 'all', parts: [treeOf('shiny'), treeOf('lucky'), blank] };
+
+  storeOwnFilters([{ label: 'Blank', fragment: toFragment({ ...emptyState(), tree }) }]);
+
+  expect(copied('!filter(Blank)')).toBe(copied('!shiny,!lucky'));
+  expect(copied('!filter(Blank) & 4*')).toBe('!shiny,!lucky & 4*');
+});
+
 test('a filter can refer to another, and saving one again changes every search that names it', () => {
   storeOwnFilters([own('Rare', 'filter(Nundo),shiny')]);
 

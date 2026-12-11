@@ -21,7 +21,7 @@ import { loadChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
 import { builtInTree, fromFragment } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
-import { isGroup, type Leaf, type Node } from './tree.js';
+import { isGroup, leafText, type Leaf, type Node } from './tree.js';
 
 /**
  * Where the reader's own filters are stored. The key keeps the name they had before they were called filters, so a
@@ -206,11 +206,21 @@ export const isReference = (node: Node): node is Extract<Leaf, { kind: 'atom' }>
 /**
  * The node with its every part ruled out, which is De Morgan's law: a ruled-out `all` is an `any` of ruled-out parts.
  * `tree.js` keeps negation on the pills alone, so this is how `!filter(Nundo)` rules a whole filter out.
+ *
+ * A part that asks nothing, such as a range with no bounds or an empty group, goes first. Beside others in an `all` it
+ * drops out, but turned into an `any` it would leave the whole group asking nothing, ruling out nothing at all.
  */
 export const negated = (node: Node): Node =>
   isGroup(node)
-    ? { ...node, junction: node.junction === 'all' ? 'any' : 'all', parts: node.parts.map(negated) }
+    ? {
+        ...node,
+        junction: node.junction === 'all' ? 'any' : 'all',
+        parts: node.parts.filter((part) => !asksNothing(part)).map(negated),
+      }
     : { ...node, negated: !node.negated };
+
+/** Whether a part writes no clauses of its own: a pill with no text yet, or a group of nothing else. */
+const asksNothing = (node: Node): boolean => (isGroup(node) ? node.parts.every(asksNothing) : leafText(node) === null);
 
 /**
  * The tree with each `filter(…)` in it replaced by that filter's search, and a filter that refers to another expanded
