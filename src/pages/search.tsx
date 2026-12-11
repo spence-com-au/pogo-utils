@@ -1,11 +1,11 @@
 /**
  * The search-string builder page: one box at the top that holds the search, and the favourites and the results below.
  *
- * Every clause has to match and any one pill in a clause will do, which is the game's own shape — `&` between clauses,
- * `,` within one — so the pills in the box *are* the clauses, and the string Copy writes says what they say.
- * `cards.js` holds every tree to that shape, a link or a typed query with brackets in it arriving multiplied out.
+ * The box draws the search as it was arranged: pills in groups, each asking for all of its parts or any of them, a
+ * group inside another drawn inside it. A typed query, a link or a preset with brackets in it keeps them (`cards.js`),
+ * and the string Copy writes is that tree multiplied out into the clauses the game takes, it taking no brackets.
  *
- * **The box shows the search two ways, and focus is the hinge.** While the reader is not typing it holds the clauses as
+ * **The box shows the search two ways, and focus is the hinge.** While the reader is not typing it holds the search as
  * pills, which is the form worth pressing: a press on one rules it out or back in, its ✕ takes it off and a span's ends
  * are boxes of their own. Pressed anywhere else, it turns into the text of the search, each word tinted by what it
  * reads as and the word at the caret offered whatever it could become (`complete.js`). Leaving it lays the text back
@@ -13,8 +13,9 @@
  * reader finds what there is.
  *
  * **The brackets the game has none of are typed here all the same**, because a search is often easier to say that way
- * and `parse.js` reads them either way. So the box keeps the reader's own text while it shows pills, and only on the
- * way into an empty box is the composed string seeded: brackets a reader typed come back with them.
+ * and `parse.js` reads them either way. So the box keeps the reader's own text while it shows pills, and on the way
+ * into an empty box the tree is written back with its brackets (`arranged`), so a group edited as pills comes back as
+ * one.
  *
  * Nothing here knows how a clause is written. The page asks `compose` what the query says and draws what it answers.
  */
@@ -36,7 +37,7 @@ import { ticked } from '../ticked.js';
 import { stepped } from '../search/species.js';
 import { RANGES_BY_ID, type Range } from '../search/terms.js';
 import { boxText, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
-import { asCards, cardsOf, pillsOf } from '../search/cards.js';
+import { asCards, cardsOf } from '../search/cards.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import {
   awaiting,
@@ -98,9 +99,9 @@ function withBound(node: Node, edge: Edge, bound: number | null): Node {
 }
 
 /**
- * The state a link describes, laid out as clauses.
+ * The state a link describes, laid out as the box draws it.
  *
- * A tree spreading past what a clause layout takes — the one shape a hand-made link can arrive in, the box's parser
+ * A tree spreading past what a search box takes — the one shape a hand-made link can arrive in, the box's parser
  * refusing to send one — is kept as it stands rather than lost to `cardsOf`'s empty-tree fallback, so the refusal says
  * why the box is empty and the fragment stays in the address bar rather than being written back out as an empty query.
  * `importTyped` likewise refuses to swap an over-cap tree for an empty box, though it keeps the pills it had rather
@@ -207,15 +208,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const { query, unshortened, rewrites, lossy, error, localOnly, mishandled } = current(state);
   const root = cardsOf(state.tree);
 
-  /**
-   * Whether the text the pills were read from fits only with its names read as species. Read off `raw`, since laying
-   * that text out is where it happens: the pills are the clauses it came to, and an edit to them wipes `raw` with it.
-   */
-  const asSpecies = useMemo(() => {
-    const { tree } = read(raw);
-
-    return tree !== null && readsAsSpecies(tree);
-  }, [raw]);
+  /** Whether the search fits only with its names read as species, which the line under the box says. */
+  const asSpecies = useMemo(() => readsAsSpecies(state.tree), [state.tree]);
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -338,9 +332,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * A whole arrangement put in the box in place of the one there, which is what a preset, a favourite and a pasted link
-   * each are, laid out as clauses on the way in. A span box being typed in names a path in the tree being replaced, and
-   * `raw` becomes `text`, the arrangement as written where it came as text, since the reader's typed form no longer
-   * describes this tree. The refusal under the box goes too — it was about text that no longer sits there.
+   * each are, laid out as the box draws it on the way in. A span box being typed in names a path in the tree being
+   * replaced, and `raw` becomes `text`, the arrangement as written where it came as text, since the reader's typed form
+   * no longer describes this tree. The refusal under the box goes too — it was about text that no longer sits there.
    *
    * `view` is the grouping and order to lay the results out in, which a favourite always carries and a preset only
    * sometimes does (`presetView`); without one, the reader's own stays.
@@ -370,7 +364,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * The pills with one edit made to them. Every change to the arrangement comes through here, and through `cardsOf` on
-   * the way out, so a clause a removal has left with one pill or none is tidied whichever edit it was. `raw` is wiped
+   * the way out, so a group a removal has left with one pill or none is tidied whichever edit it was. `raw` is wiped
    * with every pill edit, the typed form the reader left behind no longer describing the tree, and the refusal under
    * the box goes for the same reason.
    */
@@ -736,21 +730,22 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * One clause: a pill on its own, or the pills of which any one will do, drawn together so the `or` between them reads
-   * as holding them apart from the `and` outside. A pill's path is the clause's own where the clause is that one pill,
-   * and a level deeper where it is an `any` of them.
+   * One part of the search: a pill, or a group drawn together so the word between its parts reads as holding them apart
+   * from the one outside. A group inside a group is drawn inside it, however deep, and a path is a place in the tree.
    */
-  function renderClause(clause: Node, at: number) {
-    if (!isGroup(clause)) {
-      return renderPill(clause, [at]);
+  function renderNode(node: Node, path: Path) {
+    if (!isGroup(node)) {
+      return renderPill(node, path);
     }
 
+    const any = node.junction === 'any';
+
     return (
-      <span class="any" role="group" aria-label="Any of these">
-        {pillsOf(clause).map((leaf, index) => (
+      <span class={any ? 'any' : 'all'} role="group" aria-label={any ? 'Any of these' : 'All of these'}>
+        {node.parts.map((part, index) => (
           <Fragment key={index}>
-            {index > 0 && <span class="joint">or</span>}
-            {renderPill(leaf, [at, index])}
+            {index > 0 && <span class="joint">{any ? 'or' : 'and'}</span>}
+            {renderNode(part, [...path, index])}
           </Fragment>
         ))}
       </span>
@@ -885,7 +880,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 {root.parts.map((clause, at) => (
                   <Fragment key={at}>
                     {at > 0 && <span class="joint">and</span>}
-                    {renderClause(clause, at)}
+                    {renderNode(clause, [at])}
                   </Fragment>
                 ))}
 
