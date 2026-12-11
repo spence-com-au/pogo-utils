@@ -924,7 +924,7 @@ export function judging({ rows, data, now }: Collection) {
     return within(RANGES_BY_ID.has(node.id) ? value(node.id, row) : unknown);
   }
 
-  return function judge(node: Node, row: Row): Verdict {
+  function judge(node: Node, row: Row): Verdict {
     if (!isGroup(node)) {
       // A pill that writes nothing asks nothing, which is the search for everything, and so does one the game drops.
       if (leafText(node) === null || drops(node)) {
@@ -945,5 +945,18 @@ export function judging({ rows, data, now }: Collection) {
 
     // An empty group asks nothing, so an `any` of nothing is the search for everything as much as an `all` is.
     return verdicts.includes('unsure') ? 'unsure' : settles === 'no' || verdicts.length === 0 ? 'yes' : 'no';
-  };
+  }
+
+  /**
+   * The judge, carrying the number a range reads of a Pokémon where the export settles it to one, which `stand-in.ts`
+   * builds its spans from. Null where it holds none or only narrows it: a sparse range's missing value, a buddy level
+   * short of Best, a Mega level.
+   */
+  return Object.assign(judge, {
+    exactly: (id: string, row: Row): number | null => {
+      const read = id === 'megalevel' || !RANGES_BY_ID.has(id) ? null : value(id, row);
+
+      return read !== null && read[0] === read[1] ? read[0] : null;
+    },
+  });
 }

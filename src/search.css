@@ -1109,6 +1109,41 @@ body[data-page='search'] {
     font-size: 0.85em;
   }
 
+  /**
+   * The offer of a search the game can read for one it cannot, under the count: its button wears the order's pill, and
+   * the search it found sits beside it, free to break, since it can run long.
+   */
+
+  .stand-in {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .results .stand-in .back {
+    margin-bottom: 0;
+  }
+
+  /* Inside an open group, under the way back, it keeps the same gap above the cards the way back does. */
+
+  .results .back + .stand-in {
+    margin-bottom: 12px;
+  }
+
+  .stand-in code {
+    padding: 1px 5px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--panel);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    overflow-wrap: anywhere;
+  }
+
   /* The order's pill, which the Group button and the way back from a group wear too, so they read as one set. */
 
   .sort select,

@@ -1082,6 +1082,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           onSort={(sort) => setState((was) => settled({ ...was, sort }))}
           folded={collapsed.includes('results')}
           onFold={() => toggleCollapsed('results')}
+          local={localOnly.length > 0 && unknown.length === 0 && error === null}
         />
       </main>
 
