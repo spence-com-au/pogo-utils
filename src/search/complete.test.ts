@@ -231,6 +231,38 @@ test('a named level is found by its name and writes its number', () => {
   expect(completions('great').find((row) => row.writes === 'buddy3')).toMatchObject({ label: 'Great Buddy' });
 });
 
+test('a named level typed as its number is offered its name, and the levels above it', () => {
+  const named = (typed: string) => completions(typed).map(({ writes: wrote, label }) => [wrote, label]);
+
+  expect(named('buddy4')).toEqual([
+    ['buddy4', 'Ultra Buddy'],
+    ['buddy4-', 'Ultra Buddy or better'],
+  ]);
+  expect(named('buddy5')).toEqual([['buddy5', 'Best Buddy']]);
+});
+
+test('a span of named levels is offered by their names', () => {
+  const named = (typed: string) => completions(typed).map(({ writes: wrote, label }) => [wrote, label]);
+
+  expect(named('buddy4-')).toEqual([['buddy4-', 'Ultra Buddy or better']]);
+  expect(named('buddy-3')).toEqual([['buddy-3', 'Great Buddy or lower']]);
+  expect(named('buddy2-4')).toEqual([['buddy2-4', 'Good Buddy to Ultra Buddy']]);
+  expect(named('buddy5-')).toEqual([['buddy5-', 'Best Buddy']]);
+
+  // Read as the search box reads them: turned the right way up, and a nought after the dash opening the top.
+  expect(named('buddy4-2')).toEqual([['buddy2-4', 'Good Buddy to Ultra Buddy']]);
+  expect(named('buddy2-0')).toEqual([['buddy2-', 'Good Buddy or better']]);
+  expect(named('buddy0-3')).toEqual([['buddy0-3', 'Great Buddy or lower']]);
+
+  // Every Pokémon, a level that is its own row, or past the top: nothing to name.
+  for (const typed of ['buddy0-', 'buddy-5', 'buddy0-5', 'buddy0-0', 'buddy-0', 'buddy4-4', 'buddy6']) {
+    expect(named(typed).filter(([wrote]) => wrote !== 'buddy0')).toEqual([]);
+  }
+
+  // A range whose values the game does not name is left to its number.
+  expect(named('candykm3-')).toEqual([]);
+});
+
 test('a move slot is found by what it is called', () => {
   expect(writes('fast')).toContain('@1');
   expect(writes('@')).toEqual(expect.arrayContaining(['@special', '@3move', '@fire']));

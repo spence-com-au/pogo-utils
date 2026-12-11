@@ -20,8 +20,8 @@ import { ATOMS } from './atoms.js';
 import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
-import { CATEGORIES, RANGES, wanted, type Category } from './terms.js';
-import { spanned } from './tree.js';
+import { CATEGORIES, RANGES, RANGES_BY_ID, wanted, type Category } from './terms.js';
+import { leafText, spanned, whole } from './tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
 /** One row the box offers. */
@@ -140,6 +140,49 @@ const LEVEL_ROWS: readonly Entry[] = RANGES.flatMap((range) =>
     row: { writes: spanned(range, `${level}`), label: capitalise(name), kind: range.label },
   })),
 );
+
+/**
+ * The row a span of a named level is offered by its names, which a reader typing numbers has no other way to read:
+ * `buddy2-4` is Good Buddy to Ultra Buddy, and `buddy4` also offers `buddy4-`, Ultra Buddy or better, which is the
+ * search that holds Best Buddy too. A level alone is already a row of its own, and a span over every level matches
+ * every Pokémon, so neither has one here.
+ *
+ * The span is the parser's own reading of the word, so what is offered is what the search box would make of it: an
+ * upside-down `buddy4-2` is Good Buddy to Ultra Buddy, `buddy2-0` is `buddy2-`, and `leafText` writes it back the way
+ * every other pill is written. The leaf cannot tell `buddy4` from `buddy4-4`, so whether a dash was typed is read off
+ * the text, a bare level being the one that also offers the levels above it.
+ */
+function namedSpans(sought: string): Completion[] {
+  const read = words(sought);
+  const leaf = read.length === 1 && read[0]?.start === 0 && read[0].end === sought.length ? read[0].leaf : undefined;
+  const range = leaf?.kind === 'range' ? RANGES_BY_ID.get(leaf.id) : undefined;
+  const levels = range?.levels ?? [];
+
+  if (leaf?.kind !== 'range' || range === undefined || levels.length === 0 || whole(leaf)) {
+    return [];
+  }
+
+  const name = (level: number) => capitalise(levels[level] ?? '');
+  const top = levels.length - 1;
+  const row = (writes: string | null, label: string): Completion[] =>
+    writes === null ? [] : [{ writes, label, kind: range.label }];
+  const { from, to } = leaf;
+
+  if (to === null) {
+    return from === null ? [] : row(leafText(leaf), from >= top ? name(top) : `${name(from)} or better`);
+  }
+
+  if (from === null || from === 0) {
+    return to === 0 ? [] : row(leafText(leaf), `${name(to)} or lower`);
+  }
+
+  if (from !== to) {
+    return row(leafText(leaf), `${name(from)} to ${name(to)}`);
+  }
+
+  // A single level is a row of its own; typed bare, it also offers itself and every level above.
+  return sought.includes('-') || from >= top ? [] : row(spanned(range, `${from}-`), `${name(from)} or better`);
+}
 
 const SLOT_ROWS: readonly Entry[] = SLOTS.map(([slot, label]) => ({
   row: { writes: `@${slot}`, label, kind: 'Move slots', help: SLOT_HELP },
@@ -290,6 +333,7 @@ export function completions(typed: string): Completion[] {
 
   return [
     ...leading.map(({ entry }) => entry.row),
+    ...namedSpans(sought),
     ...species,
     ...matched.filter((one) => one.rank === 2).map(({ entry }) => entry.row),
   ]
