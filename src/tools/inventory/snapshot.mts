@@ -93,7 +93,8 @@ export interface Mon {
    * `bonusIndividualStamina`, as the protocol package's `PokemonBonusStatLevelProto` names them. The user's export of
    * 2 December 2026 carries it on 439 Pokémon, all zero but a Rayquaza's Defence of 3, and that Rayquaza's IVs read
    * 15/15/15. A training raises a stat one point a task, to 15 at most, and cannot start on a Pokémon whose three are
-   * all 15, so the Rayquaza's Defence was 12 and the 15 is the trained one. Its CP was not checked against either.
+   * all 15, so the Rayquaza's Defence was 12 and the 15 is the trained one. Its CP bears that out: 3835 at level 40 in
+   * the export of 11 December 2026, which is what 15/15/15 gives, where 15/12/15 would give 3804 (#1481).
    */
   individualAttack: number;
   individualDefense: number;
