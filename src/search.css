@@ -1606,8 +1606,11 @@ body[data-page='search'] {
     line-height: 1.4;
   }
 
+  /* Each label in the text's own colour and a weight above its value's, so the two columns read apart at a glance. */
+
   .mon-detail dt {
-    color: var(--muted);
+    color: var(--text);
+    font-weight: 700;
   }
 
   .mon-detail dd {
@@ -1626,16 +1629,11 @@ body[data-page='search'] {
     font-style: normal;
   }
 
-  .mon-detail .percent {
-    font-weight: 700;
-  }
-
   /* The game's appraisal: a bar out of 15 for each stat, orange, and red where it is full. */
 
   .mon-detail .bars {
     display: grid;
     gap: 4px;
-    margin-top: 4px;
   }
 
   .mon-detail .bar {
