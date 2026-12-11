@@ -144,9 +144,17 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
  * Minior, Mimikyu, Unown — has no ordinary form to find, while the name its dex number derives is one `pogo_assets`
  * does not hold for most of them. A form the game has no artwork for draws the pixel sprite, or the species' render
  * where `speciesIcons` holds one, as Scatterbug's and Spewpa's patterns do.
+ *
+ * A Gigantamax Pokémon is drawn Gigantamax where `gigantamaxIcons` holds its species, and as any other where it does
+ * not: a game master vended before that table, or a species whose render `pogo_assets` does not have yet.
  */
 export function sprites(
-  { forms, costumeIcons, speciesIcons }: Pick<GameData, 'forms' | 'costumeIcons' | 'speciesIcons'>,
+  {
+    forms,
+    costumeIcons,
+    speciesIcons,
+    gigantamaxIcons = {},
+  }: Pick<GameData, 'forms' | 'costumeIcons' | 'speciesIcons'> & Partial<Pick<GameData, 'gigantamaxIcons'>>,
   icons: Icons,
 ): (row: Row) => string | null {
   const byName = new Map<string, { icon: string | null; shiny: string | null }>();
@@ -170,6 +178,13 @@ export function sprites(
   return (row) => {
     if (row.dex === null) {
       return null;
+    }
+
+    // A Gigantamax Pokémon looks the same whatever its form, so its render wins over the form's.
+    const gigantamax = row.max === 'gigantamax' ? gigantamaxIcons[row.dex] : undefined;
+
+    if (gigantamax !== undefined) {
+      return ICON_BASE + (row.shiny && gigantamax.shiny !== null ? gigantamax.shiny : gigantamax.icon);
     }
 
     const costume = row.costume?.length === 1 ? row.costume[0] : undefined;

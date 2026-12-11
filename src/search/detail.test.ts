@@ -1,0 +1,136 @@
+/**
+ * What the Search page's detail dialog says about one Pokémon from the made-up export, and where its arrows step.
+ */
+
+import { ROWS } from '../testing/export.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
+import { cardLabel, caughtOn, percentOf, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
+import { expect, test } from 'vitest';
+
+function row(index: number): Row {
+  const found = ROWS.find((one) => one.index === index);
+
+  if (!found) {
+    throw new Error(`the fixture has no row ${index}`);
+  }
+
+  return found;
+}
+
+/** Each fact as one line of text, so a whole dialog reads as a short table in a failure. */
+function said(fact: Fact): string {
+  switch (fact.kind) {
+    case 'text':
+      return `${fact.label}: ${fact.text}`;
+    case 'ivs':
+      return `${fact.label}: ${fact.ivs.attack}/${fact.ivs.defense}/${fact.ivs.stamina} ${fact.percent}%`;
+    case 'moves':
+      return `${fact.label}: ${fact.moves.map(({ name, legacy }) => (legacy ? `${name} (legacy)` : name)).join(', ')}`;
+    case 'pills':
+      return `${fact.label}: [${fact.pills.join('] [')}]`;
+    case 'lines':
+      return `${fact.label}: ${fact.lines.join(' | ')}`;
+  }
+}
+
+/** Pinned, so the dates read the same on every machine. */
+const AU = { locale: 'en-AU', timeZone: 'UTC' };
+
+const dialog = (one: Row) =>
+  Object.fromEntries(sectionsOf(one, AU).map(({ title, facts }) => [title, facts.map(said)]));
+
+test('lays out what the export holds of a Pokémon, section by section', () => {
+  expect(dialog(row(2))).toEqual({
+    Stats: ['IVs: 15/15/15 100%', 'Level: 25', 'HP: 120', 'Weight: 34.00 kg', 'Height: 1.30 m', 'Size: XL'],
+    Moves: ['Fast: Quick Attack', 'Charged: Discharge, Focus Blast'],
+    Identity: ['Species: Alolan Marowak', 'Gender: Female', 'Types: Fire / Ghost'],
+    History: ['Caught: 13 Sept 2020', 'Traded: Yes', 'Party Play: Caught in a party'],
+    Status: ['Tags: [Trade]'],
+  });
+});
+
+test('leaves out a row with nothing to say, and a section with no rows left', () => {
+  const bare: Row = {
+    ...row(1),
+    gender: 'none',
+    size: null,
+    tags: [],
+    moves: { fast: null, charged: [] },
+  };
+
+  const sections = dialog(bare);
+
+  expect(sections['Moves']).toBeUndefined();
+  expect(sections['Status']).toBeUndefined();
+  expect(sections['Stats']).not.toContain(expect.stringMatching(/^Size/));
+  expect(sections['Identity']).toEqual(['Species: Pikachu', 'Types: Electric']);
+  expect(sections['History']).toEqual(['Caught: 14 Nov 2023']);
+});
+
+test('names the nickname beside the species it stands in for', () => {
+  expect(dialog({ ...row(1), nickname: 'Sparky' })['Identity']).toEqual([
+    'Nickname: Sparky',
+    'Species: Pikachu',
+    'Gender: Male',
+    'Types: Electric',
+  ]);
+});
+
+test('names a costume the export settled on, and every one it might be where it did not', () => {
+  expect(dialog({ ...row(1), costume: ['Gofest 2026 Cap Red'] })['Identity']).toContain('Costume: Gofest 2026 Cap Red');
+  expect(dialog({ ...row(1), costume: ['Jan 2020', 'Party Hat'] })['Identity']).toContain(
+    'Costume: One of: Jan 2020, Party Hat',
+  );
+  expect(dialog({ ...row(1), costume: null })['Identity']).not.toContain(expect.stringMatching(/^Costume/));
+});
+
+test('shows the level with its boost, as the game and the CP do', () => {
+  expect(dialog({ ...row(1), level: 51, unboostedLevel: 50, bestBuddy: true })).toMatchObject({
+    Stats: expect.arrayContaining(['Level: 51']),
+    History: expect.arrayContaining(['Best Buddy: Yes']),
+  });
+  expect(dialog({ ...row(1), level: 40.5 })['Stats']).toContain('Level: 40.5');
+});
+
+test('says where it stands now, and the notes the export left on it', () => {
+  expect(
+    dialog({ ...row(1), defender: true, training: true, notes: ['form Foo is not in the game master'] })['Status'],
+  ).toEqual([
+    'Tags: [Keepers]',
+    'Gym: Defending a gym',
+    'Hyper Training: In training',
+    'Notes: form Foo is not in the game master',
+  ]);
+});
+
+test('puts the IVs as a whole percentage of perfect', () => {
+  expect(percentOf({ attack: 15, defense: 15, stamina: 15 })).toBe(100);
+  expect(percentOf({ attack: 15, defense: 14, stamina: 13 })).toBe(93);
+  expect(percentOf({ attack: 0, defense: 0, stamina: 0 })).toBe(0);
+});
+
+test('writes the catch date the reader’s way, on the day it was in their time zone', () => {
+  expect(caughtOn(1600000000000, AU)).toBe('13 Sept 2020');
+  expect(caughtOn(1600000000000, { locale: 'en-US', timeZone: 'UTC' })).toBe('Sep 13, 2020');
+  expect(caughtOn(1700000000000, { locale: 'en-AU', timeZone: 'Australia/Sydney' })).toBe('15 Nov 2023');
+});
+
+test('steps to the neighbour, and nowhere past either end', () => {
+  expect(stepFrom(3, 1, 10)).toBe(4);
+  expect(stepFrom(3, -1, 10)).toBe(2);
+  expect(stepFrom(0, -1, 10)).toBeNull();
+  expect(stepFrom(9, 1, 10)).toBeNull();
+});
+
+test('steps nowhere from a Pokémon a new search has taken out of the list', () => {
+  expect(stepFrom(-1, 1, 10)).toBeNull();
+});
+
+test('links the species’ Pokédex entry', () => {
+  expect(pokedexLink(105)).toBe('#/pokedex?n=105');
+});
+
+test('tells a screen reader what the card shows, the marks included', () => {
+  expect(cardLabel(row(2), ['Shiny', 'Background'])).toBe('Alolan Marowak, CP 1203, Shiny, Background');
+  expect(cardLabel(row(1), [])).toBe('Pikachu, CP 764, Favourite');
+});

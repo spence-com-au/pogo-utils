@@ -217,7 +217,7 @@ export const CATEGORIES: readonly Category[] = [
       { id: 'shiny', term: 'shiny', label: 'Shiny' },
       { id: 'lucky', term: 'lucky', label: 'Lucky' },
       { id: 'costume', term: 'costume', label: 'Costume' },
-      { id: 'candyxl', term: 'candyxl', label: 'Powered Past 40' },
+      { id: 'candyxl', term: 'candyxl', label: 'Powered Up Past Level 40' },
       { id: 'hypertraining', term: 'hypertraining', label: 'Hyper Training' },
     ],
   },
@@ -285,7 +285,7 @@ export const CATEGORIES: readonly Category[] = [
     id: 'evolution',
     label: 'Evolution',
     hue: 265,
-    help: '`New to the Dex` evolves into a species you have not registered.',
+    help: '`New to the Pokédex` evolves into a species you have not registered.',
     terms: [
       {
         id: 'evolve',
@@ -296,14 +296,14 @@ export const CATEGORIES: readonly Category[] = [
       {
         id: 'evolvenew',
         term: 'evolvenew',
-        label: 'New to the Dex',
+        label: 'New to the Pokédex',
         leftToGame:
           'Needs the candy to evolve it now and the species in your Pokédex, which the export does not carry.',
       },
       {
         id: 'item',
         term: 'item',
-        label: 'Needs an Item',
+        label: 'Needs an Evolution Item',
         leftToGame: 'Needs the candy to evolve it, which the export does not carry.',
       },
       { id: 'tradeevolve', term: 'tradeevolve', label: 'Evolves Free After Trade' },
@@ -333,7 +333,7 @@ export const CATEGORIES: readonly Category[] = [
   },
   {
     id: 'origin',
-    label: 'How you got it',
+    label: 'Origin',
     hue: 200,
 
     /*
@@ -392,7 +392,7 @@ export const CATEGORIES: readonly Category[] = [
   },
   {
     id: 'kept',
-    label: 'Kept aside',
+    label: 'Favourites and Tags',
     hue: 35,
     help: 'Worth ruling out before a mass transfer.',
     terms: [
@@ -656,7 +656,7 @@ const RANGE_TABLE = [
   { id: 'maxmove', prefix: 'maxmove', label: 'Max Attack Level', min: 1, max: 3, sparse: true },
   { id: 'maxguard', prefix: 'maxguard', label: 'Max Guard Level', min: 1, max: 3, sparse: true },
   { id: 'maxspirit', prefix: 'maxspirit', label: 'Max Spirit Level', min: 1, max: 3, sparse: true },
-  { id: 'count', prefix: 'count', label: 'How Many You Have', min: 1, max: 99999 },
+  { id: 'count', prefix: 'count', label: 'Quantity', min: 1, max: 99999 },
   {
     id: 'countcandy',
     prefix: 'countcandy',
@@ -675,7 +675,7 @@ const RANGE_TABLE = [
   {
     id: 'distance',
     prefix: 'distance',
-    label: 'Kilometres From Home',
+    label: 'Kilometres from Current Location',
     max: 40000,
     bareIsCeiling: true,
     leftToGame: 'Needs where you are in the game, which the export does not carry.',
