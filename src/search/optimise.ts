@@ -33,7 +33,7 @@ import FAMILIES from '../pokemon/evolutions.json' with { type: 'json' };
 import { CATEGORIES, RANGES_BY_ID, readsAsTag, SPAN, TERMS_BY_ID, type Category } from './terms.js';
 import { inGameTerms } from './clauses.js';
 import { dexOf } from './species.js';
-import { isGroup, leafText, whole, type Group, type Leaf, type Node } from './tree.js';
+import { arranged, isGroup, leafText, whole, type Group, type Leaf, type Node } from './tree.js';
 import { compose, type Search } from './query.js';
 
 /** A run of dex numbers, inclusive at both ends, which is every shape of number the game reads: `4` is `[4, 4]`. */
@@ -253,6 +253,9 @@ const namePill = (node: Node): (Leaf & { kind: 'name' }) | null =>
 /** One term pill as a node, which is the only shape the reductions below hand back. */
 const pillOf = (id: string, negated: boolean): TermPill => ({ kind: 'term', id, negated });
 
+/** A span of the dex as a pill, which is what a shortened name or a run of them is written as. */
+const dexPill = ([from, to]: Span, negated: boolean): Leaf => ({ kind: 'range', id: 'dex', from, to, negated });
+
 /**
  * What a junction writes for these pills and nothing else, so the two spellings weighed against each other below are
  * measured by the writer that will produce one of them rather than by a second copy of its join rules.
@@ -368,13 +371,9 @@ function shortSpans(junction: Group['junction'], parts: readonly Node[]): Node[]
 
   // One span is a dex pill, the most legible thing to leave on a card. Several are alternatives, so in an `any`
   // they go in as themselves and in an `all` they want a group of their own to be alternatives within.
-  const written = settled.map((span): Leaf => ({ kind: 'name', text: spansText([span]), negated: false }));
+  const written = settled.map((span) => dexPill(span, false));
   const replacement: readonly Node[] =
-    settled.length === 1
-      ? [{ kind: 'range', id: 'dex', from: only[0], to: only[1], negated: false }]
-      : junction === 'any'
-        ? written
-        : [{ kind: 'group', junction: 'any', parts: written }];
+    settled.length === 1 || junction === 'any' ? written : [{ kind: 'group', junction: 'any', parts: written }];
 
   return spliced(parts, taken, replacement);
 }
@@ -426,9 +425,16 @@ function short(node: Node, told: Told): Node {
       told.rewrites.push([name.text, shortened.text]);
     }
 
-    if (shortened.numbered) {
+    if (shortened.numbered && shortened.spans) {
       told.lossy.numbered = true;
-    } else if (shortened.text !== name.text) {
+
+      // As dex pills rather than a name holding digits, so `bySpecies` reads the species they are.
+      const pills = shortened.spans.map((span) => dexPill(span, name.negated));
+
+      return pills.length === 1 && pills[0] ? pills[0] : { kind: 'group', junction: 'any', parts: pills };
+    }
+
+    if (shortened.text !== name.text) {
       told.lossy.fragment = true;
     }
 
@@ -517,18 +523,18 @@ const EXACT: Lossy = { numbered: false, fragment: false };
  * Empty does not count as shorter: every star rating at once really does reduce to no clause at all, but a blank output
  * box beside cards full of pills reads as a page that has broken rather than as a search for everything.
  *
- * `unshortened` is the arrangement written out as it stands, which is what the top input seeds from when the reader
- * focuses an empty box: handed `query` with the toggle on, the next keystroke parses the shortened form and quietly
- * replaces every pill it rewrote. Each atom is as the reader typed it for the same reason, where `query` has the game's
- * term for it. Named here because it is already composed, and composing it again in the page would be the same work
- * done a second time per keystroke.
+ * `unshortened` is the arrangement written out as it stands, brackets and all (`arranged`), which is what the top input
+ * seeds from when the reader focuses an empty box: handed `query` with the toggle on, the next keystroke parses the
+ * shortened form and quietly replaces every pill it rewrote, and handed the clauses it would flatten every group the
+ * box draws. Each atom is as the reader typed it for the same reason, where `query` has the game's term for it.
  */
 export function current(state: Search) {
   const plain = compose({ ...state, optimise: false });
   const untouched = { rewrites: [] as readonly [string, string][], lossy: EXACT };
+  const unshortened = arranged(state.tree);
 
   if (!state.optimise) {
-    return { ...plain, unshortened: plain.typed, ...untouched };
+    return { ...plain, unshortened, ...untouched };
   }
 
   const { state: shortened, rewrites, lossy } = optimise(state);
@@ -536,5 +542,5 @@ export function current(state: Search) {
   const worth = shorter.query.length > 0 && shorter.query.length < plain.tight.length;
   const shown = worth ? { ...shorter, rewrites, lossy } : { ...plain, query: plain.tight, ...untouched };
 
-  return { ...shown, unshortened: plain.typed };
+  return { ...shown, unshortened };
 }

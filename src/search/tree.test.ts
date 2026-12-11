@@ -8,8 +8,10 @@
 import { expect, test, vi } from 'vitest';
 
 import { all, any, named, range, shape, yes } from '../testing/search.js';
-import { bounded, TERMS_BY_ID } from './terms.js';
-import { emptyTree, isGroup, leafLabel, leafText, update, type Leaf } from './tree.js';
+import { read } from './parse.js';
+import { presetTree } from './query.js';
+import { bounded, PRESETS, TERMS_BY_ID } from './terms.js';
+import { arranged, emptyTree, isGroup, leafLabel, leafText, update, type Leaf } from './tree.js';
 
 test('a pill writes the term the table gives it, and a name writes itself', () => {
   const shiny = TERMS_BY_ID.get('shiny');
@@ -156,4 +158,22 @@ test('an empty tree is a group with nothing in it, joined the way the game joins
   const tree = emptyTree();
 
   expect([tree.junction, tree.parts.length]).toEqual(['all', 0]);
+});
+
+test('a tree is written back with brackets only round an `all` inside an `any`, and reads back as itself', () => {
+  const pairs = any(all(named('pikachu'), yes('shiny')), all(any(named('grimer'), named('muk')), yes('lucky')));
+
+  expect(arranged(pairs)).toBe('(pikachu & shiny), (grimer,muk & lucky)');
+  expect(arranged(all(any(yes('fire'), yes('water')), yes('shiny')))).toBe('fire,water & shiny');
+
+  // A pill with nothing written yet is left out, and so is a pair it leaves empty or one pill.
+  const unfinished: Leaf = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
+
+  expect(arranged(any(all(unfinished), all(yes('shiny'), unfinished), yes('lucky')))).toBe('shiny, lucky');
+
+  for (const preset of PRESETS.filter((one) => 'query' in one)) {
+    const tree = presetTree(preset);
+
+    expect(read(arranged(tree)).tree, preset.label).toEqual(tree);
+  }
 });

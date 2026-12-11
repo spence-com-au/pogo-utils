@@ -28919,7 +28919,7 @@
         { "name": "Bulldoze", "fast": false }
       ],
       "family": "FAMILY_ZYGARDE",
-      "evolutions": [{ "species": "Zygarde", "item": true, "trade": false, "quest": false }],
+      "evolutions": [{ "species": "Zygarde", "item": true, "trade": false, "quest": false, "noCandy": true }],
       "shadowOnly": false,
       "genderless": true,
       "pokemonClass": "legendary"
@@ -28948,7 +28948,7 @@
         { "name": "Bulldoze", "fast": false }
       ],
       "family": "FAMILY_ZYGARDE",
-      "evolutions": [{ "species": "Zygarde", "item": true, "trade": false, "quest": false }],
+      "evolutions": [{ "species": "Zygarde", "item": true, "trade": false, "quest": false, "noCandy": true }],
       "shadowOnly": false,
       "genderless": true,
       "pokemonClass": "legendary"
@@ -38135,7 +38135,7 @@
         { "name": "Shadow Ball", "fast": false }
       ],
       "family": "FAMILY_GIMMIGHOUL",
-      "evolutions": [{ "species": "Gholdengo", "item": true, "trade": false, "quest": false }],
+      "evolutions": [{ "species": "Gholdengo", "item": true, "trade": false, "quest": false, "noCandy": true }],
       "shadowOnly": false,
       "genderless": true
     },

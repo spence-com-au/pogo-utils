@@ -278,7 +278,12 @@ export const CATEGORIES: readonly Category[] = [
         leftToGame:
           'Needs the candy to evolve it now and the species in your Pokédex, which the export does not carry.',
       },
-      { id: 'item', term: 'item', label: 'Needs an Item' },
+      {
+        id: 'item',
+        term: 'item',
+        label: 'Needs an Item',
+        leftToGame: 'Needs the candy to evolve it, which the export does not carry.',
+      },
       { id: 'tradeevolve', term: 'tradeevolve', label: 'Evolves Free After Trade' },
       { id: 'evolvequest', term: 'evolvequest', label: 'Needs a Buddy Task' },
       { id: 'fusion', term: 'fusion', label: 'Can Fuse' },
@@ -531,9 +536,13 @@ export const CATEGORIES: readonly Category[] = [
  * top four have names — the community phrase list spells the first two "0 = never buddies, 1 = buddies, never leveled
  * up" — so those read as descriptions. The pill's dropdowns are drawn from these, which is the only place a reader
  * meets a buddy level without already knowing what the number means.
+ *
+ * Level 0 is *no buddy level* rather than the phrase list's *never buddies*, because the game puts some Pokémon that
+ * have walked as a buddy there too: on one account checked over adb, `buddy0` found 58 more than the Pokémon that never
+ * walked, so a reader picking *never a buddy* got Pokémon they once walked (#1613).
  */
 const BUDDY_LEVELS: readonly string[] = [
-  'never a buddy',
+  'no buddy level',
   'buddied but never levelled up',
   'Good Buddy',
   'Great Buddy',
@@ -738,7 +747,8 @@ export const bounded = (value: number, range: Range) => Math.min(Math.max(value,
 
 /**
  * The lowest buddy level that has been a buddy at all, which is the bound *Safe to transfer* rules out from: level 0 is
- * everything never buddied, so reaching down to it would exclude nearly all of storage and leave nothing to transfer.
+ * most of what was never buddied, so reaching down to it would exclude nearly all of storage and leave nothing to
+ * transfer.
  */
 const EVER_BUDDIED = 1;
 
@@ -782,8 +792,8 @@ const NAMES = new Map(Object.entries(POKEMON).map(([constant, species]) => [spec
 
 /**
  * The search for every row of `LEGACY_MOVES`, said the way a reader would: each move with the species that hold it as a
- * legacy move, `(grimer,muk,koffing,weezing & @1acid)`, any one of which will do. The box shows a reader this text, and
- * `bySpecies` in `clauses.ts` writes it out as clauses the game takes.
+ * legacy move, `(grimer,muk,koffing,weezing & @1acid)`, any one of which will do. The box draws these pairs as they
+ * are, and `bySpecies` in `clauses.ts` writes them out as clauses the game takes.
  */
 function legacySearch(): string {
   const byMove = new Map<string, string[]>();

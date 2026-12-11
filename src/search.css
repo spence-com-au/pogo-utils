@@ -141,9 +141,13 @@ body[data-page='search'] {
     text-transform: uppercase;
   }
 
-  /** A clause of alternatives, held together inside a dashed line so its `or` reads as belonging to it alone. */
+  /**
+   * A group, held together inside a dashed line so the `or` or `and` between its parts reads as belonging to it alone.
+   * One inside another is drawn inside it, as Legacy moves' species and move are inside the `or` between the pairs.
+   */
 
-  .output .any {
+  .output .any,
+  .output .all {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;

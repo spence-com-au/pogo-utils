@@ -257,10 +257,12 @@ The string is written live, with a link that carries the whole arrangement so on
 arrangement saved as a favourite is that same link, stored under `pogo-utils:search:favourites` by
 [`src/search/favourites.ts`](src/search/favourites.ts).
 
-The pills are the game's own shape: clauses that all have to match, each holding pills of which any one will do. A pill
-is required or ruled out, which is one press on its face. That is complete over every search the game can express, and
-deliberately has no third thing in it: a negated group is the other junction with its pills negated — `!(a&b)` is
-`!a,!b` — so a typed query with brackets in it arrives multiplied out into clauses rather than kept as a group.
+The pills are drawn as the search was arranged: pills in groups, each asking for all of its parts or any of them, a
+group inside another drawn inside it. So a typed query, a link or a preset with brackets in it keeps them, and Legacy
+moves reads as the pairs of species and move it is made of. The game takes no brackets, so the string is the same search
+multiplied out into clauses that all have to match, each holding terms of which any one will do. A pill is required or
+ruled out, which is one press on its face, and a group has no third state: a negated group is the other junction with
+its pills negated — `!(a&b)` is `!a,!b` — so that is what a typed `!(…)` becomes.
 
 The terms live in one table, [`src/search/terms.ts`](src/search/terms.ts), and the completions are drawn from it, so
 adding or correcting one is still a single line.
@@ -278,7 +280,7 @@ game takes a second spelling of one, the term lists it under `spellings`: `favou
 `cp100-2000`, `countcandy248-`, `maxspirit1-`. A span's phrase sits _behind_ the numbers for the three IVs, `hp{N}`
 being the stat where `{N}hp` is the IV, which is the one shape a prefix alone could not write and the reason a range
 carries a `suffix` as well. Where the game names a range's values rather than counting them, the range carries those
-names as `levels` and the pill picks from them instead of taking digits: a buddy level is `0` for never a buddy through
+names as `levels` and the pill picks from them instead of taking digits: a buddy level is `0` for no buddy level through
 `5` for a Best Buddy, and `buddy2-` is Good Buddy or better. And anything else is the reader's **own text** — a name, a
 nickname, `@hydro pump`, `#keepers` — which is what the game does with a word it does not know, and so needs no kind of
 its own.
