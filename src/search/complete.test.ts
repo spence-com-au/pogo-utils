@@ -27,8 +27,11 @@ import { isGroup, leafText } from './tree.js';
 /** The rows a word is offered, as what each writes. */
 const writes = (typed: string) => completions(typed).map((row) => row.writes);
 
-/** Every row of every kind, which is the whole catalogue: what a reader can reach without typing a letter. */
-const catalogue = () => browse('').flatMap((kind) => browse(kind.opens ?? '').slice(1));
+/**
+ * Every row of every kind, which is the whole catalogue: what a reader can reach without typing a letter. A kind of one
+ * row is that row in the list of kinds, rather than a row opening it.
+ */
+const catalogue = () => browse('').flatMap((kind) => (kind.opens === undefined ? [kind] : browse(kind.opens).slice(1)));
 
 /** What an export with nothing in it holds, for a test the export plays no part in. */
 const NOTHING: Owned = {};
@@ -65,7 +68,9 @@ test('a word not yet started is offered a row for each kind, each opening the ro
 
   expect(kinds.map((row) => row.label).slice(0, 3)).toEqual(['Status', 'Rarity', 'Team GO Rocket']);
   expect(kinds.map((row) => row.label)).toEqual(expect.arrayContaining(['Type', 'Ranges', 'Local only', 'Move slots']));
-  expect(kinds.every((row) => row.writes === '' && row.opens === row.label)).toBe(true);
+  expect(
+    kinds.filter((row) => row.opens !== undefined).every((row) => row.writes === '' && row.opens === row.label),
+  ).toBe(true);
 
   // A kind names its first few rows, trailing off where there are more.
   expect(kinds.find((row) => row.label === 'Status')?.note).toBe('Shiny, Lucky, Costume…');
@@ -80,13 +85,26 @@ test('a word not yet started is offered a row for each kind, each opening the ro
   expect(browse('')).toEqual(kinds);
 });
 
-test('a kind that is no group follows the group it reads with, and the local-only atoms and the filters close the list', () => {
+test('a kind that is no group follows the group it reads with, and the local-only atoms and the filter close the list', () => {
   const kinds = browse('').map((row) => row.label);
   const from = (kind: string, count: number) => kinds.slice(kinds.indexOf(kind), kinds.indexOf(kind) + count);
 
   expect(from('Appraisal', 3)).toEqual(['Appraisal', 'Ranges', 'Buddy Level']);
   expect(from('Moves', 2)).toEqual(['Moves', 'Move slots']);
-  expect(kinds.slice(-2)).toEqual(['Local only', 'Filters']);
+  expect(kinds.slice(-2)).toEqual(['Local only', 'Filter']);
+});
+
+test('a kind of one row is offered as that row, with nothing to open', () => {
+  const filter = browse('').find((row) => row.writes === 'filter()');
+
+  expect(filter).toMatchObject({ label: 'Filter', kind: 'Filters', caret: 'filter('.length });
+  expect(filter?.opens).toBeUndefined();
+  expect(take('shiny & |', 'filter()')).toBe('shiny & filter(|)');
+
+  // Every kind still opened holds more than one row.
+  for (const kind of browse('').filter((row) => row.opens !== undefined)) {
+    expect(browse(kind.opens ?? '').length, kind.label).toBeGreaterThan(2);
+  }
 });
 
 test("a word begun is offered the game's terms ahead of a range or a slot matching it as well", () => {

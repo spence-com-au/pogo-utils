@@ -4,12 +4,13 @@
  * `species.js` is: what a row writes is the part worth checking without a DOM around it.
  *
  * **Three lists, by where the caret is.** A word not yet started is offered the catalogue's kinds — Status, Type,
- * Ranges and the rest — each a row that opens the rows of that kind, which is how a reader who does not know what to
- * type finds out what there is without reading the whole catalogue to do it. A word begun is offered a short, flat list
- * of what it could become, the kind of each row said beside it rather than over a run of them: headings over a list
- * that is a handful of rows long were most of what there was to read. And a caret between an atom's brackets is
- * offered values for it: the species for `species(…)` and `family(…)`, and the costumes, forms, nicknames, tags,
- * events and balls of the reader's own export for the six atoms that look for those.
+ * Ranges and the rest — each a row that opens the rows of that kind, or that kind's one row where it has only one, as
+ * Filters is `filter()`, which is how a reader who does not know what to type finds out what there is without reading
+ * the whole catalogue to do it. A word begun is offered a short, flat list of what it could become, the kind of each
+ * row said beside it rather than over a run of them: headings over a list that is a handful of rows long were most of
+ * what there was to read. And a caret between an atom's brackets is offered values for it: the species for `species(…)`
+ * and `family(…)`, and the costumes, forms, nicknames, tags, events and balls of the reader's own export for the six
+ * atoms that look for those.
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
  * an empty call, every named level by its own word and the move slots — with the species list behind them.
@@ -182,17 +183,24 @@ const PREVIEW = 3;
  * A row for each kind, which is what a word not yet started is offered: twenty-odd rows where the catalogue is nearly
  * two hundred. Each names its first few rows, a kind called *Mega and Max* saying little until it is seen to hold
  * Can Mega Evolve and Can Dynamax.
+ *
+ * A kind of one row is that row instead, as Filters is `filter()`: a row opening a list of one would be a step that
+ * shows nothing the row itself could not.
  */
-const KINDS: readonly Completion[] = [...BY_KIND].map(([kind, rows]) => ({
-  writes: '',
-  label: kind,
-  kind: '',
-  note: `${rows
-    .slice(0, PREVIEW)
-    .map((row) => row.label)
-    .join(', ')}${rows.length > PREVIEW ? '…' : ''}`,
-  opens: kind,
-}));
+const KINDS: readonly Completion[] = [...BY_KIND].map(([kind, rows]) =>
+  rows.length === 1 && rows[0] !== undefined
+    ? rows[0]
+    : {
+        writes: '',
+        label: kind,
+        kind: '',
+        note: `${rows
+          .slice(0, PREVIEW)
+          .map((row) => row.label)
+          .join(', ')}${rows.length > PREVIEW ? '…' : ''}`,
+        opens: kind,
+      },
+);
 
 /** The row heading a kind's own rows, which goes back to the kinds. */
 const BACK: Completion = { writes: '', label: 'All terms', kind: '', opens: '' };
