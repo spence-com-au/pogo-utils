@@ -235,6 +235,7 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
       'candykm',
       'form(…)',
       'species(…)',
+      'family(…)',
       'pika',
       '+pika',
       '+char',
