@@ -13,6 +13,7 @@ import {
   allFilters,
   loadHidden,
   loadOwnFilters,
+  referable,
   refersToItself,
   sameName,
   storeHidden,
@@ -240,6 +241,7 @@ export function SavingDialog({
   const [describing, setDescribing] = useState('');
   const [looping, setLooping] = useState(false);
   const { own, unsaved, changeOwnFilters } = filters;
+  const unreadable = naming.trim() !== '' && !referable(naming);
 
   /**
    * The pills saved as a filter under the name typed, the dialog staying open on a refusal to say so. A filter that
@@ -299,6 +301,9 @@ export function SavingDialog({
         <p class="help" hidden={!own.some(({ label }) => sameName(label, naming.trim()))}>
           This replaces your filter with that name.
         </p>
+        <p class="broken" role="alert" hidden={!unreadable}>
+          A search can't name this filter. Use a letter or a number, and leave out , &amp; | ! ; : and brackets.
+        </p>
         <p class="broken" role="alert" hidden={!looping}>
           This search uses the filter you are saving, so it would use itself. Take that filter out, or save under
           another name.
@@ -310,7 +315,7 @@ export function SavingDialog({
           <button type="button" class="use" onClick={() => dialogRef.current?.close()}>
             Cancel
           </button>
-          <button type="submit" class="confirm" disabled={naming.trim() === ''}>
+          <button type="submit" class="confirm" disabled={naming.trim() === '' || unreadable}>
             Save
           </button>
         </div>

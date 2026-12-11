@@ -30,7 +30,15 @@ import { copyHint } from '../platform.js';
 import { copyable, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { settled, withGroup, type View } from '../search/view.js';
-import { allFilters, isReference, loadCollapsed, lookup, storeCollapsed, toggled } from '../search/filters.js';
+import {
+  allFilters,
+  isReference,
+  loadCollapsed,
+  lookup,
+  referable,
+  storeCollapsed,
+  toggled,
+} from '../search/filters.js';
 import { current } from '../search/optimise.js';
 import { read } from '../search/parse.js';
 import { replaceQuery } from '../router.js';
@@ -174,8 +182,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** What the Filters panel and the saving dialog share: the saved lists and whether a write of them was refused. */
   const filters = useFilters();
 
-  /** Every filter's name, hidden ones too, which the box offers between the brackets of `filter(…)`. */
-  const named = allFilters(BUILT_IN_FILTERS, filters.own).map(({ label }) => label);
+  /** Each filter's name a search can hold, hidden ones too: what the box offers inside the brackets of `filter(…)`. */
+  const named = allFilters(BUILT_IN_FILTERS, filters.own)
+    .map(({ label }) => label)
+    .filter(referable);
 
   /**
    * The ids of the panels the reader has folded shut. State, not storage-every-render as the filters and the hidden

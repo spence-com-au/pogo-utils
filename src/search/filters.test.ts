@@ -23,6 +23,7 @@ import {
   loadOwnFilters,
   lookup,
   OWN_FILTERS_KEY,
+  referable,
   refersToItself,
   sameName,
   storeCollapsed,
@@ -337,6 +338,18 @@ test('a filter true of everything for a blank pill in an any matches nothing rul
 
   expect(copied('!filter(Open)')).toBe('shiny & !shiny');
   expect(new Set(ROWS.map((row) => JUDGE(expanded(treeOf('!filter(Open)')), row)))).toEqual(new Set(['no']));
+});
+
+test('a name the box cannot read inside filter(…) is one saving refuses, and every built-in can be read', () => {
+  for (const name of ['Nundo', 'Safe to transfer', 'Raid 5★', ' Rare ']) {
+    expect(referable(name), name).toBe(true);
+  }
+
+  for (const name of ['⭐', 'Raid: 5★', 'Best :)', 'a, b', 'x & y', '!rare']) {
+    expect(referable(name), name).toBe(false);
+  }
+
+  expect(BUILT_IN_FILTERS.filter(({ label }) => !referable(label))).toEqual([]);
 });
 
 test('names of symbols alone are told apart, though they fold to nothing', () => {

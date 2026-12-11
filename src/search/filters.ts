@@ -20,6 +20,7 @@ import { atomsIn } from './atoms.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import { loadChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
+import { read } from './parse.js';
 import { builtInTree, fromFragment } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
 import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
@@ -209,6 +210,18 @@ export function lookup(own: readonly OwnFilter[] = loadOwnFilters()): Lookup {
 /** Whether a pill is a reference to a filter. */
 export const isReference = (node: Node): node is Extract<Leaf, { kind: 'atom' }> =>
   !isGroup(node) && node.kind === 'atom' && node.name === FILTER;
+
+/**
+ * Whether `filter(…)` can name a filter of this name. The box reads its value as it reads any function's, which takes
+ * no `,`, `&`, `|`, `!`, `;` or `:`, wants a letter or a digit and stops at a `)`, so saving refuses a name it cannot.
+ */
+export function referable(name: string): boolean {
+  const { tree } = read(`${FILTER}(${name.trim()})`);
+  const parts = tree !== null && isGroup(tree) ? tree.parts : [];
+  const [only] = parts;
+
+  return parts.length === 1 && only !== undefined && isReference(only) && sameName(only.value, name);
+}
 
 /**
  * The node with its every part ruled out, which is De Morgan's law: a ruled-out `all` is an `any` of ruled-out parts.
