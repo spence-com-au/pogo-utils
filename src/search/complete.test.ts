@@ -332,6 +332,11 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   expect(help('caught')).toMatch(/\.\./);
 });
 
+test('a family call is offered the species, as a species call is', () => {
+  expect(offeredAt('family(Pika|').map((row) => [row.label, row.writes])).toEqual([['Pikachu', 'pikachu)']]);
+  expect(take('shiny & family(pika|', 'pikachu)')).toBe('shiny & family(pikachu)|');
+});
+
 test('a species call is offered the species, and taking one closes the call with the caret past it', () => {
   expect(offeredAt('species(Pika|').map((row) => [row.label, row.writes])).toEqual([['Pikachu', 'pikachu)']]);
   expect(take('shiny & species(Pika|', 'pikachu)')).toBe('shiny & species(pikachu)|');

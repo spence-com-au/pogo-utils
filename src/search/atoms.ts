@@ -79,6 +79,12 @@ export interface Atom {
   native?: (value: string) => string;
 
   /**
+   * Judged as the name `native` writes rather than by `judge`, for an atom whose answer needs the game master that
+   * `judge.ts` holds: `family(pika)` is judged as `+pika` is, so the cards and Copy cannot disagree.
+   */
+  judgedAsNative?: true;
+
+  /**
    * The id of the group in `terms.ts` the Search box lists the atom's row under, for one the game can always spell:
    * `tag(…)` sits with Tagged. The rest are listed as local-only, but for one with a `heading` of its own.
    */
@@ -231,6 +237,28 @@ const REGISTRY: readonly Atom[] = [
     text,
     (needle, row) => among(needle, row.species === null ? null : [row.species]),
   ),
+
+  /*
+   * The whole evolutionary family of a species, which is the game's `+{name}` spelt as a call: `family(pikachu)` is
+   * `+pikachu`, finding Pichu, Pikachu and Raichu, and `family(raichu)` the same three. The game reads the start of a
+   * name, so `family(char)` is every family with a species starting `char`, as `+char` is. The family lives in the game
+   * master, which `judge.ts` holds, so the atom is judged as the `+` Copy writes for it.
+   */
+  {
+    ...atom(
+      {
+        name: 'family',
+        label: 'Family',
+        description: 'A species and everything it evolves from or into, by the start of any of their names.',
+        example: 'family(pikachu)',
+      },
+      prefix,
+      () => null,
+    ),
+    native: (value) => `+${value.toLowerCase()}`,
+    judgedAsNative: true,
+    group: 'evolution',
+  },
 
   /*
    * A tag the reader gave the Pokémon, which is the game's `#{tag}` spelt as a call: `tag(keep)` is `#keep`, judged by
