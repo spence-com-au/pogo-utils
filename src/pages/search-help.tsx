@@ -160,8 +160,8 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
 
         <h3>Functions</h3>
         <p>
-          Functions search your PGSharp export. Where the game has a search that means the same, Copy writes that
-          instead. Where it has none, Copy is off. A function takes one value, so for two write{' '}
+          Functions are local: they search your PGSharp export, not the game. Where the game has a search that means the
+          same, Copy writes that instead. Where it has none, Copy is off. A function takes one value, so for two write{' '}
           <code>costume(holiday),costume(fall)</code>.
         </p>
         <dl>
