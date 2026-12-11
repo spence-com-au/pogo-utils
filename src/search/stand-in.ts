@@ -21,6 +21,7 @@
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
+import { CLAUSES } from './clauses.js';
 import { type Verdict } from './judge.js';
 import { writeable } from './species.js';
 import { CATEGORIES, RANGES, type Range } from './terms.js';
@@ -31,9 +32,6 @@ export interface Judge {
   (node: Node, row: Row): Verdict;
   exactly: (id: string, row: Row) => number | null;
 }
-
-/** As many clauses as a stand-in may run to before this gives up, already past what anyone would paste. */
-export const MOST_CLAUSES = 50;
 
 /** The ranges a span is built from: every one the export settles, but for the Mega level, which it only narrows. */
 const SPANS = RANGES.filter((range) => range.leftToGame === undefined && range.id !== 'megalevel');
@@ -281,7 +279,8 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
     }
 
     for (const first of left) {
-      if (clauses.length >= MOST_CLAUSES) {
+      // Past as many clauses as the page lets any search spread to, this gives up rather than lock the tab up.
+      if (clauses.length >= CLAUSES) {
         return null;
       }
 
