@@ -989,8 +989,8 @@ body[data-page='search'] {
    * A span pill's own two ends, narrow enough that the pill still reads as one thing where they are boxes.
    *
    * A named end holds no width of its own and takes no declaration to say so: a `select` is as wide as its *longest*
-   * option rather than the one showing, so both ends of a buddy pill are the width of *1 buddied but never levelled
-   * up* whatever is picked, and this and `.pill` are content-sized `inline-flex` either side of it. Neither a
+   * option rather than the one showing, so both ends of a buddy pill are the width of the longest level name whatever
+   * is picked, and this and `.pill` are content-sized `inline-flex` either side of it. Neither a
    * `max-width: 100%` nor a `min-width: 0` moves it, because nothing in that chain is constraining the width to shrink
    * against.
    *
