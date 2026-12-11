@@ -182,17 +182,24 @@ const PREVIEW = 3;
  * A row for each kind, which is what a word not yet started is offered: twenty-odd rows where the catalogue is nearly
  * two hundred. Each names its first few rows, a kind called *Kept aside* saying little until it is seen to hold
  * Favourite and Tagged.
+ *
+ * A kind of one row is that row instead, as Filters is `filter()`: a row opening a list of one would be a step that
+ * shows nothing the row itself could not.
  */
-const KINDS: readonly Completion[] = [...BY_KIND].map(([kind, rows]) => ({
-  writes: '',
-  label: kind,
-  kind: '',
-  note: `${rows
-    .slice(0, PREVIEW)
-    .map((row) => row.label)
-    .join(', ')}${rows.length > PREVIEW ? '…' : ''}`,
-  opens: kind,
-}));
+const KINDS: readonly Completion[] = [...BY_KIND].map(([kind, rows]) =>
+  rows.length === 1 && rows[0] !== undefined
+    ? rows[0]
+    : {
+        writes: '',
+        label: kind,
+        kind: '',
+        note: `${rows
+          .slice(0, PREVIEW)
+          .map((row) => row.label)
+          .join(', ')}${rows.length > PREVIEW ? '…' : ''}`,
+        opens: kind,
+      },
+);
 
 /** The row heading a kind's own rows, which goes back to the kinds. */
 const BACK: Completion = { writes: '', label: 'All terms', kind: '', opens: '' };
