@@ -1,5 +1,5 @@
 /**
- * Local-only function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, the IVs, `level(…)`, `caught(…)`,
+ * Function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, `family(…)`, the IVs, `level(…)`, `caught(…)`,
  * `event(…)`, `ball(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser
  * reads the call exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge answers the row
  * against the registered judge function, and that `clauses.js` lists the atom in its `localOnly` field so the page
@@ -481,6 +481,46 @@ test('`tag(…)` finds what `#` finds, and Copy writes it as `#`', () => {
 
   expect(tagged('tag(keep)')).toEqual(['PikachuNormal']);
   expect(tagged('tag(trade)')).toEqual(['MarowakAlola']);
+});
+
+test('`family(…)` finds what `+` finds, and Copy writes it as `+`', () => {
+  /** The rows a query finds, by where each sits, so two queries' answers can be compared whole. */
+  const found = (query: string) => {
+    const tree = treeOf(query);
+
+    return ROWS.map((row) => JUDGE(tree, row));
+  };
+
+  for (const [call, game] of [
+    ['family(pikachu)', '+pikachu'],
+    ['family(Raichu)', '+raichu'],
+    ['family(pika)', '+pika'],
+    ['family(char)', '+char'],
+    ['!family(pikachu)', '!+pikachu'],
+    ['shiny & family(pikachu),family(marowak)', 'shiny & +pikachu,+marowak'],
+  ] as const) {
+    const { tree } = read(call);
+    const written = tree && clausesOf(tree);
+
+    expect({ call, clauses: written?.clauses.join(' & '), localOnly: written?.localOnly }).toEqual({
+      call,
+      clauses: game,
+      localOnly: [],
+    });
+    expect({ call, found: found(call) }).toEqual({ call, found: found(game) });
+  }
+
+  // Any species of the family finds the whole of it, Pikachu among the fixture's Pokémon either way.
+  const family = (query: string) => {
+    const tree = treeOf(query);
+
+    return ROWS.filter((row) => JUDGE(tree, row) === 'yes').map((row) => row.raw.formName);
+  };
+
+  expect(family('family(pikachu)')).toContain('PikachuNormal');
+  expect(family('family(raichu)')).toEqual(family('family(pikachu)'));
+  expect(family('family(pichu)')).toEqual(family('family(pikachu)'));
+  expect(family('family(pikachu)')).not.toContain('CharmanderNormal');
 });
 
 test('`tag(…)` copies as `#`, and the box and a link keep the call as typed', () => {
