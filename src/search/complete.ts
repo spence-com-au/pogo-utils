@@ -4,12 +4,13 @@
  * `species.js` is: what a row writes is the part worth checking without a DOM around it.
  *
  * **Three lists, by where the caret is.** A word not yet started is offered the catalogue's kinds — Status, Type,
- * Ranges and the rest — each a row that opens the rows of that kind, which is how a reader who does not know what to
- * type finds out what there is without reading the whole catalogue to do it. A word begun is offered a short, flat list
- * of what it could become, the kind of each row said beside it rather than over a run of them: headings over a list
- * that is a handful of rows long were most of what there was to read. And a caret between an atom's brackets is
- * offered values for it: the species for `species(…)` and `family(…)`, and the costumes, forms, nicknames, tags,
- * events and balls of the reader's own export for the six atoms that look for those.
+ * Ranges and the rest — each a row that opens the rows of that kind, or that kind's one row where it has only one, as
+ * Filters is `filter()`, which is how a reader who does not know what to type finds out what there is without reading
+ * the whole catalogue to do it. A word begun is offered a short, flat list of what it could become, the kind of each
+ * row said beside it rather than over a run of them: headings over a list that is a handful of rows long were most of
+ * what there was to read. And a caret between an atom's brackets is offered values for it: the species for `species(…)`
+ * and `family(…)`, and the costumes, forms, nicknames, tags, events and balls of the reader's own export for the six
+ * atoms that look for those.
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
  * an empty call, every named level by its own word and the move slots — with the species list behind them.
@@ -96,6 +97,23 @@ const SLOT_HELP =
   'type wins over a move of the same name, so search `@psychi` for Psychic. After `@4`, a type finds nothing.';
 
 /**
+ * The group a range is filed under in place of Ranges, by the range's id: the Mega level and the Max ones with Mega and
+ * Max, whose `dynamax` and `gigantamax` terms they share a word with. A range with named levels is filed with them
+ * instead, so the `buddy` span sits with `buddy0` to `buddy5`. Each word is then offered under one kind, the one saying
+ * most about it.
+ */
+const FILED: Readonly<Record<string, string>> = {
+  megalevel: 'mega',
+  dynamaxmoves: 'mega',
+  gigantamaxmoves: 'mega',
+  maxmove: 'mega',
+  maxguard: 'mega',
+  maxspirit: 'mega',
+};
+
+const groupLabel = (id: string | undefined) => CATEGORIES.find((one) => one.id === id)?.label;
+
+/**
  * A range whose phrase is empty has no row, there being nothing for it to write: that is the dex, whose spans a reader
  * types as the numbers they are and whose common ones the Generation terms already are.
  */
@@ -103,7 +121,7 @@ const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '')
   row: {
     writes: spanned(range, ''),
     label: range.label,
-    kind: 'Ranges',
+    kind: range.levels === undefined ? (groupLabel(FILED[range.id]) ?? 'Ranges') : range.label,
     help: range.suffix === undefined ? RANGE_HELP : `${RANGE_HELP} ${IV_HELP}`,
     caret: range.prefix.length,
   },
@@ -171,7 +189,7 @@ const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help
   row: {
     writes: `${name}()`,
     label,
-    kind: CATEGORIES.find((one) => one.id === group)?.label ?? heading ?? 'Local only',
+    kind: groupLabel(group) ?? heading ?? 'Local only',
     help,
     caret: name.length + 1,
   },
@@ -196,21 +214,24 @@ const CATALOGUE: readonly Entry[] = [
   ...SLOT_ROWS,
 ];
 
+/** The ranges filed under a group, which go after its terms. */
+const filedUnder = (group: Category) => RANGE_ROWS.filter(({ row }) => row.kind === group.label);
+
 /**
  * The rows that are no group's terms, by the group they follow in the list of kinds: a reader after a CP or an IV is
  * looking where the appraisal's stars are, and one after a move in one slot where the moves are.
  */
 const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
-  appraisal: [...RANGE_ROWS, ...LEVEL_ROWS],
+  appraisal: [...RANGE_ROWS, ...LEVEL_ROWS].filter(({ row }) => !CATEGORIES.some((one) => one.label === row.kind)),
   moves: SLOT_ROWS,
 };
 
 /**
- * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each group
- * followed by the kinds that read with it, then the local-only atoms.
+ * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each group, the
+ * ranges filed with it, then the kinds that read with it, and the local-only atoms last.
  */
 const BY_KIND: ReadonlyMap<string, readonly Completion[]> = [
-  ...CATEGORIES.flatMap((group) => [...termRows(group), ...(FOLLOWING[group.id] ?? [])]),
+  ...CATEGORIES.flatMap((group) => [...termRows(group), ...filedUnder(group), ...(FOLLOWING[group.id] ?? [])]),
   ...ATOM_ROWS,
 ].reduce((kinds, { row }) => {
   kinds.set(row.kind, [...(kinds.get(row.kind) ?? []), row]);
@@ -225,17 +246,24 @@ const PREVIEW = 3;
  * A row for each kind, which is what a word not yet started is offered: twenty-odd rows where the catalogue is nearly
  * two hundred. Each names its first few rows, a kind called *Mega and Max* saying little until it is seen to hold
  * Can Mega Evolve and Can Dynamax.
+ *
+ * A kind of one row is that row instead, as Filters is `filter()`: a row opening a list of one would be a step that
+ * shows nothing the row itself could not.
  */
-const KINDS: readonly Completion[] = [...BY_KIND].map(([kind, rows]) => ({
-  writes: '',
-  label: kind,
-  kind: '',
-  note: `${rows
-    .slice(0, PREVIEW)
-    .map((row) => row.label)
-    .join(', ')}${rows.length > PREVIEW ? '…' : ''}`,
-  opens: kind,
-}));
+const KINDS: readonly Completion[] = [...BY_KIND].map(([kind, rows]) =>
+  rows.length === 1 && rows[0] !== undefined
+    ? rows[0]
+    : {
+        writes: '',
+        label: kind,
+        kind: '',
+        note: `${rows
+          .slice(0, PREVIEW)
+          .map((row) => row.label)
+          .join(', ')}${rows.length > PREVIEW ? '…' : ''}`,
+        opens: kind,
+      },
+);
 
 /** The row heading a kind's own rows, which goes back to the kinds. */
 const BACK: Completion = { writes: '', label: 'All terms', kind: '', opens: '' };
@@ -538,6 +566,27 @@ export const taken = (text: string, word: Word, completion: Completion) => ({
 
 /** The characters that join two parts of a query, `&` and `,` and the others the game reads as they do. */
 const JOINERS = Object.keys(PUNCTUATION).filter((key) => PUNCTUATION[key] === 'all' || PUNCTUATION[key] === 'any');
+
+/**
+ * Whether the caret starts a new clause: nothing typed yet, with an `&` or a comma (or another joiner) in front of it,
+ * spaces allowed between. Typing a joiner is how a reader says they want another term, so the page offers the kinds
+ * there as it does in an empty box, where an empty word anywhere else waits for the reader to ask.
+ */
+export function startsClause(text: string, caret: number) {
+  const word = wordAt(text, caret);
+
+  if (word === null || word.atom !== undefined || word.typed.trim() !== '') {
+    return false;
+  }
+
+  let at = word.start;
+
+  while (at > 0 && space(text[at - 1])) {
+    at -= 1;
+  }
+
+  return JOINERS.includes(text[at - 1] ?? '');
+}
 
 /**
  * The text without the joiner a reader left at its end on the way to another word, which says nothing yet: `shiny &`
