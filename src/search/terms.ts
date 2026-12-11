@@ -742,7 +742,8 @@ export const bounded = (value: number, range: Range) => Math.min(Math.max(value,
 
 /**
  * The lowest buddy level that has been a buddy at all, which is the bound *Safe to transfer* rules out from: level 0 is
- * nearly everything never buddied, so reaching down to it would exclude nearly all of storage and leave nothing to transfer.
+ * most of what was never buddied, so reaching down to it would exclude nearly all of storage and leave nothing to
+ * transfer.
  */
 const EVER_BUDDIED = 1;
 
