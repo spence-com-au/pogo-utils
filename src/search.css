@@ -1128,6 +1128,12 @@ body[data-page='search'] {
     margin-bottom: 0;
   }
 
+  /* Inside an open group, under the way back, it keeps the same gap above the cards the way back does. */
+
+  .results .back + .stand-in {
+    margin-bottom: 12px;
+  }
+
   .stand-in code {
     padding: 1px 5px;
     border: 1px solid var(--border);

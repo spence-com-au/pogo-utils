@@ -809,7 +809,8 @@ export function Results({
   filters: Lookup;
   view: View;
 
-  /** Whether the search holds a function only the export can answer, so Copy is off and a stand-in is offered. */
+  /** Whether the search holds a function only the export can answer, so Copy is off and a stand-in is offered. An open
+   * group is offered one whatever the search holds. */
   local: boolean;
   onGroup: (group: GroupField[]) => void;
   onSort: (sort: Sort) => void;
@@ -1071,9 +1072,10 @@ export function Results({
 
   const total = `${found.matches.length} of ${rows.length} match`;
 
-  // A stand-in is offered for a search Copy is off for, once it finds some Pokémon and not all of them, which the empty
-  // search already does.
-  const offered = !folded && local && opened === null && found.matches.length > 0 && found.matches.length < rows.length;
+  // A stand-in is offered for the Pokémon of an open group, which no search Copy writes finds alone, and for those of a
+  // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.
+  const wanted = opened?.rows ?? found.matches;
+  const offered = !folded && (local || opened !== null) && wanted.length > 0 && wanted.length < rows.length;
   const heading =
     opened !== null
       ? `${textOf(opened.label)} · ${counted(opened.rows.length)}`
@@ -1116,7 +1118,7 @@ export function Results({
         )}
       </div>
 
-      {offered && judge !== null && <StandInCopy rows={rows} matches={found.matches} judge={judge} />}
+      {offered && opened === null && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
 
       {/*
        * The grid is not rendered while folded — rather than kept in the DOM under `hidden` — because its virtualiser
@@ -1139,6 +1141,7 @@ export function Results({
             <button ref={backRef} type="button" class="back" onClick={() => setOpenKey(null)}>
               ← All groups
             </button>
+            {offered && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
             <Grid
               key="opened"
               items={opened.rows}
