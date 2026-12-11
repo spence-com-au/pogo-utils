@@ -22,6 +22,7 @@ import { Fragment, type VNode } from 'preact';
 import { fetchOk, gameData, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
+import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import type { Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
@@ -31,6 +32,7 @@ import { judging } from '../search/judge.js';
 import { groupsOf, sampleOf, type Group, type Word } from '../search/groups.js';
 import { cardLabel, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
+import { standIn, type Judge } from '../search/stand-in.js';
 import { isLegacyMove } from '../search/terms.js';
 import { GROUP_FIELDS, SORTS, type GroupField, type Sort, type View } from '../search/view.js';
 import { useDismiss } from '../popover.js';
@@ -550,6 +552,51 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
   );
 }
 
+/**
+ * A search the game can read that finds the same Pokémon, for a search it cannot, worked out once pressed: it judges
+ * terms over every Pokémon, which is too long to spend on each change to the search. What it found goes once the
+ * Pokémon found change.
+ */
+function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: readonly Row[]; judge: Judge }) {
+  const [found, setFound] = useState<{ query: string | null; label: string } | null>(null);
+
+  useEffect(() => setFound(null), [rows, matches]);
+
+  async function copy() {
+    const query = standIn(rows, matches, judge)?.query ?? null;
+
+    if (query === null) {
+      setFound({ query, label: '' });
+
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(query);
+      setFound({ query, label: 'Copied.' });
+    } catch {
+      setFound({ query, label: `${copyHint(navigator)}.` });
+    }
+  }
+
+  if (found?.query === null) {
+    return <p class="stand-in">No search in the game finds exactly these Pokémon.</p>;
+  }
+
+  return (
+    <p class="stand-in">
+      <button type="button" class="back" onClick={copy}>
+        Copy a search for these
+      </button>
+      {found !== null && (
+        <span>
+          <code>{found.query}</code> {found.label} It finds these Pokémon while your storage matches this export.
+        </span>
+      )}
+    </p>
+  );
+}
+
 /** The pills that left a Pokémon unsure, as code in the heading that refuses the search. */
 function Unchecked({ terms }: { terms: readonly string[] }) {
   return (
@@ -750,10 +797,14 @@ export function Results({
   onSort,
   folded,
   onFold,
+  local,
 }: {
   tree: Node;
   filters: Lookup;
   view: View;
+
+  /** Whether the search holds a function only the export can answer, so Copy is off and a stand-in is offered. */
+  local: boolean;
   onGroup: (group: GroupField[]) => void;
   onSort: (sort: Sort) => void;
   folded: boolean;
@@ -1013,6 +1064,10 @@ export function Results({
   }
 
   const total = `${found.matches.length} of ${rows.length} match`;
+
+  // A stand-in is offered for a search Copy is off for, once it finds some Pokémon and not all of them, which the empty
+  // search already does.
+  const offered = !folded && local && opened === null && found.matches.length > 0 && found.matches.length < rows.length;
   const heading =
     opened !== null
       ? `${textOf(opened.label)} · ${counted(opened.rows.length)}`
@@ -1054,6 +1109,8 @@ export function Results({
           </div>
         )}
       </div>
+
+      {offered && judge !== null && <StandInCopy rows={rows} matches={found.matches} judge={judge} />}
 
       {/*
        * The grid is not rendered while folded — rather than kept in the DOM under `hidden` — because its virtualiser
