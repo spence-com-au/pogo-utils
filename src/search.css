@@ -1253,7 +1253,7 @@ body[data-page='search'] {
     min-width: 0;
   }
 
-  button.mon {
+  .slot .mon {
     width: 100%;
     color: inherit;
     font: inherit;
@@ -1261,11 +1261,11 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
-  button.mon:hover {
+  .slot .mon:hover {
     border-color: var(--track);
   }
 
-  button.mon:focus-visible {
+  .slot .mon:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 2px;
   }
