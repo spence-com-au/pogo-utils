@@ -532,7 +532,8 @@ function joinerFrom(text: string, from: number, step: 1 | -1) {
  * The text without what a reader left half way on the way to another word, which says nothing yet: the joiner at its
  * end, as `shiny &` is the query `shiny` half way to being a longer one rather than a mistake to refuse, and a range's
  * phrase or a move slot with no number or move after it, as a `cp` taken from the list and never given one would
- * otherwise be read as a nickname. Such a word goes with the joiner that ties it to the rest, and its `!`.
+ * otherwise be read as a nickname. Such a word goes with the joiner that ties it to the rest, the one in front unless
+ * the one after binds it tighter, and its `!`.
  */
 export function finished(text: string) {
   let kept = text;
@@ -543,8 +544,16 @@ export function finished(text: string) {
     }
 
     const from = kept[start - 1] === '!' ? start - 1 : start;
-    const before = joinerFrom(kept, from - 1, -1);
-    const after = before === -1 ? joinerFrom(kept, end, 1) : -1;
+    const front = joinerFrom(kept, from - 1, -1);
+    const back = joinerFrom(kept, end, 1);
+
+    // A comma binds tighter than an `&`, so `shiny & cp, lucky` is `shiny & (cp, lucky)`: between the two, the comma
+    // goes with the word and the `&` stays, or the rest would widen into `shiny, lucky`.
+    const takesBack =
+      back !== -1 &&
+      (front === -1 || (PUNCTUATION[kept[back] ?? ''] === 'any' && PUNCTUATION[kept[front] ?? ''] === 'all'));
+    const before = takesBack ? -1 : front;
+    const after = takesBack ? back : -1;
     let to = after === -1 ? end : after + 1;
 
     while (after !== -1 && space(kept[to])) {

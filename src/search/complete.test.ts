@@ -517,6 +517,8 @@ test('a range phrase or a move slot with nothing after it is dropped, with its `
   expect(finished('shiny & cp & ')).toBe('shiny');
   expect(finished('cp & shiny')).toBe('shiny');
   expect(finished('shiny, !@1 & lucky')).toBe('shiny & lucky');
+  expect(finished('shiny & cp, lucky')).toBe('shiny & lucky');
+  expect(finished('shiny & !@1, lucky, cp')).toBe('shiny & lucky');
   expect(finished('fire & attack, hp')).toBe('fire');
   expect(finished('CP')).toBe('');
 
