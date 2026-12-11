@@ -448,7 +448,7 @@ export const CATEGORIES: readonly Category[] = [
      */
     help:
       '`kanto` leaves out regional variants, so it is narrower than Gen 1: `1-151` matches an Alolan ' +
-      'Vulpix and `kanto` does not. `johto` through `unova` work the same way.',
+      'Vulpix and `kanto` does not. `johto` through `unova` work the same way. `alola` leaves out Meltan and Melmetal.',
 
     terms: [
       { id: 'kanto', term: 'kanto', label: 'Kanto', aliases: ['Kantonian'] },
