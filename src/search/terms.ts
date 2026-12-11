@@ -626,7 +626,7 @@ const RANGE_TABLE = [
   { id: 'maxmove', prefix: 'maxmove', label: 'Max Attack Level', min: 1, max: 3, sparse: true },
   { id: 'maxguard', prefix: 'maxguard', label: 'Max Guard Level', min: 1, max: 3, sparse: true },
   { id: 'maxspirit', prefix: 'maxspirit', label: 'Max Spirit Level', min: 1, max: 3, sparse: true },
-  { id: 'count', prefix: 'count', label: 'How Many You Have', min: 1, max: 99999 },
+  { id: 'count', prefix: 'count', label: 'Quantity', min: 1, max: 99999 },
   {
     id: 'countcandy',
     prefix: 'countcandy',
