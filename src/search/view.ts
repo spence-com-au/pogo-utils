@@ -39,6 +39,7 @@ export const GROUP_FIELDS = [
   { id: 'gender', label: 'Gender' },
   { id: 'size', label: 'Size' },
   { id: 'alignment', label: 'Shadow or purified' },
+  { id: 'max', label: 'Dynamax or Gigantamax' },
   { id: 'lucky', label: 'Lucky' },
   { id: 'background', label: 'Background' },
 ] as const;
