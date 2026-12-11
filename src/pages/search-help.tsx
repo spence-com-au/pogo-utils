@@ -65,17 +65,17 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
             <code>shiny&amp;lucky</code>
           </dt>
           <dd>
-            <code>&amp;</code> means and: shiny and lucky.
+            <code>&amp;</code> means "and": shiny and lucky.
           </dd>
           <dt>
             <code>fire,water</code>
           </dt>
-          <dd>A comma means or: fire or water.</dd>
+          <dd>A comma means "or": fire or water.</dd>
           <dt>
             <code>!shiny</code>
           </dt>
           <dd>
-            <code>!</code> rules out: not shiny.
+            <code>!</code> means "not": not shiny.
           </dd>
           <dt>
             <code>fire,water&amp;shiny</code>
