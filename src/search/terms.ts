@@ -311,7 +311,7 @@ export const CATEGORIES: readonly Category[] = [
   },
   {
     id: 'origin',
-    label: 'How you got it',
+    label: 'Origin',
     hue: 200,
 
     /*
@@ -369,7 +369,7 @@ export const CATEGORIES: readonly Category[] = [
   },
   {
     id: 'kept',
-    label: 'Kept aside',
+    label: 'Favourites and Tags',
     hue: 35,
     help: 'Worth ruling out before a mass transfer.',
     terms: [

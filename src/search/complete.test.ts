@@ -317,9 +317,9 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
 
   // `tag(…)` is the game's `#`, so it sits with Tagged rather than with the calls Copy cannot write.
   expect(rows.some((row) => row.writes === 'tag()')).toBe(false);
-  expect(browse('Kept aside').find((row) => row.writes === 'tag()')).toMatchObject({
+  expect(browse('Favourites and Tags').find((row) => row.writes === 'tag()')).toMatchObject({
     label: 'Tag (specific)',
-    kind: 'Kept aside',
+    kind: 'Favourites and Tags',
   });
 
   const help = (name: string) => ATOMS.get(name)?.help;
