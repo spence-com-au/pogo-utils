@@ -363,15 +363,22 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * The pills with one edit made to them. Every change to the arrangement comes through here, and through `cardsOf` on
+   * The pills with one edit made to them. Every change to the arrangement comes through here, and through `asCards` on
    * the way out, so a group a removal has left with one pill or none is tidied whichever edit it was. `raw` is wiped
-   * with every pill edit, the typed form the reader left behind no longer describing the tree, and the refusal under
-   * the box goes for the same reason.
+   * with every pill edit, the typed form the reader left behind no longer describing the tree.
+   *
+   * An edit that spreads the search past what a search box takes leaves it as it was, and the refusal under the box
+   * says why, as it does for a typed query: filling in a span's empty end turns a pill that wrote nothing into a
+   * clause, which inside a group can multiply the rest. The refusal is worked out from this render's tree rather than
+   * inside the update, which has to stay a function of the tree it is handed.
    */
   const edit = (change: (tree: Group) => Node) => {
-    setState((was) => ({ ...was, tree: cardsOf(change(cardsOf(was.tree))) }));
+    setState((was) => ({ ...was, tree: asCards(change(cardsOf(was.tree))) ?? was.tree }));
     setRaw('');
-    setRawError(null);
+
+    const tried = change(cardsOf(state.tree));
+
+    setRawError(asCards(tried) === null ? clausesOf(tried).error : null);
   };
 
   /**

@@ -10,7 +10,8 @@ import { expect, test } from 'vitest';
 import { all, any, named, no, shape, treeOf, yes } from '../testing/search.js';
 import { asCards, cardsOf } from './cards.js';
 import { compose, emptyState, fromFragment, toFragment } from './query.js';
-import { update, type Group, type Node } from './tree.js';
+import { CLAUSES, clausesOf } from './clauses.js';
+import { isGroup, update, type Group, type Leaf, type Node } from './tree.js';
 
 /** The cards a tree is laid out as, which every test here expects to exist. */
 function cards(tree: Node): Group {
@@ -76,4 +77,17 @@ test('a tree spreading past what a search box takes has no cards', () => {
   expect(asCards(any(...pairs))).toBeNull();
   expect(shape(cardsOf(any(...pairs)))).toEqual({ all: [] });
   expect(shape(cardsOf(all(yes('shiny'))))).toEqual({ all: ['shiny'] });
+});
+
+test('filling in an empty span can spread a search past what a search box takes, which the page refuses', () => {
+  // Three OR'd groups of `side` pills multiply to `side`³ clauses, which fits; one pill more in a group does not. A
+  // span with neither end set writes nothing, so it is that one pill more only once an end is filled in.
+  const side = Math.floor(Math.cbrt(CLAUSES));
+  const pills = (at: number) => Array.from({ length: side }, (_, index) => named(`g${at}p${index}`));
+  const empty: Leaf = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
+  const laid = cards(any(all(...pills(0), empty), all(...pills(1)), all(...pills(2))));
+  const filled = update(laid, [0, 0, side], (node) => (isGroup(node) ? node : { ...node, from: 1500 }));
+
+  expect(asCards(filled)).toBeNull();
+  expect(clausesOf(filled).error).toContain(String(CLAUSES));
 });
