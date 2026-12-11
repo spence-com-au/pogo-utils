@@ -16,6 +16,7 @@
  */
 
 import { fold } from '../pokemon/names.js';
+import { atomsIn } from './atoms.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import { loadChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
@@ -252,13 +253,7 @@ export function expanded(node: Node, filters: Lookup = lookup(), inside: readonl
 /** The references left in an expanded tree, each named once by its value: the filters that could not be found. */
 export const unknown = (node: Node): string[] => [...new Set(references(node).map(({ value }) => value))];
 
-function references(node: Node): Extract<Leaf, { kind: 'atom' }>[] {
-  if (isGroup(node)) {
-    return node.parts.flatMap(references);
-  }
-
-  return isReference(node) ? [node] : [];
-}
+const references = (node: Node) => atomsIn(node).filter(isReference);
 
 /**
  * Whether saving `filter` into `own` would make it refer to itself, directly or through other filters, which saving

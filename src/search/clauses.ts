@@ -283,9 +283,7 @@ function rewrite(node: Node): Node {
     parts: node.parts.flatMap((part) => {
       const rewritten = rewrite(part);
 
-      return node.junction === 'any' && !isGroup(part) && isGroup(rewritten) && rewritten.junction === 'any'
-        ? rewritten.parts
-        : [rewritten];
+      return node.junction === 'any' && !isGroup(part) && isGroup(rewritten) ? rewritten.parts : [rewritten];
     }),
   };
 }
