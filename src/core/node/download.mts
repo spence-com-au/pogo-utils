@@ -137,7 +137,13 @@ interface Template {
         mustBeBuddy?: boolean;
         questDisplay?: { questRequirementTemplateId?: string }[];
         temporaryEvolution?: string;
+
+        /** `MALE` or `FEMALE` on a branch only that gender takes, as Snorunt's to Froslass is `FEMALE`. */
+        genderRequirement?: 'MALE' | 'FEMALE';
       }[];
+
+      /** The `_NOEVOLVE` costumes the form evolves in all the same, by the enum's name: `APRIL_2020_NOEVOLVE`. */
+      allowNoevolveEvolution?: string[];
 
       /**
        * The form's name, or its number where it is too new for the names the dump was made with: `3362` for Zubat's
@@ -771,8 +777,16 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
             // quest template id is the game's own marker for it (`ESPEON_EVOLUTION_QUEST`), and `mustBeBuddy` covers
             // the branches that were quests before the template was given a name.
             quest: branch.questDisplay !== undefined || branch.mustBeBuddy === true,
+            ...(branch.genderRequirement !== undefined && {
+              gender: branch.genderRequirement === 'MALE' ? 'male' : 'female',
+            }),
           },
         ];
+      }),
+
+      // Named as `costumesOf` names the enum's, so `APRIL_2020_NOEVOLVE` is the `April 2020` a costumed row wears.
+      ...(settings.allowNoevolveEvolution !== undefined && {
+        allowNoEvolve: settings.allowNoevolveEvolution.map((costume) => titleise(costume.replace(/_NOEVOLVE$/, ''))),
       }),
 
       // No field says a form exists only as a shadow. What says it is the move shadowing one teaches: Frustration on

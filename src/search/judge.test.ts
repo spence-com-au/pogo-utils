@@ -119,6 +119,40 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('+eevee', multiEevee)).toBe('yes');
 });
 
+test('an evolution kept to one gender is one only that gender takes', () => {
+  // Only a female Snorunt becomes Froslass, by a Sinnoh Stone, and only a male Kirlia becomes Gallade. A Pokémon whose
+  // gender the export leaves unset could be either.
+  const snorunt: Row = { ...PIKACHU, dex: 361, form: null };
+  const kirlia: Row = { ...PIKACHU, dex: 281, form: null };
+
+  expect(ask('item', { ...snorunt, gender: 'female' })).toBe('yes');
+  expect(ask('item', { ...snorunt, gender: 'male' })).toBe('no');
+  expect(ask('item', { ...snorunt, gender: null })).toBe('unsure');
+  expect(ask('item', { ...kirlia, gender: 'male' })).toBe('yes');
+  expect(ask('item', { ...kirlia, gender: 'female' })).toBe('no');
+});
+
+test('a `_NOEVOLVE` costume the game master lets a species evolve in follows the ordinary form', () => {
+  // Togetic's flower crown is `APRIL_2020_NOEVOLVE`, which Togetic's `allowNoevolveEvolution` names, and Kirlia's Fall
+  // 2020 costume is `FALL_2020_NOEVOLVE`, which Kirlia's does not: one evolves by a Sinnoh Stone and the other cannot.
+  const togetic: Row = { ...PIKACHU, dex: 176, form: null, costume: ['April 2020'], costumeEvolves: false };
+  const kirlia: Row = {
+    ...PIKACHU,
+    dex: 281,
+    form: null,
+    gender: 'male',
+    costume: ['Fall 2020'],
+    costumeEvolves: false,
+  };
+
+  expect(ask('item', togetic)).toBe('yes');
+  expect(ask('item', kirlia)).toBe('no');
+
+  // The same by the costume's name alone, where the export numbers it past the vended enum.
+  expect(ask('item', { ...togetic, costumeEvolves: null })).toBe('yes');
+  expect(ask('item', { ...kirlia, costumeEvolves: null })).toBe('no');
+});
+
 test('fusion finds Kyurem and Necrozma, fused or not, and not what they fuse with', () => {
   const kyurem: Row = { ...PIKACHU, dex: 646, form: null };
   const blackKyurem: Row = { ...kyurem, form: 'Black' };

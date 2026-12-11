@@ -1006,6 +1006,42 @@ test('a form carries its family and every evolution branch, each with what the g
   expect(forms.find((f) => f.species === 'Mewtwo')?.evolutions).toStrictEqual([]);
 });
 
+/** Snorunt's two branches as the dump has them, and Togetic's flower crown, which it evolves in all the same. */
+test('a branch carries the one gender it takes, and a form the `_NOEVOLVE` costumes it evolves in', async () => {
+  const forms = await formsOf([
+    species('V0361_POKEMON_SNORUNT_NORMAL', {
+      pokemonId: 'SNORUNT',
+      form: 'SNORUNT_NORMAL',
+      evolutionBranch: [
+        {
+          evolution: 'FROSLASS',
+          evolutionItemRequirement: 'ITEM_GEN4_EVOLUTION_STONE',
+          candyCost: 100,
+          genderRequirement: 'FEMALE',
+        },
+        { evolution: 'GLALIE', candyCost: 100 },
+      ],
+    }),
+    species('V0176_POKEMON_TOGETIC_NORMAL', {
+      pokemonId: 'TOGETIC',
+      form: 'TOGETIC_NORMAL',
+      evolutionBranch: [
+        { evolution: 'TOGEKISS', evolutionItemRequirement: 'ITEM_GEN4_EVOLUTION_STONE', candyCost: 100 },
+      ],
+      allowNoevolveEvolution: ['APRIL_2020_NOEVOLVE'],
+    }),
+  ]);
+  const snorunt = forms.find((f) => f.dex === 361);
+  const togetic = forms.find((f) => f.dex === 176);
+
+  expect(snorunt?.evolutions).toStrictEqual([
+    { species: 'Froslass', item: true, trade: false, quest: false, gender: 'female' },
+    { species: 'Glalie', item: false, trade: false, quest: false },
+  ]);
+  expect(snorunt?.allowNoEvolve).toBeUndefined();
+  expect(togetic?.allowNoEvolve).toStrictEqual(['April 2020']);
+});
+
 /**
  * Minior's Meteor shell, which the change of form mid-battle on its bare template turns it into, and Cramorant's two,
  * which the dump lists under its own spelling, `AlternateForms`. The core the shell breaks open into, and every form no

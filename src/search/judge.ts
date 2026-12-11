@@ -405,10 +405,26 @@ export function judging({ rows, data, now }: Collection) {
   // either `false` (if `_NOEVOLVE`) or the base form's answer (if evolvable), and the chip settles whenever every
   // candidate agrees. A null `row.costume`, where `formName` named no form-costume and `enumCostumes` found no non-form
   // candidate, is a costume the game master does not know, and nothing here can say what the game would do with it.
+  //
+  // A branch the game keeps to one gender is one only that gender takes: `item&361` finds the 18 female Snorunt that
+  // can become Froslass and not the 10 male ones, checked in the game on 2026-12-11 (#1606). A `_NOEVOLVE` costume the
+  // form's `allowNoEvolve` names evolves as the ordinary form does: `item&176&costume` finds the one Togetic in April
+  // 2020, which Togetic's names, where `item&281` finds 2 and so passes over the male Kirlia in Fall 2020, which
+  // Kirlia's does not. A Pokémon whose gender the export leaves unset could go either way on a branch kept to one.
   const evolvesBy = (row: Row, kind: 'item' | 'trade' | 'quest'): Answer => {
     if (row.dex === null) {
       return null;
     }
+
+    const branches = (form: Form): Answer => {
+      const open = form.evolutions.filter((evolution) => evolution[kind]);
+
+      if (open.some((evolution) => evolution.gender === undefined || evolution.gender === row.gender)) {
+        return true;
+      }
+
+      return open.length > 0 && row.gender === null ? null : false;
+    };
 
     // A single known form-costume, or no costume at all: the form's own branches settle it.
     const settled =
@@ -418,14 +434,15 @@ export function judging({ rows, data, now }: Collection) {
     if (settled) {
       const form = formOf(row);
 
-      return form === null ? null : form.evolutions.some((evolution) => evolution[kind]);
+      return form === null ? null : branches(form);
     }
 
     const base = formByKey.get(`${row.dex}|${row.form ?? ''}`);
-    const baseAnswer = base === undefined ? null : base.evolutions.some((evolution) => evolution[kind]);
+    const baseAnswer = base === undefined ? null : branches(base);
+    const allowed = new Set(base?.allowNoEvolve);
 
     if (row.costumeEvolves !== null) {
-      return row.costumeEvolves ? baseAnswer : false;
+      return row.costumeEvolves || row.costume?.some((name) => allowed.has(name)) ? baseAnswer : false;
     }
 
     // Enum-only: the costume is one the game master has no form for and no non-form name to enumerate. Nothing to
@@ -436,7 +453,9 @@ export function judging({ rows, data, now }: Collection) {
 
     // Non-form variants: aggregate those matching any of the row's names.
     const variants = nonFormCostumesByDex.get(row.dex) ?? [];
-    const candidates = variants.filter((variant) => row.costume?.includes(variant.name));
+    const candidates = variants
+      .filter((variant) => row.costume?.includes(variant.name))
+      .map((variant) => ({ ...variant, evolves: variant.evolves || allowed.has(variant.name) }));
 
     if (candidates.length === 0) {
       return null;

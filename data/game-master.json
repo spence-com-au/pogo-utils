@@ -50,6 +50,7 @@
       ],
       "family": "FAMILY_BULBASAUR",
       "evolutions": [{ "species": "Ivysaur", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -76,6 +77,7 @@
       ],
       "family": "FAMILY_BULBASAUR",
       "evolutions": [{ "species": "Venusaur", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -211,6 +213,7 @@
       ],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [{ "species": "Charmeleon", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -265,6 +268,7 @@
       ],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [{ "species": "Charizard", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -415,6 +419,7 @@
       ],
       "family": "FAMILY_SQUIRTLE",
       "evolutions": [{ "species": "Wartortle", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -442,6 +447,7 @@
       ],
       "family": "FAMILY_SQUIRTLE",
       "evolutions": [{ "species": "Blastoise", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -3850,6 +3856,7 @@
       ],
       "family": "FAMILY_DIGLETT",
       "evolutions": [{ "species": "Dugtrio", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Fall 2022"],
       "shadowOnly": false
     },
     {
@@ -8268,6 +8275,7 @@
       ],
       "family": "FAMILY_HOOTHOOT",
       "evolutions": [{ "species": "Noctowl", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2022"],
       "shadowOnly": false
     },
     {
@@ -8611,6 +8619,7 @@
       ],
       "family": "FAMILY_TOGEPI",
       "evolutions": [{ "species": "Togetic", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["April 2020"],
       "shadowOnly": false
     },
     {
@@ -8641,6 +8650,7 @@
       ],
       "family": "FAMILY_TOGEPI",
       "evolutions": [{ "species": "Togekiss", "item": true, "trade": false, "quest": false }],
+      "allowNoEvolve": ["April 2020"],
       "shadowOnly": false
     },
     {
@@ -12595,7 +12605,7 @@
       ],
       "family": "FAMILY_RALTS",
       "evolutions": [
-        { "species": "Gallade", "item": true, "trade": false, "quest": false },
+        { "species": "Gallade", "item": true, "trade": false, "quest": false, "gender": "male" },
         { "species": "Gardevoir", "item": false, "trade": false, "quest": false }
       ],
       "shadowOnly": false
@@ -15142,6 +15152,7 @@
       ],
       "family": "FAMILY_DUSKULL",
       "evolutions": [{ "species": "Dusclops", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Fall 2022"],
       "shadowOnly": false
     },
     {
@@ -15169,6 +15180,7 @@
       ],
       "family": "FAMILY_DUSKULL",
       "evolutions": [{ "species": "Dusknoir", "item": true, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Fall 2022"],
       "shadowOnly": false
     },
     {
@@ -15295,7 +15307,7 @@
       ],
       "family": "FAMILY_SNORUNT",
       "evolutions": [
-        { "species": "Froslass", "item": true, "trade": false, "quest": false },
+        { "species": "Froslass", "item": true, "trade": false, "quest": false, "gender": "female" },
         { "species": "Glalie", "item": false, "trade": false, "quest": false }
       ],
       "shadowOnly": false
@@ -16826,8 +16838,8 @@
       ],
       "family": "FAMILY_BURMY",
       "evolutions": [
-        { "species": "Wormadam", "item": false, "trade": false, "quest": false },
-        { "species": "Mothim", "item": false, "trade": false, "quest": false }
+        { "species": "Wormadam", "item": false, "trade": false, "quest": false, "gender": "female" },
+        { "species": "Mothim", "item": false, "trade": false, "quest": false, "gender": "male" }
       ],
       "shadowOnly": false
     },
@@ -16851,8 +16863,8 @@
       ],
       "family": "FAMILY_BURMY",
       "evolutions": [
-        { "species": "Wormadam", "item": false, "trade": false, "quest": false },
-        { "species": "Mothim", "item": false, "trade": false, "quest": false }
+        { "species": "Wormadam", "item": false, "trade": false, "quest": false, "gender": "female" },
+        { "species": "Mothim", "item": false, "trade": false, "quest": false, "gender": "male" }
       ],
       "shadowOnly": false
     },
@@ -16876,8 +16888,8 @@
       ],
       "family": "FAMILY_BURMY",
       "evolutions": [
-        { "species": "Wormadam", "item": false, "trade": false, "quest": false },
-        { "species": "Mothim", "item": false, "trade": false, "quest": false }
+        { "species": "Wormadam", "item": false, "trade": false, "quest": false, "gender": "female" },
+        { "species": "Mothim", "item": false, "trade": false, "quest": false, "gender": "male" }
       ],
       "shadowOnly": false
     },
@@ -16999,7 +17011,7 @@
         { "name": "Bug Buzz", "fast": false }
       ],
       "family": "FAMILY_COMBEE",
-      "evolutions": [{ "species": "Vespiquen", "item": false, "trade": false, "quest": false }],
+      "evolutions": [{ "species": "Vespiquen", "item": false, "trade": false, "quest": false, "gender": "female" }],
       "shadowOnly": false
     },
     {
@@ -17378,6 +17390,7 @@
       ],
       "family": "FAMILY_BUNEARY",
       "evolutions": [{ "species": "Lopunny", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["April 2020"],
       "shadowOnly": false
     },
     {
@@ -18073,6 +18086,7 @@
       ],
       "family": "FAMILY_CROAGUNK",
       "evolutions": [{ "species": "Toxicroak", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Fall 2020"],
       "shadowOnly": false
     },
     {
@@ -26632,8 +26646,8 @@
       ],
       "family": "FAMILY_LITLEO",
       "evolutions": [
-        { "species": "Pyroar", "item": false, "trade": false, "quest": false },
-        { "species": "Pyroar", "item": false, "trade": false, "quest": false }
+        { "species": "Pyroar", "item": false, "trade": false, "quest": false, "gender": "male" },
+        { "species": "Pyroar", "item": false, "trade": false, "quest": false, "gender": "female" }
       ],
       "shadowOnly": false
     },
@@ -27464,8 +27478,8 @@
       ],
       "family": "FAMILY_ESPURR",
       "evolutions": [
-        { "species": "Meowstic", "item": false, "trade": false, "quest": false },
-        { "species": "Meowstic", "item": false, "trade": false, "quest": false }
+        { "species": "Meowstic", "item": false, "trade": false, "quest": false, "gender": "male" },
+        { "species": "Meowstic", "item": false, "trade": false, "quest": false, "gender": "female" }
       ],
       "shadowOnly": false
     },
@@ -30222,7 +30236,7 @@
         { "name": "Dragon Pulse", "fast": false }
       ],
       "family": "FAMILY_SALANDIT",
-      "evolutions": [{ "species": "Salazzle", "item": false, "trade": false, "quest": false }],
+      "evolutions": [{ "species": "Salazzle", "item": false, "trade": false, "quest": false, "gender": "female" }],
       "shadowOnly": false
     },
     {
@@ -35750,8 +35764,8 @@
       ],
       "family": "FAMILY_LECHONK",
       "evolutions": [
-        { "species": "Oinkologne", "item": false, "trade": false, "quest": false },
-        { "species": "Oinkologne", "item": false, "trade": false, "quest": false }
+        { "species": "Oinkologne", "item": false, "trade": false, "quest": false, "gender": "male" },
+        { "species": "Oinkologne", "item": false, "trade": false, "quest": false, "gender": "female" }
       ],
       "shadowOnly": false
     },
