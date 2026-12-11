@@ -182,6 +182,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** What the Filters panel and the saving dialog share: the saved lists and whether a write of them was refused. */
   const filters = useFilters();
 
+  /** What each filter's name holds, read once a render, for every part of the page that writes out a `filter(…)`. */
+  const known = lookup(filters.own);
+
   /** Each filter's name a search can hold, hidden ones too: what the box offers inside the brackets of `filter(…)`. */
   const named = allFilters(BUILT_IN_FILTERS, filters.own)
     .map(({ label }) => label)
@@ -219,11 +222,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const copyRef = useRef<HTMLElement>(null);
 
-  const { query, unshortened, rewrites, lossy, error, localOnly, unknown, mishandled } = current(state);
+  const { query, unshortened, rewrites, lossy, error, localOnly, unknown, mishandled } = current(state, known);
   const root = cardsOf(state.tree);
 
   /** Whether the search fits only with its names read as species, which the line under the box says. */
-  const asSpecies = readsAsSpecies(state.tree, lookup(filters.own));
+  const asSpecies = readsAsSpecies(state.tree, known);
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -392,7 +395,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
     const tried = change(cardsOf(state.tree));
 
-    setRawError(asCards(tried) === null ? clausesOf(tried).error : null);
+    setRawError(asCards(tried) === null ? clausesOf(tried, known).error : null);
   };
 
   /**
@@ -476,7 +479,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const laid = tree === null ? null : asCards(tree);
 
     // A tree that parsed but will not lay out is one spreading past what a search box takes, which the composer says.
-    setRawError(tree === null ? readError : laid === null ? clausesOf(tree).error : null);
+    setRawError(tree === null ? readError : laid === null ? clausesOf(tree, known).error : null);
 
     if (laid !== null) {
       setState((was) => ({ ...was, tree: cardsOf(laid) }));
@@ -1057,6 +1060,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
         <Results
           tree={state.tree}
+          filters={known}
           view={{ group: state.group, sort: state.sort }}
           onGroup={(group) => setState((was) => withGroup(was, group))}
           onSort={(sort) => setState((was) => settled({ ...was, sort }))}

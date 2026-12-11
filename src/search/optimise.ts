@@ -27,6 +27,7 @@
 import FAMILIES from '../pokemon/evolutions.json' with { type: 'json' };
 import { CATEGORIES, RANGES_BY_ID, SPAN, type Category, type Term } from './terms.js';
 import { inGameTerms } from './clauses.js';
+import { lookup, type Lookup } from './filters.js';
 import { dexOf } from './species.js';
 import { arranged, isGroup, leafText, whole, type Group, type Leaf, type Node } from './tree.js';
 import { compose, type Search } from './query.js';
@@ -527,13 +528,13 @@ function short(node: Node, told: Told): Node {
  * string to trust on a mass transfer with no way to check it. `lossy` marks the reductions that are not an
  * equivalence, both of them rewrites of a name, which is the one leaf matching nicknames and tags as well as species.
  */
-export function optimise<T extends Search>(state: T) {
+export function optimise<T extends Search>(state: T, filters: Lookup = lookup()) {
   const told: Told = { rewrites: [], lossy: { narrowed: false, widened: false } };
 
   // An atom with a term in the game is that term before anything is shortened, so the `0*,1*,2*,3*` written for
   // `iv(..44)` folds into `!4*` as the four stars typed would. The swap is exact and the help says so, so it is no
   // rewrite worth listing.
-  const tree = short(inGameTerms(state.tree), told);
+  const tree = short(inGameTerms(state.tree, filters), told);
 
   return { state: { ...state, tree }, rewrites: told.rewrites, lossy: told.lossy };
 }
@@ -555,8 +556,8 @@ const EXACT: Lossy = { narrowed: false, widened: false };
  * shortened form and quietly replaces every pill it rewrote, and handed the clauses it would flatten every group the
  * box draws. Each atom is as the reader typed it for the same reason, where `query` has the game's term for it.
  */
-export function current(state: Search) {
-  const plain = compose({ ...state, optimise: false });
+export function current(state: Search, filters: Lookup = lookup()) {
+  const plain = compose({ ...state, optimise: false }, filters);
   const untouched = { rewrites: [] as readonly [string, string][], lossy: EXACT };
   const unshortened = arranged(state.tree);
 
@@ -564,8 +565,8 @@ export function current(state: Search) {
     return { ...plain, unshortened, ...untouched };
   }
 
-  const { state: shortened, rewrites, lossy } = optimise(state);
-  const shorter = compose(shortened);
+  const { state: shortened, rewrites, lossy } = optimise(state, filters);
+  const shorter = compose(shortened, filters);
   const worth = shorter.query.length > 0 && shorter.query.length < plain.tight.length;
   const shown = worth ? { ...shorter, rewrites, lossy } : { ...plain, query: plain.tight, ...untouched };
 

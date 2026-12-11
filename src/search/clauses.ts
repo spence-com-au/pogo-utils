@@ -268,7 +268,7 @@ function nativeOf(call: Call): Leaf[] | null {
  * Each `filter(…)` is the filter's search first, as `filters.ts` expands it, so the game is written what the filter
  * holds and Compact shortens that. Its search is multiplied into the rest as a bracketed group is.
  */
-export const inGameTerms = (node: Node): Node => rewrite(expanded(node));
+export const inGameTerms = (node: Node, filters: Lookup = lookup()): Node => rewrite(expanded(node, filters));
 
 function rewrite(node: Node): Node {
   if (!isGroup(node)) {
@@ -800,7 +800,7 @@ function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
  * one — naming it would have named a term the string does not contain, which is the one thing the page says these
  * notes are for.
  */
-export function clausesOf(node: Node): Written {
+export function clausesOf(node: Node, filters: Lookup = lookup()): Written {
   /*
    * An atom the game has a term for is written as that term in `clauses` and as typed in `typed`. Any other atom
    * (`costume(…)`, `attack(14)`) flows through both as its own text — `costume(gofest 2026)` becomes one clause of
@@ -812,7 +812,7 @@ export function clausesOf(node: Node): Written {
    * So the atoms counted are the ones it holds as well, and a reference to a filter this browser does not hold is
    * named in `unknown`, which turns Copy off as `localOnly` does.
    */
-  const resolved = expanded(node);
+  const resolved = expanded(node, filters);
   const calls = atomsIn(resolved).filter((call) => call.name !== FILTER);
   const local = calls.filter((call) => nativeOf(call) === null);
   const localOnly = [...new Set(local.map((call) => written({ ...call, negated: false })))];

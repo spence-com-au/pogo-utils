@@ -10,6 +10,7 @@
 
 import { ATOMS } from './atoms.js';
 import { clausesOf } from './clauses.js';
+import { lookup, type Lookup } from './filters.js';
 import { read as readTyped } from './parse.js';
 import { emptyTree, group, isGroup, NESTING, type Leaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
@@ -42,8 +43,8 @@ export const emptyState = (): State => ({ tree: emptyTree(), optimise: false, ..
  * be worth showing (`optimise.js`). `typed` is them spaced with each atom as typed, where `query` writes the game's
  * term for one that has it.
  */
-export function compose(state: Search) {
-  const { clauses, typed, error, mishandled, localOnly, unknown } = clausesOf(state.tree);
+export function compose(state: Search, filters: Lookup = lookup()) {
+  const { clauses, typed, error, mishandled, localOnly, unknown } = clausesOf(state.tree, filters);
   const tight = clauses.join('&');
 
   return {

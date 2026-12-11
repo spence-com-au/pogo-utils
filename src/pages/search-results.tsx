@@ -26,7 +26,7 @@ import { POKEMON_ICONS } from '../generated.js';
 import type { Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
 import { useInventory } from '../inventory-store.js';
-import { expanded } from '../search/filters.js';
+import { expanded, type Lookup } from '../search/filters.js';
 import { judging } from '../search/judge.js';
 import { groupsOf, sampleOf, type Group, type Word } from '../search/groups.js';
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
@@ -549,6 +549,7 @@ function Unchecked({ terms }: { terms: readonly string[] }) {
  */
 export function Results({
   tree,
+  filters,
   view,
   onGroup,
   onSort,
@@ -556,6 +557,7 @@ export function Results({
   onFold,
 }: {
   tree: Node;
+  filters: Lookup;
   view: View;
   onGroup: (group: GroupField[]) => void;
   onSort: (sort: Sort) => void;
@@ -598,10 +600,10 @@ export function Results({
 
   /*
    * The search with each `filter(…)` in it replaced by what the filter holds, so the cards are what Copy finds. It is
-   * worked out on every render, as the filters are read from storage and a save changes what one holds, and the
+   * worked out on every render, as the page reads the filters afresh and a save changes what one holds, and the
    * results only again where it comes out different.
    */
-  const asked = JSON.stringify(expanded(tree));
+  const asked = JSON.stringify(expanded(tree, filters));
   const searched = useMemo(() => JSON.parse(asked) as Node, [asked]);
   const found = useMemo(() => (rows && judge ? resultsOf(searched, rows, judge) : null), [searched, rows, judge]);
   const matches = useMemo(() => (found && 'matches' in found ? found.matches : null), [found]);
