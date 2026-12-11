@@ -43131,6 +43131,26 @@
     "Pecharunt"
   ],
   "speciesIcons": { "664": "pm664.icon.png", "665": "pm665.icon.png" },
+  "gigantamaxIcons": {
+    "3": { "icon": "pm3.fGIGANTAMAX.icon.png", "shiny": "pm3.fGIGANTAMAX.s.icon.png" },
+    "6": { "icon": "pm6.fGIGANTAMAX.icon.png", "shiny": "pm6.fGIGANTAMAX.s.icon.png" },
+    "9": { "icon": "pm9.fGIGANTAMAX.icon.png", "shiny": "pm9.fGIGANTAMAX.s.icon.png" },
+    "12": { "icon": "pm12.fGIGANTAMAX.icon.png", "shiny": "pm12.fGIGANTAMAX.s.icon.png" },
+    "25": { "icon": "pm25.fGIGANTAMAX.icon.png", "shiny": "pm25.fGIGANTAMAX.s.icon.png" },
+    "52": { "icon": "pm52.fGIGANTAMAX.icon.png", "shiny": "pm52.fGIGANTAMAX.s.icon.png" },
+    "68": { "icon": "pm68.fGIGANTAMAX.icon.png", "shiny": "pm68.fGIGANTAMAX.s.icon.png" },
+    "94": { "icon": "pm94.fGIGANTAMAX.icon.png", "shiny": "pm94.fGIGANTAMAX.s.icon.png" },
+    "99": { "icon": "pm99.fGIGANTAMAX.icon.png", "shiny": "pm99.fGIGANTAMAX.s.icon.png" },
+    "131": { "icon": "pm131.fGIGANTAMAX.icon.png", "shiny": "pm131.fGIGANTAMAX.s.icon.png" },
+    "143": { "icon": "pm143.fGIGANTAMAX.icon.png", "shiny": "pm143.fGIGANTAMAX.s.icon.png" },
+    "569": { "icon": "pm569.fGIGANTAMAX.icon.png", "shiny": "pm569.fGIGANTAMAX.s.icon.png" },
+    "812": { "icon": "pm812.fGIGANTAMAX.icon.png", "shiny": "pm812.fGIGANTAMAX.s.icon.png" },
+    "815": { "icon": "pm815.fGIGANTAMAX.icon.png", "shiny": "pm815.fGIGANTAMAX.s.icon.png" },
+    "818": { "icon": "pm818.fGIGANTAMAX.icon.png", "shiny": "pm818.fGIGANTAMAX.s.icon.png" },
+    "849": { "icon": "pm849.fGIGANTAMAX.icon.png", "shiny": "pm849.fGIGANTAMAX.s.icon.png" },
+    "861": { "icon": "pm861.fGIGANTAMAX.icon.png", "shiny": "pm861.fGIGANTAMAX.s.icon.png" },
+    "884": { "icon": "pm884.fGIGANTAMAX.icon.png", "shiny": "pm884.fGIGANTAMAX.s.icon.png" }
+  },
   "types": [
     "Grass",
     "Poison",

@@ -277,6 +277,13 @@ export interface GameData {
    * draws it; no form is given it, so `pnpm inventory` never takes it for one form's picture.
    */
   speciesIcons: Record<number, string>;
+
+  /**
+   * The Gigantamax render of each species that has one, by dex number: `pm6.fGIGANTAMAX.icon.png` and its shiny. No
+   * form of the game master's names it, since Gigantamax is a trait the export sets on a Pokémon rather than a form,
+   * so only the artwork says which species have one. The Search page draws a Gigantamax Pokémon with it.
+   */
+  gigantamaxIcons: Record<number, { icon: string; shiny: string | null }>;
   types: string[];
 
   /**

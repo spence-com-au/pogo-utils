@@ -150,4 +150,15 @@ test('a Pokémon is drawn in its own form, costume and colouring, else as its sp
 
   expect(spriteOf(scatterbug)).toBe(`${ICON_BASE}pm664.icon.png`);
   expect(spriteOf({ ...scatterbug, shiny: true })).toBe(`${ICON_BASE}pm664.s.icon.png`);
+
+  // A Gigantamax Pokémon draws its Gigantamax render over its form's or costume's, and a Dynamax one draws its own.
+  expect(spriteOf({ ...pikachu, max: 'gigantamax' })).toBe(`${ICON_BASE}pm25.fGIGANTAMAX.icon.png`);
+  expect(spriteOf({ ...hat, max: 'gigantamax', shiny: true })).toBe(`${ICON_BASE}pm25.fGIGANTAMAX.s.icon.png`);
+  expect(spriteOf({ ...pikachu, max: 'dynamax' })).toBe(`${ICON_BASE}pm25.icon.png`);
+
+  // A species with no Gigantamax render, or a game master vended before the table, draws the Pokémon as any other.
+  expect(spriteOf({ ...byName('Alolan Marowak'), max: 'gigantamax' })).toBe(`${ICON_BASE}pm105.fALOLA.s.icon.png`);
+  expect(sprites({ ...DATA, gigantamaxIcons: undefined }, {})({ ...pikachu, max: 'gigantamax' })).toBe(
+    `${ICON_BASE}pm25.icon.png`,
+  );
 });
