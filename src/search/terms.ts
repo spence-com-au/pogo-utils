@@ -67,8 +67,8 @@ export interface Term {
   leftToGame?: string;
 
   /**
-   * What a pill holding the term says, where that is not the label with its group's `pillPrefix` in front. The four
-   * type groups set it, so a pill reads `Weak to: Water` rather than `Weak to: < Water`.
+   * What a pill holding the term says after its group's name, where that is not the label. The four type groups set
+   * it, so a pill reads `Weak to: Water` rather than `Weak to: < Water`.
    */
   pill?: string;
 }
@@ -79,12 +79,12 @@ export interface Category {
   hue: number;
 
   /**
-   * The word a pill puts in front of each of the group's terms, for a group whose labels say little on their own: a
-   * pill reading `Kanto` could be a nickname, where `Region: Kanto` says what it asks. A label that already holds the
-   * word, as `Any Background` does, is left as it is. A group whose labels say what they are — `Shiny`, `Gen 1` —
-   * has none, so its pills stay short.
+   * Whether a pill puts the group's `label` in front of each of its terms, for a group whose labels say little on their
+   * own: a pill reading `Kanto` could be a nickname, where `Region: Kanto` says what it asks. A label that already
+   * holds the group's name, as `Any Background` does, is left as it is. A group whose labels say what they are —
+   * `Shiny`, `Gen 1` — is not named, so its pills stay short.
    */
-  pillPrefix?: string;
+  namedOnPill?: true;
   help?: string;
   terms: readonly Term[];
   exclusive?: boolean;
@@ -194,12 +194,12 @@ const TYPES = [
  * has not learnt the marks. `id` is the group's own prefix, ids being flat across every group and `fire` belonging to
  * the first.
  */
-const typeTerms = (id: string, mark: string, group: string): Term[] =>
+const typeTerms = (id: string, mark: string): Term[] =>
   TYPES.map((type) => ({
     id: `${id}${type}`,
     term: `${mark}${type}`,
     label: `${mark} ${capitalise(type)}`.trim(),
-    pill: `${group}: ${capitalise(type)}`,
+    pill: capitalise(type),
   }));
 
 /** Why the four kinds of raid are left to the game, which still read no on a Pokémon from no raid at all. */
@@ -268,7 +268,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'appraisal',
     label: 'Appraisal',
-    pillPrefix: 'Appraisal',
+    namedOnPill: true,
     hue: 145,
     exclusive: true,
     exhaustive: true,
@@ -371,7 +371,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'background',
     label: 'Background',
-    pillPrefix: 'Background',
+    namedOnPill: true,
     hue: 220,
     help: '`Any Background` matches either kind. `Profile` is the subset also visible on the trainer profile.',
     terms: [
@@ -430,7 +430,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'gender',
     label: 'Gender',
-    pillPrefix: 'Gender',
+    namedOnPill: true,
     hue: 344,
     exclusive: true,
 
@@ -450,7 +450,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'size',
     label: 'Size',
-    pillPrefix: 'Size',
+    namedOnPill: true,
     hue: 52,
     exclusive: true,
     help: 'Most Pokémon are none of these, so ruling one out barely narrows a search.',
@@ -464,7 +464,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'form',
     label: 'Region',
-    pillPrefix: 'Region',
+    namedOnPill: true,
     hue: 320,
 
     /*
@@ -497,29 +497,33 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'type',
     label: 'Type',
+    namedOnPill: true,
     hue: 175,
     exhaustive: true,
-    terms: typeTerms('', '', 'Type'),
+    terms: typeTerms('', ''),
   },
   {
     id: 'weakto',
     label: 'Weak to',
+    namedOnPill: true,
     hue: 175,
     help: 'Counts both of its types, so a Fire and Water Pokémon is not `<water`.',
-    terms: typeTerms('weak', '<', 'Weak to'),
+    terms: typeTerms('weak', '<'),
   },
   {
     id: 'strongagainst',
     label: 'Strong against',
+    namedOnPill: true,
     hue: 175,
     help:
       'Has a move that is super effective against this type. The community phrase list reports that the second ' +
       'charged move is not counted.',
-    terms: typeTerms('strong', '>', 'Strong against'),
+    terms: typeTerms('strong', '>'),
   },
   {
     id: 'movetype',
     label: 'Move type',
+    namedOnPill: true,
     hue: 175,
 
     /*
@@ -537,7 +541,7 @@ export const CATEGORIES: readonly Category[] = [
      * move of the Mega a Pokémon is in, and in the game `@4psychic` finds nothing on a Mega Mewtwo Y, whose Future
      * Sight+ is a Psychic move (#1483). So `judge.ts` reads them as names, and no mega move's name starts with a type.
      */
-    terms: typeTerms('move', '@', 'Move type'),
+    terms: typeTerms('move', '@'),
   },
   {
     id: 'generation',
@@ -964,14 +968,16 @@ export const TERMS_BY_ID: ReadonlyMap<string, Term> = new Map(
 );
 
 /**
- * What a pill holding each term says, by the term's id: its own `pill`, or its label after its group's `pillPrefix`.
+ * What a pill holding each term says, by the term's id: its `pill` or label, after its group's `label` where the group
+ * is `namedOnPill` and the text does not already hold it. All pill wording is built here, from the group's one name.
  */
 export const PILLS_BY_ID: ReadonlyMap<string, string> = new Map(
-  CATEGORIES.flatMap(({ pillPrefix: prefix, terms }) =>
+  CATEGORIES.flatMap(({ label: group, namedOnPill, terms }) =>
     terms.map(({ id, label, pill }) => {
-      const named = prefix === undefined || label.toLowerCase().includes(prefix.toLowerCase());
+      const text = pill ?? label;
+      const named = namedOnPill === undefined || text.toLowerCase().includes(group.toLowerCase());
 
-      return [id, pill ?? (named ? label : `${prefix}: ${label}`)] as const;
+      return [id, named ? text : `${group}: ${text}`] as const;
     }),
   ),
 );

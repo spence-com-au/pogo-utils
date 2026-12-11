@@ -300,7 +300,8 @@ its own.
 
 The eighteen types are read four ways, which is four groups rather than a mode over one: `fire` is the type, `<fire`
 what hurts it, `>fire` what it can hurt and `@fire` a move it carries. The four share a hue, there being room on the
-wheel for fifteen and no more, so the operator in each term's label is what says which group a pill came from.
+wheel for fifteen and no more, so the operator in each term's label tells the rows in the list apart, and a pill names
+its group in words: `Weak to: Fire`.
 
 Two shapes the catalogue cannot hold are typed as they are: a move behind `@` and its slot, `@3crunch`, for which the
 completions offer the four slots, and a tag behind `#`, where only the reader knows what they called theirs. The game's
