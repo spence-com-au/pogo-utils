@@ -19,7 +19,7 @@ import { ATOMS } from './atoms.js';
 import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
-import { CATEGORIES, RANGES, wanted, type Category } from './terms.js';
+import { CATEGORIES, RANGES, SPAN, wanted, type Category } from './terms.js';
 import { spanned } from './tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
@@ -114,6 +114,55 @@ const LEVEL_ROWS: readonly Entry[] = RANGES.flatMap((range) =>
     row: { writes: spanned(range, `${level}`), label: capitalise(name), kind: range.label },
   })),
 );
+
+/**
+ * The rows a span of a named level is offered by its names, which a reader typing numbers has no other way to read:
+ * `buddy2-4` is Good Buddy to Ultra Buddy, and `buddy4` also offers `buddy4-`, Ultra Buddy or better, which is the
+ * search that holds Best Buddy too. A level alone is already a row of its own, and a span from level 0 up is every
+ * Pokémon, so neither has one here.
+ */
+function namedSpans(sought: string): Completion[] {
+  return RANGES.flatMap((range) => {
+    const levels = range.levels ?? [];
+    const match =
+      levels.length === 0 || !sought.startsWith(range.prefix) ? null : SPAN.exec(sought.slice(range.prefix.length));
+    const [, low, dash, high] = match ?? [];
+
+    if (match === null || (low === undefined && high === undefined)) {
+      return [];
+    }
+
+    const name = (level: number) => capitalise(levels[level] ?? '');
+    const from = low === undefined ? null : Number(low);
+    const to = high === undefined ? null : Number(high);
+    const row = (span: string, label: string): Completion => ({
+      writes: spanned(range, span),
+      label,
+      kind: range.label,
+    });
+
+    const top = levels.length - 1;
+
+    // Past the top level, upside down, or a single level, which its own row already names.
+    if ([from, to].some((level) => level !== null && level > top) || (from ?? 0) > (to ?? top)) {
+      return [];
+    }
+
+    if (dash === undefined) {
+      return from === null || from === 0 || from === top ? [] : [row(`${from}-`, `${name(from)} or better`)];
+    }
+
+    if (to === null) {
+      return from === null || from === 0 ? [] : [row(`${from}-`, from === top ? name(top) : `${name(from)} or better`)];
+    }
+
+    if (from === null || from === 0) {
+      return [row(`-${to}`, to === 0 ? name(0) : `${name(to)} or lower`)];
+    }
+
+    return from === to ? [] : [row(`${from}-${to}`, `${name(from)} to ${name(to)}`)];
+  });
+}
 
 const SLOT_ROWS: readonly Entry[] = SLOTS.map(([slot, label]) => ({
   row: { writes: `@${slot}`, label, kind: 'Move slots', help: SLOT_HELP },
@@ -254,6 +303,7 @@ export function completions(typed: string): Completion[] {
 
   return [
     ...leading.map(({ entry }) => entry.row),
+    ...namedSpans(sought),
     ...species,
     ...matched.filter((one) => one.rank === 2).map(({ entry }) => entry.row),
   ]
