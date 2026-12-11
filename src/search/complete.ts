@@ -180,8 +180,8 @@ const PREVIEW = 3;
 
 /**
  * A row for each kind, which is what a word not yet started is offered: twenty-odd rows where the catalogue is nearly
- * two hundred. Each names its first few rows, a kind called *Kept aside* saying little until it is seen to hold
- * Favourite and Tagged.
+ * two hundred. Each names its first few rows, a kind called *Mega and Max* saying little until it is seen to hold
+ * Can Mega Evolve and Can Dynamax.
  */
 const KINDS: readonly Completion[] = [...BY_KIND].map(([kind, rows]) => ({
   writes: '',
