@@ -155,19 +155,53 @@ const CATALOGUE: readonly Entry[] = [
 
 /**
  * The rows that are no group's terms, by the group they follow in the list of kinds: a reader after a CP or an IV is
- * looking where the appraisal's stars are, and one after a move in one slot where the moves are.
+ * looking where the appraisal's stars are, and one after a move in one slot where the moves and their types are.
  */
 const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
   appraisal: [...RANGE_ROWS, ...LEVEL_ROWS],
-  moves: SLOT_ROWS,
+  movetype: SLOT_ROWS,
 };
+
+/**
+ * The groups by id in the order the list of kinds offers them, which is not `terms.js`'s: what is searched for most
+ * goes first, and what reads together sits together. Status and the four readings of a type lead, the type being what
+ * a raid or a battle is searched for by. The stars and the numbers follow, then what a Pokémon can do — evolve, Mega
+ * Evolve or Dynamax, and its moves with their types — then where it came from and what the reader did with it, and
+ * last what it is born with: where from, gender and size.
+ */
+const ORDER = [
+  'status',
+  'type',
+  'weakto',
+  'strongagainst',
+  'rarity',
+  'rocket',
+  'appraisal',
+  'evolution',
+  'mega',
+  'moves',
+  'movetype',
+  'origin',
+  'background',
+  'kept',
+  'form',
+  'generation',
+  'gender',
+  'size',
+];
+
+/** The groups in `ORDER`, and any it leaves out after them, so that a group added to `terms.js` is still offered. */
+const ORDERED: readonly Category[] = [
+  ...ORDER.flatMap((id) => CATEGORIES.filter((group) => group.id === id)),
+  ...CATEGORIES.filter((group) => !ORDER.includes(group.id)),
+];
 
 /**
  * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each group
  * followed by the kinds that read with it, then the local-only atoms.
  */
 const BY_KIND: ReadonlyMap<string, readonly Completion[]> = [
-  ...CATEGORIES.flatMap((group) => [...termRows(group), ...(FOLLOWING[group.id] ?? [])]),
+  ...ORDERED.flatMap((group) => [...termRows(group), ...(FOLLOWING[group.id] ?? [])]),
   ...ATOM_ROWS,
 ].reduce((kinds, { row }) => {
   kinds.set(row.kind, [...(kinds.get(row.kind) ?? []), row]);

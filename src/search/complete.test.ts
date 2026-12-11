@@ -63,7 +63,7 @@ function take(text: string, chosen: string, owned = NOTHING) {
 test('a word not yet started is offered a row for each kind, each opening the rows of that kind', () => {
   const kinds = completions('');
 
-  expect(kinds.map((row) => row.label).slice(0, 3)).toEqual(['Status', 'Rarity', 'Team GO Rocket']);
+  expect(kinds.map((row) => row.label).slice(0, 3)).toEqual(['Status', 'Type', 'Weak to']);
   expect(kinds.map((row) => row.label)).toEqual(expect.arrayContaining(['Type', 'Ranges', 'Local only', 'Move slots']));
   expect(kinds.every((row) => row.writes === '' && row.opens === row.label)).toBe(true);
 
@@ -85,8 +85,36 @@ test('a kind that is no group follows the group it reads with, and the local-onl
   const from = (kind: string, count: number) => kinds.slice(kinds.indexOf(kind), kinds.indexOf(kind) + count);
 
   expect(from('Appraisal', 3)).toEqual(['Appraisal', 'Ranges', 'Buddy Level']);
-  expect(from('Moves', 2)).toEqual(['Moves', 'Move slots']);
+  expect(from('Moves', 3)).toEqual(['Moves', 'Move type', 'Move slots']);
   expect(kinds.slice(-2)).toEqual(['Local only', 'Filters']);
+});
+
+test('the kinds go by what is searched for most and what reads together', () => {
+  expect(browse('').map((row) => row.label)).toEqual([
+    'Status',
+    'Type',
+    'Weak to',
+    'Strong against',
+    'Rarity',
+    'Team GO Rocket',
+    'Appraisal',
+    'Ranges',
+    'Buddy Level',
+    'Evolution',
+    'Mega and Max',
+    'Moves',
+    'Move type',
+    'Move slots',
+    'How you got it',
+    'Background',
+    'Kept aside',
+    'Region',
+    'Generation',
+    'Gender',
+    'Size',
+    'Local only',
+    'Filters',
+  ]);
 });
 
 test("a word begun is offered the game's terms ahead of a range or a slot matching it as well", () => {
