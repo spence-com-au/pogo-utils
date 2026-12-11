@@ -69,8 +69,9 @@ test('a name is written as short as it goes, wherever the pill sits', () => {
     ['charmander', '4'],
   ]);
 
-  // The one reduction that needs to know nothing about what is around it, so it reaches a pill at any depth.
-  expect(short(any(all(named('charmander'), yes('shiny')), named('bulbasaur')))).toBe('4,1&shiny,1');
+  // The one reduction that needs to know nothing about what is around it, so it reaches a pill at any depth. Shortened
+  // to dex numbers, the two parts are two species, which `bySpecies` writes a clause apiece.
+  expect(short(any(all(named('charmander'), yes('shiny')), named('bulbasaur')))).toBe('4,1&!4,shiny');
 
   // A name that resolves to nothing is passed through: a nickname or a misspelling.
   expect(told(all(named('mr snuggles')))).toEqual({ query: 'mr snuggles', rewrites: [], lossy: EXACT });

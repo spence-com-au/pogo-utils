@@ -782,8 +782,8 @@ const NAMES = new Map(Object.entries(POKEMON).map(([constant, species]) => [spec
 
 /**
  * The search for every row of `LEGACY_MOVES`, said the way a reader would: each move with the species that hold it as a
- * legacy move, `(grimer,muk,koffing,weezing & @1acid)`, any one of which will do. The box shows a reader this text, and
- * `bySpecies` in `clauses.ts` writes it out as clauses the game takes.
+ * legacy move, `(grimer,muk,koffing,weezing & @1acid)`, any one of which will do. The box draws these pairs as they
+ * are, and `bySpecies` in `clauses.ts` writes them out as clauses the game takes.
  */
 function legacySearch(): string {
   const byMove = new Map<string, string[]>();

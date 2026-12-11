@@ -1,8 +1,8 @@
 /**
  * A query as a tree: pills in nested groups, each group asking for all of its parts or any of them.
  *
- * This is the page's whole state. The Builder draws it as cards, which is a tree two levels deep (`cards.js`), but a
- * typed query and a link can both arrive deeper, and every reader of a tree here takes any depth.
+ * This is the page's whole state. The box draws it as it was arranged, at any depth (`cards.js`), and every reader of a
+ * tree here takes any depth too.
  *
  * **Negation is on the pill and nowhere else, and that is enough.** A group is `all` or `any` with no third state,
  * because De Morgan says a negated group is the other junction with its parts negated: `!(a&b)` is `!a,!b` and
@@ -112,6 +112,26 @@ export function leafText(leaf: Leaf): string | null {
   const written = text(leaf);
 
   return written === null ? null : leaf.negated ? `!${written}` : written;
+}
+
+/**
+ * The tree as a reader would type it, with the brackets the game has none of: `(pikachu & shiny), lucky`. A comma binds
+ * tighter than `&` here as it does in the game, so only an `all` inside an `any` wants them, and `parse.ts` reads the
+ * text back as the tree it came from. A pill with nothing written yet is left out, as it is from the clauses.
+ *
+ * An `any` of pills is written tight, `fire,water`, the way a clause is, and one holding a group is spaced so each
+ * bracketed part reads on its own.
+ */
+export function arranged(node: Node, within?: Junction): string {
+  if (!isGroup(node)) {
+    return leafText(node) ?? '';
+  }
+
+  const parts = node.parts.map((part) => arranged(part, node.junction)).filter((part) => part !== '');
+  const joint = node.junction === 'all' ? ' & ' : node.parts.some(isGroup) ? ', ' : ',';
+  const joined = parts.join(joint);
+
+  return within === 'any' && node.junction === 'all' && parts.length > 1 ? `(${joined})` : joined;
 }
 
 function text(leaf: Leaf): string | null {
