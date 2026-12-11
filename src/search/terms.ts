@@ -645,7 +645,7 @@ const RANGE_TABLE = [
   {
     id: 'distance',
     prefix: 'distance',
-    label: 'Kilometres From Home',
+    label: 'Kilometres from Current Location',
     max: 40000,
     bareIsCeiling: true,
     leftToGame: 'Needs where you are in the game, which the export does not carry.',
