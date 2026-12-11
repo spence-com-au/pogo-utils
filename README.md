@@ -278,7 +278,7 @@ game takes a second spelling of one, the term lists it under `spellings`: `favou
 `cp100-2000`, `countcandy248-`, `maxspirit1-`. A span's phrase sits _behind_ the numbers for the three IVs, `hp{N}`
 being the stat where `{N}hp` is the IV, which is the one shape a prefix alone could not write and the reason a range
 carries a `suffix` as well. Where the game names a range's values rather than counting them, the range carries those
-names as `levels` and the pill picks from them instead of taking digits: a buddy level is `0` for never a buddy through
+names as `levels` and the pill picks from them instead of taking digits: a buddy level is `0` for no buddy level through
 `5` for a Best Buddy, and `buddy2-` is Good Buddy or better. And anything else is the reader's **own text** — a name, a
 nickname, `@hydro pump`, `#keepers` — which is what the game does with a word it does not know, and so needs no kind of
 its own.
