@@ -3,9 +3,9 @@
  * parts or any of them, drawn as nested boxes. The root is an `all`, the game's own string being clauses joined by `&`,
  * so a pill typed on its own beside the rest is one more thing to match.
  *
- * A typed query, a link or a preset with brackets in it keeps them, so Legacy moves reads as the pairs of species and
- * move it is made of. The string Copy writes is `clauses.ts`'s business: the game takes no brackets, so that string is
- * the tree multiplied out into clauses, and the box no longer has to look like it.
+ * A typed query, a link or a built-in filter with brackets in it keeps them, so Legacy moves reads as the pairs of
+ * species and move it is made of. The string Copy writes is `clauses.ts`'s business: the game takes no brackets, so
+ * that string is the tree multiplied out into clauses, and the box no longer has to look like it.
  */
 
 import { fits } from './clauses.js';

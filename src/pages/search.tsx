@@ -1,9 +1,10 @@
 /**
- * The search-string builder page: one box at the top that holds the search, and the favourites and the results below.
+ * The search-string builder page: one box at the top that holds the search, and the filters and the results below.
  *
  * The box draws the search as it was arranged: pills in groups, each asking for all of its parts or any of them, a
- * group inside another drawn inside it. A typed query, a link or a preset with brackets in it keeps them (`cards.js`),
- * and the string Copy writes is that tree multiplied out into the clauses the game takes, it taking no brackets.
+ * group inside another drawn inside it. A typed query, a link or a built-in filter with brackets in it keeps them
+ * (`cards.js`), and the string Copy writes is that tree multiplied out into the clauses the game takes, it taking no
+ * brackets.
  *
  * **The box shows the search two ways, and focus is the hinge.** While the reader is not typing it holds the search as
  * pills, which is the form worth pressing: a press on one rules it out or back in, its ✕ takes it off and a span's ends
@@ -29,13 +30,21 @@ import { copyHint } from '../platform.js';
 import { copyable, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { settled, withGroup, type View } from '../search/view.js';
-import { loadCollapsed, storeCollapsed, toggled } from '../search/favourites.js';
+import {
+  allFilters,
+  isReference,
+  loadCollapsed,
+  lookup,
+  referable,
+  storeCollapsed,
+  toggled,
+} from '../search/filters.js';
 import { current } from '../search/optimise.js';
 import { read } from '../search/parse.js';
 import { replaceQuery } from '../router.js';
 import { ticked } from '../ticked.js';
 import { stepped } from '../search/species.js';
-import { RANGES_BY_ID, type Range } from '../search/terms.js';
+import { BUILT_IN_FILTERS, RANGES_BY_ID, type Range } from '../search/terms.js';
 import { boxText, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
 import { asCards, cardsOf } from '../search/cards.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
@@ -53,7 +62,7 @@ import {
   type Completion,
   type Word,
 } from '../search/complete.js';
-import { FavouritesPanel, NamingDialog, useFavourites } from './search-favourites.js';
+import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
 import { Results } from './search-results.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
@@ -65,11 +74,11 @@ const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 
 
 /**
  * The ids of the panels a first-time reader arrives with folded. The box at the top does enough on its own for someone
- * who has a search in mind, and the presets take the whole viewport on a phone — so the first visit answers "what is
+ * who has a search in mind, and the filters take the whole viewport on a phone — so the first visit answers "what is
  * this page" with the box rather than with a scroll past everything else it also lets them do. A reader who opens the
  * panel keeps it that way: the next render reads storage, which the press has written.
  */
-const DEFAULT_COLLAPSED: readonly string[] = ['favourites'];
+const DEFAULT_COLLAPSED: readonly string[] = ['filters'];
 
 /**
  * How long a reader has to stop typing in the box before what is there is read, in milliseconds. Long enough to sit
@@ -145,7 +154,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * that is a different thing from what the game sees. Why a piece of state is worth it: the composed string has any
    * brackets rewritten out, and this keeps them, so the next time the box is typed in it shows them again. A pill
    * edit, `arrange` or a fragment load is the only thing that replaces it, since the typed form no longer describes the
-   * tree: `arrange` with a preset's own text, the others with nothing.
+   * tree: `arrange` with a built-in filter's own text, the others with nothing.
    */
   const [raw, setRaw] = useState('');
 
@@ -170,12 +179,20 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const { rows } = useInventory();
   const owned = useMemo(() => ownedBy(rows ?? []), [rows]);
 
-  /** What the favourites panel and the naming dialog share: the saved lists and whether a write of them was refused. */
-  const favs = useFavourites();
+  /** What the Filters panel and the saving dialog share: the saved lists and whether a write of them was refused. */
+  const filters = useFilters();
+
+  /** What each filter's name holds, read once a render, for every part of the page that writes out a `filter(…)`. */
+  const known = lookup(filters.own);
+
+  /** Each filter's name a search can hold, hidden ones too: what the box offers inside the brackets of `filter(…)`. */
+  const named = allFilters(BUILT_IN_FILTERS, filters.own)
+    .map(({ label }) => label)
+    .filter(referable);
 
   /**
-   * The ids of the panels the reader has folded shut. State, not storage-every-render as the favourites and the
-   * hidden presets are: storage that will not answer, as Safari private mode's does, answers every `loadCollapsed`
+   * The ids of the panels the reader has folded shut. State, not storage-every-render as the filters and the hidden
+   * ones are: storage that will not answer, as Safari private mode's does, answers every `loadCollapsed`
    * the same, so a panel started folded could never be opened again. The list is seeded off the first `loadCollapsed`
    * read — or off `DEFAULT_COLLAPSED` on a first visit — and each toggle writes through to storage so the next visit
    * arrives on what the reader left. A refused write is silently ignored: the state carries the press for this visit,
@@ -205,11 +222,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const copyRef = useRef<HTMLElement>(null);
 
-  const { query, unshortened, rewrites, lossy, error, localOnly, mishandled } = current(state);
+  const { query, unshortened, rewrites, lossy, error, localOnly, unknown, mishandled } = current(state, known);
   const root = cardsOf(state.tree);
 
   /** Whether the search fits only with its names read as species, which the line under the box says. */
-  const asSpecies = useMemo(() => readsAsSpecies(state.tree), [state.tree]);
+  const asSpecies = readsAsSpecies(state.tree, known);
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -217,15 +234,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const mine = toFragment(state);
 
   /**
-   * The arrangement as a favourite carries it, which is the link without the Compact toggle: that is how this reader
-   * likes their strings rather than part of what they searched for, so loading a favourite leaves it as it is, the way
-   * a preset does. The grouping and the order go with it, being how this search's finds were being looked at.
+   * The arrangement as a saved filter carries it, which is the link without the Compact toggle: that is how this
+   * reader likes their strings rather than part of what they searched for, so loading a filter leaves it as it is.
+   * The grouping and the order go with it, being how this search's finds were being looked at.
    */
   const keeping = toFragment({ ...state, optimise: false });
 
   /**
    * Whether there is a search to keep. Save wants one: a grouping or an order on its own is a way of looking at the
-   * finds rather than a search, and a favourite of nothing would copy nothing.
+   * finds rather than a search, and a filter of nothing would copy nothing.
    */
   const searching = toFragment({ ...emptyState(), tree: state.tree }) !== '';
 
@@ -297,7 +314,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const at = wordAt(text, caret);
 
     setWord(at);
-    setOffered(offers(at, owned, asked));
+    setOffered(offers(at, { ...owned, filter: named }, asked));
     setActive(-1);
   }
 
@@ -331,13 +348,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * A whole arrangement put in the box in place of the one there, which is what a preset, a favourite and a pasted link
-   * each are, laid out as the box draws it on the way in. A span box being typed in names a path in the tree being
-   * replaced, and `raw` becomes `text`, the arrangement as written where it came as text, since the reader's typed form
-   * no longer describes this tree. The refusal under the box goes too — it was about text that no longer sits there.
+   * A whole arrangement put in the box in place of the one there, which is what a filter and a pasted link each are,
+   * laid out as the box draws it on the way in. A span box being typed in names a path in the tree being replaced, and
+   * `raw` becomes `text`, the arrangement as written where it came as text, since the reader's typed form no longer
+   * describes this tree. The refusal under the box goes too — it was about text that no longer sits there.
    *
-   * `view` is the grouping and order to lay the results out in, which a favourite always carries and a preset only
-   * sometimes does (`presetView`); without one, the reader's own stays.
+   * `view` is the grouping and order to lay the results out in, which one of the reader's filters always carries and a
+   * built-in only sometimes does (`builtInView`); without one, the reader's own stays.
    */
   function arrange(tree: Node, view?: View, text = '') {
     setState((was) => settled({ ...was, ...view, tree: cardsOf(tree) }));
@@ -350,7 +367,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * A panel folded shut, or opened back up. The state is what the panel reads on the next render, so the press always
    * takes — even where storage refuses writes, as Safari private mode does. The write-through keeps the choice for the
    * next visit where storage will take it, and is otherwise a no-op. Not through `written` — that flag drives the
-   * favourites "could not save" alerts, and a refused fold has nothing to do with saving a favourite.
+   * filters' "could not save" alerts, and a refused fold has nothing to do with saving a filter.
    */
   function toggleCollapsed(id: string) {
     setCollapsed((was) => {
@@ -378,7 +395,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
     const tried = change(cardsOf(state.tree));
 
-    setRawError(asCards(tried) === null ? clausesOf(tried).error : null);
+    setRawError(asCards(tried) === null ? clausesOf(tried, known).error : null);
   };
 
   /**
@@ -415,7 +432,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   function openNaming() {
-    favs.setUnsaved(false);
+    filters.setUnsaved(false);
     namingRef.current?.showModal();
   }
 
@@ -462,7 +479,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const laid = tree === null ? null : asCards(tree);
 
     // A tree that parsed but will not lay out is one spreading past what a search box takes, which the composer says.
-    setRawError(tree === null ? readError : laid === null ? clausesOf(tree).error : null);
+    setRawError(tree === null ? readError : laid === null ? clausesOf(tree, known).error : null);
 
     if (laid !== null) {
       setState((was) => ({ ...was, tree: cardsOf(laid) }));
@@ -695,17 +712,20 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const range = leaf.kind === 'range' ? RANGES_BY_ID.get(leaf.id) : undefined;
     const press = leaf.negated ? 'ruled out, press to require it' : 'required, press to rule it out';
 
+    // A `filter(…)` naming no filter this browser holds says so on the pill itself, as well as under the box.
+    const missing = isReference(leaf) && unknown.includes(leaf.value);
+
     return (
       <span
         key={pathAttribute(path)}
-        class={`pill ${leaf.negated ? 'out' : 'in'}`}
+        class={`pill ${leaf.negated ? 'out' : 'in'}${missing ? ' unknown' : ''}`}
         data-kind={leaf.kind}
-        title={leafText(leaf) ?? 'nothing yet'}
+        title={missing ? `No filter is named ${leaf.value}` : (leafText(leaf) ?? 'nothing yet')}
       >
         <button
           type="button"
           class="face"
-          aria-label={`${leafLabel(leaf)} — ${press}`}
+          aria-label={`${leafLabel(leaf)}${missing ? ', an unknown filter' : ''} — ${press}`}
           onClick={() =>
             edit((tree) => update(tree, path, (node) => (isGroup(node) ? node : { ...node, negated: !node.negated })))
           }
@@ -772,9 +792,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       <header class="page">
         <h1 class="sr">Search Strings</h1>
         <p class="sub">
-          Build a search string for Pokémon GO's storage screen. Type a filter or a Pokémon into the box and pick it
-          from the list. Connect your phone or open your PGSharp export with 📱 in the top bar to see which of your
-          Pokémon match.
+          Build a search string for Pokémon GO's storage screen. Type a term or a Pokémon into the box and pick it from
+          the list. Connect your phone or open your PGSharp export with 📱 in the top bar to see which of your Pokémon
+          match.
         </p>
       </header>
 
@@ -801,7 +821,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   id="query"
                   type="text"
                   value={raw}
-                  placeholder="Type a filter or a Pokémon"
+                  placeholder="Type a term or a Pokémon"
                   autocomplete="off"
                   spellcheck={false}
                   role="combobox"
@@ -921,7 +941,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class={copyLabel === 'Copy' ? 'copy' : 'copy done'}
                 aria-label={copyLabel}
                 title={copyLabel}
-                disabled={!copyable({ query, error, localOnly })}
+                disabled={!copyable({ query, error, localOnly, unknown })}
                 onClick={copy}
               >
                 {copyLabel === 'Copy' ? icon(COPY_ICON) : copyLabel === 'Copied' ? icon(DONE_ICON) : copyLabel}
@@ -931,7 +951,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 type="button"
                 class="save"
                 aria-label="Save"
-                title="Save this search as a favourite"
+                title="Save this search as a filter"
                 disabled={!searching || error !== null}
                 onClick={openNaming}
               >
@@ -987,6 +1007,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             )}
           </p>
 
+          {/*
+           * A `filter(…)` naming no filter this browser holds: one removed since, or one of a sender's own in a link.
+           * Copy is off, as the game would be sent the search without it.
+           */}
+          <p class="broken" hidden={unknown.length === 0}>
+            {ticked(
+              `This browser has no ${unknown.length === 1 ? 'filter' : 'filters'} named ` +
+                `${LIST.format(unknown.map((name) => `\`${name}\``))}, so it can't be copied. Save ` +
+                `${unknown.length === 1 ? 'one' : 'them'} under that name, or take ${unknown.length === 1 ? 'it' : 'them'} out.`,
+            )}
+          </p>
+
           <p class="help" hidden={!asSpecies}>
             Each name here only matches that species, so a Pokémon nicknamed or tagged with another of these names may
             be missed.
@@ -1020,16 +1052,17 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           </p>
         </section>
 
-        <FavouritesPanel
-          favs={favs}
+        <FiltersPanel
+          filters={filters}
           state={state}
-          folded={collapsed.includes('favourites')}
-          onFold={() => toggleCollapsed('favourites')}
+          folded={collapsed.includes('filters')}
+          onFold={() => toggleCollapsed('filters')}
           onArrange={arrange}
         />
 
         <Results
           tree={state.tree}
+          filters={known}
           view={{ group: state.group, sort: state.sort }}
           onGroup={(group) => setState((was) => withGroup(was, group))}
           onSort={(sort) => setState((was) => settled({ ...was, sort }))}
@@ -1039,7 +1072,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       </main>
 
       <SearchHelp dialogRef={helpRef} />
-      <NamingDialog dialogRef={namingRef} favs={favs} fragment={keeping} />
+      <SavingDialog dialogRef={namingRef} filters={filters} fragment={keeping} />
     </>
   );
 }

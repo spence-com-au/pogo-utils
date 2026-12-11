@@ -122,13 +122,13 @@ const SLOT_ROWS: readonly Entry[] = SLOTS.map(([slot, label]) => ({
 /**
  * The atoms are headed apart as local-only, since the game's search cannot take them and a typed `cost` offers
  * `costume()` beside the `costume` term it can. One the game can always spell, as `tag(…)` is `#…`, goes under its
- * group instead.
+ * group instead, and `filter(…)` under a heading of its own, being neither.
  */
-const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help, group }) => ({
+const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help, group, heading }) => ({
   row: {
     writes: `${name}()`,
     label,
-    kind: CATEGORIES.find((one) => one.id === group)?.label ?? 'Local only',
+    kind: CATEGORIES.find((one) => one.id === group)?.label ?? heading ?? 'Local only',
     help,
     caret: name.length + 1,
   },
@@ -195,7 +195,7 @@ const KINDS: readonly Completion[] = [...BY_KIND].map(([kind, rows]) => ({
 }));
 
 /** The row heading a kind's own rows, which goes back to the kinds. */
-const BACK: Completion = { writes: '', label: 'All filters', kind: '', opens: '' };
+const BACK: Completion = { writes: '', label: 'All terms', kind: '', opens: '' };
 
 /**
  * The rows a kind's row opens, under the row back to the kinds, or the kinds themselves for `''`. Nothing beside a row
@@ -264,7 +264,7 @@ export function completions(typed: string): Completion[] {
 /**
  * The names an atom's value can be completed from, beyond the species the dex always has: the costumes, forms,
  * nicknames, tags, events and balls in the reader's export, by the atom that looks for each, the ones on the most
- * Pokémon first.
+ * Pokémon first, and the filters' names under `filter`, which the page adds as it has no export to come from.
  */
 export type Owned = Readonly<Record<string, readonly string[]>>;
 

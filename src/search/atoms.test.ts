@@ -18,6 +18,7 @@ import { cardsOf } from './cards.js';
 import { clausesOf } from './clauses.js';
 import { current } from './optimise.js';
 import { read } from './parse.js';
+import { FILTER } from './filters.js';
 import { copiesAs, emptyState, fromFragment, toFragment } from './query.js';
 import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 
@@ -69,8 +70,11 @@ test.for([...ATOMS.values()])(
 test.for([...ATOMS.values()])(
   '`$name(…)`’s example copies exactly where some of its values do',
   ({ name, example, native }) => {
-    // So the dialog can show what Copy writes beside the example, wherever there is anything to show.
-    expect(copiesAs(example) !== null).toBe(native !== undefined || NATIVE.some((row) => row.atom === name));
+    // So the dialog can show what Copy writes beside the example, wherever there is anything to show. A `filter(…)`
+    // copies as the search it names, which for the example's built-in is one the game can take.
+    expect(copiesAs(example) !== null).toBe(
+      native !== undefined || NATIVE.some((row) => row.atom === name) || name === FILTER,
+    );
   },
 );
 

@@ -26,6 +26,7 @@ import { POKEMON_ICONS } from '../generated.js';
 import type { Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
 import { useInventory } from '../inventory-store.js';
+import { expanded, type Lookup } from '../search/filters.js';
 import { judging } from '../search/judge.js';
 import { groupsOf, sampleOf, type Group, type Word } from '../search/groups.js';
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
@@ -540,7 +541,7 @@ function Unchecked({ terms }: { terms: readonly string[] }) {
 /**
  * The results of `tree` against the export the 📱 panel holds, laid out as `view` says. `folded` and `onFold` hand the
  * fold in from the page, so the collapsed set carried on storage covers both foldable Search panels through the one
- * key — the Favourites heading reads and writes it the same way. Only the match-count path is foldable: the empty and
+ * key — the Filters heading reads and writes it the same way. Only the match-count path is foldable: the empty and
  * unchecked paths carry a single line each, so there is nothing a fold could usefully hide.
  *
  * The grouping and the order are the page's state, since the link carries them; `onGroup` and `onSort` hand a change
@@ -548,6 +549,7 @@ function Unchecked({ terms }: { terms: readonly string[] }) {
  */
 export function Results({
   tree,
+  filters,
   view,
   onGroup,
   onSort,
@@ -555,6 +557,7 @@ export function Results({
   onFold,
 }: {
   tree: Node;
+  filters: Lookup;
   view: View;
   onGroup: (group: GroupField[]) => void;
   onSort: (sort: Sort) => void;
@@ -594,7 +597,15 @@ export function Results({
 
   const judge = useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]);
   const spriteOf = useMemo(() => (data ? sprites(data, icons) : null), [data, icons]);
-  const found = useMemo(() => (rows && judge ? resultsOf(tree, rows, judge) : null), [tree, rows, judge]);
+
+  /*
+   * The search with each `filter(…)` in it replaced by what the filter holds, so the cards are what Copy finds. It is
+   * worked out on every render, as the page reads the filters afresh and a save changes what one holds, and the
+   * results only again where it comes out different.
+   */
+  const asked = JSON.stringify(expanded(tree, filters));
+  const searched = useMemo(() => JSON.parse(asked) as Node, [asked]);
+  const found = useMemo(() => (rows && judge ? resultsOf(searched, rows, judge) : null), [searched, rows, judge]);
   const matches = useMemo(() => (found && 'matches' in found ? found.matches : null), [found]);
   const groups = useMemo(() => (matches && grouped ? groupsOf(matches, group, sort) : null), [matches, group, sort]);
   const ungrouped = useMemo(() => (matches && !grouped ? sorted(matches, sort) : []), [matches, grouped, sort]);
@@ -722,7 +733,7 @@ export function Results({
     <section ref={sectionRef} class="results" aria-labelledby="resultsLabel">
       <div class="results-head">
         {/*
-         * The count sits inside a button so the whole heading row is the fold control, matching the Favourites panel
+         * The count sits inside a button so the whole heading row is the fold control, matching the Filters panel
          * above. `aria-live` stays on the `<h2>`, so a screen reader still reads the new count out even while the grid
          * is folded — a reader editing the query can tell what a change does without unfolding.
          */}

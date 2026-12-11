@@ -193,7 +193,7 @@ footer a {
  * A fold button, wrapped inside the heading of the section it folds. The button inherits the heading's font — so a 11px
  * uppercase label stays uppercase and an 18px count stays 18px — and carries the chevron through `aria-expanded`, so a
  * press flips the triangle and `aria-expanded` for a reader who cannot see it. Shared here rather than copied into each
- * page's sheet, as `src/events.css`'s group button and `src/search.css`'s Query, Favourites and Results headings all
+ * page's sheet, as `src/events.css`'s group button and `src/search.css`'s Query, Filters and Results headings all
  * reach for the same reset. Per-page differences — the full-row width of a panel label, the hairline after the Events
  * group, the gap — stay on each page beside its other rules.
  */

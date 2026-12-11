@@ -144,7 +144,7 @@ test('the clauses keep the order the pills were arranged in', () => {
 });
 
 test('no cards at all is a query for everything rather than a broken one', () => {
-  expect(clausesOf(all())).toEqual({ clauses: [], typed: [], error: null, mishandled: [], localOnly: [] });
+  expect(clausesOf(all())).toEqual({ clauses: [], typed: [], error: null, mishandled: [], localOnly: [], unknown: [] });
 });
 
 /**
@@ -375,6 +375,10 @@ test('names are written by species only where the product is past the cap, and t
   expect(clausesFor(paired)).toEqual([many.join(','), ...many.map((name, at) => `!${name},t${at}`)]);
   expect(readsAsSpecies(paired)).toBe(true);
 
+  // A filter holding that search says so as well, being sent to the game as what it holds.
+  expect(readsAsSpecies(treeOf('filter(Paired)'), new Map([['paired', paired]]))).toBe(true);
+  expect(readsAsSpecies(treeOf('filter(Paired)'), new Map([['paired', few]]))).toBe(false);
+
   // Dex numbers past it are written by species exactly, and pairs with no species in them are refused, so neither is.
   const numbered = any(...many.map((_, at) => all(dex(at + 1), named(`t${at}`))));
 
@@ -472,6 +476,7 @@ test('a negated IV span is named, which is the pill a chip now makes', () => {
       error: null,
       mishandled: [{ term: written, note: expect.stringContaining('ignores a negation') }],
       localOnly: [],
+      unknown: [],
     });
   }
 
@@ -624,6 +629,7 @@ test('a swallowed phrase is named as the reader will see it, negation and all', 
     error: null,
     mishandled: [{ term: '!counter', note: expect.stringContaining('`count2-`') }],
     localOnly: [],
+    unknown: [],
   });
 
   // Both polarities of one word are two strings and two caveats, each naming the text that is actually in the query.
@@ -701,6 +707,7 @@ test('a negation the composed string does not carry is not named', () => {
     error: null,
     mishandled: [],
     localOnly: [],
+    unknown: [],
   });
 
   expect(clausesOf(all(yes('shiny'), any(yes('shiny'), named('1hp', true))))).toEqual({
@@ -709,6 +716,7 @@ test('a negation the composed string does not carry is not named', () => {
     error: null,
     mishandled: [],
     localOnly: [],
+    unknown: [],
   });
 
   // The same term in a clause that does survive is still named, so this has not simply turned the warning off.

@@ -9,8 +9,8 @@ import { expect, test, vi } from 'vitest';
 
 import { all, any, named, range, shape, yes } from '../testing/search.js';
 import { read } from './parse.js';
-import { presetTree } from './query.js';
-import { bounded, PRESETS, TERMS_BY_ID } from './terms.js';
+import { builtInTree } from './query.js';
+import { bounded, BUILT_IN_FILTERS, TERMS_BY_ID } from './terms.js';
 import { arranged, emptyTree, isGroup, leafLabel, leafText, update, type Leaf } from './tree.js';
 
 test('a pill writes the term the table gives it, and a name writes itself', () => {
@@ -171,9 +171,9 @@ test('a tree is written back with brackets only round an `all` inside an `any`, 
 
   expect(arranged(any(all(unfinished), all(yes('shiny'), unfinished), yes('lucky')))).toBe('shiny, lucky');
 
-  for (const preset of PRESETS.filter((one) => 'query' in one)) {
-    const tree = presetTree(preset);
+  for (const builtIn of BUILT_IN_FILTERS.filter((one) => 'query' in one)) {
+    const tree = builtInTree(builtIn);
 
-    expect(read(arranged(tree)).tree, preset.label).toEqual(tree);
+    expect(read(arranged(tree)).tree, builtIn.label).toEqual(tree);
   }
 });
