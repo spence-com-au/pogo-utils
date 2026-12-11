@@ -43,7 +43,7 @@ export type Edge = 'from' | 'to';
  * box names one, but both are after the fact, and a dropdown can decline to offer it in the first place.
  *
  * **The bound comes in because a tree can hold what the control would not offer.** `buddy0` is the documented
- * spelling of *never a buddy*, so a typed query and a shared link both arrive with a `from` of nought, and a
+ * spelling of *no buddy level*, so a typed query and a shared link both arrive with a `from` of nought, and a
  * `select` whose value matches none of its options selects nothing at all — the end rendered blank over a query
  * matching the whole of storage, measured rather than reasoned about. Offering a bound where it is already set leaves
  * it unpickable while keeping the control honest about the state it is showing.
