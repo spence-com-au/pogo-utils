@@ -89,6 +89,53 @@ test('a kind that is no group follows the group it reads with, and the local-onl
   expect(kinds.slice(-2)).toEqual(['Local only', 'Filters']);
 });
 
+test('a word is offered under one kind only, a range going with the terms or levels it shares a word with', () => {
+  const kinds = browse('').map((row) => row.opens ?? '');
+
+  expect(browse('Buddy Level').map((row) => row.writes)).toEqual([
+    '',
+    'buddy',
+    'buddy0',
+    'buddy1',
+    'buddy2',
+    'buddy3',
+    'buddy4',
+    'buddy5',
+  ]);
+  expect(browse('Mega and Max').map((row) => row.writes)).toEqual([
+    '',
+    'megaevolve',
+    'dynamax',
+    'gigantamax',
+    'mega',
+    'dynamax',
+    'gigantamax',
+    'maxmove',
+    'maxguard',
+    'maxspirit',
+  ]);
+
+  /*
+   * Each word the game reads, a level's without its number, under one kind. The local-only calls are left out: a
+   * `costume()` is not the game's `costume`, and is filed apart for being one the game cannot take.
+   */
+  const homes = new Map<string, Set<string>>();
+
+  for (const kind of kinds) {
+    const games = browse(kind)
+      .slice(1)
+      .filter((row) => !row.writes.endsWith('()'));
+
+    for (const row of games) {
+      const word = row.writes.replace(/\d+$/u, '');
+
+      homes.set(word, (homes.get(word) ?? new Set()).add(kind));
+    }
+  }
+
+  expect([...homes].filter(([, under]) => under.size > 1)).toEqual([]);
+});
+
 test("a word begun is offered the game's terms ahead of a range or a slot matching it as well", () => {
   // The list of kinds moves the ranges and slots up beside their groups; a word's matches keep them behind the terms.
   expect(writes('bu')[0]).toBe('bug');
@@ -193,8 +240,7 @@ test('every row that writes a whole search reads back as the pill it names', () 
    * the parser, and a row reading back as anything but its own pill would put a different search on the cards than the
    * one the list said it would.
    */
-  const unfinished = new Set(['Ranges', 'Local only', 'Move slots']);
-  const whole = catalogue().filter((row) => !unfinished.has(row.kind) && !row.writes.endsWith('()'));
+  const whole = catalogue().filter((row) => row.caret === undefined && row.kind !== 'Move slots');
 
   for (const row of whole) {
     const { tree } = read(row.writes);
