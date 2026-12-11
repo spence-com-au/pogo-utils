@@ -196,7 +196,7 @@ export const CATEGORIES: readonly Category[] = [
       { id: 'shiny', term: 'shiny', label: 'Shiny' },
       { id: 'lucky', term: 'lucky', label: 'Lucky' },
       { id: 'costume', term: 'costume', label: 'Costume' },
-      { id: 'candyxl', term: 'candyxl', label: 'Powered Past 40' },
+      { id: 'candyxl', term: 'candyxl', label: 'Powered Up Past Level 40' },
       { id: 'hypertraining', term: 'hypertraining', label: 'Hyper Training' },
     ],
   },
