@@ -24,6 +24,7 @@ import {
   lookup,
   OWN_FILTERS_KEY,
   refersToItself,
+  sameName,
   storeCollapsed,
   storeHidden,
   storeOwnFilters,
@@ -322,6 +323,26 @@ const toTyped = (tree: Node) => compose({ tree, optimise: false }).typed;
 test('a filter ruled out is its search ruled out, as a bracketed group is', () => {
   expect(copied('!filter(Nundo)')).toBe(copied('!(0attack & 0defense & 0hp)'));
   expect(copied('!filter(Nundo) & shiny')).toBe('!0attack,!0defense,!0hp & shiny');
+});
+
+test('a filter true of everything for a blank pill in an any matches nothing ruled out', () => {
+  const blank: Node = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
+  const tree: Node = {
+    kind: 'group',
+    junction: 'all',
+    parts: [{ kind: 'group', junction: 'any', parts: [treeOf('shiny'), blank] }],
+  };
+
+  storeOwnFilters([{ label: 'Open', fragment: toFragment({ ...emptyState(), tree }) }]);
+
+  expect(copied('!filter(Open)')).toBe('shiny & !shiny');
+  expect(new Set(ROWS.map((row) => JUDGE(expanded(treeOf('!filter(Open)')), row)))).toEqual(new Set(['no']));
+});
+
+test('names of symbols alone are told apart, though they fold to nothing', () => {
+  expect(sameName('🔥', '⭐')).toBe(false);
+  expect(sameName('⭐', ' ⭐ ')).toBe(true);
+  expect(withOwnFilter([own('🔥', 'shiny')], own('⭐', 'lucky')).map(({ label }) => label)).toEqual(['🔥', '⭐']);
 });
 
 test('a blank pill in a filter does not stop it being ruled out', () => {

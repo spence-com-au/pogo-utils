@@ -22,7 +22,7 @@ import { loadChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
 import { builtInTree, fromFragment } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
-import { isGroup, leafText, type Leaf, type Node } from './tree.js';
+import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 
 /**
  * Where the reader's own filters are stored. The key keeps the name they had before they were called filters, so a
@@ -121,8 +121,14 @@ export const loadCollapsed = (): string[] | null => {
  */
 export const storeCollapsed = (ids: readonly string[]): boolean => store(COLLAPSED_KEY, ids);
 
-/** Whether two names are one filter's, as `filter(…)` reads them: folded, so `Nundo` and `nundo` are one. */
-export const sameName = (one: string, other: string): boolean => fold(one) === fold(other);
+/**
+ * A filter's name as `filter(…)` reads it: folded, so `Nundo` and `nundo` are one. A name of nothing but symbols or
+ * emoji folds to nothing, so it is told apart by its own text, lowercased, rather than every such name being one.
+ */
+const keyOf = (name: string): string => fold(name) || name.trim().toLowerCase();
+
+/** Whether two names are one filter's, as `filter(…)` reads them. */
+export const sameName = (one: string, other: string): boolean => keyOf(one) === keyOf(other);
 
 /**
  * The list with `filter` in it: in place of the one already under its name, so saving under a name again updates that
@@ -185,11 +191,11 @@ export const allFilters = (builtIns: readonly BuiltInFilter[], own: readonly Own
 export type Lookup = ReadonlyMap<string, Node>;
 
 export function lookup(own: readonly OwnFilter[] = loadOwnFilters()): Lookup {
-  const found = new Map<string, Node>(BUILT_IN_FILTERS.map((builtIn) => [fold(builtIn.label), builtInTree(builtIn)]));
+  const found = new Map<string, Node>(BUILT_IN_FILTERS.map((builtIn) => [keyOf(builtIn.label), builtInTree(builtIn)]));
   const theirs = new Set<string>();
 
   for (const { label, fragment } of own) {
-    const key = fold(label);
+    const key = keyOf(label);
 
     if (!theirs.has(key)) {
       theirs.add(key);
@@ -208,20 +214,42 @@ export const isReference = (node: Node): node is Extract<Leaf, { kind: 'atom' }>
  * The node with its every part ruled out, which is De Morgan's law: a ruled-out `all` is an `any` of ruled-out parts.
  * `tree.js` keeps negation on the pills alone, so this is how `!filter(Nundo)` rules a whole filter out.
  *
- * A part that asks nothing, such as a range with no bounds or an empty group, goes first. Beside others in an `all` it
- * drops out, but turned into an `any` it would leave the whole group asking nothing, ruling out nothing at all.
+ * A part that asks nothing, such as a range with no bounds or an empty group, is true of everything (`tree.js`). In an
+ * `all` it drops out, so it goes before the flip rather than turn the `any` it would land in true as well. A group true
+ * of everything for one, as an `any` holding one is, matches nothing ruled out, which is written as one of its pills
+ * beside that pill ruled out. One with nothing finished in it has no pill to write that with, and asks nothing still.
  */
-export const negated = (node: Node): Node =>
-  isGroup(node)
-    ? {
-        ...node,
-        junction: node.junction === 'all' ? 'any' : 'all',
-        parts: node.parts.filter((part) => !asksNothing(part)).map(negated),
-      }
-    : { ...node, negated: !node.negated };
+export function negated(node: Node): Node {
+  if (!isGroup(node)) {
+    return { ...node, negated: !node.negated };
+  }
 
-/** Whether a part writes no clauses of its own: a pill with no text yet, or a group of nothing else. */
-const asksNothing = (node: Node): boolean => (isGroup(node) ? node.parts.every(asksNothing) : leafText(node) === null);
+  if (asksNothing(node)) {
+    const pill = pillIn(node);
+
+    return pill === undefined ? { ...node, parts: [] } : group('all', [pill, negated(pill)]);
+  }
+
+  const parts = node.parts.filter((part) => !asksNothing(part)).map(negated);
+
+  return { ...node, junction: node.junction === 'all' ? 'any' : 'all', parts };
+}
+
+/** The first pill in a node that asks something, if one does. */
+const pillIn = (node: Node): Leaf | undefined =>
+  isGroup(node)
+    ? node.parts.map(pillIn).find((pill) => pill !== undefined)
+    : leafText(node) === null
+      ? undefined
+      : node;
+
+/** Whether a part writes no clauses: a pill with no text yet, an `all` of nothing else, or an `any` holding one. */
+const asksNothing = (node: Node): boolean =>
+  !isGroup(node)
+    ? leafText(node) === null
+    : node.junction === 'all'
+      ? node.parts.every(asksNothing)
+      : node.parts.length === 0 || node.parts.some(asksNothing);
 
 /**
  * The tree with each `filter(…)` in it replaced by that filter's search, and a filter that refers to another expanded
@@ -238,7 +266,7 @@ export function expanded(node: Node, filters: Lookup = lookup(), inside: readonl
     return node;
   }
 
-  const key = fold(node.value);
+  const key = keyOf(node.value);
   const tree = inside.includes(key) ? undefined : filters.get(key);
 
   if (tree === undefined) {
@@ -261,12 +289,12 @@ const references = (node: Node) => atomsIn(node).filter(isReference);
  */
 export function refersToItself(filter: OwnFilter, own: readonly OwnFilter[]): boolean {
   const filters = lookup(withOwnFilter(own, filter));
-  const self = fold(filter.label);
+  const self = keyOf(filter.label);
   const seen = new Set<string>();
 
   const reaches = (node: Node): boolean =>
     references(node).some(({ value }) => {
-      const key = fold(value);
+      const key = keyOf(value);
 
       if (key === self) {
         return true;

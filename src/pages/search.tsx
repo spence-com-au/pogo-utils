@@ -213,7 +213,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const root = cardsOf(state.tree);
 
   /** Whether the search fits only with its names read as species, which the line under the box says. */
-  const asSpecies = useMemo(() => readsAsSpecies(state.tree, lookup(filters.own)), [state.tree, filters.own]);
+  const asSpecies = readsAsSpecies(state.tree, lookup(filters.own));
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
