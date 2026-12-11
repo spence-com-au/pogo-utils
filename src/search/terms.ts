@@ -281,7 +281,7 @@ export const CATEGORIES: readonly Category[] = [
       {
         id: 'item',
         term: 'item',
-        label: 'Needs an Item',
+        label: 'Needs an Evolution Item',
         leftToGame: 'Needs the candy to evolve it, which the export does not carry.',
       },
       { id: 'tradeevolve', term: 'tradeevolve', label: 'Evolves Free After Trade' },
