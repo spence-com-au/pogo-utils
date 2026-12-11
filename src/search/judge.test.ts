@@ -71,8 +71,11 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   const eevee: Row = { ...PIKACHU, dex: 133, form: null };
 
   expect(ask('tradeevolve & !item & !evolvequest', haunter)).toBe('yes');
-  expect(ask('item & !tradeevolve & !evolvequest', slowpoke)).toBe('yes');
   expect(ask('evolvequest & !item & !tradeevolve', eevee)).toBe('yes');
+
+  // The King's Rock costs candy as well, which the export does not carry, so Slowpoke's `item` is left to the game.
+  expect(ask('item', slowpoke)).toBe('unsure');
+  expect(ask('tradeevolve, evolvequest', slowpoke)).toBe('no');
 
   // One already traded cannot be traded again, so the game leaves it out of `tradeevolve` though its Gengar is free.
   expect(ask('tradeevolve', { ...haunter, traded: true })).toBe('no');
@@ -121,15 +124,24 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
 
 test('an evolution kept to one gender is one only that gender takes', () => {
   // Only a female Snorunt becomes Froslass, by a Sinnoh Stone, and only a male Kirlia becomes Gallade. A Pokémon whose
-  // gender the export leaves unset could be either.
+  // gender the export leaves unset could be either. The one that can is still unsure, for the candy the stone needs.
   const snorunt: Row = { ...PIKACHU, dex: 361, form: null };
   const kirlia: Row = { ...PIKACHU, dex: 281, form: null };
 
-  expect(ask('item', { ...snorunt, gender: 'female' })).toBe('yes');
+  expect(ask('item', { ...snorunt, gender: 'female' })).toBe('unsure');
   expect(ask('item', { ...snorunt, gender: 'male' })).toBe('no');
   expect(ask('item', { ...snorunt, gender: null })).toBe('unsure');
-  expect(ask('item', { ...kirlia, gender: 'male' })).toBe('yes');
+  expect(ask('item', { ...kirlia, gender: 'male' })).toBe('unsure');
   expect(ask('item', { ...kirlia, gender: 'female' })).toBe('no');
+});
+
+test('`item` settles only an evolution that costs no candy, the candy being left to the game', () => {
+  // Pansear's Unova Stone costs 50 candy too, which the export does not say it has. Zygarde's Zygarde Cells and
+  // Gimmighoul's Gimmighoul Coins cost none, so they settle, and a Pokémon with no item branch is a `no` as before.
+  expect(ask('item', { ...PIKACHU, dex: 513, form: null })).toBe('unsure');
+  expect(ask('item', { ...PIKACHU, dex: 718, form: 'Ten Percent' })).toBe('yes');
+  expect(ask('item', { ...PIKACHU, dex: 999, form: null })).toBe('yes');
+  expect(ask('item', { ...PIKACHU, dex: 718, form: 'Complete' })).toBe('no');
 });
 
 test('a `_NOEVOLVE` costume the game master lets a species evolve in follows the ordinary form', () => {
@@ -145,11 +157,12 @@ test('a `_NOEVOLVE` costume the game master lets a species evolve in follows the
     costumeEvolves: false,
   };
 
-  expect(ask('item', togetic)).toBe('yes');
+  // The Togetic is unsure rather than `yes` only for the candy its stone costs.
+  expect(ask('item', togetic)).toBe('unsure');
   expect(ask('item', kirlia)).toBe('no');
 
   // The same by the costume's name alone, where the export numbers it past the vended enum.
-  expect(ask('item', { ...togetic, costumeEvolves: null })).toBe('yes');
+  expect(ask('item', { ...togetic, costumeEvolves: null })).toBe('unsure');
   expect(ask('item', { ...kirlia, costumeEvolves: null })).toBe('no');
 });
 

@@ -175,6 +175,12 @@ export interface Evolution {
 
   /** The one gender the branch takes, as only a female Snorunt becomes Froslass. Absent on a branch either takes. */
   gender?: 'male' | 'female';
+
+  /**
+   * Whether the evolution costs no candy, as Zygarde's costs Zygarde Cells and Gimmighoul's Gimmighoul Coins alone.
+   * Absent on every branch that costs candy, which is all but those.
+   */
+  noCandy?: true;
 }
 
 /**

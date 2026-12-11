@@ -273,7 +273,12 @@ export const CATEGORIES: readonly Category[] = [
         leftToGame:
           'Needs the candy to evolve it now and the species in your Pokédex, which the export does not carry.',
       },
-      { id: 'item', term: 'item', label: 'Needs an Item' },
+      {
+        id: 'item',
+        term: 'item',
+        label: 'Needs an Item',
+        leftToGame: 'Needs the candy to evolve it, which the export does not carry.',
+      },
       { id: 'tradeevolve', term: 'tradeevolve', label: 'Evolves Free After Trade' },
       { id: 'evolvequest', term: 'evolvequest', label: 'Needs a Buddy Task' },
       { id: 'fusion', term: 'fusion', label: 'Can Fuse' },
