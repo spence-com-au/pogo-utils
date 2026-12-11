@@ -120,14 +120,22 @@ export const loadCollapsed = (): string[] | null => {
  */
 export const storeCollapsed = (ids: readonly string[]): boolean => store(COLLAPSED_KEY, ids);
 
+/** Whether two names are one filter's, as `filter(…)` reads them: folded, so `Nundo` and `nundo` are one. */
+export const sameName = (one: string, other: string): boolean => fold(one) === fold(other);
+
 /**
- * The list with `filter` in it: in place of the one already under its label, so saving under a name again updates
- * that filter rather than leaving two buttons that read the same, and otherwise on the end.
+ * The list with `filter` in it: in place of the one already under its name, so saving under a name again updates that
+ * filter rather than leaving two buttons that read the same, and otherwise on the end. The name is matched folded, as
+ * `lookup` matches it, so saving `Nundo` over `nundo` replaces it rather than adding one `filter(Nundo)` never reaches.
+ * Any other that folds alike, which a list saved before this matched folded could hold, goes with it.
  */
-export const withOwnFilter = (list: readonly OwnFilter[], filter: OwnFilter): OwnFilter[] =>
-  list.some(({ label }) => label === filter.label)
-    ? list.map((one) => (one.label === filter.label ? filter : one))
-    : [...list, filter];
+export function withOwnFilter(list: readonly OwnFilter[], filter: OwnFilter): OwnFilter[] {
+  const at = list.findIndex(({ label }) => sameName(label, filter.label));
+
+  return at < 0
+    ? [...list, filter]
+    : list.flatMap((one, index) => (index === at ? [filter] : sameName(one.label, filter.label) ? [] : [one]));
+}
 
 export const withoutOwnFilter = (list: readonly OwnFilter[], label: string): OwnFilter[] =>
   list.filter((one) => one.label !== label);

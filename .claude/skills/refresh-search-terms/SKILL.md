@@ -21,8 +21,8 @@ hand because no machine-readable source has them, each with the source it was re
 - **The precedence rule** the whole of `src/search/clauses.ts` rests on: a `,` binds tighter than an `&`.
 - **The negation caveats**: `MISHANDLED` in the same file, the IV, mega level and buddy level terms whose negation the
   game gets wrong, read off SearchPhrases and the Reddit thread it cites for the buddy level.
-- **The tradeable Mythicals**: the `tradeable` preset in `PRESETS` in `src/search/terms.ts`, which names Meltan and
-  Melmetal back in as the only Mythicals Niantic lets trade.
+- **The tradeable Mythicals**: the `tradeable` built-in filter in `BUILT_IN_FILTERS` in `src/search/terms.ts`, which
+  names Meltan and Melmetal back in as the only Mythicals Niantic lets trade.
 
 The job ends on a report and a wait. Every source is a page written for people, and its claims need judging before any
 of them reaches the code.
@@ -82,8 +82,8 @@ Work through all five. Each ends when every row on both sides is accounted for â
 5. **The caveats.** Compare what `phraseData` says the game does with a negated IV, mega level or buddy level term with
    `MISHANDLED`, both ways. A caveat the source no longer gives, or one it now gives that `MISHANDLED` lacks, is a
    defect: the page warns of a bug Niantic has fixed, or writes a negation the game misreads without a word. None of the
-   four sources says which Mythicals can be traded, so report the `tradeable` preset's Meltan and Melmetal for the user
-   to check.
+   four sources says which Mythicals can be traded, so report the `tradeable` built-in filter's Meltan and Melmetal for
+   the user to check.
 
 **A site term no source mentions is unverified, not gone.** These pages document terms rather than list every one, so
 report it for the user to try in the game. Only a source saying a term is gone, or the user's own check on the phone,
@@ -100,8 +100,8 @@ Report in the chat, in this order, then wait for the user:
    matches found and the slot chosen.
 3. **Terms and levels the site lacks**, each as a `feature-request` candidate. A new term is a new pill with its own
    label and group, which is a feature rather than a refresh.
-4. **Unverified terms**: site terms no source mentions, and the Mythicals the `tradeable` preset names back in, for the
-   user to try in the game.
+4. **Unverified terms**: site terms no source mentions, and the Mythicals the `tradeable` built-in filter names back in,
+   for the user to try in the game.
 5. **What each source showed unchanged**, one line apiece, plus any source reported unread. A report listing only
    differences reads the same as one whose sources were never opened.
 

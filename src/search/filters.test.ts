@@ -108,6 +108,15 @@ test('saving under a name already taken replaces that filter where it stands', (
 
   expect(withOwnFilter([shiny, lucky], brighter)).toEqual([brighter, lucky]);
   expect(withOwnFilter([lucky], shiny)).toEqual([lucky, shiny]);
+
+  // Matched folded, as `filter(…)` finds one, so the save is the one a reference reaches.
+  const shouted = { ...brighter, label: 'SHINIES!' };
+
+  expect(withOwnFilter([shiny, lucky, { ...shiny, label: 'shinies' }], shouted)).toEqual([shouted, lucky]);
+
+  storeOwnFilters(withOwnFilter([shiny], shouted));
+
+  expect(copied('filter(Shinies)')).toBe('shiny & lucky');
 });
 
 test('removing a filter leaves the rest in order', () => {

@@ -824,7 +824,7 @@ export function clausesOf(node: Node): Written {
 
   // The game's clauses come from the tree with its terms written in, so a term that now repeats one beside it is
   // tidied as any would be: `iv(45)` next to a `4*` the reader typed is one alternative.
-  const game = local.length === calls.length && !refers ? kept : spreadOut(inGameTerms(node));
+  const game = local.length === calls.length && !refers ? kept : spreadOut(rewrite(resolved));
 
   if (kept === null || game === null) {
     return {

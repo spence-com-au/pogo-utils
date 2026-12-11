@@ -14,6 +14,7 @@ import {
   loadHidden,
   loadOwnFilters,
   refersToItself,
+  sameName,
   storeHidden,
   storeOwnFilters,
   toggled,
@@ -295,7 +296,7 @@ export function SavingDialog({
           autocomplete="off"
           onInput={(event) => setDescribing(event.currentTarget.value)}
         />
-        <p class="help" hidden={!own.some(({ label }) => label === naming.trim())}>
+        <p class="help" hidden={!own.some(({ label }) => sameName(label, naming.trim()))}>
           This replaces your filter with that name.
         </p>
         <p class="broken" role="alert" hidden={!looping}>
