@@ -56,6 +56,13 @@ export interface Completion {
  */
 const LIMIT = 8;
 
+/**
+ * How many values a call's brackets are offered, which is many more than a word begun is: the list is the only place a
+ * reader sees which costumes, forms, tags or events their export holds, and a costume's name is no guess to narrow by
+ * typing on. Beyond what the box has room for, the list scrolls.
+ */
+const VALUES = 50;
+
 /** A row and the other words it answers to, which `wanted` reads and the page has no use for. */
 interface Entry {
   row: Completion;
@@ -344,7 +351,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const label = ATOMS.get(word.atom)?.label ?? word.atom;
 
   return named(word.atom, word.typed.trim(), owned)
-    .slice(0, LIMIT)
+    .slice(0, VALUES)
     .map((name) => {
       const value = callable(name);
 

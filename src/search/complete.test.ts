@@ -429,6 +429,17 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
   expect(offeredAt('costume(|')).toEqual([]);
 });
 
+test('a call is offered far more values than a word begun is offered rows, the list scrolling past what fits', () => {
+  const forms = Array.from({ length: 80 }, (_, at) => `Form ${at}`);
+  const costumes = Array.from({ length: 30 }, (_, at) => `Costume ${at}`);
+  const owned: Owned = { form: forms, costume: costumes };
+
+  expect(offeredAt('form(|', owned)).toHaveLength(50);
+  expect(offeredAt('form(|', owned).map((row) => row.label)).toEqual(forms.slice(0, 50));
+  expect(offeredAt('costume(|', owned)).toHaveLength(30);
+  expect(offeredAt('species(ch|').length).toBeGreaterThan(8);
+});
+
 test('between the brackets of a call, what goes there is said, and nowhere else', () => {
   expect(hint(wordAt('iv(', 3))).toBe(ATOMS.get('iv')?.help);
   expect(hint(wordAt('shiny & caught(20', 17))).toBe(ATOMS.get('caught')?.help);
