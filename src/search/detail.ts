@@ -28,7 +28,7 @@ export interface Move {
  */
 export type Fact =
   | { kind: 'text'; label: string; text: string }
-  | { kind: 'ivs'; label: string; ivs: IVs; percent: number }
+  | { kind: 'ivs'; label: string; ivs: IVs }
   | { kind: 'moves'; label: string; moves: Move[] }
   | { kind: 'pills'; label: string; pills: string[] }
   | { kind: 'lines'; label: string; lines: string[] };
@@ -37,13 +37,6 @@ export interface Section {
   title: string;
   facts: Fact[];
 }
-
-/** The best IVs a Pokémon can have, 15 in each of three. */
-const PERFECT = 45;
-
-/** How close the IVs are to perfect, as the whole percentage the community quotes them as. */
-export const percentOf = ({ attack, defense, stamina }: IVs) =>
-  Math.round(((attack + defense + stamina) / PERFECT) * 100);
 
 /** A level as the game counts them, in halves: `40`, `40.5`. */
 const levelText = (level: number) => String(Math.round(level * 2) / 2);
@@ -115,18 +108,6 @@ function movesOf(row: Row): Fact[] {
 export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
   const sections: Section[] = [
     {
-      title: 'Stats',
-      facts: [
-        { kind: 'ivs', label: 'IVs', ivs: row.iv, percent: percentOf(row.iv) },
-        ...text('Level', levelText(row.level)),
-        ...text('HP', String(row.hp)),
-        ...text('Weight', measured(row.weight, 'kg')),
-        ...text('Height', measured(row.height, 'm')),
-        ...text('Size', row.size === null ? null : SIZES[row.size]),
-      ],
-    },
-    { title: 'Moves', facts: movesOf(row) },
-    {
       title: 'Identity',
       facts: [
         ...text('Nickname', row.nickname),
@@ -136,6 +117,18 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...text('Costume', costumeOf(row.costume)),
       ],
     },
+    {
+      title: 'Stats',
+      facts: [
+        { kind: 'ivs', label: 'IVs', ivs: row.iv },
+        ...text('Level', levelText(row.level)),
+        ...text('HP', String(row.hp)),
+        ...text('Weight', measured(row.weight, 'kg')),
+        ...text('Height', measured(row.height, 'm')),
+        ...text('Size', row.size === null ? null : SIZES[row.size]),
+      ],
+    },
+    { title: 'Moves', facts: movesOf(row) },
     {
       title: 'History',
       facts: [
