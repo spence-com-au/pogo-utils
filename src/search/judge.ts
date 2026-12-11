@@ -29,7 +29,7 @@ export type Verdict = 'yes' | 'no' | 'unsure';
 /** What a search is judged against: every Pokémon the reader has, the game data and the time it is asked at. */
 export interface Collection {
   rows: readonly Row[];
-  data: Pick<GameData, 'adventure' | 'combat' | 'costumeIcons' | 'effectiveness' | 'forms' | 'megas'>;
+  data: Pick<GameData, 'adventure' | 'costumeIcons' | 'effectiveness' | 'forms' | 'megas'>;
   now: number;
 }
 
@@ -169,21 +169,26 @@ const HIDDEN_POWER = 'Hidden Power';
 const NEVER_HIDDEN_POWER = new Set(['Normal', 'Fairy']);
 
 /**
- * Whether any of these moves is one `test` holds of, by its type. A move the game data has no name or no type for is
- * unknown, and so is Hidden Power wherever `test` holds of a type it can take, so either leaves the answer unsure
- * unless another move settles it.
+ * Whether the move in any of these slots, counted from 0, is one `test` holds of, by its type as `Row.slotTypes` gives
+ * it. A move the game data has no type for is unknown, and so is Hidden Power wherever `test` holds of a type it can
+ * take, so either leaves the answer unsure unless another move settles it.
  */
-function anyMove(data: Collection['data'], moves: readonly Slot[], test: (type: string) => boolean): Answer {
+function anyMove(
+  data: Collection['data'],
+  row: Row,
+  slots: readonly number[],
+  test: (type: string) => boolean,
+): Answer {
   let unknown = false;
 
-  for (const move of moves) {
-    const type = typeof move === 'string' ? data.combat[move]?.type : undefined;
+  for (const slot of slots) {
+    const type = row.slotTypes[slot] ?? null;
 
-    if (move === HIDDEN_POWER) {
+    if (row.slots[slot] === HIDDEN_POWER) {
       unknown ||= Object.keys(data.effectiveness).some((one) => !NEVER_HIDDEN_POWER.has(one) && test(one));
-    } else if (move !== null && type === undefined) {
+    } else if (typeof type === 'number') {
       unknown = true;
-    } else if (type !== undefined && test(type)) {
+    } else if (type !== null && test(type)) {
       return true;
     }
   }
@@ -565,12 +570,12 @@ export function judging({ rows, data, now }: Collection) {
         case 'weak':
           return types === null ? null : effectiveness(data, type, row.types) > 1;
         case 'strong':
-          return anyMove(data, row.slots.slice(0, 2), (move) => effectiveness(data, move, [type]) > 1);
+          return anyMove(data, row, [0, 1], (move) => effectiveness(data, move, [type]) > 1);
 
         // The taught moves alone, though a bare `@` reads the mega move's name: with a Mega Clefable out, `@4moon`
         // finds it, but `@fairy&clefable` finds only the 6 taught a Fairy move, not it and its Moonblast+ (#1588).
         case 'move':
-          return anyMove(data, row.slots, (move) => move === type);
+          return anyMove(data, row, [0, 1, 2], (move) => move === type);
         default:
           return types === null ? null : types.includes(type.toLowerCase());
       }
@@ -799,7 +804,7 @@ export function judging({ rows, data, now }: Collection) {
 
         const type = titleise(typeTerm.slice('move'.length));
 
-        return anyMove(data, asked, (m) => m === type);
+        return anyMove(data, row, [slot - 1], (m) => m === type);
       }
 
       // With no slot, the mega move is asked as well: with a Mega Mewtwo Y out, `@future&mewtwo` finds it beside the

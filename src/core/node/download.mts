@@ -176,8 +176,8 @@ interface Template {
       forms?: { form: string | number; isCostume?: boolean }[];
     };
 
-    /** The animation the move plays, which a mega move shares with the move it is a stronger copy of. */
-    moveSettings?: { vfxName?: string };
+    /** The move's type, and the animation it plays, which a mega move shares with the move it is a stronger copy of. */
+    moveSettings?: { pokemonType?: string; vfxName?: string };
 
     /** A move's Adventure Effect, which only the moves that have one carry a template of. */
     nonCombatMoveSettings?: object;
@@ -501,8 +501,9 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
   const moves: Move[] = [];
   const byId = new Map<string, Move>();
 
-  // The name against the number the game gives the move, which the export names a Pokémon's moves by.
+  // The name and the type against the number the game gives the move, which the export names a Pokémon's moves by.
   const moveNumbers: GameData['moveNumbers'] = {};
+  const moveTypes: GameData['moveTypes'] = {};
 
   // Each charged move by the animation it plays, the first-numbered where several share one: what names a mega move.
   const animations = new Map<string, Move>();
@@ -518,11 +519,15 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
 
     const fast = id.endsWith('_FAST');
     const move = { name: strings.get(`move_name_${match[1]}`) ?? titleise(id.replace(/_FAST$/, '')), fast };
-    const animation = data.moveSettings.vfxName;
+    const { pokemonType, vfxName: animation } = data.moveSettings;
 
     moves.push(move);
     byId.set(id, move);
     moveNumbers[Number(match[1])] = move.name;
+
+    if (pokemonType !== undefined) {
+      moveTypes[Number(match[1])] = typeName(pokemonType);
+    }
 
     if (!fast && animation !== undefined && !animations.has(animation)) {
       animations.set(animation, move);
@@ -907,6 +912,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     costumes: protocol.costumes,
     moves,
     moveNumbers,
+    moveTypes,
     backgrounds: protocol.backgrounds,
     profileBackgrounds: protocol.profileBackgrounds,
     species: [...new Set(forms.map((f) => f.species))],

@@ -11,7 +11,7 @@
 import { ATOMS } from './atoms.js';
 import { CATEGORIES, RANGES, type Range } from './terms.js';
 import type { Leaf, Node } from './tree.js';
-import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
+import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf, yes } from '../testing/search.js';
 import { BALLS, ORIGINS, type Row } from '../tools/inventory/snapshot.mts';
@@ -142,11 +142,12 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
   () => [{ tags: [] }, { tags: ['Keepers'] }, { tags: ['Remote Trade'] }],
   () => [{ nickname: null }, { nickname: 'Sparky' }],
   () => [{ costume: [], costumeEvolves: null }],
-  () => [
-    { slots: ['Quick Attack', 'Discharge', null] },
-    { slots: ['Quick Attack', 'Discharge', 'Focus Blast'] },
-    { slots: ['Quick Attack', 'Return', 'Spacial Rend'] },
-  ],
+  (row) =>
+    [
+      holding(row, 'Quick Attack', 'Discharge'),
+      holding(row, 'Quick Attack', 'Discharge', 'Focus Blast'),
+      holding(row, 'Quick Attack', 'Return', 'Spacial Rend'),
+    ].map(({ slots, slotTypes }) => ({ slots, slotTypes })),
   () => [{ iv: { attack: 15, defense: 15, stamina: 15 } }, { iv: { attack: 0, defense: 0, stamina: 0 } }],
   () => [{ caught: NOW - HOUR }],
 ];
@@ -207,7 +208,7 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
   {
     // The export's own species number still answers a dex span, a generation and `count`.
     what: 'a species the game master lacks',
-    row: { ...UNKNOWN, slots: ['Quick Attack', 'Discharge', null] },
+    row: holding(UNKNOWN, 'Quick Attack', 'Discharge'),
     unsure: [
       ...idsIn('type'),
       ...idsIn('weakto'),
@@ -233,7 +234,7 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
   {
     // Quick Attack is a Normal move, which settles `@normal`, and Normal is super effective against no type at all.
     what: 'a move the game master lacks',
-    row: { ...PIKACHU, slots: ['Quick Attack', 99999, null] },
+    row: holding(PIKACHU, 'Quick Attack', 99999),
     unsure: [
       'special',
       'adventureeffect',
@@ -247,7 +248,7 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
     // Hidden Power takes any type but Normal and Fairy, so only Discharge's Electric and the Water and Flying it hits
     // hard are settled. One of the types Hidden Power takes hits each type hard, which leaves every other `>` to it.
     what: 'a Hidden Power, whose type the export does not carry',
-    row: { ...PIKACHU, slots: ['Hidden Power', 'Discharge', null] },
+    row: holding(PIKACHU, 'Hidden Power', 'Discharge'),
     unsure: [
       ...idsIn('strongagainst').filter((id) => id !== 'strongwater' && id !== 'strongflying'),
       ...idsIn('movetype').filter((id) => !['movenormal', 'movefairy', 'moveelectric'].includes(id)),

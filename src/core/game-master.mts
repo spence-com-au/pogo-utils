@@ -271,6 +271,13 @@ export interface GameData {
    */
   moveNumbers: Record<number, string>;
 
+  /**
+   * Every move's type by the number the game names it, which its name cannot say: Weather Ball is five moves under one
+   * name, `V0292_MOVE_WEATHER_BALL_FIRE` to `V0295_MOVE_WEATHER_BALL_WATER` and `V0352_MOVE_WEATHER_BALL_NORMAL`, each
+   * of its own type, and Techno Blast and Aura Wheel are the same. `combat`, keyed by name, holds the first of them.
+   */
+  moveTypes: Record<number, string>;
+
   /** The kind of every background the game has had, by the number the export names a Pokémon's background by. */
   backgrounds: Record<number, Background>;
 

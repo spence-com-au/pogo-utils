@@ -698,6 +698,21 @@ test('a combat move is read from the first template of its name, and its buffs o
   expect(data.combat.Transform).toStrictEqual({ type: 'Normal', power: 0, energy: 0, turns: 1 });
 });
 
+test('a move’s type is kept by its number, which moves of different types sharing a name do not share', async () => {
+  const move = (templateId: string, pokemonType: string) => ({ templateId, data: { moveSettings: { pokemonType } } });
+  const { moveNumbers, moveTypes } = await load(
+    [
+      PLAYER_LEVEL,
+      move('V0292_MOVE_WEATHER_BALL_FIRE', 'POKEMON_TYPE_FIRE'),
+      move('V0295_MOVE_WEATHER_BALL_WATER', 'POKEMON_TYPE_WATER'),
+    ],
+    { strings: ['move_name_0292', 'Weather Ball', 'move_name_0295', 'Weather Ball'] },
+  );
+
+  expect(moveNumbers).toStrictEqual({ 292: 'Weather Ball', 295: 'Weather Ball' });
+  expect(moveTypes).toStrictEqual({ 292: 'Fire', 295: 'Water' });
+});
+
 /**
  * A Mega is no form of the game master's but an override on its species' ordinary form, which the bare template and the
  * `_NORMAL` one both carry, as a costume can, and its mega move is a `COMBAT_VM_MOVE_` template the string table names

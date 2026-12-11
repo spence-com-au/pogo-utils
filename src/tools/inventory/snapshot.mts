@@ -415,6 +415,13 @@ export interface Row {
   /** The fast move, then the first and second charged, each in the slot the game holds it in. */
   slots: [Slot, Slot, Slot];
 
+  /**
+   * The type of the move in each slot, its number for a move the game master gives no type, and null for an empty slot.
+   * Read by the move's number, since a name can be several moves of several types: Weather Ball is five, Fire, Ice,
+   * Rock, Water and Normal.
+   */
+  slotTypes: [Slot, Slot, Slot];
+
   /** Its size badge, `average` for the middle band, which draws none, and null for a size the export cannot settle. */
   size: Size | 'average' | null;
 
@@ -622,9 +629,15 @@ function genderOf(code: number, form: Form | null): Gender | null {
   return stated ?? (code === 0 && form?.genderless === true ? 'none' : null);
 }
 
-/** The move in each slot, by its name where the game master numbers it, and by its number where it does not. */
-function slotsOf(moveNumbers: GameData['moveNumbers'], mon: Mon): Row['slots'] {
-  const slot = (number: number): Slot => (number === 0 ? null : (moveNumbers[number] ?? number));
+/**
+ * The move in each slot as `table` has it, by name in `moveNumbers` and by type in `moveTypes`, and by its number where
+ * the table does not have it. Exported for the tests, whose hand-made rows hold moves as an export's do.
+ */
+export function slotsOf(
+  table: Readonly<Record<number, string>>,
+  mon: Pick<Mon, 'move1' | 'move2' | 'move3'>,
+): Row['slots'] {
+  const slot = (number: number): Slot => (number === 0 ? null : (table[number] ?? number));
 
   return [slot(mon.move1), slot(mon.move2), slot(mon.move3)];
 }
@@ -748,6 +761,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     iv: { attack: mon.individualAttack, defense: mon.individualDefense, stamina: mon.individualStamina },
     moves: movesOf(slots),
     slots,
+    slotTypes: slotsOf(data.moveTypes, mon),
     weight: mon.weightKg,
     height: mon.heightM,
     types: form?.types ?? [],
