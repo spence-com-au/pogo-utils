@@ -1303,3 +1303,22 @@ test('a costume is a marked form with artwork or artwork alone, sorted by dex an
     { dex: 172, name: 'Winter 2020', icon: 'pm172.cWINTER_2020_NOEVOLVE.icon.png', shiny: null, evolves: false },
   ]);
 });
+
+test('a Gigantamax render is read off the listing alone, by dex number, with its shiny where it has one', async () => {
+  const listing = {
+    tree: [
+      'pm6.fGIGANTAMAX.icon.png',
+      'pm6.fGIGANTAMAX.s.icon.png',
+      'pm849.fGIGANTAMAX.icon.png',
+      'pm6.fGIGANTAMAX_EXTRA.icon.png',
+      'pm25.fGIGANTAMAX.s.icon.png',
+    ].map((path) => ({ path })),
+  };
+
+  const { gigantamaxIcons } = await load([PLAYER_LEVEL], { listing });
+
+  expect(gigantamaxIcons).toStrictEqual({
+    6: { icon: 'pm6.fGIGANTAMAX.icon.png', shiny: 'pm6.fGIGANTAMAX.s.icon.png' },
+    849: { icon: 'pm849.fGIGANTAMAX.icon.png', shiny: null },
+  });
+});

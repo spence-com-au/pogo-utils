@@ -317,9 +317,9 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
 
   // `tag(…)` is the game's `#`, so it sits with Tagged rather than with the calls Copy cannot write.
   expect(rows.some((row) => row.writes === 'tag()')).toBe(false);
-  expect(browse('Kept aside').find((row) => row.writes === 'tag()')).toMatchObject({
+  expect(browse('Favourites and Tags').find((row) => row.writes === 'tag()')).toMatchObject({
     label: 'Tag (specific)',
-    kind: 'Kept aside',
+    kind: 'Favourites and Tags',
   });
 
   const help = (name: string) => ATOMS.get(name)?.help;
@@ -330,6 +330,11 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   expect(help('attack')).toMatch(/0 to 15/);
   expect(help('level')).toMatch(/1 to 51/);
   expect(help('caught')).toMatch(/\.\./);
+});
+
+test('a family call is offered the species, as a species call is', () => {
+  expect(offeredAt('family(Pika|').map((row) => [row.label, row.writes])).toEqual([['Pikachu', 'pikachu)']]);
+  expect(take('shiny & family(pika|', 'pikachu)')).toBe('shiny & family(pikachu)|');
 });
 
 test('a species call is offered the species, and taking one closes the call with the caret past it', () => {

@@ -8,8 +8,8 @@
  * type finds out what there is without reading the whole catalogue to do it. A word begun is offered a short, flat list
  * of what it could become, the kind of each row said beside it rather than over a run of them: headings over a list
  * that is a handful of rows long were most of what there was to read. And a caret between an atom's brackets is
- * offered values for it: the species for `species(…)`, and the costumes, forms, nicknames, tags, events and balls of
- * the reader's own export for the six atoms that look for those.
+ * offered values for it: the species for `species(…)` and `family(…)`, and the costumes, forms, nicknames, tags,
+ * events and balls of the reader's own export for the six atoms that look for those.
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
  * an empty call, every named level by its own word and the move slots — with the species list behind them.
@@ -189,8 +189,8 @@ const PREVIEW = 3;
 
 /**
  * A row for each kind, which is what a word not yet started is offered: twenty-odd rows where the catalogue is nearly
- * two hundred. Each names its first few rows, a kind called *Kept aside* saying little until it is seen to hold
- * Favourite and Tagged.
+ * two hundred. Each names its first few rows, a kind called *Mega and Max* saying little until it is seen to hold
+ * Can Mega Evolve and Can Dynamax.
  */
 const KINDS: readonly Completion[] = [...BY_KIND].map(([kind, rows]) => ({
   writes: '',
@@ -332,7 +332,7 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
  * or tags they have.
  */
 function named(atom: string, typed: string, owned: Owned) {
-  if (atom === 'species') {
+  if (atom === 'species' || atom === 'family') {
     return matching(typed);
   }
 
