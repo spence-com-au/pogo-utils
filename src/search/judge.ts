@@ -21,7 +21,7 @@ import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
-import { IDS_BY_TERM, RANGES_BY_ID, TERMS_BY_ID } from './terms.js';
+import { IDS_BY_TERM, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
 export type Verdict = 'yes' | 'no' | 'unsure';
@@ -152,13 +152,6 @@ const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move ===
  * Dynamax and 1 that is no Shadow carry a tag spelling the word with a symbol after it.
  */
 const taggedAs = (word: string, row: Row) => row.tags.some((tag) => tag.toLowerCase() === word.toLowerCase());
-
-/**
- * A term written as a word, which the game reads as a tag's name as well: `gbl` found 116 in the game on 2026-12-11
- * (#1606), the 91 caught in GO Battle League and the 25 tagged `GBL`. Letters alone, since the game reads `@special`,
- * `#`, `4*` and `1-151` by rules of their own, and no search has checked a spelling with a space in it.
- */
-const WORD = /^\p{Letter}+$/u;
 
 /**
  * Whether the game leaves this pill out of its search: an `@` with nothing after it but a digit, which needs no slot
@@ -769,7 +762,7 @@ export function judging({ rows, data, now }: Collection) {
 
   /** A term, or where it is written as a word, a tag of that name, which the export always settles. */
   function termOrTag(id: string, written: string, row: Row): Answer {
-    return (WORD.test(written) && taggedAs(written, row)) || term(id, row);
+    return (readsAsTag(written) && taggedAs(written, row)) || term(id, row);
   }
 
   function byName(text: string, row: Row): Answer {

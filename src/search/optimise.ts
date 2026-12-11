@@ -7,7 +7,7 @@
  * `charmander`, `charma` and `4` alike — a pill is shortened wherever it sits, this being the one reduction that needs
  * to know nothing about what is around it. **Dex numbers said twice**, the AND'd spans collapsing into their
  * intersection. And **a category saying what its own terms already settle**, which `terms.js` declares through
- * `exclusive`, `exhaustive` and `covers`.
+ * `exclusive` and `exhaustive`.
  *
  * **Every one of the three is local to one node.** An arrangement can put a category's terms in two groups, or inside
  * an `any` the rest of the query is not AND'd with, so "this category's terms" and "the terms AND'd with everything
@@ -18,6 +18,11 @@
  * beside `!purified` is `!purified`, and goes out as it came in. The facts in `terms.js` are stated for the reading
  * where a category's choices sit on one side.
  *
+ * Nor is a category reduction that drops or adds a term written as a word, which the game reads as a tag's whole name
+ * as well (`readsAsTag`). Those facts are stated for the terms alone, and a tag is the reader's own: `shadow&!purified`
+ * leaves out a Shadow tagged `Purified` that `shadow` finds. Every Background term is a word, which is why `background`
+ * is no longer written for both backdrops. A name's rewrites stray all the same, and say so instead.
+ *
  * A family is shortened as a name is, against the families `pokemon/evolutions.json` holds. `+charmander` asks for the
  * three species of the Charizard line, so it can go out as `4-6`, or behind a fragment of its name reaching others of
  * that line and of no other — `charm` reaches Charmeleon as well — whichever is shorter. A species the vended game
@@ -25,7 +30,7 @@
  */
 
 import FAMILIES from '../pokemon/evolutions.json' with { type: 'json' };
-import { CATEGORIES, RANGES_BY_ID, SPAN, type Category, type Term } from './terms.js';
+import { CATEGORIES, RANGES_BY_ID, readsAsTag, SPAN, TERMS_BY_ID, type Category } from './terms.js';
 import { inGameTerms } from './clauses.js';
 import { dexOf } from './species.js';
 import { arranged, isGroup, leafText, whole, type Group, type Leaf, type Node } from './tree.js';
@@ -41,15 +46,15 @@ interface Told {
 }
 
 /**
- * How the shortened string strays from the one arranged, in each of the two directions it can. A name matches
- * nicknames and tags as well as species, so the two rewrites of a name miss in opposite directions: a dex number
- * matches the species alone and so *narrows*, and a shorter fragment matches every nickname beginning with it and so
- * *widens*. They are kept apart because the second is the one that matters on a mass transfer — an added match is a
- * Pokémon the reader did not ask to see, and may not notice in the list.
+ * How the shortened string strays from the one arranged, by the rewrite of a name that made it stray, a name matching
+ * nicknames and tags as well as species. A dex number matches the species alone, so it drops the nicknames and tags
+ * the name found. A shorter fragment matches every nickname beginning with it, but a tag only by its whole name, so it
+ * adds nicknames and drops a tag named in full: `zig` finds no Pokémon tagged `Zigzagoon`. Kept apart because the page
+ * says a sentence for each.
  */
 export interface Lossy {
-  narrowed: boolean;
-  widened: boolean;
+  numbered: boolean;
+  fragment: boolean;
 }
 
 /** The dex range's own floor and ceiling, which is the span that says nothing and so earns no pill. */
@@ -259,42 +264,6 @@ const spelling = (junction: Group['junction'], pills: readonly Leaf[]) =>
   pills.map((pill) => leafText(pill) ?? '').join(junction === 'all' ? '&' : ',').length;
 
 /**
- * A union term written in place of the whole of what it covers, on the one side of the junction where that is the same
- * search: either backdrop is a backdrop, so in an `any` the required ones go, and neither backdrop rules out both, so
- * in an `all` the refused ones do. The other side is not an equivalence — two backdrops AND'd ask for one that is both,
- * and two refusals OR'd let through everything short of both — so it is left for the reader to see. `terms.js` names a
- * union more briefly than the terms it covers and a test holds the table to it, so there is nothing to weigh.
- *
- * Null is "nothing to do here", which is every arrangement short of the whole of what the union covers.
- */
-function shortUnion(junction: Group['junction'], union: Term, pills: readonly TermPill[]): TermPill[] | null {
-  const covers = union.covers;
-
-  if (!covers) {
-    return null;
-  }
-
-  const negated = junction === 'all';
-  const side = pills.filter((pill) => pill.negated === negated);
-  const covered = side.filter((pill) => covers.includes(pill.id));
-
-  if (covered.length === 0) {
-    return null;
-  }
-
-  // Beside the union itself a term it covers adds nothing to that side, so it goes — however many are on it.
-  if (side.some((pill) => pill.id === union.id)) {
-    return pills.filter((pill) => !covered.includes(pill));
-  }
-
-  if (new Set(covered.map((pill) => pill.id)).size === covers.length) {
-    return [...pills.filter((pill) => !covered.includes(pill)), pillOf(union.id, negated)];
-  }
-
-  return null;
-}
-
-/**
  * One category's terms within one junction, said as shortly as the category's own arithmetic allows. The pills handed
  * back replace the ones that were read; an empty list is a category that has turned out to ask for everything, which
  * only an `any` can do, and which makes that whole `any` ask for nothing.
@@ -302,14 +271,6 @@ function shortUnion(junction: Group['junction'], union: Term, pills: readonly Te
  * Null is "leave these alone", which is the answer for every arrangement the facts in `terms.js` do not settle.
  */
 function shortCategory(junction: Group['junction'], category: Category, pills: readonly TermPill[]): TermPill[] | null {
-  const union = category.terms.find((term) => term.covers);
-
-  // A category holding a union term overlaps itself and so cannot be exclusive, and Background — the one holding one —
-  // declares neither fact below. The two reductions therefore never reach for the same pill.
-  if (union) {
-    return shortUnion(junction, union, pills);
-  }
-
   const required = pills.filter((pill) => !pill.negated);
   const refused = pills.filter((pill) => pill.negated);
 
@@ -418,6 +379,23 @@ function shortSpans(junction: Group['junction'], parts: readonly Node[]): Node[]
 }
 
 /**
+ * Whether a category's rewrite of these pills finds the same tagged Pokémon, which is where it neither drops nor adds a
+ * term the game reads as a tag's name as well. Copies of one pill are one, the game finding the same for either.
+ */
+function keepsTags(before: readonly TermPill[], after: readonly TermPill[]) {
+  const key = (pill: TermPill) => `${pill.negated ? '!' : ''}${pill.id}`;
+  const was = new Set(before.map(key));
+  const now = new Set(after.map(key));
+  const changed = [...before.filter((pill) => !now.has(key(pill))), ...after.filter((pill) => !was.has(key(pill)))];
+
+  return changed.every((pill) => {
+    const written = TERMS_BY_ID.get(pill.id)?.term;
+
+    return written !== undefined && !readsAsTag(written);
+  });
+}
+
+/**
  * `parts` with the ones in `taken` replaced by `written`, where the first of them stood. In place, because the order
  * of a group's parts is the order the reader arranged them in and so the order the clauses come out in — a reduction
  * that moved its answer to the end would shuffle the string for no reason a reader could see.
@@ -448,7 +426,7 @@ function short(node: Node, told: Told): Node {
     }
 
     if (shortened.numbered && shortened.spans) {
-      told.lossy.narrowed = true;
+      told.lossy.numbered = true;
 
       // As dex pills rather than a name holding digits, so `bySpecies` reads the species they are.
       const pills = shortened.spans.map((span) => dexPill(span, name.negated));
@@ -457,7 +435,7 @@ function short(node: Node, told: Told): Node {
     }
 
     if (shortened.text !== name.text) {
-      told.lossy.widened = true;
+      told.lossy.fragment = true;
     }
 
     return { ...name, text: shortened.text };
@@ -489,14 +467,8 @@ function short(node: Node, told: Told): Node {
       return pill !== null && CATEGORY_BY_TERM.get(pill.id) === category;
     });
 
-    const shortened =
-      pills.length > 0
-        ? shortCategory(
-            node.junction,
-            category,
-            pills.map(termPill).filter((pill) => pill !== null),
-          )
-        : null;
+    const termPills = pills.map(termPill).filter((pill) => pill !== null);
+    const shortened = termPills.length > 0 ? shortCategory(node.junction, category, termPills) : null;
 
     // A category asking for everything in an `any` is a part that asks nothing, which makes the whole group ask
     // nothing — the same answer the spans give below. Splicing only the category away would leave its neighbours
@@ -505,7 +477,7 @@ function short(node: Node, told: Told): Node {
       return { ...node, parts: [] };
     }
 
-    if (shortened !== null) {
+    if (shortened !== null && keepsTags(termPills, shortened)) {
       parts = spliced(parts, pills, shortened);
     }
   }
@@ -526,9 +498,10 @@ function short(node: Node, told: Told): Node {
  * `rewrites` is the pairs worth showing, a reader who cannot see why `charmander` became `4` having been handed a
  * string to trust on a mass transfer with no way to check it. `lossy` marks the reductions that are not an
  * equivalence, both of them rewrites of a name, which is the one leaf matching nicknames and tags as well as species.
+ * A category's reductions are taken only where they are one, so they are not listed.
  */
 export function optimise<T extends Search>(state: T) {
-  const told: Told = { rewrites: [], lossy: { narrowed: false, widened: false } };
+  const told: Told = { rewrites: [], lossy: { numbered: false, fragment: false } };
 
   // An atom with a term in the game is that term before anything is shortened, so the `0*,1*,2*,3*` written for
   // `iv(..44)` folds into `!4*` as the four stars typed would. The swap is exact and the help says so, so it is no
@@ -539,7 +512,7 @@ export function optimise<T extends Search>(state: T) {
 }
 
 /** What a string nobody shortened says about itself: it is the search arranged, in neither direction. */
-const EXACT: Lossy = { narrowed: false, widened: false };
+const EXACT: Lossy = { numbered: false, fragment: false };
 
 /**
  * The string the page is showing, which is the string the Copy button writes — one answer rather than two compositions
