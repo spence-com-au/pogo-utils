@@ -19,8 +19,8 @@ import { ATOMS } from './atoms.js';
 import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
-import { CATEGORIES, RANGES, SPAN, wanted, type Category } from './terms.js';
-import { spanned } from './tree.js';
+import { CATEGORIES, RANGES, RANGES_BY_ID, wanted, type Category } from './terms.js';
+import { leafText, spanned, whole } from './tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
 /** One row the box offers. */
@@ -116,52 +116,46 @@ const LEVEL_ROWS: readonly Entry[] = RANGES.flatMap((range) =>
 );
 
 /**
- * The rows a span of a named level is offered by its names, which a reader typing numbers has no other way to read:
+ * The row a span of a named level is offered by its names, which a reader typing numbers has no other way to read:
  * `buddy2-4` is Good Buddy to Ultra Buddy, and `buddy4` also offers `buddy4-`, Ultra Buddy or better, which is the
- * search that holds Best Buddy too. A level alone is already a row of its own, and a span from level 0 up is every
- * Pokémon, so neither has one here.
+ * search that holds Best Buddy too. A level alone is already a row of its own, and a span over every level matches
+ * every Pokémon, so neither has one here.
+ *
+ * The span is the parser's own reading of the word, so what is offered is what the search box would make of it: an
+ * upside-down `buddy4-2` is Good Buddy to Ultra Buddy, `buddy2-0` is `buddy2-`, and `leafText` writes it back the way
+ * every other pill is written. The leaf cannot tell `buddy4` from `buddy4-4`, so whether a dash was typed is read off
+ * the text, a bare level being the one that also offers the levels above it.
  */
 function namedSpans(sought: string): Completion[] {
-  return RANGES.flatMap((range) => {
-    const levels = range.levels ?? [];
-    const match =
-      levels.length === 0 || !sought.startsWith(range.prefix) ? null : SPAN.exec(sought.slice(range.prefix.length));
-    const [, low, dash, high] = match ?? [];
+  const read = words(sought);
+  const leaf = read.length === 1 && read[0]?.start === 0 && read[0].end === sought.length ? read[0].leaf : undefined;
+  const range = leaf?.kind === 'range' ? RANGES_BY_ID.get(leaf.id) : undefined;
+  const levels = range?.levels ?? [];
 
-    if (match === null || (low === undefined && high === undefined)) {
-      return [];
-    }
+  if (leaf?.kind !== 'range' || range === undefined || levels.length === 0 || whole(leaf)) {
+    return [];
+  }
 
-    const name = (level: number) => capitalise(levels[level] ?? '');
-    const from = low === undefined ? null : Number(low);
-    const to = high === undefined ? null : Number(high);
-    const row = (span: string, label: string): Completion => ({
-      writes: spanned(range, span),
-      label,
-      kind: range.label,
-    });
+  const name = (level: number) => capitalise(levels[level] ?? '');
+  const top = levels.length - 1;
+  const row = (writes: string | null, label: string): Completion[] =>
+    writes === null ? [] : [{ writes, label, kind: range.label }];
+  const { from, to } = leaf;
 
-    const top = levels.length - 1;
+  if (to === null) {
+    return from === null ? [] : row(leafText(leaf), from >= top ? name(top) : `${name(from)} or better`);
+  }
 
-    // Past the top level, upside down, or a single level, which its own row already names.
-    if ([from, to].some((level) => level !== null && level > top) || (from ?? 0) > (to ?? top)) {
-      return [];
-    }
+  if (from === null || from === 0) {
+    return to === 0 ? [] : row(leafText(leaf), `${name(to)} or lower`);
+  }
 
-    if (dash === undefined) {
-      return from === null || from === 0 || from === top ? [] : [row(`${from}-`, `${name(from)} or better`)];
-    }
+  if (from !== to) {
+    return row(leafText(leaf), `${name(from)} to ${name(to)}`);
+  }
 
-    if (to === null) {
-      return from === null || from === 0 ? [] : [row(`${from}-`, from === top ? name(top) : `${name(from)} or better`)];
-    }
-
-    if (from === null || from === 0) {
-      return [row(`-${to}`, to === 0 ? name(0) : `${name(to)} or lower`)];
-    }
-
-    return from === to ? [] : [row(`${from}-${to}`, `${name(from)} to ${name(to)}`)];
-  });
+  // A single level is a row of its own; typed bare, it also offers itself and every level above.
+  return sought.includes('-') || from >= top ? [] : row(spanned(range, `${from}-`), `${name(from)} or better`);
 }
 
 const SLOT_ROWS: readonly Entry[] = SLOTS.map(([slot, label]) => ({

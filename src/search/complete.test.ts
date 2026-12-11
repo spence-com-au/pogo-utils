@@ -183,10 +183,15 @@ test('a span of named levels is offered by their names', () => {
   expect(named('buddy2-4')).toEqual([['buddy2-4', 'Good Buddy to Ultra Buddy']]);
   expect(named('buddy5-')).toEqual([['buddy5-', 'Best Buddy']]);
 
-  // Every Pokémon, upside down, or past the top: nothing to name.
-  expect(named('buddy0-')).toEqual([]);
-  expect(named('buddy4-2')).toEqual([]);
-  expect(named('buddy6')).toEqual([]);
+  // Read as the search box reads them: turned the right way up, and a nought after the dash opening the top.
+  expect(named('buddy4-2')).toEqual([['buddy2-4', 'Good Buddy to Ultra Buddy']]);
+  expect(named('buddy2-0')).toEqual([['buddy2-', 'Good Buddy or better']]);
+  expect(named('buddy0-3')).toEqual([['buddy0-3', 'Great Buddy or lower']]);
+
+  // Every Pokémon, a level that is its own row, or past the top: nothing to name.
+  for (const typed of ['buddy0-', 'buddy-5', 'buddy0-5', 'buddy0-0', 'buddy-0', 'buddy4-4', 'buddy6']) {
+    expect(named(typed).filter(([wrote]) => wrote !== 'buddy0')).toEqual([]);
+  }
 
   // A range whose values the game does not name is left to its number.
   expect(named('candykm3-')).toEqual([]);
