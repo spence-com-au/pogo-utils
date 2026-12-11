@@ -80,6 +80,13 @@ export interface Form {
   evolutions: readonly Evolution[];
 
   /**
+   * The `_NOEVOLVE` costumes the game lets this form evolve in all the same, named as `CostumeIcon.name` names them:
+   * the game master's `allowNoevolveEvolution`, which gives Togetic `April 2020`, so a Togetic in that costume follows
+   * the ordinary form's branches. Absent on every form the game master gives none.
+   */
+  allowNoEvolve?: readonly string[];
+
+  /**
    * Whether the game hands this form out only as a shadow, which purifying one keeps: Lugia's and Ho-Oh's Apex forms,
    * `LUGIA_S` and `HO_OH_S`, from the Apex event. They share every number the ordinary form has, so a Pokémon that is
    * neither shadow nor purified is the one thing that can rule them out.
@@ -97,6 +104,14 @@ export interface Form {
    * game drawing it a third button. Absent on every other form, and on the 44 Megas the game master gives none.
    */
   megaMove?: string;
+
+  /**
+   * Every Mega and Primal the form can take, by the `tempEvolution` each is vended with: `[2, 3]` for Charizard's X and
+   * Y. Not every form of a species with a Mega has one: the game master names none on Alolan Raichu, Galarian Slowbro
+   * or Armored Mewtwo, where it names X and Y on the Goggles 2026 Charizard as on the ordinary one. Absent on every
+   * form that takes none, and on every Mega.
+   */
+  tempEvolutions?: readonly number[];
 
   /**
    * Whether the species takes this form only in battle, as Minior's Meteor shell and Aegislash's Blade: what a change
@@ -157,13 +172,17 @@ export interface Evolution {
 
   /** Whether a buddy task gates the evolution, as Eevee's Espeon and Umbreon are. */
   quest: boolean;
+
+  /** The one gender the branch takes, as only a female Snorunt becomes Froslass. Absent on a branch either takes. */
+  gender?: 'male' | 'female';
 }
 
 /**
  * A costume the game draws a species in, which the `costume` column names. Two kinds, one list: the game master's own
- * `isCostume` forms, whose artwork is `pm25.fGOFEST_2026_CAP_RED.icon.png`, and the older costumes the game master has
- * no form for at all and `pogo_assets` draws as `pm25.cHOLIDAY_2016.icon.png` — Pikachu's Santa hat, Ash's cap and 32
- * more of its own. Neither shows in the Pokédex, which is what keeps them out of `form`.
+ * costume forms, flagged `isCostume` or named for a year, whose artwork is `pm25.fGOFEST_2026_CAP_RED.icon.png`, and
+ * the older costumes the game master has no form for at all and `pogo_assets` draws as `pm25.cHOLIDAY_2016.icon.png` —
+ * Pikachu's Santa hat, Ash's cap and 32 more of its own. Neither shows in the Pokédex, which is what keeps them out of
+ * `form`.
  */
 export interface CostumeIcon {
   dex: number;
@@ -261,6 +280,13 @@ export interface GameData {
    * the export into rows, reads it.
    */
   moveNumbers: Record<number, string>;
+
+  /**
+   * Every move's type by the number the game names it, which its name cannot say: Weather Ball is five moves under one
+   * name, `V0292_MOVE_WEATHER_BALL_FIRE` to `V0295_MOVE_WEATHER_BALL_WATER` and `V0352_MOVE_WEATHER_BALL_NORMAL`, each
+   * of its own type, and Techno Blast and Aura Wheel are the same. `combat`, keyed by name, holds the first of them.
+   */
+  moveTypes: Record<number, string>;
 
   /** The kind of every background the game has had, by the number the export names a Pokémon's background by. */
   backgrounds: Record<number, Background>;

@@ -9,12 +9,12 @@
  * the walks are spread over several files, which the runners take side by side.
  */
 
-import { CATEGORIES, countsOn, listLines, regionIn, type Category } from '../pokedex.mts';
+import { CATEGORIES, countsOn, listLines, type Category } from '../pokedex.mts';
 import { TABS, type Entry } from '../pokedex-walk.mts';
 import { direction, heightOf, recording, widthOf } from './test-phone.mts';
 import { decodePng, encodePng, type Image } from '../../../core/png.mts';
 import { KEY } from '../../../core/adb.mts';
-import { LAST_DEX } from '../../../pokemon/generations.ts';
+import { LAST_DEX, regionIn } from '../../../pokemon/generations.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 

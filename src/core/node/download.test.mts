@@ -432,6 +432,42 @@ test('a form that arrives as its number is named by its template, and is still a
   ]);
 });
 
+/** Swim 2025 Psyduck, which the game finds under `costume` though the game master does not flag it. */
+test('a form named for a year is a costume without the flag, and a regional form is not', async () => {
+  const psyduck = (name: string) => ({
+    templateId: `V0054_POKEMON_${name}`,
+    data: {
+      pokemonSettings: {
+        pokemonId: 'PSYDUCK',
+        form: name,
+        type: 'POKEMON_TYPE_WATER',
+        stats: { baseAttack: 122, baseDefense: 95, baseStamina: 137 },
+      },
+    },
+  });
+
+  const forms = await formsOf([
+    {
+      templateId: 'FORMS_V0054_POKEMON_PSYDUCK',
+      data: {
+        formSettings: {
+          pokemon: 'PSYDUCK',
+          forms: [{ form: 'PSYDUCK_NORMAL' }, { form: 'PSYDUCK_SWIM_2025' }, { form: 'PSYDUCK_ALOLA' }],
+        },
+      },
+    },
+    psyduck('PSYDUCK_NORMAL'),
+    psyduck('PSYDUCK_SWIM_2025'),
+    psyduck('PSYDUCK_ALOLA'),
+  ]);
+
+  expect(forms.map(({ form, costume }) => ({ form, costume }))).toStrictEqual([
+    { form: null, costume: false },
+    { form: 'Swim 2025', costume: true },
+    { form: 'Alola', costume: false },
+  ]);
+});
+
 /**
  * Black Kyurem's Freeze Shock is in no pool, only in the `moveReassignment` of Kyurem's change into it, and Origin
  * Forme Palkia's Spacial Rend not even there: the game master gives it the Altered Forme's pools, and no change into
@@ -660,6 +696,21 @@ test('a combat move is read from the first template of its name, and its buffs o
   });
   expect(data.combat['Secret Sword']).not.toHaveProperty('buffs');
   expect(data.combat.Transform).toStrictEqual({ type: 'Normal', power: 0, energy: 0, turns: 1 });
+});
+
+test('a move’s type is kept by its number, which moves of different types sharing a name do not share', async () => {
+  const move = (templateId: string, pokemonType: string) => ({ templateId, data: { moveSettings: { pokemonType } } });
+  const { moveNumbers, moveTypes } = await load(
+    [
+      PLAYER_LEVEL,
+      move('V0292_MOVE_WEATHER_BALL_FIRE', 'POKEMON_TYPE_FIRE'),
+      move('V0295_MOVE_WEATHER_BALL_WATER', 'POKEMON_TYPE_WATER'),
+    ],
+    { strings: ['move_name_0292', 'Weather Ball', 'move_name_0295', 'Weather Ball'] },
+  );
+
+  expect(moveNumbers).toStrictEqual({ 292: 'Weather Ball', 295: 'Weather Ball' });
+  expect(moveTypes).toStrictEqual({ 292: 'Fire', 295: 'Water' });
 });
 
 /**
@@ -955,6 +1006,42 @@ test('a form carries its family and every evolution branch, each with what the g
   expect(forms.find((f) => f.species === 'Mewtwo')?.evolutions).toStrictEqual([]);
 });
 
+/** Snorunt's two branches as the dump has them, and Togetic's flower crown, which it evolves in all the same. */
+test('a branch carries the one gender it takes, and a form the `_NOEVOLVE` costumes it evolves in', async () => {
+  const forms = await formsOf([
+    species('V0361_POKEMON_SNORUNT_NORMAL', {
+      pokemonId: 'SNORUNT',
+      form: 'SNORUNT_NORMAL',
+      evolutionBranch: [
+        {
+          evolution: 'FROSLASS',
+          evolutionItemRequirement: 'ITEM_GEN4_EVOLUTION_STONE',
+          candyCost: 100,
+          genderRequirement: 'FEMALE',
+        },
+        { evolution: 'GLALIE', candyCost: 100 },
+      ],
+    }),
+    species('V0176_POKEMON_TOGETIC_NORMAL', {
+      pokemonId: 'TOGETIC',
+      form: 'TOGETIC_NORMAL',
+      evolutionBranch: [
+        { evolution: 'TOGEKISS', evolutionItemRequirement: 'ITEM_GEN4_EVOLUTION_STONE', candyCost: 100 },
+      ],
+      allowNoevolveEvolution: ['APRIL_2020_NOEVOLVE'],
+    }),
+  ]);
+  const snorunt = forms.find((f) => f.dex === 361);
+  const togetic = forms.find((f) => f.dex === 176);
+
+  expect(snorunt?.evolutions).toStrictEqual([
+    { species: 'Froslass', item: true, trade: false, quest: false, gender: 'female' },
+    { species: 'Glalie', item: false, trade: false, quest: false },
+  ]);
+  expect(snorunt?.allowNoEvolve).toBeUndefined();
+  expect(togetic?.allowNoEvolve).toStrictEqual(['April 2020']);
+});
+
 /**
  * Minior's Meteor shell, which the change of form mid-battle on its bare template turns it into, and Cramorant's two,
  * which the dump lists under its own spelling, `AlternateForms`. The core the shell breaks open into, and every form no
@@ -1033,6 +1120,35 @@ test('a form is genderless where its spawns are all genderless', async () => {
   expect(forms.map((f) => [f.dex, f.genderless ?? false])).toStrictEqual([
     [137, true],
     [138, false],
+  ]);
+});
+
+/**
+ * Charizard's ordinary form and its Goggles 2026 one name Mega Charizard X and Y as the dump has them, its Copy 2019
+ * one names neither, and Hisuian Zorua's one override names no Mega at all.
+ */
+test('a form carries the Megas its own overrides name, and only those', async () => {
+  const megas = { tempEvoOverrides: [{ tempEvoId: 'TEMP_EVOLUTION_MEGA_X' }, { tempEvoId: 'TEMP_EVOLUTION_MEGA_Y' }] };
+  const forms = await formsOf([
+    species('V0006_POKEMON_CHARIZARD_NORMAL', { pokemonId: 'CHARIZARD', form: 'CHARIZARD_NORMAL', ...megas }),
+    species('V0006_POKEMON_CHARIZARD_GOGGLES_2026', {
+      pokemonId: 'CHARIZARD',
+      form: 'CHARIZARD_GOGGLES_2026',
+      ...megas,
+    }),
+    species('V0006_POKEMON_CHARIZARD_COPY_2019', { pokemonId: 'CHARIZARD', form: 'CHARIZARD_COPY_2019' }),
+    species('V0570_POKEMON_ZORUA_HISUIAN', {
+      pokemonId: 'ZORUA',
+      form: 'ZORUA_HISUIAN',
+      tempEvoOverrides: [{ raidBossDistanceOffset: 6 }],
+    }),
+  ]);
+
+  expect(forms.map((f) => [f.species, f.form, f.tempEvolutions])).toStrictEqual([
+    ['Charizard', null, [2, 3]],
+    ['Charizard', 'Goggles 2026', [2, 3]],
+    ['Charizard', 'Copy 2019', undefined],
+    ['Zorua', 'Hisuian', undefined],
   ]);
 });
 

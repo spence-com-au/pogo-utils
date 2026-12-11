@@ -4,7 +4,7 @@
  */
 
 import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
-import { byForm, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
+import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
@@ -117,6 +117,40 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   // The family is the same for every form of the species, costume included, so `+eevee` is still `yes` where
   // `evolvequest` is unsure.
   expect(ask('+eevee', multiEevee)).toBe('yes');
+});
+
+test('an evolution kept to one gender is one only that gender takes', () => {
+  // Only a female Snorunt becomes Froslass, by a Sinnoh Stone, and only a male Kirlia becomes Gallade. A Pokémon whose
+  // gender the export leaves unset could be either.
+  const snorunt: Row = { ...PIKACHU, dex: 361, form: null };
+  const kirlia: Row = { ...PIKACHU, dex: 281, form: null };
+
+  expect(ask('item', { ...snorunt, gender: 'female' })).toBe('yes');
+  expect(ask('item', { ...snorunt, gender: 'male' })).toBe('no');
+  expect(ask('item', { ...snorunt, gender: null })).toBe('unsure');
+  expect(ask('item', { ...kirlia, gender: 'male' })).toBe('yes');
+  expect(ask('item', { ...kirlia, gender: 'female' })).toBe('no');
+});
+
+test('a `_NOEVOLVE` costume the game master lets a species evolve in follows the ordinary form', () => {
+  // Togetic's flower crown is `APRIL_2020_NOEVOLVE`, which Togetic's `allowNoevolveEvolution` names, and Kirlia's Fall
+  // 2020 costume is `FALL_2020_NOEVOLVE`, which Kirlia's does not: one evolves by a Sinnoh Stone and the other cannot.
+  const togetic: Row = { ...PIKACHU, dex: 176, form: null, costume: ['April 2020'], costumeEvolves: false };
+  const kirlia: Row = {
+    ...PIKACHU,
+    dex: 281,
+    form: null,
+    gender: 'male',
+    costume: ['Fall 2020'],
+    costumeEvolves: false,
+  };
+
+  expect(ask('item', togetic)).toBe('yes');
+  expect(ask('item', kirlia)).toBe('no');
+
+  // The same by the costume's name alone, where the export numbers it past the vended enum.
+  expect(ask('item', { ...togetic, costumeEvolves: null })).toBe('yes');
+  expect(ask('item', { ...kirlia, costumeEvolves: null })).toBe('no');
 });
 
 test('fusion finds Kyurem and Necrozma, fused or not, and not what they fuse with', () => {
@@ -496,6 +530,13 @@ test('a region is where a species comes from as well as its regional forms', () 
 
   // An Alola species keeps its region in a Hisuian form, which makes it the one Pokémon two regions find.
   expect(ask('alola & hisui', as(724, 'Hisuian'))).toBe('yes');
+
+  // The game files Meltan and Melmetal under no region, so no region finds them: `alola` found 1,191 in the game on
+  // 2026-12-11 (#1606), where keeping in the 22 Meltan and Melmetal held made it 1,213. Zeraora and Grookey, either
+  // side of them, keep their regions.
+  const everyRegion = 'kanto, johto, hoenn, sinnoh, unova, kalos, alola, galar, hisui, paldea';
+
+  expect([807, 808, 809, 810].map((dex) => ask(everyRegion, as(dex)))).toEqual(['yes', 'no', 'no', 'yes']);
 });
 
 test('the five regions between Kanto and Alola leave out regional forms the same way', () => {
@@ -526,7 +567,7 @@ test('types, what hurts them and what the moves hit are read off the game data',
 });
 
 test('a Hidden Power is any type but Normal and Fairy, the export not saying which', () => {
-  const hidden: Row = { ...PIKACHU, slots: ['Hidden Power', 'Discharge', null] };
+  const hidden = holding(PIKACHU, 'Hidden Power', 'Discharge');
 
   expect(ask('!@normal & !@fairy & !@1normal', hidden)).toBe('yes');
   expect(ask('@fire', hidden)).toBe('unsure');
@@ -538,7 +579,7 @@ test('a Hidden Power is any type but Normal and Fairy, the export not saying whi
   expect(ask('>rock', hidden)).toBe('unsure');
 });
 
-test('Mega reads the species where the Pokémon itself says nothing', () => {
+test('Mega reads the level the export gives and the species where the Pokémon itself says nothing', () => {
   expect(ask('mega2', VENUSAUR)).toBe('yes');
   expect(ask('mega1', VENUSAUR)).toBe('no');
   expect(ask('megaevolve', CHARMANDER)).toBe('no');
@@ -548,6 +589,53 @@ test('Mega reads the species where the Pokémon itself says nothing', () => {
 
   // A species with no Mega holds no Mega level at all.
   expect(ask('mega0-', CHARMANDER)).toBe('no');
+});
+
+/**
+ * What the game found in #1606's searches: `mega0-` passed over a shadow, an Alolan Raichu and an Armored Mewtwo,
+ * whose forms the game master gives no Mega, and kept a purified one and a Goggles 2026 Charizard, whose form it does.
+ */
+test('a Mega level is held only where the form can take a Mega, and never by a shadow', () => {
+  const raichu: Row = { ...PIKACHU, dex: 26, species: 'Raichu' };
+  const armoured: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo', costume: ['A'] };
+  const goggles: Row = { ...PIKACHU, dex: 6, species: 'Charizard', form: 'Goggles 2026' };
+
+  expect(ask('mega0-', raichu)).toBe('yes');
+  expect(ask('mega0-', { ...raichu, purified: true })).toBe('yes');
+  expect(ask('mega0-', goggles)).toBe('yes');
+
+  for (const row of [{ ...raichu, form: 'Alola' }, { ...raichu, shadow: true }, armoured]) {
+    expect(ask('mega0-', row)).toBe('no');
+    expect(ask('megaevolve', row)).toBe('no');
+  }
+});
+
+/**
+ * What the game found in #1606's searches: of the Mewtwo, `mega1-` found every one that has been Mega Mewtwo X or Y,
+ * `mega0` every one that has not been both, and `mega4` one the export gives no level.
+ */
+test('a Pokémon holds a Mega level for each Mega it can take, and a span finds it by any of them', () => {
+  const mewtwo: Row = { ...PIKACHU, dex: 150, species: 'Mewtwo' };
+  const x: Row = { ...mewtwo, megaEvolved: [2] };
+  const both: Row = { ...mewtwo, megaEvolved: [3, 2] };
+
+  expect(ask('mega0', mewtwo)).toBe('yes');
+  expect(ask('mega1-', mewtwo)).toBe('no');
+
+  // Mega Mewtwo X taken at a level the export does not give: anything from 1 up, and Mega Mewtwo Y still at 0.
+  expect(ask('mega0', x)).toBe('yes');
+  expect(ask('mega1-', x)).toBe('yes');
+  expect(ask('mega4', x)).toBe('unsure');
+  expect(ask('mega0-4', x)).toBe('yes');
+
+  // Taken alone, it is at the level the export gives.
+  expect(ask('mega2', { ...x, megaLevel: 2 })).toBe('yes');
+  expect(ask('mega3', { ...x, megaLevel: 2 })).toBe('no');
+
+  // Both taken, no Mega is at 0, and the export does not say which of the two its one level is of.
+  expect(ask('mega0', both)).toBe('no');
+  expect(ask('mega1-', both)).toBe('yes');
+  expect(ask('mega1', { ...both, megaLevel: 1 })).toBe('unsure');
 });
 
 test('the buddy candy distance is the game master’s for the species', () => {
@@ -616,7 +704,7 @@ test('a name is folded as the suggestions fold it, and text that folds to nothin
 
 test('a move the game data does not number is unsure in its own slot and shifts no other', () => {
   // A fast move and a first charged move Niantic added since the game master was vendored, then Discharge.
-  const unnamed: Row = { ...PIKACHU, slots: [99999, 99998, 'Discharge'] };
+  const unnamed = holding(PIKACHU, 99999, 99998, 'Discharge');
 
   expect(ask('@3discharge & @electric', unnamed)).toBe('yes');
   expect(ask('@2discharge', unnamed)).toBe('unsure');
@@ -625,6 +713,25 @@ test('a move the game data does not number is unsure in its own slot and shifts 
 
   // `>type` counts the fast move and the first charged move, both unknown here, and not Discharge.
   expect(ask('>water', unnamed)).toBe('unsure');
+});
+
+/*
+ * What the game found on 2026-12-11 (#1606): 839 Pokémon under `@2water`, 6 of them holding Techno Blast (Douse) and 1
+ * Weather Ball (Water), which by name alone were the first move of each name, Normal and Fire.
+ */
+test('a move’s type is read by its number, as moves of different types share a name', () => {
+  const weatherBall = holding(PIKACHU, 'Thunder Shock', 295);
+  const douse = holding(PIKACHU, 'Thunder Shock', 'Discharge', 339);
+  const auraWheel = holding(PIKACHU, 'Thunder Shock', 407);
+
+  expect(ask('@2water', weatherBall)).toBe('yes');
+  expect(ask('@fire', weatherBall)).toBe('no');
+  expect(ask('>fire', weatherBall)).toBe('yes');
+  expect(ask('>grass', weatherBall)).toBe('no');
+  expect(ask('@3water', douse)).toBe('yes');
+  expect(ask('@normal', douse)).toBe('no');
+  expect(ask('@2dark', auraWheel)).toBe('yes');
+  expect(ask('@2electric', auraWheel)).toBe('no');
 });
 
 test('a move typed behind a slot is asked of that slot', () => {
@@ -645,12 +752,6 @@ test('a move typed behind a slot is asked of that slot', () => {
   // A slot holding a move the game data has no name for is unsure, and one beside it is not.
   expect(ask('@2disch', UNKNOWN)).toBe('unsure');
   expect(ask('@1disch', UNKNOWN)).toBe('no');
-});
-
-/** One of the fixture's Pokémon holding these moves instead, a fast one and one or two charged ones. */
-const holding = (row: Row, fast: string, charged: string, second: string | null = null): Row => ({
-  ...row,
-  slots: [fast, charged, second],
 });
 
 test('a special move is one no TM teaches the Pokémon’s form', () => {
@@ -682,11 +783,11 @@ test('a special move asked of a slot is asked of that slot alone', () => {
 });
 
 test('a special move is unsure where the move or the form is one the game data does not know', () => {
-  const unnamed: Row = { ...PIKACHU, slots: [99999, 'Discharge', 'Surf'] };
+  const unnamed = holding(PIKACHU, 99999, 'Discharge', 'Surf');
 
   expect(ask('@special', unnamed)).toBe('yes');
   expect(ask('@1special', unnamed)).toBe('unsure');
-  expect(ask('@special', { ...PIKACHU, slots: [99999, 'Discharge', null] })).toBe('unsure');
+  expect(ask('@special', holding(PIKACHU, 99999, 'Discharge'))).toBe('unsure');
   expect(ask('@special', UNKNOWN)).toBe('unsure');
 });
 
@@ -700,7 +801,7 @@ test('an Adventure Effect is a move of the Pokémon’s that has one', () => {
   expect(ask('!adventureeffect', PIKACHU)).toBe('yes');
 
   // A move the game data has no name for could be a new one with an effect.
-  expect(ask('adventureeffect', { ...PIKACHU, slots: ['Quick Attack', 99999, null] })).toBe('unsure');
+  expect(ask('adventureeffect', holding(PIKACHU, 'Quick Attack', 99999))).toBe('unsure');
 });
 
 /*
@@ -731,17 +832,38 @@ test('a tag typed by its name is one of the Pokémon’s own, whatever its case'
   expect(ask('#dupes, #trade', PIKACHU)).toBe('no');
 });
 
-test('a tag typed bare finds it as `#` does, completed as a name is', () => {
-  // The community phrase list's `{tag}` row is "Pokemon tagged with {tag} tag". Pikachu is tagged Keepers.
+test('a tag typed bare finds it by its whole name, where `#` completes one', () => {
+  // Pikachu is tagged Keepers. The game found a tag by `perfect` but not by `perfec`, though `#` completes a name.
   expect(ask('keepers', PIKACHU)).toBe('yes');
-  expect(ask('KEEP', PIKACHU)).toBe('yes');
+  expect(ask('KEEPERS', PIKACHU)).toBe('yes');
+  expect(ask('keep', PIKACHU)).toBe('no');
+  expect(ask('#keep', PIKACHU)).toBe('yes');
   expect(ask('!keepers', PIKACHU)).toBe('no');
   expect(ask('keepers', MAROWAK)).toBe('no');
   expect(ask('dupes, trade', MAROWAK)).toBe('yes');
-  expect(judge(named('keep'), PIKACHU)).toBe('yes');
+  expect(judge(named('keep'), PIKACHU)).toBe('no');
+
+  // A symbol in the name is part of it, as the game left out a tag spelling `dynamax` with one after it.
+  expect(ask('keepers', { ...PIKACHU, tags: ['Keepers ★'] })).toBe('no');
 
   // A species the game data does not know is settled by its tag as by its nickname.
   expect(ask('keepers', { ...UNKNOWN, tags: ['Keepers'] })).toBe('yes');
+});
+
+test('a term written as a word finds a tag of that name as well', () => {
+  // The game's `gbl` found the Pokémon caught in GO Battle League and the ones tagged GBL. Pikachu, caught in the wild,
+  // is neither shiny nor Fire, holds no exclusive move and has no 4 ★ appraisal.
+  const tagged: Row = { ...PIKACHU, tags: ['GBL', 'Shiny', 'Fire', 'Raid Boss', '4*', '@special'] };
+
+  expect(ask('gbl', PIKACHU)).toBe('no');
+  expect(ask('gbl', tagged)).toBe('yes');
+  expect(ask('!gbl', tagged)).toBe('no');
+  expect(ask('shiny & fire', tagged)).toBe('yes');
+  expect(judge(named('GBL'), tagged)).toBe('yes');
+
+  // Only a word: the others the game reads by rules of their own, and a tag has to be named in full.
+  expect(ask('4*, @special, raid', tagged)).toBe('no');
+  expect(ask('shadow', { ...PIKACHU, tags: ['Shadow ★'] })).toBe('no');
 });
 
 test('the Remote Trade tag is the tag the game names that, and a tag of the reader’s own called Trade is not it', () => {

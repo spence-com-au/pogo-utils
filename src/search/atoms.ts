@@ -191,9 +191,9 @@ const REGISTRY: readonly Atom[] = [
   ),
 
   /*
-   * Anywhere in the nickname, where the game's bare word matches the start of a nickname, a species or a tag alike, so
-   * a word kept in the middle of one — `Great PvP` — can be found. The export always carries the field, the schema
-   * refusing one without it, and keeps it empty for a Pokémon never given a nickname, which is no.
+   * Anywhere in the nickname, where the game's bare word matches the start of a nickname or a species alike, so a word
+   * kept in the middle of one — `Great PvP` — can be found. The export always carries the field, the schema refusing
+   * one without it, and keeps it empty for a Pokémon never given a nickname, which is no.
    *
    * An empty call is any nickname at all, so `!nickname()` is the Pokémon never given one, which the game's search has
    * no term for and no needle could spell.

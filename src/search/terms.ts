@@ -448,7 +448,7 @@ export const CATEGORIES: readonly Category[] = [
      */
     help:
       '`kanto` leaves out regional variants, so it is narrower than Gen 1: `1-151` matches an Alolan ' +
-      'Vulpix and `kanto` does not. `johto` through `unova` work the same way.',
+      'Vulpix and `kanto` does not. `johto` through `unova` work the same way. `alola` leaves out Meltan and Melmetal.',
 
     terms: [
       { id: 'kanto', term: 'kanto', label: 'Kanto', aliases: ['Kantonian'] },
@@ -604,7 +604,14 @@ const RANGE_TABLE = [
     leftToGame: 'The export marks a Best Buddy, not the levels below Best.',
   },
   { id: 'candykm', prefix: 'candykm', label: 'Buddy Candy Distance', min: 1, max: 20 },
-  { id: 'megalevel', prefix: 'mega', label: 'Mega Level', max: 4, sparse: true },
+  {
+    id: 'megalevel',
+    prefix: 'mega',
+    label: 'Mega Level',
+    max: 4,
+    sparse: true,
+    leftToGame: 'The export gives one Mega level however many Megas it has taken, and on some none.',
+  },
   { id: 'dynamaxmoves', prefix: 'dynamax', label: 'Dynamax Moves', min: 1, max: 3, sparse: true },
   { id: 'gigantamaxmoves', prefix: 'gigantamax', label: 'Gigantamax Moves', min: 1, max: 3, sparse: true },
   { id: 'maxmove', prefix: 'maxmove', label: 'Max Attack Level', min: 1, max: 3, sparse: true },

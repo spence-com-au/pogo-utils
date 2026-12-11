@@ -137,7 +137,13 @@ interface Template {
         mustBeBuddy?: boolean;
         questDisplay?: { questRequirementTemplateId?: string }[];
         temporaryEvolution?: string;
+
+        /** `MALE` or `FEMALE` on a branch only that gender takes, as Snorunt's to Froslass is `FEMALE`. */
+        genderRequirement?: 'MALE' | 'FEMALE';
       }[];
+
+      /** The `_NOEVOLVE` costumes the form evolves in all the same, by the enum's name: `APRIL_2020_NOEVOLVE`. */
+      allowNoevolveEvolution?: string[];
 
       /**
        * The form's name, or its number where it is too new for the names the dump was made with: `3362` for Zubat's
@@ -176,8 +182,8 @@ interface Template {
       forms?: { form: string | number; isCostume?: boolean }[];
     };
 
-    /** The animation the move plays, which a mega move shares with the move it is a stronger copy of. */
-    moveSettings?: { vfxName?: string };
+    /** The move's type, and the animation it plays, which a mega move shares with the move it is a stronger copy of. */
+    moveSettings?: { pokemonType?: string; vfxName?: string };
 
     /** A move's Adventure Effect, which only the moves that have one carry a template of. */
     nonCombatMoveSettings?: object;
@@ -244,6 +250,19 @@ const CLASSES: Record<string, PokemonClass> = {
 
 /** What a form has to be called to be the species' ordinary one, which decides its display name and its icon alike. */
 const ORDINARY = /(^|_)NORMAL$/;
+
+/**
+ * A form named for the year of the event that handed it out, as `CHARMANDER_GOGGLES_2026` and
+ * `PIKACHU_GOFEST_2024_MTIARA` are, which the game counts as a costume whether or not the game master says `isCostume`.
+ *
+ * Checked in the game on 2026-12-11 (#1606): `costume` found 2,254 where `isCostume` alone gave 2,116, the 138 between
+ * them every Goggles 2026 Charmander and Charizard, Swim 2025 Psyduck and Copy 2019 Pikachu held, four forms the game
+ * master lists without the flag. No field of theirs sets them apart from a regional form, but the name does: of the
+ * game master's 1,482 forms that day, 106 were named for a year, 98 of them with `isCostume` and eight without — the
+ * four, and the Goggles 2026 Charmeleon and Copy 2019 Venusaur, Charizard and Blastoise, which the account holds none
+ * of. The 18 costumes named for no year, as `MEWTWO_A` and `PIKACHU_DOCTOR`, all carry the flag.
+ */
+const EVENT_YEAR = /_20\d\d(_|$)/;
 
 /**
  * The charged moves a form gains with the change into it where no `formChange` says so, by the form's name. The game
@@ -479,7 +498,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
 
   for (const { data } of templates) {
     for (const f of data.formSettings?.forms ?? []) {
-      if (f.isCostume) {
+      if (f.isCostume || (typeof f.form === 'string' && EVENT_YEAR.test(f.form))) {
         costumes.add(f.form);
       }
     }
@@ -488,8 +507,9 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
   const moves: Move[] = [];
   const byId = new Map<string, Move>();
 
-  // The name against the number the game gives the move, which the export names a Pokémon's moves by.
+  // The name and the type against the number the game gives the move, which the export names a Pokémon's moves by.
   const moveNumbers: GameData['moveNumbers'] = {};
+  const moveTypes: GameData['moveTypes'] = {};
 
   // Each charged move by the animation it plays, the first-numbered where several share one: what names a mega move.
   const animations = new Map<string, Move>();
@@ -505,11 +525,15 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
 
     const fast = id.endsWith('_FAST');
     const move = { name: strings.get(`move_name_${match[1]}`) ?? titleise(id.replace(/_FAST$/, '')), fast };
-    const animation = data.moveSettings.vfxName;
+    const { pokemonType, vfxName: animation } = data.moveSettings;
 
     moves.push(move);
     byId.set(id, move);
     moveNumbers[Number(match[1])] = move.name;
+
+    if (pokemonType !== undefined) {
+      moveTypes[Number(match[1])] = typeName(pokemonType);
+    }
 
     if (!fast && animation !== undefined && !animations.has(animation)) {
       animations.set(animation, move);
@@ -686,6 +710,14 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
 
     // What a TM teaches the form, which is every move the game's `@special` leaves out.
     const taught = new Set([...(settings.quickMoves ?? []), ...(settings.cinematicMoves ?? [])]);
+
+    // An override with no `tempEvoId` is no Mega: Hisuian Zorua's sets only how far off it stands as a raid boss, and
+    // the Copy 2019 Blastoise's only its camera.
+    const tempEvolutions = (settings.tempEvoOverrides ?? []).flatMap(({ tempEvoId = '' }) => {
+      const kind = TEMPORARY[tempEvoId];
+
+      return kind ? [Number(kind.number)] : [];
+    });
     const form: Form = {
       dex,
       species: strings.get(`pokemon_name_${match[1]}`) ?? titleise(settings.pokemonId),
@@ -745,8 +777,16 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
             // quest template id is the game's own marker for it (`ESPEON_EVOLUTION_QUEST`), and `mustBeBuddy` covers
             // the branches that were quests before the template was given a name.
             quest: branch.questDisplay !== undefined || branch.mustBeBuddy === true,
+            ...(branch.genderRequirement !== undefined && {
+              gender: branch.genderRequirement === 'MALE' ? 'male' : 'female',
+            }),
           },
         ];
+      }),
+
+      // Named as `costumesOf` names the enum's, so `APRIL_2020_NOEVOLVE` is the `April 2020` a costumed row wears.
+      ...(settings.allowNoevolveEvolution !== undefined && {
+        allowNoEvolve: settings.allowNoevolveEvolution.map((costume) => titleise(costume.replace(/_NOEVOLVE$/, ''))),
       }),
 
       // No field says a form exists only as a shadow. What says it is the move shadowing one teaches: Frustration on
@@ -760,6 +800,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
       ...(genderless.has(templateId) && { genderless: true }),
       ...(settings.pokemonClass !== undefined &&
         settings.pokemonClass in CLASSES && { pokemonClass: CLASSES[settings.pokemonClass] }),
+      ...(tempEvolutions.length > 0 && { tempEvolutions }),
     };
 
     // A Mega is the ordinary form's, whose bare template and `_NORMAL` one both carry it, as some costumes do too. It
@@ -885,6 +926,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     costumes: protocol.costumes,
     moves,
     moveNumbers,
+    moveTypes,
     backgrounds: protocol.backgrounds,
     profileBackgrounds: protocol.profileBackgrounds,
     species: [...new Set(forms.map((f) => f.species))],

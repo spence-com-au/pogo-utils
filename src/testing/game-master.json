@@ -50,6 +50,7 @@
       ],
       "family": "FAMILY_BULBASAUR",
       "evolutions": [{ "species": "Ivysaur", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -76,6 +77,7 @@
       ],
       "family": "FAMILY_BULBASAUR",
       "evolutions": [{ "species": "Venusaur", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -132,7 +134,8 @@
       ],
       "family": "FAMILY_BULBASAUR",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 4,
@@ -210,6 +213,7 @@
       ],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [{ "species": "Charmeleon", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -264,6 +268,7 @@
       ],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [{ "species": "Charizard", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -328,7 +333,8 @@
       ],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [2, 3]
     },
     {
       "dex": 6,
@@ -360,7 +366,8 @@
       ],
       "family": "FAMILY_CHARMANDER",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [2, 3]
     },
     {
       "dex": 7,
@@ -412,6 +419,7 @@
       ],
       "family": "FAMILY_SQUIRTLE",
       "evolutions": [{ "species": "Wartortle", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -438,6 +446,7 @@
       ],
       "family": "FAMILY_SQUIRTLE",
       "evolutions": [{ "species": "Blastoise", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2020", "Spring 2020"],
       "shadowOnly": false
     },
     {
@@ -496,7 +505,8 @@
       ],
       "family": "FAMILY_SQUIRTLE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 10,
@@ -673,7 +683,8 @@
       ],
       "family": "FAMILY_WEEDLE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 16,
@@ -757,7 +768,8 @@
       ],
       "family": "FAMILY_PIDGEY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 19,
@@ -2887,7 +2899,8 @@
       ],
       "family": "FAMILY_PIKACHU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [2, 3]
     },
     {
       "dex": 27,
@@ -3223,7 +3236,8 @@
       ],
       "family": "FAMILY_CLEFAIRY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 37,
@@ -3744,6 +3758,7 @@
       ],
       "family": "FAMILY_DIGLETT",
       "evolutions": [{ "species": "Dugtrio", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Fall 2022"],
       "shadowOnly": false
     },
     {
@@ -4356,7 +4371,8 @@
       ],
       "family": "FAMILY_ABRA",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 66,
@@ -4557,7 +4573,8 @@
       ],
       "family": "FAMILY_BELLSPROUT",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 72,
@@ -5004,7 +5021,8 @@
       ],
       "family": "FAMILY_SLOWPOKE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 80,
@@ -5063,7 +5081,8 @@
       ],
       "family": "FAMILY_SLOWPOKE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 81,
@@ -5545,7 +5564,8 @@
       ],
       "family": "FAMILY_GASTLY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 94,
@@ -5578,7 +5598,8 @@
       ],
       "family": "FAMILY_GASTLY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 95,
@@ -6296,7 +6317,8 @@
       ],
       "family": "FAMILY_KANGASKHAN",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 116,
@@ -6461,7 +6483,8 @@
       "family": "FAMILY_STARYU",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "tempEvolutions": [1]
     },
     {
       "dex": 122,
@@ -6654,7 +6677,8 @@
       ],
       "family": "FAMILY_PINSIR",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 128,
@@ -6811,7 +6835,8 @@
       ],
       "family": "FAMILY_MAGIKARP",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 131,
@@ -7278,7 +7303,8 @@
       ],
       "family": "FAMILY_AERODACTYL",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 142,
@@ -7309,7 +7335,8 @@
       ],
       "family": "FAMILY_AERODACTYL",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 143,
@@ -7633,7 +7660,8 @@
       ],
       "family": "FAMILY_DRATINI",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 150,
@@ -7695,7 +7723,8 @@
       "family": "FAMILY_MEWTWO",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "tempEvolutions": [2, 3]
     },
     {
       "dex": 151,
@@ -8103,6 +8132,7 @@
       ],
       "family": "FAMILY_HOOTHOOT",
       "evolutions": [{ "species": "Noctowl", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Jan 2022"],
       "shadowOnly": false
     },
     {
@@ -8446,6 +8476,7 @@
       ],
       "family": "FAMILY_TOGEPI",
       "evolutions": [{ "species": "Togetic", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["April 2020"],
       "shadowOnly": false
     },
     {
@@ -8476,6 +8507,7 @@
       ],
       "family": "FAMILY_TOGEPI",
       "evolutions": [{ "species": "Togekiss", "item": true, "trade": false, "quest": false }],
+      "allowNoEvolve": ["April 2020"],
       "shadowOnly": false
     },
     {
@@ -8616,7 +8648,8 @@
       ],
       "family": "FAMILY_MAREEP",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 182,
@@ -10093,7 +10126,8 @@
       ],
       "family": "FAMILY_ONIX",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 209,
@@ -10231,7 +10265,8 @@
       ],
       "family": "FAMILY_SCYTHER",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 213,
@@ -10285,7 +10320,8 @@
       ],
       "family": "FAMILY_HERACROSS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 215,
@@ -10730,7 +10766,8 @@
       ],
       "family": "FAMILY_SKARMORY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 228,
@@ -10785,7 +10822,8 @@
       ],
       "family": "FAMILY_HOUNDOUR",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 230,
@@ -11391,7 +11429,8 @@
       ],
       "family": "FAMILY_LARVITAR",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 249,
@@ -11623,7 +11662,8 @@
       ],
       "family": "FAMILY_TREECKO",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 255,
@@ -11706,7 +11746,8 @@
       ],
       "family": "FAMILY_TORCHIC",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 258,
@@ -11787,7 +11828,8 @@
       ],
       "family": "FAMILY_MUDKIP",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 261,
@@ -12380,7 +12422,7 @@
       ],
       "family": "FAMILY_RALTS",
       "evolutions": [
-        { "species": "Gallade", "item": true, "trade": false, "quest": false },
+        { "species": "Gallade", "item": true, "trade": false, "quest": false, "gender": "male" },
         { "species": "Gardevoir", "item": false, "trade": false, "quest": false }
       ],
       "shadowOnly": false
@@ -12413,7 +12455,8 @@
       ],
       "family": "FAMILY_RALTS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 283,
@@ -12927,7 +12970,8 @@
       ],
       "family": "FAMILY_SABLEYE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 302,
@@ -12955,7 +12999,8 @@
       ],
       "family": "FAMILY_SABLEYE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 303,
@@ -12985,7 +13030,8 @@
       ],
       "family": "FAMILY_MAWILE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 304,
@@ -13071,7 +13117,8 @@
       ],
       "family": "FAMILY_ARON",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 307,
@@ -13120,7 +13167,8 @@
       ],
       "family": "FAMILY_MEDITITE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 309,
@@ -13175,7 +13223,8 @@
       ],
       "family": "FAMILY_ELECTRIKE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 311,
@@ -13405,7 +13454,8 @@
       ],
       "family": "FAMILY_CARVANHA",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 320,
@@ -13517,7 +13567,8 @@
       ],
       "family": "FAMILY_NUMEL",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 324,
@@ -14276,7 +14327,8 @@
       ],
       "family": "FAMILY_SWABLU",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 335,
@@ -14888,7 +14940,8 @@
       ],
       "family": "FAMILY_SHUPPET",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 355,
@@ -14914,6 +14967,7 @@
       ],
       "family": "FAMILY_DUSKULL",
       "evolutions": [{ "species": "Dusclops", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Fall 2022"],
       "shadowOnly": false
     },
     {
@@ -14941,6 +14995,7 @@
       ],
       "family": "FAMILY_DUSKULL",
       "evolutions": [{ "species": "Dusknoir", "item": true, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Fall 2022"],
       "shadowOnly": false
     },
     {
@@ -15018,7 +15073,8 @@
       ],
       "family": "FAMILY_ABSOL",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 360,
@@ -15066,7 +15122,7 @@
       ],
       "family": "FAMILY_SNORUNT",
       "evolutions": [
-        { "species": "Froslass", "item": true, "trade": false, "quest": false },
+        { "species": "Froslass", "item": true, "trade": false, "quest": false, "gender": "female" },
         { "species": "Glalie", "item": false, "trade": false, "quest": false }
       ],
       "shadowOnly": false
@@ -15097,7 +15153,8 @@
       ],
       "family": "FAMILY_SNORUNT",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 363,
@@ -15384,7 +15441,8 @@
       ],
       "family": "FAMILY_BAGON",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 374,
@@ -15466,7 +15524,8 @@
       "family": "FAMILY_BELDUM",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "tempEvolutions": [1]
     },
     {
       "dex": 377,
@@ -15582,7 +15641,8 @@
       ],
       "family": "FAMILY_LATIAS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 380,
@@ -15611,7 +15671,8 @@
       ],
       "family": "FAMILY_LATIAS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 381,
@@ -15639,7 +15700,8 @@
       ],
       "family": "FAMILY_LATIOS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 381,
@@ -15667,7 +15729,8 @@
       ],
       "family": "FAMILY_LATIOS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 382,
@@ -15696,7 +15759,8 @@
       "family": "FAMILY_KYOGRE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "tempEvolutions": [4]
     },
     {
       "dex": 383,
@@ -15725,7 +15789,8 @@
       "family": "FAMILY_GROUDON",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "tempEvolutions": [4]
     },
     {
       "dex": 384,
@@ -15753,7 +15818,8 @@
       "family": "FAMILY_RAYQUAZA",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "tempEvolutions": [1]
     },
     {
       "dex": 385,
@@ -16206,7 +16272,8 @@
       ],
       "family": "FAMILY_STARLY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 399,
@@ -16568,8 +16635,8 @@
       ],
       "family": "FAMILY_BURMY",
       "evolutions": [
-        { "species": "Wormadam", "item": false, "trade": false, "quest": false },
-        { "species": "Mothim", "item": false, "trade": false, "quest": false }
+        { "species": "Wormadam", "item": false, "trade": false, "quest": false, "gender": "female" },
+        { "species": "Mothim", "item": false, "trade": false, "quest": false, "gender": "male" }
       ],
       "shadowOnly": false
     },
@@ -16593,8 +16660,8 @@
       ],
       "family": "FAMILY_BURMY",
       "evolutions": [
-        { "species": "Wormadam", "item": false, "trade": false, "quest": false },
-        { "species": "Mothim", "item": false, "trade": false, "quest": false }
+        { "species": "Wormadam", "item": false, "trade": false, "quest": false, "gender": "female" },
+        { "species": "Mothim", "item": false, "trade": false, "quest": false, "gender": "male" }
       ],
       "shadowOnly": false
     },
@@ -16618,8 +16685,8 @@
       ],
       "family": "FAMILY_BURMY",
       "evolutions": [
-        { "species": "Wormadam", "item": false, "trade": false, "quest": false },
-        { "species": "Mothim", "item": false, "trade": false, "quest": false }
+        { "species": "Wormadam", "item": false, "trade": false, "quest": false, "gender": "female" },
+        { "species": "Mothim", "item": false, "trade": false, "quest": false, "gender": "male" }
       ],
       "shadowOnly": false
     },
@@ -16741,7 +16808,7 @@
         { "name": "Bug Buzz", "fast": false }
       ],
       "family": "FAMILY_COMBEE",
-      "evolutions": [{ "species": "Vespiquen", "item": false, "trade": false, "quest": false }],
+      "evolutions": [{ "species": "Vespiquen", "item": false, "trade": false, "quest": false, "gender": "female" }],
       "shadowOnly": false
     },
     {
@@ -17120,6 +17187,7 @@
       ],
       "family": "FAMILY_BUNEARY",
       "evolutions": [{ "species": "Lopunny", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["April 2020"],
       "shadowOnly": false
     },
     {
@@ -17148,7 +17216,8 @@
       ],
       "family": "FAMILY_BUNEARY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 429,
@@ -17591,7 +17660,8 @@
       ],
       "family": "FAMILY_GIBLE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 446,
@@ -17671,7 +17741,8 @@
       ],
       "family": "FAMILY_LUCARIO",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 449,
@@ -17812,6 +17883,7 @@
       ],
       "family": "FAMILY_CROAGUNK",
       "evolutions": [{ "species": "Toxicroak", "item": false, "trade": false, "quest": false }],
+      "allowNoEvolve": ["Fall 2020"],
       "shadowOnly": false
     },
     {
@@ -17996,7 +18068,8 @@
       ],
       "family": "FAMILY_SNOVER",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 461,
@@ -18421,7 +18494,8 @@
       ],
       "family": "FAMILY_RALTS",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 476,
@@ -20578,7 +20652,8 @@
       ],
       "family": "FAMILY_AUDINO",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 532,
@@ -23043,7 +23118,8 @@
       ],
       "family": "FAMILY_LITWICK",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 610,
@@ -24576,7 +24652,8 @@
       ],
       "family": "FAMILY_CHESPIN",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 653,
@@ -24659,7 +24736,8 @@
       ],
       "family": "FAMILY_FENNEKIN",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 656,
@@ -24741,7 +24819,8 @@
       ],
       "family": "FAMILY_FROAKIE",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 659,
@@ -26266,8 +26345,8 @@
       ],
       "family": "FAMILY_LITLEO",
       "evolutions": [
-        { "species": "Pyroar", "item": false, "trade": false, "quest": false },
-        { "species": "Pyroar", "item": false, "trade": false, "quest": false }
+        { "species": "Pyroar", "item": false, "trade": false, "quest": false, "gender": "male" },
+        { "species": "Pyroar", "item": false, "trade": false, "quest": false, "gender": "female" }
       ],
       "shadowOnly": false
     },
@@ -27096,8 +27175,8 @@
       ],
       "family": "FAMILY_ESPURR",
       "evolutions": [
-        { "species": "Meowstic", "item": false, "trade": false, "quest": false },
-        { "species": "Meowstic", "item": false, "trade": false, "quest": false }
+        { "species": "Meowstic", "item": false, "trade": false, "quest": false, "gender": "male" },
+        { "species": "Meowstic", "item": false, "trade": false, "quest": false, "gender": "female" }
       ],
       "shadowOnly": false
     },
@@ -27397,7 +27476,8 @@
       ],
       "family": "FAMILY_INKAY",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 688,
@@ -28584,7 +28664,8 @@
       "family": "FAMILY_DIANCIE",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "tempEvolutions": [1]
     },
     {
       "dex": 720,
@@ -29839,7 +29920,7 @@
         { "name": "Dragon Pulse", "fast": false }
       ],
       "family": "FAMILY_SALANDIT",
-      "evolutions": [{ "species": "Salazzle", "item": false, "trade": false, "quest": false }],
+      "evolutions": [{ "species": "Salazzle", "item": false, "trade": false, "quest": false, "gender": "female" }],
       "shadowOnly": false
     },
     {
@@ -33894,7 +33975,8 @@
       "family": "FAMILY_FALINKS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "tempEvolutions": [1]
     },
     {
       "dex": 870,
@@ -33919,7 +34001,8 @@
       "family": "FAMILY_FALINKS",
       "evolutions": [],
       "shadowOnly": false,
-      "genderless": true
+      "genderless": true,
+      "tempEvolutions": [1]
     },
     {
       "dex": 871,
@@ -35292,8 +35375,8 @@
       ],
       "family": "FAMILY_LECHONK",
       "evolutions": [
-        { "species": "Oinkologne", "item": false, "trade": false, "quest": false },
-        { "species": "Oinkologne", "item": false, "trade": false, "quest": false }
+        { "species": "Oinkologne", "item": false, "trade": false, "quest": false, "gender": "male" },
+        { "species": "Oinkologne", "item": false, "trade": false, "quest": false, "gender": "female" }
       ],
       "shadowOnly": false
     },
@@ -41240,6 +41323,338 @@
     "595": "Gulp Missile Gorging",
     "615": "Kowtow Cleave",
     "616": "Soak"
+  },
+  "moveTypes": {
+    "13": "Normal",
+    "14": "Normal",
+    "16": "Dark",
+    "18": "Poison",
+    "20": "Normal",
+    "21": "Fire",
+    "22": "Bug",
+    "24": "Fire",
+    "26": "Ground",
+    "28": "Fighting",
+    "30": "Psychic",
+    "31": "Ground",
+    "32": "Rock",
+    "33": "Ice",
+    "34": "Psychic",
+    "35": "Electric",
+    "36": "Steel",
+    "38": "Flying",
+    "39": "Ice",
+    "40": "Ice",
+    "42": "Fire",
+    "45": "Flying",
+    "46": "Ground",
+    "47": "Grass",
+    "48": "Grass",
+    "49": "Bug",
+    "50": "Poison",
+    "51": "Dark",
+    "53": "Water",
+    "54": "Fighting",
+    "56": "Fighting",
+    "57": "Water",
+    "58": "Water",
+    "59": "Grass",
+    "60": "Psychic",
+    "62": "Rock",
+    "63": "Rock",
+    "64": "Rock",
+    "65": "Rock",
+    "66": "Ghost",
+    "67": "Ghost",
+    "69": "Ghost",
+    "70": "Ghost",
+    "72": "Steel",
+    "74": "Steel",
+    "75": "Electric",
+    "77": "Electric",
+    "78": "Electric",
+    "79": "Electric",
+    "80": "Dragon",
+    "82": "Dragon",
+    "83": "Dragon",
+    "84": "Fairy",
+    "85": "Fairy",
+    "86": "Fairy",
+    "87": "Fairy",
+    "88": "Fairy",
+    "89": "Poison",
+    "90": "Poison",
+    "91": "Poison",
+    "92": "Poison",
+    "94": "Ground",
+    "95": "Ground",
+    "96": "Ground",
+    "99": "Bug",
+    "100": "Bug",
+    "101": "Fire",
+    "102": "Fire",
+    "103": "Fire",
+    "104": "Water",
+    "105": "Water",
+    "106": "Water",
+    "107": "Water",
+    "108": "Psychic",
+    "109": "Psychic",
+    "111": "Ice",
+    "114": "Grass",
+    "115": "Fire",
+    "116": "Grass",
+    "117": "Grass",
+    "118": "Grass",
+    "121": "Flying",
+    "122": "Flying",
+    "123": "Fighting",
+    "125": "Normal",
+    "126": "Normal",
+    "127": "Normal",
+    "129": "Normal",
+    "131": "Normal",
+    "132": "Normal",
+    "133": "Normal",
+    "134": "Water",
+    "135": "Water",
+    "136": "Normal",
+    "137": "Normal",
+    "200": "Bug",
+    "201": "Bug",
+    "202": "Dark",
+    "203": "Dark",
+    "204": "Dragon",
+    "205": "Electric",
+    "206": "Electric",
+    "207": "Fighting",
+    "208": "Fighting",
+    "209": "Fire",
+    "210": "Flying",
+    "211": "Flying",
+    "212": "Ghost",
+    "213": "Ghost",
+    "214": "Grass",
+    "215": "Grass",
+    "216": "Ground",
+    "217": "Ice",
+    "218": "Ice",
+    "219": "Normal",
+    "220": "Normal",
+    "221": "Normal",
+    "222": "Normal",
+    "223": "Normal",
+    "224": "Poison",
+    "225": "Poison",
+    "226": "Psychic",
+    "227": "Rock",
+    "228": "Steel",
+    "229": "Steel",
+    "230": "Water",
+    "231": "Water",
+    "232": "Water",
+    "233": "Ground",
+    "234": "Psychic",
+    "235": "Psychic",
+    "236": "Poison",
+    "237": "Water",
+    "238": "Dark",
+    "239": "Steel",
+    "240": "Fire",
+    "241": "Fighting",
+    "242": "Normal",
+    "243": "Fighting",
+    "244": "Ice",
+    "245": "Fighting",
+    "246": "Fighting",
+    "247": "Fighting",
+    "248": "Ice",
+    "249": "Electric",
+    "250": "Electric",
+    "251": "Electric",
+    "252": "Electric",
+    "253": "Dragon",
+    "254": "Ice",
+    "255": "Flying",
+    "256": "Flying",
+    "257": "Flying",
+    "258": "Ground",
+    "259": "Rock",
+    "260": "Bug",
+    "261": "Bug",
+    "262": "Bug",
+    "263": "Ghost",
+    "264": "Ghost",
+    "265": "Ghost",
+    "266": "Steel",
+    "267": "Steel",
+    "268": "Steel",
+    "269": "Fire",
+    "270": "Fire",
+    "271": "Grass",
+    "272": "Grass",
+    "273": "Grass",
+    "274": "Psychic",
+    "275": "Psychic",
+    "276": "Psychic",
+    "277": "Dragon",
+    "278": "Dark",
+    "279": "Dark",
+    "280": "Dark",
+    "281": "Normal",
+    "282": "Normal",
+    "283": "Water",
+    "284": "Water",
+    "285": "Dragon",
+    "286": "Steel",
+    "287": "Normal",
+    "288": "Psychic",
+    "289": "Water",
+    "290": "Ground",
+    "291": "Normal",
+    "292": "Fire",
+    "293": "Ice",
+    "294": "Rock",
+    "295": "Water",
+    "296": "Grass",
+    "297": "Rock",
+    "298": "Fire",
+    "299": "Water",
+    "300": "Normal",
+    "301": "Steel",
+    "302": "Normal",
+    "303": "Poison",
+    "304": "Ground",
+    "305": "Water",
+    "306": "Bug",
+    "307": "Normal",
+    "308": "Water",
+    "309": "Steel",
+    "310": "Fighting",
+    "311": "Bug",
+    "312": "Grass",
+    "313": "Bug",
+    "314": "Fighting",
+    "315": "Ghost",
+    "316": "Water",
+    "317": "Fire",
+    "318": "Water",
+    "319": "Fighting",
+    "320": "Fairy",
+    "321": "Normal",
+    "322": "Normal",
+    "323": "Normal",
+    "324": "Psychic",
+    "325": "Normal",
+    "326": "Electric",
+    "327": "Ice",
+    "328": "Normal",
+    "329": "Ground",
+    "330": "Fighting",
+    "331": "Fighting",
+    "332": "Fighting",
+    "333": "Dark",
+    "334": "Rock",
+    "335": "Flying",
+    "336": "Normal",
+    "337": "Fire",
+    "338": "Ice",
+    "339": "Water",
+    "340": "Electric",
+    "341": "Flying",
+    "342": "Fire",
+    "343": "Grass",
+    "344": "Normal",
+    "345": "Flying",
+    "346": "Fire",
+    "348": "Flying",
+    "350": "Fairy",
+    "352": "Normal",
+    "353": "Psychic",
+    "356": "Fighting",
+    "357": "Grass",
+    "358": "Fire",
+    "359": "Ice",
+    "360": "Flying",
+    "361": "Flying",
+    "362": "Fire",
+    "363": "Fire",
+    "364": "Flying",
+    "365": "Psychic",
+    "366": "Psychic",
+    "367": "Dark",
+    "368": "Rock",
+    "369": "Grass",
+    "370": "Dark",
+    "371": "Ghost",
+    "372": "Rock",
+    "373": "Water",
+    "374": "Electric",
+    "375": "Fire",
+    "376": "Ghost",
+    "377": "Ground",
+    "378": "Ice",
+    "379": "Dragon",
+    "380": "Normal",
+    "381": "Steel",
+    "382": "Fire",
+    "383": "Water",
+    "384": "Flying",
+    "385": "Grass",
+    "386": "Fire",
+    "387": "Fairy",
+    "388": "Dragon",
+    "389": "Flying",
+    "390": "Fairy",
+    "391": "Ice",
+    "392": "Grass",
+    "393": "Ground",
+    "394": "Dragon",
+    "395": "Flying",
+    "396": "Ground",
+    "397": "Electric",
+    "398": "Ghost",
+    "399": "Electric",
+    "400": "Dark",
+    "401": "Psychic",
+    "402": "Steel",
+    "403": "Ground",
+    "404": "Steel",
+    "405": "Ghost",
+    "406": "Electric",
+    "407": "Dark",
+    "408": "Fighting",
+    "462": "Fighting",
+    "463": "Water",
+    "464": "Ghost",
+    "465": "Grass",
+    "466": "Ice",
+    "467": "Ice",
+    "468": "Fire",
+    "469": "Steel",
+    "470": "Steel",
+    "471": "Fighting",
+    "472": "Electric",
+    "482": "Dragon",
+    "484": "Dragon",
+    "485": "Normal",
+    "486": "Dragon",
+    "487": "Water",
+    "488": "Water",
+    "489": "Fighting",
+    "490": "Flying",
+    "491": "Fire",
+    "492": "Grass",
+    "493": "Fire",
+    "494": "Steel",
+    "497": "Electric",
+    "590": "Dragon",
+    "592": "Water",
+    "593": "Water",
+    "594": "Normal",
+    "595": "Normal",
+    "615": "Dark",
+    "616": "Water"
   },
   "backgrounds": {
     "1": "location",

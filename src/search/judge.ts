@@ -10,18 +10,18 @@
  * `!evolve` dropped would match everything, where every Pokémon it touches is one this cannot answer for.
  *
  * Where the game's own matching is not written down this takes the reading that is likeliest and says so beside it: a
- * name matches the start of a species, a nickname or a tag, `@move` the start of a move's name, and `>type` counts
- * the fast move and the first charged move only, as the community phrase list reports.
+ * name matches the start of a species or a nickname, `@move` the start of a move's name, and `>type` counts the fast
+ * move and the first charged move only, as the community phrase list reports.
  */
 
 import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
-import { GENERATIONS, regionOf as homeRegionOf } from '../pokemon/generations.js';
+import { GENERATIONS, regionIn } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
-import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
+import { IDS_BY_TERM, RANGES_BY_ID, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
 export type Verdict = 'yes' | 'no' | 'unsure';
@@ -29,7 +29,7 @@ export type Verdict = 'yes' | 'no' | 'unsure';
 /** What a search is judged against: every Pokémon the reader has, the game data and the time it is asked at. */
 export interface Collection {
   rows: readonly Row[];
-  data: Pick<GameData, 'adventure' | 'combat' | 'costumeIcons' | 'effectiveness' | 'forms' | 'megas'>;
+  data: Pick<GameData, 'adventure' | 'costumeIcons' | 'effectiveness' | 'forms' | 'megas'>;
   now: number;
 }
 
@@ -110,14 +110,15 @@ const FIRST_VARIANT_GENERATION = Math.min(
 export const regionOf = (form: string | null) => REGIONS.find((region) => fold(form ?? '').startsWith(region)) ?? null;
 
 /**
- * The region a species comes from, as a region term reads it, or null where its regional form takes that away. The
- * community phrase list, quoted in `terms.ts`, has the early generations "permanently exclude regional forms", so an
- * Alolan Vulpix is not Kantonian, and makes Hisuian Decidueye, an Alola species, the one Pokémon two regions find. So
- * the home region holds for a species from Alola on whatever form it is in, and before that only in no regional form.
+ * The region the game files a species under, as a region term reads it, or null where its regional form takes that
+ * away. The community phrase list, quoted in `terms.ts`, has the early generations "permanently exclude regional
+ * forms", so an Alolan Vulpix is not Kantonian, and makes Hisuian Decidueye, an Alola species, the one Pokémon two
+ * regions find. So the home region holds for a species from Alola on whatever form it is in, and before that only in no
+ * regional form.
  */
 function homeOf(dex: number, region: string | null) {
   const generation = GENERATIONS.find(({ first, last }) => dex >= first && dex <= last);
-  const home = homeRegionOf(dex)?.toLowerCase() ?? null;
+  const home = regionIn(dex)?.toLowerCase() ?? null;
 
   return region === null || (generation?.number ?? 0) >= FIRST_VARIANT_GENERATION ? home : null;
 }
@@ -144,6 +145,22 @@ const numberOf = (row: Row) => row.dex ?? row.number;
 const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move === 'number');
 
 /**
+ * Whether a Pokémon carries a tag named `word`, the whole of the name in any case, which is how the game reads a word
+ * with no `#` in front of it. In the game on 2026-12-11 (#1606), `perfect` found the 492 tagged `Perfect` and `perfec`
+ * none, and `level` found the 35 with a nickname starting `Level` but none of the 41 that `#level` finds. The name is
+ * not folded as a species' is: `dynamax` found the game's 260 and `shadow` its 224, though 10 Pokémon that cannot
+ * Dynamax and 1 that is no Shadow carry a tag spelling the word with a symbol after it.
+ */
+const taggedAs = (word: string, row: Row) => row.tags.some((tag) => tag.toLowerCase() === word.toLowerCase());
+
+/**
+ * A term written as a word, which the game reads as a tag's name as well: `gbl` found 116 in the game on 2026-12-11
+ * (#1606), the 91 caught in GO Battle League and the 25 tagged `GBL`. Letters alone, since the game reads `@special`,
+ * `#`, `4*` and `1-151` by rules of their own, and no search has checked a spelling with a space in it.
+ */
+const WORD = /^\p{Letter}+$/u;
+
+/**
  * Whether the game leaves this pill out of its search: an `@` with nothing after it but a digit, which needs no slot
  * of that number. `@3`, `!@3` and `@5` alone each find every Pokémon, yet `4,@3` and `4&!@3` both find the 164
  * Charmander alone, and so do `4,@`, `4,@1` and `4,@4` (#1588). No answer stands for that in both junctions, a `yes`
@@ -168,21 +185,26 @@ const HIDDEN_POWER = 'Hidden Power';
 const NEVER_HIDDEN_POWER = new Set(['Normal', 'Fairy']);
 
 /**
- * Whether any of these moves is one `test` holds of, by its type. A move the game data has no name or no type for is
- * unknown, and so is Hidden Power wherever `test` holds of a type it can take, so either leaves the answer unsure
- * unless another move settles it.
+ * Whether the move in any of these slots, counted from 0, is one `test` holds of, by its type as `Row.slotTypes` gives
+ * it. A move the game data has no type for is unknown, and so is Hidden Power wherever `test` holds of a type it can
+ * take, so either leaves the answer unsure unless another move settles it.
  */
-function anyMove(data: Collection['data'], moves: readonly Slot[], test: (type: string) => boolean): Answer {
+function anyMove(
+  data: Collection['data'],
+  row: Row,
+  slots: readonly number[],
+  test: (type: string) => boolean,
+): Answer {
   let unknown = false;
 
-  for (const move of moves) {
-    const type = typeof move === 'string' ? data.combat[move]?.type : undefined;
+  for (const slot of slots) {
+    const type = row.slotTypes[slot] ?? null;
 
-    if (move === HIDDEN_POWER) {
+    if (row.slots[slot] === HIDDEN_POWER) {
       unknown ||= Object.keys(data.effectiveness).some((one) => !NEVER_HIDDEN_POWER.has(one) && test(one));
-    } else if (move !== null && type === undefined) {
+    } else if (typeof type === 'number') {
       unknown = true;
-    } else if (type !== undefined && test(type)) {
+    } else if (type !== null && test(type)) {
       return true;
     }
   }
@@ -192,8 +214,8 @@ function anyMove(data: Collection['data'], moves: readonly Slot[], test: (type: 
 
 /**
  * The value a range reads of one Pokémon, as the lowest and highest it could be: one number where the export settles
- * it, a span where it only narrows it, and null where the Pokémon holds no value at all on a `sparse` range: a species
- * that cannot hold one, a Pokémon with no Max moves, or a Max move still locked.
+ * it, a span where it only narrows it, and null where the Pokémon holds no value at all on a `sparse` range: one that
+ * cannot Dynamax, one with no Max moves, or a Max move still locked. A Mega level is read once for each Mega.
  */
 type Value = readonly [number, number] | null;
 
@@ -242,8 +264,6 @@ export function judging({ rows, data, now }: Collection) {
 
     counts.set(number, (counts.get(number) ?? 0) + 1);
   }
-
-  const megas = new Set(data.megas.map((mega) => mega.dex));
 
   // Each Mega by its species and kind, which is how a stored Pokémon names the ones it has taken.
   const megaByKind = new Map(data.megas.map((mega) => [`${mega.dex}|${mega.tempEvolution}`, mega]));
@@ -296,6 +316,20 @@ export function judging({ rows, data, now }: Collection) {
     }
 
     return formByKey.get(`${row.dex}|${row.form ?? ''}`) ?? null;
+  };
+
+  /*
+   * The Megas a Pokémon can take, by `tempEvolution` number: those its form's game master entry names, none on a
+   * shadow, and null where the game data does not know the form.
+   *
+   * Checked in the game on 2026-12-11 (#1606): `mega0-`, which finds every Pokémon holding a Mega level, found 1,079
+   * where the species alone made 1,110. The 31 it passed over were 7 shadows, 4 Alolan Raichu, 1 Galarian Slowbro and
+   * 19 Armored Mewtwo, and it kept the 5 purified ones and the 9 Goggles 2026 Charizard.
+   */
+  const megasOf = (row: Row): readonly number[] | null => {
+    const form = formOf(row);
+
+    return form === null ? null : row.shadow ? [] : (form.tempEvolutions ?? []);
   };
 
   // Whether a move in one of these slots is one no TM teaches the Pokémon's form, which is what `@special` asks:
@@ -360,8 +394,8 @@ export function judging({ rows, data, now }: Collection) {
   // buddy-time for Espeon. A form the game master records no branch for — a terminal evolution, as Vaporeon — is `no`
   // for every kind, which is the right answer.
   //
-  // Costumes split two ways. A form-costume (the game master's own `isCostume` form) carries its own `evolutions`:
-  // the Mtiara Eevee has none, the Halloween 2026 01 Zubat evolves to Golbat. A non-form costume — one
+  // Costumes split two ways. A form-costume (a form flagged `isCostume` or named for a year) carries its own
+  // `evolutions`: the Mtiara Eevee has none, the Halloween 2026 01 Zubat evolves to Golbat. A non-form costume — one
   // `pogo_assets` draws as `pm25.cHOLIDAY_2016.icon.png` — is either evolvable (the costume follows the base form's
   // chain) or `_NOEVOLVE` (nothing evolves at all), and a dex can have both variants of one costume name.
   //
@@ -371,10 +405,26 @@ export function judging({ rows, data, now }: Collection) {
   // either `false` (if `_NOEVOLVE`) or the base form's answer (if evolvable), and the chip settles whenever every
   // candidate agrees. A null `row.costume`, where `formName` named no form-costume and `enumCostumes` found no non-form
   // candidate, is a costume the game master does not know, and nothing here can say what the game would do with it.
+  //
+  // A branch the game keeps to one gender is one only that gender takes: `item&361` finds the 18 female Snorunt that
+  // can become Froslass and not the 10 male ones, checked in the game on 2026-12-11 (#1606). A `_NOEVOLVE` costume the
+  // form's `allowNoEvolve` names evolves as the ordinary form does: `item&176&costume` finds the one Togetic in April
+  // 2020, which Togetic's names, where `item&281` finds 2 and so passes over the male Kirlia in Fall 2020, which
+  // Kirlia's does not. A Pokémon whose gender the export leaves unset could go either way on a branch kept to one.
   const evolvesBy = (row: Row, kind: 'item' | 'trade' | 'quest'): Answer => {
     if (row.dex === null) {
       return null;
     }
+
+    const branches = (form: Form): Answer => {
+      const open = form.evolutions.filter((evolution) => evolution[kind]);
+
+      if (open.some((evolution) => evolution.gender === undefined || evolution.gender === row.gender)) {
+        return true;
+      }
+
+      return open.length > 0 && row.gender === null ? null : false;
+    };
 
     // A single known form-costume, or no costume at all: the form's own branches settle it.
     const settled =
@@ -384,14 +434,15 @@ export function judging({ rows, data, now }: Collection) {
     if (settled) {
       const form = formOf(row);
 
-      return form === null ? null : form.evolutions.some((evolution) => evolution[kind]);
+      return form === null ? null : branches(form);
     }
 
     const base = formByKey.get(`${row.dex}|${row.form ?? ''}`);
-    const baseAnswer = base === undefined ? null : base.evolutions.some((evolution) => evolution[kind]);
+    const baseAnswer = base === undefined ? null : branches(base);
+    const allowed = new Set(base?.allowNoEvolve);
 
     if (row.costumeEvolves !== null) {
-      return row.costumeEvolves ? baseAnswer : false;
+      return row.costumeEvolves || row.costume?.some((name) => allowed.has(name)) ? baseAnswer : false;
     }
 
     // Enum-only: the costume is one the game master has no form for and no non-form name to enumerate. Nothing to
@@ -402,7 +453,9 @@ export function judging({ rows, data, now }: Collection) {
 
     // Non-form variants: aggregate those matching any of the row's names.
     const variants = nonFormCostumesByDex.get(row.dex) ?? [];
-    const candidates = variants.filter((variant) => row.costume?.includes(variant.name));
+    const candidates = variants
+      .filter((variant) => row.costume?.includes(variant.name))
+      .map((variant) => ({ ...variant, evolves: variant.evolves || allowed.has(variant.name) }));
 
     if (candidates.length === 0) {
       return null;
@@ -449,6 +502,30 @@ export function judging({ rows, data, now }: Collection) {
   const known = (exact: number | null | undefined): Value => (exact == null ? unknown : [exact, exact]);
   const unknown: Value = [-Infinity, Infinity];
 
+  /*
+   * A Pokémon's Mega levels, one for each Mega it can take, which a `mega{N}` span finds it by when any one of them is
+   * in it: 0 for a Mega it has never taken, and for one it has, the level the export gives where it has taken no other,
+   * and anything from 1 up where it gives none or does not say which Mega its one level is of.
+   *
+   * Checked in the game on 2026-12-11 (#1606), where the export names a Mega taken on 171 Pokémon and gives a level on
+   * 112 of them: `mega1-` found the 171. Of the 74 Mewtwo that can Mega Evolve, `mega1-&150` found the 48 that have
+   * been Mega Mewtwo X or Y and `mega0&150` 73, taking in the 47 of those that have not been the other. `mega4` found
+   * a Mewtwo the export gives no level.
+   */
+  const megaLevelsOf = (row: Row): Value[] => {
+    const megas = megasOf(row);
+
+    if (megas === null) {
+      return [unknown];
+    }
+
+    const taken = row.megaEvolved;
+    const level = taken.length === 1 ? row.megaLevel : null;
+    const top = RANGES_BY_ID.get('megalevel')?.max ?? Infinity;
+
+    return megas.map((kind) => (!taken.includes(kind) ? [0, 0] : level === null ? [1, top] : [level, level]));
+  };
+
   function value(id: string, row: Row): Value {
     switch (id) {
       case 'cp':
@@ -474,8 +551,6 @@ export function judging({ rows, data, now }: Collection) {
         // `384&candykm20` finds every Rayquaza in the game and `384&!candykm20` none (#1491). The community phrase list
         // says an event that shortens the walk leaves it be too.
         return known(formOf(row)?.candyKm);
-      case 'megalevel':
-        return row.dex === null ? unknown : megas.has(row.dex) ? known(row.megaLevel) : null;
 
       // The export marks every Pokémon that can Dynamax, so one it does not mark holds no count of Max moves at all.
       case 'dynamaxmoves':
@@ -530,12 +605,12 @@ export function judging({ rows, data, now }: Collection) {
         case 'weak':
           return types === null ? null : effectiveness(data, type, row.types) > 1;
         case 'strong':
-          return anyMove(data, row.slots.slice(0, 2), (move) => effectiveness(data, move, [type]) > 1);
+          return anyMove(data, row, [0, 1], (move) => effectiveness(data, move, [type]) > 1);
 
         // The taught moves alone, though a bare `@` reads the mega move's name: with a Mega Clefable out, `@4moon`
         // finds it, but `@fairy&clefable` finds only the 6 taught a Fairy move, not it and its Moonblast+ (#1588).
         case 'move':
-          return anyMove(data, row.slots, (move) => move === type);
+          return anyMove(data, row, [0, 1, 2], (move) => move === type);
         default:
           return types === null ? null : types.includes(type.toLowerCase());
       }
@@ -565,8 +640,8 @@ export function judging({ rows, data, now }: Collection) {
         return row.purified;
       case 'megaevolve':
         // The game asks whether there is the Mega Energy to evolve this one now, which the export does not carry, so
-        // only a species with no Mega is a settled no.
-        return row.dex === null || megas.has(row.dex) ? null : false;
+        // only a Pokémon with no Mega to take is a settled no.
+        return megasOf(row)?.length === 0 ? false : null;
       case 'item':
         return evolvesBy(row, 'item');
       case 'evolvequest':
@@ -685,6 +760,11 @@ export function judging({ rows, data, now }: Collection) {
     }
   }
 
+  /** A term, or where it is written as a word, a tag of that name, which the export always settles. */
+  function termOrTag(id: string, written: string, row: Row): Answer {
+    return (WORD.test(written) && taggedAs(written, row)) || term(id, row);
+  }
+
   function byName(text: string, row: Row): Answer {
     if (text.startsWith('+')) {
       // `+<name>` picks out a family — every form in an evolutionary line shares one, so `+eevee` finds Eevee and
@@ -714,7 +794,7 @@ export function judging({ rows, data, now }: Collection) {
     const asTerm = IDS_BY_TERM.get(text.toLowerCase());
 
     if (asTerm !== undefined) {
-      return term(asTerm, row);
+      return termOrTag(asTerm, text, row);
     }
 
     if (text.startsWith('#')) {
@@ -764,7 +844,7 @@ export function judging({ rows, data, now }: Collection) {
 
         const type = titleise(typeTerm.slice('move'.length));
 
-        return anyMove(data, asked, (m) => m === type);
+        return anyMove(data, row, [slot - 1], (m) => m === type);
       }
 
       // With no slot, the mega move is asked as well: with a Mega Mewtwo Y out, `@future&mewtwo` finds it beside the
@@ -781,21 +861,16 @@ export function judging({ rows, data, now }: Collection) {
       );
     }
 
-    /*
-     * A bare word is a tag's name as much as a species' or a nickname's: the community phrase list's `{tag}` row is
-     * "Pokemon tagged with {tag} tag", the tag `#` finds. That list notes the game completing a tag's name on its
-     * `#{tag}` row alone, so whether `keep` finds a tag called `Keepers` is inferred rather than written down, and
-     * taken the way a bare word already matches the start of a name. The export names every tag, so a tag only ever
-     * adds a yes.
-     */
-    const named = [row.species, row.nickname].some((one) => one !== null && starts(one, text)) || tagged(text, row);
+    // The start of a species' name or a nickname, or the whole of a tag's, where `#` completes one. The export names
+    // every tag, so a tag only ever adds a yes.
+    const named = [row.species, row.nickname].some((one) => one !== null && starts(one, text)) || taggedAs(text, row);
 
     return named || (row.species === null ? null : false);
   }
 
   function leaf(node: Leaf, row: Row): Answer {
     if (node.kind === 'term') {
-      return term(node.id, row);
+      return termOrTag(node.id, TERMS_BY_ID.get(node.id)?.term ?? '', row);
     }
 
     if (node.kind === 'name') {
@@ -813,12 +888,6 @@ export function judging({ rows, data, now }: Collection) {
       return true;
     }
 
-    const read = RANGES_BY_ID.has(node.id) ? value(node.id, row) : unknown;
-
-    if (read === null) {
-      return false;
-    }
-
     // Either end left open is open, and two ends filled the wrong way round are the span `tree.js` swaps them into.
     const { from, to } = node;
     const [low, high] =
@@ -827,9 +896,24 @@ export function judging({ rows, data, now }: Collection) {
         : to == null
           ? [from, Infinity]
           : [Math.min(from, to), Math.max(from, to)];
-    const [least, most] = read;
 
-    return least >= low && most <= high ? true : most < low || least > high ? false : null;
+    const within = (read: Value): Answer => {
+      if (read === null) {
+        return false;
+      }
+
+      const [least, most] = read;
+
+      return least >= low && most <= high ? true : most < low || least > high ? false : null;
+    };
+
+    if (node.id === 'megalevel') {
+      const answers = megaLevelsOf(row).map(within);
+
+      return answers.includes(true) || (answers.includes(null) ? null : false);
+    }
+
+    return within(RANGES_BY_ID.has(node.id) ? value(node.id, row) : unknown);
   }
 
   return function judge(node: Node, row: Row): Verdict {
