@@ -996,8 +996,8 @@ body[data-page='search'] {
    *
    * And no wrapping: a wrap puts the two ends on two lines and leaves the dash beside the label joining nothing,
    * where the stacking at the foot of this sheet is scoped to the width at which stacking is what a reader wants. So
-   * the pill is one line at any width, and a box too narrow to hold it overflows sideways as anything holding content
-   * wider than itself does.
+   * the ends stay on one line at any width. On a phone the label is what gives instead, as the foot of this sheet
+   * says.
    */
 
   .pill .bounds {
@@ -1575,11 +1575,22 @@ body[data-page='search'] {
     /**
      * A phone is pressed with a finger, so every pill and every row of the list is sized up to around the 44px a
      * fingertip wants. A pill's ✕ takes the pill's full height rather than the width of its glyph alone.
+     *
+     * A long label beside two number boxes is wider than a phone's column — *Kilometres from Current Location* is — and
+     * one line would push the page sideways. So the pill is held to the column and its label wraps inside the face,
+     * the ends and the ✕ keeping their line beside it.
      */
 
+    .pill {
+      max-width: 100%;
+    }
+
     .pill .face {
+      min-width: 0;
       padding: 10px 6px 10px 14px;
       font-size: 14px;
+      text-align: start;
+      white-space: normal;
     }
 
     .pill .drop {
