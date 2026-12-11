@@ -12,7 +12,7 @@ import { ATOMS } from './atoms.js';
 import { clausesOf } from './clauses.js';
 import { read as readTyped } from './parse.js';
 import { emptyTree, group, isGroup, NESTING, type Leaf, type Node } from './tree.js';
-import { bounded, RANGES_BY_ID, TERMS_BY_ID, type Preset } from './terms.js';
+import { bounded, RANGES_BY_ID, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
 import { DEFAULT_SORT, emptyView, groupFields, isSort, settled, type View } from './view.js';
 
 /** The state above, named. */
@@ -43,7 +43,7 @@ export const emptyState = (): State => ({ tree: emptyTree(), optimise: false, ..
  * term for one that has it.
  */
 export function compose(state: Search) {
-  const { clauses, typed, error, mishandled, localOnly } = clausesOf(state.tree);
+  const { clauses, typed, error, mishandled, localOnly, unknown } = clausesOf(state.tree);
   const tight = clauses.join('&');
 
   return {
@@ -53,20 +53,23 @@ export function compose(state: Search) {
     clauses: clauses.length,
     error,
     localOnly,
+    unknown,
     mishandled,
   };
 }
 
 /**
- * Whether Copy is on for a composed search: there is a string, it composes, and nothing in it is a function the game
- * has no search for. The one rule for it, so the Copy button and the help dialog's `copiesAs` cannot come to differ.
+ * Whether Copy is on for a composed search: there is a string, it composes, nothing in it is a function the game has
+ * no search for, and every filter it names is one this browser holds. The one rule for it, so the Copy button and the
+ * help dialog's `copiesAs` cannot come to differ.
  */
 export const copyable = ({
   query,
   error,
   localOnly,
-}: Pick<ReturnType<typeof compose>, 'query' | 'error' | 'localOnly'>) =>
-  query !== '' && error === null && localOnly.length === 0;
+  unknown,
+}: Pick<ReturnType<typeof compose>, 'query' | 'error' | 'localOnly' | 'unknown'>) =>
+  query !== '' && error === null && localOnly.length === 0 && unknown.length === 0;
 
 /**
  * What Copy writes for a search typed into the box as it stands, or null where Copy is off. The help dialog shows this
@@ -95,29 +98,29 @@ export const nameFragment = (text: string) =>
   toFragment({ ...emptyState(), tree: group('all', [{ kind: 'name', text, negated: false }]) });
 
 /**
- * The tree a preset describes: its query read as the page's box reads a typed one, or everything it excludes, ruled
- * out. A query that reads as nothing throws, as a missing range does below.
+ * The tree a built-in filter describes: its query read as the page's box reads a typed one, or everything it
+ * excludes, ruled out. A query that reads as nothing throws, as a missing range does below.
  *
  * An excluded span's top bound is null because the span has none: `leafText` writes that as the open end the phrase
  * list spells `{phrase}{N}-`, so *ever buddied* is `buddy1-` rather than a ceiling this would have to name and the
  * table already carries.
  *
- * The bottom bound goes through `bounded` like every other span this page builds. A preset is written here rather than
- * by a reader, so the bound is only ever wrong by this repository's own mistake — but an unclamped one would compose a
- * string the link beside it disagrees with, `fromFragment` clamping what it reads back, and that is the one failure
- * `bounded` exists to rule out.
+ * The bottom bound goes through `bounded` like every other span this page builds. A built-in is written here rather
+ * than by a reader, so the bound is only ever wrong by this repository's own mistake — but an unclamped one would
+ * compose a string the link beside it disagrees with, `fromFragment` clamping what it reads back, and that is the one
+ * failure `bounded` exists to rule out.
  *
  * A range the table does not carry throws rather than answering a pill with no bounds, which `leafText` would write as
  * nothing and drop out of the clauses in silence. `RangeId` already makes that unreachable; what the throw is for is
  * that the silent form is unreachable *too*, and this is the one string where an exclusion going missing costs a
  * shiny. `optimise.js` refuses the missing `dex` range the same way.
  */
-export const presetTree = (preset: Preset): Node => {
-  if ('query' in preset) {
-    const { tree, error } = readTyped(preset.query);
+export const builtInTree = (builtIn: BuiltInFilter): Node => {
+  if ('query' in builtIn) {
+    const { tree, error } = readTyped(builtIn.query);
 
     if (!tree) {
-      throw new Error(`${preset.label} reads as no search: ${error ?? 'its query is empty'}`);
+      throw new Error(`${builtIn.label} reads as no search: ${error ?? 'its query is empty'}`);
     }
 
     return tree;
@@ -125,7 +128,7 @@ export const presetTree = (preset: Preset): Node => {
 
   return group(
     'all',
-    preset.exclude.map((one): Leaf => {
+    builtIn.exclude.map((one): Leaf => {
       if (typeof one === 'string') {
         return { kind: 'term', id: one, negated: true };
       }
@@ -142,13 +145,13 @@ export const presetTree = (preset: Preset): Node => {
 };
 
 /**
- * The view a preset leaves: its own grouping and order where it carries them, and the reader's where it does not, a
- * preset being a search before it is a way of looking at one.
+ * The view a built-in filter leaves: its own grouping and order where it carries them, and the reader's where it does
+ * not, a filter being a search before it is a way of looking at one.
  */
-export const presetView = (was: View, preset: Preset): View =>
+export const builtInView = (was: View, builtIn: BuiltInFilter): View =>
   settled({
-    group: preset.group === undefined ? was.group : groupFields(preset.group),
-    sort: preset.sort ?? was.sort,
+    group: builtIn.group === undefined ? was.group : groupFields(builtIn.group),
+    sort: builtIn.sort ?? was.sort,
   });
 
 /**

@@ -73,20 +73,20 @@ test('a word not yet started is offered a row for each kind, each opening the ro
 
   // A kind's rows are headed by the row back to the kinds.
   expect(browse('Team GO Rocket').map((row) => [row.label, row.opens])).toEqual([
-    ['All filters', ''],
+    ['All terms', ''],
     ['Shadow', undefined],
     ['Purified', undefined],
   ]);
   expect(browse('')).toEqual(kinds);
 });
 
-test('a kind that is no group follows the group it reads with, and the local-only atoms close the list', () => {
+test('a kind that is no group follows the group it reads with, and the local-only atoms and the filters close the list', () => {
   const kinds = browse('').map((row) => row.label);
   const from = (kind: string, count: number) => kinds.slice(kinds.indexOf(kind), kinds.indexOf(kind) + count);
 
   expect(from('Appraisal', 3)).toEqual(['Appraisal', 'Ranges', 'Buddy Level']);
   expect(from('Moves', 2)).toEqual(['Moves', 'Move slots']);
-  expect(kinds.at(-1)).toBe('Local only');
+  expect(kinds.slice(-2)).toEqual(['Local only', 'Filters']);
 });
 
 test("a word begun is offered the game's terms ahead of a range or a slot matching it as well", () => {
@@ -304,7 +304,7 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   const rows = browse('Local only');
 
   for (const atom of ATOMS.values()) {
-    if (atom.group !== undefined) {
+    if (atom.group !== undefined || atom.heading !== undefined) {
       continue;
     }
 

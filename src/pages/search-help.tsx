@@ -1,7 +1,7 @@
 /**
  * The Search page's help dialog: how a search is written, opened from the `?` beside Copy and Save.
  *
- * It holds the grammar and nothing of the catalogue. Every filter is a row in the list the box opens as the reader
+ * It holds the grammar and nothing of the catalogue. Every term is a row in the list the box opens as the reader
  * types, each with its own help under it, so the dialog points there once rather than listing them a second time. The
  * functions are the exception, being grammar as much as catalogue: a call is written in a shape nothing else takes, so
  * they are listed here, straight out of `ATOMS`, and one added there turns up here with nothing else to change.
@@ -57,7 +57,7 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
        */}
       <form method="dialog">
         <h2 id="syntaxLabel">How to write a search</h2>
-        <p class="lead">Every filter is in the list that opens as you type, with what it means.</p>
+        <p class="lead">Every term is in the list that opens as you type, with what it means.</p>
 
         <h3>Combining</h3>
         <dl>
@@ -161,7 +161,8 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
         <h3>Functions</h3>
         <p>
           Functions search your PGSharp export. Where the game has a search that means the same, Copy writes that
-          instead. Where it has none, Copy is off. A function takes one value, so for two write{' '}
+          instead. Where it has none, Copy is off. <code>filter(…)</code> is the one that searches nothing itself: it
+          uses a filter from the Filters panel. A function takes one value, so for two write{' '}
           <code>costume(holiday),costume(fall)</code>.
         </p>
         <dl>

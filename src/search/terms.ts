@@ -114,27 +114,27 @@ export interface Range {
 }
 
 /**
- * One thing a preset rules out: a term by its id, or a span of one of the `RANGES` open above `from`, which is the
- * `{phrase}{N}-` the game reads as values at or above `{N}`. A preset carries the one bound it means and no ceiling,
- * there being no ceiling in what that writes.
+ * One thing a built-in filter rules out: a term by its id, or a span of one of the `RANGES` open above `from`, which is
+ * the `{phrase}{N}-` the game reads as values at or above `{N}`. A filter carries the one bound it means and no
+ * ceiling, there being no ceiling in what that writes.
  *
- * `RangeId` rather than `string`, so the range is one that exists; `query.js` clamps the bound, a preset being the
+ * `RangeId` rather than `string`, so the range is one that exists; `query.js` clamps the bound, a built-in being the
  * fourth builder of a span pill and held to the same reading as the three `bounded` already names.
  */
 export type Excluded = string | { range: RangeId; from: number };
 
 /**
- * A starting point: the exclusions `presetTree` builds pill by pill, or a query read the way a typed one is, and where
- * it wants its finds laid out a certain way, the fields to group them by and the order to put them in. A preset that
- * names neither leaves the reader's own (`presetView` in `query.ts`).
+ * A starting point: the exclusions `builtInTree` builds pill by pill, or a query read the way a typed one is, and where
+ * it wants its finds laid out a certain way, the fields to group them by and the order to put them in. A built-in that
+ * names neither leaves the reader's own (`builtInView` in `query.ts`).
  *
  * Safe to transfer stays a list because a misspelt word in a query reads as a name pill, and the exclusion it meant
  * goes missing in silence. A misspelt id writes nothing, which `query.test.js` catches.
  *
- * `id` is what a reader's hidden presets are stored by (`HIDDEN_KEY` in `favourites.ts`), so a renamed one leaves its
- * old id in `RENAMED_PRESETS` there, or it shows again to everyone who hid it.
+ * `id` is what a reader's hidden built-ins are stored by (`HIDDEN_KEY` in `filters.ts`), so a renamed one leaves its
+ * old id in `RENAMED_BUILT_INS` there, or it shows again to everyone who hid it.
  */
-export type Preset = { id: string; label: string; note: string; group?: readonly GroupField[]; sort?: Sort } & (
+export type BuiltInFilter = { id: string; label: string; note: string; group?: readonly GroupField[]; sort?: Sort } & (
   { exclude: readonly Excluded[] } | { query: string }
 );
 
@@ -648,8 +648,8 @@ export const RANGES: readonly Range[] = RANGE_TABLE;
 
 /**
  * Whichever id the table above carries, as the union of the literals rather than `string` — the same reading
- * `router.js` takes of its own `PAGES`, and for the same reason: a preset naming a range it has misspelled is a type
- * error rather than a pill that writes nothing and an exclusion that goes missing from a transfer-safe string.
+ * `router.js` takes of its own `PAGES`, and for the same reason: a built-in filter naming a range it has misspelled is
+ * a type error rather than a pill that writes nothing and an exclusion that goes missing from a transfer-safe string.
  *
  * Off the table before `RANGES` widens it, which is the whole of why there are two names for one list. `as const`
  * makes each row its own type, so a union of them has `min`, `suffix` and `levels` only where the row that reached it
@@ -729,9 +729,9 @@ export const wanted = (
 /**
  * A number inside a range's own limits, which is the whole of what `max` above bounds.
  *
- * Four builders make a span pill — the number boxes, a fragment a stranger wrote, a typed query and a preset — and a
- * pill out of any of them has to be one the others could have made. Otherwise the bound changes under the reader: a
- * typed `9hp` composed `9hp`, and the link that string wrote read back as `4hp`. A preset is this
+ * Four builders make a span pill — the number boxes, a fragment a stranger wrote, a typed query and a built-in filter —
+ * and a pill out of any of them has to be one the others could have made. Otherwise the bound changes under the reader:
+ * a typed `9hp` composed `9hp`, and the link that string wrote read back as `4hp`. A built-in filter is this
  * repository's own writing rather than a stranger's, so what it is held to is that its string and its link agree.
  */
 export const bounded = (value: number, range: Range) => Math.min(Math.max(value, range.min ?? 0), range.max);
@@ -777,7 +777,7 @@ export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
   [POKEMON.PAWMI, '@brick break'],
 ];
 
-/** Each species' name as the typeahead writes it, lower case, for the presets that name one. */
+/** Each species' name as the typeahead writes it, lower case, for the built-in filters that name one. */
 const NAMES = new Map(Object.entries(POKEMON).map(([constant, species]) => [species, nameOf(constant).toLowerCase()]));
 
 /**
@@ -819,8 +819,9 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
   (LEGACY_BY_DEX.get(dex)?.has(move.toLowerCase()) ?? false);
 
 /**
- * Starting points, each a plain state the builder loads and the reader then edits — the point is to land mid-way
- * through a query rather than to hand over a finished one.
+ * The built-in filters: starting points, each a plain state the builder loads and the reader then edits, or a search
+ * a reader names with `filter(…)`. The point of pressing one is to land mid-way through a query rather than to hand
+ * over a finished one.
  *
  * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer is a long list of
  * exclusions, every one of which matters, and forgetting any single one of them is how a shiny ends up as candy. Nundo
@@ -831,10 +832,10 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * head. A start a reader could have clicked together out of two chips they can find by name saves them nothing and
  * costs every reader a button to read past, so the chips carry those.
  *
- * A species is named rather than numbered, so the pills a preset lays out say what it is for: `lugia` reads as the
- * Pokémon where `249` reads as nothing. Compact writes the dex number where that is no longer.
+ * A species is named rather than numbered, so the pills a built-in filter lays out say what it is for: `lugia` reads as
+ * the Pokémon where `249` reads as nothing. Compact writes the dex number where that is no longer.
  */
-export const PRESETS: readonly Preset[] = [
+export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
   {
     id: 'apex',
     label: 'Apex',
@@ -889,14 +890,14 @@ export const PRESETS: readonly Preset[] = [
    * Melmetal are the two Mythicals Niantic has made tradeable, so they are named back in.
    *
    * No `!defender`, though a Pokémon in a Gym cannot be traded while it is there: a defender lifts the moment it is
-   * knocked out or recalled, where the three above do not. A preset reads as a filter a reader applies and leaves on,
+   * knocked out or recalled, where the three above do not. A filter is one a reader applies and leaves on,
    * so a clause that would strike a defender out one minute and let it back in the next is a state the search should
    * not carry.
    *
    * Hardcoded rather than derived: the game master carries no field for whether a species is tradeable, and the
    * untradeable Mythicals that *are* here — Mew, Celebi, Jirachi, Darkrai and the rest — are marked only by the
-   * `mythical` chip that this preset rules out. If Niantic ever makes another Mythical tradeable, this string will
-   * exclude them until the preset is updated.
+   * `mythical` chip that this filter rules out. If Niantic ever makes another Mythical tradeable, this string will
+   * exclude them until the filter is updated.
    */
   {
     id: 'tradeable',
@@ -908,7 +909,7 @@ export const PRESETS: readonly Preset[] = [
 
 /**
  * Every range by id, for the readers that are handed one and need the range behind it: the pill writer, the pill
- * labeller, the pill renderer, the link reader, the shortcut a typed phrase stands for, the preset builder,
+ * labeller, the pill renderer, the link reader, the shortcut a typed phrase stands for, the built-in filter builder,
  * `clauses.js`'s caveat patterns and the optimiser's own `dex` lookup. Each had scanned `RANGES` for itself, and no
  * lookup by id goes any other way now — which is what makes the duplicate `id` that `terms.test.js` refuses worth
  * refusing: `parse.js` walks `RANGES` in order where every reader here takes the last row of a repeated id, so two

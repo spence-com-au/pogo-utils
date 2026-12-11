@@ -12,8 +12,8 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 import { cardsOf } from './cards.js';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
-import { compose, presetTree } from './query.js';
-import { LEGACY_MOVES, PRESETS } from './terms.js';
+import { compose, builtInTree } from './query.js';
+import { LEGACY_MOVES, BUILT_IN_FILTERS } from './terms.js';
 import { isGroup, update, type Leaf, type Node, type Path } from './tree.js';
 import { testEveryZone } from '../testing/zones.js';
 import { expect, test } from 'vitest';
@@ -1010,15 +1010,15 @@ test('a `#` name pill completes the tag’s name as the game does', () => {
   expect(judge(named('#other'), PIKACHU)).toBe('no');
 });
 
-/** A preset by its id, as the tree the page loads when it is picked. */
-function presetOf(id: string): Node {
-  const preset = PRESETS.find((one) => one.id === id);
+/** A built-in filter by its id, as the tree the page loads when it is picked. */
+function builtInOf(id: string): Node {
+  const builtIn = BUILT_IN_FILTERS.find((one) => one.id === id);
 
-  if (!preset) {
-    throw new Error(`\`terms.js\` carries no ${id} preset`);
+  if (!builtIn) {
+    throw new Error(`\`terms.js\` carries no ${id} built-in filter`);
   }
 
-  return cardsOf(presetTree(preset));
+  return cardsOf(builtInTree(builtIn));
 }
 
 /** A tree as the query the page writes for it. */
@@ -1037,11 +1037,11 @@ function* pathsIn(node: Node, at: Path = []): Generator<Path> {
 }
 
 /**
- * Judges a preset against each of these Pokémon, then takes each pill and group out of its query in turn: at least one
- * of the Pokémon must then get another verdict, so a clause the preset loses fails here.
+ * Judges a built-in filter against each of these Pokémon, then takes each pill and group out of its query in turn: at
+ * least one of the Pokémon must then get another verdict, so a clause the built-in filter loses fails here.
  */
-function judgesPreset(id: string, cases: readonly (readonly [label: string, row: Row, verdict: Verdict])[]) {
-  const tree = presetOf(id);
+function judgesBuiltIn(id: string, cases: readonly (readonly [label: string, row: Row, verdict: Verdict])[]) {
+  const tree = builtInOf(id);
   const faults: string[] = [];
 
   for (const [label, row, verdict] of cases) {
@@ -1063,8 +1063,8 @@ function judgesPreset(id: string, cases: readonly (readonly [label: string, row:
   expect(faults).toEqual([]);
 }
 
-test('the Legacy moves preset finds a species holding its own legacy move and no other pairing', () => {
-  const tree = presetOf('legacymoves');
+test('the Legacy moves built-in filter finds a species holding its own legacy move and no other pairing', () => {
+  const tree = builtInOf('legacymoves');
   const NAMES = new Map(Object.entries(POKEMON).map(([constant, species]) => [Number(species), nameOf(constant)]));
 
   // The species alone in a slot with the move: `@1` is the fast move and anything else a charged one.
@@ -1076,7 +1076,7 @@ test('the Legacy moves preset finds a species holding its own legacy move and no
       throw new Error(`the game data has no ${name ?? term}`);
     }
 
-    // Named as the game names it and nothing else, the preset finding a species by its name.
+    // Named as the game names it and nothing else, the built-in filter finding a species by its name.
     return {
       ...PIKACHU,
       dex,
@@ -1109,16 +1109,16 @@ test('the Legacy moves preset finds a species holding its own legacy move and no
   expect(faults).toEqual([]);
 });
 
-test('the Safe to transfer preset rules out what it names, and is unsure of one that may have been a buddy', () => {
+test('the Safe to transfer built-in filter rules out what it names, and is unsure of one that may have been a buddy', () => {
   // The fixture's Pikachu is a favourite and tagged, and this one is neither, which leaves it nothing worth keeping.
   const ordinary: Row = { ...PIKACHU, favourite: false, tags: [] };
 
   // A Mew holding moves a TM teaches it, so that being Mythical is all that rules it out.
   const mew = holding({ ...ordinary, dex: 151, species: 'Mew' }, 'Pound', 'Psychic');
 
-  judgesPreset('transfer', [
+  judgesBuiltIn('transfer', [
     // Unsure rather than yes. The export carries the Best Buddy badge but no buddy level short of Best, so `!buddy1-`
-    // is unsure of it, and this preset finds no Pokémon for certain.
+    // is unsure of it, and this built-in filter finds no Pokémon for certain.
     ['a Pikachu with nothing worth keeping', ordinary, 'unsure'],
     ['a shiny', { ...ordinary, shiny: true }, 'no'],
     ['a Lucky', { ...ordinary, lucky: true }, 'no'],
@@ -1139,13 +1139,13 @@ test('the Safe to transfer preset rules out what it names, and is unsure of one 
   ]);
 });
 
-test('the Nundo preset finds a Pokémon with every IV at 0, and not one with any IV at 1', () => {
+test('the Nundo built-in filter finds a Pokémon with every IV at 0, and not one with any IV at 1', () => {
   const at = (attack: number, defense: number, stamina: number): Row => ({
     ...PIKACHU,
     iv: { attack, defense, stamina },
   });
 
-  judgesPreset('nundo', [
+  judgesBuiltIn('nundo', [
     ['0/0/0', at(0, 0, 0), 'yes'],
     ['1/0/0', at(1, 0, 0), 'no'],
     ['0/1/0', at(0, 1, 0), 'no'],
@@ -1153,12 +1153,12 @@ test('the Nundo preset finds a Pokémon with every IV at 0, and not one with any
   ]);
 });
 
-test('the Special moves preset finds a special move, and not Frustration, Return or a Smeargle', () => {
+test('the Special moves built-in filter finds a special move, and not Frustration, Return or a Smeargle', () => {
   // The game master gives Smeargle no moves at all, so whatever it has sketched is special.
   const smeargle: Row = { ...PIKACHU, dex: 235, species: 'Smeargle', form: null, costume: [], types: ['Normal'] };
   const purified: Row = { ...CHARMANDER, shadow: false, purified: true };
 
-  judgesPreset('specialmoves', [
+  judgesBuiltIn('specialmoves', [
     ['a Pikachu with Surf', holding(PIKACHU, 'Quick Attack', 'Surf'), 'yes'],
     ['a Pikachu with moves a TM teaches', PIKACHU, 'no'],
     ['a Shadow with Frustration', holding(CHARMANDER, 'Ember', 'Frustration'), 'no'],
@@ -1167,7 +1167,7 @@ test('the Special moves preset finds a special move, and not Frustration, Return
   ]);
 });
 
-test('the Apex preset finds a Shadow or purified Lugia or Ho-Oh from Research, and nothing short of that', () => {
+test('the Apex built-in filter finds a Shadow or purified Lugia or Ho-Oh from Research, and nothing short of that', () => {
   const caught = (
     dex: number,
     species: string,
@@ -1184,7 +1184,7 @@ test('the Apex preset finds a Shadow or purified Lugia or Ho-Oh from Research, a
     origin,
   });
 
-  judgesPreset('apex', [
+  judgesBuiltIn('apex', [
     ['a Shadow Lugia from Research', caught(249, 'Lugia', 'shadow'), 'yes'],
     ['a purified Lugia from Research', caught(249, 'Lugia', 'purified'), 'yes'],
     ['a Shadow Ho-Oh from Research', caught(250, 'Ho-Oh', 'shadow'), 'yes'],
@@ -1198,10 +1198,10 @@ test('the Apex preset finds a Shadow or purified Lugia or Ho-Oh from Research, a
   ]);
 });
 
-test('the Tradeable preset rules out a Shadow, a traded Pokémon and every Mythical but Meltan and Melmetal', () => {
+test('the Tradeable built-in filter rules out a Shadow, a traded Pokémon and every Mythical but Meltan and Melmetal', () => {
   const as = (dex: number, species: string): Row => ({ ...PIKACHU, dex, species, form: null, costume: [] });
 
-  judgesPreset('tradeable', [
+  judgesBuiltIn('tradeable', [
     ['a Pikachu', PIKACHU, 'yes'],
     ['Meltan', as(808, 'Meltan'), 'yes'],
     ['Melmetal', as(809, 'Melmetal'), 'yes'],

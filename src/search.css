@@ -513,7 +513,7 @@ body[data-page='search'] {
     color: var(--muted);
   }
 
-  /* *Compact* here, and the toggle under the Favourites that shows the hidden presets. */
+  /* *Compact* here, and the toggle under the Filters that shows the hidden ones. */
 
   .toggle {
     display: inline-flex;
@@ -665,7 +665,7 @@ body[data-page='search'] {
   }
 
   /**
-   * The Favourites heading folds its panel through a `.fold` button from `src/chrome.css`. Full-row width
+   * The Filters heading folds its panel through a `.fold` button from `src/chrome.css`. Full-row width
    * stays here so the whole heading is a click target rather than only the caret and the label.
    */
 
@@ -699,7 +699,7 @@ body[data-page='search'] {
   }
 
   /**
-   * The boxes the naming dialog takes a favourite's name and description in.
+   * The boxes the saving dialog takes a filter's name and description in.
    */
 
   .field {
@@ -718,13 +718,13 @@ body[data-page='search'] {
     outline-offset: 1px;
   }
 
-  .presets {
+  .filters {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
   }
 
-  .presets button {
+  .filters button {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -740,23 +740,23 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
-  .presets button .note {
+  .filters button .note {
     font-size: 11px;
     font-weight: 400;
     color: var(--muted);
   }
 
-  .presets button:hover .note {
+  .filters button:hover .note {
     color: inherit;
   }
 
   /**
-   * A preset or a saved favourite: the button that loads it and the ones that hide or remove it, drawn as one card so
-   * those read as part of the search they act on rather than as neighbours of their own. The card carries the border
-   * and the hover, and the buttons inside it carry neither, so nothing divides them.
+   * A filter, built-in or the reader's own: the button that loads it and the ones that hide or remove it, drawn as one
+   * card so those read as part of the search they act on rather than as neighbours of their own. The card carries the
+   * border and the hover, and the buttons inside it carry neither, so nothing divides them.
    */
 
-  .presets .saved {
+  .filters .saved {
     display: flex;
     min-width: 0;
     border: 1px solid var(--border);
@@ -764,37 +764,37 @@ body[data-page='search'] {
     background: var(--bg);
   }
 
-  .presets .saved:hover {
+  .filters .saved:hover {
     border-color: var(--accent);
     background: var(--accent-soft);
   }
 
-  .presets .saved .drop {
+  .filters .saved .drop {
     justify-content: center;
     padding: 0 8px;
     color: var(--muted);
     font-size: 11px;
   }
 
-  .presets .saved .drop:hover {
+  .filters .saved .drop:hover {
     color: var(--accent);
   }
 
-  /* The eye, sized to the ✕ beside a favourite's rather than to the output's 18px icons. */
+  /* The eye, sized to the ✕ beside one of the reader's filters rather than to the output's 18px icons. */
 
-  .presets .saved .drop svg {
+  .filters .saved .drop svg {
     width: 15px;
     height: 15px;
   }
 
   /* A hidden search, drawn only while the toggle is on, and dimmed as the Events page dims a dismissed event. */
 
-  .presets .saved.hidden {
+  .filters .saved.hidden {
     border-style: dashed;
     opacity: 0.6;
   }
 
-  .presets + .toggle {
+  .filters + .toggle {
     margin-top: 10px;
     font-size: 11.5px;
     color: var(--muted);
@@ -946,6 +946,12 @@ body[data-page='search'] {
   .pill.out .face .name {
     text-decoration: line-through;
     text-decoration-thickness: 1px;
+  }
+
+  /* A `filter(…)` naming no filter this browser holds, dashed as a pill that is not finished. */
+
+  .pill.unknown {
+    border-style: dashed;
   }
 
   .pill .state {

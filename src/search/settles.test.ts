@@ -9,6 +9,7 @@
  */
 
 import { ATOMS } from './atoms.js';
+import { expanded } from './filters.js';
 import { CATEGORIES, RANGES, type Range } from './terms.js';
 import type { Leaf, Node } from './tree.js';
 import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
@@ -73,7 +74,9 @@ const PILLS: readonly Pill[] = [
   ...[...ATOMS.values()].map(({ name, example }) => ({
     name: `${name}(…)`,
     leftToGame: false,
-    asked: [treeOf(example)],
+
+    // A `filter(…)` is judged as the search it refers to, which the page puts in its place before judging.
+    asked: [expanded(treeOf(example))],
   })),
   ...TYPED.map((text) => ({ name: text, leftToGame: false, asked: [treeOf(text)] })),
   ...TYPED_LEFT_TO_GAME.map((text) => ({ name: text, leftToGame: true, asked: [treeOf(text)] })),

@@ -32,6 +32,7 @@
  */
 
 import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
+import { expanded, FILTER, isReference, unknown } from './filters.js';
 import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
 import { group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -161,6 +162,13 @@ export interface Written {
    * enabled: a local-only search is still worth keeping and reloading.
    */
   localOnly: readonly string[];
+
+  /**
+   * The names in `filter(…)` this browser holds no filter under, or whose filter comes back round to itself, each
+   * written once as typed. Non-empty turns Copy off as `localOnly` does: the game would be sent a search missing a
+   * part the reader asked for.
+   */
+  unknown: readonly string[];
 }
 
 /** An atom pill. */
@@ -256,8 +264,13 @@ function nativeOf(call: Call): Leaf[] | null {
  * Rewritten on the tree rather than on the clauses so that Compact, which only ever reads the tree, sees these pills
  * as it sees typed ones: `iv(..44)` is `0*,1*,2*,3*`, which it folds into `!4*`. And the clauses come out the same in
  * number, an atom having been one alternative where its pills are now several.
+ *
+ * Each `filter(…)` is the filter's search first, as `filters.ts` expands it, so the game is written what the filter
+ * holds and Compact shortens that. Its search is multiplied into the rest as a bracketed group is.
  */
-export function inGameTerms(node: Node): Node {
+export const inGameTerms = (node: Node): Node => rewrite(expanded(node));
+
+function rewrite(node: Node): Node {
   if (!isGroup(node)) {
     const pills = (node.kind === 'atom' ? nativeOf(node) : null) ?? [node];
     const [only] = pills;
@@ -268,9 +281,11 @@ export function inGameTerms(node: Node): Node {
   return {
     ...node,
     parts: node.parts.flatMap((part) => {
-      const rewritten = inGameTerms(part);
+      const rewritten = rewrite(part);
 
-      return node.junction === 'any' && !isGroup(part) && isGroup(rewritten) ? rewritten.parts : [rewritten];
+      return node.junction === 'any' && !isGroup(part) && isGroup(rewritten) && rewritten.junction === 'any'
+        ? rewritten.parts
+        : [rewritten];
     }),
   };
 }
@@ -453,7 +468,7 @@ function runs(own: readonly Span[], others: readonly Span[]): Span[] {
  * `@1acid`, there being no span to join it into.
  *
  * Here beside `factored` for the same reason: it decides whether an arrangement can be written at all. Spread as a
- * product, the Legacy moves preset's eleven pairs of species and move are 2¹¹ clauses and past the cap.
+ * product, the Legacy moves filter's eleven pairs of species and move are 2¹¹ clauses and past the cap.
  */
 function bySpecies(node: Node, loose: boolean): Node {
   if (!isGroup(node)) {
@@ -794,16 +809,23 @@ export function clausesOf(node: Node): Written {
    * itself, so the top input shows the search the reader actually arranged. Such a string is not sendable to Pokémon
    * GO: `localOnly` names each of those atoms once, and the page disables the Copy affordance while leaving Save alone
    * — a local-only search is still worth keeping, and the top input keeps showing it.
+   *
+   * A `filter(…)` stays itself in `typed`, being the pill the reader placed, and is what the filter holds in `clauses`.
+   * So the atoms counted are the ones it holds as well, and a reference to a filter this browser does not hold is
+   * named in `unknown`, which turns Copy off as `localOnly` does.
    */
-  const calls = atomsIn(node);
+  const resolved = expanded(node);
+  const calls = atomsIn(resolved).filter((call) => call.name !== FILTER);
   const local = calls.filter((call) => nativeOf(call) === null);
   const localOnly = [...new Set(local.map((call) => written({ ...call, negated: false })))];
+  const missing = unknown(resolved);
+  const refers = atomsIn(node).some(isReference);
 
   const kept = spreadOut(node);
 
   // The game's clauses come from the tree with its terms written in, so a term that now repeats one beside it is
   // tidied as any would be: `iv(45)` next to a `4*` the reader typed is one alternative.
-  const game = local.length === calls.length ? kept : spreadOut(inGameTerms(node));
+  const game = local.length === calls.length && !refers ? kept : spreadOut(inGameTerms(node));
 
   if (kept === null || game === null) {
     return {
@@ -812,6 +834,7 @@ export function clausesOf(node: Node): Written {
       error: `That spreads past ${CLAUSES} clauses, which is longer than any search box will take`,
       mishandled: [],
       localOnly,
+      unknown: missing,
     };
   }
 
@@ -821,5 +844,6 @@ export function clausesOf(node: Node): Written {
     error: null,
     mishandled: [...mishandling(game), ...swallowed(game), ...inert(game)],
     localOnly,
+    unknown: missing,
   };
 }

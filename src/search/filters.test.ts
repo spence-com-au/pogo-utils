@@ -1,0 +1,388 @@
+/**
+ * The reader's filters and what is hidden as storage holds them: what a load trusts, what a save replaces, the refusal
+ * a reader has to be told about, and the order the panel draws them in beside the built-ins. The fragment itself is
+ * `query.test.js`'s, so the round trip here is only the one that proves a filter is that fragment and nothing of its
+ * own. Then what `filter(…)` refers to: the search Copy writes in its place, ruled out, through another filter, in a
+ * loop, by a name nobody holds and by a name folded.
+ */
+
+import { beforeEach, expect, test } from 'vitest';
+
+import { JUDGE, ROWS } from '../testing/export.js';
+import { treeOf } from '../testing/search.js';
+import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
+import { cardsOf } from './cards.js';
+import { clausesOf } from './clauses.js';
+import {
+  allFilters,
+  COLLAPSED_KEY,
+  expanded,
+  HIDDEN_KEY,
+  loadCollapsed,
+  loadHidden,
+  loadOwnFilters,
+  lookup,
+  OWN_FILTERS_KEY,
+  refersToItself,
+  storeCollapsed,
+  storeHidden,
+  storeOwnFilters,
+  toggled,
+  withoutOwnFilter,
+  withOwnFilter,
+  withToggledOwnFilter,
+  type OwnFilter,
+} from './filters.js';
+import { builtInTree, compose, copiesAs, copyable, emptyState, fromFragment, toFragment } from './query.js';
+import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
+import type { Node } from './tree.js';
+
+let storage: FakeStorage;
+
+beforeEach(() => {
+  storage = installFakeStorage();
+});
+
+const shiny = { label: 'Shinies', fragment: 'q=A1_Tshiny' };
+const lucky = { label: 'Luckies', fragment: 'q=A1_Tlucky' };
+
+test('nothing saved, and storage that will not answer, both read as no filters', () => {
+  expect(loadOwnFilters()).toEqual([]);
+
+  storage.throws = true;
+
+  expect(loadOwnFilters()).toEqual([]);
+});
+
+test('a save is what the next load reads, under the namespace a backup sweeps', () => {
+  expect(storeOwnFilters([shiny, lucky])).toBe(true);
+  expect(loadOwnFilters()).toEqual([shiny, lucky]);
+  expect(OWN_FILTERS_KEY.startsWith('pogo-utils:')).toBe(true);
+});
+
+test('a description is kept with its filter, and one saved without a description loads without one', () => {
+  const described = { ...lucky, description: 'For trades' };
+
+  storeOwnFilters([shiny, described]);
+
+  expect(loadOwnFilters()).toEqual([shiny, described]);
+
+  storeOwnFilters([{ ...shiny, description: undefined }]);
+
+  expect(storage.getItem(OWN_FILTERS_KEY)).toBe(JSON.stringify([shiny]));
+});
+
+test('a refused write says so rather than passing for a save', () => {
+  storage.refusesWrites = true;
+
+  expect(storeOwnFilters([shiny])).toBe(false);
+  expect(loadOwnFilters()).toEqual([]);
+});
+
+test('whatever storage holds that is not a filter is dropped', () => {
+  storage.setItem(
+    OWN_FILTERS_KEY,
+    JSON.stringify([
+      shiny,
+      null,
+      'q=A0',
+      { label: 'no fragment' },
+      { fragment: 'q=A0' },
+      { label: 'not text', fragment: 'q=A0', description: 7 },
+    ]),
+  );
+
+  expect(loadOwnFilters()).toEqual([shiny]);
+
+  storage.setItem(OWN_FILTERS_KEY, '{"label":"not a list"}');
+
+  expect(loadOwnFilters()).toEqual([]);
+
+  storage.setItem(OWN_FILTERS_KEY, 'not json');
+
+  expect(loadOwnFilters()).toEqual([]);
+});
+
+test('saving under a name already taken replaces that filter where it stands', () => {
+  const brighter = { label: 'Shinies', fragment: 'q=A2_Tshiny_Tlucky' };
+
+  expect(withOwnFilter([shiny, lucky], brighter)).toEqual([brighter, lucky]);
+  expect(withOwnFilter([lucky], shiny)).toEqual([lucky, shiny]);
+});
+
+test('removing a filter leaves the rest in order', () => {
+  expect(withoutOwnFilter([shiny, lucky], 'Shinies')).toEqual([lucky]);
+  expect(withoutOwnFilter([shiny, lucky], 'Nothing by that name')).toEqual([shiny, lucky]);
+});
+
+test('a filter hidden is shown again by the same press, and stored as it was before', () => {
+  const hidden = withToggledOwnFilter([shiny, lucky], 'Luckies');
+
+  expect(hidden).toEqual([shiny, { ...lucky, hidden: true }]);
+  expect(storeOwnFilters(hidden)).toBe(true);
+  expect(loadOwnFilters()).toEqual(hidden);
+
+  expect(withToggledOwnFilter(hidden, 'Luckies')).toEqual([shiny, lucky]);
+  expect(withToggledOwnFilter(hidden, 'Nothing by that name')).toEqual(hidden);
+});
+
+test('a hidden filter goes with its flag when removed, and shows when saved over', () => {
+  const hidden = withToggledOwnFilter([shiny, lucky], 'Shinies');
+
+  expect(withoutOwnFilter(hidden, 'Shinies')).toEqual([lucky]);
+  expect(withOwnFilter(hidden, shiny)).toEqual([shiny, lucky]);
+});
+
+test('a filter whose hidden flag is not a boolean is dropped', () => {
+  const kept = [
+    { ...shiny, hidden: true },
+    { ...lucky, hidden: false },
+  ];
+
+  storage.setItem(OWN_FILTERS_KEY, JSON.stringify([...kept, { ...lucky, hidden: 'yes' }, { ...lucky, hidden: 1 }]));
+
+  expect(loadOwnFilters()).toEqual(kept);
+  expect(withToggledOwnFilter(kept, 'Luckies')).toEqual([kept[0], { ...lucky, hidden: true }]);
+});
+
+test("hidden built-ins are kept by id beside the reader's filters, and a refusal says so", () => {
+  expect(loadHidden()).toEqual([]);
+  expect(storeHidden(['nundo', 'apex'])).toBe(true);
+  expect(loadHidden()).toEqual(['nundo', 'apex']);
+  expect(loadOwnFilters()).toEqual([]);
+  expect(HIDDEN_KEY.startsWith('pogo-utils:')).toBe(true);
+
+  storage.setItem(HIDDEN_KEY, JSON.stringify(['nundo', 7, null, { id: 'apex' }]));
+
+  expect(loadHidden()).toEqual(['nundo']);
+
+  storage.refusesWrites = true;
+
+  expect(storeHidden([])).toBe(false);
+  expect(loadHidden()).toEqual(['nundo']);
+});
+
+test('a built-in hidden under an id since renamed stays hidden under the one it became', () => {
+  storage.setItem(HIDDEN_KEY, JSON.stringify(['legacymovesets', 'nundo']));
+
+  expect(loadHidden()).toEqual(['legacymoves', 'nundo']);
+  expect(BUILT_IN_FILTERS.map(({ id }) => id)).toContain('legacymoves');
+  expect(toggled(loadHidden(), 'legacymoves')).toEqual(['nundo']);
+});
+
+test('a built-in hidden is shown again by the same press', () => {
+  expect(toggled([], 'nundo')).toEqual(['nundo']);
+  expect(toggled(['apex', 'nundo'], 'nundo')).toEqual(['apex']);
+  expect(toggled(toggled(['apex'], 'nundo'), 'nundo')).toEqual(['apex']);
+});
+
+test('folded panels are kept by id beside the filters, and a refusal says so', () => {
+  // A first visit has nothing stored at all, which `null` tells from a stored empty list (= reader opened everything).
+  expect(loadCollapsed()).toBeNull();
+  expect(storeCollapsed([])).toBe(true);
+  expect(loadCollapsed()).toEqual([]);
+
+  expect(storeCollapsed(['results', 'filters'])).toBe(true);
+  expect(loadCollapsed()).toEqual(['results', 'filters']);
+  expect(COLLAPSED_KEY.startsWith('pogo-utils:')).toBe(true);
+
+  storage.setItem(COLLAPSED_KEY, JSON.stringify(['results', 7, null, { id: 'favourites' }]));
+
+  expect(loadCollapsed()).toEqual(['results']);
+
+  storage.refusesWrites = true;
+
+  expect(storeCollapsed([])).toBe(false);
+  expect(loadCollapsed()).toEqual(['results']);
+});
+
+test('a storage that cannot be read reads as a first visit', () => {
+  storage.throws = true;
+
+  expect(loadCollapsed()).toBeNull();
+});
+
+test('corrupt storage reads as a first visit rather than as the reader opening everything', () => {
+  storage.setItem(COLLAPSED_KEY, 'not json');
+
+  expect(loadCollapsed()).toBeNull();
+
+  storage.setItem(COLLAPSED_KEY, JSON.stringify({ query: true }));
+
+  expect(loadCollapsed()).toBeNull();
+});
+
+test("the built-in filters and the reader's own are one list by name, whatever the case of the names", () => {
+  const builtIn = (label: string): BuiltInFilter => ({ id: label, label, note: '', exclude: [] });
+  const saved = (label: string): OwnFilter => ({ label, fragment: '' });
+  const labels = (builtIns: readonly BuiltInFilter[], theirs: readonly OwnFilter[]) =>
+    allFilters(builtIns, theirs).map(({ label }) => label);
+
+  expect(labels([builtIn('Nundo'), builtIn('Apex')], [saved('my shinies'), saved('Zygarde cells')])).toEqual([
+    'Apex',
+    'my shinies',
+    'Nundo',
+    'Zygarde cells',
+  ]);
+
+  // One of the reader's saved under a built-in's name sits after that built-in rather than taking its place.
+  expect(allFilters([builtIn('Apex')], [saved('Apex')]).map((one) => 'builtIn' in one)).toEqual([true, false]);
+});
+
+test('a filter saved from an arrangement composes the string that arrangement did', () => {
+  for (const builtIn of BUILT_IN_FILTERS) {
+    const tree = builtInTree(builtIn);
+    const fragment = toFragment({ ...emptyState(), tree });
+
+    storeOwnFilters([{ label: builtIn.label, fragment }]);
+
+    const [loaded] = loadOwnFilters();
+
+    expect(compose({ tree: fromFragment(loaded?.fragment ?? '').tree, optimise: false }).query).toBe(
+      compose({ tree, optimise: false }).query,
+    );
+  }
+});
+
+/** What Copy writes for a typed search, or null where Copy is off. */
+const copied = (typed: string) => copiesAs(typed);
+
+/** One of the reader's filters holding a typed search. */
+const own = (label: string, typed: string, hidden?: boolean): OwnFilter => ({
+  label,
+  fragment: toFragment({ ...emptyState(), tree: treeOf(typed) }),
+  ...(hidden === undefined ? {} : { hidden }),
+});
+
+test('the storage keys keep their earlier names, so filters and hidden built-ins saved before load as they were', () => {
+  expect(OWN_FILTERS_KEY).toBe('pogo-utils:search:favourites');
+  expect(HIDDEN_KEY).toBe('pogo-utils:search:hidden-presets');
+
+  storage.setItem(OWN_FILTERS_KEY, JSON.stringify([shiny]));
+  storage.setItem(HIDDEN_KEY, JSON.stringify(['apex']));
+  storage.setItem(COLLAPSED_KEY, JSON.stringify(['favourites', 'results']));
+
+  expect(loadOwnFilters()).toEqual([shiny]);
+  expect(loadHidden()).toEqual(['apex']);
+
+  // The panel folded while it was called Favourites is the Filters panel folded.
+  expect(loadCollapsed()).toEqual(['filters', 'results']);
+});
+
+test('two filters referred to are two pills, copy as both searches typed out, and find what those find', () => {
+  const both = treeOf('filter(Apex) & filter(Nundo)');
+  const typed = 'lugia,ho-oh & shadow,purified & research & 0attack & 0defense & 0hp';
+
+  expect(cardsOf(both).parts).toEqual([
+    { kind: 'atom', name: 'filter', value: 'Apex', negated: false },
+    { kind: 'atom', name: 'filter', value: 'Nundo', negated: false },
+  ]);
+
+  expect(copied('filter(Apex) & filter(Nundo)')).toBe(copied(typed));
+  expect(copied('filter(Apex) & filter(Nundo)')).not.toBeNull();
+
+  // The pills stay references in the box and in the link, and are written out only for the game.
+  const { typed: kept } = compose({ tree: both, optimise: false });
+
+  expect(kept).toBe('filter(Apex) & filter(Nundo)');
+  expect(fromFragment(toFragment({ ...emptyState(), tree: both })).tree).toEqual(both);
+
+  for (const search of ['filter(Nundo)', 'filter(Apex)', 'filter(Safe to transfer) & shiny']) {
+    const asked = expanded(treeOf(search));
+
+    expect(
+      ROWS.map((row) => JUDGE(asked, row)),
+      search,
+    ).toEqual(ROWS.map((row) => JUDGE(builtInTreeOf(search), row)));
+  }
+});
+
+/** The search a reference to one built-in names, typed out, beside whatever else the search holds. */
+function builtInTreeOf(search: string) {
+  const text = search.replace(/filter\(([^)]+)\)/gu, (_, label: string) => {
+    const builtIn = BUILT_IN_FILTERS.find((one) => one.label === label);
+
+    return `(${toTyped(builtIn ? builtInTree(builtIn) : treeOf(''))})`;
+  });
+
+  return treeOf(text);
+}
+
+const toTyped = (tree: Node) => compose({ tree, optimise: false }).typed;
+
+test('a filter ruled out is its search ruled out, as a bracketed group is', () => {
+  expect(copied('!filter(Nundo)')).toBe(copied('!(0attack & 0defense & 0hp)'));
+  expect(copied('!filter(Nundo) & shiny')).toBe('!0attack,!0defense,!0hp & shiny');
+});
+
+test('a filter can refer to another, and saving one again changes every search that names it', () => {
+  storeOwnFilters([own('Rare', 'filter(Nundo),shiny')]);
+
+  expect(copied('filter(Rare) & lucky')).toBe(copied('(0attack&0defense&0hp),shiny & lucky'));
+
+  storeOwnFilters([own('Rare', 'filter(Apex),shiny')]);
+
+  expect(copied('filter(Rare) & lucky')).toBe(copied('(lugia,ho-oh & shadow,purified & research),shiny & lucky'));
+});
+
+test('a filter that would reach itself is refused at save, directly or through others', () => {
+  const kept = [own('Rare', 'filter(Odd),shiny'), own('Odd', 'lucky')];
+
+  expect(refersToItself(own('Rare', 'filter(Rare) & lucky'), kept)).toBe(true);
+  expect(refersToItself(own('rare', 'filter(RARE)'), kept)).toBe(true);
+  expect(refersToItself(own('Odd', 'filter(Rare)'), kept)).toBe(true);
+  expect(refersToItself(own('Odd', 'filter(Nundo) & lucky'), kept)).toBe(false);
+  expect(refersToItself(own('New', 'filter(Rare) & filter(Odd)'), kept)).toBe(false);
+
+  // Saved under a built-in's name, one of the reader's wins, so naming that built-in in it is naming itself.
+  expect(refersToItself(own('Apex', 'filter(Apex) & shiny'), kept)).toBe(true);
+});
+
+test('a loop that reaches storage anyway is left as an unknown reference rather than expanded forever', () => {
+  storeOwnFilters([own('One', 'filter(Two) & shiny'), own('Two', 'filter(One) & lucky')]);
+
+  const { unknown } = clausesOf(treeOf('filter(One)'));
+
+  expect(unknown).toEqual(['One']);
+  expect(copied('filter(One)')).toBeNull();
+});
+
+test('a name this browser holds no filter under is an unknown pill that turns Copy off', () => {
+  const tree = treeOf('filter(Gone) & shiny');
+  const composed = compose({ tree, optimise: false });
+
+  expect(composed.unknown).toEqual(['Gone']);
+  expect(composed.localOnly).toEqual([]);
+  expect(copyable(composed)).toBe(false);
+  expect(cardsOf(tree).parts[0]).toEqual({ kind: 'atom', name: 'filter', value: 'Gone', negated: false });
+
+  // Saved, it resolves, in the same search with nothing else changed.
+  storeOwnFilters([own('Gone', 'lucky')]);
+
+  expect(copied('filter(Gone) & shiny')).toBe('lucky & shiny');
+});
+
+test('a name is matched folded, one of the reader’s wins over a built-in, and a hidden one still resolves', () => {
+  expect(copied('filter(apex)')).toBe(copied('filter(Apex)'));
+  expect(copied('filter(SAFE TO TRANSFER)')).toBe(copied('filter(Safe to transfer)'));
+
+  storeOwnFilters([own('nundo', 'shiny', true)]);
+  storeHidden(['apex']);
+
+  expect(copied('filter(Nundo)')).toBe('shiny');
+  expect(copied('filter(Apex)')).toBe(copied('lugia,ho-oh & shadow,purified & research'));
+});
+
+test('a filter holding a function the game has no search for turns Copy off as that function does', () => {
+  storeOwnFilters([own('Gofest', 'costume(gofest) & shiny')]);
+
+  const composed = compose({ tree: treeOf('filter(Gofest) & lucky'), optimise: false });
+
+  expect(composed.localOnly).toEqual(['costume(gofest)']);
+  expect(composed.unknown).toEqual([]);
+  expect(copyable(composed)).toBe(false);
+});
+
+test('a reference takes the filter’s search only, not a built-in’s grouping or order', () => {
+  expect(lookup().get('apex')).toEqual(treeOf('lugia,ho-oh & shadow,purified & research'));
+});

@@ -71,7 +71,7 @@ export const isGroup = (node: Node): node is Group => node.kind === 'group';
  */
 export const emptyTree = (): Group => ({ kind: 'group', junction: 'all', parts: [] });
 
-/** A group holding these parts, for the presets and for a reader creating one. */
+/** A group holding these parts, for the built-in filters and for a reader creating one. */
 export const group = (junction: Junction, parts: readonly Node[] = []): Group => ({
   kind: 'group',
   junction,

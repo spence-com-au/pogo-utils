@@ -253,9 +253,22 @@ follows it.
 The **Search** page ([`src/pages/search.tsx`](src/pages/search.tsx)) builds a string for the search box on the game's
 Pokémon storage screen. One box holds the search: while you are not typing in it, it shows the search as pills, and
 pressed, it turns into the search's own text with completions for the word you are typing. The pills _are_ the search.
-The string is written live, with a link that carries the whole arrangement so one can be shared or bookmarked. An
-arrangement saved as a favourite is that same link, stored under `pogo-utils:search:favourites` by
-[`src/search/favourites.ts`](src/search/favourites.ts).
+The string is written live, with a link that carries the whole arrangement so one can be shared or bookmarked.
+
+Every entry in the **Filters** panel is a filter. The site's own are built-in filters, which can be hidden but not
+removed. Your own are searches you saved with the save button, each the same link, stored under
+`pogo-utils:search:favourites` by [`src/search/filters.ts`](src/search/filters.ts); the key keeps the name it had when
+filters were called favourites, so those still load.
+
+**`filter(Name)` uses one in a search**, so `filter(Apex) & filter(Nundo)` is Apex and Nundo together. It is a
+reference, not a copy: the pill keeps the name, in the box and in the link, and the filter's search is put in its place
+only when Copy writes the string and when the results are judged, multiplied into the rest as a bracketed group is. So
+saving a filter again changes every search that names it, rather than leaving copies of the old search behind.
+`!filter(Nundo)` rules a filter out. A filter may name another, and saving one that would come back round to itself is
+refused. Names are matched ignoring case and punctuation; where one of yours shares a built-in's name, yours wins, and a
+hidden filter still works. A reference takes the search only: a built-in's grouping and order come with pressing it in
+the panel. A name this browser holds no filter under, such as one of a sender's own in a shared link, is a dashed pill
+that turns Copy off. A built-in works in any browser.
 
 The pills are the game's own shape: clauses that all have to match, each holding pills of which any one will do. A pill
 is required or ruled out, which is one press on its face. That is complete over every search the game can express, and
@@ -354,12 +367,12 @@ rows at most, with each row's kind beside it, so a reader who has not found thei
 not yet started is offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each opening its own
 rows, which is how a reader who does not know what to type finds out what there is.
 
-Between a call's brackets the box offers its value: the species for `species(…)`, and for `costume(…)`, `form(…)`,
-`nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one on the most Pokémon first. An
-event is offered by the game's own key for it with its underscores as spaces, as in `community day snivy event name`,
-since the game's English names cover only the older events. A call with nothing to offer, such as `iv(…)`, says what
-goes there instead. An empty call is not refused while the caret is still between its brackets, so taking an atom's row
-leaves time to type its value.
+Between a call's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
+and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one
+on the most Pokémon first. An event is offered by the game's own key for it with its underscores as spaces, as in
+`community day snivy event name`, since the game's English names cover only the older events. A call with nothing to
+offer, such as `iv(…)`, says what goes there instead. An empty call is not refused while the caret is still between its
+brackets, so taking an atom's row leaves time to type its value.
 
 The `?` beside Copy and Save opens **How to write a search**, [`src/pages/search-help.tsx`](src/pages/search-help.tsx):
 the operators, the spans, the `+ @ # < >` marks and what a bare word matches, then every atom in `ATOMS` with its
@@ -447,11 +460,11 @@ them; and the picture is drawn from the grouped fields alone, so a group not spl
 colours, and one not split by form as its species, in the picture the Pokédex draws it in.
 
 The grouping and the order go in the link, `g=species,form,costume&o=count`, from
-[`src/search/view.ts`](src/search/view.ts), so a favourite or a shared link opens laid out as it was left; which group
-is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the order picked,
-and **Count**, offered only while the cards are grouped, puts the biggest first. A preset can name a grouping and an
-order of its own, and one that names neither leaves the reader's. The order used to be kept in storage under
-`pogo-utils:search:sort`, and the page clears that key.
+[`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
+group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the order
+picked, and **Count**, offered only while the cards are grouped, puts the biggest first. A built-in filter can name a
+grouping and an order of its own, and one that names neither leaves the reader's. The order used to be kept in storage
+under `pogo-utils:search:sort`, and the page clears that key.
 
 ## Pokédex
 

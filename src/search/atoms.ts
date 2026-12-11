@@ -80,9 +80,12 @@ export interface Atom {
 
   /**
    * The id of the group in `terms.ts` the Search box lists the atom's row under, for one the game can always spell:
-   * `tag(…)` sits with Tagged. The rest are listed as local-only.
+   * `tag(…)` sits with Tagged. The rest are listed as local-only, but for one with a `heading` of its own.
    */
   group?: string;
+
+  /** What the Search box lists the atom's row under, for one that is neither in a group nor local-only. */
+  heading?: string;
 }
 
 /**
@@ -372,6 +375,26 @@ const REGISTRY: readonly Atom[] = [
     text,
     (needle, { ball }) => (ball === null ? null : among(needle, ball === 'none' ? [] : [ball])),
   ),
+
+  /*
+   * One of the filters in the Filters panel, by its name, which `filters.ts` puts the filter's search in place of
+   * before a search is written out or judged: Copy writes what the filter holds, and the cards are what that finds. So
+   * the judge here answers only a reference nothing could be found for, which cannot say.
+   */
+  {
+    ...atom(
+      {
+        name: 'filter',
+        label: 'Filter',
+        description:
+          'One of the filters in the Filters panel, by its name. Copy writes its search in its place, and saving the filter again changes every search that names it.',
+        example: 'filter(Nundo)',
+      },
+      text,
+      () => null,
+    ),
+    heading: 'Filters',
+  },
 ];
 
 /** Every atom by its name, for the parser, the judge and `clausesOf`'s `localOnly` listing. */

@@ -17,15 +17,15 @@ import {
   emptyState,
   fromFragment,
   nameFragment,
-  presetTree,
-  presetView,
+  builtInTree,
+  builtInView,
   toFragment,
   type State,
 } from './query.js';
 import { cardsOf } from './cards.js';
 import { current } from './optimise.js';
 import { group, isGroup, leafText, NESTING, type Node } from './tree.js';
-import { PRESETS, RANGES, TERMS_BY_ID, type Preset } from './terms.js';
+import { BUILT_IN_FILTERS, RANGES, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
 
 /** A state as the page would have it, with only the part a test is about spelled out. */
 const state = (tree: Node, optimise = false): State => ({ ...emptyState(), tree, optimise });
@@ -79,13 +79,18 @@ test('`copiesAs` is what Copy writes for typed text, and nothing where Copy is o
 });
 
 test('Copy is on only for a string that composes and holds nothing only the export can answer', () => {
-  const at = (query: string, error: string | null = null, localOnly: readonly string[] = []) =>
-    copyable({ query, error, localOnly });
+  const at = (
+    query: string,
+    error: string | null = null,
+    localOnly: readonly string[] = [],
+    unknown: readonly string[] = [],
+  ) => copyable({ query, error, localOnly, unknown });
 
   expect(at('shiny')).toBe(true);
   expect(at('')).toBe(false);
   expect(at('shiny', 'too wide')).toBe(false);
   expect(at('species(saur)', null, ['species(saur)'])).toBe(false);
+  expect(at('filter(Mine)', null, [], ['Mine'])).toBe(false);
 });
 
 test('a query too wide to write says so and composes nothing', () => {
@@ -98,19 +103,19 @@ test('a query too wide to write says so and composes nothing', () => {
 });
 
 test('Safe to transfer is everything it names, ruled out', () => {
-  const preset = PRESETS.find(({ id }) => id === 'transfer');
+  const builtIn = BUILT_IN_FILTERS.find(({ id }) => id === 'transfer');
 
-  if (!preset || !('exclude' in preset)) {
-    throw new Error('`terms.js` carries no Safe to transfer preset of exclusions');
+  if (!builtIn || !('exclude' in builtIn)) {
+    throw new Error('`terms.js` carries no Safe to transfer built-in filter of exclusions');
   }
 
-  expect(preset.exclude.length).toBeGreaterThan(0);
+  expect(builtIn.exclude.length).toBeGreaterThan(0);
 
-  const tree = presetTree(preset);
+  const tree = builtInTree(builtIn);
   const parts = isGroup(tree) ? tree.parts : [];
 
   expect(isGroup(tree) && tree.junction).toBe('all');
-  expect(parts.length).toBe(preset.exclude.length);
+  expect(parts.length).toBe(builtIn.exclude.length);
 
   /*
    * Every exclusion writes something: an id naming no term and a span naming no range both answer null here, and
@@ -131,19 +136,19 @@ test('Safe to transfer is everything it names, ruled out', () => {
   expect(query.split(' & ')).toContain('!buddy1-');
 
   /*
-   * And the caveat that clause carries, pinned here rather than only where the pattern is: `clauses.test.js` drives
-   * the pattern through names a reader typed, which leaves the spelling the preset actually composes untested. The
+   * And the caveat that clause carries, pinned here rather than only where the pattern is: `clauses.test.js` drives the
+   * pattern through names a reader typed, which leaves the spelling the built-in filter actually composes untested. The
    * two halves fail apart — a change to `leafText`'s open end keeps that file green and takes the warning off this
    * string, which is the one the page says costs a shiny.
    */
   expect(mishandled.map(({ term }) => term)).toEqual(['!buddy1-']);
 });
 
-test('a preset written as a query composes that query, or the clauses its brackets come to, with names only where it means them', () => {
+test('a built-in filter written as a query composes that query, or the clauses its brackets come to, with names only where it means them', () => {
   /*
    * Composing it back makes the string in `terms.js` the search the phone is sent. It cannot catch a misspelt term,
    * which reads as a name pill and writes back as typed, so `0atack` would pass that half: the names are pinned too,
-   * and a new query preset fails here until its names are listed.
+   * and a new query built-in filter fails here until its names are listed.
    */
   const meant: Record<string, readonly string[]> = {
     apex: ['lugia', 'ho-oh'],
@@ -183,9 +188,9 @@ test('a preset written as a query composes that query, or the clauses its bracke
   };
 
   /*
-   * A preset written with brackets the game has none of, and the clauses it goes out as: the species it names, then
-   * each of them ruled out unless it holds its move. Pinned to the character, so a string the reader pastes cannot grow
-   * for nothing.
+   * A built-in filter written with brackets the game has none of, and the clauses it goes out as: the species it names,
+   * then each of them ruled out unless it holds its move. Pinned to the character, so a string the reader pastes cannot
+   * grow for nothing.
    */
   const species = 'pikachu,grimer,muk,koffing,weezing,chansey,staryu,starmie,porygon,pichu,shedinja,dialga,palkia';
   const sent: Record<string, string> = {
@@ -246,17 +251,17 @@ test('a preset written as a query composes that query, or the clauses its bracke
   };
   const nameTexts = (node: Node): string[] =>
     isGroup(node) ? node.parts.flatMap(nameTexts) : node.kind === 'name' ? [node.text] : [];
-  const written = PRESETS.flatMap((preset) => ('query' in preset ? [preset] : []));
+  const written = BUILT_IN_FILTERS.flatMap((builtIn) => ('query' in builtIn ? [builtIn] : []));
 
   expect(written.map(({ id }) => id)).toEqual(Object.keys(meant));
   expect(written.map(({ id }) => id)).toEqual(Object.keys(compact));
 
-  for (const preset of written) {
-    const tree = presetTree(preset);
+  for (const builtIn of written) {
+    const tree = builtInTree(builtIn);
 
-    expect(compose(state(tree)).query, preset.label).toBe(sent[preset.id] ?? preset.query);
-    expect(current(state(cardsOf(tree), true)).query, preset.label).toBe(compact[preset.id]);
-    expect(nameTexts(tree), preset.label).toEqual(meant[preset.id]);
+    expect(compose(state(tree)).query, builtIn.label).toBe(sent[builtIn.id] ?? builtIn.query);
+    expect(current(state(cardsOf(tree), true)).query, builtIn.label).toBe(compact[builtIn.id]);
+    expect(nameTexts(tree), builtIn.label).toEqual(meant[builtIn.id]);
   }
 });
 
@@ -327,28 +332,31 @@ test("a grouping from a stranger keeps the fields it can, each once and in the l
   expect(fromFragment('g=shiny&o=count').sort).toBe('count');
 });
 
-test("a preset sets the grouping and order it names, and leaves the reader's where it names none", () => {
+test("a built-in filter sets the grouping and order it names, and leaves the reader's where it names none", () => {
   const reader = { group: ['shiny'], sort: 'cp' } as const;
-  const plain: Preset = { id: 'plain', label: 'Plain', note: '', query: 'shiny' };
+  const plain: BuiltInFilter = { id: 'plain', label: 'Plain', note: '', query: 'shiny' };
 
-  // None of the presets the page carries names either today, so each leaves the reader's view as it was.
-  for (const preset of PRESETS) {
-    expect(presetView(reader, preset)).toEqual(reader);
+  // None of the built-in filters the page carries names either today, so each leaves the reader's view as it was.
+  for (const builtIn of BUILT_IN_FILTERS) {
+    expect(builtInView(reader, builtIn)).toEqual(reader);
   }
 
-  expect(presetView(reader, plain)).toEqual(reader);
-  expect(presetView(reader, { ...plain, group: ['costume', 'species'] })).toEqual({
+  expect(builtInView(reader, plain)).toEqual(reader);
+  expect(builtInView(reader, { ...plain, group: ['costume', 'species'] })).toEqual({
     group: ['species', 'costume'],
     sort: 'cp',
   });
-  expect(presetView(reader, { ...plain, group: ['species'], sort: 'count' })).toEqual({
+  expect(builtInView(reader, { ...plain, group: ['species'], sort: 'count' })).toEqual({
     group: ['species'],
     sort: 'count',
   });
 
   // Count with no grouping orders nothing, whichever side the grouping was taken from.
-  expect(presetView({ group: [], sort: 'recent' }, { ...plain, sort: 'count' })).toEqual({ group: [], sort: 'recent' });
-  expect(presetView(reader, { ...plain, group: [], sort: 'count' })).toEqual({ group: [], sort: 'recent' });
+  expect(builtInView({ group: [], sort: 'recent' }, { ...plain, sort: 'count' })).toEqual({
+    group: [],
+    sort: 'recent',
+  });
+  expect(builtInView(reader, { ...plain, group: [], sort: 'count' })).toEqual({ group: [], sort: 'recent' });
 });
 
 test('a name carries the characters the token stream uses for itself', () => {
