@@ -1002,7 +1002,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <p class="help" hidden={localOnly.length === 0}>
             {ticked(
               `This search uses ${LIST.format(localOnly.map((atom) => `\`${atom}\``))}, which ` +
-                `${localOnly.length === 1 ? 'only works' : 'only work'} on your PGSharp export, so it can't be ` +
+                `${localOnly.length === 1 ? 'only works' : 'only work'} locally, on your PGSharp export, so it can't be ` +
                 'copied into Pokémon GO. You can still save it.',
             )}
           </p>
