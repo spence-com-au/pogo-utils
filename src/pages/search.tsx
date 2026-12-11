@@ -1005,13 +1005,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 {index < rewrites.length - 1 ? ', ' : ''}
               </span>
             ))}
-            {lossy.narrowed && (
+            {lossy.numbered && (
               <span class="lossy">
                 {' A dex number matches only the species, where the name would also match nicknames and tags.'}
               </span>
             )}
-            {lossy.widened && (
-              <span class="lossy">{' A shortened name also matches nicknames that start with it.'}</span>
+            {lossy.fragment && (
+              <span class="lossy">
+                {' A shortened name also matches nicknames that start with it, but not a tag with the full name.'}
+              </span>
             )}
           </p>
         </section>

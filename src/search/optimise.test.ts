@@ -21,11 +21,13 @@ import { compose, emptyState, fromFragment, nameFragment, type State } from './q
 import { current, optimise } from './optimise.js';
 import { CATEGORIES, RANGES, TERMS_BY_ID, type Category } from './terms.js';
 import { leafText, type Leaf, type Node } from './tree.js';
+import { byForm, JUDGE } from '../testing/export.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
 
 const span = (from: number | null, to: number | null): Leaf => ({ kind: 'range', id: 'dex', from, to, negated: false });
 
 /** What an untouched string, or one rewritten without straying, says about itself. */
-const EXACT = { narrowed: false, widened: false };
+const EXACT = { numbered: false, fragment: false };
 
 const state = (tree: Node): State => ({ ...emptyState(), tree });
 
@@ -61,7 +63,7 @@ test('a name is written as short as it goes, wherever the pill sits', () => {
   expect(told(all(named('charmander')))).toEqual({
     query: '4',
     rewrites: [['charmander', '4']],
-    lossy: { narrowed: true, widened: false },
+    lossy: { numbered: true, fragment: false },
   });
 
   // The same pair is named once however many pills it reached.
@@ -76,14 +78,14 @@ test('a name is written as short as it goes, wherever the pill sits', () => {
   expect(told(all(named('mr snuggles')))).toEqual({ query: 'mr snuggles', rewrites: [], lossy: EXACT });
 });
 
-test('a name shortened to a fragment says it now matches more nicknames', () => {
+test('a name shortened to a fragment says it now matches more nicknames and misses a tag named in full', () => {
   // `jy` reaches Jynx alone among species, as `jynx` does and in fewer characters than `124`. But the game matches a
   // name against nicknames too, and `jy` is also every Pokémon nicknamed *Jyoti* — a match the reader did not ask for,
   // which is the wrong direction to be silent about in a string a mass transfer is run from.
   expect(told(all(named('jynx')))).toEqual({
     query: 'jy',
     rewrites: [['jynx', 'jy']],
-    lossy: { narrowed: false, widened: true },
+    lossy: { numbered: false, fragment: true },
   });
 });
 
@@ -92,7 +94,7 @@ test('a required name no shorter as a fragment takes the dex number, and a ruled
   expect(told(all(named('eevee')))).toEqual({
     query: '133',
     rewrites: [['eevee', '133']],
-    lossy: { narrowed: true, widened: false },
+    lossy: { numbered: true, fragment: false },
   });
 
   // Behind a `!` the two trade places: `!133` would let through a Pokémon nicknamed Eevee that `!eevee` rules out.
@@ -111,7 +113,7 @@ test('a ruled-out name reaching several species keeps its fragment rather than a
   expect(told(all(ruled))).toEqual({
     query: '!nidora',
     rewrites: [['nidoran', 'nidora']],
-    lossy: { narrowed: false, widened: true },
+    lossy: { numbered: false, fragment: true },
   });
   expect(short(any(ruled, yes('shiny')))).toBe('!nidora,shiny');
 
@@ -126,7 +128,7 @@ test('a family is written as the dex numbers of its species where that is shorte
   expect(told(all(named('+charmander')))).toEqual({
     query: '4-6',
     rewrites: [['+charmander', '4-6']],
-    lossy: { narrowed: true, widened: false },
+    lossy: { numbered: true, fragment: false },
   });
 
   // Ruled out it is still one span, and so still the numbers.
@@ -150,7 +152,7 @@ test('a family is written as a fragment that reaches others of it, where that is
   expect(told(all(named('+slowbro')))).toEqual({
     query: '+slo',
     rewrites: [['+slowbro', '+slo']],
-    lossy: { narrowed: false, widened: true },
+    lossy: { numbered: false, fragment: true },
   });
 
   // Eevee's nine are 27 characters as numbers, where `eev` already reaches Eevee alone, so the fragment is taken.
@@ -158,7 +160,7 @@ test('a family is written as a fragment that reaches others of it, where that is
   expect(told(all(named('+eevee')))).toEqual({
     query: '+eev',
     rewrites: [['+eevee', '+eev']],
-    lossy: { narrowed: false, widened: true },
+    lossy: { numbered: false, fragment: true },
   });
 });
 
@@ -170,7 +172,7 @@ test('a family the game master does not hold keeps the fragment that reaches its
   expect(told(all(named('+basculegion')))).toEqual({
     query: '+bascule',
     rewrites: [['+basculegion', '+bascule']],
-    lossy: { narrowed: false, widened: true },
+    lossy: { numbered: false, fragment: true },
   });
 
   // Basculin's family is Basculin alone in the game master, so it has a number, and no fragment reaching Basculegion
@@ -212,7 +214,7 @@ test('a name is never shortened to a catalogue term', () => {
   expect(told(all(named('+darkrai')))).toEqual({
     query: `${Number(POKEMON.DARKRAI)}`,
     rewrites: [['+darkrai', `${Number(POKEMON.DARKRAI)}`]],
-    lossy: { narrowed: true, widened: false },
+    lossy: { numbered: true, fragment: false },
   });
 
   // Wherever a family keeps a fragment, it is no term behind the `+`. Ruled out as well, where a family over several
@@ -332,20 +334,17 @@ test('a negated span is left out of the arithmetic', () => {
 });
 
 test('an all asking for one term of an exclusive category drops the refusals beside it', () => {
-  const rocket = category('rocket');
+  const appraisal = category('appraisal');
 
-  expect(rocket.exclusive).toBe(true);
-  expect([term('shadow'), term('purified')]).toEqual(['shadow', 'purified']);
+  expect(appraisal.exclusive).toBe(true);
 
-  // Purifying a Shadow Pokémon is what makes it Purified, so nothing is both and the refusal says nothing.
-  expect(short(all(yes('shadow'), no('purified')))).toBe('shadow');
+  // A Pokémon has one star rating, so a refusal of another beside the one asked for says nothing.
   expect(short(all(yes('star4'), no('star0')))).toBe(term('star4'));
 
   // Refusing the very term asked for is a search for nothing, and the reader is owed the sight of that: it is left
   // standing whatever other refusals beside it go.
-  expect(short(all(yes('shadow'), no('shadow')))).toBe('shadow&!shadow');
   expect(short(all(yes('star3'), no('star3')))).toBe('3*&!3*');
-  expect(short(all(yes('shadow'), no('shadow'), no('purified')))).toBe('shadow&!shadow');
+  expect(short(all(yes('star3'), no('star3'), no('star0')))).toBe('3*&!3*');
 
   // A category that declares nothing gets nothing: a Pokémon can be any number of these at once.
   expect(category('status').exclusive).toBeUndefined();
@@ -359,6 +358,50 @@ test('an all asking for one term of an exclusive category drops the refusals bes
    */
   expect(category('form').exclusive).toBeUndefined();
   expect(short(all(yes('alola'), no('hisui')))).toBe('alola&!hisui');
+});
+
+test('a term the game also reads as a tag is never dropped or added by a category', () => {
+  // Nothing is both Shadow and Purified, but the game reads `purified` as a tag's name as well, so `shadow&!purified`
+  // leaves out a Shadow tagged `Purified` that `shadow` finds (#1617).
+  expect(category('rocket').exclusive).toBe(true);
+  expect([term('shadow'), term('purified')]).toEqual(['shadow', 'purified']);
+  expect(short(all(yes('shadow'), no('purified')))).toBe('shadow&!purified');
+  expect(short(all(yes('shadow'), no('shadow'), no('purified')))).toBe('shadow&!shadow&!purified');
+
+  // Either backdrop is a backdrop, but `background` finds a Pokémon tagged so and not one tagged with either of them.
+  expect(short(any(yes('locationbackground'), yes('specialbackground')))).toBe('locationbackground,specialbackground');
+  expect(short(all(no('locationbackground'), no('specialbackground')))).toBe('!locationbackground&!specialbackground');
+  expect(short(any(yes('background'), yes('locationbackground')))).toBe('background,locationbackground');
+
+  // Every term of an exhaustive category still asks nothing: a tag can only add a Pokémon to a search for all of them.
+  expect(short(any(...category('type').terms.map((one) => yes(one.id))))).toBe('');
+
+  // Copies of one chip are still one, the game finding the same for either.
+  expect(short(any(yes('shadow'), yes('shadow')))).toBe('shadow');
+});
+
+test('a compacted search finds the tagged Pokémon the arranged one does, or says how it strays', () => {
+  const shadow: Row = { ...byForm('PikachuNormal'), shadow: true, purified: false, tags: ['Purified'] };
+  const tagged: Row = { ...byForm('PikachuNormal'), tags: ['Jynx'] };
+  const found = (tree: Node, row: Row) => JUDGE(tree, row);
+  const copied = (tree: Node) => optimise(shortening(tree)).state.tree;
+
+  // The two strays #1617 found, by the judge reading a word as a tag's whole name. The category's is no longer taken.
+  const refused = all(yes('shadow'), no('purified'));
+
+  expect([found(refused, shadow), found(copied(refused), shadow)]).toEqual(['no', 'no']);
+
+  // A shortened name is still taken, and says that it misses a tag with the full name, as a dex number says it does.
+  const jynx = all(named('jynx'));
+
+  expect([found(jynx, tagged), found(copied(jynx), tagged)]).toEqual(['yes', 'no']);
+  expect(told(jynx).lossy).toEqual({ numbered: false, fragment: true });
+
+  const zigzagoon = all(named('zigzagoon'));
+  const taggedZigzagoon: Row = { ...tagged, tags: ['Zigzagoon'] };
+
+  expect([found(zigzagoon, taggedZigzagoon), found(copied(zigzagoon), taggedZigzagoon)]).toEqual(['yes', 'no']);
+  expect(told(zigzagoon).lossy).toEqual({ numbered: true, fragment: false });
 });
 
 test('an any of every term of an exhaustive category asks for nothing at all', () => {
@@ -416,19 +459,6 @@ test('copies of one chip are one term, not every term of its category', () => {
   expect(short(any(...copies)).split(',')).toContain(term('star0'));
 });
 
-test('copies of one covered term are not the whole of what a union covers', () => {
-  const union = category('background').terms.find((one) => one.covers);
-  const first = 'locationbackground';
-
-  expect(union?.covers).toContain(first);
-
-  // Two copies of one covered term are that term, not the union of it and the one beside it. Each junction is given the
-  // side its reduction reaches — required terms in an `any`, refused ones in an `all` — since the other side returns
-  // before the count is made.
-  expect(short(any(yes(first), yes(first)))).toBe(term(first));
-  expect(short(all(no(first), no(first)))).toBe(`!${term(first)}`);
-});
-
 test('an any of all but some of a partition is written as the complement where that is shorter', () => {
   const appraisal = category('appraisal');
 
@@ -456,61 +486,6 @@ test('an any of all but some of a partition is written as the complement where t
 
   // An `all` of two is a search for nothing, and the reader is owed the sight of that rather than a rewrite of it.
   expect(short(all(yes('star3'), yes('star4')))).toBe('3*&4*');
-});
-
-test('a union term is written in place of the whole of what it covers, on the side its junction allows', () => {
-  const background = category('background');
-  const union = background.terms.find((one) => one.covers);
-
-  expect(union?.id).toBe('background');
-  expect(union?.covers).toEqual(['locationbackground', 'specialbackground']);
-  expect(background.exclusive).toBeUndefined();
-
-  // Either backdrop is a backdrop, and neither backdrop rules out both.
-  expect(short(any(yes('locationbackground'), yes('specialbackground')))).toBe('background');
-  expect(short(all(no('locationbackground'), no('specialbackground')))).toBe('!background');
-
-  // Beside the union itself a term it covers adds nothing to that side.
-  expect(short(any(yes('background'), yes('locationbackground')))).toBe('background');
-
-  // Short of all of them the union says more than they do, and there is nothing to swap it for. Both of these are
-  // searches a reader would want the sight of: the first is the Event backdrops, the second matches nothing.
-  expect(short(all(yes('background'), no('locationbackground')))).toBe('background&!locationbackground');
-  expect(short(any(yes('locationbackground')))).toBe('locationbackground');
-
-  /*
-   * On the other side the union is not the same search, so it is not written in. Two backdrops AND'd ask for one that
-   * is both and match nothing; the union beside one of them is that one; two refusals OR'd let through everything but a
-   * Pokémon with both; and a refusal of the union OR'd with one of a covered term is that refusal alone.
-   */
-  expect(short(all(yes('locationbackground'), yes('specialbackground')))).toBe('locationbackground&specialbackground');
-  expect(short(all(yes('background'), yes('locationbackground')))).toBe('background&locationbackground');
-  expect(short(any(no('locationbackground'), no('specialbackground')))).toBe('!locationbackground,!specialbackground');
-  expect(short(any(no('background'), no('locationbackground')))).toBe('!background,!locationbackground');
-});
-
-test('a union term is named more briefly than the terms it covers', () => {
-  /*
-   * The swap is unconditional, so this is the property the table has to hold rather than a branch in the code. A union
-   * named at more length would still be correct to swap in and would no longer be worth swapping, which wants a field
-   * of its own rather than a guard no test could reach.
-   */
-  for (const entry of CATEGORIES) {
-    for (const union of entry.terms.filter((one) => one.covers)) {
-      const covered = (union.covers ?? []).map((id) => entry.terms.find((one) => one.id === id));
-
-      // An id naming no term of its own category would read as a term nobody placed, so the swap would go quiet.
-      expect({ union: union.id, missing: covered.filter((one) => one === undefined).length }).toEqual({
-        union: union.id,
-        missing: 0,
-      });
-
-      const asUnion = union.term.length;
-      const asCovered = covered.map((one) => one?.term.length ?? 0).reduce((sum, one) => sum + one + 1, -1);
-
-      expect({ union: union.id, shorter: asUnion < asCovered }).toEqual({ union: union.id, shorter: true });
-    }
-  }
 });
 
 test('a category arriving at one junction with mixed polarity is left alone', () => {
@@ -583,7 +558,7 @@ test('the page shows the shortened string only where it is shorter, and says not
   expect(current({ ...state(tree), optimise: true })).toMatchObject({
     query: '4',
     rewrites: [['charmander', '4']],
-    lossy: { narrowed: true, widened: false },
+    lossy: { numbered: true, fragment: false },
   });
 
   // Nothing to rewrite still drops the spaces between the clauses, which is shorter than the string the reader saw.

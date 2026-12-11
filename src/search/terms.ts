@@ -13,9 +13,8 @@
  * carries neither, though a species is in exactly one: its terms are dex spans, which `optimise.js` folds into the one
  * span covering them, and declaring the fact would only let the weaker reduction win.
  *
- * A term's `covers` names the terms it is the union of, which `background` is of the two backdrops. It costs that group
- * the exclusivity above, `background` overlapping both the terms it covers, so `background&!locationbackground` is the
- * Event backdrops and a search a reader would want.
+ * `background` is the union of the two backdrops, which costs that group the exclusivity above: `background` overlaps
+ * both of them, so `background&!locationbackground` is the Event backdrops and a search a reader would want.
  *
  * A group's `hue` tints its words in the Search box. Hues rather than the palette's tokens, these being categories of
  * the page's own; `theme.css` owns the colours that carry meaning across pages. Fifteen hues is as far as that carries:
@@ -32,11 +31,17 @@ import POKEMON, { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
 import type { GroupField, Sort } from './view.js';
 
+/**
+ * Whether the game reads a term as written as a tag's whole name as well: `gbl` found 116 in the game on 2026-12-11
+ * (#1606), the 91 caught in GO Battle League and the 25 tagged `GBL`. Letters alone, since the game reads `@special`,
+ * `#`, `4*` and `1-151` by rules of their own, and no search has checked a spelling with a space in it.
+ */
+export const readsAsTag = (written: string) => /^\p{Letter}+$/u.test(written);
+
 export interface Term {
   id: string;
   term: string;
   label: string;
-  covers?: readonly string[];
 
   /**
    * Other words a reader may type to find the chip: a label this label succeeds, or a word that names the thing the
@@ -349,17 +354,12 @@ export const CATEGORIES: readonly Category[] = [
       /**
        * `background` is the union of the two kinds above, so as an inclusion it says nothing picking both does not. It
        * earns its chip on the other side: ruling it out is one clause where refusing both is two, and a search string
-       * has a reader typing it on a phone. `covers` is that union said to `optimise.js`, which writes this in place of
-       * both on whichever side they were picked — so the chip saves those characters for the reader who did click
-       * twice. `profilebackground` is a subset of `background` rather than a third kind beside Location and Event — a
-       * Profile backdrop is already one of those two — so it is not in `covers`, which names the exact partition.
+       * has a reader typing it on a phone. Compact does not write it in place of both, since the game reads each of the
+       * three as a tag's name as well, and `background` would find a Pokémon tagged so where the two would not.
+       * `profilebackground` is a subset of `background` rather than a third kind beside Location and Event — a Profile
+       * backdrop is already one of those two.
        */
-      {
-        id: 'background',
-        term: 'background',
-        label: 'Any Background',
-        covers: ['locationbackground', 'specialbackground'],
-      },
+      { id: 'background', term: 'background', label: 'Any Background' },
     ],
   },
   {
