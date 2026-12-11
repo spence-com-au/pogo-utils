@@ -543,7 +543,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * The box back to pills: whatever is still waiting to be read is read now, and the `&` that was waiting for a clause
-   * that never came is dropped.
+   * that never came is dropped, as is a `cp` or an `@1` left without its number or its move.
    */
   function stopTyping() {
     if (idleRef.current !== null) {
@@ -558,7 +558,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * A row taken in place of the word it was offered for, or the list a kind's row opens. An atom's row leaves the caret
-   * between its brackets, where the list goes straight on to the values it could hold, or says what goes there.
+   * between its brackets, where the list goes straight on to the values it could hold, or says what goes there, and a
+   * range's or a move slot's leaves it where the number or the move goes, and says what that looks like.
    */
   function take(row: Completion, keyed = false) {
     if (row.opens !== undefined) {
@@ -574,14 +575,20 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     }
 
     const after = taken(raw, word, row);
+    const next = wordAt(after.text, after.caret);
 
     typeText(after.text);
     setCaretAt(after.caret);
 
-    if (wordAt(after.text, after.caret)?.atom === undefined) {
-      closeList();
-    } else {
+    if (next?.atom !== undefined) {
       offer(after.text, after.caret, true);
+    } else if (hint(after.text, next) !== undefined) {
+      // A range or a move slot, which wants its number or its move next: no rows, and what goes there said under them.
+      setOffered([]);
+      setWord(next);
+      setActive(-1);
+    } else {
+      closeList();
     }
   }
 
@@ -782,10 +789,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const activeRow = offered[active];
 
   /**
-   * What is said under the list: the help of the row the keyboard is on, or, between a call's brackets with no row to
-   * offer, what goes there.
+   * What is said under the list: the help of the row the keyboard is on, or, with no row to offer between a call's
+   * brackets or after a range's phrase, what goes there.
    */
-  const footer = activeRow?.help ?? (offered.length === 0 ? hint(word) : undefined);
+  const footer = activeRow?.help ?? (offered.length === 0 ? hint(raw, word) : undefined);
 
   return (
     <>

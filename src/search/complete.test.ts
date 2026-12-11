@@ -430,10 +430,50 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
 });
 
 test('between the brackets of a call, what goes there is said, and nowhere else', () => {
-  expect(hint(wordAt('iv(', 3))).toBe(ATOMS.get('iv')?.help);
-  expect(hint(wordAt('shiny & caught(20', 17))).toBe(ATOMS.get('caught')?.help);
-  expect(hint(wordAt('shiny', 5))).toBeUndefined();
-  expect(hint(null)).toBeUndefined();
+  expect(hint('iv(', wordAt('iv(', 3))).toBe(ATOMS.get('iv')?.help);
+  expect(hint('shiny & caught(20', wordAt('shiny & caught(20', 17))).toBe(ATOMS.get('caught')?.help);
+  expect(hint('shiny', wordAt('shiny', 5))).toBeUndefined();
+  expect(hint('', null)).toBeUndefined();
+});
+
+/** What is said with the caret at `|` in `text`. */
+const hintAt = (text: string) => hint(text.replace('|', ''), wordAt(text.replace('|', ''), text.indexOf('|')));
+
+test('a range or a move slot taken from the list says what goes with it, and has it given before it is read', () => {
+  const cp = completions('cp').find((row) => row.label === 'CP');
+  const attack = completions('attack').find((row) => row.label === 'Attack IV');
+  const slot = completions('fast').find((row) => row.writes === '@1');
+
+  expect(hintAt(take('shiny & |', 'cp'))).toBe(cp?.help);
+  expect(hintAt(take('|', 'attack'))).toBe(attack?.help);
+  expect(hintAt(take('|', '@1'))).toBe(slot?.help);
+  expect(awaiting('shiny & cp', 'shiny & cp'.length)).toBe(true);
+  expect(awaiting('attack', 0)).toBe(true);
+  expect(awaiting('@4', 2)).toBe(true);
+
+  // Given one, or a phrase that is a search on its own, there is nothing more to say or wait for.
+  expect(hintAt('cp1500|')).toBeUndefined();
+  expect(hintAt('4|attack')).toBeUndefined();
+  expect(hintAt('@1fire|')).toBeUndefined();
+  expect(hintAt('mega|')).toBeUndefined();
+  expect(awaiting('cp1500', 6)).toBe(false);
+  expect(awaiting('mega', 4)).toBe(false);
+});
+
+test('every range phrase and move slot left without its value is dropped, the phrases that search on their own kept', () => {
+  const dropped = catalogue().filter(
+    (row) => ['Ranges', 'Move slots'].includes(row.kind) && finished(row.writes) === '',
+  );
+
+  // Every one of them alone reads as a nickname, which nobody taking the row meant. HP and the HP IV both write `hp`.
+  expect([...new Set(dropped.map((row) => row.writes))].sort()).toEqual(
+    ['@1', '@2', '@3', '@4', 'age', 'attack', 'buddy', 'candykm', 'countcandy', 'countcandyxl', 'cp', 'defense']
+      .concat(['distance', 'hp', 'maxguard', 'maxmove', 'maxspirit', 'year'])
+      .sort(),
+  );
+  expect(finished('mega')).toBe('mega');
+  expect(finished('count')).toBe('count');
+  expect(finished('dynamax')).toBe('dynamax');
 });
 
 test('a word not yet started is offered the kinds only where the reader asked for them', () => {
@@ -470,6 +510,19 @@ test('a joiner left at the end says nothing yet, and is dropped', () => {
   expect(finished('shiny|lucky;')).toBe('shiny|lucky');
   expect(finished('!')).toBe('!');
   expect(finished('')).toBe('');
+});
+
+test('a range phrase or a move slot with nothing after it is dropped, with its `!` and the joiner tying it on', () => {
+  expect(finished('shiny & cp')).toBe('shiny');
+  expect(finished('shiny & cp & ')).toBe('shiny');
+  expect(finished('cp & shiny')).toBe('shiny');
+  expect(finished('shiny, !@1 & lucky')).toBe('shiny & lucky');
+  expect(finished('fire & attack, hp')).toBe('fire');
+  expect(finished('CP')).toBe('');
+
+  // Given its number or its move, it stays.
+  expect(finished('shiny & cp1500-')).toBe('shiny & cp1500-');
+  expect(finished('4attack & @1fire')).toBe('4attack & @1fire');
 });
 
 test('text is made ready for another clause with one `&`, and an empty box with none', () => {

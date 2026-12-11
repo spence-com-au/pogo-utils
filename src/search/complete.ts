@@ -120,6 +120,19 @@ const SLOT_ROWS: readonly Entry[] = SLOTS.map(([slot, label]) => ({
 }));
 
 /**
+ * What each row that writes a phrase still wanting its value says about that value, by what it writes: the ranges and
+ * the move slots. A phrase that reads as a search on its own is left out, as `mega` and `count` are: alone, `cp` or
+ * `@1` reads as a nickname, which is never what a reader who took the row meant.
+ */
+const UNFINISHED: ReadonlyMap<string, string> = new Map(
+  [...RANGE_ROWS, ...SLOT_ROWS]
+    .filter(({ row }) => words(row.writes).every(({ leaf }) => leaf.kind === 'name'))
+
+    // HP and the HP IV both write `hp`, and the IV's help, said last, says what the other's does and the bars too.
+    .map(({ row }) => [row.writes, row.help ?? ''] as const),
+);
+
+/**
  * The atoms are headed apart as local-only, since the game's search cannot take them and a typed `cost` offers
  * `costume()` beside the `costume` term it can. One the game can always spell, as `tag(…)` is `#…`, goes under its
  * group instead, and `filter(…)` under a heading of its own, being neither.
@@ -368,12 +381,18 @@ export function offers(word: Word | null, owned: Owned, asked: boolean): Complet
   return word.typed.trim() === '' && !asked ? [] : completions(word.typed);
 }
 
+/** The phrase the word is, where it is one still wanting its number or its move: `cp`, `attack` or `@1`. */
+const unfinished = (text: string, word: Word | null) =>
+  word === null || word.atom !== undefined ? undefined : UNFINISHED.get(text.slice(word.start, word.end).toLowerCase());
+
 /**
- * What goes between a call's brackets, where the caret is there and no row is offered for it: what a value of an IV or
- * a date looks like, or that a name is wanted. Said where the reader is about to type it, rather than in a paragraph
- * under the box.
+ * What the value the caret is at looks like, where no row is offered for it: between a call's brackets, what a value of
+ * an IV or a date looks like, or that a name is wanted, and on a range's phrase or a move slot, that a number or a move
+ * goes with it. Said where the reader is about to type it, rather than in a paragraph under the box, so a reader who
+ * took the CP row is told a number goes after it.
  */
-export const hint = (word: Word | null) => (word?.atom === undefined ? undefined : ATOMS.get(word.atom)?.help);
+export const hint = (text: string, word: Word | null) =>
+  word?.atom === undefined ? unfinished(text, word) : ATOMS.get(word.atom)?.help;
 
 /** Whether a character ends a word, which is any of the game's punctuation and nothing else. */
 const breaks = (character: string | undefined) => character !== undefined && Object.hasOwn(PUNCTUATION, character);
@@ -401,9 +420,10 @@ const callAt = (text: string, caret: number) =>
   words(text).find(({ start, end, leaf }) => leaf.kind === 'atom' && start < caret && caret <= end);
 
 /**
- * Whether the caret is between the brackets of a call with nothing in them yet, which is where taking an atom's row
- * leaves it. The page's read on a pause waits while this holds, or it would say the call needs a value before the
- * reader has had a chance to type one; leaving the box reads it all the same.
+ * Whether the caret is where a value is still to be typed: between the brackets of a call with nothing in them yet,
+ * which is where taking an atom's row leaves it, or on a range's phrase or a move slot with nothing after it, which is
+ * where taking one of their rows does. The page's read on a pause waits while this holds, or it would say the call
+ * needs a value, or read `cp` as a nickname, before the reader has had a chance to type one.
  *
  * Only between the brackets: a caret on the name or past the `)` has moved on from the value, and an `iv()` typed whole
  * and left that way is read on the pause as it always was.
@@ -412,7 +432,9 @@ export function awaiting(text: string, caret: number) {
   const word = wordAt(text, caret);
 
   // `wordAt` says where a call's value runs, so the two cannot disagree about what is between its brackets.
-  return word?.atom !== undefined && text.slice(word.start, word.end).trim() === '';
+  return word?.atom === undefined
+    ? unfinished(text, word) !== undefined
+    : text.slice(word.start, word.end).trim() === '';
 }
 
 /**
@@ -495,18 +517,50 @@ export const taken = (text: string, word: Word, completion: Completion) => ({
 /** The characters that join two parts of a query, `&` and `,` and the others the game reads as they do. */
 const JOINERS = Object.keys(PUNCTUATION).filter((key) => PUNCTUATION[key] === 'all' || PUNCTUATION[key] === 'any');
 
-/**
- * The text without the joiner a reader left at its end on the way to another word, which says nothing yet: `shiny &`
- * is the query `shiny` half way to being a longer one, rather than a mistake to refuse.
- */
-export function finished(text: string) {
-  let end = text.length;
+/** Where the joiner nearest `from` stepping by `step` is, past spaces only, or -1 where something else comes first. */
+function joinerFrom(text: string, from: number, step: 1 | -1) {
+  let at = from;
 
-  while (end > 0 && (JOINERS.includes(text[end - 1] ?? '') || space(text[end - 1]))) {
-    end -= 1;
+  while (space(text[at])) {
+    at += step;
   }
 
-  return text.slice(0, end);
+  return JOINERS.includes(text[at] ?? '') ? at : -1;
+}
+
+/**
+ * The text without what a reader left half way on the way to another word, which says nothing yet: the joiner at its
+ * end, as `shiny &` is the query `shiny` half way to being a longer one rather than a mistake to refuse, and a range's
+ * phrase or a move slot with no number or move after it, as a `cp` taken from the list and never given one would
+ * otherwise be read as a nickname. Such a word goes with the joiner that ties it to the rest, and its `!`.
+ */
+export function finished(text: string) {
+  let kept = text;
+
+  for (const { start, end } of words(text).reverse()) {
+    if (unfinished(kept, { start, end, typed: '' }) === undefined) {
+      continue;
+    }
+
+    const from = kept[start - 1] === '!' ? start - 1 : start;
+    const before = joinerFrom(kept, from - 1, -1);
+    const after = before === -1 ? joinerFrom(kept, end, 1) : -1;
+    let to = after === -1 ? end : after + 1;
+
+    while (after !== -1 && space(kept[to])) {
+      to += 1;
+    }
+
+    kept = kept.slice(0, before === -1 ? from : before) + kept.slice(to);
+  }
+
+  let last = kept.length;
+
+  while (last > 0 && (JOINERS.includes(kept[last - 1] ?? '') || space(kept[last - 1]))) {
+    last -= 1;
+  }
+
+  return kept.slice(0, last);
 }
 
 /** The text ready for one more clause: an `&` after what is there, or nothing to type after where nothing is. */
