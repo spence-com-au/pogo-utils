@@ -400,7 +400,8 @@ body[data-page='search'] {
   .output button.save,
   .output button.guide,
   .naming button.confirm,
-  .syntax button.confirm {
+  .syntax button.confirm,
+  .mon-detail button.confirm {
     min-width: 5.75em;
     padding: 0 18px;
     border: 1px solid var(--accent);
@@ -422,7 +423,8 @@ body[data-page='search'] {
   .output button.copy:hover:not(:disabled),
   .output button.save:hover:not(:disabled),
   .naming button.confirm:hover:not(:disabled),
-  .syntax button.confirm:hover {
+  .syntax button.confirm:hover,
+  .mon-detail button.confirm:hover {
     filter: brightness(1.05);
   }
 
@@ -454,7 +456,8 @@ body[data-page='search'] {
   .output button.save:focus-visible,
   .output button.guide:focus-visible,
   .naming button.confirm:focus-visible,
-  .syntax button.confirm:focus-visible {
+  .syntax button.confirm:focus-visible,
+  .mon-detail button.confirm:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
   }
@@ -1241,8 +1244,8 @@ body[data-page='search'] {
   }
 
   /**
-   * A group's card is a button, the whole card opening the group, so it sets aside a button's own font, colour and
-   * alignment for the card's and fills the grid's cell as a Pokémon's card does.
+   * Every card is a button, the whole card opening a group's Pokémon or a Pokémon's detail, so it sets aside a button's
+   * own font, colour and alignment for the card's and fills the grid's cell.
    */
 
   .slot {
@@ -1250,7 +1253,7 @@ body[data-page='search'] {
     min-width: 0;
   }
 
-  button.mon.group {
+  button.mon {
     width: 100%;
     color: inherit;
     font: inherit;
@@ -1258,11 +1261,11 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
-  button.mon.group:hover {
+  button.mon:hover {
     border-color: var(--track);
   }
 
-  button.mon.group:focus-visible {
+  button.mon:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 2px;
   }
@@ -1506,6 +1509,209 @@ body[data-page='search'] {
     font-style: normal;
   }
 
+  /**
+   * A Pokémon's detail: its card drawn large, between the arrows that step through the results, then the rest of what
+   * the export holds of it in titled lists. The dialog scrolls rather than its body, and Close sticks to its foot, as
+   * the help dialog's does. The card's own rules draw the top of it, so the head sheds the card's box.
+   */
+
+  .mon-detail {
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100vh - 48px);
+    overflow: hidden auto;
+  }
+
+  .mon-detail .body {
+    padding: 16px 16px 4px;
+  }
+
+  .mon-detail .head {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .mon-detail .hero {
+    display: grid;
+    width: 100%;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .mon-detail .portrait {
+    width: min(180px, 70%);
+  }
+
+  .mon-detail .overlay {
+    width: 22px;
+    height: 22px;
+  }
+
+  .mon-detail .step {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .mon-detail .step:hover:not(:disabled) {
+    border-color: var(--track);
+  }
+
+  .mon-detail .step:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 2px;
+  }
+
+  .mon-detail .step:disabled {
+    visibility: hidden;
+  }
+
+  .mon-detail h2 {
+    margin: 4px 0 0;
+    font-size: 20px;
+    text-align: center;
+  }
+
+  .mon-detail .lucky-word {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .mon-detail h3 {
+    margin: 18px 0 6px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .mon-detail dl {
+    display: grid;
+    grid-template-columns: 8em minmax(0, 1fr);
+    gap: 6px 12px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .mon-detail dt {
+    color: var(--muted);
+  }
+
+  .mon-detail dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .mon-detail dd .move,
+  .mon-detail dd .line {
+    display: block;
+  }
+
+  .mon-detail dd em {
+    color: var(--muted);
+    font-style: normal;
+  }
+
+  .mon-detail .percent {
+    font-weight: 700;
+  }
+
+  /* The game's appraisal: a bar out of 15 for each stat, orange, and red where it is full. */
+
+  .mon-detail .bars {
+    display: grid;
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  .mon-detail .bar {
+    display: grid;
+    grid-template-columns: 4.5em minmax(0, 1fr) 2.5ch;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .mon-detail .stat {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .mon-detail .track {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--muted) 22%, var(--panel));
+  }
+
+  .mon-detail .fill {
+    display: block;
+    height: 100%;
+    background: #e8932a;
+  }
+
+  .mon-detail .track.full .fill {
+    background: #d9434e;
+  }
+
+  .mon-detail .value {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .mon-detail .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .mon-detail .tag {
+    padding: 1px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 12px;
+  }
+
+  .mon-detail .buttons {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 12px 16px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  /* Close keeps the right-hand end whether or not there is a Pokédex entry to link to. */
+
+  .mon-detail .buttons .close {
+    min-height: 36px;
+    margin-left: auto;
+  }
+
+  .mon-detail .dex-link {
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
   @media (width <= 560px) {
     /**
      * Two columns across a phone's width leaves each card room for honest text and the overlay icons the cards now
@@ -1519,6 +1725,16 @@ body[data-page='search'] {
 
     .mon {
       padding: 8px 6px;
+    }
+
+    /* The detail takes the whole screen, as the Pokédex's entry does, rather than floating over a scrap of the grid. */
+
+    .mon-detail {
+      width: 100vw;
+      max-width: none;
+      height: 100dvh;
+      max-height: none;
+      border-radius: 0;
     }
 
     .output {

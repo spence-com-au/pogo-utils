@@ -20,7 +20,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { Fragment, type VNode } from 'preact';
 
 import { fetchOk, gameData, once } from '../core/browser/fetch.js';
-import type { GameData } from '../core/game-master.mts';
+import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { POKEMON_ICONS } from '../generated.js';
 import type { Icons } from '../pokedex/icons.js';
@@ -29,6 +29,7 @@ import { useInventory } from '../inventory-store.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { judging } from '../search/judge.js';
 import { groupsOf, sampleOf, type Group, type Word } from '../search/groups.js';
+import { cardLabel, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { isLegacyMove } from '../search/terms.js';
 import { GROUP_FIELDS, SORTS, type GroupField, type Sort, type View } from '../search/view.js';
@@ -269,25 +270,50 @@ function Stage({
   );
 }
 
-function Card({ row, sprite, place, of }: { row: Row; sprite: string | null; place: number; of: number }) {
+/**
+ * One Pokémon's card. The whole card is the button that opens its detail, its label telling a screen reader what the
+ * pictures round the sprite show.
+ */
+function Card({
+  row,
+  sprite,
+  place,
+  of,
+  onOpen,
+}: {
+  row: Row;
+  sprite: string | null;
+  place: number;
+  of: number;
+  onOpen: () => void;
+}) {
   const marks = badgesOf(row);
 
   return (
-    <li class={row.lucky ? 'mon lucky' : 'mon'} aria-posinset={place} aria-setsize={of}>
-      {row.lucky && <span class="sr">Lucky</span>}
-      <span class="top">
-        <Overlays marks={marks} corner="top-left" />
-        <span class="cp">
-          <small>CP</small> {row.cp}
+    <li class="slot" aria-posinset={place} aria-setsize={of}>
+      <button
+        type="button"
+        class={row.lucky ? 'mon lucky' : 'mon'}
+        aria-label={cardLabel(
+          row,
+          marks.map(({ label }) => label),
+        )}
+        onClick={onOpen}
+      >
+        <span class="top">
+          <Overlays marks={marks} corner="top-left" />
+          <span class="cp">
+            <small>CP</small> {row.cp}
+          </span>
+          {row.favourite && STAR}
         </span>
-        {row.favourite && STAR}
-      </span>
-      <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} />
-      <span class="name">{shownName(row)}</span>
-      {/* Only a costume the export settled on: an enum it gives without a name lists every candidate, as the sprite
-       * and the judge both read it. The line stays, empty, without one, so every card keeps the same height. */}
-      <span class="costume">{row.costume?.length === 1 ? row.costume[0] : ''}</span>
-      <MovesLine dex={row.dex} form={row.form} moves={row.moves} />
+        <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} />
+        <span class="name">{shownName(row)}</span>
+        {/* Only a costume the export settled on: an enum it gives without a name lists every candidate, as the sprite
+         * and the judge both read it. The line stays, empty, without one, so every card keeps the same height. */}
+        <span class="costume">{row.costume?.length === 1 ? row.costume[0] : ''}</span>
+        <MovesLine dex={row.dex} form={row.form} moves={row.moves} />
+      </button>
     </li>
   );
 }
@@ -538,6 +564,176 @@ function Unchecked({ terms }: { terms: readonly string[] }) {
   );
 }
 
+/** The three IVs as the game's appraisal draws them, a bar out of 15 each, with the number beside it. */
+function Appraisal({ ivs, percent }: { ivs: IVs; percent: number }) {
+  return (
+    <>
+      <span class="percent">{percent}%</span>
+      <span class="bars">
+        {(
+          [
+            ['Attack', ivs.attack],
+            ['Defence', ivs.defense],
+            ['HP', ivs.stamina],
+          ] as const
+        ).map(([name, value]) => (
+          <span key={name} class="bar">
+            <span class="stat">{name}</span>
+            <span
+              class={value === 15 ? 'track full' : 'track'}
+              role="meter"
+              aria-label={name}
+              aria-valuemin={0}
+              aria-valuemax={15}
+              aria-valuenow={value}
+            >
+              <span class="fill" style={{ width: `${(value / 15) * 100}%` }} />
+            </span>
+            <span class="value">{value}</span>
+          </span>
+        ))}
+      </span>
+    </>
+  );
+}
+
+/** One row of a section, drawn the way its kind asks. */
+function FactValue({ fact }: { fact: Fact }) {
+  switch (fact.kind) {
+    case 'text':
+      return <>{fact.text}</>;
+    case 'ivs':
+      return <Appraisal ivs={fact.ivs} percent={fact.percent} />;
+    case 'moves':
+      return (
+        <>
+          {fact.moves.map(({ name, legacy }, index) => (
+            <span key={index} class="move">
+              {name}
+              {legacy && <em> (legacy)</em>}
+            </span>
+          ))}
+        </>
+      );
+    case 'pills':
+      return (
+        <span class="tags">
+          {fact.pills.map((pill) => (
+            <span key={pill} class="tag">
+              {pill}
+            </span>
+          ))}
+        </span>
+      );
+    case 'lines':
+      return (
+        <>
+          {fact.lines.map((line, index) => (
+            <span key={index} class="line">
+              {line}
+            </span>
+          ))}
+        </>
+      );
+  }
+}
+
+/**
+ * What the detail dialog shows of one Pokémon: its card drawn large at the top, between the arrows that step through
+ * the results, then everything else the export holds of it, section by section.
+ */
+function Detail({
+  row,
+  sprite,
+  step,
+  first,
+  last,
+}: {
+  row: Row;
+  sprite: string | null;
+  step: (by: number) => void;
+  first: boolean;
+  last: boolean;
+}) {
+  const marks = badgesOf(row);
+  const prevRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+
+  /*
+   * A step to either end disables the arrow just pressed, which drops the focus out of the dialog and the arrow keys
+   * with it, so it is handed to the other arrow, as the Pokédex's dialog does. With one Pokémon left both are disabled,
+   * and Close takes it.
+   */
+  useEffect(() => {
+    const dialog = prevRef.current?.closest('dialog');
+
+    if (document.activeElement !== document.body || !dialog?.open) {
+      return;
+    }
+
+    if (first && last) {
+      dialog.querySelector<HTMLButtonElement>('.close')?.focus();
+    } else {
+      (last ? prevRef : nextRef).current?.focus();
+    }
+  }, [row.index, first, last]);
+
+  return (
+    <>
+      <div class={row.lucky ? 'mon head lucky' : 'mon head'}>
+        <span class="top">
+          <Overlays marks={marks} corner="top-left" />
+          <span class="cp">
+            <small>CP</small> {row.cp}
+          </span>
+          {row.favourite && STAR}
+        </span>
+        <div class="hero">
+          <button
+            ref={prevRef}
+            type="button"
+            class="step prev"
+            aria-label="Previous Pokémon"
+            disabled={first}
+            onClick={() => step(-1)}
+          >
+            ‹
+          </button>
+          <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} />
+          <button
+            ref={nextRef}
+            type="button"
+            class="step next"
+            aria-label="Next Pokémon"
+            disabled={last}
+            onClick={() => step(1)}
+          >
+            ›
+          </button>
+        </div>
+        <h2 id="monName">{shownName(row)}</h2>
+        {row.lucky && <p class="lucky-word">Lucky</p>}
+      </div>
+
+      {sectionsOf(row).map(({ title, facts }) => (
+        <section key={title} class="facts-section">
+          <h3>{title}</h3>
+          <dl>
+            {facts.map((fact) => (
+              <Fragment key={fact.label}>
+                <dt>{fact.label}</dt>
+                <dd class={fact.kind}>
+                  <FactValue fact={fact} />
+                </dd>
+              </Fragment>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </>
+  );
+}
+
 /**
  * The results of `tree` against the export the 📱 panel holds, laid out as `view` says. `folded` and `onFold` hand the
  * fold in from the page, so the collapsed set carried on storage covers both foldable Search panels through the one
@@ -610,6 +806,17 @@ export function Results({
   const groups = useMemo(() => (matches && grouped ? groupsOf(matches, group, sort) : null), [matches, group, sort]);
   const ungrouped = useMemo(() => (matches && !grouped ? sorted(matches, sort) : []), [matches, grouped, sort]);
   const opened = groups?.find(({ key }) => key === openKey) ?? null;
+
+  /*
+   * The Pokémon whose detail is open, by its row's index, and the cards its arrows step through: the open group's, or
+   * every match where the cards are not grouped. A new search can take it out of that list while it is open, which
+   * leaves it showing with nowhere to step.
+   */
+  const [openMon, setOpenMon] = useState<number | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const cards = opened?.rows ?? (groups === null ? ungrouped : []);
+  const at = openMon === null ? -1 : cards.findIndex(({ index }) => index === openMon);
+  const shown = openMon === null ? null : (rows?.find(({ index }) => index === openMon) ?? null);
 
   // A new grouping is a new set of groups, none of them the one open.
   const fields = group.join(',');
@@ -695,6 +902,91 @@ export function Results({
 
     return () => cancelAnimationFrame(frame);
   }, [openKey]);
+
+  // A search that can no longer list Pokémon has none to show the detail of.
+  useEffect(() => {
+    if (matches === null && openMon !== null) {
+      setOpenMon(null);
+    }
+  }, [matches, openMon]);
+
+  /*
+   * The dialog is opened and shut from the state rather than beside it, as the Pokédex's is, so Escape, Close and a
+   * press on the backdrop all come down to the state going back to none.
+   */
+  useEffect(() => {
+    const dialog = dialogRef.current;
+
+    if (dialog === null) {
+      return;
+    }
+
+    if (shown !== null && !dialog.open) {
+      dialog.showModal();
+    } else if (shown === null && dialog.open) {
+      dialog.close();
+    }
+  }, [shown]);
+
+  /** The grid of Pokémon cards on screen: the open group's, or the ungrouped matches. */
+  const shownGrid = () => sectionRef.current?.querySelector<HTMLElement>('ul.mons:not([hidden])') ?? null;
+
+  /**
+   * Scrolls the page behind the dialog so the card `place` in the grid is in view, so closing the dialog lands where
+   * the reader stepped to. The grid draws only the rows near the window, so the card may not be drawn yet: where it
+   * goes is worked out from its row and the row height instead.
+   */
+  function bringIntoView(place: number) {
+    const list = shownGrid();
+
+    if (list === null) {
+      return;
+    }
+
+    const { height, columns } = shapeOf(list);
+
+    if (height === 0 || columns === 0) {
+      return;
+    }
+
+    const top = list.getBoundingClientRect().top + Math.floor(place / columns) * height;
+    const covered = document.querySelector('.output')?.getBoundingClientRect().bottom ?? 0;
+
+    if (top < covered || top + height > innerHeight) {
+      scrollBy({ top: top - (covered + innerHeight - height) / 2 });
+    }
+  }
+
+  /** Step to the neighbouring card, so the arrows walk the cards in the order the reader sees them. */
+  function step(by: number) {
+    const to = stepFrom(at, by, cards.length);
+    const target = to === null ? undefined : cards[to];
+
+    if (to !== null && target) {
+      setOpenMon(target.index);
+      bringIntoView(to);
+    }
+  }
+
+  /**
+   * Hands the focus back to the card of the Pokémon last shown, which after stepping is not the one pressed, once the
+   * grid has drawn it: it draws by where the window is, so a card scrolled to is drawn a frame or two later.
+   */
+  function refocus(place: number) {
+    const find = (tries: number) => {
+      requestAnimationFrame(() => {
+        const card = shownGrid()?.querySelector<HTMLElement>(`li[aria-posinset="${place + 1}"] button`) ?? null;
+
+        if (card !== null) {
+          card.focus({ preventScroll: true });
+        } else if (tries > 1) {
+          find(tries - 1);
+        }
+      });
+    };
+
+    find(4);
+  }
 
   if (rows === null || found === null || spriteOf === null) {
     return (
@@ -789,7 +1081,9 @@ export function Results({
               key="opened"
               items={opened.rows}
               keyOf={(row) => row.index}
-              card={(row, place, of) => <Card row={row} sprite={spriteOf(row)} place={place} of={of} />}
+              card={(row, place, of) => (
+                <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => setOpenMon(row.index)} />
+              )}
               label={textOf(opened.label)}
             />
           </>
@@ -825,11 +1119,69 @@ export function Results({
             key="matches"
             items={ungrouped}
             keyOf={(row) => row.index}
-            card={(row, place, of) => <Card row={row} sprite={spriteOf(row)} place={place} of={of} />}
+            card={(row, place, of) => (
+              <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => setOpenMon(row.index)} />
+            )}
             label="Matches"
           />
         )}
       </div>
+
+      {/*
+       * One dialog, filled in for whichever Pokémon is open. A modal <dialog> brings the focus trap and Escape to
+       * close. Focus opens on Close rather than on the first button, which is the step back and not where a reader who
+       * has just picked a Pokémon means to be.
+       */}
+      <dialog
+        ref={dialogRef}
+        class="modal mon-detail"
+        aria-labelledby="monName"
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') {
+            step(-1);
+          } else if (event.key === 'ArrowRight') {
+            step(1);
+          }
+        }}
+
+        // A click on the backdrop lands on the dialog itself, as the naming dialog tells the two apart.
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            event.currentTarget.close();
+          }
+        }}
+        onClose={() => {
+          setOpenMon(null);
+
+          if (at !== -1) {
+            refocus(at);
+          }
+        }}
+      >
+        {shown !== null && (
+          <>
+            <div class="body">
+              <Detail
+                row={shown}
+                sprite={spriteOf(shown)}
+                step={step}
+                first={at <= 0}
+                last={at === -1 || at >= cards.length - 1}
+              />
+            </div>
+            <div class="buttons">
+              {shown.dex !== null && (
+                <a class="dex-link" href={pokedexLink(shown.dex)}>
+                  Open in Pokédex
+                </a>
+              )}
+              <button type="button" class="confirm close" autofocus onClick={() => dialogRef.current?.close()}>
+                Close
+              </button>
+            </div>
+          </>
+        )}
+      </dialog>
     </section>
   );
 }
