@@ -10,8 +10,8 @@
  * pills, which is the form worth pressing: a press on one rules it out or back in, its ✕ takes it off and a span's ends
  * are boxes of their own. Pressed anywhere else, it turns into the text of the search, each word tinted by what it
  * reads as and the word at the caret offered whatever it could become (`complete.js`). Leaving it lays the text back
- * out as pills. A word not yet started is offered the catalogue's kinds, each opening its own rows, which is how a
- * reader finds what there is.
+ * out as pills. A word not yet started is offered the catalogue's kinds, each opening its own rows, or being its one
+ * row where it has only one, which is how a reader finds what there is.
  *
  * **The brackets the game has none of are typed here all the same**, because a search is often easier to say that way
  * and `parse.js` reads them either way. So the box keeps the reader's own text while it shows pills, and on the way
@@ -56,6 +56,7 @@ import {
   joined,
   offers,
   ownedBy,
+  startsClause,
   taken,
   tints,
   wordAt,
@@ -85,6 +86,9 @@ const DEFAULT_COLLAPSED: readonly string[] = ['filters'];
  * between the keys of a word, short enough that a pause to look at the results finds them up to date.
  */
 const IDLE = 800;
+
+/** What the space under the box says once a row is taken: how to go on to another term. */
+const NEXT = 'Type `&` to add another term, or `,` to match either.';
 
 /** Names run together as the page's English reads them: `a`, `b` and `c`. */
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
@@ -168,6 +172,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const [offered, setOffered] = useState<readonly Completion[]>([]);
   const [word, setWord] = useState<Word | null>(null);
   const [active, setActive] = useState(-1);
+
+  /**
+   * Whether a row was just taken and nothing typed since, when the space under the box says how to add another term:
+   * the list has closed, and a reader who has not met `&` has nothing on screen to tell them what comes next.
+   */
+  const [picked, setPicked] = useState(false);
 
   /** Where the caret goes once the box has drawn the text it belongs in: into a box just opened, or after a row. */
   const [caretAt, setCaretAt] = useState<number | null>(null);
@@ -304,18 +314,21 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     setOffered([]);
     setWord(null);
     setActive(-1);
+    setPicked(false);
   }
 
   /**
-   * The rows for the word at the caret. A word not yet started is only offered the kinds when the reader asked —
-   * opening the box, or an arrow key — since otherwise every `&` typed would cover the page with them.
+   * The rows for the word at the caret. A word not yet started is offered the kinds where the reader asked — opening
+   * the box, an arrow key, or a joiner just typed (`startsClause`) — and not elsewhere, or a caret moved back into the
+   * spaces of a query would cover the page with them.
    */
   function offer(text: string, caret: number, asked: boolean) {
     const at = wordAt(text, caret);
 
     setWord(at);
-    setOffered(offers(at, { ...owned, filter: named }, asked));
+    setOffered(offers(at, { ...owned, filter: named }, asked || startsClause(text, caret)));
     setActive(-1);
+    setPicked(false);
   }
 
   /**
@@ -580,6 +593,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
     if (wordAt(after.text, after.caret)?.atom === undefined) {
       closeList();
+      setPicked(true);
     } else {
       offer(after.text, after.caret, true);
     }
@@ -785,7 +799,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * What is said under the list: the help of the row the keyboard is on, or, between a call's brackets with no row to
    * offer, what goes there.
    */
-  const footer = activeRow?.help ?? (offered.length === 0 ? hint(word) : undefined);
+  const footer = activeRow?.help ?? (offered.length === 0 ? (hint(word) ?? (picked ? NEXT : undefined)) : undefined);
 
   return (
     <>

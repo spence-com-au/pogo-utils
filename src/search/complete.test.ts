@@ -15,6 +15,7 @@ import {
   joined,
   offers,
   ownedBy,
+  startsClause,
   taken,
   tints,
   wordAt,
@@ -27,8 +28,11 @@ import { isGroup, leafText } from './tree.js';
 /** The rows a word is offered, as what each writes. */
 const writes = (typed: string) => completions(typed).map((row) => row.writes);
 
-/** Every row of every kind, which is the whole catalogue: what a reader can reach without typing a letter. */
-const catalogue = () => browse('').flatMap((kind) => browse(kind.opens ?? '').slice(1));
+/**
+ * Every row of every kind, which is the whole catalogue: what a reader can reach without typing a letter. A kind of one
+ * row is that row in the list of kinds, rather than a row opening it.
+ */
+const catalogue = () => browse('').flatMap((kind) => (kind.opens === undefined ? [kind] : browse(kind.opens).slice(1)));
 
 /** What an export with nothing in it holds, for a test the export plays no part in. */
 const NOTHING: Owned = {};
@@ -65,7 +69,9 @@ test('a word not yet started is offered a row for each kind, each opening the ro
 
   expect(kinds.map((row) => row.label).slice(0, 3)).toEqual(['Status', 'Rarity', 'Team GO Rocket']);
   expect(kinds.map((row) => row.label)).toEqual(expect.arrayContaining(['Type', 'Ranges', 'Local only', 'Move slots']));
-  expect(kinds.every((row) => row.writes === '' && row.opens === row.label)).toBe(true);
+  expect(
+    kinds.filter((row) => row.opens !== undefined).every((row) => row.writes === '' && row.opens === row.label),
+  ).toBe(true);
 
   // A kind names its first few rows, trailing off where there are more.
   expect(kinds.find((row) => row.label === 'Status')?.note).toBe('Shiny, Lucky, Costume…');
@@ -80,13 +86,73 @@ test('a word not yet started is offered a row for each kind, each opening the ro
   expect(browse('')).toEqual(kinds);
 });
 
-test('a kind that is no group follows the group it reads with, and the local-only atoms and the filters close the list', () => {
+test('a kind that is no group follows the group it reads with, and the local-only atoms and the filter close the list', () => {
   const kinds = browse('').map((row) => row.label);
   const from = (kind: string, count: number) => kinds.slice(kinds.indexOf(kind), kinds.indexOf(kind) + count);
 
   expect(from('Appraisal', 3)).toEqual(['Appraisal', 'Ranges', 'Buddy Level']);
   expect(from('Moves', 2)).toEqual(['Moves', 'Move slots']);
-  expect(kinds.slice(-2)).toEqual(['Local only', 'Filters']);
+  expect(kinds.slice(-2)).toEqual(['Local only', 'Filter']);
+});
+
+test('a kind of one row is offered as that row, with nothing to open', () => {
+  const filter = browse('').find((row) => row.writes === 'filter()');
+
+  expect(filter).toMatchObject({ label: 'Filter', kind: 'Filters', caret: 'filter('.length });
+  expect(filter?.opens).toBeUndefined();
+  expect(take('shiny & |', 'filter()')).toBe('shiny & filter(|)');
+
+  // Every kind still opened holds more than one row.
+  for (const kind of browse('').filter((row) => row.opens !== undefined)) {
+    expect(browse(kind.opens ?? '').length, kind.label).toBeGreaterThan(2);
+  }
+});
+
+test('a word is offered under one kind only, a range going with the terms or levels it shares a word with', () => {
+  const kinds = browse('').map((row) => row.opens ?? '');
+
+  expect(browse('Buddy Level').map((row) => row.writes)).toEqual([
+    '',
+    'buddy',
+    'buddy0',
+    'buddy1',
+    'buddy2',
+    'buddy3',
+    'buddy4',
+    'buddy5',
+  ]);
+  expect(browse('Mega and Max').map((row) => row.writes)).toEqual([
+    '',
+    'megaevolve',
+    'dynamax',
+    'gigantamax',
+    'mega',
+    'dynamax',
+    'gigantamax',
+    'maxmove',
+    'maxguard',
+    'maxspirit',
+  ]);
+
+  /*
+   * Each word the game reads, a level's without its number, under one kind. The local-only calls are left out: a
+   * `costume()` is not the game's `costume`, and is filed apart for being one the game cannot take.
+   */
+  const homes = new Map<string, Set<string>>();
+
+  for (const kind of kinds) {
+    const games = browse(kind)
+      .slice(1)
+      .filter((row) => !row.writes.endsWith('()'));
+
+    for (const row of games) {
+      const word = row.writes.replace(/\d+$/u, '');
+
+      homes.set(word, (homes.get(word) ?? new Set()).add(kind));
+    }
+  }
+
+  expect([...homes].filter(([, under]) => under.size > 1)).toEqual([]);
 });
 
 test("a word begun is offered the game's terms ahead of a range or a slot matching it as well", () => {
@@ -193,8 +259,7 @@ test('every row that writes a whole search reads back as the pill it names', () 
    * the parser, and a row reading back as anything but its own pill would put a different search on the cards than the
    * one the list said it would.
    */
-  const unfinished = new Set(['Ranges', 'Local only', 'Move slots']);
-  const whole = catalogue().filter((row) => !unfinished.has(row.kind) && !row.writes.endsWith('()'));
+  const whole = catalogue().filter((row) => row.caret === undefined && row.kind !== 'Move slots');
 
   for (const row of whole) {
     const { tree } = read(row.writes);
@@ -488,6 +553,35 @@ test('a joiner left at the end says nothing yet, and is dropped', () => {
   expect(finished('shiny|lucky;')).toBe('shiny|lucky');
   expect(finished('!')).toBe('!');
   expect(finished('')).toBe('');
+});
+
+test('a joiner just typed starts a clause, where the kinds are offered unasked', () => {
+  const at = (text: string) => startsClause(text, text.length);
+
+  expect([at('shiny&'), at('shiny & '), at('fire,'), at('fire, '), at('shiny|'), at('fire;')]).toEqual([
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+  ]);
+
+  // A word begun, an empty box, a negation and a call's brackets are not a new clause.
+  expect([at('shiny&k'), at(''), at('  '), at('shiny&!'), at('shiny&costume(')]).toEqual([
+    false,
+    false,
+    false,
+    false,
+    false,
+  ]);
+
+  // The caret, not the end of the text, is what counts.
+  expect(startsClause('shiny&lucky', 6)).toBe(true);
+  expect(startsClause('shiny&lucky', 5)).toBe(false);
+
+  // And the word there is offered the kinds, as an empty box is.
+  expect(offers(wordAt('shiny&', 6), {}, startsClause('shiny&', 6))).toEqual(browse(''));
 });
 
 test('text is made ready for another clause with one `&`, and an empty box with none', () => {

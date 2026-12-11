@@ -4,7 +4,7 @@
 
 import { ROWS } from '../testing/export.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { cardLabel, caughtOn, percentOf, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
+import { cardLabel, caughtOn, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
 import { expect, test } from 'vitest';
 
 function row(index: number): Row {
@@ -23,7 +23,7 @@ function said(fact: Fact): string {
     case 'text':
       return `${fact.label}: ${fact.text}`;
     case 'ivs':
-      return `${fact.label}: ${fact.ivs.attack}/${fact.ivs.defense}/${fact.ivs.stamina} ${fact.percent}%`;
+      return `${fact.label}: ${fact.ivs.attack}/${fact.ivs.defense}/${fact.ivs.stamina}`;
     case 'moves':
       return `${fact.label}: ${fact.moves.map(({ name, legacy }) => (legacy ? `${name} (legacy)` : name)).join(', ')}`;
     case 'pills':
@@ -41,12 +41,16 @@ const dialog = (one: Row) =>
 
 test('lays out what the export holds of a Pokémon, section by section', () => {
   expect(dialog(row(2))).toEqual({
-    Stats: ['IVs: 15/15/15 100%', 'Level: 25', 'HP: 120', 'Weight: 34.00 kg', 'Height: 1.30 m', 'Size: XL'],
+    Stats: ['IVs: 15/15/15', 'Level: 25', 'HP: 120', 'Weight: 34.00 kg', 'Height: 1.30 m', 'Size: XL'],
     Moves: ['Fast: Quick Attack', 'Charged: Discharge, Focus Blast'],
     Identity: ['Species: Alolan Marowak', 'Gender: Female', 'Types: Fire / Ghost'],
     History: ['Caught: 13 Sept 2020', 'Traded: Yes', 'Party Play: Caught in a party'],
     Status: ['Tags: [Trade]'],
   });
+});
+
+test('puts who it is first, then its stats', () => {
+  expect(sectionsOf(row(2), AU).map(({ title }) => title)).toEqual(['Identity', 'Stats', 'Moves', 'History', 'Status']);
 });
 
 test('leaves out a row with nothing to say, and a section with no rows left', () => {
@@ -101,12 +105,6 @@ test('says where it stands now, and the notes the export left on it', () => {
     'Hyper Training: In training',
     'Notes: form Foo is not in the game master',
   ]);
-});
-
-test('puts the IVs as a whole percentage of perfect', () => {
-  expect(percentOf({ attack: 15, defense: 15, stamina: 15 })).toBe(100);
-  expect(percentOf({ attack: 15, defense: 14, stamina: 13 })).toBe(93);
-  expect(percentOf({ attack: 0, defense: 0, stamina: 0 })).toBe(0);
 });
 
 test('writes the catch date the reader’s way, on the day it was in their time zone', () => {
