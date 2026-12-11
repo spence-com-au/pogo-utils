@@ -429,15 +429,16 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
   expect(offeredAt('costume(|')).toEqual([]);
 });
 
-test('a call is offered far more values than a word begun is offered rows, the list scrolling past what fits', () => {
+test('a call is offered every costume, form, tag, event or ball, the list scrolling past what fits', () => {
   const forms = Array.from({ length: 80 }, (_, at) => `Form ${at}`);
-  const costumes = Array.from({ length: 30 }, (_, at) => `Costume ${at}`);
-  const owned: Owned = { form: forms, costume: costumes };
+  const nicknames = Array.from({ length: 80 }, (_, at) => `Nickname ${at}`);
+  const owned: Owned = { form: forms, nickname: nicknames };
 
-  expect(offeredAt('form(|', owned)).toHaveLength(50);
-  expect(offeredAt('form(|', owned).map((row) => row.label)).toEqual(forms.slice(0, 50));
-  expect(offeredAt('costume(|', owned)).toHaveLength(30);
-  expect(offeredAt('species(ch|').length).toBeGreaterThan(8);
+  expect(offeredAt('form(|', owned).map((row) => row.label)).toEqual(forms);
+
+  // A nickname the reader gave, and a species from the dex, are narrowed by typing on rather than read through.
+  expect(offeredAt('nickname(|', owned).map((row) => row.label)).toEqual(nicknames.slice(0, 50));
+  expect(offeredAt('species(ch|')).toHaveLength(8);
 });
 
 test('between the brackets of a call, what goes there is said, and nowhere else', () => {

@@ -57,11 +57,13 @@ export interface Completion {
 const LIMIT = 8;
 
 /**
- * How many values a call's brackets are offered, which is many more than a word begun is: the list is the only place a
- * reader sees which costumes, forms, tags or events their export holds, and a costume's name is no guess to narrow by
- * typing on. Beyond what the box has room for, the list scrolls.
+ * How many values a call's brackets are offered, by the atom. The species are the dex's, which typing on narrows, so
+ * they keep a word's `LIMIT`. A nickname the reader gave themselves, so they can narrow it the same way, and an export
+ * can hold hundreds. The rest — costumes, forms, tags, events and balls — are offered all, the list being the only
+ * place a reader sees which of them their export holds, and the rarest, which they are least able to recall, the ones a
+ * cap would cut. Beyond what the box has room for, the list scrolls.
  */
-const VALUES = 50;
+const VALUES: Readonly<Record<string, number>> = { species: LIMIT, nickname: 50 };
 
 /** A row and the other words it answers to, which `wanted` reads and the page has no use for. */
 interface Entry {
@@ -351,7 +353,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const label = ATOMS.get(word.atom)?.label ?? word.atom;
 
   return named(word.atom, word.typed.trim(), owned)
-    .slice(0, VALUES)
+    .slice(0, VALUES[word.atom] ?? Infinity)
     .map((name) => {
       const value = callable(name);
 
