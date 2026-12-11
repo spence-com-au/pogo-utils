@@ -565,10 +565,9 @@ function Unchecked({ terms }: { terms: readonly string[] }) {
 }
 
 /** The three IVs as the game's appraisal draws them, a bar out of 15 each, with the number beside it. */
-function Appraisal({ ivs, percent }: { ivs: IVs; percent: number }) {
+function Appraisal({ ivs }: { ivs: IVs }) {
   return (
     <>
-      <span class="percent">{percent}%</span>
       <span class="bars">
         {(
           [
@@ -603,7 +602,7 @@ function FactValue({ fact }: { fact: Fact }) {
     case 'text':
       return <>{fact.text}</>;
     case 'ivs':
-      return <Appraisal ivs={fact.ivs} percent={fact.percent} />;
+      return <Appraisal ivs={fact.ivs} />;
     case 'moves':
       return (
         <>

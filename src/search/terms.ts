@@ -562,18 +562,19 @@ export const CATEGORIES: readonly Category[] = [
 ];
 
 /**
- * What each buddy level is called, indexed by the number the game searches it as: `buddy3` is a Great Buddy. Only the
- * top four have names — the community phrase list spells the first two "0 = never buddies, 1 = buddies, never leveled
- * up" — so those read as descriptions. The pill's dropdowns are drawn from these, which is the only place a reader
- * meets a buddy level without already knowing what the number means.
+ * What each buddy level is called, indexed by the number the game searches it as: `buddy3` is a Great Buddy. The game
+ * names only the top four — the community phrase list spells the first two "0 = never buddies, 1 = buddies, never
+ * leveled up" — so the first two are named here in the same shape as the four after them. The pill's dropdowns are
+ * drawn from these, which is the only place a reader meets a buddy level without already knowing what the number means.
  *
- * Level 0 is *no buddy level* rather than the phrase list's *never buddies*, because the game puts some Pokémon that
- * have walked as a buddy there too: on one account checked over adb, `buddy0` found 58 more than the Pokémon that never
- * walked, so a reader picking *never a buddy* got Pokémon they once walked (#1613).
+ * Level 1 is *Buddy*: a Pokémon that has been your buddy but has not reached Good. Level 0 is *Not a Buddy*, which
+ * reads as the level rather than the history — it is not the phrase list's *never buddies*, because the game puts some
+ * Pokémon that have walked as a buddy there too: on one account checked over adb, `buddy0` found 58 more than the
+ * Pokémon that never walked, so a reader picking *never a buddy* got Pokémon they once walked (#1613).
  */
 const BUDDY_LEVELS: readonly string[] = [
-  'no buddy level',
-  'buddied but never levelled up',
+  'Not a Buddy',
+  'Buddy',
   'Good Buddy',
   'Great Buddy',
   'Ultra Buddy',
