@@ -2,8 +2,9 @@
  * The search-string builder page: one box at the top that holds the search, and the favourites and the results below.
  *
  * Every clause has to match and any one pill in a clause will do, which is the game's own shape — `&` between clauses,
- * `,` within one — so the pills in the box *are* the clauses, and the string Copy writes says what they say.
- * `cards.js` holds every tree to that shape, a link or a typed query with brackets in it arriving multiplied out.
+ * `,` within one — so the pills in the box are the clauses, and the string Copy writes says what they say. The one
+ * card drawn otherwise is a list of OR'd boxes, as Legacy moves is written, which Copy spreads out into clauses.
+ * `cards.js` holds every tree to that shape, a link or a typed query nested any deeper arriving multiplied out.
  *
  * **The box shows the search two ways, and focus is the hinge.** While the reader is not typing it holds the clauses as
  * pills, which is the form worth pressing: a press on one rules it out or back in, its ✕ takes it off and a span's ends
@@ -36,7 +37,7 @@ import { ticked } from '../ticked.js';
 import { stepped } from '../search/species.js';
 import { RANGES_BY_ID, type Range } from '../search/terms.js';
 import { boxText, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
-import { asCards, cardsOf, pillsOf } from '../search/cards.js';
+import { asCards, cardsOf, holdsBoxes, spelled } from '../search/cards.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import {
   awaiting,
@@ -507,14 +508,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * The box turned to text, with the caret at the end of an `&` waiting for the next clause and the catalogue offered
    * for it. Seeded from the arrangement spelled out only where the reader has no text of their own, so brackets they
-   * typed last time come back with them. *Compact*'s rewrites are deliberately left out — seeding from `query` with it
-   * on would hand `charmander` → `4` back to the next read and replace the pill.
+   * typed last time come back with them. Cards holding boxes are spelled with the brackets that draw them, since the
+   * clauses would come back laid out as clauses. *Compact*'s rewrites are deliberately left out — seeding from `query`
+   * with it on would hand `charmander` → `4` back to the next read and replace the pill.
    *
    * Text that was refused gets no `&`: the reader is coming back to mend it, and one after an open `(pika` would land
    * inside the bracket.
    */
   function startTyping() {
-    const seed = raw === '' ? unshortened : raw;
+    const seed = raw !== '' ? raw : holdsBoxes(root) ? spelled(root) : unshortened;
     const text = rawError === null ? joined(seed) : seed;
 
     setRaw(text);
@@ -736,21 +738,29 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * One clause: a pill on its own, or the pills of which any one will do, drawn together so the `or` between them reads
-   * as holding them apart from the `and` outside. A pill's path is the clause's own where the clause is that one pill,
-   * and a level deeper where it is an `any` of them.
+   * One card, or a part of one: a pill on its own, or a group of them drawn together so the joint between its parts
+   * reads as holding them apart from the `and` outside. An `any` is a clause of alternatives; an `all` is one of the
+   * boxes a card of OR'd boxes holds (`cards.js`), and itself holds pills and clauses. A part's path is its group's
+   * with its own index added.
    */
-  function renderClause(clause: Node, at: number) {
-    if (!isGroup(clause)) {
-      return renderPill(clause, [at]);
+  function renderNode(node: Node, path: Path) {
+    if (!isGroup(node)) {
+      return renderPill(node, path);
     }
 
+    const any = node.junction === 'any';
+
     return (
-      <span class="any" role="group" aria-label="Any of these">
-        {pillsOf(clause).map((leaf, index) => (
+      <span
+        key={pathAttribute(path)}
+        class={any ? 'any' : 'all'}
+        role="group"
+        aria-label={any ? 'Any of these' : 'All of these'}
+      >
+        {node.parts.map((part, index) => (
           <Fragment key={index}>
-            {index > 0 && <span class="joint">or</span>}
-            {renderPill(leaf, [at, index])}
+            {index > 0 && <span class="joint">{any ? 'or' : 'and'}</span>}
+            {renderNode(part, [...path, index])}
           </Fragment>
         ))}
       </span>
@@ -885,7 +895,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 {root.parts.map((clause, at) => (
                   <Fragment key={at}>
                     {at > 0 && <span class="joint">and</span>}
-                    {renderClause(clause, at)}
+                    {renderNode(clause, [at])}
                   </Fragment>
                 ))}
 

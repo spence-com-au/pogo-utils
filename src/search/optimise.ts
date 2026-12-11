@@ -26,6 +26,7 @@
 
 import FAMILIES from '../pokemon/evolutions.json' with { type: 'json' };
 import { CATEGORIES, RANGES_BY_ID, SPAN, type Category, type Term } from './terms.js';
+import { asClauses } from './cards.js';
 import { inGameTerms } from './clauses.js';
 import { dexOf } from './species.js';
 import { isGroup, leafText, whole, type Group, type Leaf, type Node } from './tree.js';
@@ -544,6 +545,8 @@ const EXACT: Lossy = { narrowed: false, widened: false };
  * Empty does not count as shorter: every star rating at once really does reduce to no clause at all, but a blank output
  * box beside cards full of pills reads as a page that has broken rather than as a search for everything.
  *
+ * Boxes are shortened as the clauses they are copied as (`asClauses`), being drawn as written but never sent that way.
+ *
  * `unshortened` is the arrangement written out as it stands, which is what the top input seeds from when the reader
  * focuses an empty box: handed `query` with the toggle on, the next keystroke parses the shortened form and quietly
  * replaces every pill it rewrote. Each atom is as the reader typed it for the same reason, where `query` has the game's
@@ -558,7 +561,7 @@ export function current(state: Search) {
     return { ...plain, unshortened: plain.typed, ...untouched };
   }
 
-  const { state: shortened, rewrites, lossy } = optimise(state);
+  const { state: shortened, rewrites, lossy } = optimise({ ...state, tree: asClauses(state.tree) });
   const shorter = compose(shortened);
   const worth = shorter.query.length > 0 && shorter.query.length < plain.tight.length;
   const shown = worth ? { ...shorter, rewrites, lossy } : { ...plain, query: plain.tight, ...untouched };

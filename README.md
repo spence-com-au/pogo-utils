@@ -260,7 +260,15 @@ arrangement saved as a favourite is that same link, stored under `pogo-utils:sea
 The pills are the game's own shape: clauses that all have to match, each holding pills of which any one will do. A pill
 is required or ruled out, which is one press on its face. That is complete over every search the game can express, and
 deliberately has no third thing in it: a negated group is the other junction with its pills negated — `!(a&b)` is
-`!a,!b` — so a typed query with brackets in it arrives multiplied out into clauses rather than kept as a group.
+`!a,!b`.
+
+One shape more is drawn as it is written rather than as the clauses it comes to: boxes joined by _or_, each holding
+pills and clauses that all have to match. **Legacy moves** is written that way —
+`(pikachu & @grass knot), (grimer,muk,… & @1acid), …` — and drawn as eleven boxes of a species and its move, where its
+clauses would be one of seventeen species and seventeen of the shape `!grimer,@1acid`. Copy still writes those clauses,
+so the string is the same either way. A typed query nested any deeper arrives multiplied out into clauses rather than
+kept as a group. Taking a pill out of a box leaves the rest of the box, and a box down to one pill is that pill on its
+own.
 
 The terms live in one table, [`src/search/terms.ts`](src/search/terms.ts), and the completions are drawn from it, so
 adding or correcting one is still a single line.

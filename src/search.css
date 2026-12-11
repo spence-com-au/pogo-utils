@@ -153,6 +153,22 @@ body[data-page='search'] {
     border-radius: 14px;
   }
 
+  /**
+   * One of the boxes a clause of OR'd boxes holds, whose pills all have to match: a solid line where a clause's is
+   * dashed, and a faint fill, so the `and` inside reads as the box's own and the `or` outside it as the clause's.
+   */
+
+  .output .all {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 3px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--muted) 8%, transparent);
+  }
+
   /** The press to type, which takes the rest of the line so the space after the last pill is a place to press too. */
 
   .output button.add {
