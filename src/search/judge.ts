@@ -881,7 +881,15 @@ export function judging({ rows, data, now }: Collection) {
       // Local-only atom: the registered judge decides, or unsure where the name is unknown — an atom reaches here only
       // through the parser's registered-name rule, so this is the internal-inconsistency path rather than a reader's
       // error.
-      return ATOMS.get(node.name)?.judge(node.value, row) ?? null;
+      const atom = ATOMS.get(node.name);
+
+      // An atom the game can always spell is judged as the name Copy writes for it, so the two cannot disagree:
+      // `tag(keep)` as `#keep`, and `family(pika)` as `+pika`, whose family only the game master here can read.
+      if (atom?.native) {
+        return byName(atom.native(node.value), row);
+      }
+
+      return atom?.judge(node.value, row) ?? null;
     }
 
     if (whole(node)) {

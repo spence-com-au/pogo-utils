@@ -10,8 +10,8 @@
  * pills, which is the form worth pressing: a press on one rules it out or back in, its ✕ takes it off and a span's ends
  * are boxes of their own. Pressed anywhere else, it turns into the text of the search, each word tinted by what it
  * reads as and the word at the caret offered whatever it could become (`complete.js`). Leaving it lays the text back
- * out as pills. A word not yet started is offered the catalogue's kinds, each opening its own rows, which is how a
- * reader finds what there is.
+ * out as pills. A word not yet started is offered the catalogue's kinds, each opening its own rows, or being its one
+ * row where it has only one, which is how a reader finds what there is.
  *
  * **The brackets the game has none of are typed here all the same**, because a search is often easier to say that way
  * and `parse.js` reads them either way. So the box keeps the reader's own text while it shows pills, and on the way

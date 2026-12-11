@@ -265,7 +265,7 @@ test('shadow, purified and costume are the export’s own flags', () => {
   expect(ask('costume', { ...PIKACHU, costume: null })).toBe('yes');
 });
 
-test('powered past 40 is a level above 40, and level 40 itself is not', () => {
+test('powered up past level 40 is a level above 40, and level 40 itself is not', () => {
   const at = (level: number): Row => ({ ...PIKACHU, level, unboostedLevel: level });
 
   expect(ask('candyxl', at(40.5))).toBe('yes');
@@ -273,14 +273,14 @@ test('powered past 40 is a level above 40, and level 40 itself is not', () => {
   expect(ask('candyxl', PIKACHU)).toBe('no');
 });
 
-test('powered past 40 leaves out a Best Buddy at 40 boosted to 41 as the buddy, as the game does (#1586)', () => {
+test('powered up past level 40 leaves out a Best Buddy at 40 boosted to 41 as the buddy, as the game does (#1586)', () => {
   const buddy: Row = { ...DRAGONITE, level: 41, unboostedLevel: 40 };
 
   expect(ask('candyxl', buddy)).toBe('no');
   expect(ask('level(41)', buddy)).toBe('yes');
 });
 
-test('powered past 40 counts the power-ups the export keeps apart from the rest of the multiplier', () => {
+test('powered up past level 40 counts the power-ups the export keeps apart from the rest of the multiplier', () => {
   // The fixture's Dragonite is at 20 on its `cpMultiplier` alone and at 50 with `additionalCpMultiplier` added (#1351).
   expect(DRAGONITE.raw.cpMultiplier).toBeLessThan(DATA.cpm.find(([level]) => level === 40)?.[1] ?? NaN);
   expect(DRAGONITE.level).toBe(50);

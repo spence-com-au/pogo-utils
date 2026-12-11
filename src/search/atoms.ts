@@ -74,7 +74,8 @@ export interface Atom {
 
   /**
    * The name the game reads as this atom, for one whose every value has one: `tag(keep)` is `#keep`. `clauses.ts`
-   * writes that in its place, as it writes `NATIVE`'s terms for the atoms with only some values the game can take.
+   * writes that in its place, as it writes `NATIVE`'s terms for the atoms with only some values the game can take, and
+   * `judge.ts` judges the atom as that name rather than by `judge`, so Copy and the cards always agree.
    */
   native?: (value: string) => string;
 
@@ -176,6 +177,27 @@ const REGISTRY: readonly Atom[] = [
     text,
     (needle, row) => among(needle, row.species === null ? null : [row.species]),
   ),
+
+  /*
+   * The whole evolutionary family of a species, which is the game's `+{name}` spelt as a call: `family(pikachu)` is
+   * `+pikachu`, finding Pichu, Pikachu and Raichu, and `family(raichu)` the same three. The game reads the start of a
+   * name, so `family(char)` is every family with a species starting `char`, as `+char` is. The family lives in the game
+   * master, which `judge.ts` holds, so the atom is judged as the `+` Copy writes for it.
+   */
+  {
+    ...atom(
+      {
+        name: 'family',
+        label: 'Family',
+        description: 'A species and everything it evolves from or into, by the start of any of their names.',
+        example: 'family(pikachu)',
+      },
+      prefix,
+      () => null,
+    ),
+    native: (value) => `+${value.toLowerCase()}`,
+    group: 'evolution',
+  },
 
   /*
    * The form that is not a costume: Alola, Origin, an Unown's letter. An ordinary form has no name and so is no, while

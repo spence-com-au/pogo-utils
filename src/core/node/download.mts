@@ -899,6 +899,17 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
+  // Gigantamax is no form in the game master, so the artwork is the only thing that says which species have it.
+  const gigantamaxIcons: GameData['gigantamaxIcons'] = {};
+
+  for (const icon of index) {
+    const match = /^pm(\d+)\.fGIGANTAMAX\.icon\.png$/.exec(icon);
+
+    if (match) {
+      gigantamaxIcons[Number(match[1])] = { icon, shiny: shinyOf(icon) };
+    }
+  }
+
   const table = templates.find((t) => t.data.playerLevel)?.data.playerLevel?.cpMultiplier ?? [];
   const cpm: [number, number][] = [];
 
@@ -935,6 +946,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     profileBackgrounds: protocol.profileBackgrounds,
     species: [...new Set(forms.map((f) => f.species))],
     speciesIcons,
+    gigantamaxIcons,
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),
     cpm,
