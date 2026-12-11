@@ -21,7 +21,7 @@
  * path goes stale the moment something before it is taken out.
  */
 
-import { RANGES_BY_ID, TERMS_BY_ID, type Range } from './terms.js';
+import { PILLS_BY_ID, RANGES_BY_ID, TERMS_BY_ID, type Range } from './terms.js';
 
 /**
  * How deep a tree may be, which is one number because two readers build one: a fragment a stranger wrote and a typed
@@ -227,10 +227,13 @@ export function whole(leaf: Leaf): boolean {
   return low <= (range.min ?? 0) && high >= range.max;
 }
 
-/** What a pill calls itself on screen, which is the chip's label for a term and the text itself for the other two. */
+/**
+ * What a pill calls itself on screen: a term's label, after its group's name where the label alone says little
+ * (`PILLS_BY_ID`), and the text itself for a name or a call.
+ */
 export function leafLabel(leaf: Leaf): string {
   if (leaf.kind === 'term') {
-    return TERMS_BY_ID.get(leaf.id)?.label ?? leaf.id;
+    return PILLS_BY_ID.get(leaf.id) ?? leaf.id;
   }
 
   if (leaf.kind === 'name') {
