@@ -808,6 +808,12 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
 /**
  * Every stored Pokémon in the export as a row, in the order the export lists them, numbered from 1. Eggs are left out:
  * they are not Pokémon in storage, and the export gives them no `pokemonDisplay` to read.
+ *
+ * These rows are the Pokémon GO's own storage search runs over, so a search and its negation together find every row,
+ * as they do in the game. The box total can be a Pokémon or two higher than the number of rows: against an export of
+ * 13,479 rows, with the box at 13,481, the game's `shiny` found 3,538 and `!shiny` 9,941, which add up to the rows and
+ * not to the box (#1596, #1606). The ones the box counts beyond them are missing from the export and from every search,
+ * so they need no row here.
  */
 export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
   const tags = new Map(snapshot.tags.map((tag) => [tag.id, tag.name]));
