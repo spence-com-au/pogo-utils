@@ -69,6 +69,7 @@ test('an ordinary value says nothing unless the card would say nothing at all', 
   expect(cards(['shiny'])).toEqual(['Not shiny ×11', 'Shiny ×1']);
   expect(cards(['size'])).toEqual(['Average size ×8', 'XXS ×1', 'XL ×2', 'XXL ×1']);
   expect(cards(['alignment'])).toEqual(['Not shadow or purified ×10', 'Purified ×1', 'Shadow ×1']);
+  expect(cards(['max'])).toEqual(['Not Dynamax or Gigantamax ×10', 'Dynamax ×1', 'Gigantamax ×1']);
   expect(cards(['lucky'])).toEqual(['Not lucky ×11', 'Lucky ×1']);
   expect(cards(['background'])).toEqual(['No background ×10', 'Event background ×1', 'Location background ×1']);
 
@@ -101,6 +102,11 @@ test('each field is read off the Pokémon in the words the card can hold', () =>
   );
   expect(named(['species', 'gender', 'lucky'], row(4))).toBe('Deoxys · Lucky');
   expect(named(['species', 'background'], row(2))).toBe('Marowak · Location background');
+
+  // Dynamax and Gigantamax are cards apart, and a Pokémon that is neither says nothing of it.
+  expect(named(['species', 'max'], { max: 'dynamax' })).toBe('Pikachu · Dynamax');
+  expect(named(['species', 'max'], { max: 'gigantamax' })).toBe('Pikachu · Gigantamax');
+  expect(named(['species', 'max'])).toBe('Pikachu');
 
   // A mark is told to a screen reader in words.
   expect(labelOf(row(2), ['gender'])).toEqual([{ text: '♀', spoken: 'Female' }]);
@@ -217,6 +223,8 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   expect(drawn(4, ['species', 'lucky'])).toMatchObject({ lucky: true });
   expect(drawn(5, ['species'])).toMatchObject({ shadow: false });
   expect(drawn(5, ['alignment'])).toMatchObject({ shadow: true, species: 'Charmander' });
+  expect(drawn(1, ['species'], { max: 'gigantamax' })).toMatchObject({ max: null });
+  expect(drawn(1, ['max'], { max: 'gigantamax' })).toMatchObject({ max: 'gigantamax', species: 'Pikachu' });
   expect(drawn(2, ['species'])).toMatchObject({ background: 'none' });
   expect(drawn(2, ['background'])).toMatchObject({ background: 'location', species: 'Marowak' });
 });

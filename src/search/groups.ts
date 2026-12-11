@@ -4,11 +4,11 @@
  * found. Each field takes exactly one value of a Pokémon, which is what keeps any Pokémon from landing in two groups.
  *
  * **A group's label says what its Pokémon have in common, and its ordinary values say nothing.** No costume, the
- * ordinary form, not shiny, an average size, neither shadow nor purified, not lucky and no background leave no word, so
- * a plain Pikachu reads `Pikachu` beside `Pikachu · Party Hat`. Only a label that would be empty that way names them,
- * as `No costume` does when the costume is the one field picked. A value the export cannot settle is a group of its own
- * rather than a guess: a costume numbered past the vended `costumes` table, which could be any the species has had, is
- * grouped under all of them and reads them out as one choice.
+ * ordinary form, not shiny, an average size, neither shadow nor purified, no Max, not lucky and no background leave
+ * no word, so a plain Pikachu reads `Pikachu` beside `Pikachu · Party Hat`. Only a label that would be empty that way
+ * names them, as `No costume` does when the costume is the one field picked. A value the export cannot settle is a
+ * group of its own rather than a guess: a costume numbered past the vended `costumes` table, which could be any the
+ * species has had, is grouped under all of them and reads them out as one choice.
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -113,6 +113,17 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
         ? { key: 'purified', word: said('Purified') }
         : ordinary('Not shadow or purified'),
 
+  max: (row) => {
+    switch (row.max) {
+      case 'dynamax':
+        return { key: 'dynamax', word: said('Dynamax') };
+      case 'gigantamax':
+        return { key: 'gigantamax', word: said('Gigantamax') };
+      default:
+        return ordinary('Not Dynamax or Gigantamax');
+    }
+  },
+
   lucky: (row) => flag(row.lucky, 'Lucky', 'Not lucky'),
 
   // By its kind, in the words the Background pills use: null is a card too new for the game data to say which.
@@ -203,7 +214,7 @@ export function sampleOf({ rows: [first] }: Group, fields: readonly GroupField[]
     lucky: has('lucky') && first.lucky,
     shadow: has('alignment') && first.shadow,
     purified: has('alignment') && first.purified,
-    max: null,
+    max: has('max') ? first.max : null,
     background: has('background') ? first.background : 'none',
   };
 }
