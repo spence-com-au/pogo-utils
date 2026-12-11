@@ -1144,10 +1144,15 @@ export function Results({
           }
         }}
 
-        // A click on the backdrop lands on the dialog itself, as the naming dialog tells the two apart.
+        // A click on the backdrop lands on the dialog itself, but so does one on the gaps between the dialog's own
+        // parts, and on a phone the blank foot of a short entry. Only one outside the dialog's box is the backdrop.
         onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            event.currentTarget.close();
+          const dialog = event.currentTarget;
+          const { left, right, top, bottom } = dialog.getBoundingClientRect();
+          const { clientX: x, clientY: y } = event;
+
+          if (event.target === dialog && (x < left || x > right || y < top || y > bottom)) {
+            dialog.close();
           }
         }}
         onClose={() => {
