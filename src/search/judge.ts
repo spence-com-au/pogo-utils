@@ -10,8 +10,8 @@
  * `!evolve` dropped would match everything, where every Pokémon it touches is one this cannot answer for.
  *
  * Where the game's own matching is not written down this takes the reading that is likeliest and says so beside it: a
- * name matches the start of a species, a nickname or a tag, `@move` the start of a move's name, and `>type` counts
- * the fast move and the first charged move only, as the community phrase list reports.
+ * name matches the start of a species or a nickname, `@move` the start of a move's name, and `>type` counts the fast
+ * move and the first charged move only, as the community phrase list reports.
  */
 
 import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
@@ -21,7 +21,7 @@ import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
-import { IDS_BY_TERM, RANGES_BY_ID } from './terms.js';
+import { IDS_BY_TERM, RANGES_BY_ID, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
 export type Verdict = 'yes' | 'no' | 'unsure';
@@ -143,6 +143,22 @@ const numberOf = (row: Row) => row.dex ?? row.number;
 
 /** Whether any of these slots holds a move the game data has no name for, which is a move all the same. */
 const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move === 'number');
+
+/**
+ * Whether a Pokémon carries a tag named `word`, the whole of the name in any case, which is how the game reads a word
+ * with no `#` in front of it. In the game on 2026-12-11 (#1606), `perfect` found the 492 tagged `Perfect` and `perfec`
+ * none, and `level` found the 35 with a nickname starting `Level` but none of the 41 that `#level` finds. The name is
+ * not folded as a species' is: `dynamax` found the game's 260 and `shadow` its 224, though 10 Pokémon that cannot
+ * Dynamax and 1 that is no Shadow carry a tag spelling the word with a symbol after it.
+ */
+const taggedAs = (word: string, row: Row) => row.tags.some((tag) => tag.toLowerCase() === word.toLowerCase());
+
+/**
+ * A term written as a word, which the game reads as a tag's name as well: `gbl` found 116 in the game on 2026-12-11
+ * (#1606), the 91 caught in GO Battle League and the 25 tagged `GBL`. Letters alone, since the game reads `@special`,
+ * `#`, `4*` and `1-151` by rules of their own, and no search has checked a spelling with a space in it.
+ */
+const WORD = /^\p{Letter}+$/u;
 
 /**
  * Whether the game leaves this pill out of its search: an `@` with nothing after it but a digit, which needs no slot
@@ -725,6 +741,11 @@ export function judging({ rows, data, now }: Collection) {
     }
   }
 
+  /** A term, or where it is written as a word, a tag of that name, which the export always settles. */
+  function termOrTag(id: string, written: string, row: Row): Answer {
+    return (WORD.test(written) && taggedAs(written, row)) || term(id, row);
+  }
+
   function byName(text: string, row: Row): Answer {
     if (text.startsWith('+')) {
       // `+<name>` picks out a family — every form in an evolutionary line shares one, so `+eevee` finds Eevee and
@@ -754,7 +775,7 @@ export function judging({ rows, data, now }: Collection) {
     const asTerm = IDS_BY_TERM.get(text.toLowerCase());
 
     if (asTerm !== undefined) {
-      return term(asTerm, row);
+      return termOrTag(asTerm, text, row);
     }
 
     if (text.startsWith('#')) {
@@ -821,21 +842,16 @@ export function judging({ rows, data, now }: Collection) {
       );
     }
 
-    /*
-     * A bare word is a tag's name as much as a species' or a nickname's: the community phrase list's `{tag}` row is
-     * "Pokemon tagged with {tag} tag", the tag `#` finds. That list notes the game completing a tag's name on its
-     * `#{tag}` row alone, so whether `keep` finds a tag called `Keepers` is inferred rather than written down, and
-     * taken the way a bare word already matches the start of a name. The export names every tag, so a tag only ever
-     * adds a yes.
-     */
-    const named = [row.species, row.nickname].some((one) => one !== null && starts(one, text)) || tagged(text, row);
+    // The start of a species' name or a nickname, or the whole of a tag's, where `#` completes one. The export names
+    // every tag, so a tag only ever adds a yes.
+    const named = [row.species, row.nickname].some((one) => one !== null && starts(one, text)) || taggedAs(text, row);
 
     return named || (row.species === null ? null : false);
   }
 
   function leaf(node: Leaf, row: Row): Answer {
     if (node.kind === 'term') {
-      return term(node.id, row);
+      return termOrTag(node.id, TERMS_BY_ID.get(node.id)?.term ?? '', row);
     }
 
     if (node.kind === 'name') {

@@ -1011,7 +1011,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               </span>
             )}
             {lossy.widened && (
-              <span class="lossy">{' A shortened name also matches nicknames and tags that start with it.'}</span>
+              <span class="lossy">{' A shortened name also matches nicknames that start with it.'}</span>
             )}
           </p>
         </section>
