@@ -99,6 +99,14 @@ export interface Form {
   megaMove?: string;
 
   /**
+   * Every Mega and Primal the form can take, by the `tempEvolution` each is vended with: `[2, 3]` for Charizard's X and
+   * Y. Not every form of a species with a Mega has one: the game master names none on Alolan Raichu, Galarian Slowbro
+   * or Armored Mewtwo, where it names X and Y on the Goggles 2026 Charizard as on the ordinary one. Absent on every
+   * form that takes none, and on every Mega.
+   */
+  tempEvolutions?: readonly number[];
+
+  /**
    * Whether the species takes this form only in battle, as Minior's Meteor shell and Aegislash's Blade: what a change
    * of form mid-battle turns it into. The Pokédex draws one apart from the rest, under `BATTLE-ONLY FORM`. Absent on
    * every other form.

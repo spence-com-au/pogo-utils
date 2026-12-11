@@ -1072,6 +1072,35 @@ test('a form is genderless where its spawns are all genderless', async () => {
   ]);
 });
 
+/**
+ * Charizard's ordinary form and its Goggles 2026 one name Mega Charizard X and Y as the dump has them, its Copy 2019
+ * one names neither, and Hisuian Zorua's one override names no Mega at all.
+ */
+test('a form carries the Megas its own overrides name, and only those', async () => {
+  const megas = { tempEvoOverrides: [{ tempEvoId: 'TEMP_EVOLUTION_MEGA_X' }, { tempEvoId: 'TEMP_EVOLUTION_MEGA_Y' }] };
+  const forms = await formsOf([
+    species('V0006_POKEMON_CHARIZARD_NORMAL', { pokemonId: 'CHARIZARD', form: 'CHARIZARD_NORMAL', ...megas }),
+    species('V0006_POKEMON_CHARIZARD_GOGGLES_2026', {
+      pokemonId: 'CHARIZARD',
+      form: 'CHARIZARD_GOGGLES_2026',
+      ...megas,
+    }),
+    species('V0006_POKEMON_CHARIZARD_COPY_2019', { pokemonId: 'CHARIZARD', form: 'CHARIZARD_COPY_2019' }),
+    species('V0570_POKEMON_ZORUA_HISUIAN', {
+      pokemonId: 'ZORUA',
+      form: 'ZORUA_HISUIAN',
+      tempEvoOverrides: [{ raidBossDistanceOffset: 6 }],
+    }),
+  ]);
+
+  expect(forms.map((f) => [f.species, f.form, f.tempEvolutions])).toStrictEqual([
+    ['Charizard', null, [2, 3]],
+    ['Charizard', 'Goggles 2026', [2, 3]],
+    ['Charizard', 'Copy 2019', undefined],
+    ['Zorua', 'Hisuian', undefined],
+  ]);
+});
+
 test('a form takes the artwork the listing names: trimmed, in full or, for the ordinary form only, bare', async () => {
   const listing = {
     tree: [

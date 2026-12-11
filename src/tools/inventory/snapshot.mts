@@ -442,8 +442,12 @@ export interface Row {
    */
   profileBackground: boolean | null;
 
-  /** Its Mega level, 0 for one never Mega Evolved. */
-  megaLevel: number;
+  /**
+   * The one level the export gives its Mega Evolution, however many Megas `megaEvolved` holds, and null for none: the
+   * user's export of 11 December 2026 gives none on 59 of its 171 Pokémon that have been Mega Evolved, every one a
+   * Raichu, Charizard or Mewtwo, the species with a Mega X and Y.
+   */
+  megaLevel: number | null;
 
   /**
    * The Mega Evolution it took last, by its `tempEvolution` number, and when that ends, in milliseconds since 1970;
@@ -452,10 +456,7 @@ export interface Row {
    */
   tempEvolution: { kind: number; until: number } | null;
 
-  /**
-   * Every Mega Evolution it has taken, by `tempEvolution` number, empty for none. Not `megaLevel` above: the user's
-   * export of 10 December 2026 names Mega Mewtwo X or Y on 48 Mewtwo and gives none of them a Mega level.
-   */
+  /** Every Mega Evolution it has taken, by `tempEvolution` number, empty for none. */
   megaEvolved: readonly number[];
 
   /**
@@ -760,7 +761,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     background,
     profileBackground:
       background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
-    megaLevel: display?.megaEvolutionLevel?.level ?? 0,
+    megaLevel: display?.megaEvolutionLevel?.level ?? null,
     tempEvolution: temporary === 0 ? null : { kind: temporary, until: display?.temporaryEvolutionFinishMs ?? 0 },
     megaEvolved: mon.megaEvolvedForms ?? [],
     ball: named(BALLS, mon.pokeball),

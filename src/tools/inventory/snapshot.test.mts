@@ -325,7 +325,7 @@ test('what only the export knows is read off it', () => {
     party: true,
     defender: false,
     background: 'location',
-    megaLevel: 0,
+    megaLevel: null,
   });
 
   expect(byDex(3)).toMatchObject({ traded: false, hatched: true, defender: true, background: 'none', megaLevel: 2 });
@@ -337,7 +337,7 @@ test('what only the export knows is read off it', () => {
     party: false,
     defender: false,
     background: 'none',
-    megaLevel: 0,
+    megaLevel: null,
   });
 });
 

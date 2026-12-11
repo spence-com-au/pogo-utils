@@ -699,6 +699,14 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
 
     // What a TM teaches the form, which is every move the game's `@special` leaves out.
     const taught = new Set([...(settings.quickMoves ?? []), ...(settings.cinematicMoves ?? [])]);
+
+    // An override with no `tempEvoId` is no Mega: Hisuian Zorua's sets only how far off it stands as a raid boss, and
+    // the Copy 2019 Blastoise's only its camera.
+    const tempEvolutions = (settings.tempEvoOverrides ?? []).flatMap(({ tempEvoId = '' }) => {
+      const kind = TEMPORARY[tempEvoId];
+
+      return kind ? [Number(kind.number)] : [];
+    });
     const form: Form = {
       dex,
       species: strings.get(`pokemon_name_${match[1]}`) ?? titleise(settings.pokemonId),
@@ -773,6 +781,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
       ...(genderless.has(templateId) && { genderless: true }),
       ...(settings.pokemonClass !== undefined &&
         settings.pokemonClass in CLASSES && { pokemonClass: CLASSES[settings.pokemonClass] }),
+      ...(tempEvolutions.length > 0 && { tempEvolutions }),
     };
 
     // A Mega is the ordinary form's, whose bare template and `_NORMAL` one both carry it, as some costumes do too. It
