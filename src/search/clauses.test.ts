@@ -375,6 +375,10 @@ test('names are written by species only where the product is past the cap, and t
   expect(clausesFor(paired)).toEqual([many.join(','), ...many.map((name, at) => `!${name},t${at}`)]);
   expect(readsAsSpecies(paired)).toBe(true);
 
+  // A filter holding that search says so as well, being sent to the game as what it holds.
+  expect(readsAsSpecies(treeOf('filter(Paired)'), new Map([['paired', paired]]))).toBe(true);
+  expect(readsAsSpecies(treeOf('filter(Paired)'), new Map([['paired', few]]))).toBe(false);
+
   // Dex numbers past it are written by species exactly, and pairs with no species in them are refused, so neither is.
   const numbered = any(...many.map((_, at) => all(dex(at + 1), named(`t${at}`))));
 

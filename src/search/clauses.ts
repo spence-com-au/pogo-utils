@@ -32,7 +32,7 @@
  */
 
 import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
-import { expanded, FILTER, isReference, unknown } from './filters.js';
+import { expanded, FILTER, isReference, lookup, unknown, type Lookup } from './filters.js';
 import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
 import { group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -760,10 +760,11 @@ function fitted(node: Node) {
 
 /**
  * Whether a query fits a search box only by reading its names as species, which can miss a Pokémon one name matched by
- * its nickname or tag (`bySpecies`). The page says so under the box, being the one rewrite here that is not exact.
+ * its nickname or tag (`bySpecies`). The page says so under the box, being the one rewrite here that is not exact. A
+ * `filter(…)` is judged by the search it holds, which is what the game is sent.
  */
-export function readsAsSpecies(node: Node): boolean {
-  const { tree, loose } = fitted(node);
+export function readsAsSpecies(node: Node, filters: Lookup = lookup()): boolean {
+  const { tree, loose } = fitted(expanded(node, filters));
 
   return loose && size(tree) <= CLAUSES;
 }

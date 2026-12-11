@@ -30,7 +30,7 @@ import { copyHint } from '../platform.js';
 import { copyable, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { settled, withGroup, type View } from '../search/view.js';
-import { allFilters, isReference, loadCollapsed, storeCollapsed, toggled } from '../search/filters.js';
+import { allFilters, isReference, loadCollapsed, lookup, storeCollapsed, toggled } from '../search/filters.js';
 import { current } from '../search/optimise.js';
 import { read } from '../search/parse.js';
 import { replaceQuery } from '../router.js';
@@ -213,7 +213,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const root = cardsOf(state.tree);
 
   /** Whether the search fits only with its names read as species, which the line under the box says. */
-  const asSpecies = useMemo(() => readsAsSpecies(state.tree), [state.tree]);
+  const asSpecies = useMemo(() => readsAsSpecies(state.tree, lookup(filters.own)), [state.tree, filters.own]);
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
