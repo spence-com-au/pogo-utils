@@ -163,19 +163,18 @@ const IV = numberRangeUpTo(MOST_IV, 'One IV');
 
 const REGISTRY: readonly Atom[] = [
   /*
-   * The costume names on the row, including the costume forms such as Bulbasaur's `Fall 2019`, which the export files
-   * under `costume` too. Several names are a costume the export numbered past the vended `costumes` table, and null one
-   * the game master has no name for at all.
+   * Anywhere in the species' English name and nowhere else: not its form, costume, dex number or family, which have
+   * terms of their own, nor its nickname. A species the game master could not resolve has no name to look in.
    */
   atom(
     {
-      name: 'costume',
-      label: 'Costume (specific)',
-      description: 'A costume, by part of its name.',
-      example: 'costume(holiday)',
+      name: 'species',
+      label: 'Species (contains)',
+      description: 'Part of a species name, anywhere in it. Nicknames are left out.',
+      example: 'species(saur)',
     },
     text,
-    (needle, row) => among(needle, row.costume),
+    (needle, row) => among(needle, row.species === null ? null : [row.species]),
   ),
 
   /*
@@ -191,6 +190,22 @@ const REGISTRY: readonly Atom[] = [
     },
     text,
     (needle, row) => among(needle, row.species === null ? null : row.form === null ? [] : [row.form]),
+  ),
+
+  /*
+   * The costume names on the row, including the costume forms such as Bulbasaur's `Fall 2019`, which the export files
+   * under `costume` too. Several names are a costume the export numbered past the vended `costumes` table, and null one
+   * the game master has no name for at all.
+   */
+  atom(
+    {
+      name: 'costume',
+      label: 'Costume (specific)',
+      description: 'A costume, by part of its name.',
+      example: 'costume(holiday)',
+    },
+    text,
+    (needle, row) => among(needle, row.costume),
   ),
 
   /*
@@ -218,21 +233,6 @@ const REGISTRY: readonly Atom[] = [
   ),
 
   /*
-   * Anywhere in the species' English name and nowhere else: not its form, costume, dex number or family, which have
-   * terms of their own, nor its nickname. A species the game master could not resolve has no name to look in.
-   */
-  atom(
-    {
-      name: 'species',
-      label: 'Species (contains)',
-      description: 'Part of a species name, anywhere in it. Nicknames are left out.',
-      example: 'species(saur)',
-    },
-    text,
-    (needle, row) => among(needle, row.species === null ? null : [row.species]),
-  ),
-
-  /*
    * A tag the reader gave the Pokémon, which is the game's `#{tag}` spelt as a call: `tag(keep)` is `#keep`, judged by
    * the same `tagged` and copied as it. The export names every tag on every Pokémon, so this always answers.
    */
@@ -250,6 +250,29 @@ const REGISTRY: readonly Atom[] = [
     native: (value) => `#${value}`,
     group: 'kept',
   },
+
+  /*
+   * The level, in halves, which the game's search has no term for: the one `levelOf` in `snapshot.mts` reads off the
+   * whole CP multiplier. That takes in a Best Buddy's boost while it is out as the buddy, since the export adds the
+   * boost to `additionalCpMultiplier` and keeps the level without it in `preBoostedAdditionalCpMultiplier`: a Best
+   * Buddy at 40 reads as 41 here, and one at 50 as the 51 `LEVEL_SPAN` runs to.
+   *
+   * So Copy does not write `candyxl` for `level(40.5-)`, as the game's `candyxl` reads the level without the boost. On
+   * the user's account on 10 December 2026, with a Best Buddy Dialga at 40 out as the buddy, the game's `candyxl` found
+   * 82 Pokémon and `level(40.5-)` 83. The 82 were the same Pokémon, among them strong catches at 41 to 45 never powered
+   * up and three at 40.5. The 83rd was the Dialga, which the game left out, though its `cp` found the Dialga by the
+   * boosted CP. `judge.ts` reads `candyxl` off the row's `unboostedLevel` instead, as the game does.
+   */
+  atom(
+    {
+      name: 'level',
+      label: 'Level',
+      description: `The level, from ${LEVEL_SPAN.from} to ${LEVEL_SPAN.to}, halves included.`,
+      example: 'level(40-)',
+    },
+    levelRange,
+    (span, { level }) => holds(span, level),
+  ),
 
   /*
    * The IVs as numbers, where the game's search only has appraisal bars (`4attack`) and stars (`3*`): the three added
@@ -295,29 +318,6 @@ const REGISTRY: readonly Atom[] = [
     },
     IV,
     (span, row) => holds(span, row.iv.stamina),
-  ),
-
-  /*
-   * The level, in halves, which the game's search has no term for: the one `levelOf` in `snapshot.mts` reads off the
-   * whole CP multiplier. That takes in a Best Buddy's boost while it is out as the buddy, since the export adds the
-   * boost to `additionalCpMultiplier` and keeps the level without it in `preBoostedAdditionalCpMultiplier`: a Best
-   * Buddy at 40 reads as 41 here, and one at 50 as the 51 `LEVEL_SPAN` runs to.
-   *
-   * So Copy does not write `candyxl` for `level(40.5-)`, as the game's `candyxl` reads the level without the boost. On
-   * the user's account on 10 December 2026, with a Best Buddy Dialga at 40 out as the buddy, the game's `candyxl` found
-   * 82 Pokémon and `level(40.5-)` 83. The 82 were the same Pokémon, among them strong catches at 41 to 45 never powered
-   * up and three at 40.5. The 83rd was the Dialga, which the game left out, though its `cp` found the Dialga by the
-   * boosted CP. `judge.ts` reads `candyxl` off the row's `unboostedLevel` instead, as the game does.
-   */
-  atom(
-    {
-      name: 'level',
-      label: 'Level',
-      description: `The level, from ${LEVEL_SPAN.from} to ${LEVEL_SPAN.to}, halves included.`,
-      example: 'level(40-)',
-    },
-    levelRange,
-    (span, { level }) => holds(span, level),
   ),
 
   /*
