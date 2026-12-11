@@ -97,6 +97,23 @@ const SLOT_HELP =
   'type wins over a move of the same name, so search `@psychi` for Psychic. After `@4`, a type finds nothing.';
 
 /**
+ * The group a range is filed under in place of Ranges, by the range's id: the Mega level and the Max ones with Mega and
+ * Max, whose `dynamax` and `gigantamax` terms they share a word with. A range with named levels is filed with them
+ * instead, so the `buddy` span sits with `buddy0` to `buddy5`. Each word is then offered under one kind, the one saying
+ * most about it.
+ */
+const FILED: Readonly<Record<string, string>> = {
+  megalevel: 'mega',
+  dynamaxmoves: 'mega',
+  gigantamaxmoves: 'mega',
+  maxmove: 'mega',
+  maxguard: 'mega',
+  maxspirit: 'mega',
+};
+
+const groupLabel = (id: string | undefined) => CATEGORIES.find((one) => one.id === id)?.label;
+
+/**
  * A range whose phrase is empty has no row, there being nothing for it to write: that is the dex, whose spans a reader
  * types as the numbers they are and whose common ones the Generation terms already are.
  */
@@ -104,7 +121,7 @@ const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '')
   row: {
     writes: spanned(range, ''),
     label: range.label,
-    kind: 'Ranges',
+    kind: range.levels === undefined ? (groupLabel(FILED[range.id]) ?? 'Ranges') : range.label,
     help: range.suffix === undefined ? RANGE_HELP : `${RANGE_HELP} ${IV_HELP}`,
     caret: range.prefix.length,
   },
@@ -129,7 +146,7 @@ const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help
   row: {
     writes: `${name}()`,
     label,
-    kind: CATEGORIES.find((one) => one.id === group)?.label ?? heading ?? 'Local only',
+    kind: groupLabel(group) ?? heading ?? 'Local only',
     help,
     caret: name.length + 1,
   },
@@ -154,21 +171,24 @@ const CATALOGUE: readonly Entry[] = [
   ...SLOT_ROWS,
 ];
 
+/** The ranges filed under a group, which go after its terms. */
+const filedUnder = (group: Category) => RANGE_ROWS.filter(({ row }) => row.kind === group.label);
+
 /**
  * The rows that are no group's terms, by the group they follow in the list of kinds: a reader after a CP or an IV is
  * looking where the appraisal's stars are, and one after a move in one slot where the moves are.
  */
 const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
-  appraisal: [...RANGE_ROWS, ...LEVEL_ROWS],
+  appraisal: [...RANGE_ROWS, ...LEVEL_ROWS].filter(({ row }) => !CATEGORIES.some((one) => one.label === row.kind)),
   moves: SLOT_ROWS,
 };
 
 /**
- * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each group
- * followed by the kinds that read with it, then the local-only atoms.
+ * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each group, the
+ * ranges filed with it, then the kinds that read with it, and the local-only atoms last.
  */
 const BY_KIND: ReadonlyMap<string, readonly Completion[]> = [
-  ...CATEGORIES.flatMap((group) => [...termRows(group), ...(FOLLOWING[group.id] ?? [])]),
+  ...CATEGORIES.flatMap((group) => [...termRows(group), ...filedUnder(group), ...(FOLLOWING[group.id] ?? [])]),
   ...ATOM_ROWS,
 ].reduce((kinds, { row }) => {
   kinds.set(row.kind, [...(kinds.get(row.kind) ?? []), row]);
