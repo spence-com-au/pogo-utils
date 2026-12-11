@@ -263,7 +263,7 @@ export const CATEGORIES: readonly Category[] = [
     id: 'evolution',
     label: 'Evolution',
     hue: 265,
-    help: '`New to the Dex` evolves into a species you have not registered.',
+    help: '`New to the Pokédex` evolves into a species you have not registered.',
     terms: [
       {
         id: 'evolve',
@@ -274,7 +274,7 @@ export const CATEGORIES: readonly Category[] = [
       {
         id: 'evolvenew',
         term: 'evolvenew',
-        label: 'New to the Dex',
+        label: 'New to the Pokédex',
         leftToGame:
           'Needs the candy to evolve it now and the species in your Pokédex, which the export does not carry.',
       },
