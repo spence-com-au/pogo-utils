@@ -810,10 +810,9 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
  * they are not Pokémon in storage, and the export gives them no `pokemonDisplay` to read.
  *
  * These rows are the Pokémon GO's own storage search runs over, so a search and its negation together find every row,
- * as they do in the game. The box total can be a Pokémon or two higher than the number of rows: against an export of
- * 13,479 rows, with the box at 13,481, the game's `shiny` found 3,538 and `!shiny` 9,941, which add up to the rows and
- * not to the box (#1596, #1606). The ones the box counts beyond them are missing from the export and from every search,
- * so they need no row here.
+ * as they do in the game. The Pokémon count over the box is higher, because it counts the eggs in incubators too,
+ * though not the other eggs: with 9 eggs, 6 of them incubating, the game's `151` found 2 and `!151` 13,481, and the box
+ * showed 13,489, the 13,483 found and the 6 incubating (#1596).
  */
 export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
   const tags = new Map(snapshot.tags.map((tag) => [tag.id, tag.name]));
