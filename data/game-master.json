@@ -82,7 +82,7 @@
       "dex": 3,
       "species": "Venusaur",
       "form": "Copy 2019",
-      "costume": false,
+      "costume": true,
       "icon": "pm3.fCOPY_2019.icon.png",
       "shiny": null,
       "types": ["Grass", "Poison"],
@@ -164,7 +164,7 @@
       "dex": 4,
       "species": "Charmander",
       "form": "Goggles 2026",
-      "costume": false,
+      "costume": true,
       "icon": "pm4.fGOGGLES_2026.icon.png",
       "shiny": "pm4.fGOGGLES_2026.s.icon.png",
       "types": ["Fire"],
@@ -216,7 +216,7 @@
       "dex": 5,
       "species": "Charmeleon",
       "form": "Goggles 2026",
-      "costume": false,
+      "costume": true,
       "icon": "pm5.fGOGGLES_2026.icon.png",
       "shiny": "pm5.fGOGGLES_2026.s.icon.png",
       "types": ["Fire"],
@@ -270,7 +270,7 @@
       "dex": 6,
       "species": "Charizard",
       "form": "Copy 2019",
-      "costume": false,
+      "costume": true,
       "icon": "pm6.fCOPY_2019.icon.png",
       "shiny": null,
       "types": ["Fire", "Flying"],
@@ -302,7 +302,7 @@
       "dex": 6,
       "species": "Charizard",
       "form": "Goggles 2026",
-      "costume": false,
+      "costume": true,
       "icon": "pm6.fGOGGLES_2026.icon.png",
       "shiny": "pm6.fGOGGLES_2026.s.icon.png",
       "types": ["Fire", "Flying"],
@@ -445,7 +445,7 @@
       "dex": 9,
       "species": "Blastoise",
       "form": "Copy 2019",
-      "costume": false,
+      "costume": true,
       "icon": "pm9.fCOPY_2019.icon.png",
       "shiny": null,
       "types": ["Water"],
@@ -1164,7 +1164,7 @@
       "dex": 25,
       "species": "Pikachu",
       "form": "Copy 2019",
-      "costume": false,
+      "costume": true,
       "icon": "pm25.fCOPY_2019.icon.png",
       "shiny": "pm25.fCOPY_2019.s.icon.png",
       "types": ["Electric"],
@@ -4066,7 +4066,7 @@
       "dex": 54,
       "species": "Psyduck",
       "form": "Swim 2025",
-      "costume": false,
+      "costume": true,
       "icon": "pm54.fSWIM_2025.icon.png",
       "shiny": "pm54.fSWIM_2025.s.icon.png",
       "types": ["Water"],
@@ -38796,6 +38796,7 @@
       "shiny": "pm3.cSPRING_2020_NOEVOLVE.s.icon.png",
       "evolves": false
     },
+    { "dex": 3, "name": "Copy 2019", "icon": "pm3.fCOPY_2019.icon.png", "shiny": null, "evolves": null },
     {
       "dex": 4,
       "name": "Jan 2020",
@@ -38818,6 +38819,13 @@
       "evolves": null
     },
     {
+      "dex": 4,
+      "name": "Goggles 2026",
+      "icon": "pm4.fGOGGLES_2026.icon.png",
+      "shiny": "pm4.fGOGGLES_2026.s.icon.png",
+      "evolves": null
+    },
+    {
       "dex": 5,
       "name": "Jan 2020",
       "icon": "pm5.cJAN_2020_NOEVOLVE.icon.png",
@@ -38832,6 +38840,13 @@
       "evolves": false
     },
     {
+      "dex": 5,
+      "name": "Goggles 2026",
+      "icon": "pm5.fGOGGLES_2026.icon.png",
+      "shiny": "pm5.fGOGGLES_2026.s.icon.png",
+      "evolves": null
+    },
+    {
       "dex": 6,
       "name": "Jan 2020",
       "icon": "pm6.cJAN_2020_NOEVOLVE.icon.png",
@@ -38844,6 +38859,14 @@
       "icon": "pm6.cSPRING_2020_NOEVOLVE.icon.png",
       "shiny": "pm6.cSPRING_2020_NOEVOLVE.s.icon.png",
       "evolves": false
+    },
+    { "dex": 6, "name": "Copy 2019", "icon": "pm6.fCOPY_2019.icon.png", "shiny": null, "evolves": null },
+    {
+      "dex": 6,
+      "name": "Goggles 2026",
+      "icon": "pm6.fGOGGLES_2026.icon.png",
+      "shiny": "pm6.fGOGGLES_2026.s.icon.png",
+      "evolves": null
     },
     {
       "dex": 7,
@@ -38915,6 +38938,7 @@
       "shiny": "pm9.cSUMMER_2018.s.icon.png",
       "evolves": true
     },
+    { "dex": 9, "name": "Copy 2019", "icon": "pm9.fCOPY_2019.icon.png", "shiny": null, "evolves": null },
     {
       "dex": 10,
       "name": "Gofest 2026",
@@ -39215,6 +39239,13 @@
       "name": "Bb 2026",
       "icon": "pm25.fBB_2026.icon.png",
       "shiny": "pm25.fBB_2026.s.icon.png",
+      "evolves": null
+    },
+    {
+      "dex": 25,
+      "name": "Copy 2019",
+      "icon": "pm25.fCOPY_2019.icon.png",
+      "shiny": "pm25.fCOPY_2019.s.icon.png",
       "evolves": null
     },
     {
@@ -39821,6 +39852,13 @@
       "icon": "pm54.cHOLIDAY_2023.icon.png",
       "shiny": "pm54.cHOLIDAY_2023.s.icon.png",
       "evolves": true
+    },
+    {
+      "dex": 54,
+      "name": "Swim 2025",
+      "icon": "pm54.fSWIM_2025.icon.png",
+      "shiny": "pm54.fSWIM_2025.s.icon.png",
+      "evolves": null
     },
     {
       "dex": 55,
