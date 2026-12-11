@@ -496,6 +496,27 @@ export const taken = (text: string, word: Word, completion: Completion) => ({
 const JOINERS = Object.keys(PUNCTUATION).filter((key) => PUNCTUATION[key] === 'all' || PUNCTUATION[key] === 'any');
 
 /**
+ * Whether the caret starts a new clause: nothing typed yet, with an `&` or a comma (or another joiner) in front of it,
+ * spaces allowed between. Typing a joiner is how a reader says they want another term, so the page offers the kinds
+ * there as it does in an empty box, where an empty word anywhere else waits for the reader to ask.
+ */
+export function startsClause(text: string, caret: number) {
+  const word = wordAt(text, caret);
+
+  if (word === null || word.atom !== undefined || word.typed.trim() !== '') {
+    return false;
+  }
+
+  let at = word.start;
+
+  while (at > 0 && space(text[at - 1])) {
+    at -= 1;
+  }
+
+  return JOINERS.includes(text[at - 1] ?? '');
+}
+
+/**
  * The text without the joiner a reader left at its end on the way to another word, which says nothing yet: `shiny &`
  * is the query `shiny` half way to being a longer one, rather than a mistake to refuse.
  */

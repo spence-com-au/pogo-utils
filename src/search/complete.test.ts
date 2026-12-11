@@ -15,6 +15,7 @@ import {
   joined,
   offers,
   ownedBy,
+  startsClause,
   taken,
   tints,
   wordAt,
@@ -470,6 +471,35 @@ test('a joiner left at the end says nothing yet, and is dropped', () => {
   expect(finished('shiny|lucky;')).toBe('shiny|lucky');
   expect(finished('!')).toBe('!');
   expect(finished('')).toBe('');
+});
+
+test('a joiner just typed starts a clause, where the kinds are offered unasked', () => {
+  const at = (text: string) => startsClause(text, text.length);
+
+  expect([at('shiny&'), at('shiny & '), at('fire,'), at('fire, '), at('shiny|'), at('fire;')]).toEqual([
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+  ]);
+
+  // A word begun, an empty box, a negation and a call's brackets are not a new clause.
+  expect([at('shiny&k'), at(''), at('  '), at('shiny&!'), at('shiny&costume(')]).toEqual([
+    false,
+    false,
+    false,
+    false,
+    false,
+  ]);
+
+  // The caret, not the end of the text, is what counts.
+  expect(startsClause('shiny&lucky', 6)).toBe(true);
+  expect(startsClause('shiny&lucky', 5)).toBe(false);
+
+  // And the word there is offered the kinds, as an empty box is.
+  expect(offers(wordAt('shiny&', 6), {}, startsClause('shiny&', 6))).toEqual(browse(''));
 });
 
 test('text is made ready for another clause with one `&`, and an empty box with none', () => {
