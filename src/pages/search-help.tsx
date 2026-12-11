@@ -65,17 +65,17 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
             <code>shiny&amp;lucky</code>
           </dt>
           <dd>
-            <code>&amp;</code> means and: shiny and lucky.
+            <code>&amp;</code> means "and": shiny and lucky.
           </dd>
           <dt>
             <code>fire,water</code>
           </dt>
-          <dd>A comma means or: fire or water.</dd>
+          <dd>A comma means "or": fire or water.</dd>
           <dt>
             <code>!shiny</code>
           </dt>
           <dd>
-            <code>!</code> rules out: not shiny.
+            <code>!</code> means "not": not shiny.
           </dd>
           <dt>
             <code>fire,water&amp;shiny</code>
@@ -160,8 +160,8 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
 
         <h3>Functions</h3>
         <p>
-          Functions search your PGSharp export. Where the game has a search that means the same, Copy writes that
-          instead. Where it has none, Copy is off. A function takes one value, so for two write{' '}
+          Functions are local: they search your PGSharp export, not the game. Where the game has a search that means the
+          same, Copy writes that instead. Where it has none, Copy is off. A function takes one value, so for two write{' '}
           <code>costume(holiday),costume(fall)</code>.
         </p>
         <dl>
