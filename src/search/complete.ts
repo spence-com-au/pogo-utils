@@ -57,13 +57,12 @@ export interface Completion {
 const LIMIT = 8;
 
 /**
- * How many values a call's brackets are offered, by the atom. The species are the dex's, which typing on narrows, so
- * they keep a word's `LIMIT`. A nickname the reader gave themselves, so they can narrow it the same way, and an export
- * can hold hundreds. The rest — costumes, forms, tags, events and balls — are offered all, the list being the only
- * place a reader sees which of them their export holds, and the rarest, which they are least able to recall, the ones a
- * cap would cut. Beyond what the box has room for, the list scrolls.
+ * How many nicknames a call's brackets are offered: the reader gave them, so typing on narrows them, and an export can
+ * hold hundreds. The species keep a word's `LIMIT`, for the same reason. The costumes, forms, tags, events and balls
+ * are offered all, the list being the only place a reader sees which of them their export holds, and the rarest, which
+ * they are least able to recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
  */
-const VALUES: Readonly<Record<string, number>> = { species: LIMIT, nickname: 50 };
+const NICKNAMES = 50;
 
 /** A row and the other words it answers to, which `wanted` reads and the page has no use for. */
 interface Entry {
@@ -333,7 +332,7 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
  */
 function named(atom: string, typed: string, owned: Owned) {
   if (atom === 'species' || atom === 'family') {
-    return matching(typed);
+    return matching(typed).slice(0, LIMIT);
   }
 
   const needle = fold(typed);
@@ -353,7 +352,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const label = ATOMS.get(word.atom)?.label ?? word.atom;
 
   return named(word.atom, word.typed.trim(), owned)
-    .slice(0, VALUES[word.atom] ?? Infinity)
+    .slice(0, word.atom === 'nickname' ? NICKNAMES : Infinity)
     .map((name) => {
       const value = callable(name);
 

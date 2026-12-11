@@ -444,6 +444,7 @@ test('a call is offered every costume, form, tag, event or ball, the list scroll
   // A nickname the reader gave, and a species from the dex, are narrowed by typing on rather than read through.
   expect(offeredAt('nickname(|', owned).map((row) => row.label)).toEqual(nicknames.slice(0, 50));
   expect(offeredAt('species(ch|')).toHaveLength(8);
+  expect(offeredAt('family(ch|')).toHaveLength(8);
 });
 
 test('between the brackets of a call, what goes there is said, and nowhere else', () => {
