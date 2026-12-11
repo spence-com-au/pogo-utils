@@ -22,6 +22,7 @@ import { Fragment, type VNode } from 'preact';
 import { fetchOk, gameData, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
+import { copyText } from '../dom.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import type { Icons } from '../pokedex/icons.js';
@@ -558,25 +559,29 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
  * Pokémon found change.
  */
 function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: readonly Row[]; judge: Judge }) {
-  const [found, setFound] = useState<{ query: string | null; label: string } | null>(null);
+  const [found, setFound] = useState<{ query: string | null; copied: boolean } | null>(null);
+  const codeRef = useRef<HTMLElement>(null);
 
   useEffect(() => setFound(null), [rows, matches]);
+
+  // Where the clipboard refused, the search is selected for the reader to copy themselves, as the hint asks.
+  useLayoutEffect(() => {
+    const node = codeRef.current;
+
+    if (found?.copied === false && node !== null) {
+      const range = document.createRange();
+      const selection = getSelection();
+
+      range.selectNodeContents(node);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    }
+  }, [found]);
 
   async function copy() {
     const query = standIn(rows, matches, judge)?.query ?? null;
 
-    if (query === null) {
-      setFound({ query, label: '' });
-
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(query);
-      setFound({ query, label: 'Copied.' });
-    } catch {
-      setFound({ query, label: `${copyHint(navigator)}.` });
-    }
+    setFound({ query, copied: query !== null && (await copyText(query)) });
   }
 
   if (found?.query === null) {
@@ -590,7 +595,8 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
       </button>
       {found !== null && (
         <span>
-          <code>{found.query}</code> {found.label} It finds these Pokémon while your storage matches this export.
+          <code ref={codeRef}>{found.query}</code> {found.copied ? 'Copied.' : `${copyHint(navigator)}.`} It finds these
+          Pokémon while your storage matches this export.
         </span>
       )}
     </p>
