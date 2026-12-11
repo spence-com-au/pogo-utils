@@ -138,6 +138,9 @@ interface Template {
         questDisplay?: { questRequirementTemplateId?: string }[];
         temporaryEvolution?: string;
 
+        /** The candy the evolution costs, absent where it costs none, as Zygarde's costs Zygarde Cells alone. */
+        candyCost?: number;
+
         /** `MALE` or `FEMALE` on a branch only that gender takes, as Snorunt's to Froslass is `FEMALE`. */
         genderRequirement?: 'MALE' | 'FEMALE';
       }[];
@@ -780,6 +783,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
             ...(branch.genderRequirement !== undefined && {
               gender: branch.genderRequirement === 'MALE' ? 'male' : 'female',
             }),
+            ...(!branch.candyCost && { noCandy: true as const }),
           },
         ];
       }),

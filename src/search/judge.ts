@@ -411,6 +411,12 @@ export function judging({ rows, data, now }: Collection) {
   // form's `allowNoEvolve` names evolves as the ordinary form does: `item&176&costume` finds the one Togetic in April
   // 2020, which Togetic's names, where `item&281` finds 2 and so passes over the male Kirlia in Fall 2020, which
   // Kirlia's does not. A Pokémon whose gender the export leaves unset could go either way on a branch kept to one.
+  //
+  // The game's `item` asks for the candy the evolution costs too, which the export does not carry, so only a branch
+  // costing none settles it. On a second account on 2026-12-11 (#1606), `item&513` found none of the 4 Pansear, which
+  // `513&!countcandy50-` found all of, while `item&515` found both Panpour on the same Unova Stone and 50 candy, and
+  // `item&!countcandy50-` found one Pokémon, a Zygarde, whose evolution costs Zygarde Cells alone. The first account
+  // held the candy for every item evolver, so it matched there either way.
   const evolvesBy = (row: Row, kind: 'item' | 'trade' | 'quest'): Answer => {
     if (row.dex === null) {
       return null;
@@ -418,9 +424,10 @@ export function judging({ rows, data, now }: Collection) {
 
     const branches = (form: Form): Answer => {
       const open = form.evolutions.filter((evolution) => evolution[kind]);
+      const taken = open.filter((evolution) => evolution.gender === undefined || evolution.gender === row.gender);
 
-      if (open.some((evolution) => evolution.gender === undefined || evolution.gender === row.gender)) {
-        return true;
+      if (taken.length > 0) {
+        return kind !== 'item' || taken.some((evolution) => evolution.noCandy) ? true : null;
       }
 
       return open.length > 0 && row.gender === null ? null : false;
