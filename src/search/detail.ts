@@ -1,0 +1,187 @@
+/**
+ * What the Search page's detail dialog says about one of the reader's Pokémon: everything the export holds that its
+ * card has no room for, in the sections the dialog draws, and where its arrows step to. Kept out of the page so the
+ * wording and the stepping are tested without a DOM.
+ *
+ * Only what the export holds is shown. A figure worked out from the game master — a CP at another level, a league
+ * rank — is a different promise, that the working is right, and nothing here makes it.
+ *
+ * A row or a section with nothing to say is left out rather than drawn empty: a Pokémon with no tags shows no Tags
+ * row, and one with no moves recorded shows no Moves section.
+ */
+
+import type { IVs } from '../core/game-master.mts';
+import type { Row } from '../tools/inventory/snapshot.mts';
+import { toHash } from '../router.js';
+import { shownName, withForm } from './results.js';
+import { isLegacyMove } from './terms.js';
+
+/** One move as the dialog lists it, marked where `isLegacyMove` says it can no longer be learned. */
+export interface Move {
+  name: string;
+  legacy: boolean;
+}
+
+/**
+ * One row of a section. Most are a line of text; the few the dialog draws its own way say so by their kind, which
+ * keeps the drawing in the page and the deciding here.
+ */
+export type Fact =
+  | { kind: 'text'; label: string; text: string }
+  | { kind: 'ivs'; label: string; ivs: IVs; percent: number }
+  | { kind: 'moves'; label: string; moves: Move[] }
+  | { kind: 'pills'; label: string; pills: string[] }
+  | { kind: 'lines'; label: string; lines: string[] };
+
+export interface Section {
+  title: string;
+  facts: Fact[];
+}
+
+/** The best IVs a Pokémon can have, 15 in each of three. */
+const PERFECT = 45;
+
+/** How close the IVs are to perfect, as the whole percentage the community quotes them as. */
+export const percentOf = ({ attack, defense, stamina }: IVs) =>
+  Math.round(((attack + defense + stamina) / PERFECT) * 100);
+
+/** A level as the game counts them, in halves: `40`, `40.5`. */
+const levelText = (level: number) => String(Math.round(level * 2) / 2);
+
+/** Two decimal places, as the game shows a weight and a height. */
+const measured = (value: number, unit: string) => `${value.toFixed(2)} ${unit}`;
+
+/** The size badge as the game prints it, and the middle band, which draws none, in words. */
+const SIZES: Record<NonNullable<Row['size']>, string> = {
+  XXS: 'XXS',
+  XS: 'XS',
+  average: 'Average',
+  XL: 'XL',
+  XXL: 'XXL',
+};
+
+/** The gender in words. `none` is a Pokémon the export leaves unset, which says nothing worth a row. */
+const GENDERS: Record<NonNullable<Row['gender']>, string | null> = {
+  male: 'Male',
+  female: 'Female',
+  genderunknown: 'Genderless',
+  none: null,
+};
+
+/**
+ * How a date is written: the reader's own way and time zone on the page, which leaves both to the browser, and pinned
+ * in the tests, which would otherwise read a different day on a machine a few hours either side of UTC.
+ */
+export interface Dating {
+  locale?: string;
+  timeZone?: string;
+}
+
+/** The date it was caught, in the reader's own way of writing a date. */
+export const caughtOn = (caught: number, { locale, timeZone }: Dating = {}) =>
+  new Date(caught).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
+
+const text = (label: string, value: string | null): Fact[] =>
+  value === null || value === '' ? [] : [{ kind: 'text', label, text: value }];
+
+/** A row that is there only when its flag is set, since a row saying No for each would bury the ones that say Yes. */
+const flag = (label: string, set: boolean, value = 'Yes'): Fact[] =>
+  set ? [{ kind: 'text', label, text: value }] : [];
+
+/**
+ * The costume in full where the export settled on one, and every costume it might be where it named an enum the game
+ * master gives several names. The card shows only a settled one; this is the place to say which it could be.
+ */
+function costumeOf(costume: Row['costume']): string | null {
+  if (costume === null || costume.length === 0) {
+    return null;
+  }
+
+  return costume.length === 1 ? (costume[0] ?? null) : `One of: ${costume.join(', ')}`;
+}
+
+function movesOf(row: Row): Fact[] {
+  const move = (name: string): Move => ({ name, legacy: isLegacyMove(row.dex, row.form, name) });
+  const fast = row.moves.fast;
+  const charged = row.moves.charged.filter((name) => name !== '');
+
+  return [
+    ...(fast === null || fast === '' ? [] : [{ kind: 'moves' as const, label: 'Fast', moves: [move(fast)] }]),
+    ...(charged.length === 0 ? [] : [{ kind: 'moves' as const, label: 'Charged', moves: charged.map(move) }]),
+  ];
+}
+
+/** The dialog's sections for `row`, in the order it draws them, each holding at least one row. */
+export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
+  const sections: Section[] = [
+    {
+      title: 'Stats',
+      facts: [
+        { kind: 'ivs', label: 'IVs', ivs: row.iv, percent: percentOf(row.iv) },
+        ...text('Level', levelText(row.level)),
+        ...text('HP', String(row.hp)),
+        ...text('Weight', measured(row.weight, 'kg')),
+        ...text('Height', measured(row.height, 'm')),
+        ...text('Size', row.size === null ? null : SIZES[row.size]),
+      ],
+    },
+    { title: 'Moves', facts: movesOf(row) },
+    {
+      title: 'Identity',
+      facts: [
+        ...text('Nickname', row.nickname),
+        ...text('Species', withForm(row.species ?? 'Unknown', row.form)),
+        ...text('Gender', row.gender === null ? null : GENDERS[row.gender]),
+        ...text('Types', row.types.join(' / ')),
+        ...text('Costume', costumeOf(row.costume)),
+      ],
+    },
+    {
+      title: 'History',
+      facts: [
+        ...text('Caught', caughtOn(row.caught, dating)),
+        ...flag('Traded', row.traded),
+        ...flag('Hatched', row.hatched),
+        ...flag('Party Play', row.party, 'Caught in a party'),
+        ...flag('Best Buddy', row.bestBuddy),
+      ],
+    },
+    {
+      title: 'Status',
+      facts: [
+        ...(row.tags.length === 0 ? [] : [{ kind: 'pills' as const, label: 'Tags', pills: row.tags }]),
+        ...flag('Gym', row.defender, 'Defending a gym'),
+        ...flag('Hyper Training', row.training, 'In training'),
+        ...(row.notes.length === 0 ? [] : [{ kind: 'lines' as const, label: 'Notes', lines: row.notes }]),
+      ],
+    },
+  ];
+
+  return sections.filter(({ facts }) => facts.length > 0);
+}
+
+/**
+ * Where an arrow steps to from `at` in a list of `count`: the neighbour `by` away, or null past either end and for a
+ * Pokémon no longer in the list, which a new search can leave open.
+ */
+export function stepFrom(at: number, by: number, count: number): number | null {
+  const to = at + by;
+
+  return at < 0 || to < 0 || to >= count ? null : to;
+}
+
+/** The Pokédex entry for the species, which the Pokédex opens on from its `n`. */
+export const pokedexLink = (dex: number) => toHash('pokedex', `n=${dex}`);
+
+/**
+ * What a screen reader is told a Pokémon's card is, the card being the button that opens the dialog: the name, the CP
+ * and the marks drawn as pictures round the sprite.
+ */
+export const cardLabel = (row: Row, marks: readonly string[]) =>
+  [
+    shownName(row),
+    `CP ${row.cp}`,
+    ...(row.lucky ? ['Lucky'] : []),
+    ...marks,
+    ...(row.favourite ? ['Favourite'] : []),
+  ].join(', ');
