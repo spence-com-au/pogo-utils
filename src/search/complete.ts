@@ -164,7 +164,7 @@ const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
 
 /**
  * The groups by id in the order the list of kinds offers them, which is not `terms.js`'s: what is searched for most
- * goes first, and what reads together sits together. Status and the four readings of a type lead, the type being what
+ * goes first, and what reads together sits together. Status and the three readings of a type lead, the type being what
  * a raid or a battle is searched for by. The stars and the numbers follow, then what a Pokémon can do — evolve, Mega
  * Evolve or Dynamax, and its moves with their types — then where it came from and what the reader did with it, and
  * last what it is born with: where from, gender and size.
