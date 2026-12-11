@@ -65,12 +65,26 @@ export interface Term {
    * yes or no on every Pokémon the bundled game data knows all of, as `settles.test.ts` holds the judge to.
    */
   leftToGame?: string;
+
+  /**
+   * What a pill holding the term says after its group's name, where that is not the label. The four type groups set
+   * it, so a pill reads `Weak to: Water` rather than `Weak to: < Water`.
+   */
+  pill?: string;
 }
 
 export interface Category {
   id: string;
   label: string;
   hue: number;
+
+  /**
+   * Whether a pill puts the group's `label` in front of each of its terms, for a group whose labels say little on their
+   * own: a pill reading `Kanto` could be a nickname, where `Region: Kanto` says what it asks. A label that already
+   * holds the group's name, as `Any Background` does, is left as it is. A group whose labels say what they are —
+   * `Shiny`, `Gen 1` — is not named, so its pills stay short.
+   */
+  namedOnPill?: true;
   help?: string;
   terms: readonly Term[];
   exclusive?: boolean;
@@ -175,11 +189,18 @@ const TYPES = [
  * can hurt and `@` for a move it carries — so one function writes all four and no type name is transcribed four times.
  *
  * **The mark is in the label as well as in the term.** All four groups share a hue, the wheel having no room for a
- * sixteenth: the mark is what tells a reader that the pill on a card is `<fire` and not `fire`, which the colour
- * can no longer say. It is also the `id` prefix, ids being flat across every group and `fire` belonging to the first.
+ * sixteenth: the mark is what tells a reader that the row in the list is `<fire` and not `fire`, which the colour
+ * can no longer say. A pill names the group in words instead, `Weak to: Fire`, which says the same to a reader who
+ * has not learnt the marks. `id` is the group's own prefix, ids being flat across every group and `fire` belonging to
+ * the first.
  */
 const typeTerms = (id: string, mark: string): Term[] =>
-  TYPES.map((type) => ({ id: `${id}${type}`, term: `${mark}${type}`, label: `${mark} ${capitalise(type)}`.trim() }));
+  TYPES.map((type) => ({
+    id: `${id}${type}`,
+    term: `${mark}${type}`,
+    label: `${mark} ${capitalise(type)}`.trim(),
+    pill: capitalise(type),
+  }));
 
 /** Why the four kinds of raid are left to the game, which still read no on a Pokémon from no raid at all. */
 const RAID_KIND = 'The export says a Pokémon came from a raid, not which kind of raid.';
@@ -247,6 +268,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'appraisal',
     label: 'Appraisal',
+    namedOnPill: true,
     hue: 145,
     exclusive: true,
     exhaustive: true,
@@ -349,6 +371,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'background',
     label: 'Background',
+    namedOnPill: true,
     hue: 220,
     help: '`Any Background` matches either kind. `Profile` is the subset also visible on the trainer profile.',
     terms: [
@@ -407,6 +430,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'gender',
     label: 'Gender',
+    namedOnPill: true,
     hue: 344,
     exclusive: true,
 
@@ -426,6 +450,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'size',
     label: 'Size',
+    namedOnPill: true,
     hue: 52,
     exclusive: true,
     help: 'Most Pokémon are none of these, so ruling one out barely narrows a search.',
@@ -439,6 +464,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'form',
     label: 'Region',
+    namedOnPill: true,
     hue: 320,
 
     /*
@@ -471,6 +497,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'type',
     label: 'Type',
+    namedOnPill: true,
     hue: 175,
     exhaustive: true,
     terms: typeTerms('', ''),
@@ -478,6 +505,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'weakto',
     label: 'Weak to',
+    namedOnPill: true,
     hue: 175,
     help: 'Counts both of its types, so a Fire and Water Pokémon is not `<water`.',
     terms: typeTerms('weak', '<'),
@@ -485,6 +513,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'strongagainst',
     label: 'Strong against',
+    namedOnPill: true,
     hue: 175,
     help:
       'Has a move that is super effective against this type. The community phrase list reports that the second ' +
@@ -494,6 +523,7 @@ export const CATEGORIES: readonly Category[] = [
   {
     id: 'movetype',
     label: 'Move type',
+    namedOnPill: true,
     hue: 175,
 
     /*
@@ -936,6 +966,21 @@ export const RANGES_BY_ID: ReadonlyMap<string, Range> = new Map(RANGES.map((rang
  */
 export const TERMS_BY_ID: ReadonlyMap<string, Term> = new Map(
   CATEGORIES.flatMap((group) => group.terms).map((term) => [term.id, term]),
+);
+
+/**
+ * What a pill holding each term says, by the term's id: its `pill` or label, after its group's `label` where the group
+ * is `namedOnPill` and the text does not already hold it. All pill wording is built here, from the group's one name.
+ */
+export const PILLS_BY_ID: ReadonlyMap<string, string> = new Map(
+  CATEGORIES.flatMap(({ label: group, namedOnPill, terms }) =>
+    terms.map(({ id, label, pill }) => {
+      const text = pill ?? label;
+      const named = namedOnPill === undefined || text.toLowerCase().includes(group.toLowerCase());
+
+      return [id, named ? text : `${group}: ${text}`] as const;
+    }),
+  ),
 );
 
 /**

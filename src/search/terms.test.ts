@@ -24,6 +24,7 @@ import {
   bounded,
   CATEGORIES,
   IDS_BY_TERM,
+  PILLS_BY_ID,
   isLegacyMove,
   LEGACY_MOVES,
   RANGES,
@@ -55,9 +56,10 @@ test('every help sentence closes the backticks it opens', () => {
 });
 
 /**
- * A pill on the canvas is its label and nothing else — the heading the chip sits under is not drawn there, and the four
- * type groups share a hue, so neither position nor colour says which group a pill came from. So a label that reads as
- * a quantifier names nothing a reader can act on: *Safe to transfer* would draw `!background` as a pill reading `Any`.
+ * A pill on the canvas is its label, with the group's name in front only where the group is `namedOnPill` — most are
+ * not, and the four type groups share a hue, so neither position nor colour says which group a pill came from. So a
+ * label that reads as a quantifier names nothing a reader can act on: *Safe to transfer* would draw `!background` as
+ * a pill reading `Any`.
  */
 test('no label leans on the heading above it to say what it is', () => {
   const bare = new Set(['all', 'any', 'both', 'either', 'neither', 'none']);
@@ -69,6 +71,16 @@ test('no label leans on the heading above it to say what it is', () => {
     leaning: [],
     caught: true,
     some: true,
+  });
+});
+
+/** Two pills reading alike would be two searches a reader cannot tell apart on the canvas. */
+test('no two terms’ pills read the same, and every term has one', () => {
+  const pills = [...PILLS_BY_ID.values()];
+
+  expect({ size: PILLS_BY_ID.size, duplicated: pills.length - new Set(pills).size }).toEqual({
+    size: TERMS_BY_ID.size,
+    duplicated: 0,
   });
 });
 
