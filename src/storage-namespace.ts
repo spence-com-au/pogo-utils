@@ -12,3 +12,9 @@
 export const NAMESPACE = 'pogo-utils';
 
 export const KEY_PREFIX = `${NAMESPACE}:`;
+
+/**
+ * Where this app keeps what holds only in the browser that kept it: a picked file's handle, which points at a file on
+ * this device and is not JSON. Outside `KEY_PREFIX`, so a backup, which sweeps that prefix alone, leaves it behind.
+ */
+export const LOCAL_PREFIX = `${NAMESPACE}-local:`;
