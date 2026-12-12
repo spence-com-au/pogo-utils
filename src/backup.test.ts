@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { applyBackup, backupName, ownedKeys, parseBackup, restoreBackup, writeBackup } from './backup.js';
 import { KEYS, loadPrefs, persist, type Prefs } from './event-prefs.js';
 import { databaseNames, inStore, readDatabase, replaceDatabase } from './indexed-db.js';
+import { LOCAL_PREFIX } from './storage-namespace.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
 let storage: FakeStorage;
@@ -543,6 +544,20 @@ test('a database in the namespace round-trips, and one outside it is neither car
   expect(await restoreBackup(text, () => {})).toBe(1);
   expect(await databaseNames()).toEqual(['pogo-utils:inventory']);
   expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
+});
+
+/** What belongs to this browser alone, a picked file's handle, stays behind: it points at a file on this device. */
+test('a database under the local prefix is neither carried nor touched', async () => {
+  await replaceDatabase(`${LOCAL_PREFIX}export-file`, { picked: { latest: { modified: 1 } } });
+  await replaceDatabase('pogo-utils:inventory', INVENTORY);
+
+  const text = await writeBackup();
+  const { databases } = JSON.parse(text) as { databases: Record<string, unknown> };
+
+  expect(Object.keys(databases)).toEqual(['inventory']);
+
+  await restoreBackup(text, () => {});
+  expect(await readDatabase(`${LOCAL_PREFIX}export-file`)).toEqual({ picked: { latest: { modified: 1 } } });
 });
 
 /**

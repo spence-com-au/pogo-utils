@@ -2,8 +2,10 @@
  * The inventory store's own wiring: that a read reaches the phone for the export at its path, hands the bytes to the
  * converter and the fetched game master, and lands the rows — that a failed read keeps the underlying reason — and
  * that each phone the phone store comes to hold is read, but not the one a battle hands back, and that the latest read
- * is kept in IndexedDB for the next visit. The converter and the game master are stood in for, since
- * `snapshot.test.mts` holds the conversion itself.
+ * is kept in IndexedDB for the next visit, as is a file picked where the browser can keep one, read again once it has
+ * changed. The converter and the game master are stood in for, since `snapshot.test.mts` holds the conversion itself,
+ * and so are the browser's file picker and where the picked file is kept, a file handle being no value fake-indexeddb
+ * can hold.
  */
 
 import { IDBFactory } from 'fake-indexeddb';
@@ -17,10 +19,19 @@ const mocks = vi.hoisted(() => ({
   gameData: vi.fn(),
   parseSnapshot: vi.fn(),
   rowsOf: vi.fn(),
+  pickFile: vi.fn(),
+  keptFile: vi.fn(),
+  keepFile: vi.fn(),
 }));
 
 vi.mock('./chunks.js', () => ({ loadChunk: mocks.loadChunk }));
 vi.mock('./core/browser/fetch.js', () => ({ gameData: mocks.gameData }));
+vi.mock('./export-file.js', async (actual) => ({
+  ...(await actual<typeof import('./export-file.js')>()),
+  pickFile: mocks.pickFile,
+  keptFile: mocks.keptFile,
+  keepFile: mocks.keepFile,
+}));
 vi.mock('./tools/inventory/snapshot.mts', async (actual) => ({
   ...(await actual<typeof import('./tools/inventory/snapshot.mts')>()),
   parseSnapshot: mocks.parseSnapshot,
@@ -88,13 +99,23 @@ const kept = (rows: unknown) =>
     return next;
   });
 
+/** The picked file kept for the next visit, as `keepFile` left it. */
+let keptPick: unknown = null;
+
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());
   phones = new PhoneStore();
+  keptPick = null;
   mocks.loadChunk.mockImplementation((load: () => Promise<unknown>) => load());
   mocks.parseSnapshot.mockReturnValue({});
   mocks.gameData.mockResolvedValue({});
   mocks.rowsOf.mockReturnValue([{ dex: 25 }]);
+  mocks.keptFile.mockImplementation(() => Promise.resolve(keptPick));
+  mocks.keepFile.mockImplementation((value: unknown) => {
+    keptPick = value;
+
+    return Promise.resolve();
+  });
 });
 
 afterEach(() => {
@@ -947,4 +968,214 @@ test('a visit with nothing kept leaves no database behind', async () => {
   await new InventoryStore(phones).restore();
 
   expect(await indexedDB.databases()).toEqual([]);
+});
+
+/**
+ * A file handle as Chrome's picker hands one out: its file holds `text`, last changed at `modified`, and the browser
+ * answers `permission` when asked whether it may be read, then `answer` when a press asks the reader. Each read of the
+ * file waits for `gate` where it is set, and throws `fails` where that is.
+ */
+function picked(name = 'PGSStats.json') {
+  const file = {
+    text: 'the export',
+    modified: 1,
+    permission: 'granted' as PermissionState,
+    answer: 'granted' as PermissionState,
+    gate: null as Promise<void> | null,
+    fails: null as Error | null,
+  };
+
+  const handle = {
+    kind: 'file',
+    name,
+    getFile: async () => {
+      await file.gate;
+
+      if (file.fails !== null) {
+        throw file.fails;
+      }
+
+      return new File([file.text], name, { lastModified: file.modified });
+    },
+    queryPermission: async () => file.permission,
+    requestPermission: async () => (file.permission = file.answer),
+  } as unknown as FileSystemFileHandle;
+
+  return { file, handle };
+}
+
+/** A browser whose own picker hands back `handle`, as Chrome's does, so a picked file can be kept. */
+function picker(handle: FileSystemFileHandle | null) {
+  vi.stubGlobal('showOpenFilePicker', () => {});
+  mocks.pickFile.mockResolvedValue(handle);
+}
+
+test('a file picked is read, and kept to read again on the next visit', async () => {
+  const { handle } = picked();
+  picker(handle);
+
+  const store = new InventoryStore(phones);
+  await store.pick();
+
+  expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: false });
+  expect(keptPick).toStrictEqual({ handle, modified: 1 });
+});
+
+test('a picker dismissed reads nothing and keeps nothing', async () => {
+  picker(null);
+
+  const store = new InventoryStore(phones);
+  await store.pick();
+
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(store.file).toBeNull();
+  expect(keptPick).toBeNull();
+});
+
+test('a picker that fails says why', async () => {
+  picker(null);
+  mocks.pickFile.mockRejectedValue(new Error('not from a press'));
+
+  const store = new InventoryStore(phones);
+  await store.pick();
+
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not open that file: not from a press' });
+});
+
+test('the next visit reads the kept file again only once it has changed', async () => {
+  const { file, handle } = picked();
+  picker(handle);
+  keptPick = { handle, modified: 1 };
+
+  const store = new InventoryStore(phones);
+  await store.checkFile();
+
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
+  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: false });
+
+  file.text = 'the newer export';
+  file.modified = 2;
+  await store.checkFile();
+
+  expect(mocks.parseSnapshot).toHaveBeenCalledWith('the newer export');
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(keptPick).toStrictEqual({ handle, modified: 2 });
+
+  // Looked for once a visit: the second check asked the file, not IndexedDB.
+  expect(mocks.keptFile).toHaveBeenCalledTimes(1);
+});
+
+test('a check that finds the kept file unchanged redraws nothing', async () => {
+  const { handle } = picked();
+  picker(handle);
+
+  const store = new InventoryStore(phones);
+  await store.pick();
+
+  const emits = store.emits;
+  await store.checkFile();
+
+  expect(store.emits).toBe(emits);
+});
+
+test('a kept file the browser would ask about waits for Refresh, which asks', async () => {
+  const { file, handle } = picked();
+  picker(handle);
+  keptPick = { handle, modified: 1 };
+  file.permission = 'prompt';
+
+  const store = new InventoryStore(phones);
+  await store.checkFile();
+
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
+  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: true });
+
+  await store.refreshFile();
+
+  // Read though it has not changed, Refresh being asked for.
+  expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
+  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: false });
+});
+
+test('a Refresh the browser does not allow says so, and reads nothing', async () => {
+  const { file, handle } = picked();
+  picker(handle);
+  keptPick = { handle, modified: 1 };
+  file.permission = 'prompt';
+  file.answer = 'denied';
+
+  const store = new InventoryStore(phones);
+  await store.checkFile();
+  await store.refreshFile();
+
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'the browser did not allow reading PGSStats.json' });
+  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: true });
+});
+
+test('a kept file that can no longer be read says why, and the rows stay', async () => {
+  const { file, handle } = picked();
+  picker(handle);
+
+  const store = new InventoryStore(phones);
+  await store.pick();
+
+  file.fails = new Error('the file is gone');
+  await store.checkFile();
+
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read PGSStats.json: the file is gone' });
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+});
+
+test('Forget drops the kept file with the rows, so the next visit reads nothing', async () => {
+  const { handle } = picked();
+  picker(handle);
+
+  const store = new InventoryStore(phones);
+  await store.pick();
+  await store.clear();
+
+  expect(store.file).toBeNull();
+  expect(keptPick).toBeNull();
+
+  mocks.parseSnapshot.mockClear();
+  const next = new InventoryStore(new PhoneStore());
+  await next.checkFile();
+
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
+  expect(next.file).toBeNull();
+});
+
+test('a check that a Forget overtook neither reads the file nor keeps it', async () => {
+  const { file, handle } = picked();
+  picker(handle);
+  keptPick = { handle, modified: 1 };
+  file.modified = 2;
+
+  let release = () => {};
+  file.gate = new Promise((resolve) => (release = resolve));
+
+  const store = new InventoryStore(phones);
+  const checking = store.checkFile();
+
+  await vi.waitFor(() => expect(mocks.keptFile).toHaveBeenCalled());
+  await store.clear();
+  release();
+  await checking;
+
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
+  expect(store.file).toBeNull();
+  expect(keptPick).toBeNull();
+});
+
+test('a browser that cannot keep a file never looks for one', async () => {
+  const store = new InventoryStore(phones);
+  await store.checkFile();
+  await store.clear();
+
+  expect(mocks.keptFile).not.toHaveBeenCalled();
+  expect(mocks.keepFile).not.toHaveBeenCalled();
 });
