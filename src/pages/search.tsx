@@ -48,7 +48,7 @@ import { current } from '../search/optimise.js';
 import { read } from '../search/parse.js';
 import { replaceQuery } from '../router.js';
 import { ticked } from '../ticked.js';
-import { stepped } from '../search/species.js';
+import { stepped, tabbed } from '../search/species.js';
 import type { Judge } from '../search/stand-in.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID, type Range } from '../search/terms.js';
 import { boxText, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
@@ -177,7 +177,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** Why the text in the box cannot be read as a query. Null while it reads cleanly. */
   const [rawError, setRawError] = useState<string | null>(null);
 
-  /** The rows offered for the word at the caret, which word that is, and the row the arrow keys are on. */
+  /** The rows offered for the word at the caret, which word that is, and the row the arrow keys or Tab are on. */
   const [offered, setOffered] = useState<readonly Completion[]>([]);
   const [word, setWord] = useState<Word | null>(null);
   const [active, setActive] = useState(-1);
@@ -675,6 +675,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         offer(raw, inputRef.current?.selectionStart ?? raw.length, true);
       } else {
         setActive(stepped(active, step, offered.length));
+      }
+
+      return;
+    }
+
+    // Into the rows and down them, or back up with Shift; past either end the focus leaves the box as Tab would.
+    if (event.key === 'Tab') {
+      const next = tabbed(active, event.shiftKey, offered.length);
+
+      if (next !== undefined) {
+        event.preventDefault();
+        setActive(next);
       }
 
       return;
