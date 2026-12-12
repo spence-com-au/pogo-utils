@@ -1002,7 +1002,7 @@ export const SLOTS: readonly (readonly [string, string])[] = [
   ['1', 'Fast move'],
   ['2', 'First charged move'],
   ['3', 'Second charged move'],
-  ['4', 'Mega extra move'],
+  ['4', 'Plus move'],
 ];
 
 const SLOT_NAMES = new Map(SLOTS);

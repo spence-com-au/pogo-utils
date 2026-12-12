@@ -132,7 +132,7 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
           </dt>
           <dd>
             A move in one slot: <code>@1</code> fast, <code>@2</code> and <code>@3</code> charged, <code>@4</code> a
-            Mega’s extra move.
+            Mega’s plus move.
           </dd>
           <dt>
             <code>#keep</code>
