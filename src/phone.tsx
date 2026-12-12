@@ -12,7 +12,9 @@
  * clears it.
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
- * it is held, and offers to read it again or open a copy of the export instead.
+ * it is held, and offers to read it again or open a copy of the export instead. On Android, where the browser can keep
+ * the copy opened, as Chrome can, it is read again as the page loads and each time it comes back into view, if it has
+ * changed.
  */
 
 import { Fragment } from 'preact';
@@ -25,7 +27,8 @@ import type { About } from './core/adb.mts';
 import type { Phone as Held } from './core/browser/webusb.js';
 import { said } from './errors.js';
 import { relative } from './event-schedule.js';
-import { inventoryStore, useInventory } from './inventory-store.js';
+import { canKeep } from './export-file.js';
+import { inventoryStore, useInventory, type KeptFile } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from './phone-store.js';
 import { useDismiss } from './popover.js';
@@ -56,12 +59,16 @@ const autoHold = new AutoHold({
 /** How long ago `at` was, "just now" inside a minute, where Intl would say "now" and read as the read still going. */
 const ago = (at: number) => (Date.now() - at < 60_000 ? 'just now' : relative(new Date(at), new Date()));
 
+/** What the panel says of the file kept to read again: that it keeps the Pokémon up to date, or that it waits. */
+const fileNote = ({ name, asks }: KeptFile) =>
+  asks ? `Press Refresh to read ${name} again.` : `Updates from ${name} each time you open this page.`;
+
 /**
- * What was read of the reader's Pokémon and how long ago, with buttons to read the held phone again, open the export
- * and forget what was read.
+ * What was read of the reader's Pokémon and how long ago, with buttons to read the held phone or the kept file again,
+ * open the export and forget what was read.
  */
 function Yours({ held }: { held: Held | null }) {
-  const { rows: owned, trainer, readAt, status } = useInventory();
+  const { rows: owned, trainer, readAt, status, file } = useInventory();
   const reading = status.state === 'reading';
 
   // The trainer name leads the line so it reads as whose Pokémon these are; where the export carries no name — an older
@@ -84,8 +91,10 @@ function Yours({ held }: { held: Held | null }) {
         ) : landed !== null ? (
           <>
             {landed}
-            {!held && ' Connect a phone to read them again.'}
+            {!held && ` ${file === null ? 'Connect a phone to read them again.' : fileNote(file)}`}
           </>
+        ) : file !== null ? (
+          fileNote(file)
         ) : (
           <>
             Connect a phone or open PGSharp’s <code>{PGSTATS}</code>.
@@ -93,16 +102,27 @@ function Yours({ held }: { held: Held | null }) {
         )}
       </p>
       <div class="menu-actions">
-        {held && (
-          <button type="button" disabled={reading} onClick={() => void inventoryStore.read(held)}>
+        {/* Reads the held phone where there is one, and the kept file otherwise. */}
+        {(held || file) && (
+          <button
+            type="button"
+            disabled={reading}
+            onClick={() => void (held ? inventoryStore.read(held) : inventoryStore.refreshFile())}
+          >
             Refresh
           </button>
         )}
-        <JsonFileButton disabled={reading} onFile={(file) => void inventoryStore.open(file)}>
-          Open {PGSTATS}
-        </JsonFileButton>
+        {canKeep() ? (
+          <button type="button" disabled={reading} onClick={() => void inventoryStore.pick()}>
+            Open {PGSTATS}
+          </button>
+        ) : (
+          <JsonFileButton disabled={reading} onFile={(picked) => void inventoryStore.open(picked)}>
+            Open {PGSTATS}
+          </JsonFileButton>
+        )}
         {/* On a failure too: a kept export that no longer parses fails as the page loads, with no rows to show. */}
-        {(owned !== null || status.state === 'failed') && (
+        {(owned !== null || status.state === 'failed' || file !== null) && (
           <button type="button" onClick={() => void inventoryStore.clear()}>
             Forget
           </button>
@@ -232,6 +252,20 @@ export function Phone() {
       void ask(phone);
     }
   }, [open, phone]);
+
+  // Look at the kept file as the page loads and each time it comes back into view, which on a phone is each time the
+  // reader switches back to the browser, as from PGSharp after exporting again.
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === 'visible') {
+        void inventoryStore.checkFile();
+      }
+    };
+
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, []);
 
   // Try at the panel's mount, and again each time a phone is plugged in: a press on Connect need not be the first
   // time, for a phone this site was allowed before. No `disconnect` listener, the browser's event being about the USB
