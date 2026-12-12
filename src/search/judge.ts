@@ -106,8 +106,24 @@ const FIRST_VARIANT_GENERATION = Math.min(
   ...GENERATIONS.filter(({ region }) => REGIONS.includes(region.toLowerCase())).map(({ number }) => number),
 );
 
+/** Each form name's region, worked out the first time it is asked, since a search asks it of every Pokémon. */
+const REGION_BY_FORM = new Map<string, string | null>();
+
 /** A regional form's region, from a form name such as `Galarian Zen` or `Paldea Aqua`. */
-export const regionOf = (form: string | null) => REGIONS.find((region) => fold(form ?? '').startsWith(region)) ?? null;
+export function regionOf(form: string | null): string | null {
+  const name = form ?? '';
+  let region = REGION_BY_FORM.get(name);
+
+  if (region === undefined) {
+    region = REGIONS.find((one) => fold(name).startsWith(one)) ?? null;
+    REGION_BY_FORM.set(name, region);
+  }
+
+  return region;
+}
+
+/** Each generation by the term that finds it, `gen1` for Kanto's. */
+const GENERATION_BY_TERM = new Map(GENERATIONS.map((generation) => [`gen${generation.number}`, generation]));
 
 /**
  * The region the game files a species under, as a region term reads it, or null where its regional form takes that
@@ -121,6 +137,13 @@ function homeOf(dex: number, region: string | null) {
   const home = regionIn(dex)?.toLowerCase() ?? null;
 
   return region === null || (generation?.number ?? 0) >= FIRST_VARIANT_GENERATION ? home : null;
+}
+
+/** Whether a region term finds a Pokémon: the region of its regional form, or the one `homeOf` files it under. */
+function inRegion(dex: number, form: string | null, id: string) {
+  const region = regionOf(form);
+
+  return region === id || homeOf(dex, region) === id;
 }
 
 /** The appraisal's star rating: 4 ★ is 45 points in all, 3 ★ is 37 or more, 2 ★ 30, 1 ★ 23, and 0 ★ the rest. */
@@ -151,7 +174,25 @@ const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move ===
  * not folded as a species' is: `dynamax` found the game's 260 and `shadow` its 224, though 10 Pokémon that cannot
  * Dynamax and 1 that is no Shadow carry a tag spelling the word with a symbol after it.
  */
-const taggedAs = (word: string, row: Row) => row.tags.some((tag) => tag.toLowerCase() === word.toLowerCase());
+const taggedAs = (word: string, row: Row) => {
+  const lower = word.toLowerCase();
+
+  return row.tags.some((tag) => tag.toLowerCase() === lower);
+};
+
+/** Whether each word a term or name is written as reads as a tag too, worked out the first time it is asked. */
+const READS_AS_TAG = new Map<string, boolean>();
+
+function asTag(written: string): boolean {
+  let reads = READS_AS_TAG.get(written);
+
+  if (reads === undefined) {
+    reads = readsAsTag(written);
+    READS_AS_TAG.set(written, reads);
+  }
+
+  return reads;
+}
 
 /**
  * Whether the game leaves this pill out of its search: an `@` with nothing after it but a digit, which needs no slot
@@ -165,6 +206,36 @@ const drops = (node: Node): boolean =>
   isGroup(node)
     ? node.parts.length > 0 && node.parts.every(drops)
     : node.kind === 'name' && /^@\d?$/.test(node.text.trim());
+
+/**
+ * Whether the game drops a part of a search, and whether a pill asks nothing, one that writes nothing or one the game
+ * drops, worked out once for each: a search is judged against every Pokémon, and writing out a span to see whether it
+ * writes anything costs more than judging it.
+ */
+const DROPPED = new WeakMap<Node, boolean>();
+const ASKS_NOTHING = new WeakMap<Leaf, boolean>();
+
+function dropped(node: Node): boolean {
+  let gone = DROPPED.get(node);
+
+  if (gone === undefined) {
+    gone = drops(node);
+    DROPPED.set(node, gone);
+  }
+
+  return gone;
+}
+
+function asksNothing(node: Leaf): boolean {
+  let nothing = ASKS_NOTHING.get(node);
+
+  if (nothing === undefined) {
+    nothing = leafText(node) === null || dropped(node);
+    ASKS_NOTHING.set(node, nothing);
+  }
+
+  return nothing;
+}
 
 /**
  * Hidden Power, whose type is the Pokémon's own and not the Normal the game master gives it, and the types it never
@@ -586,24 +657,37 @@ export function judging({ rows, data, now }: Collection) {
     }
   }
 
+  // What each term says of a type, read off its id the first time it is asked: `weakfire` a weakness to Fire, `fire`
+  // the type itself, and null for a term that names no type.
+  const typeTerms = new Map<string, { asks: string | undefined; type: string } | null>();
+
+  const typeTermOf = (id: string) => {
+    if (!typeTerms.has(id)) {
+      const [, asks, name] = /^(weak|strong|move)?([a-z]+)$/.exec(id) ?? [];
+      const type = name === undefined ? null : titleise(name);
+
+      typeTerms.set(id, type !== null && data.effectiveness[type] ? { asks, type } : null);
+    }
+
+    return typeTerms.get(id) ?? null;
+  };
+
   function term(id: string, row: Row): Answer {
-    const types = row.dex === null ? null : row.types.map((one) => one.toLowerCase());
-    const stars = starsOf(row.iv.attack + row.iv.defense + row.iv.stamina);
-    const region = row.dex === null ? null : regionOf(row.form);
     const species = row.dex === null ? undefined : SPECIES.get(row.dex);
-    const generation = GENERATIONS.find(({ number }) => `gen${number}` === id);
+    const generation = GENERATION_BY_TERM.get(id);
 
     if (generation) {
       return numberOf(row) >= generation.first && numberOf(row) <= generation.last;
     }
 
-    const typed = /^(weak|strong|move)?([a-z]+)$/.exec(id);
-    const type = typed?.[2] !== undefined && data.effectiveness[titleise(typed[2])] ? titleise(typed[2]) : null;
+    const typed = typeTermOf(id);
 
-    if (type !== null) {
-      switch (typed?.[1]) {
+    if (typed !== null) {
+      const { asks, type } = typed;
+
+      switch (asks) {
         case 'weak':
-          return types === null ? null : effectiveness(data, type, row.types) > 1;
+          return row.dex === null ? null : effectiveness(data, type, row.types) > 1;
         case 'strong':
           return anyMove(data, row, [0, 1], (move) => effectiveness(data, move, [type]) > 1);
 
@@ -612,7 +696,7 @@ export function judging({ rows, data, now }: Collection) {
         case 'move':
           return anyMove(data, row, [0, 1, 2], (move) => move === type);
         default:
-          return types === null ? null : types.includes(type.toLowerCase());
+          return row.dex === null ? null : row.types.some((one) => one.toLowerCase() === type.toLowerCase());
       }
     }
 
@@ -673,7 +757,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'star2':
       case 'star3':
       case 'star4':
-        return `star${stars}` === id;
+        return `star${starsOf(row.iv.attack + row.iv.defense + row.iv.stamina)}` === id;
       case 'secondmove':
         return row.slots[2] === null;
       case 'special':
@@ -742,7 +826,7 @@ export function judging({ rows, data, now }: Collection) {
       case 'galar':
       case 'hisui':
       case 'paldea':
-        return row.dex === null ? null : region === id || homeOf(row.dex, region) === id;
+        return row.dex === null ? null : inRegion(row.dex, row.form, id);
       case 'raid':
       case 'remote':
       case 'exraid':
@@ -762,7 +846,7 @@ export function judging({ rows, data, now }: Collection) {
 
   /** A term, or where it is written as a word, a tag of that name, which the export always settles. */
   function termOrTag(id: string, written: string, row: Row): Answer {
-    return (readsAsTag(written) && taggedAs(written, row)) || term(id, row);
+    return (asTag(written) && taggedAs(written, row)) || term(id, row);
   }
 
   function byName(text: string, row: Row): Answer {
@@ -921,13 +1005,18 @@ export function judging({ rows, data, now }: Collection) {
       return answers.includes(true) || (answers.includes(null) ? null : false);
     }
 
-    return within(RANGES_BY_ID.has(node.id) ? value(node.id, row) : unknown);
+    return within(reading(node.id, row));
+  }
+
+  /** What a range reads of one Pokémon, as a span asks it: `value`'s, and nothing known of a range not in the table. */
+  function reading(id: string, row: Row): Value {
+    return RANGES_BY_ID.has(id) ? value(id, row) : unknown;
   }
 
   function judge(node: Node, row: Row): Verdict {
     if (!isGroup(node)) {
       // A pill that writes nothing asks nothing, which is the search for everything, and so does one the game drops.
-      if (leafText(node) === null || drops(node)) {
+      if (asksNothing(node)) {
         return 'yes';
       }
 
@@ -936,27 +1025,36 @@ export function judging({ rows, data, now }: Collection) {
       return verdict(answer === null ? null : answer !== node.negated);
     }
 
-    const verdicts = node.parts.filter((part) => !drops(part)).map((part) => judge(part, row));
+    // The first part that settles the group settles it, whatever the parts after it say.
     const settles = node.junction === 'all' ? 'no' : 'yes';
+    let asked = 0;
+    let unsure = false;
 
-    if (verdicts.includes(settles)) {
-      return settles;
+    for (const part of node.parts) {
+      if (dropped(part)) {
+        continue;
+      }
+
+      const said = judge(part, row);
+
+      if (said === settles) {
+        return settles;
+      }
+
+      asked++;
+      unsure ||= said === 'unsure';
     }
 
     // An empty group asks nothing, so an `any` of nothing is the search for everything as much as an `all` is.
-    return verdicts.includes('unsure') ? 'unsure' : settles === 'no' || verdicts.length === 0 ? 'yes' : 'no';
+    return unsure ? 'unsure' : settles === 'no' || asked === 0 ? 'yes' : 'no';
   }
 
   /**
-   * The judge, carrying the number a range reads of a Pokémon where the export settles it to one, which `stand-in.ts`
-   * builds its spans from. Null where it holds none or only narrows it: a sparse range's missing value, a buddy level
-   * short of Best, a Mega level.
+   * The judge, carrying what a range reads of a Pokémon, which `stand-in.ts` builds its spans from and judges them by:
+   * the lowest and highest it could be, one number where the export settles it, and null where it holds none, as on a
+   * sparse range. A Mega level, read once for each Mega a Pokémon can take, is left unknown.
    */
   return Object.assign(judge, {
-    exactly: (id: string, row: Row): number | null => {
-      const read = id === 'megalevel' || !RANGES_BY_ID.has(id) ? null : value(id, row);
-
-      return read !== null && read[0] === read[1] ? read[0] : null;
-    },
+    reading: (id: string, row: Row): Value => (id === 'megalevel' ? unknown : reading(id, row)),
   });
 }

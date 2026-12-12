@@ -9,7 +9,7 @@ import { treeOf } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { judging } from './judge.js';
 import { resultsOf } from './results.js';
-import { standIn } from './stand-in.js';
+import { standIn, standInBySlices, standInSteps } from './stand-in.js';
 import { expect, test } from 'vitest';
 
 /** The Pokémon a typed search finds, failing loudly where it leaves any unsure. */
@@ -93,11 +93,52 @@ test('nothing stands in where the export cannot tell a Pokémon left out from on
   expect(standIn(rows, [first], by)).toBeNull();
 });
 
-test('the judge gives a range its one value only where the export settles it', () => {
-  const row = only(ROWS.find(({ bestBuddy }) => !bestBuddy));
+test('the judge gives a range what it reads, one value only where the export settles it', () => {
+  const row = only(ROWS.find(({ bestBuddy, max }) => !bestBuddy && max === null));
 
-  expect(judge.exactly('cp', row)).toBe(row.cp);
-  expect(judge.exactly('buddylevel', row)).toBeNull();
-  expect(judge.exactly('megalevel', row)).toBeNull();
-  expect(judge.exactly('distance', row)).toBeNull();
+  expect(judge.reading('cp', row)).toEqual([row.cp, row.cp]);
+  expect(judge.reading('buddylevel', row)).toEqual([0, 4]);
+  expect(judge.reading('dynamaxmoves', row)).toBeNull();
+  expect(judge.reading('megalevel', row)).toEqual([-Infinity, Infinity]);
+  expect(judge.reading('distance', row)).toEqual([-Infinity, Infinity]);
+});
+
+test('worked out a step at a time, it tells how far it has got and finds what it finds at once', () => {
+  const wanted = found('costume(gofest),costume(november)');
+  const steps = standInSteps(ROWS, wanted, judge);
+  const shares: number[] = [];
+
+  for (let step = steps.next(); ; step = steps.next()) {
+    if (step.done === true) {
+      expect(step.value?.query).toBe(standIn(ROWS, wanted, judge)?.query);
+      break;
+    }
+
+    shares.push(step.value);
+  }
+
+  expect(shares.length).toBeGreaterThan(0);
+  expect(shares.every((share, at) => share >= 0 && share <= 1 && share >= (shares[at - 1] ?? 0))).toBe(true);
+});
+
+test('worked out a slice at a time, it says how far it has got between slices', async () => {
+  const wanted = found('attack(14)');
+  const shares: number[] = [];
+  const sliced = await standInBySlices(ROWS, wanted, judge, { onShare: (share) => shares.push(share), slice: 0 });
+
+  expect(sliced?.query).toBe(standIn(ROWS, wanted, judge)?.query);
+  expect(shares.length).toBeGreaterThan(0);
+});
+
+test('a search stopped part way finds nothing', async () => {
+  const stop = new AbortController();
+  const wanted = found('attack(14)');
+
+  const sliced = standInBySlices(ROWS, wanted, judge, {
+    onShare: () => stop.abort(new Error('stopped')),
+    signal: stop.signal,
+    slice: 0,
+  });
+
+  await expect(sliced).rejects.toThrow('stopped');
 });
