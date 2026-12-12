@@ -128,6 +128,22 @@ test('a pill names the group of a term that says little on its own', () => {
   expect(leafLabel(yes('moveice'))).toBe('Move type: Ice');
 });
 
+test('a pill says in words what the mark in front of the reader’s own text asks for', () => {
+  expect(leafLabel(named('@1acid'))).toBe('Fast move: acid');
+  expect(leafLabel(named('@2Hydro Pump'))).toBe('First charged move: Hydro Pump');
+  expect(leafLabel(named('@3crunch'))).toBe('Second charged move: crunch');
+  expect(leafLabel(named('@4future'))).toBe('Mega extra move: future');
+  expect(leafLabel(named('@grass knot'))).toBe('Move: grass knot');
+  expect(leafLabel(named('#keepers'))).toBe('Tag: keepers');
+  expect(leafLabel(named('+eevee'))).toBe('Family: eevee');
+
+  // A slot past the four is part of the move's name, as the game reads it.
+  expect(leafLabel(named('@5acid'))).toBe('Move: 5acid');
+
+  // Digits alone are a dex number, `@14` finding Charmander, and a mark with nothing after it asks for nothing yet.
+  expect(['@14', '@5', '@1', '@', '+'].map((text) => leafLabel(named(text)))).toEqual(['@14', '@5', '@1', '@', '+']);
+});
+
 test('an edit rebuilds only the spine down to what it changed', () => {
   const inner = any(yes('fire'), yes('water'));
   const tree = all(yes('shiny'), inner, yes('lucky'));
