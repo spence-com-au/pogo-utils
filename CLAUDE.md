@@ -13,6 +13,9 @@
 - **An unresolved conversation can block the merge.** When the rulesets require review threads resolved, green checks
   are not enough, and clearing an open thread falls to the pull request's author: fix what it raises or reply with why
   not, then resolve it.
+- **Auto-merge joins the merge queue.** `master` merges through a merge queue, so turning auto-merge on adds a pull
+  request to it once its checks and review pass, and the queue tests it on top of whatever is ahead of it before it
+  lands. A pull request whose group fails drops out of the queue: fix it, then turn auto-merge on again.
 - **Run the tests a change touches before pushing it, and leave the full suite to CI.** The whole of `pnpm test` ties up
   the machine the user is working on for minutes, and CI runs all of it on every push anyway. So once a change bound for
   a pull request is committed, run `pnpm test --changed origin/master`, then push and open the pull request. That runs
