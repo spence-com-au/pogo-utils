@@ -13,8 +13,10 @@ import {
   finished,
   hint,
   joined,
+  keptBy,
   offers,
   ownedBy,
+  restOf,
   startsClause,
   taken,
   tints,
@@ -23,7 +25,8 @@ import {
 } from './complete.js';
 import { read } from './parse.js';
 import { CATEGORIES, RANGES, TERMS_BY_ID } from './terms.js';
-import { isGroup, leafText } from './tree.js';
+import { arranged, isGroup, leafText } from './tree.js';
+import { JUDGE, ROWS } from '../testing/export.js';
 
 /** The rows a word is offered, as what each writes. */
 const writes = (typed: string) => completions(typed).map((row) => row.writes);
@@ -570,6 +573,67 @@ test('a call is offered every costume, form, tag, event or ball, the list scroll
   expect(offeredAt('nickname(|', owned).map((row) => row.label)).toEqual(nicknames.slice(0, 50));
   expect(offeredAt('species(ch|')).toHaveLength(8);
   expect(offeredAt('family(ch|')).toHaveLength(8);
+});
+
+/** What the rest of the query asks beside the call at the caret, `|` in `text`, as the box would type it. */
+function restAt(text: string) {
+  const bare = text.replace('|', '');
+  const word = wordAt(bare, text.indexOf('|'));
+  const rest = word === null ? null : restOf(bare, word);
+
+  return rest === null ? null : arranged(rest);
+}
+
+test('a call is narrowed by every part joined to it by `&`, and by nothing joined to it by a comma', () => {
+  expect(restAt('species(unown) & form(|')).toBe('species(unown)');
+  expect(restAt('form(|) & species(unown)')).toBe('species(unown)');
+  expect(restAt('shiny & form(a|) & !species(unown)')).toBe('shiny & !species(unown)');
+  expect(restAt('species(unown), form(|')).toBeNull();
+
+  // A comma binds tighter than `&`, so the comma's parts narrow it together, and the call's own brackets do too.
+  expect(restAt('shiny, lucky & form(|')).toBe('shiny,lucky');
+  expect(restAt('shiny & (species(unown), form(|))')).toBe('shiny');
+  expect(restAt('shiny, (species(unown) & form(|))')).toBe('species(unown)');
+
+  // Ruling the value out still looks for it among the same Pokémon, and a part ruled out is kept as it is.
+  expect(restAt('species(unown) & !form(|')).toBe('species(unown)');
+
+  // Read the way the box reads a pause: a bracket still open is closed, and what was left half way is dropped.
+  expect(restAt('lucky & (species(unown) & form(|')).toBe('lucky & species(unown)');
+  expect(restAt('species(unown) & form(|) &')).toBe('species(unown)');
+  expect(restAt('cp & form(|')).toBeNull();
+
+  // Nothing beside the call, a word that is no call, and a rest that does not read narrow nothing.
+  expect(restAt('form(|')).toBeNull();
+  expect(restAt('shiny & sh|')).toBeNull();
+  expect(restAt('shiny & ) & form(|')).toBeNull();
+});
+
+/** The names a call is offered at the caret, `|` in `text`, from the fixture's Pokémon that the rest of it finds. */
+function keptAt(text: string) {
+  const bare = text.replace('|', '');
+  const word = wordAt(bare, text.indexOf('|'));
+  const rest = word === null ? null : restOf(bare, word);
+  const owned = rest === null ? ownedBy(ROWS) : keptBy(ROWS.filter((row) => JUDGE(rest, row) !== 'no'));
+
+  return offers(word, owned, true).map((row) => row.label);
+}
+
+test('a call is offered the names on the Pokémon the rest of the query finds', () => {
+  expect(keptAt('form(|')).toEqual(['Alola', 'Antique', 'Attack', 'Blue', 'R']);
+  expect(keptAt('species(unown) & form(|')).toEqual(['R']);
+  expect(keptAt('!species(unown) & form(|')).toEqual(['Alola', 'Antique', 'Attack', 'Blue']);
+  expect(keptAt('species(pikachu) & costume(|')).toEqual(['Gofest 2026 Cap Red']);
+
+  // The species are the dex's while nothing narrows them, and then the Pokémon's, even before a letter is typed.
+  expect(keptAt('species(|')).toEqual([]);
+  expect(keptAt('species(ma|')).toContain('Mankey');
+  expect(keptAt('shiny & species(|')).toEqual(['Marowak']);
+  expect(keptAt('form(r) & species(|')).toEqual(['Unown']);
+
+  // A family reaches past the Pokémon found, and the rest finding none of them leaves nothing to offer.
+  expect(keptAt('shiny & family(char|')).toContain('Charmander');
+  expect(keptAt('species(unown) & costume(|')).toEqual([]);
 });
 
 test('between the brackets of a call, what goes there is said, and nowhere else', () => {

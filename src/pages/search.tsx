@@ -24,6 +24,9 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
+import { gameData } from '../core/browser/fetch.js';
+import type { GameData } from '../core/game-master.mts';
+import { said } from '../errors.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { useInventory } from '../inventory-store.js';
 import { copyHint } from '../platform.js';
@@ -32,6 +35,7 @@ import { forgetStoredSort } from '../search/results.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import {
   allFilters,
+  expanded,
   isReference,
   loadCollapsed,
   lookup,
@@ -39,11 +43,13 @@ import {
   storeCollapsed,
   toggled,
 } from '../search/filters.js';
+import { judging } from '../search/judge.js';
 import { current } from '../search/optimise.js';
 import { read } from '../search/parse.js';
 import { replaceQuery } from '../router.js';
 import { ticked } from '../ticked.js';
 import { stepped } from '../search/species.js';
+import type { Judge } from '../search/stand-in.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID, type Range } from '../search/terms.js';
 import { boxText, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
 import { asCards, cardsOf } from '../search/cards.js';
@@ -54,13 +60,16 @@ import {
   finished,
   hint,
   joined,
+  keptBy,
   offers,
   ownedBy,
+  restOf,
   startsClause,
   taken,
   tints,
   wordAt,
   type Completion,
+  type Owned,
   type Word,
 } from '../search/complete.js';
 import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
@@ -188,6 +197,28 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const { rows } = useInventory();
   const owned = useMemo(() => ownedBy(rows ?? []), [rows]);
+
+  /**
+   * The game data the export was read against, fetched once by the read and so answered from memory here, and the
+   * judge over the export's Pokémon: the results are what it finds, and inside a call's brackets the box offers the
+   * names on the Pokémon the rest of the query finds.
+   */
+  const [data, setData] = useState<GameData | null>(null);
+  const held = rows !== null;
+
+  useEffect(() => {
+    if (held) {
+      gameData().then(setData, (cause: unknown) => console.error(`game data: ${said(cause)} — no results to show`));
+    }
+  }, [held]);
+
+  const judge = useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]);
+
+  /**
+   * The names the last call was offered from, and what narrowed them: typing a value changes nothing beside the call,
+   * so the export is judged again only once the caret is in another call or the rest of the query changes.
+   */
+  const keptRef = useRef<{ judge: Judge; rest: string; owned: Owned } | null>(null);
 
   /** What the Filters panel and the saving dialog share: the saved lists and whether a write of them was refused. */
   const filters = useFilters();
@@ -326,9 +357,36 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const at = wordAt(text, caret);
 
     setWord(at);
-    setOffered(offers(at, { ...owned, filter: named }, asked || startsClause(text, caret)));
+    setOffered(offers(at, { ...ownedAround(text, at), filter: named }, asked || startsClause(text, caret)));
     setActive(-1);
     setPicked(false);
+  }
+
+  /**
+   * The names a call at the caret is offered from: those on the Pokémon the rest of the query finds, where it narrows
+   * the call, and the whole export's where it does not. A Pokémon the judge cannot answer for is kept, as the search
+   * may find it.
+   */
+  function ownedAround(text: string, at: Word | null): Owned {
+    const rest = at === null ? null : restOf(text, at);
+
+    if (rest === null || rows === null || judge === null) {
+      return owned;
+    }
+
+    const asked = expanded(rest, known);
+    const key = JSON.stringify(asked);
+    const was = keptRef.current;
+
+    if (was?.judge === judge && was.rest === key) {
+      return was.owned;
+    }
+
+    const kept = keptBy(rows.filter((row) => judge(asked, row) !== 'no'));
+
+    keptRef.current = { judge, rest: key, owned: kept };
+
+    return kept;
   }
 
   /**
@@ -1092,6 +1150,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           folded={collapsed.includes('results')}
           onFold={() => toggleCollapsed('results')}
           local={localOnly.length > 0 && unknown.length === 0 && error === null}
+          data={data}
+          judge={judge}
         />
       </main>
 
