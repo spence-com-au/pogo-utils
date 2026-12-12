@@ -10,7 +10,8 @@
  * row said beside it rather than over a run of them: headings over a list that is a handful of rows long were most of
  * what there was to read. And a caret between an atom's brackets is offered values for it: the species for `species(…)`
  * and `family(…)`, and the costumes, forms, nicknames, tags, events and balls of the reader's own export for the six
- * atoms that look for those.
+ * atoms that look for those. Where the rest of the query has to hold as well, those come from the Pokémon it finds, so
+ * `species(unown) & form(` is offered Unown's letters and no other form (`restOf`).
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
  * an empty call, every named level by its own word and the move slots — with the species list behind them.
@@ -18,10 +19,10 @@
 
 import { ATOMS } from './atoms.js';
 import { capitalise, fold } from '../pokemon/names.js';
-import { PUNCTUATION, words } from './parse.js';
+import { PUNCTUATION, read, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
 import { CATEGORIES, RANGES, RANGES_BY_ID, wanted, type Category } from './terms.js';
-import { leafText, spanned, whole } from './tree.js';
+import { isGroup, leafText, spanned, whole, type Node } from './tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
 /** One row the box offers. */
@@ -58,12 +59,13 @@ export interface Completion {
 const LIMIT = 8;
 
 /**
- * How many nicknames a call's brackets are offered: the reader gave them, so typing on narrows them, and an export can
- * hold hundreds. The species keep a word's `LIMIT`, for the same reason. The costumes, forms, tags, events and balls
- * are offered all, the list being the only place a reader sees which of them their export holds, and the rarest, which
- * they are least able to recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
+ * How many nicknames a call's brackets are offered, and how many species where the rest of the query narrows them to
+ * the Pokémon it finds: typing on narrows both, and an export can hold hundreds of each. The species of the whole dex
+ * keep a word's `LIMIT`, for the same reason. The costumes, forms, tags, events and balls are offered all, the list
+ * being the only place a reader sees which of them their export holds, and the rarest, which they are least able to
+ * recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
  */
-const NICKNAMES = 50;
+const MANY = 50;
 
 /** A row and the other words it answers to, which `wanted` reads and the page has no use for. */
 interface Entry {
@@ -153,8 +155,8 @@ const LEVEL_ROWS: readonly Entry[] = RANGES.flatMap((range) =>
  * the text, a bare level being the one that also offers the levels above it.
  */
 function namedSpans(sought: string): Completion[] {
-  const read = words(sought);
-  const leaf = read.length === 1 && read[0]?.start === 0 && read[0].end === sought.length ? read[0].leaf : undefined;
+  const each = words(sought);
+  const leaf = each.length === 1 && each[0]?.start === 0 && each[0].end === sought.length ? each[0].leaf : undefined;
   const range = leaf?.kind === 'range' ? RANGES_BY_ID.get(leaf.id) : undefined;
   const levels = range?.levels ?? [];
 
@@ -391,7 +393,8 @@ export function completions(typed: string): Completion[] {
 /**
  * The names an atom's value can be completed from, beyond the species the dex always has: the costumes, forms,
  * nicknames, tags, events and balls in the reader's export, by the atom that looks for each, the ones on the most
- * Pokémon first, and the filters' names under `filter`, which the page adds as it has no export to come from.
+ * Pokémon first, and the filters' names under `filter`, which the page adds as it has no export to come from. Where
+ * the rest of the query narrows a call, the species of the Pokémon it finds are under `species`, in place of the dex.
  */
 export type Owned = Readonly<Record<string, readonly string[]>>;
 
@@ -445,12 +448,22 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
 });
 
 /**
+ * What a call's value is offered from where the rest of the query narrows it to these Pokémon: what `ownedBy` reads off
+ * them, and their species, which a call is otherwise offered the whole dex of. `family(…)` goes on offering the dex,
+ * since a family reaches past the Pokémon found: `+charmander` finds a Charizard.
+ */
+export const keptBy = (rows: readonly Row[]): Owned => ({
+  ...ownedBy(rows),
+  species: tally(rows.flatMap((row) => (row.species === null ? [] : [row.species]))),
+});
+
+/**
  * The names a value being typed could be, those starting with it first. The species come from the dex, as the rows of
- * a word do; the rest from the export, all of them while nothing is typed, which is how a reader finds which costumes
- * or tags they have.
+ * a word do, but where the rest of the query has narrowed them to the Pokémon it finds; the rest from the export, all
+ * of them while nothing is typed, which is how a reader finds which costumes or tags they have.
  */
 function named(atom: string, typed: string, owned: Owned) {
-  if (atom === 'species' || atom === 'family') {
+  if (atom === 'family' || (atom === 'species' && owned.species === undefined)) {
     return matching(typed).slice(0, LIMIT);
   }
 
@@ -471,7 +484,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const label = ATOMS.get(word.atom)?.label ?? word.atom;
 
   return named(word.atom, word.typed.trim(), owned)
-    .slice(0, word.atom === 'nickname' ? NICKNAMES : Infinity)
+    .slice(0, word.atom === 'nickname' || word.atom === 'species' ? MANY : Infinity)
     .map((name) => {
       const value = callable(name);
 
@@ -732,6 +745,70 @@ export function joined(text: string) {
   const done = finished(text);
 
   return done === '' ? '' : `${done} & `;
+}
+
+/** A name no key types, which stands in for the call at the caret while the rest of the query is read around it. */
+const HERE = '\u0000';
+
+/** How many `(` outside a call the text leaves open, which a query being typed from left to right often does. */
+function unclosed(text: string) {
+  const calls = words(text).filter(({ leaf }) => leaf.kind === 'atom');
+  let depth = 0;
+
+  for (let at = 0; at < text.length; at++) {
+    if (calls.some(({ start, end }) => start <= at && at < end)) {
+      continue;
+    }
+
+    depth = text[at] === '(' ? depth + 1 : text[at] === ')' ? Math.max(0, depth - 1) : depth;
+  }
+
+  return depth;
+}
+
+/** The parts the stand-in has to be found beside: those of every `all` it is in, or null where it is not in `node`. */
+function around(node: Node): Node[] | null {
+  if (!isGroup(node)) {
+    return node.kind === 'name' && node.text === HERE ? [] : null;
+  }
+
+  for (const [at, part] of node.parts.entries()) {
+    const inner = around(part);
+
+    if (inner !== null) {
+      return node.junction === 'all' ? [...node.parts.filter((_, other) => other !== at), ...inner] : inner;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * What the rest of the query asks of the Pokémon a call's value is to be found on, which the page judges the export by
+ * to offer only the names on the Pokémon it finds: `species(unown) & form(` is offered Unown's letters. That is every
+ * part joined to the call by `&`, at every depth of brackets it sits in. A part joined to it by a comma narrows
+ * nothing, as it adds Pokémon rather than ruling any out, so `species(unown), form(` is offered every form.
+ *
+ * Read as the box reads a pause, with whatever was left half way dropped and any bracket left open closed. Null where
+ * nothing narrows the call, or the rest does not read as a query yet.
+ */
+export function restOf(text: string, word: Word): Node | null {
+  if (word.atom === undefined) {
+    return null;
+  }
+
+  // The call runs from its name, in front of the value, to its `)` where it has one.
+  const start = word.start - word.atom.length - 1;
+  const end = word.closed ? word.end + 1 : word.end;
+  const rest = finished(`${text.slice(0, start)}${HERE}${text.slice(end)}`);
+  const { tree } = read(rest + ')'.repeat(unclosed(rest)));
+  const parts = tree === null ? null : around(tree);
+
+  if (parts === null || parts.length === 0) {
+    return null;
+  }
+
+  return parts.length === 1 ? (parts[0] ?? null) : { kind: 'group', junction: 'all', parts };
 }
 
 /** Every term's group hue by its id, which is what tints a term. */

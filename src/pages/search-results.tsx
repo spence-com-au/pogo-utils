@@ -19,7 +19,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Fragment, type VNode } from 'preact';
 
-import { fetchOk, gameData, once } from '../core/browser/fetch.js';
+import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { copyText } from '../dom.js';
@@ -29,7 +29,6 @@ import type { Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
 import { useInventory } from '../inventory-store.js';
 import { expanded, type Lookup } from '../search/filters.js';
-import { judging } from '../search/judge.js';
 import { groupsOf, sampleOf, type Group, type Word } from '../search/groups.js';
 import { cardLabel, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
@@ -804,10 +803,16 @@ export function Results({
   folded,
   onFold,
   local,
+  data,
+  judge,
 }: {
   tree: Node;
   filters: Lookup;
   view: View;
+
+  /** The game data the export was read against, and the judge over its Pokémon, which the page's box asks too. */
+  data: GameData | null;
+  judge: Judge | null;
 
   /** Whether the search holds a function only the export can answer, so Copy is off and a stand-in is offered. An open
    * group is offered one whatever the search holds. */
@@ -818,7 +823,6 @@ export function Results({
   onFold: () => void;
 }) {
   const { rows, status } = useInventory();
-  const [data, setData] = useState<GameData | null>(null);
   const [icons, setIcons] = useState<Icons>({});
   const { group, sort } = view;
   const grouped = group.length > 0;
@@ -835,20 +839,17 @@ export function Results({
   const backRef = useRef<HTMLButtonElement>(null);
 
   /*
-   * The game data the export was read against, fetched once by the read and so answered from memory here, and the
-   * species' pictures. The cards are drawn without waiting for those, as the Pokédex's are: until they land, a card
+   * The species' pictures. The cards are drawn without waiting for them, as the Pokédex's are: until they land, a card
    * drawn as its species asks for the name its dex number derives, which is right for most of the dex.
    */
   useEffect(() => {
     if (held) {
-      gameData().then(setData, (error: unknown) => console.error(`game data: ${said(error)} — no results to show`));
       pokemonIcons().then(setIcons, (error: unknown) =>
         console.error(`${POKEMON_ICONS}: ${said(error)} — some cards will show no picture`),
       );
     }
   }, [held]);
 
-  const judge = useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]);
   const spriteOf = useMemo(() => (data ? sprites(data, icons) : null), [data, icons]);
 
   /*
