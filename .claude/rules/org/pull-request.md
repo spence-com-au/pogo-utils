@@ -33,3 +33,8 @@
     as `before` for `master`'s and `after` for the branch's, so the comment pairs them, and upload a retaken one under
     the same filename, which replaces it in place. Then call `promote` when the PR opens, to move the staged ones onto
     it, or `comment` after uploading to an open one, to list the new ones.
+  - **When the check never appears.** The App only reports `Check for visuals` on a repository linked to an uploads.sh
+    workspace, and the organization's ruleset requires it, so a pull request in an unlinked one waits on it until
+    someone merges it past the rules. `repo_link_status` answers `none` for an unlinked repository. A workspace links
+    one the first time it calls `comment` or `promote`, or uploads, against one of its pull requests, so ask the user
+    before doing that on their behalf.
