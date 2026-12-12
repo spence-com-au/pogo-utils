@@ -40,6 +40,41 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 /**
+ * Copy text still being worked out. A browser takes a write to the clipboard only soon after the press asking for it,
+ * and Safari only during it, so where the browser can, the write starts at once and takes the text when it is ready.
+ * Otherwise the text is copied once it is ready, as `copyText` copies it. Resolves false where nothing was copied,
+ * which is so where the text comes to nothing or fails.
+ */
+export async function copyWhenReady(text: Promise<string | null>): Promise<boolean> {
+  const ready = text.catch(() => null);
+
+  if (typeof ClipboardItem === 'function' && navigator.clipboard && window.isSecureContext) {
+    const blob = ready.then((written) => {
+      if (written === null) {
+        throw new Error('nothing to copy');
+      }
+
+      return new Blob([written], { type: 'text/plain' });
+    });
+
+    // Marked as handled, since a browser that cannot take the item never reads it.
+    blob.catch(() => undefined);
+
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+
+      return true;
+    } catch {
+      /* fall through to copying it once it is ready */
+    }
+  }
+
+  const done = await ready;
+
+  return done !== null && copyText(done);
+}
+
+/**
  * Hand text or bytes over as a download, a synthetic click on an `<a download>` being the only way a page can name a
  * file. Bytes must sit over an `ArrayBuffer`, since a view of a `SharedArrayBuffer` is no `BlobPart`.
  */

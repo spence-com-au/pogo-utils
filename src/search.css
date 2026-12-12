@@ -1128,6 +1128,36 @@ body[data-page='search'] {
     margin-bottom: 0;
   }
 
+  .results .stand-in .back[aria-disabled='true'] {
+    color: var(--muted);
+    cursor: progress;
+  }
+
+  /* How far the search is worked out, drawn as the detail's IV bars are, in the colour of the pill's focus ring. */
+
+  .stand-in progress {
+    width: 160px;
+    max-width: 100%;
+    height: 8px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--muted) 22%, var(--panel));
+    appearance: none;
+  }
+
+  .stand-in progress::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  .stand-in progress::-webkit-progress-value {
+    background: var(--track);
+  }
+
+  .stand-in progress::-moz-progress-bar {
+    background: var(--track);
+  }
+
   /* Inside an open group, under the way back, it keeps the same gap above the cards the way back does. */
 
   .results .back + .stand-in {

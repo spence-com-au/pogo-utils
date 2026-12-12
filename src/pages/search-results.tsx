@@ -22,7 +22,7 @@ import { Fragment, type VNode } from 'preact';
 import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
-import { copyText } from '../dom.js';
+import { copyText, copyWhenReady } from '../dom.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import type { Icons } from '../pokedex/icons.js';
@@ -32,7 +32,7 @@ import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, sampleOf, type Group, type Word } from '../search/groups.js';
 import { cardLabel, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
-import { standIn, type Judge } from '../search/stand-in.js';
+import { standInBySlices, type Judge } from '../search/stand-in.js';
 import { isLegacyMove } from '../search/terms.js';
 import { GROUP_FIELDS, SORTS, type GroupField, type Sort, type View } from '../search/view.js';
 import { useDismiss } from '../popover.js';
@@ -554,14 +554,29 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
 
 /**
  * A search the game can read that finds the same Pokémon, for a search it cannot, worked out once pressed: it judges
- * terms over every Pokémon, which is too long to spend on each change to the search. What it found goes once the
- * Pokémon found change.
+ * terms over every Pokémon, which is too long to spend on each change to the search. It is worked out a slice at a
+ * time, with a bar to show how far it has got, and pressing again copies what it found without working it out again.
+ * What it found, or is still working out, goes once the Pokémon found change.
  */
 function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: readonly Row[]; judge: Judge }) {
   const [found, setFound] = useState<{ query: string | null; copied: boolean } | null>(null);
+
+  // The search being worked out, and how far it has got once it has taken longer than a slice.
+  const [busy, setBusy] = useState(false);
+  const [share, setShare] = useState<number | null>(null);
+  const working = useRef<AbortController | null>(null);
   const codeRef = useRef<HTMLElement>(null);
 
-  useEffect(() => setFound(null), [rows, matches]);
+  useEffect(() => {
+    setFound(null);
+    setBusy(false);
+    setShare(null);
+
+    return () => {
+      working.current?.abort();
+      working.current = null;
+    };
+  }, [rows, matches]);
 
   // Where the clipboard refused, the search is selected for the reader to copy themselves, as the hint asks.
   useLayoutEffect(() => {
@@ -578,9 +593,40 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
   }, [found]);
 
   async function copy() {
-    const query = standIn(rows, matches, judge)?.query ?? null;
+    if (found !== null && found.query !== null) {
+      setFound({ query: found.query, copied: await copyText(found.query) });
 
-    setFound({ query, copied: query !== null && (await copyText(query)) });
+      return;
+    }
+
+    if (working.current !== null) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const sliced = standInBySlices(rows, matches, judge, { onShare: setShare, signal });
+    const query = sliced.then((one) => one?.query ?? null);
+
+    working.current = controller;
+    setBusy(true);
+
+    // The clipboard is asked at once, while the press is fresh, and given the search when it lands.
+    const copied = await copyWhenReady(query);
+
+    if (signal.aborted) {
+      return;
+    }
+
+    working.current = null;
+    setBusy(false);
+    setShare(null);
+
+    try {
+      setFound({ query: await query, copied });
+    } catch (error) {
+      console.error(`stand-in: ${said(error)}`);
+    }
   }
 
   if (found?.query === null) {
@@ -589,9 +635,10 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
 
   return (
     <p class="stand-in">
-      <button type="button" class="back" onClick={copy}>
+      <button type="button" class="back" aria-disabled={busy} onClick={copy}>
         Copy a search for these
       </button>
+      {share !== null && <progress value={share} aria-label="Finding a search" />}
       {found !== null && (
         <span>
           <code ref={codeRef}>{found.query}</code> {found.copied ? 'Copied.' : `${copyHint(navigator)}.`} It finds these

@@ -18,6 +18,11 @@
  * Spans are written only as the game reads them plainly: never negated, as the game ignores a negation on an IV bar,
  * and never of a buddy or Mega level, which the export cannot settle. A span reaching past every Pokémon held is left
  * open at that end, which is shorter, except a dex number's, which reads better as the species it is.
+ *
+ * **It is worked out a step at a time.** Judging terms over thousands of Pokémon takes a while on a phone, so
+ * `standInSteps` hands back how far it has got after each step, and the page draws a bar between them. A
+ * term is judged over the Pokémon wanted first, and over the rest only where it could be part of the search: most
+ * terms are true of some wanted Pokémon and false of others, which rules them out of a clause of their own.
  */
 
 import { type Row } from '../tools/inventory/snapshot.mts';
@@ -27,29 +32,41 @@ import { writeable } from './species.js';
 import { CATEGORIES, RANGES, type Range } from './terms.js';
 import { group, leafText, whole, type Leaf, type Node } from './tree.js';
 
-/** The judge, and the one number a range reads of a Pokémon where the export settles it, as `judging` returns them. */
+/**
+ * The judge, and the lowest and highest a range could read of a Pokémon, null where it holds none, as `judging`
+ * returns them.
+ */
 export interface Judge {
   (node: Node, row: Row): Verdict;
-  exactly: (id: string, row: Row) => number | null;
+  reading: (id: string, row: Row) => readonly [number, number] | null;
 }
 
 /** The ranges a span is built from: every one the export settles, but for the Mega level, which it only narrows. */
 const SPANS = RANGES.filter((range) => range.leftToGame === undefined && range.id !== 'megalevel');
 
-/** One alternative, with what it answers of each Pokémon, by its place in the rows. */
+/** One alternative, with what it answers of each Pokémon, by its place in the rows: 1 for true and 0 for false. */
 interface Literal {
   leaf: Leaf;
   text: string;
-  truth: readonly boolean[];
+  truth: Uint8Array;
 
   /** How plainly it says what a Pokémon is, from 0 for its species: `TIERS` gives the rest. */
   tier: number;
 }
 
-/** What one range reads of each Pokémon, by its place in the rows. */
+/**
+ * What one range reads of each Pokémon, by its place in the rows: the one number where the export settles it, the
+ * lowest and highest it could be, as the judge judges a span by, and whether it holds none at all. Then the lowest and
+ * highest of the settled numbers.
+ */
 interface Read {
   range: Range;
   values: readonly (number | null)[];
+  lows: Float64Array;
+  highs: Float64Array;
+  none: Uint8Array;
+  least: number;
+  most: number;
 }
 
 /** A search the game reads, as a tree and as the string Copy writes. */
@@ -94,31 +111,85 @@ const CATEGORY_OF = new Map(
 
 const isAge = (one: Literal) => one.leaf.kind === 'range' && one.leaf.id === 'age';
 
+/** Whether `holds` is true of any of the Pokémon at `places`. */
+function some(places: Iterable<number>, holds: (at: number) => boolean): boolean {
+  for (const at of places) {
+    if (holds(at)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/** How many of the Pokémon at `places` `holds` is true of. */
+function count(places: Iterable<number>, holds: (at: number) => boolean): number {
+  let counted = 0;
+
+  for (const at of places) {
+    if (holds(at)) {
+      counted++;
+    }
+  }
+
+  return counted;
+}
+
 /**
  * The best of `candidates` by `scores`, each settling a tie in the one before, then the shorter, then one that is no
- * `age`, which a day gone by moves soonest. Null where none scores above nought on the first.
+ * `age`, which a day gone by moves soonest. Null where none scores above nought on the first. A score is worked out
+ * only where the ones before it tie, since each counts over many Pokémon.
  */
 function best(candidates: readonly Literal[], ...scores: ((one: Literal) => number)[]): Literal | null {
-  const rank = (one: Literal) => [...scores.map((score) => score(one)), -one.text.length, isAge(one) ? 0 : 1];
+  const ranks = [...scores, (one: Literal) => -one.text.length, (one: Literal) => (isAge(one) ? 0 : 1)];
+  const score = (one: Literal, place: number) => ranks[place]?.(one) ?? 0;
   let top: Literal | null = null;
   let topRank: number[] = [];
 
   for (const one of candidates) {
-    const ranked = rank(one);
+    const ranked = [score(one, 0)];
 
     if ((ranked[0] ?? 0) <= 0) {
       continue;
     }
 
-    const place = ranked.findIndex((score, at) => score !== topRank[at]);
+    if (top !== null) {
+      let place = 0;
 
-    if (top === null || (place >= 0 && (ranked[place] ?? 0) > (topRank[place] ?? 0))) {
-      top = one;
-      topRank = ranked;
+      for (; place < ranks.length; place++) {
+        ranked[place] ??= score(one, place);
+        topRank[place] ??= score(top, place);
+
+        if (ranked[place] !== topRank[place]) {
+          break;
+        }
+      }
+
+      if (place === ranks.length || (ranked[place] ?? 0) < (topRank[place] ?? 0)) {
+        continue;
+      }
     }
+
+    top = one;
+    topRank = ranked;
   }
 
   return top;
+}
+
+/** How many Pokémon the search found is checked against between steps. */
+const CHECKED = 256;
+
+/** What a pill answered of one Pokémon, as `Verdicts` keeps it: not judged yet, `yes`, `no` or `unsure`. */
+const UNJUDGED = 0;
+const YES = 1;
+const NO = 2;
+const UNSURE = 3;
+
+/** What one pill, never ruled out, has answered of each Pokémon so far, by its place in the rows. */
+interface Verdicts {
+  leaf: Leaf;
+  answers: Uint8Array;
 }
 
 /**
@@ -126,6 +197,62 @@ function best(candidates: readonly Literal[], ...scores: ((one: Literal) => numb
  * no Pokémon, or all of them — or where the export cannot tell one of the rest from one wanted.
  */
 export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Judge): StandIn | null {
+  const steps = standInSteps(rows, wanted, judge);
+
+  for (;;) {
+    const step = steps.next();
+
+    if (step.done === true) {
+      return step.value;
+    }
+  }
+}
+
+/** How long `standInBySlices` works before it hands the page its thread back: short of a frame. */
+const SLICE = 12;
+
+/**
+ * `standIn` worked out a slice of `slice` milliseconds at a time, the page free to draw and to answer a press between
+ * slices: after each slice but the last, `onShare` is told how far it has got. Aborting `signal` stops it between
+ * slices, and it rejects with the signal's reason.
+ */
+export async function standInBySlices(
+  rows: readonly Row[],
+  wanted: readonly Row[],
+  judge: Judge,
+  { onShare, signal, slice = SLICE }: { onShare?: (share: number) => void; signal?: AbortSignal; slice?: number } = {},
+): Promise<StandIn | null> {
+  const steps = standInSteps(rows, wanted, judge);
+
+  for (;;) {
+    signal?.throwIfAborted();
+
+    const until = performance.now() + slice;
+    let step = steps.next();
+
+    while (step.done !== true && performance.now() < until) {
+      step = steps.next();
+    }
+
+    if (step.done === true) {
+      return step.value;
+    }
+
+    onShare?.(step.value);
+    await new Promise((resolve) => setTimeout(resolve));
+  }
+}
+
+/**
+ * `standIn`, a step at a time: each step hands back how far it has got, from 0 to 1, and the last the search. Most of
+ * the time goes on judging terms, which the share counts against judging every term of every Pokémon; most searches
+ * are found well short of that, and the share jumps on to the end.
+ */
+export function* standInSteps(
+  rows: readonly Row[],
+  wanted: readonly Row[],
+  judge: Judge,
+): Generator<number, StandIn | null, undefined> {
   const chosen = new Set(wanted);
   const inside = rows.map((row) => chosen.has(row));
   const want = rows.flatMap((_, at) => (inside[at] ? [at] : []));
@@ -135,6 +262,32 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
   }
 
   const cache = new Map<string, Literal | null>();
+
+  // What each pill never ruled out has answered so far, by its text, and how many answers that is in all.
+  const asked = new Map<string, Verdicts>();
+  let answered = 0;
+
+  const verdictsOf = (leaf: Leaf, text: string): Verdicts => {
+    let verdicts = asked.get(text);
+
+    if (verdicts === undefined) {
+      verdicts = { leaf, answers: new Uint8Array(rows.length) };
+      asked.set(text, verdicts);
+    }
+
+    return verdicts;
+  };
+
+  const answerOf = ({ leaf, answers }: Verdicts, at: number): number => {
+    if (answers[at] === UNJUDGED) {
+      const verdict = judge(leaf, rows[at] as Row);
+
+      answers[at] = verdict === 'yes' ? YES : verdict === 'no' ? NO : UNSURE;
+      answered++;
+    }
+
+    return answers[at] as number;
+  };
 
   /*
    * A pill as a literal, or null where the export leaves any Pokémon unsure of it or it answers every one the same. A
@@ -161,16 +314,68 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
     if (leaf.negated) {
       const plain = literal({ ...leaf, negated: false });
 
-      return plain && { leaf, text, truth: plain.truth.map((one) => !one), tier };
+      return plain && { leaf, text, truth: plain.truth.map((one) => (one === 1 ? 0 : 1)), tier };
     }
 
-    const verdicts = rows.map((row) => judge(leaf, row));
-    const truth = verdicts.map((verdict) => verdict === 'yes');
+    const truth = new Uint8Array(rows.length);
+    const read = leaf.kind === 'range' ? readOf.get(leaf.id) : undefined;
 
-    return !verdicts.includes('unsure') && truth.includes(true) && truth.includes(false)
-      ? { leaf, text, truth, tier }
-      : null;
+    // A span is judged as the judge judges one, against the lowest and highest the range could read of each Pokémon,
+    // without asking it of every Pokémon: true where all of that lies inside, false where none of it does or there is
+    // none, and unsure between.
+    if (read !== undefined && leaf.kind === 'range') {
+      const low = leaf.from ?? -Infinity;
+      const high = leaf.to ?? Infinity;
+      const { lows, highs, none } = read;
+
+      for (let at = 0; at < rows.length; at++) {
+        const least = lows[at] ?? -Infinity;
+        const most = highs[at] ?? Infinity;
+
+        if (none[at] === 1 || most < low || least > high) {
+          continue;
+        }
+
+        if (least < low || most > high) {
+          return null;
+        }
+
+        truth[at] = 1;
+      }
+    } else {
+      const verdicts = verdictsOf(leaf, text);
+
+      for (let at = 0; at < rows.length; at++) {
+        const answer = answerOf(verdicts, at);
+
+        if (answer === UNSURE) {
+          return null;
+        }
+
+        truth[at] = answer === YES ? 1 : 0;
+      }
+    }
+
+    return truth.includes(1) && truth.includes(0) ? { leaf, text, truth, tier } : null;
   }
+
+  /*
+   * Whether a pill could be a clause of its own, true of every Pokémon wanted, judged over them only as far as the
+   * first it is not. Most pills are true of some and false of others, and are never judged over the rest.
+   */
+  const wantedAll = (leaf: Leaf): boolean => {
+    const plain = leaf.negated ? { ...leaf, negated: false } : leaf;
+    const text = leafText(plain);
+
+    if (text === null || whole(plain)) {
+      return false;
+    }
+
+    const verdicts = verdictsOf(plain, text);
+    const needed = leaf.negated ? NO : YES;
+
+    return want.every((at) => answerOf(verdicts, at) === needed);
+  };
 
   const tags = new Set(rows.flatMap((row) => row.tags.map((tag) => tag.toLowerCase())).filter(writeable));
 
@@ -178,6 +383,36 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
     ...[...CATEGORY_OF.keys()].flatMap((id) => [false, true].map((negated): Leaf => ({ kind: 'term', id, negated }))),
     ...[...tags].flatMap((tag) => [false, true].map((negated): Leaf => ({ kind: 'name', text: `#${tag}`, negated }))),
   ];
+
+  /*
+   * How far the search has got, which only ever grows. Judging pills counts against every pill judged of every
+   * Pokémon, the pills turned round costing nothing. Building clauses for the Pokémon left over takes it half the rest
+   * of the way as they are ruled out, and checking the search the last of it.
+   */
+  const everything = (pills.length / 2) * rows.length;
+  let shown = 0;
+
+  const share = (done = answered / everything) => {
+    shown = Math.max(shown, Math.min(done, 1));
+
+    return shown;
+  };
+
+  const toward = (from: number, part: number, done: number) => share(from + (1 - from) * part * done);
+
+  /*
+   * Judges the pills no further down than `tier` that `need` holds of, a pill a step, so that what is built from them
+   * after asks the judge nothing more of them.
+   */
+  function* judging(tier: number, need: (leaf: Leaf) => boolean): Generator<number, void, undefined> {
+    for (const leaf of pills) {
+      if (tierOf(leaf) <= tier && need(leaf)) {
+        literal(leaf);
+      }
+
+      yield share();
+    }
+  }
 
   // The terms and tags no further down than `tier`, judged only once a stand-in is looked for that far down, since
   // most are found among the species and what the game draws.
@@ -187,20 +422,57 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
       .map(literal)
       .filter((one) => one !== null);
 
-  const reads: Read[] = SPANS.map((range) => ({ range, values: rows.map((row) => judge.exactly(range.id, row)) }));
+  const reads: Read[] = SPANS.map((range) => {
+    const lows = new Float64Array(rows.length);
+    const highs = new Float64Array(rows.length);
+    const none = new Uint8Array(rows.length);
+    const values: (number | null)[] = [];
 
-  // The span of what a range reads of the Pokémon at `among`, open at an end no Pokémon lies past, or null where one of
-  // them holds no value.
-  const span = ({ range, values }: Read, among: readonly number[]): Literal | null => {
-    const held = among.map((at) => values[at] ?? null);
+    for (const [at, row] of rows.entries()) {
+      const read = judge.reading(range.id, row);
+      const [low, high] = read ?? [0, 0];
 
-    if (held.length === 0 || held.includes(null)) {
-      return null;
+      lows[at] = low;
+      highs[at] = high;
+      none[at] = read === null ? 1 : 0;
+      values.push(read !== null && low === high ? low : null);
     }
 
-    const low = Math.min(...(held as number[]));
-    const high = Math.max(...(held as number[]));
+    const held = values.filter((value) => value !== null);
 
+    return {
+      range,
+      values,
+      lows,
+      highs,
+      none,
+      least: held.reduce((low, value) => Math.min(low, value), Infinity),
+      most: held.reduce((high, value) => Math.max(high, value), -Infinity),
+    };
+  });
+  const readOf = new Map(reads.map((read) => [read.range.id, read]));
+
+  // The span of what a range reads of the Pokémon at `among`, or null where one of them holds no value.
+  const span = (read: Read, among: readonly number[]): Literal | null => {
+    let low = Infinity;
+    let high = -Infinity;
+
+    for (const at of among) {
+      const value = read.values[at] ?? null;
+
+      if (value === null) {
+        return null;
+      }
+
+      low = Math.min(low, value);
+      high = Math.max(high, value);
+    }
+
+    return among.length === 0 ? null : between(read, low, high);
+  };
+
+  // The span from `low` to `high` of what a range reads, open at an end no Pokémon lies past.
+  const between = ({ range, least, most }: Read, low: number, high: number): Literal | null => {
     // A value past what the range can be typed as, such as the dex number the export gives a species the game data
     // lacks, is one a span cannot reach: the game clamps the number typed.
     if (low < (range.min ?? 0) || high > range.max) {
@@ -208,8 +480,8 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
     }
 
     const open = range.id !== 'dex';
-    const below = open && !values.some((value) => value !== null && value < low);
-    const above = open && !values.some((value) => value !== null && value > high);
+    const below = open && least >= low;
+    const above = open && most <= high;
 
     // Open at both ends is every Pokémon holding a value, which `{N}-` from the lowest says.
     return literal({
@@ -221,13 +493,21 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
     });
   };
 
+  // The span of every Pokémon wanted, for each range, which is asked again for every Pokémon a clause rules out.
+  const wantedSpans = new Map(reads.map((read) => [read, span(read, want)]));
+  const spanWanted = (read: Read) => wantedSpans.get(read) ?? null;
+
   const ruledOut = (clause: readonly Literal[], at: number) => clause.every(({ truth }) => !truth[at]);
 
   // Alternatives no further down than `tier` true of every Pokémon wanted, which can each be a clause of their own.
   const everywhere = (tier: number) =>
     [
-      ...pool(tier).filter(({ truth }) => want.every((at) => truth[at])),
-      ...reads.map((read) => span(read, want)).filter((one) => one !== null),
+      ...pills
+        .filter((leaf) => tierOf(leaf) <= tier && wantedAll(leaf))
+        .map(literal)
+        .filter((one) => one !== null)
+        .filter(({ truth }) => want.every((at) => truth[at])),
+      ...reads.map(spanWanted).filter((one) => one !== null),
     ].filter((one) => one.tier <= tier);
 
   // The alternatives no further down than `tier` false of the Pokémon at `at`, among which a clause ruling it out is
@@ -239,13 +519,27 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
         const value = read.values[at] ?? null;
 
         if (value === null) {
-          return [span(read, want)];
+          return [spanWanted(read)];
         }
 
-        const lower = want.filter((one) => (read.values[one] ?? value) < value);
-        const higher = want.filter((one) => (read.values[one] ?? value) > value);
+        // The spans of the Pokémon wanted that read less than it and of those that read more, a Pokémon holding no
+        // value in neither.
+        const [lower, higher] = [
+          { low: Infinity, high: -Infinity },
+          { low: Infinity, high: -Infinity },
+        ];
 
-        return [span(read, lower), span(read, higher)];
+        for (const one of want) {
+          const other = read.values[one] ?? value;
+          const side = other < value ? lower : other > value ? higher : null;
+
+          if (side !== null) {
+            side.low = Math.min(side.low, other);
+            side.high = Math.max(side.high, other);
+          }
+        }
+
+        return [lower, higher].map(({ low, high }) => (low <= high ? between(read, low, high) : null));
       }),
     ].filter((one): one is Literal => one !== null && one.tier <= tier && !one.truth[at]);
 
@@ -255,10 +549,10 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
    * and the plainest of those first. Then, for each Pokémon left, the fewest alternatives each false of it that are
    * together true of every Pokémon wanted.
    */
-  function build(tier: number): Literal[][] | null {
+  function* build(tier: number): Generator<number, Literal[][] | null, undefined> {
     const left = new Set(rows.flatMap((_, at) => (inside[at] ? [] : [at])));
     const clauses: Literal[][] = [];
-    const kills = (one: Literal) => [...left].filter((at) => !one.truth[at]).length;
+    const kills = (one: Literal) => count(left, (at) => !one.truth[at]);
 
     const take = (clause: Literal[]) => {
       clauses.push(clause);
@@ -271,6 +565,8 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
     };
 
     for (let upTo = SPECIES_TIER; upTo <= tier; upTo++) {
+      yield* judging(upTo, wantedAll);
+
       const among = everywhere(upTo);
 
       for (let one = best(among, kills); one !== null; one = best(among, kills)) {
@@ -278,17 +574,25 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
       }
     }
 
+    if (left.size > 0) {
+      yield* judging(tier, () => true);
+    }
+
+    const [from, leftOver] = [share(), left.size];
+
     for (const first of left) {
       // Past as many clauses as the page lets any search spread to, this gives up rather than lock the tab up.
       if (clauses.length >= CLAUSES) {
         return null;
       }
 
+      yield toward(from, 1 / 2, 1 - left.size / leftOver);
+
       const candidates = against(first, tier);
       const uncovered = new Set(want);
       const clause: Literal[] = [];
-      const covers = (one: Literal) => [...uncovered].filter((at) => one.truth[at]).length;
-      const plain = (one: Literal) => (covers(one) > 0 ? 1 + MOVING_TIER - one.tier : 0);
+      const covers = (one: Literal) => count(uncovered, (at) => one.truth[at] === 1);
+      const plain = (one: Literal) => (some(uncovered, (at) => one.truth[at] === 1) ? 1 + MOVING_TIER - one.tier : 0);
 
       while (uncovered.size > 0) {
         const one = best(candidates, plain, covers, kills);
@@ -312,16 +616,28 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
     // A clause whose every Pokémon is ruled out by the others as well asks nothing, so it goes, the latest first. The
     // last naming only species stays all the same, so `25&cp764` is not cut to a `cp764` a Pokémon caught next could
     // meet.
+    //
+    // Every Pokémon not wanted is ruled out by one clause or more, so a clause asks nothing where each Pokémon it rules
+    // out is ruled out by two: kept as a count for each Pokémon, which is quicker than asking the others of every one.
     const species = (clause: readonly Literal[]) => clause.every((one) => one.tier === SPECIES_TIER);
+    const ruling = new Uint32Array(rows.length);
+    const outs = clauses.map((clause) => rows.flatMap((_, at) => (!inside[at] && ruledOut(clause, at) ? [at] : [])));
+
+    for (const at of outs.flat()) {
+      ruling[at] = (ruling[at] ?? 0) + 1;
+    }
 
     for (let place = clauses.length - 1; place >= 0; place--) {
       const others = clauses.filter((_, at) => at !== place);
+      const out = outs[place] ?? [];
 
-      if (
-        (!species(clauses[place] ?? []) || others.some(species)) &&
-        rows.every((_, at) => inside[at] || others.some((clause) => ruledOut(clause, at)))
-      ) {
+      if ((!species(clauses[place] ?? []) || others.some(species)) && out.every((at) => (ruling[at] ?? 0) > 1)) {
+        for (const at of out) {
+          ruling[at] = (ruling[at] ?? 0) - 1;
+        }
+
         clauses.splice(place, 1);
+        outs.splice(place, 1);
       }
     }
 
@@ -331,7 +647,7 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
   let built: Literal[][] | null = null;
 
   for (let tier = SPECIES_TIER; tier <= MOVING_TIER && built === null; tier++) {
-    built = build(tier);
+    built = yield* build(tier);
   }
 
   if (built === null) {
@@ -352,9 +668,18 @@ export function standIn(rows: readonly Row[], wanted: readonly Row[], judge: Jud
     }),
   );
 
-  // The judge has the last word, so what is copied finds what the cards show.
-  if (rows.some((row, at) => (judge(tree, row) === 'yes') !== inside[at])) {
-    return null;
+  // The judge has the last word, so what is copied finds what the cards show. A long search takes a while to check,
+  // so it is checked a few hundred Pokémon a step.
+  const before = share();
+
+  for (const [at, row] of rows.entries()) {
+    if ((judge(tree, row) === 'yes') !== inside[at]) {
+      return null;
+    }
+
+    if (at % CHECKED === CHECKED - 1) {
+      yield toward(before, 1, at / rows.length);
+    }
   }
 
   return { tree, query: built.map((clause) => clause.map(({ text }) => text).join(',')).join('&') };
