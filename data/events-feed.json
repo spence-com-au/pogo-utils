@@ -132,17 +132,6 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
-    "eventID": "gbl-daydream-destinations_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-1",
-    "name": "Great League: Mega Edition, Ultra League: Mega Edition, and Master League: Mega Edition | Daydream Destinations",
-    "eventType": "go-battle-league",
-    "heading": "GO Battle League",
-    "link": "https://leekduck.com/events/gbl-daydream-destinations_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-1/",
-    "image": "https://cdn.leekduck.com/assets/img/events/gobattle-greatleague-key.jpg",
-    "start": "2026-12-01T21:00:00.000Z",
-    "end": "2026-12-08T21:00:00.000Z",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
     "eventID": "gbl-daydream-destinations_great-league-mega-edition_ultra-league-mega-edition_master-league-mega-edition-split-2",
     "name": "Great League: Mega Edition, Ultra League: Mega Edition, and Master League: Mega Edition | Daydream Destinations",
     "eventType": "go-battle-league",
@@ -308,17 +297,6 @@
     "added": "2026-11-10T04:18:09.675Z"
   },
   {
-    "eventID": "max-mondays-2026-12-07",
-    "name": "Dynamax Deino during Max Monday",
-    "eventType": "max-mondays",
-    "heading": "Max Mondays",
-    "link": "https://leekduck.com/events/max-mondays-2026-12-07/",
-    "image": "https://cdn.leekduck.com/assets/img/events/max-battles-kanto.jpg",
-    "start": "2026-12-07T06:00:00.000",
-    "end": "2026-12-07T21:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
     "eventID": "max-mondays-2026-12-14",
     "name": "Dynamax Eevee during Max Monday",
     "eventType": "max-mondays",
@@ -393,17 +371,6 @@
     "image": "https://cdn.leekduck.com/assets/img/events/mega-default.jpg",
     "start": "2026-12-16T06:00:00.000",
     "end": "2026-12-22T22:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
-    "eventID": "mega-slowbro-in-mega-raids-december-2026",
-    "name": "Mega Slowbro in Mega Raids",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/mega-slowbro-in-mega-raids-december-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/mega-default.jpg",
-    "start": "2026-12-02T06:00:00.000",
-    "end": "2026-12-08T22:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
@@ -583,17 +550,6 @@
     "added": "2026-11-10T04:18:09.675Z"
   },
   {
-    "eventID": "raidhour20261209",
-    "name": "Latias, Latios, Heatran, Cobalion, Terrakion, Virizion, Regieleki, and Regidrago Raid Hour",
-    "eventType": "raid-hour",
-    "heading": "Raid Hour",
-    "link": "https://leekduck.com/events/raidhour20261209/",
-    "image": "https://cdn.leekduck.com/assets/img/events/raidhour.jpg",
-    "start": "2026-12-09T18:00:00.000",
-    "end": "2026-12-09T19:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
     "eventID": "raidhour20261216",
     "name": "Ho-Oh Raid Hour",
     "eventType": "raid-hour",
@@ -624,17 +580,6 @@
     "image": "https://cdn.leekduck.com/assets/img/events/raidhour.jpg",
     "start": "2026-12-30T18:00:00.000",
     "end": "2026-12-30T19:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
-    "eventID": "regidrago-in-5-star-raid-battles-december-2026",
-    "name": "Regidrago in 5-star Raid Battles",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/regidrago-in-5-star-raid-battles-december-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/regidrago.jpg",
-    "start": "2026-12-02T06:00:00.000",
-    "end": "2026-12-08T22:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
