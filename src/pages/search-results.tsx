@@ -566,6 +566,7 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
   const [share, setShare] = useState<number | null>(null);
   const working = useRef<AbortController | null>(null);
   const codeRef = useRef<HTMLElement>(null);
+  const foldRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     setFound(null);
@@ -578,11 +579,17 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
     };
   }, [rows, matches]);
 
-  // Where the clipboard refused, the search is selected for the reader to copy themselves, as the hint asks.
+  // Where the clipboard refused, the search is opened and selected for the reader to copy themselves, as the hint
+  // asks. It is opened here on every refusal rather than by an `open` prop, which Preact writes only when it changes: a
+  // reader who folded it after one refusal would otherwise be told to copy a search they cannot see after the next.
   useLayoutEffect(() => {
     const node = codeRef.current;
 
     if (found?.copied === false && node !== null) {
+      if (foldRef.current !== null) {
+        foldRef.current.open = true;
+      }
+
       const range = document.createRange();
       const selection = getSelection();
 
@@ -634,7 +641,7 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
   }
 
   // The search can run to thousands of characters, so once it is on the clipboard it is folded away, there to look at
-  // when asked for. Where the clipboard refused it starts open, since the reader has to copy it themselves.
+  // when asked for. Where the clipboard refused, the layout effect above opens it.
   return (
     <div class="stand-in">
       <button type="button" class="back" aria-disabled={busy} onClick={copy}>
@@ -647,7 +654,7 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
             {found.copied ? 'Copied.' : `${copyHint(navigator)}.`} It finds these Pokémon while your storage matches
             this export.
           </span>
-          <details open={!found.copied}>
+          <details ref={foldRef}>
             <summary>Show the search</summary>
             <code ref={codeRef}>{found.query}</code>
           </details>
