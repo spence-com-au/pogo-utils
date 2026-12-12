@@ -19,6 +19,7 @@ import AdbWebCredentialStore from '@yume-chan/adb-credential-web';
 import { AdbDaemonWebUsbDevice, AdbDaemonWebUsbDeviceManager } from '@yume-chan/adb-daemon-webusb';
 
 import { NO_ANSWER, TIMEOUT_MS, type Transport } from '../adb.mts';
+import { noWebUsb } from './usb-support.js';
 
 /** What the exit status is printed behind on a phone without the shell protocol; see `legacy` in `open`. */
 const EXIT_MARK = 'pogo-utils-exit:';
@@ -131,22 +132,12 @@ export interface Phone {
   disconnected: Promise<void>;
 }
 
-/**
- * WebUSB, or a throw saying why this context, a page or its Worker, has none. WebUSB needs a secure context, which is
- * `localhost` and the published site but not the LAN address `pnpm serve` prints; and it is a Chromium API, so Firefox
- * and Safari have none.
- */
+/** WebUSB, or a throw saying why this context, a page or its Worker, has none. */
 function usb(): AdbDaemonWebUsbDeviceManager {
   const manager = AdbDaemonWebUsbDeviceManager.BROWSER;
 
   if (manager === undefined) {
-    // The global rather than `window`'s, which a Worker has none of.
-    throw new Error(
-      globalThis.isSecureContext
-        ? 'This browser has no WebUSB. Use Chrome or Edge, on a computer or on Android.'
-        : 'WebUSB needs a secure context: ' +
-            'open this page from localhost or the published site rather than a LAN address.',
-    );
+    throw new Error(noWebUsb() ?? 'This browser has no WebUSB.');
   }
 
   return manager;

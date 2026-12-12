@@ -4,7 +4,8 @@
  * a panel. With a phone held, it says which phone it is, with a button to let it go; with none, its button offers the
  * browser's chooser to connect one, so the press itself touches nothing. With none held or plugged in, a second button
  * holds the demo phone, which answers with a made-up PGSharp export in place of a phone, the browser's chooser
- * listing USB devices alone.
+ * listing USB devices alone. A browser that cannot reach a phone at all, as on iOS, gets the reason in place of the
+ * Connect button, and the demo phone alone.
  *
  * A phone this site was allowed before, plugged in on its own, is held without the chooser or the panel — at the
  * document's load and as a phone is plugged in later. Pressing Disconnect blocks that for the rest of the tab, so a
@@ -24,6 +25,7 @@ import { AutoHold } from './auto-hold.js';
 import { putBack } from './battle/awake.js';
 import { loadChunk } from './chunks.js';
 import type { About } from './core/adb.mts';
+import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone as Held } from './core/browser/webusb.js';
 import { said } from './errors.js';
 import { relative } from './event-schedule.js';
@@ -34,6 +36,9 @@ import { DEMO_SERIAL, phoneStore, usePhone } from './phone-store.js';
 import { useDismiss } from './popover.js';
 import { ticked } from './ticked.js';
 import { PGSTATS } from './tools/inventory/pgstats.mts';
+
+/** Why this browser cannot connect a phone, or null where it can: fixed for the page's life, so asked once. */
+const unsupported = noWebUsb();
 
 /** Opens the panel from elsewhere on the page, with the focus on its button; nothing until the panel is drawn. */
 let show = () => {};
@@ -91,13 +96,14 @@ function Yours({ held }: { held: Held | null }) {
         ) : landed !== null ? (
           <>
             {landed}
-            {!held && ` ${file === null ? 'Connect a phone to read them again.' : fileNote(file)}`}
+            {!held &&
+              (file !== null ? ` ${fileNote(file)}` : unsupported === null && ' Connect a phone to read them again.')}
           </>
         ) : file !== null ? (
           fileNote(file)
         ) : (
           <>
-            Connect a phone or open PGSharp’s <code>{PGSTATS}</code>.
+            {unsupported === null ? 'Connect a phone or open' : 'Open'} PGSharp’s <code>{PGSTATS}</code>.
           </>
         )}
       </p>
@@ -294,8 +300,8 @@ export function Phone() {
 
   /**
    * Offer the browser's chooser and hold whatever is picked. `webusb.ts` is fetched only now: it brings Tango, which
-   * would otherwise load on every tab for a control most visits never press. A browser with no WebUSB finds out here
-   * too, `connect` refusing with the reason.
+   * would otherwise load on every tab for a control most visits never press. Never pressed in a browser with no
+   * WebUSB, which is offered no Connect button.
    */
   async function connectPhone() {
     // The press itself is the change of mind, the chooser's outcome aside: after it, auto-hold is back on.
@@ -426,7 +432,9 @@ export function Phone() {
 
           <section class="menu-section">
             {phone === null ? (
-              <p class="menu-note">Plug in an Android phone with USB debugging on, then connect it.</p>
+              <p class="menu-note">
+                {unsupported ?? 'Plug in an Android phone with USB debugging on, then connect it.'}
+              </p>
             ) : known?.about ? (
               <dl class="phone-about">
                 {rows(known.about, phone.serial).map(([term, value]) => (
@@ -451,9 +459,12 @@ export function Phone() {
                 </button>
               ) : (
                 <>
-                  <button type="button" disabled={connecting} onClick={() => void connectPhone()}>
-                    Connect
-                  </button>
+                  {/* Left out where it could only fail, the note above saying why. */}
+                  {unsupported === null && (
+                    <button type="button" disabled={connecting} onClick={() => void connectPhone()}>
+                      Connect
+                    </button>
+                  )}
                   {!plugged && (
                     <button type="button" disabled={connecting} onClick={() => void holdDemo()}>
                       Try the demo phone
