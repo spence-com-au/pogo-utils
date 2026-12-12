@@ -12,8 +12,9 @@
  * clears it.
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
- * it is held, and offers to read it again or open a copy of the export instead. Where the browser can keep the copy
- * opened, as Chrome can, it is read again as the page loads and each time it comes back into view, if it has changed.
+ * it is held, and offers to read it again or open a copy of the export instead. On Android, where the browser can keep
+ * the copy opened, as Chrome can, it is read again as the page loads and each time it comes back into view, if it has
+ * changed.
  */
 
 import { Fragment } from 'preact';

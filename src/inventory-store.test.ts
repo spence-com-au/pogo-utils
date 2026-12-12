@@ -1004,11 +1004,14 @@ function picked(name = 'PGSStats.json') {
   return { file, handle };
 }
 
-/** A browser whose own picker hands back `handle`, as Chrome's does, so a picked file can be kept. */
+/** Chrome on Android, whose own picker hands back `handle`, so a picked file can be kept. */
 function picker(handle: FileSystemFileHandle | null) {
+  vi.stubGlobal('navigator', { userAgent: ANDROID, maxTouchPoints: 5 });
   vi.stubGlobal('showOpenFilePicker', () => {});
   mocks.pickFile.mockResolvedValue(handle);
 }
+
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile';
 
 test('a file picked is read, and kept to read again on the next visit', async () => {
   const { handle } = picked();
@@ -1178,4 +1181,111 @@ test('a browser that cannot keep a file never looks for one', async () => {
 
   expect(mocks.keptFile).not.toHaveBeenCalled();
   expect(mocks.keepFile).not.toHaveBeenCalled();
+});
+
+test('a check while the picker is open leaves the pick to read the file', async () => {
+  const { handle } = picked();
+  picker(handle);
+
+  let choose: (picked: FileSystemFileHandle) => void = () => {};
+  mocks.pickFile.mockReturnValue(new Promise((resolve) => (choose = resolve)));
+
+  const store = new InventoryStore(phones);
+  const picking = store.pick();
+
+  // Closing Android's picker brings the page back into view before the pick has its file.
+  await store.checkFile();
+  choose(handle);
+  await picking;
+
+  expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(keptPick).toStrictEqual({ handle, modified: 1 });
+});
+
+test('a check while Refresh asks the browser leaves the Refresh to read the file', async () => {
+  const { file, handle } = picked();
+  picker(handle);
+  keptPick = { handle, modified: 1 };
+  file.permission = 'prompt';
+
+  const store = new InventoryStore(phones);
+  await store.checkFile();
+
+  let allow = () => {};
+  file.gate = new Promise((resolve) => (allow = resolve));
+
+  const refreshing = store.refreshFile();
+  await store.checkFile();
+  allow();
+  await refreshing;
+
+  expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
+  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: false });
+});
+
+test('a check leaves a phone read under way to finish, and the next check reads the changed file', async () => {
+  const { file, handle } = picked();
+  picker(handle);
+  keptPick = { handle, modified: 1 };
+  file.modified = 2;
+
+  const store = new InventoryStore(phones);
+  const { shell, release } = held();
+  const { asked, phone: device } = phone(shell);
+  const reading = store.read(device);
+  await reached(asked);
+
+  await store.checkFile();
+  release('the phone export');
+  await reading;
+
+  expect(mocks.parseSnapshot).toHaveBeenCalledTimes(1);
+  expect(mocks.parseSnapshot).toHaveBeenCalledWith('the phone export');
+
+  await store.checkFile();
+
+  expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('the export');
+  expect(keptPick).toStrictEqual({ handle, modified: 2 });
+});
+
+test('a check leaves an open prompt over a different trainer for the reader to answer', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+
+  const { file, handle } = picked();
+  picker(handle);
+  keptPick = { handle, modified: 1 };
+  file.modified = 2;
+
+  const store = new InventoryStore(phones);
+  await store.read(phone(async () => bytes('alice')).phone);
+
+  const opening = store.open(new Blob(['bob']));
+  await prompted(store);
+
+  await store.checkFile();
+
+  expect(store.pendingReplace).toStrictEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
+
+  store.answerReplace(true);
+  await opening;
+
+  expect(store.trainer).toEqual({ name: 'Bob' });
+});
+
+test("a computer's browser keeps no file, even one that could: no game there updates it", async () => {
+  picker(picked().handle);
+  vi.stubGlobal('navigator', {
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0',
+    maxTouchPoints: 0,
+  });
+  keptPick = { handle: picked().handle, modified: 1 };
+
+  const store = new InventoryStore(phones);
+  await store.checkFile();
+  await store.clear();
+
+  expect(mocks.keptFile).not.toHaveBeenCalled();
+  expect(mocks.keepFile).not.toHaveBeenCalled();
+  expect(store.file).toBeNull();
 });

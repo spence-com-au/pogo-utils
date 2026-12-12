@@ -5,8 +5,9 @@
  * starts, so the Pokédex is marked before a phone is connected; Forget drops it, and so does letting the demo phone go,
  * whose made-up export is kept nowhere. Never published — the export is the account itself, so it stays in the browser.
  *
- * Where the browser can keep the file the reader opened, as Chrome can, it is read again as each visit starts and as
- * the page comes back into view, wherever it has changed since: `export-file.ts` says how and when the browser lets it.
+ * On Android, where the browser can keep the file the reader opened, as Chrome can, it is read again as each visit
+ * starts and as the page comes back into view, wherever it has changed since: `export-file.ts` says why only there,
+ * and how and when the browser lets it.
  */
 
 import { loadChunk } from './chunks.js';
@@ -94,6 +95,12 @@ export class InventoryStore extends Store {
 
   /** Which pick or check of the kept file is current, so one a newer one or a clear overtook changes nothing. */
   #fileToken = 0;
+
+  /**
+   * How many picks and Refreshes are under way, which a check leaves alone: Android's picker is a screen of its own,
+   * so closing it brings the page back into view, and the check that sets off would otherwise overtake the pick.
+   */
+  #presses = 0;
 
   /**
    * The serial of the phone last read, so a phone held again with it is not read again: a battle hands the phone it
@@ -202,20 +209,21 @@ export class InventoryStore extends Store {
    * A browser that cannot keep a file has the plain file input and `open` in its place.
    */
   async pick(): Promise<void> {
-    const token = ++this.#fileToken;
-    let handle: FileSystemFileHandle | null;
+    await this.#press(async (token) => {
+      let handle: FileSystemFileHandle | null;
 
-    try {
-      handle = await pickFile();
-    } catch (error) {
-      this.status = { state: 'failed', reason: `could not open that file: ${said(error)}` };
-      this.emit();
-      return;
-    }
+      try {
+        handle = await pickFile();
+      } catch (error) {
+        this.status = { state: 'failed', reason: `could not open that file: ${said(error)}` };
+        this.emit();
+        return;
+      }
 
-    if (handle !== null && this.#fileToken === token) {
-      await this.#readFile({ handle, modified: Number.NaN }, token, { ask: false, always: true });
-    }
+      if (handle !== null && this.#fileToken === token) {
+        await this.#readFile({ handle, modified: Number.NaN }, token, true);
+      }
+    });
   }
 
   /**
@@ -223,7 +231,7 @@ export class InventoryStore extends Store {
    * where it would ask, the file waits for Refresh. Run as each visit starts and as the page comes back into view.
    */
   async checkFile(): Promise<void> {
-    if (!canKeep()) {
+    if (!canKeep() || this.#presses > 0) {
       return;
     }
 
@@ -237,7 +245,7 @@ export class InventoryStore extends Store {
     this.#picked = picked;
 
     if (picked !== null) {
-      await this.#readFile(picked, token, { ask: false, always: false });
+      await this.#readFile(picked, token, false);
     }
   }
 
@@ -246,22 +254,33 @@ export class InventoryStore extends Store {
     const picked = this.#picked;
 
     if (picked !== null && picked !== undefined) {
-      await this.#readFile(picked, ++this.#fileToken, { ask: true, always: true });
+      await this.#press((token) => this.#readFile(picked, token, true));
+    }
+  }
+
+  /** Runs a pick or a Refresh as the current one, with checks held off until it is done. */
+  async #press(act: (token: number) => Promise<void>): Promise<void> {
+    this.#presses++;
+
+    try {
+      await act(++this.#fileToken);
+    } finally {
+      this.#presses--;
     }
   }
 
   /**
-   * Reads `picked` where the browser allows it and it has changed since it was last read, or changed or not where
-   * `always`. Where the browser would ask first, only `ask` lets it, which wants a press.
+   * Reads `picked` where the browser allows it. A press reads it changed or not, and lets the browser ask first where
+   * it would; a check reads it only where it has changed since it was last read, and asks nothing.
    */
-  async #readFile(picked: Picked, token: number, { ask, always }: { ask: boolean; always: boolean }): Promise<void> {
+  async #readFile(picked: Picked, token: number, pressed: boolean): Promise<void> {
     const { handle } = picked;
     let granted = false;
     let file: File | null = null;
     let reason: string | null = null;
 
     try {
-      granted = await allowed(handle, ask);
+      granted = await allowed(handle, pressed);
       file = granted ? await handle.getFile() : null;
     } catch (error) {
       reason = `could not read ${handle.name}: ${said(error)}`;
@@ -278,7 +297,7 @@ export class InventoryStore extends Store {
     this.#picked = picked;
     this.file = { name: handle.name, asks: !granted };
 
-    if (reason === null && !granted && ask) {
+    if (reason === null && !granted && pressed) {
       reason = `the browser did not allow reading ${handle.name}`;
     }
 
@@ -288,7 +307,11 @@ export class InventoryStore extends Store {
       changed = true;
     }
 
-    if (file === null || (!always && file.lastModified === picked.modified)) {
+    // A check leaves a read under way, and the prompt over a different trainer, to finish rather than overtake them.
+    // The file is not marked read, so the next check reads it.
+    const busy = this.status.state === 'reading' || this.pendingReplace !== null;
+
+    if (file === null || (!pressed && (busy || file.lastModified === picked.modified))) {
       if (changed) {
         this.emit();
       }

@@ -1,7 +1,9 @@
 /**
  * The copy of PGSharp's export the reader picked, kept so a later visit reads it again without its being picked again.
- * What is kept is a file handle, which Chrome's own file picker hands out — on Android from Chrome 132 — and Safari and
- * Firefox do not: there the Open button stays the plain file input, and a file opened is read the once.
+ * Only on Android, where PGSharp runs and so writes the file anew with each export: a copy on a computer stays as it
+ * was copied, so keeping it would only read the same file again. What is kept is a file handle, which Chrome's own file
+ * picker hands out on Android from Chrome 132. Elsewhere, and in a browser without that picker, the Open button stays
+ * the plain file input, and a file opened is read the once.
  *
  * The handle is kept in IndexedDB with when the file last changed, so a visit that finds it unchanged reads nothing.
  * Its database is outside the namespace a backup carries: a handle points at a file on this device, so it means nothing
@@ -14,6 +16,7 @@
 
 import { said } from './errors.js';
 import { inStore } from './indexed-db.js';
+import { currentPlatform } from './platform.js';
 import { LOCAL_PREFIX } from './storage-namespace.js';
 
 /** What `lib.dom` leaves out of a file handle, the permission methods being Chromium's alone. */
@@ -40,8 +43,8 @@ const DATABASE = `${LOCAL_PREFIX}export-file`;
 const STORE = 'picked';
 const LATEST = 'latest';
 
-/** Whether this browser can keep a picked file to read again. */
-export const canKeep = () => 'showOpenFilePicker' in globalThis;
+/** Whether a picked file is kept to read again: on Android, where PGSharp updates it, in a browser that keeps one. */
+export const canKeep = () => currentPlatform() === 'android' && 'showOpenFilePicker' in globalThis;
 
 /**
  * Opens the browser's own picker for one JSON file, from a press, answering the file picked or null where the picker
