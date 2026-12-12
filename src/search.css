@@ -1111,7 +1111,8 @@ body[data-page='search'] {
 
   /**
    * The offer of a search the game can read for one it cannot, under the count: its button wears the order's pill, and
-   * the search it found sits beside it, free to break, since it can run long.
+   * the search it found folds away on a line of its own, free to break and scrolling past a few lines, since it can run
+   * to thousands of characters.
    */
 
   .stand-in {
@@ -1164,8 +1165,21 @@ body[data-page='search'] {
     margin-bottom: 12px;
   }
 
+  .stand-in details {
+    flex-basis: 100%;
+  }
+
+  .stand-in summary {
+    width: fit-content;
+    cursor: pointer;
+  }
+
   .stand-in code {
-    padding: 1px 5px;
+    display: block;
+    max-height: 8lh;
+    margin-top: 6px;
+    padding: 4px 8px;
+    overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: 4px;
     background: var(--panel);

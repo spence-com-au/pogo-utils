@@ -633,19 +633,27 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
     return <p class="stand-in">No search in the game finds exactly these Pokémon.</p>;
   }
 
+  // The search can run to thousands of characters, so once it is on the clipboard it is folded away, there to look at
+  // when asked for. Where the clipboard refused it starts open, since the reader has to copy it themselves.
   return (
-    <p class="stand-in">
+    <div class="stand-in">
       <button type="button" class="back" aria-disabled={busy} onClick={copy}>
         Copy a search for these
       </button>
       {share !== null && <progress value={share} aria-label="Finding a search" />}
       {found !== null && (
-        <span>
-          <code ref={codeRef}>{found.query}</code> {found.copied ? 'Copied.' : `${copyHint(navigator)}.`} It finds these
-          Pokémon while your storage matches this export.
-        </span>
+        <>
+          <span>
+            {found.copied ? 'Copied.' : `${copyHint(navigator)}.`} It finds these Pokémon while your storage matches
+            this export.
+          </span>
+          <details open={!found.copied}>
+            <summary>Show the search</summary>
+            <code ref={codeRef}>{found.query}</code>
+          </details>
+        </>
       )}
-    </p>
+    </div>
   );
 }
 
