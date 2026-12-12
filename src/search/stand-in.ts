@@ -81,9 +81,13 @@ export interface StandIn {
  * costume, a shine, a shadow, its size or region — then every other term, tag and span, and last the spans that move
  * while a Pokémon sits in storage: CP and HP with a power-up, age with every day and the count with every catch. A
  * term ruled out sits a tier below the term, `!xxs` saying less of a Pokémon than `xxs` does.
+ *
+ * `defender` is filed under Status and still sits with every other term, since a Pokémon leaves its Gym the moment it
+ * is knocked out or recalled.
  */
 const SPECIES_TIER = 0;
 const DRAWN = new Set(['status', 'rarity', 'rocket', 'form', 'size', 'gender', 'background']);
+const UNDRAWN = new Set(['defender']);
 const DRAWN_TIER = 1;
 const OTHER_TIER = 2;
 const MOVING = new Set(['cp', 'hp', 'age', 'count']);
@@ -98,7 +102,7 @@ const tierOf = (leaf: Leaf): number =>
         : MOVING.has(leaf.id)
           ? MOVING_TIER
           : OTHER_TIER
-      : leaf.kind === 'term' && DRAWN.has(CATEGORY_OF.get(leaf.id) ?? '')
+      : leaf.kind === 'term' && DRAWN.has(CATEGORY_OF.get(leaf.id) ?? '') && !UNDRAWN.has(leaf.id)
         ? DRAWN_TIER
         : OTHER_TIER;
 

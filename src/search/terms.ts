@@ -217,8 +217,22 @@ export const CATEGORIES: readonly Category[] = [
       { id: 'shiny', term: 'shiny', label: 'Shiny' },
       { id: 'lucky', term: 'lucky', label: 'Lucky' },
       { id: 'costume', term: 'costume', label: 'Costume' },
+
+      /**
+       * The tag on a Pokémon's summary page that gives its name in other languages. Niantic's Duolingo news post:
+       * "Certain Pokémon from the event-themed Timed Research will have a new feature on its summary page–the language
+       * tag!" Filed with what a Pokémon has rather than where it came from, though the community phrase list gives it
+       * as "Caught from Duolingo research."
+       */
+      {
+        id: 'languagetag',
+        term: 'languagetag',
+        label: 'Language Tag',
+        leftToGame: 'The export carries no language tag.',
+      },
       { id: 'candyxl', term: 'candyxl', label: 'Powered Up Past Level 40' },
       { id: 'hypertraining', term: 'hypertraining', label: 'Hyper Training' },
+      { id: 'defender', term: 'defender', label: 'In a Gym' },
     ],
   },
   {
@@ -355,17 +369,10 @@ export const CATEGORIES: readonly Category[] = [
       { id: 'megaraid', term: 'megaraid', label: 'Mega Raid', leftToGame: RAID_KIND },
       { id: 'primalraid', term: 'primalraid', label: 'Primal Raid', leftToGame: RAID_KIND },
       { id: 'research', term: 'research', label: 'Research' },
-      {
-        id: 'languagetag',
-        term: 'languagetag',
-        label: 'Language Tag',
-        leftToGame: 'The export carries no language tag.',
-      },
       { id: 'party', term: 'party', label: 'Party Play' },
       { id: 'rocket', term: 'rocket', label: 'From Team GO Rocket' },
       { id: 'gbl', term: 'gbl', label: 'GO Battle League' },
       { id: 'snapshot', term: 'snapshot', label: 'Photobomb' },
-      { id: 'defender', term: 'defender', label: 'In a Gym' },
     ],
   },
   {

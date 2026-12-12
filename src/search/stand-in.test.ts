@@ -59,6 +59,19 @@ test('CP, HP and age are taken only where nothing that lasts will do', () => {
   expect(written(`cp${twin.cp}`, rows, by)).toBe(`25&cp${twin.cp}`);
 });
 
+test('a Pokémon in a Gym is told apart by what lasts rather than by the Gym it can leave at any time', () => {
+  // A lucky costumed Pikachu in a Gym, beside a costumed one and a lucky one: only the Gym rules out both in one term.
+  const costumed = only(found('costume(gofest)')[0]);
+  const wanted = { ...costumed, lucky: true, defender: true };
+  const rows = [
+    ...ROWS.map((row) => (row.index === costumed.index ? wanted : row.dex === 25 ? { ...row, lucky: true } : row)),
+    { ...costumed, index: ROWS.length },
+  ];
+  const by = judging({ rows, data: DATA, now: NOW });
+
+  expect(standIn(rows, [wanted], by)?.query).toBe('25&lucky&costume');
+});
+
 test('what a stand-in finds, read back as the game reads it, is what the search found', () => {
   const searches = [
     'costume(gofest)',
