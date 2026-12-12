@@ -2,7 +2,6 @@
 name: 'Lint'
 
 on:
-  # The merge queue tests each group on top of `master` before it lands, and waits on these checks to do it.
   merge_group: {}
   pull_request: {}
   push:
