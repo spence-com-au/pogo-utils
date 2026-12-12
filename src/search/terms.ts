@@ -984,6 +984,17 @@ export const PILLS_BY_ID: ReadonlyMap<string, string> = new Map(
 );
 
 /**
+ * Every term's id by the text the game reads it as, for the query reader and the optimiser. The game tells no chip from
+ * the same word typed, so a typed `dark` is the Dark type, and so is a name pill holding it. A term's `spellings` are
+ * keys here beside its `term`, the game reading `favourite` as it reads `favorite`.
+ */
+export const IDS_BY_TERM: ReadonlyMap<string, string> = new Map(
+  CATEGORIES.flatMap((group) => group.terms).flatMap((term) =>
+    [term.term, ...(term.spellings ?? [])].map((text) => [text, term.id] as const),
+  ),
+);
+
+/**
  * The move slots the game numbers after an `@`, and what each holds: the rows the completions offer for a move in one
  * slot, and the name a pill holding one gives it.
  */
@@ -1008,11 +1019,19 @@ const MARKS = new Map([
  * slot, where `Fast move: acid` says so; `@hydro pump` is `Move: hydro pump`, `#keepers` is `Tag: keepers` and
  * `+eevee` is `Family: eevee`. What follows the mark is the reader's own, so it stays as typed.
  *
- * Digits alone after an `@` are left as they are, the game reading `@14` as the dex number 4 (`judge.ts`), which is no
- * move. So is a mark with nothing after it, which asks for nothing yet.
+ * Text the game reads as a term is that term, as `judge.ts` has it: a link can carry `@fire` as a name rather than
+ * the chip, and the pill says `Move type: Fire`, the term's own, rather than call it a move. Digits alone after an
+ * `@` are left as they are, the game reading `@14` as the dex number 4 (`judge.ts`), which is no move. So is a mark
+ * with nothing after it, which asks for nothing yet.
  */
 export function pillForName(text: string): string {
   const typed = text.trim();
+  const term = IDS_BY_TERM.get(typed.toLowerCase());
+
+  if (term !== undefined) {
+    return PILLS_BY_ID.get(term) ?? text;
+  }
+
   const [, slot = '', move = ''] = /^@([1-4]?)(.*)$/.exec(typed) ?? [];
 
   if (/\D/.test(move.trim())) {
@@ -1024,14 +1043,3 @@ export function pillForName(text: string): string {
 
   return mark === undefined || rest === '' ? text : `${mark}: ${rest}`;
 }
-
-/**
- * Every term's id by the text the game reads it as, for the query reader and the optimiser. The game tells no chip from
- * the same word typed, so a typed `dark` is the Dark type, and so is a name pill holding it. A term's `spellings` are
- * keys here beside its `term`, the game reading `favourite` as it reads `favorite`.
- */
-export const IDS_BY_TERM: ReadonlyMap<string, string> = new Map(
-  CATEGORIES.flatMap((group) => group.terms).flatMap((term) =>
-    [term.term, ...(term.spellings ?? [])].map((text) => [text, term.id] as const),
-  ),
-);

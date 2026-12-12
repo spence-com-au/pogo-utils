@@ -9,7 +9,7 @@ import { expect, test, vi } from 'vitest';
 
 import { all, any, named, range, shape, yes } from '../testing/search.js';
 import { read } from './parse.js';
-import { builtInTree } from './query.js';
+import { builtInTree, fromFragment } from './query.js';
 import { bounded, BUILT_IN_FILTERS, TERMS_BY_ID } from './terms.js';
 import { arranged, emptyTree, isGroup, leafLabel, leafText, update, type Leaf } from './tree.js';
 
@@ -142,6 +142,15 @@ test('a pill says in words what the mark in front of the reader’s own text ask
 
   // Digits alone are a dex number, `@14` finding Charmander, and a mark with nothing after it asks for nothing yet.
   expect(['@14', '@5', '@1', '@', '+'].map((text) => leafLabel(named(text)))).toEqual(['@14', '@5', '@1', '@', '+']);
+});
+
+test('a name holding a term’s text says what that term’s pill does, as the grid reads it', () => {
+  // A link carries its names as they are, so `@fire` can arrive as a name rather than the chip.
+  expect(fromFragment('q=A1_N%2540fire').tree).toEqual(all(named('@fire')));
+  expect(leafLabel(named('@fire'))).toBe(leafLabel(yes('movefire')));
+  expect(leafLabel(named('@special'))).toBe(leafLabel(yes('special')));
+  expect(leafLabel(named('#remote trade'))).toBe(leafLabel(yes('remotetrade')));
+  expect(leafLabel(named('Dark'))).toBe('Type: Dark');
 });
 
 test('an edit rebuilds only the spine down to what it changed', () => {
