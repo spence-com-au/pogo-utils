@@ -21,7 +21,7 @@ import { ATOMS } from './atoms.js';
 import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, read, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
-import { CATEGORIES, RANGES, RANGES_BY_ID, wanted, type Category } from './terms.js';
+import { CATEGORIES, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
 import { isGroup, leafText, spanned, whole, type Node } from './tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
@@ -83,8 +83,8 @@ const IV_HELP =
   "IVs count in the appraisal's bars: `0` is an IV of 0, `1` is 1–5, `2` is 6–10, `3` is 11–14 and `4` is 15.";
 
 /**
- * The move slots the game numbers, and what each of them is. A bare `@` asks about every slot at once, which the
- * Moves and Move type terms already write, so these are for a move in one slot.
+ * What the rows for the move slots say, `SLOTS` naming each. A bare `@` asks about every slot at once, which the Moves
+ * and Move type terms already write, so these are for a move in one slot.
  *
  * Slot 4 is the extra charged move a Mega can hold, and it is the one that takes a move *name* and nothing else: in the
  * game `@4psychic`, `@4special` and `@4weather` find nothing on a Mega Mewtwo Y, whose Future Sight+ is a Psychic move
@@ -95,13 +95,6 @@ const IV_HELP =
  * Left out of the help for its length: a move starting with `count`, `dynamax` or `gigantamax` cannot be searched at
  * all, the game reading it as that filter.
  */
-const SLOTS: readonly (readonly [string, string])[] = [
-  ['1', 'Fast move'],
-  ['2', 'First charged move'],
-  ['3', 'Second charged move'],
-  ['4', 'Mega extra move'],
-];
-
 const SLOT_HELP =
   'Follow it with a move or a type: `@3crunch`. The game completes move names, so `@hydro` finds Hydro Pump. A ' +
   'type wins over a move of the same name, so search `@psychi` for Psychic. After `@4`, a type finds nothing.';

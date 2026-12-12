@@ -993,3 +993,53 @@ export const IDS_BY_TERM: ReadonlyMap<string, string> = new Map(
     [term.term, ...(term.spellings ?? [])].map((text) => [text, term.id] as const),
   ),
 );
+
+/**
+ * The move slots the game numbers after an `@`, and what each holds: the rows the completions offer for a move in one
+ * slot, and the name a pill holding one gives it.
+ */
+export const SLOTS: readonly (readonly [string, string])[] = [
+  ['1', 'Fast move'],
+  ['2', 'First charged move'],
+  ['3', 'Second charged move'],
+  ['4', 'Mega extra move'],
+];
+
+const SLOT_NAMES = new Map(SLOTS);
+
+/** What the two other marks typed in front of the reader's own text ask for: a tag, and a species with its family. */
+const MARKS = new Map([
+  ['#', 'Tag'],
+  ['+', 'Family'],
+]);
+
+/**
+ * What a pill holding the reader's own text says: the text, after what its mark asks for in words where it opens with
+ * one, as `PILLS_BY_ID` names a term's group. A pill reading `@1acid` leans on the reader knowing `@1` is the fast
+ * slot, where `Fast move: acid` says so; `@hydro pump` is `Move: hydro pump`, `#keepers` is `Tag: keepers` and
+ * `+eevee` is `Family: eevee`. What follows the mark is the reader's own, so it stays as typed.
+ *
+ * Text the game reads as a term is that term, as `judge.ts` has it: a link can carry `@fire` as a name rather than
+ * the chip, and the pill says `Move type: Fire`, the term's own, rather than call it a move. Digits alone after an
+ * `@` are left as they are, the game reading `@14` as the dex number 4 (`judge.ts`), which is no move. So is a mark
+ * with nothing after it, which asks for nothing yet.
+ */
+export function pillForName(text: string): string {
+  const typed = text.trim();
+  const term = IDS_BY_TERM.get(typed.toLowerCase());
+
+  if (term !== undefined) {
+    return PILLS_BY_ID.get(term) ?? text;
+  }
+
+  const [, slot = '', move = ''] = /^@([1-4]?)(.*)$/.exec(typed) ?? [];
+
+  if (/\D/.test(move.trim())) {
+    return `${SLOT_NAMES.get(slot) ?? 'Move'}: ${move.trim()}`;
+  }
+
+  const mark = MARKS.get(typed.charAt(0));
+  const rest = typed.slice(1).trim();
+
+  return mark === undefined || rest === '' ? text : `${mark}: ${rest}`;
+}

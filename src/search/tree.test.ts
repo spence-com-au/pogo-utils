@@ -9,7 +9,7 @@ import { expect, test, vi } from 'vitest';
 
 import { all, any, named, range, shape, yes } from '../testing/search.js';
 import { read } from './parse.js';
-import { builtInTree } from './query.js';
+import { builtInTree, fromFragment } from './query.js';
 import { bounded, BUILT_IN_FILTERS, TERMS_BY_ID } from './terms.js';
 import { arranged, emptyTree, isGroup, leafLabel, leafText, update, type Leaf } from './tree.js';
 
@@ -126,6 +126,31 @@ test('a pill names the group of a term that says little on its own', () => {
   expect(leafLabel(yes('weakwater'))).toBe('Weak to: Water');
   expect(leafLabel(yes('strongwater'))).toBe('Strong against: Water');
   expect(leafLabel(yes('moveice'))).toBe('Move type: Ice');
+});
+
+test('a pill says in words what the mark in front of the reader’s own text asks for', () => {
+  expect(leafLabel(named('@1acid'))).toBe('Fast move: acid');
+  expect(leafLabel(named('@2Hydro Pump'))).toBe('First charged move: Hydro Pump');
+  expect(leafLabel(named('@3crunch'))).toBe('Second charged move: crunch');
+  expect(leafLabel(named('@4future'))).toBe('Mega extra move: future');
+  expect(leafLabel(named('@grass knot'))).toBe('Move: grass knot');
+  expect(leafLabel(named('#keepers'))).toBe('Tag: keepers');
+  expect(leafLabel(named('+eevee'))).toBe('Family: eevee');
+
+  // A slot past the four is part of the move's name, as the game reads it.
+  expect(leafLabel(named('@5acid'))).toBe('Move: 5acid');
+
+  // Digits alone are a dex number, `@14` finding Charmander, and a mark with nothing after it asks for nothing yet.
+  expect(['@14', '@5', '@1', '@', '+'].map((text) => leafLabel(named(text)))).toEqual(['@14', '@5', '@1', '@', '+']);
+});
+
+test('a name holding a term’s text says what that term’s pill does, as the grid reads it', () => {
+  // A link carries its names as they are, so `@fire` can arrive as a name rather than the chip.
+  expect(fromFragment('q=A1_N%2540fire').tree).toEqual(all(named('@fire')));
+  expect(leafLabel(named('@fire'))).toBe(leafLabel(yes('movefire')));
+  expect(leafLabel(named('@special'))).toBe(leafLabel(yes('special')));
+  expect(leafLabel(named('#remote trade'))).toBe(leafLabel(yes('remotetrade')));
+  expect(leafLabel(named('Dark'))).toBe('Type: Dark');
 });
 
 test('an edit rebuilds only the spine down to what it changed', () => {

@@ -308,7 +308,9 @@ completions offer the four slots, and a tag behind `#`, where only the reader kn
 own priority is what lets one mark serve the whole `@` family — a type is read before a move of the same name — and it
 is also the catch, so the move Psychic answers to `@psychi`. The one tag the game names itself is the exception to the
 second: the Remote Trade tag it makes for trading with Forever Friends is a chip, which writes `#remote trade` and reads
-the bare `remote trade` as well.
+the bare `remote trade` as well. A pill holding either shape, or a family behind `+`, says in words what its mark asks
+for, as a type's pill does: `@3crunch` reads `Second charged move: crunch`, `#keepers` reads `Tag: keepers` and `+eevee`
+reads `Family: eevee`.
 
 **Four phrases are a span wearing a word**, which the list calls shortcuts: `mega` is `mega0-`, `count` is `count2-`,
 and `dynamax` and `gigantamax` are those ranges open at the top. Those are read on the way in, so the game's own
