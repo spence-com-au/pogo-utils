@@ -565,7 +565,8 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
   const [busy, setBusy] = useState(false);
   const [share, setShare] = useState<number | null>(null);
   const working = useRef<AbortController | null>(null);
-  const codeRef = useRef<HTMLElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  const foldRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     setFound(null);
@@ -578,17 +579,22 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
     };
   }, [rows, matches]);
 
-  // Where the clipboard refused, the search is selected for the reader to copy themselves, as the hint asks.
+  // Where the clipboard refused, the search is opened and selected for the reader to copy themselves, as the hint
+  // asks. It is opened here on every refusal rather than by an `open` prop, which Preact writes only when it changes: a
+  // reader who folded it after one refusal would otherwise be told to copy a search they cannot see after the next. The
+  // box is focused first, since a text box shows its selection and copies it only while focused, and scrolled back to
+  // where the search starts once selecting it has scrolled to where it ends.
   useLayoutEffect(() => {
-    const node = codeRef.current;
+    const box = boxRef.current;
 
-    if (found?.copied === false && node !== null) {
-      const range = document.createRange();
-      const selection = getSelection();
+    if (found?.copied === false && box !== null) {
+      if (foldRef.current !== null) {
+        foldRef.current.open = true;
+      }
 
-      range.selectNodeContents(node);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
+      box.focus();
+      box.setSelectionRange(0, box.value.length);
+      box.scrollTop = 0;
     }
   }, [found]);
 
@@ -633,19 +639,35 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
     return <p class="stand-in">No search in the game finds exactly these Pokémon.</p>;
   }
 
+  // The search can run to thousands of characters, so once it is on the clipboard it is folded away, there to look at
+  // when asked for. Where the clipboard refused, the layout effect above opens it. It sits in a read-only text box so
+  // that Select All, by keys or a phone's menu, takes the search rather than the whole page.
   return (
-    <p class="stand-in">
+    <div class="stand-in">
       <button type="button" class="back" aria-disabled={busy} onClick={copy}>
         Copy a search for these
       </button>
       {share !== null && <progress value={share} aria-label="Finding a search" />}
       {found !== null && (
-        <span>
-          <code ref={codeRef}>{found.query}</code> {found.copied ? 'Copied.' : `${copyHint(navigator)}.`} It finds these
-          Pokémon while your storage matches this export.
-        </span>
+        <>
+          <span>
+            {found.copied ? 'Copied.' : `${copyHint(navigator)}.`} It finds these Pokémon while your storage matches
+            this export.
+          </span>
+          <details ref={foldRef}>
+            <summary>Show the search</summary>
+            <textarea
+              ref={boxRef}
+              aria-label="Search for these"
+              value={found.query}
+              rows={8}
+              readOnly
+              spellcheck={false}
+            />
+          </details>
+        </>
       )}
-    </p>
+    </div>
   );
 }
 
