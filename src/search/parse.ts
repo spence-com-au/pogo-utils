@@ -366,11 +366,21 @@ function parse(all: readonly Token[]): Node {
      * name is registered — so this is a name that is not. The grammar would otherwise refuse it as a missing operator
      * in front of the `(`, which is true but answers a question the reader never asked. A space before the `(` is
      * still the ordinary group, and its missing operator still said as one.
+     *
+     * A term is split only at punctuation, so it can hold spaces, and only its last word touches the `(`. Where that
+     * word is a registered name, as in `shiny costume(pikachu)`, the call is fine and what is missing is the operator
+     * in front of it.
      */
     const after = next();
 
     if (after?.kind === 'open' && after.start === token.end) {
-      throw new Error(`There is no function called \`${token.text}\``);
+      const name = token.text.split(/\s+/).at(-1) ?? token.text;
+
+      throw new Error(
+        isAtomName(name)
+          ? `An \`&\` or a \`,\` is missing in front of \`${name}\``
+          : `There is no function called \`${name}\``,
+      );
     }
 
     return pill(token.text, negated);

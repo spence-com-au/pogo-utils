@@ -110,6 +110,10 @@ test('an unknown name touching `(` is refused as no such function, not as a miss
   // Inside a group too, where the grammar alone would have said the group's `(` is never closed.
   expect(refusedFor('(shiny,foo(x))')).toBe('There is no function called `foo`');
 
+  // A term can hold spaces, and only its last word is the call's name — which, where it is a known one, is fine.
+  expect(refusedFor('shiny foo(x)')).toBe('There is no function called `foo`');
+  expect(refusedFor('shiny costume(pikachu)')).toBe('An `&` or a `,` is missing in front of `costume`');
+
   // A space before the `(` is still a group with no operator in front of it.
   expect(refusedFor('foo (x)')).toMatch(/missing in front of `\(`/);
 });
