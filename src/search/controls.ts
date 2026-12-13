@@ -36,13 +36,14 @@ export type Edge = 'from' | 'to';
  * highest nought — is inverted, which `leafText` swaps into `buddy0-5`. All three are the whole of storage, and on a
  * *Safe to transfer* search the negated form of one excludes every Pokémon the reader owns from the string.
  *
- * So the floor goes from the lowest end and the ceiling from the highest. Nothing is lost by it: a span that starts on
- * the floor asks for the same set as one with that end left open, and so does one that ends on the ceiling —
- * `buddy0-3` and `buddy-3` are two spellings of levels nought to three, `buddy2-5` and `buddy2-` two of levels two to
- * five. *Compact* drops a no-op span and the caveat under the box names one, but both are after the fact, and a
+ * So the floor goes from the lowest end while the highest is open or on the ceiling, and the ceiling from the highest
+ * while the lowest is open or on the floor: those are the picks that cover the range. With the other end set inside
+ * it, a limit is offered like any level — `buddy4` offers five at the highest, which writes `buddy4-5`, the same set as
+ * `buddy4-` and spelled the way the reader picked it. Leaving it off there made the highest end read as stopping at
+ * four. *Compact* drops a no-op span and the caveat under the box names one, but both are after the fact, and a
  * dropdown can decline to offer it in the first place.
  *
- * **Every other level stays on offer, the far side of the other end included.** Holding each end to its side of the
+ * **Every level stays on offer, the far side of the other end included.** Holding each end to its side of the
  * other left `buddy4` — both ends on four — offering one to four at the lowest and only four at the highest, so the
  * reader had to clear an end before they could move the other one up. A pick past the other end is what `pick` takes
  * instead, carrying that end along so the span can never turn round into one that covers the range.
@@ -65,7 +66,10 @@ export const pickable = (
   const levels = (range.levels ?? [])
     .map((name, level) => ({ level, name }))
     .filter(({ level }) => {
-      const within = edge === 'from' ? level > floor : level < range.max;
+      const within =
+        edge === 'from'
+          ? level > floor || (other !== null && other < range.max)
+          : level < range.max || (other !== null && other > floor);
 
       return level === bound || within;
     });
