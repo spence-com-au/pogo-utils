@@ -210,7 +210,10 @@ function badgesOf(row: Row): { kind: string; label: string }[] {
     row.purified && { kind: 'purified', label: 'Purified' },
     row.max === 'dynamax' && { kind: 'dynamax', label: 'Dynamax' },
     row.max === 'gigantamax' && { kind: 'gigantamax', label: 'Gigantamax' },
-    row.background !== 'none' && { kind: 'background', label: 'Background' },
+    row.background !== 'none' && {
+      kind: 'background',
+      label: row.backgroundName === null ? 'Background' : `Background: ${row.backgroundName}`,
+    },
   ].filter((badge) => badge !== false);
 }
 
@@ -272,6 +275,10 @@ function Stage({
   );
 }
 
+/** The line under a card's name: the costume it wears and the background it shows, each where it has one. */
+const extraOf = (row: Row) =>
+  [row.costume?.length === 1 ? row.costume[0] : null, row.backgroundName].filter(Boolean).join(' · ');
+
 /**
  * One Pokémon's card. The whole card is the button that opens its detail, its label telling a screen reader what the
  * pictures round the sprite show.
@@ -312,8 +319,10 @@ function Card({
         <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} />
         <span class="name">{shownName(row)}</span>
         {/* Only a costume the export settled on: an enum it gives without a name lists every candidate, as the sprite
-         * and the judge both read it. The line stays, empty, without one, so every card keeps the same height. */}
-        <span class="costume">{row.costume?.length === 1 ? row.costume[0] : ''}</span>
+         * and the judge both read it. The line stays, empty, without either, so every card keeps the same height. */}
+        <span class="extra" title={extraOf(row) || undefined}>
+          {extraOf(row)}
+        </span>
         <MovesLine dex={row.dex} form={row.form} moves={row.moves} />
       </button>
     </li>
@@ -465,8 +474,8 @@ const counted = (count: number) => `${count} Pokémon`;
 /**
  * One group's card, the same lines as a Pokémon's: how many it holds in a badge where a favourite's star would be, the
  * CP left out, the picture of what the group has in common, the first word of its label as the name and the rest where
- * a costume goes. The moves line stays, empty, so the card is a Pokémon card's height. The whole card is the button
- * that opens the group, its label telling a screen reader the count the badge shows.
+ * a costume and a background go. The moves line stays, empty, so the card is a Pokémon card's height. The whole card is
+ * the button that opens the group, its label telling a screen reader the count the badge shows.
  */
 function GroupCard({
   group,
@@ -501,7 +510,7 @@ function GroupCard({
         </span>
         <Stage marks={marks} sprite={sprite} />
         <span class="name">{first?.text ?? ''}</span>
-        <span class="costume">{textOf(rest)}</span>
+        <span class="extra">{textOf(rest)}</span>
         <span class="moves none" />
       </button>
     </li>

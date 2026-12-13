@@ -94,6 +94,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Inventory and phone
 
+- **Background name:** Which background a Pokémon shows, such as `2024 MLB 8`, read off the card's name in the game's
+  `LocationCard` enum, since the game's own text names none. Its _kind_ is Location or Event.
 - **Bread:** The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
 - **Caught category:** One of the tiles on a Pokédex entry's CAUGHT tab, such as SHINY, LUCKY or MEGA X, which the
   Pokédex walk records.

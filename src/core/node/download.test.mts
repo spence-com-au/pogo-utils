@@ -15,6 +15,7 @@ import { DATA } from '../../testing/game-master.mts';
 import { type GameData } from '../game-master.mts';
 import { encodePng } from '../png.mts';
 import {
+  backgroundNamesOf,
   backgroundsOf,
   cached,
   cachedAs,
@@ -352,6 +353,56 @@ test('a background the game master crops to bleed is one the profile can show, a
   ]);
 
   expect(profileBackgrounds).toEqual([1, 7, 420]);
+});
+
+test('a background is named off its card, its numbering, run-together words and initials read out', () => {
+  const names = backgroundNamesOf(
+    [
+      'namespace Rpc {',
+      '  enum LocationCard {',
+      '    LOCATION_CARD_UNSET = 0,',
+      '    LC_2023_NYC_GOFEST_001 = 1,',
+      '    LC_2024_MLB_001 = 2,',
+      '    LC_2024_MLB_008 = 3,',
+      '    LC_SPECIALBACKGROUND_2025_SEASON19 = 4,',
+      '    LC_SPECIAL_BACKGROUND_2024_GLOBAL_GOFEST_SUN_ULTRA_WORMHOLE_001 = 5,',
+      '    LC_SPECIALBACKGROUND_KR2025_LOTTE_01 = 6,',
+      '    LC_2026_LATW_HO_OH = 7,',
+      '    LC_POKELID_MIE = 8,',
+      '    LC_SPECIALBACKGROUND_S24_SEP_2026 = 9,',
+      '    LC_SPECIALBACKGROUND_2025_S19 = 10',
+      '  }',
+      '}',
+    ].join('\n'),
+  );
+
+  expect(names).toEqual({
+    1: '2023 NYC GO Fest',
+    2: '2024 MLB 1',
+    3: '2024 MLB 8',
+    4: '2025 Season 19',
+    5: '2024 Global GO Fest Sun Ultra Wormhole',
+    6: 'KR 2025 Lotte',
+    7: '2026 LATW Ho-Oh',
+    8: 'Poké Lid Mie',
+    9: 'Season 24 Sep 2026',
+
+    // Read off another card's name too, so given its number.
+    10: '2025 Season 19 (#10)',
+
+    // `UNNUMBERED_CARDS`, filling the gap the package leaves.
+    340: 'Día de los Muertos 2026',
+  });
+});
+
+test('the game masters the site and the tests ship name each background as the installed package does', () => {
+  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const installed = backgroundNamesOf(
+    readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.d.ts'), 'utf8'),
+  );
+
+  expect(site.backgroundNames).toEqual(installed);
+  expect(DATA.backgroundNames).toEqual(installed);
 });
 
 /**

@@ -9,7 +9,7 @@
 
 import { said } from '../../errors.ts';
 import { ICON_BASE, ICON_DIR, ordinaryIcon, shinyIcon } from '../../pokedex/icons.ts';
-import { titleise } from '../../pokemon/names.ts';
+import { nameOf, titleise } from '../../pokemon/names.ts';
 import { fetchOk } from '../fetch-ok.mts';
 import {
   MAX_LEVEL,
@@ -428,6 +428,127 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
   }
 
   return cards;
+}
+
+/**
+ * The words of a card's name that do not read right lower-cased, as they come between the underscores: run-together
+ * place and event names, and the few short words that are words rather than initials. The game's own text has no name
+ * for any background, so a card's name is all there is to go by.
+ */
+const CARD_WORDS: Readonly<Record<string, string>> = {
+  '9THANNIVERSARY': '9th Anniversary',
+  '10ANI2026': '10th Anniversary 2026',
+  'AIRADVENTURES': 'Air Adventures',
+  'BUENOSAIRES': 'Buenos Aires',
+  'CAR': 'Car',
+  'CITYSAFARI': 'City Safari',
+  'COMICCON': 'Comic Con',
+  'COMMUNITYDAY': 'Community Day',
+  'DAY': 'Day',
+  'DE': 'de',
+  'DECEMBERCDRECAP': 'December Community Day Recap',
+  'DIA': 'Día',
+  'DIADELOSMUERTOS': 'Día de los Muertos',
+  'EMEA': 'EMEA',
+  'GOFEST': 'GO Fest',
+  'GOTOUR': 'GO Tour',
+  'GOWA': 'GO Wild Area',
+  'HONGKONG': 'Hong Kong',
+  'JERSEYCITY': 'Jersey City',
+  'LASVEGAS': 'Las Vegas',
+  'LATAM': 'LATAM',
+  'LATW': 'LATW',
+  'LEGO': 'LEGO',
+  'LOS': 'los',
+  'LOSANGELES': 'Los Angeles',
+  'MEXICOCITY': 'Mexico City',
+  'MIDAUTUMN': 'Mid-Autumn',
+  'MIE': 'Mie',
+  'NEWTAIPEICITY': 'New Taipei City',
+  'NUI': 'Nui',
+  'POKELID': 'Poké Lid',
+  'RDJ': 'Rio de Janeiro',
+  'RED': 'Red',
+  'RIODEJANEIRO': 'Rio de Janeiro',
+  'RIODEJANIERO': 'Rio de Janeiro',
+  'ROADTRIP': 'Road Trip',
+  'SANFRANCISCO': 'San Francisco',
+  'SAOPAULO': 'São Paulo',
+  'SDPADRES': 'San Diego Padres',
+  'SEP': 'Sep',
+  'SUN': 'Sun',
+  'TAIPEICITY': 'Taipei City',
+  'TBRAYS': 'Tampa Bay Rays',
+};
+
+/** One word of a card's name: `CARD_WORDS`'s spelling, initials kept, a count without its zeros and the rest titled. */
+function cardWord(word: string): string {
+  const spelled = CARD_WORDS[word];
+
+  if (spelled !== undefined) {
+    return spelled;
+  }
+
+  if (/^\d+$/.test(word)) {
+    return String(Number(word));
+  }
+
+  // A word run into its number, `SEASON17`, `S18` and `KR2025`, is two words, and an `S` alone is a season.
+  const [, letters, digits] = /^([A-Z]+)(\d+)$/.exec(word) ?? [];
+
+  if (letters !== undefined && digits !== undefined) {
+    return `${letters === 'S' ? 'Season' : cardWord(letters)} ${Number(digits)}`;
+  }
+
+  return word.length <= 3 ? word : titleise(word);
+}
+
+/**
+ * Every background's name by its number in the `LocationCard` enum, read off the enum's own name since nothing else
+ * names one: `LC_2024_MLB_008` is `2024 MLB 8`, and `LC_SPECIALBACKGROUND_2025_SEASON19` is `2025 Season 19`. A card
+ * numbered `1` that no other card shares the rest of its name with drops the number, which says nothing there:
+ * `LC_2023_NYC_GOFEST_001` is `2023 NYC GO Fest`.
+ *
+ * Every name is one card's alone, so Search can tell the backgrounds apart by name: a name read off two cards is given
+ * the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` both read `2025 Season 18`, and the
+ * second is `2025 Season 18 (#110)`.
+ *
+ * Exported for `download.test.mts`.
+ */
+export function backgroundNamesOf(typings: string): Record<number, string> {
+  const named = [...locationCardsOf(typings)].map(([card, number]) => {
+    const bare = card.replace(/^LC_(SPECIAL_?BACKGROUND_)?/, '');
+
+    // A `LATW` card ends in a species, spelled as the species is: `2026_LATW_HO_OH` is `2026 LATW Ho-Oh`.
+    const [, before = bare, species] = /^(.*_LATW)_(.+)$/.exec(bare) ?? [];
+    const words = before.split('_').map(cardWord);
+
+    return [number, [...words, ...(species === undefined ? [] : [nameOf(species)])].join(' ')] as const;
+  });
+
+  // How many cards share each name but its last number, `2024 MLB` thirty of them.
+  const stems = new Map<string, number>();
+
+  for (const [, name] of named) {
+    const stem = name.replace(/ \d+$/, '');
+
+    stems.set(stem, (stems.get(stem) ?? 0) + 1);
+  }
+
+  const names: Record<number, string> = {};
+
+  const taken = new Set<string>();
+
+  for (const [number, name] of named.toSorted(([one], [two]) => one - two)) {
+    const stem = name.slice(0, -2);
+    const short = name.endsWith(' 1') && stems.get(stem) === 1 ? stem : name;
+    const own = taken.has(short) ? `${short} (#${number})` : short;
+
+    taken.add(own);
+    names[number] = own;
+  }
+
+  return names;
 }
 
 /**
@@ -932,6 +1053,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
   const protocol = fromProtocol((typings) => ({
     costumes: costumesOf(typings),
     backgrounds: backgroundsOf(typings, templates),
+    backgroundNames: backgroundNamesOf(typings),
     profileBackgrounds: profileBackgroundsOf(typings, templates),
   }));
 
@@ -943,6 +1065,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     moveNumbers,
     moveTypes,
     backgrounds: protocol.backgrounds,
+    backgroundNames: protocol.backgroundNames,
     profileBackgrounds: protocol.profileBackgrounds,
     species: [...new Set(forms.map((f) => f.species))],
     speciesIcons,

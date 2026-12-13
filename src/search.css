@@ -1073,8 +1073,9 @@ body[data-page='search'] {
   /**
    * The reader's own Pokémon the search finds, as cards in three columns the way the game's storage screen lays them
    * out. Every card is the same height, which `search-results.tsx` counts on to draw only the rows near the window: the
-   * name and the costume run to one line each, held even when empty, the moves to two and the corner marks to one, cut
-   * short past it, since one card taller than the rest would put every row under it out of place.
+   * name runs to one line and the costume and background share another, each held even when empty, the moves to two and
+   * the corner marks to one, cut short past it, since one card taller than the rest would put every row under it out of
+   * place.
    *
    * The side padding and clear side borders are `.panel`'s, without its fill, so the heading and the cards line up
    * with what the search box and the Filters panel hold while still sitting on the page itself. They want changing
@@ -1569,7 +1570,7 @@ body[data-page='search'] {
     white-space: nowrap;
   }
 
-  .mon .costume {
+  .mon .extra {
     max-width: 100%;
     min-height: 1.3em;
     overflow: hidden;
