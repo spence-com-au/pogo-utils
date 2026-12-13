@@ -1097,14 +1097,14 @@ body[data-page='search'] {
 
   /**
    * The pills a search could not be checked on, in the heading that says so: a chip as help text sets its code, in the
-   * panel colour and bordered, since the heading sits on the page's own background rather than in a panel.
+   * page colour and bordered, since the heading sits in a panel.
    */
 
   .results-head code {
     padding: 1px 5px;
     border: 1px solid var(--border);
     border-radius: 4px;
-    background: var(--panel);
+    background: var(--bg);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.85em;
   }
