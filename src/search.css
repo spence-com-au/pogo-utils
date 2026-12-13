@@ -25,7 +25,7 @@ body[data-page='search'] {
   --content-w: 880px;
 
   /**
-   * A group's hue is turned into its chip colour here rather than at each use, so light and dark each state their
+   * A category's hue is turned into its chip colour here rather than at each use, so light and dark each state their
    * lightness once. A hue picked for a white background is muddy on a dark one and a hue picked for dark is neon on
    * white, which is why this is two declarations and not one.
    */
@@ -238,8 +238,8 @@ body[data-page='search'] {
   }
 
   /**
-   * A word's tint: the colour its group is known by, faint enough to read the word through. A range has no group, so
-   * it falls back on 220, `--track`'s own hue and what this page already means by a value the reader has set; a name
+   * A word's tint: the colour its category is known by, faint enough to read the word through. A range has no category,
+   * so it falls back on 220, `--track`'s own hue and what this page already means by a value the reader has set; a name
    * or an atom takes the page's grey, being words the catalogue does not own.
    */
 
@@ -1379,9 +1379,9 @@ body[data-page='search'] {
   }
 
   /**
-   * Three columns across the top: the status overlays left, CP centred, favourite star right — or, on a group's card,
-   * no CP and its count where the star goes. The side columns each take `1fr` so the centre column reads as centred in
-   * the card, not biased either way by an empty overlays set or a missing star.
+   * Three columns across the top: the status overlays left, CP centred, favourite star right — or, on a results group's
+   * card, no CP and its count where the star goes. The side columns each take `1fr` so the centre column reads as
+   * centred in the card, not biased either way by an empty overlays set or a missing star.
    */
 
   .mon .top {

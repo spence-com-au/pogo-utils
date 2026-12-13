@@ -80,12 +80,12 @@ export interface Atom {
   native?: (value: string) => string;
 
   /**
-   * The id of the group in `terms.ts` the Search box lists the atom's row under, for one the game can always spell:
+   * The id of the category in `terms.ts` the Search box lists the atom's row under, for one the game can always spell:
    * `tag(…)` sits with Tagged. The rest are listed as local-only, but for one with a `heading` of its own.
    */
-  group?: string;
+  category?: string;
 
-  /** What the Search box lists the atom's row under, for one that is neither in a group nor local-only. */
+  /** What the Search box lists the atom's row under, for one that is neither in a category nor local-only. */
   heading?: string;
 }
 
@@ -193,7 +193,7 @@ const REGISTRY: readonly Atom[] = [
       () => null,
     ),
     native: (value) => `+${value.toLowerCase()}`,
-    group: 'evolution',
+    category: 'evolution',
   },
 
   /*
@@ -267,7 +267,7 @@ const REGISTRY: readonly Atom[] = [
       (needle, row) => tagged(needle, row),
     ),
     native: (value) => `#${value}`,
-    group: 'kept',
+    category: 'kept',
   },
 
   /*

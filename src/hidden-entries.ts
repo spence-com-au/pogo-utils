@@ -5,7 +5,7 @@
  *
  * An entry is kept by its `entryName` rather than by anything the map numbers it with: those numbers follow the order
  * the files load in and move whenever one gains an entry, where the name is what PGSharp itself knows a favourite by.
- * One list a kind, because a place can have both a track and a waypoint under the one name — Pier 39 has — and hiding
+ * One list a kind, because a place can have both a route and a waypoint under the one name — Pier 39 has — and hiding
  * the one must leave the other.
  */
 

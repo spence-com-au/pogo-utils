@@ -1,7 +1,8 @@
 /**
- * The matches gathered into groups, one card apiece: every Pokémon that agrees on each of the fields picked in the
- * Group list lands in the same group, so grouping by species, costume and form counts how many of each variant a search
- * found. Each field takes exactly one value of a Pokémon, which is what keeps any Pokémon from landing in two groups.
+ * The matches gathered into results groups, one card apiece: every Pokémon that agrees on each of the fields picked in
+ * the Group list lands in the same group, so grouping by species, costume and form counts how many of each variant a
+ * search found. Each field takes exactly one value of a Pokémon, which is what keeps any Pokémon from landing in two
+ * groups.
  *
  * **A group's label says what its Pokémon have in common, and its ordinary values say nothing.** No costume, the
  * ordinary form, not shiny, an average size, neither shadow nor purified, no Max, not lucky and no background leave
@@ -141,8 +142,8 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
   },
 };
 
-/** One group: the key every one of its Pokémon has, the Pokémon in the order picked, and what its card says. */
-export interface Group {
+/** One results group: the key every one of its Pokémon has, the Pokémon in the order picked, and what its card says. */
+export interface ResultsGroup {
   key: string;
   rows: [Row, ...Row[]];
   label: Word[];
@@ -179,7 +180,7 @@ export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
  * order, so Number puts them in dex order and Recent puts the newest catch's group first; Count puts the biggest group
  * first, ties to the newest catch. Inside a group the Pokémon keep the order, and Count leaves them newest first.
  */
-export function groupsOf(rows: readonly Row[], fields: readonly GroupField[], sort: Sort): Group[] {
+export function groupsOf(rows: readonly Row[], fields: readonly GroupField[], sort: Sort): ResultsGroup[] {
   const byKey = new Map<string, [Row, ...Row[]]>();
 
   for (const row of sorted(rows, sort)) {
@@ -203,7 +204,7 @@ export function groupsOf(rows: readonly Row[], fields: readonly GroupField[], so
  * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even
  * when a shiny one sorts first, and one not grouped by costume wears none.
  */
-export function sampleOf({ rows: [first] }: Group, fields: readonly GroupField[]): Row {
+export function sampleOf({ rows: [first] }: ResultsGroup, fields: readonly GroupField[]): Row {
   const has = (field: GroupField) => fields.includes(field);
 
   return {

@@ -199,10 +199,10 @@ test('a route names an absent variant and event as empty', () => {
   expect(routes[0]?.event).toBe('');
 });
 
-/** A file holding only waypoints is as valid as one holding only tracks, which is why neither list is required. */
+/** A file holding only waypoints is as valid as one holding only routes, which is why neither list is required. */
 test.for([
   {
-    holds: 'only a track',
+    holds: 'only a route',
     body:
       '<trk><name>A</name><extensions><pgr:country>Australia</pgr:country></extensions>' +
       '<trkseg><trkpt lat="1" lon="2"/><trkpt lat="3" lon="4"/></trkseg></trk>',
@@ -223,11 +223,11 @@ test.for([
 });
 
 /**
- * A `<trk>` that kept a single point is a track that cannot be *drawn*, which is the viewer's rule rather than the
+ * A `<trk>` that kept a single point is a route that cannot be *drawn*, which is the viewer's rule rather than the
  * format's — `eachTrack` yields it and this is what refuses it. The emptied one gpx.studio writes for a cleared route
  * is a different thing and is skipped a level down, so a file holding only that reads as having nothing to show at all.
  */
-test('a track of one point is refused rather than drawn', () => {
+test('a route of one point is refused rather than drawn', () => {
   const body =
     '<trk><name>A</name><extensions><pgr:country>Australia</pgr:country></extensions>' +
     '<trkseg><trkpt lat="1" lon="2"/></trkseg></trk>';
@@ -237,7 +237,7 @@ test('a track of one point is refused rather than drawn', () => {
 
 test.for([
   { holds: 'nothing at all', body: '' },
-  { holds: 'only an emptied track', body: '<trk><name>Cleared</name></trk>' },
+  { holds: 'only an emptied route', body: '<trk><name>Cleared</name></trk>' },
   { holds: 'only metadata', body: '<metadata><author><name>gpx.studio</name></author></metadata>' },
 ])('a file holding $holds has nothing to show', ({ body }) => {
   expect(() => gpxEntries(gpx(body))).toThrow('has no <trk> or <wpt>');
@@ -246,7 +246,7 @@ test.for([
 /** An entry missing what it needs is refused rather than guessed at, so the gap reaches the banner. */
 test.for([
   {
-    fault: 'a track with no country',
+    fault: 'a route with no country',
     body: '<trk><name>A</name><trkseg><trkpt lat="1" lon="2"/><trkpt lat="3" lon="4"/></trkseg></trk>',
     says: '<trk> has no <pgr:country>',
   },
@@ -256,7 +256,7 @@ test.for([
     says: '<wpt> has no <name>',
   },
   {
-    fault: 'a track point that will not parse',
+    fault: 'a route point that will not parse',
     body:
       '<trk><name>A</name><extensions><pgr:country>Australia</pgr:country></extensions>' +
       '<trkseg><trkpt lat="1" lon="2"/><trkpt lat="3" lon="west"/></trkseg></trk>',

@@ -92,7 +92,7 @@ test('a word not yet started is offered a row for each kind, each opening the ro
   expect(browse('')).toEqual(kinds);
 });
 
-test('a kind that is no group follows the group it reads with, and the local-only atoms and the filter close the list', () => {
+test('a kind that is no category follows the category it reads with, and the local-only atoms and the filter close the list', () => {
   const kinds = browse('').map((row) => row.label);
   const from = (kind: string, count: number) => kinds.slice(kinds.indexOf(kind), kinds.indexOf(kind) + count);
 
@@ -190,7 +190,8 @@ test('the kinds go by what is searched for most and what reads together', () => 
 });
 
 test("a word begun is offered the game's terms ahead of a range or a slot matching it as well", () => {
-  // The list of kinds moves the ranges and slots up beside their groups; a word's matches keep them behind the terms.
+  // The list of kinds moves the ranges and slots up beside their categories; a word's matches keep them behind the
+  // terms.
   expect(writes('bu')[0]).toBe('bug');
   expect(writes('fi').slice(0, 2)).toEqual(['fire', 'fighting']);
 });
@@ -310,8 +311,8 @@ test('a family row says what it adds to the species', () => {
   );
 });
 
-test('a term row carries its group’s help, and a range row says how to write a span', () => {
-  const status = CATEGORIES.find((group) => group.id === 'status');
+test('a term row carries its category’s help, and a range row says how to write a span', () => {
+  const status = CATEGORIES.find((category) => category.id === 'status');
 
   expect(completions('shiny').find((row) => row.writes === 'shiny')?.help).toBe(status?.help);
   expect(completions('cp').find((row) => row.writes === 'cp')?.help).toMatch(/span/);
@@ -417,7 +418,7 @@ test('an atom’s row writes its empty atom with the caret between the brackets,
 });
 
 test('a typed word finds an atom’s row beside the term it shares letters with, which is left as it was', () => {
-  const status = CATEGORIES.find((group) => group.id === 'status');
+  const status = CATEGORIES.find((category) => category.id === 'status');
 
   expect(writes('cost')).toEqual(expect.arrayContaining(['costume', 'costume()']));
   expect(writes('iv')).toContain('iv()');
@@ -435,7 +436,7 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   const rows = browse('Local only');
 
   for (const atom of ATOMS.values()) {
-    if (atom.group !== undefined || atom.heading !== undefined) {
+    if (atom.category !== undefined || atom.heading !== undefined) {
       continue;
     }
 
@@ -885,9 +886,9 @@ test('text is made ready for another clause with one `&`, and an empty box with 
   expect(joined('  ')).toBe('');
 });
 
-test('each word is tinted by what it reads as, its group’s hue for a term', () => {
+test('each word is tinted by what it reads as, its category’s hue for a term', () => {
   const text = 'shiny & !fire,pikachu & cp1500- & costume(gofest)';
-  const hue = (id: string) => CATEGORIES.find((group) => group.terms.some((term) => term.id === id))?.hue;
+  const hue = (id: string) => CATEGORIES.find((category) => category.terms.some((term) => term.id === id))?.hue;
 
   expect(tints(text).map(({ start, end, kind, hue: tint }) => [text.slice(start, end), kind, tint])).toEqual([
     ['shiny', 'term', hue('shiny')],
