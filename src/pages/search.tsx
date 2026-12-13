@@ -3,7 +3,7 @@
  *
  * The box draws the search as it was arranged: pills in groups, each asking for all of its parts or any of them, a
  * group inside another drawn inside it. A typed query, a link or a built-in filter with brackets in it keeps them
- * (`cards.js`), and the string Copy writes is that tree multiplied out into the clauses the game takes, it taking no
+ * (`layout.js`), and the string Copy writes is that tree multiplied out into the clauses the game takes, it taking no
  * brackets.
  *
  * **The box shows the search two ways, and focus is the hinge.** While the reader is not typing it holds the search as
@@ -64,7 +64,7 @@ import {
   type Held,
   type Typed,
 } from '../search/controls.js';
-import { asCards, cardsOf } from '../search/cards.js';
+import { asLayout, layoutOf } from '../search/layout.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import {
   awaiting,
@@ -139,14 +139,14 @@ function withBound(node: Node, edge: Edge, bound: number | null, shut: boolean):
  * The state a link describes, laid out as the box draws it.
  *
  * A tree spreading past what a search box takes — the one shape a hand-made link can arrive in, the box's parser
- * refusing to send one — is kept as it stands rather than lost to `cardsOf`'s empty-tree fallback, so the refusal says
+ * refusing to send one — is kept as it stands rather than lost to `layoutOf`'s empty-tree fallback, so the refusal says
  * why the box is empty and the fragment stays in the address bar rather than being written back out as an empty query.
  * `importTyped` likewise refuses to swap an over-cap tree for an empty box, though it keeps the pills it had rather
  * than the tree.
  */
 function arrived(fragment: string): State {
   const state = fromFragment(fragment);
-  const laid = asCards(state.tree);
+  const laid = asLayout(state.tree);
 
   return laid === null ? state : { ...state, tree: laid };
 }
@@ -289,7 +289,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const copyRef = useRef<HTMLElement>(null);
 
   const { query, unshortened, rewrites, lossy, error, localOnly, unknown, mishandled } = current(state, known);
-  const root = cardsOf(state.tree);
+  const root = layoutOf(state.tree);
 
   /** Whether the search fits only with its names read as species, which the line under the box says. */
   const asSpecies = readsAsSpecies(state.tree, known);
@@ -469,7 +469,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * built-in only sometimes does (`builtInView`); without one, the reader's own stays.
    */
   function arrange(tree: Node, view?: View, text = '') {
-    setState((was) => settled({ ...was, ...view, tree: cardsOf(tree) }));
+    setState((was) => settled({ ...was, ...view, tree: layoutOf(tree) }));
     setTypedBound(null);
     setHeld(null);
     setRaw(text);
@@ -493,7 +493,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * The pills with one edit made to them. Every change to the arrangement comes through here, and through `asCards` on
+   * The pills with one edit made to them. Every change to the arrangement comes through here, and through `asLayout` on
    * the way out, so a group a removal has left with one pill or none is tidied whichever edit it was. `raw` is wiped
    * with every pill edit, the typed form the reader left behind no longer describing the tree.
    *
@@ -503,12 +503,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * inside the update, which has to stay a function of the tree it is handed.
    */
   const edit = (change: (tree: Group) => Node) => {
-    setState((was) => ({ ...was, tree: asCards(change(cardsOf(was.tree))) ?? was.tree }));
+    setState((was) => ({ ...was, tree: asLayout(change(layoutOf(was.tree))) ?? was.tree }));
     setRaw('');
 
-    const tried = change(cardsOf(state.tree));
+    const tried = change(layoutOf(state.tree));
 
-    setRawError(asCards(tried) === null ? clausesOf(tried, known).error : null);
+    setRawError(asLayout(tried) === null ? clausesOf(tried, known).error : null);
   };
 
   /**
@@ -589,13 +589,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     }
 
     const { tree, error: readError } = read(done);
-    const laid = tree === null ? null : asCards(tree);
+    const laid = tree === null ? null : asLayout(tree);
 
     // A tree that parsed but will not lay out is one spreading past what a search box takes, which the composer says.
     setRawError(tree === null ? readError : laid === null ? clausesOf(tree, known).error : null);
 
     if (laid !== null) {
-      setState((was) => ({ ...was, tree: cardsOf(laid) }));
+      setState((was) => ({ ...was, tree: layoutOf(laid) }));
       setTypedBound(null);
     }
   }

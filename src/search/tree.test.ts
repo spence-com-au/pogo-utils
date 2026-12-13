@@ -1,5 +1,5 @@
 /**
- * What a pill writes, and the path edits the cards are changed through.
+ * What a pill writes, and the path edits the layout is changed through.
  *
  * `leafText` is asserted against `terms.js` rather than against literals, for the reason `optimise.test.ts` gives: a
  * renamed id or a moved ceiling leaves a test asserting nothing, and that reads exactly like a pass.
@@ -26,7 +26,7 @@ test('a pill writes the term the table gives it, and a name writes itself', () =
 });
 
 test('a pill with nothing to write yet writes nothing', () => {
-  // Each of these is a pill a reader can see on a card, and none of them is something to tell the game about.
+  // Each of these is a pill a reader can see in the layout, and none of them is something to tell the game about.
   expect(leafText({ kind: 'range', id: 'cp', from: null, to: null, negated: false })).toBeNull();
   expect(leafText({ kind: 'name', text: '   ', negated: false })).toBeNull();
 
@@ -104,7 +104,7 @@ test('one distance is written with both its ends, the game reading a bare one as
   expect(leafText({ kind: 'range', id: 'distance', from: null, to: 100, negated: false })).toBe('distance-100');
 });
 
-test('a pill says the label its term said, so a card and the catalogue agree', () => {
+test('a pill says the label its term said, so the layout and the catalogue agree', () => {
   expect(leafLabel(yes('shiny'))).toBe(TERMS_BY_ID.get('shiny')?.label);
   expect(leafLabel(yes('gen1'))).toBe(TERMS_BY_ID.get('gen1')?.label);
   expect(leafLabel(named('pikachu'))).toBe('pikachu');
@@ -172,7 +172,7 @@ test('an edit answering null takes the node out', () => {
 
   expect(shape(update(tree, [1], () => null))).toEqual({ all: ['shiny', 'costume'] });
 
-  // The root is the one node that cannot go: the cards have to have something to be the parts of, and an empty root
+  // The root is the one node that cannot go: the layout has to have something to be the parts of, and an empty root
   // group is how a query says nothing.
   expect(shape(update(tree, [], () => null))).toEqual(shape(tree));
 });

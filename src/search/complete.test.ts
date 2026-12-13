@@ -323,7 +323,7 @@ test('every row that writes a whole search reads back as the pill it names', () 
   /*
    * A range's own row writes its bare phrase for a reader to finish, an atom's row its empty atom wherever it is
    * filed and a slot row its mark, so none of them is a search yet. Everything else is text the box hands straight to
-   * the parser, and a row reading back as anything but its own pill would put a different search on the cards than the
+   * the parser, and a row reading back as anything but its own pill would put a different search in the layout than the
    * one the list said it would.
    */
   const whole = catalogue().filter((row) => row.caret === undefined && row.kind !== 'Move slots');

@@ -143,7 +143,7 @@ test('the clauses keep the order the pills were arranged in', () => {
   ]);
 });
 
-test('no cards at all is a query for everything rather than a broken one', () => {
+test('an empty layout is a query for everything rather than a broken one', () => {
   expect(clausesOf(all())).toEqual({ clauses: [], typed: [], error: null, mishandled: [], localOnly: [], unknown: [] });
 });
 
@@ -441,7 +441,7 @@ test('the cap bounds the whole tree rather than the one node it is checked in', 
 });
 
 /*
- * The terms the game mishandles behind a `!`. Nothing between the cards and the string negates one of these — the
+ * The terms the game mishandles behind a `!`. Nothing between the layout and the string negates one of these — the
  * pills carry their own, the reductions only ever drop things and `bySpecies` rules out species alone — so one
  * arrives only as a name a reader typed and turned round themselves. They are named anyway, this page's output ending
  * up in a mass transfer.
@@ -641,7 +641,7 @@ test('a swallowed phrase is named as the reader will see it, negation and all', 
 });
 
 /*
- * A pill is one alternative within a clause, so the game's own separators inside one are a search the cards are not
+ * A pill is one alternative within a clause, so the game's own separators inside one are a search the layout is not
  * showing. The box reads a typed comma as an or for this reason (`PUNCTUATION` in `parse.ts`) rather than keeping it
  * inside a pill.
  */
@@ -649,7 +649,7 @@ test('a swallowed phrase is named as the reader will see it, negation and all', 
 test('a comma inside one pill is the game’s own or, which is why the box reads a typed one as an or', () => {
   const whole = clausesOf(all(named('@3crunch,bite'), yes('shiny')));
 
-  // One pill on a card, two alternatives in the clause the game reads.
+  // One pill in the layout, two alternatives in the clause the game reads.
   expect(whole.clauses).toEqual(['@3crunch,bite', 'shiny']);
   expect(whole.clauses[0]?.split(',')).toHaveLength(2);
 

@@ -22,7 +22,7 @@ import {
   toFragment,
   type State,
 } from './query.js';
-import { cardsOf } from './cards.js';
+import { layoutOf } from './layout.js';
 import { current } from './optimise.js';
 import { group, isGroup, leafText, NESTING, type Node } from './tree.js';
 import { BUILT_IN_FILTERS, RANGES, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
@@ -51,7 +51,7 @@ test('Compact writes the clauses with no spaces between them', () => {
   expect(compose(state(all(yes('shiny'), any(yes('fire'), yes('water'))), true)).query).toBe('shiny&fire,water');
 });
 
-test('no cards at all compose nothing', () => {
+test('an empty layout composes nothing', () => {
   expect(compose(emptyState()).query).toBe('');
   expect(compose(state(all(any(), all()))).query).toBe('');
 });
@@ -61,7 +61,7 @@ test('a comma binds tighter than an ampersand, which is the one thing the string
    * Stated rather than proved — Niantic's list never combines the two operators in an example — and the page no longer
    * warns about it, a warning that would be on for every arrangement holding an `any` being furniture. So it is pinned
    * here instead: an `any` nested in the root composes one clause of alternatives, and that is only the search the
-   * cards drew if the comma binds first.
+   * layout drew if the comma binds first.
    */
   expect(compose(state(all(yes('shiny'), any(yes('fire'), yes('water'))))).query).toBe('shiny & fire,water');
   expect(compose(state(all(yes('shiny'), yes('lucky')))).query).toBe('shiny & lucky');
@@ -255,7 +255,7 @@ test('a built-in filter written as a query composes that query, or the clauses i
     const tree = builtInTree(builtIn);
 
     expect(compose(state(tree)).query, builtIn.label).toBe(sent[builtIn.id] ?? builtIn.query);
-    expect(current(state(cardsOf(tree), true)).query, builtIn.label).toBe(compact[builtIn.id]);
+    expect(current(state(layoutOf(tree), true)).query, builtIn.label).toBe(compact[builtIn.id]);
     expect(nameTexts(tree), builtIn.label).toEqual(meant[builtIn.id]);
   }
 });
@@ -264,7 +264,8 @@ test("the Pokédex's link into this page arrives as the one name it asked for", 
   /*
    * `pokedex.tsx` offers *Search for it* and *Search its family*, and builds each link through `nameFragment` rather
    * than spelling the fragment at the call site. A fragment spelled there goes on saying so after the page it points at
-   * has stopped reading it, and the only sign would be a link that opens with no cards. This is that link followed.
+   * has stopped reading it, and the only sign would be a link that opens with an empty layout. This is that link
+   * followed.
    */
   for (const text of ['charmander', '+charmander', "farfetch'd", 'mr. mime']) {
     const arrived = fromFragment(nameFragment(text));
@@ -435,7 +436,7 @@ test('a link nested deeper than the limit is refused on the way down rather than
   /*
    * The reader recurses once per group, so a link claiming ten thousand of them would exhaust the stack before
    * anything could refuse it — which is why the depth is checked before descending rather than measured afterwards.
-   * The cards cannot reach this, being two levels deep at most: only a hand-made link can.
+   * The layout cannot reach this, being no deeper than `NESTING`: only a hand-made link can.
    */
   const deep = (count: number) => `q=${Array.from({ length: count }, () => 'A1').join('_')}_Tshiny`;
 

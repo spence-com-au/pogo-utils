@@ -42,7 +42,7 @@ function tidy(node: Node): Node | null {
  *
  * Every edit passes through here, so the link stays the shortest spelling of what is on screen.
  */
-export function asCards(tree: Node): Group | null {
+export function asLayout(tree: Node): Group | null {
   if (!fits(tree)) {
     return null;
   }
@@ -60,4 +60,4 @@ export function asCards(tree: Node): Group | null {
  * A tree as the box draws it. One spreading past what a search box takes has nothing to draw: only a hand-made link can
  * arrive like that, the top input refusing such a query before it reaches here.
  */
-export const cardsOf = (tree: Node): Group => asCards(tree) ?? emptyTree();
+export const layoutOf = (tree: Node): Group => asLayout(tree) ?? emptyTree();

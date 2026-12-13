@@ -37,6 +37,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
   the export.
 - **Family:** A species with everything it evolves from and into, written with `+`.
 - **Group:** A node of the tree asking for **all** of its parts (`&`) or **any** of them (`,`).
+- **Layout:** The tree as the Search box draws it, pills in nested boxes, tidied by `layout.ts`.
 - **Legacy move:** A move an Elite TM no longer teaches, from the hand-kept list in `terms.ts`.
 - **Local-only:** An atom in-game search cannot spell. A query holding one runs only in local search, and Copy is turned
   off.

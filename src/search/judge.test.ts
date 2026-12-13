@@ -9,7 +9,7 @@ import { DATA } from '../testing/game-master.mts';
 import { nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { cardsOf } from './cards.js';
+import { layoutOf } from './layout.js';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
 import { compose, builtInTree } from './query.js';
@@ -1031,7 +1031,7 @@ function builtInOf(id: string): Node {
     throw new Error(`\`terms.js\` carries no ${id} built-in filter`);
   }
 
-  return cardsOf(builtInTree(builtIn));
+  return layoutOf(builtInTree(builtIn));
 }
 
 /** A tree as the query the page writes for it. */

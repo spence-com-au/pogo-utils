@@ -1,8 +1,8 @@
 /**
  * A query as a tree: pills in nested groups, each group asking for all of its parts or any of them.
  *
- * This is the page's whole state. The box draws it as it was arranged, at any depth (`cards.js`), and every reader of a
- * tree here takes any depth too.
+ * This is the page's whole state. The box draws it as it was arranged, at any depth (`layout.js`), and every reader of
+ * a tree here takes any depth too.
  *
  * **Negation is on the pill and nowhere else, and that is enough.** A group is `all` or `any` with no third state,
  * because De Morgan says a negated group is the other junction with its parts negated: `!(a&b)` is `!a,!b` and
@@ -65,7 +65,7 @@ export type Node = Leaf | Group;
 /** Where a node is: the index to take at each level, from the root down. The root itself is the empty path. */
 export type Path = readonly number[];
 
-/** Whether a node holds others, which is the one question the cards and the path edits below both keep asking. */
+/** Whether a node holds others, which is the one question the layout and the path edits below both keep asking. */
 export const isGroup = (node: Node): node is Group => node.kind === 'group';
 
 /**
@@ -150,7 +150,7 @@ function text(leaf: Leaf): string | null {
     /*
      * The atom as it is written. Non-null, since `judge()` reads a null as "this pill asks nothing" and answers `yes`
      * for every row — a `costume(gofest)` seen that way would filter nothing. `spread()` drops null-text pills too,
-     * so `cards.js` laying out a typed query with an atom in it would lose the pill.
+     * so `layout.js` laying out a typed query with an atom in it would lose the pill.
      *
      * The text sits in the top input so the reader sees what their arrangement means. It is never sent to the phone:
      * `clausesOf` writes the game's own term in its place where one means the same, and otherwise lists the atom in
@@ -255,7 +255,7 @@ export function leafLabel(leaf: Leaf): string {
  * The tree with one node changed, or taken out where `change` answers null. The spine down to it is rebuilt and
  * everything else is the node it already was, which is what lets a render decide what to redraw by identity.
  *
- * Changing the root is `update(root, [], …)`, and taking the root out is refused: the cards have to have something to
+ * Changing the root is `update(root, [], …)`, and taking the root out is refused: the layout has to have something to
  * be the parts of, and an empty root group is how a query says nothing.
  */
 export function update(root: Node, path: Path, change: (node: Node) => Node | null): Node {
