@@ -560,7 +560,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
     form: ['Alola', 'Origin'],
     nickname: ['Great PvP', 'pvp: ultra'],
     tag: ['Keepers', 'PvP:Great', 'Trade'],
-    event: ['gofest2026', 'community day snivy event name', 'gofest2026 tag'],
+    event: ['GO Fest 2026', 'Community Day Snivy'],
     ball: ['Poké Ball', 'Great Ball'],
     background: ['2023 Barcelona City Safari', '2025 Season 19'],
   });
@@ -577,10 +577,11 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
   expect(take('ball(po|)', 'Poké Ball', owned)).toBe('ball(Poké Ball)|');
   expect(take('ball(premier|)', 'Premier Ball', { ball: ['Premier Ball'] })).toBe('ball(Premier Ball)|');
 
-  // An event's key is offered with its underscores as spaces, and is found by the words a reader would type for it.
-  expect(offeredAt('event(community d|', owned).map((row) => row.label)).toEqual(['community day snivy event name']);
-  expect(offeredAt('event(gofest 2026|', owned).map((row) => row.label)).toEqual(['gofest2026', 'gofest2026 tag']);
-  expect(take('event(com|)', 'community day snivy event name', owned)).toBe('event(community day snivy event name)|');
+  // An event is offered by its event title, two keys titled alike as one, found by the words a reader would type.
+  expect(offeredAt('event(community d|', owned).map((row) => row.label)).toEqual(['Community Day Snivy']);
+  expect(offeredAt('event(gofest 2026|', owned).map((row) => row.label)).toEqual(['GO Fest 2026']);
+  expect(take('event(com|)', 'Community Day Snivy', owned)).toBe('event(Community Day Snivy)|');
+  expect(everyAt('event("go|)', owned)).toMatchObject([{ label: 'GO Fest 2026 (exact)', writes: '"GO Fest 2026"' }]);
 
   // A tag atom is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
   expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);

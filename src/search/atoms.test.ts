@@ -1407,9 +1407,18 @@ test('an exact tag or event wants the whole of it, where the plain atom takes a 
   expect(judged('tag', '"pvp great"', pikachu)).toBe(true);
 
   expect(judged('event', 'gofest 2026', pikachu)).toBe(true);
-  expect(judged('event', '"gofest2026"', pikachu)).toBe(false);
   expect(judged('event', '"gofest2026_tag"', pikachu)).toBe(true);
   expect(judged('event', '"gofest 2026 tag"', pikachu)).toBe(true);
+
+  // In quotes an event's title is a whole name too, the title of `gofest2026_tag` being `GO Fest 2026`.
+  expect(judged('event', '"GO Fest 2026"', pikachu)).toBe(true);
+  expect(judged('event', '"gofest2026"', pikachu)).toBe(true);
+  expect(judged('event', '"GO Fest"', pikachu)).toBe(false);
+
+  const munich = { ...pikachu, events: ['safari_city_2026_munich_title'] };
+
+  expect(judged('event', '"Safari City 2026 Munich"', munich)).toBe(true);
+  expect(judged('event', '"Safari City 2026"', munich)).toBe(false);
 });
 
 test('an exact tag or family has no game term, so Copy is off for it alone', () => {

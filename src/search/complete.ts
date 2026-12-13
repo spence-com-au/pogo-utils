@@ -21,6 +21,7 @@
 
 import { ATOMS, quoted, type Answer } from './atoms.js';
 import { among, folded, starts, text as textNeedle } from './kinds.js';
+import { eventTitle } from './events.js';
 import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, read, words } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
@@ -452,8 +453,8 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
   nickname: tally(rows.flatMap((row) => (row.nickname ? [row.nickname] : []))),
   tag: tally(rows.flatMap((row) => row.tags)),
 
-  // Each event by its key with the underscores read as spaces, which is how a reader would write it and still finds it.
-  event: tally(rows.flatMap((row) => row.events.map((key) => key.replaceAll('_', ' ')))),
+  // Each event by its event title, which finds it as its key does, and two keys titled alike are one name.
+  event: tally(rows.flatMap((row) => row.events.map(eventTitle))),
   ball: tally(rows.flatMap((row) => (row.ball === null || row.ball === 'none' ? [] : [row.ball]))),
   background: tally(rows.flatMap((row) => (row.backgroundName === null ? [] : [row.backgroundName]))),
 });
@@ -698,7 +699,7 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
  * Whether the atom's value written as `name` finds names besides it among `names`, which is when the row it is taken
  * from wants an exact one beside it: `form(a)` finds every form with an `a` in it, where `form(halloween 2017)` finds
  * the one costume and so needs no `"Halloween 2017"` under it. Read as `atoms.ts` reads the value, which looks for an
- * event's key with the spaces and underscores folded out.
+ * event with the spaces and underscores folded out, here among the event titles offered for the keys.
  */
 function findsMore(atom: string, name: string, names: readonly string[]) {
   const finds = BY_START.has(atom)
