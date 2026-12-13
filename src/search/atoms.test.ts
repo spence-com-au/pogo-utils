@@ -1412,6 +1412,20 @@ test('quotes count only where they wrap the whole value, and an open one is refu
   expect(onlyLeaf('nickname(my "pvp")')).toMatchObject({ value: 'my "pvp"' });
   expect(judged('nickname', 'my "pvp"', quoting)).toBe(true);
   expect(onlyLeaf('nickname(pvp")')).toMatchObject({ value: 'pvp"' });
+
+  // So is one opening the value that another closes before its end: a nickname such as `"Ace" Pika`.
+  const ace = { ...byForm('PikachuNormal'), nickname: '"Ace" Pika' };
+
+  expect(onlyLeaf('nickname("pvp" one)')).toMatchObject({ value: '"pvp" one' });
+  expect(judged('nickname', '"Ace" Pika', ace)).toBe(true);
+  expect(judged('nickname', '"ace"', ace)).toBe(false);
+});
+
+test('an exact name is compared without its spaces, so one the box writes with a space for punctuation is found', () => {
+  const bob = { ...byForm('PikachuNormal'), nickname: 'Bob&Al' };
+
+  expect(judged('nickname', '"Bob Al"', bob)).toBe(true);
+  expect(judged('nickname', '"Bob"', bob)).toBe(false);
 });
 
 test('a quoted value is kept with its quotes, and reads back through a link', () => {

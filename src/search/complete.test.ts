@@ -971,3 +971,17 @@ test('an atom whose quote is open is offered only the names in quotes, and a fil
 
   expect(everyAt('filter(|', { filter: ['Nundo', 'Nundo 2'] } as Owned).some(isExact)).toBe(false);
 });
+
+test('an exact row finds the name it is offered for, punctuation and all', () => {
+  const owned: Owned = { nickname: ['Bob&Al', 'Bob&Al 2'] };
+  const exact = everyAt('nickname(|', owned).find(isExact);
+
+  expect(exact).toMatchObject({ label: 'Bob&Al (exact)', writes: '"Bob Al")' });
+
+  const tree = read('nickname("Bob Al")').tree;
+  const [row] = ROWS;
+  const asked = (nickname: string) => (tree === null || row === undefined ? null : JUDGE(tree, { ...row, nickname }));
+
+  expect(asked('Bob&Al')).toBe('yes');
+  expect(asked('Bob&Al 2')).toBe('no');
+});

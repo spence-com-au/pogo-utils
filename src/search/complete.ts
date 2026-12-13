@@ -551,9 +551,17 @@ function allowing(rest: Node, guises: readonly Guise[]) {
     return found;
   };
 
+  const familiesNamed = new Map<string, ReadonlySet<string>>();
+
   // In the family of the species named `name`, all of it, as `family("pikachu")` asks.
   const familyNamed = (name: string, guise: Guise): Answer => {
-    const found = new Set(guises.filter(({ species }) => fold(species) === fold(name)).map(({ family }) => family));
+    const asked = fold(name);
+    let found = familiesNamed.get(asked);
+
+    if (found === undefined) {
+      found = new Set(guises.filter(({ species }) => fold(species) === asked).map(({ family }) => family));
+      familiesNamed.set(asked, found);
+    }
 
     return found.size === 0 ? null : found.has(guise.family);
   };

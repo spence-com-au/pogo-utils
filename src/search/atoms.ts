@@ -19,7 +19,8 @@
  * **Quotes ask for the whole name.** An atom that looks a name up takes its value in quotes as an exact match:
  * `form(a)` is every form with an `a` in it and `form("A")` Unown's A alone. Folding still applies, so case, accents
  * and punctuation are no part of it. The quotes stay on the pill's value, which is what the pill writes back, and
- * only count where they wrap the whole of it, so a nickname with a `"` inside it is still found by `nickname(…)`. No
+ * only count where they wrap the whole of it, so a nickname with a `"` inside it is still found by `nickname(…)`, and
+ * one opened and never closed is refused as a value still being typed. No
  * game term asks for a whole name, so an exact atom is always local-only, `tag("keep")` included.
  */
 
@@ -168,7 +169,9 @@ function atom<T>(
       const value = typed.trim();
       const inner = quoted(value);
 
-      if (value.startsWith('"') && inner === null) {
+      // Only a quote opened and never closed again is refused, as a value still being typed: `"Ace" Pika` is a
+      // nickname, quotes and all.
+      if (value.startsWith('"') && !value.slice(1).includes('"')) {
         throw new Error(`Close the quotes in \`${name}(…)\``);
       }
 
