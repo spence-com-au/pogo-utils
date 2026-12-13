@@ -196,7 +196,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * The game data the export was read against, fetched once by the read and so answered from memory here, and the
-   * judge over the export's Pokémon: the results are what it finds, and inside a call's brackets the box offers the
+   * judge over the export's Pokémon: the results are what it finds, and inside an atom's brackets the box offers the
    * names on the Pokémon the rest of the query finds. With no export open it is fetched once the box is opened instead,
    * for the costumes and forms the box offers in place of the export's.
    */
@@ -220,8 +220,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const judge = useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]);
 
   /**
-   * The names the last call was offered from, and what narrowed them: typing a value changes nothing beside the call,
-   * so the export is judged again only once the caret is in another call or the rest of the query changes.
+   * The names the last atom was offered from, and what narrowed them: typing a value changes nothing beside the atom,
+   * so the export is judged again only once the caret is in another atom or the rest of the query changes.
    */
   const keptRef = useRef<{ judge: Judge; rest: string; owned: Owned } | null>(null);
 
@@ -318,7 +318,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }, [active]);
 
   /**
-   * A call's values offered again once what they come from changes under the caret: the game master landing after the
+   * An atom's values offered again once what they come from changes under the caret: the game master landing after the
    * reader has already typed `costume(`, or an export opened while they type.
    */
   useEffect(() => {
@@ -380,8 +380,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * The names a call at the caret is offered from: those on the Pokémon the rest of the query finds, where it narrows
-   * the call, and the whole export's where it does not. A Pokémon the judge cannot answer for is kept, as the search
+   * The names an atom at the caret is offered from: those on the Pokémon the rest of the query finds, where it narrows
+   * the atom, and the whole export's where it does not. A Pokémon the judge cannot answer for is kept, as the search
    * may find it. With no export open, those of the game master's that the rest allows.
    */
   function ownedAround(text: string, at: Word | null): Owned {
@@ -591,7 +591,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   useEffect(() => settle, []);
 
   /**
-   * New text in the box, read once the reader pauses. A pause with the caret between the brackets of an empty call
+   * New text in the box, read once the reader pauses. A pause with the caret between the brackets of an empty atom
    * waits for the next one, the reader having taken an atom's row and not yet typed its value; leaving the box reads it
    * all the same.
    */
@@ -910,7 +910,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const activeRow = offered[active];
 
   /**
-   * What is said under the list: the help of the row the keyboard is on, or, with no row to offer between a call's
+   * What is said under the list: the help of the row the keyboard is on, or, with no row to offer between an atom's
    * brackets or after a range's phrase, what goes there.
    */
   const footer =

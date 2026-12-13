@@ -3,8 +3,8 @@
  * `personal.sections.pokemon`, and `entries.test.ts` cross-checks each hunt against the filter named for it — so a
  * drift in this list moves both a feed PGSharp will carry and a test here that expects it.
  *
- * The species lists fail the same way round — a filter naming a species the wild never turns up is a feed that will
- * never alert, indistinguishable from one simply waiting. So these weigh every filter rather than sampling.
+ * The species lists fail the same way round — a feed filter naming a species the wild never turns up is a feed that
+ * will never alert, indistinguishable from one simply waiting. So these weigh every feed filter rather than sampling.
  */
 
 import { expect, test } from 'vitest';
@@ -13,7 +13,8 @@ import FILTERS from './filters.js';
 import SHINY_POKEMON from '../filters/shiny.js';
 import type Pokemon from '../pokemon/pokemon.js';
 
-/** One filter by the name PGSharp shows it under. It throws rather than narrowing: a feed gone is a precondition. */
+/** One feed filter by the name PGSharp shows it under. It throws rather than narrowing: a feed gone is a precondition.
+ * */
 function feed(name: string) {
   const found = FILTERS.find((filter) => filter.name === name);
 
@@ -24,7 +25,8 @@ function feed(name: string) {
   return found;
 }
 
-/** Every entry of one filter keyed by the dex number PGSharp stores it as, which is the only key the backup carries. */
+/** Every entry of one feed filter keyed by the dex number PGSharp stores it as, which is the only key the backup
+ * carries. */
 const byDex = (pokemons: readonly Pokemon[]) => new Map(pokemons.map((pokemon) => [Number(pokemon), pokemon]));
 
 test('every filter writes the same fields in the same order, which is the order PGSharp wrote them in', () => {
@@ -86,9 +88,9 @@ test('no filter names something the nearby feed could never show, and none of th
 
   expect(impossible).toEqual([]);
 
-  // A filter whose every species was dropped is the worst of them: a feed watching for nothing, written into a backup
-  // that loads cleanly and alerts never. `filters.js` leaves such a filter out rather than writing it, so this holds
-  // however far the hunt lists shrink — and there is no count here that would not move with them.
+  // A feed filter whose every species was dropped is the worst of them: a feed watching for nothing, written into a
+  // backup that loads cleanly and alerts never. `filters.js` leaves such a filter out rather than writing it, so this
+  // holds however far the hunt lists shrink — and there is no count here that would not move with them.
   expect(FILTERS.filter((filter) => filter.pokemons.length === 0).map((filter) => filter.name)).toEqual([]);
 });
 

@@ -27,7 +27,7 @@ import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 
 /**
  * Where the reader's own filters are stored. The key keeps the name they had before they were called filters, so a
- * list saved then, and a backup taken then, still loads as their filters.
+ * list saved then, and a site backup taken then, still loads as their filters.
  */
 export const OWN_FILTERS_KEY = `${KEY_PREFIX}search:favourites`;
 
@@ -84,7 +84,7 @@ export const storeOwnFilters = (list: readonly OwnFilter[]): boolean => store(OW
 
 /**
  * Built-in ids since renamed, each to the id it became. Read through as the hidden set loads rather than rewritten in
- * storage, so the choice holds for a reader whose storage answers reads but refuses writes, and for a backup taken
+ * storage, so the choice holds for a reader whose storage answers reads but refuses writes, and for a site backup taken
  * before the rename and restored after it. The next hide or unhide writes the new id.
  */
 const RENAMED_BUILT_INS: ReadonlyMap<string, string> = new Map([['legacymovesets', 'legacymoves']]);

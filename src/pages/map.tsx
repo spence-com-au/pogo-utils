@@ -181,8 +181,8 @@ function CopyButton({ text, title, onCopied }: { text: string; title: string; on
 }
 
 /**
- * One row in the sidebar, before it knows which group will hold it. `hidden` is true when the backup will leave the
- * entry out, from either source: the Map-page eye toggled it, or its event has been dismissed on the Events page.
+ * One row in the sidebar, before it knows which group will hold it. `hidden` is true when the PGSharp backup will leave
+ * the entry out, from either source: the Map-page eye toggled it, or its event has been dismissed on the Events page.
  * `dismissed` says which so the eye's label can name the dismissal and send the reader back to Events to put it back.
  */
 interface Row {
@@ -232,15 +232,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   /**
    * What the reader has hidden from the PGSharp backup, as storage had it when the page opened or as the last toggle
-   * left it. Only the rows say so: the map draws every entry either way, hiding being for the backup.
+   * left it. Only the rows say so: the map draws every entry either way, hiding being for the PGSharp backup.
    */
   const [hidden, setHidden] = useState(loadHidden);
 
   /**
-   * The events the reader has dismissed on the Events page, read once when the page opens. The backup leaves out every
-   * entry added for one of them, so the rows have to say so too — otherwise the eye reads as "Hide" when the entry is
-   * already out, and "Put back" when toggling it will not put it back. Read-only here: dismissing an event is the
-   * Events page's job, and a round trip through this page would only lose the context the badge there carries.
+   * The events the reader has dismissed on the Events page, read once when the page opens. The PGSharp backup leaves
+   * out every entry added for one of them, so the rows have to say so too — otherwise the eye reads as "Hide" when the
+   * entry is already out, and "Put back" when toggling it will not put it back. Read-only here: dismissing an event is
+   * the Events page's job, and a round trip through this page would only lose the context the badge there carries.
    *
    * Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal the browser refused to save —
    * full quota or blocked storage — is still carried from the store's in-memory copy, which a fresh read would miss.
@@ -912,8 +912,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                    * The Search page's eye: open while the entry goes into the PGSharp backup, struck
                                    * through while it is hidden from it. The map draws it either way. Stopped short of
                                    * the row for the reason Copy is. Disabled while the event is dismissed, since
-                                   * toggling the Map-page hide would not change what the backup carries: the event
-                                   * has to be restored on the Events page first.
+                                   * toggling the Map-page hide would not change what the PGSharp backup carries: the
+                                   * event has to be restored on the Events page first.
                                    */}
                                   <button
                                     type="button"

@@ -16,7 +16,7 @@ test('a marker lands on what was declared last rather than on the species', () =
   const darmanitan = POKEMON.DARMANITAN;
 
   // `isNotReleased` sits after the second `addForm`, so Zen Mode is what it marks. A marker reaching the receiver
-  // instead would take the species and its Standard Mode out of every filter for what can be had.
+  // instead would take the species and its Standard Mode out of every hunt list for what can be had.
   expect(darmanitan.form('ZEN_MODE').released).toBe(false);
   expect(darmanitan.form('STANDARD_MODE').released).toBe(true);
   expect(darmanitan.released).toBe(true);
@@ -85,7 +85,7 @@ test('a form declared twice stops rather than replacing the first', () => {
 });
 
 test('a frozen species refuses a builder and goes on answering a read', () => {
-  // The dex is frozen once declared, so a builder called from a filter or a page throws rather than flipping state
+  // The dex is frozen once declared, so a builder called from a hunt list or a page throws rather than flipping state
   // every consumer of the shared table sees.
   expect(() => POKEMON.BULBASAUR.isNotReleased()).toThrow(/^BULBASAUR is frozen/);
   expect(POKEMON.BULBASAUR.released).toBe(true);
@@ -99,8 +99,8 @@ test('the coercions split the name from the number, through every level of nesti
   // rather than as the `#555` it was built with — which is what makes the throws above name something.
   expect(String(zen)).toBe('Galarian DARMANITAN (ZEN_MODE)');
 
-  // Every form and variant shares the species' dex, and `toJSON` is what has a filter write that number and nothing
-  // else: a name reaching the JSON would be a filter PGSharp cannot read.
+  // Every form and variant shares the species' dex, and `toJSON` is what has a feed filter write that number and
+  // nothing else: a name reaching the JSON would be a feed filter PGSharp cannot read.
   expect(Number(zen)).toBe(555);
   expect(JSON.stringify(zen)).toBe('555');
   expect(JSON.stringify([POKEMON.CHARMANDER, zen])).toBe('[4,555]');
@@ -143,7 +143,7 @@ test('a configure callback is handed the variant, so what is true of it is said 
     .addRegion('Hisuian', (variant) => variant.isNotShinyEligible());
 
   // The callback's argument rather than the cursor: both markers land on their own variant, and the species keeps the
-  // defaults. A callback handed the receiver instead would take the species out of every released filter.
+  // defaults. A callback handed the receiver instead would take the species out of every released hunt list.
   expect(species.form('SPEED').released).toBe(false);
   expect(species.region('Hisuian').shinyEligible).toBe(false);
   expect(species.released).toBe(true);

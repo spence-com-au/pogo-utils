@@ -3,7 +3,7 @@
  *
  * It holds the grammar and nothing of the catalogue. Every term is a row in the list the box opens as the reader
  * types, each with its own help under it, so the dialog points there once rather than listing them a second time. The
- * functions are the exception, being grammar as much as catalogue: a call is written in a shape nothing else takes, so
+ * functions are the exception, being grammar as much as catalogue: an atom is written in a shape nothing else takes, so
  * they are listed here, straight out of `ATOMS`, and one added there turns up here with nothing else to change.
  *
  * Each function's example is shown with what Copy writes for it, as `copiesAs` gets it from the composer itself. So the

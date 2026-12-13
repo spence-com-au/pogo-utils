@@ -1,5 +1,5 @@
 /**
- * The value kinds a call's brackets are read as, every spelling and every refusal, pinned here apart from the atoms
+ * The value kinds an atom's brackets are read as, every spelling and every refusal, pinned here apart from the atoms
  * that lean on them.
  *
  * The dates are built with the local `Date` constructor rather than written as instants, since a date range is in the

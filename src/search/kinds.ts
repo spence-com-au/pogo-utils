@@ -1,5 +1,5 @@
 /**
- * The kinds of value a call's brackets hold, each read as the query is, so a malformed value is refused while the
+ * The kinds of value an atom's brackets hold, each read as the query is, so a malformed value is refused while the
  * reader is still typing it rather than judged unsure against every row afterwards.
  *
  * Each kind is a reader that takes the value as typed, trimmed, and returns what an atom's judge works from, or throws
@@ -96,7 +96,7 @@ export function among(needle: string, names: readonly string[] | null): boolean 
 
 /**
  * `N`, `N-M`, `N-` and `-M` are the game's own spelling of a span, and `N..M`, `N..` and `..M` the one the dates have
- * to use. Both are taken, so a reader need not remember which call takes which. `number` is the pattern one end is.
+ * to use. Both are taken, so a reader need not remember which atom takes which. `number` is the pattern one end is.
  */
 const spanned = (number: string) => new RegExp(String.raw`^(${number})?(?:(-|\.\.)(${number})?)?$`, 'u');
 
@@ -111,7 +111,7 @@ const LEVELS = spanned(String.raw`\d+(?:\.5)?`);
 /**
  * A span written as `pattern` spells one, or a refusal naming `what` the value is not and an example of one that is. A
  * reversed one is refused rather than turned round, as the game's own spans are: those have to read whatever the game
- * reads, but a call is this page's own, and a reader who wrote the ends the wrong way round has probably mistyped one
+ * reads, but an atom is this page's own, and a reader who wrote the ends the wrong way round has probably mistyped one
  * of them.
  */
 function spanOf(pattern: RegExp, value: string, what: string): Span {

@@ -1,7 +1,7 @@
 /**
  * Function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, `family(…)`, the IVs, `level(…)`, `caught(…)`,
  * `event(…)`, `ball(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser
- * reads the call exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge answers the row
+ * reads the atom exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge answers the row
  * against the registered judge function, and that `clauses.js` lists the atom in its `localOnly` field so the page
  * knows to disable Copy — three ends of the same wire, which is why they sit in one file rather than threaded through
  * three.
@@ -33,7 +33,7 @@ function judged(name: string, value: string, row: Row) {
   return atom.judge(value, row);
 }
 
-/** The one pill a single-call query reads as, so each assertion names only the leaf it is about. */
+/** The one pill a single-atom query reads as, so each assertion names only the leaf it is about. */
 function onlyLeaf(query: string): Leaf {
   const tree = treeOf(query);
   const first = isGroup(tree) ? tree.parts[0] : tree;
@@ -92,10 +92,10 @@ test('`name(value)` reads as an atom only where `name` is registered', () => {
 
 test('a space between the name and `(` falls through to the ordinary grammar, not the atom path', () => {
   /*
-   * `costume (pikachu)` with a space is no function call: the atom check refuses a trailing-whitespace word. The
+   * `costume (pikachu)` with a space is no atom: the atom check refuses a trailing-whitespace word. The
    * token stays `costume` the term and `(pikachu)` is an ordinary group — which, since the grammar has no implicit
    * AND, reaches the parser as a missing-operator refusal. What this pins is that the atom path did not fire: the
-   * refusal is the grammar's, not one about the call's value.
+   * refusal is the grammar's, not one about the atom's value.
    */
   const refusal = refusedFor('costume (pikachu)');
 
@@ -110,7 +110,7 @@ test('an unknown name touching `(` is refused as no such function, not as a miss
   // Inside a group too, where the grammar alone would have said the group's `(` is never closed.
   expect(refusedFor('(shiny,foo(x))')).toBe('There is no function called `foo`');
 
-  // A term can hold spaces, and only its last word is the call's name — which, where it is a known one, is fine.
+  // A term can hold spaces, and only its last word is the atom's name — which, where it is a known one, is fine.
   expect(refusedFor('shiny foo(x)')).toBe('There is no function called `foo`');
   expect(refusedFor('shiny costume(pikachu)')).toBe('An `&` or a `,` is missing in front of `costume`');
 
@@ -166,10 +166,10 @@ test('an unclosed `(` is a parse error named after the atom', () => {
   expect(refusedFor('costume(gofest 2026')).toMatch(/costume\(.*never closed/);
 });
 
-test('brackets inside a value nest, so only the one matching the call’s own closes it', () => {
+test('brackets inside a value nest, so only the one matching the atom’s own closes it', () => {
   expect(onlyLeaf('nickname(Great (PvP))')).toMatchObject({ name: 'nickname', value: 'Great (PvP)' });
 
-  // One `(` more than `)` leaves the call open, however many closers sit inside the value.
+  // One `(` more than `)` leaves the atom open, however many closers sit inside the value.
   expect(refusedFor('nickname(a(b)')).toMatch(/nickname\(.*never closed/);
 });
 
@@ -178,10 +178,10 @@ test('the value is kept as typed, trimmed at its ends', () => {
   expect(onlyLeaf('costume(  Gofest  2026 )')).toMatchObject({ value: 'Gofest  2026' });
 });
 
-test('a call takes one value, and the refusal spells out the outside form', () => {
+test('an atom takes one value, and the refusal spells out the outside form', () => {
   /*
-   * Every one of the game's operators means the same inside a call's brackets as outside them or nothing at all, so
-   * none is read there. The refusal rewrites the reader's own pieces each into a call of its own with the operator
+   * Every one of the game's operators means the same inside an atom's brackets as outside them or nothing at all, so
+   * none is read there. The refusal rewrites the reader's own pieces each into an atom of its own with the operator
    * between them, which is the query they most likely meant.
    */
   expect(refusedFor('costume(gofest,halloween)')).toBe(
@@ -225,8 +225,8 @@ test('the atom composes with existing operators', () => {
 });
 
 test('every string the page writes out of atom pills, it reads back into the same string', () => {
-  // The round trip `parse.test.ts` sweeps for the game's own pills, held to the calls as well: a call is written as the
-  // value it was typed with, so the box can always take back what the cards put in it.
+  // The round trip `parse.test.ts` sweeps for the game's own pills, held to the atoms as well: an atom is written as
+  // the value it was typed with, so the box can always take back what the cards put in it.
   const written = (query: string) => {
     const { tree, error } = read(query);
 
@@ -373,7 +373,7 @@ test('the species judge folds accents and punctuation, and an unresolved species
   expect(judged('species', 'flabebe', flabebe)).toBe(true);
   expect(judged('species', 'FLABÉBÉ', flabebe)).toBe(true);
 
-  // Type: Null is the one species holding a colon, which a call refuses; folded away, the words either side find it.
+  // Type: Null is the one species holding a colon, which an atom refuses; folded away, the words either side find it.
   const typeNull = { ...byForm('CharmanderNormal'), species: 'Type: Null' };
 
   expect(judged('species', 'type null', typeNull)).toBe(true);
@@ -416,7 +416,7 @@ test('an empty `nickname()` is any nickname, so `!nickname()` finds the Pokémon
   // An export that writes no nickname as an empty one rather than none is no nickname either.
   expect(judged('nickname', '', { ...byForm('DragoniteNormal'), nickname: '' })).toBe(false);
 
-  // The game has no term for it, so Copy is off, and a link carries the empty call through.
+  // The game has no term for it, so Copy is off, and a link carries the empty atom through.
   const tree = treeOf('!nickname()&shiny');
 
   expect(clausesOf(tree)).toMatchObject({ clauses: ['!nickname()', 'shiny'], error: null, localOnly: ['nickname()'] });
@@ -467,7 +467,7 @@ test('`tag(…)` finds what `#` finds, and Copy writes it as `#`', () => {
     return rows.map((row) => JUDGE(tree, row));
   };
 
-  for (const [call, game] of [
+  for (const [typed, game] of [
     ['tag(keepers)', '#keepers'],
     ['tag(keep)', '#keep'],
     ['tag(Trade)', '#Trade'],
@@ -476,15 +476,15 @@ test('`tag(…)` finds what `#` finds, and Copy writes it as `#`', () => {
     ['!tag(keep)', '!#keep'],
     ['shiny & tag(keep),tag(trade)', 'shiny & #keep,#trade'],
   ] as const) {
-    const { tree } = read(call);
+    const { tree } = read(typed);
     const written = tree && clausesOf(tree);
 
-    expect({ call, clauses: written?.clauses.join(' & '), localOnly: written?.localOnly }).toEqual({
-      call,
+    expect({ typed, clauses: written?.clauses.join(' & '), localOnly: written?.localOnly }).toEqual({
+      typed,
       clauses: game,
       localOnly: [],
     });
-    expect({ call, found: found(call) }).toEqual({ call, found: found(game) });
+    expect({ typed, found: found(typed) }).toEqual({ typed, found: found(game) });
   }
 
   // The fixture's two tags, each on the one Pokémon carrying it.
@@ -506,7 +506,7 @@ test('`family(…)` finds what `+` finds, and Copy writes it as `+`', () => {
     return ROWS.map((row) => JUDGE(tree, row));
   };
 
-  for (const [call, game] of [
+  for (const [typed, game] of [
     ['family(pikachu)', '+pikachu'],
     ['family(Raichu)', '+raichu'],
     ['family(pika)', '+pika'],
@@ -514,15 +514,15 @@ test('`family(…)` finds what `+` finds, and Copy writes it as `+`', () => {
     ['!family(pikachu)', '!+pikachu'],
     ['shiny & family(pikachu),family(marowak)', 'shiny & +pikachu,+marowak'],
   ] as const) {
-    const { tree } = read(call);
+    const { tree } = read(typed);
     const written = tree && clausesOf(tree);
 
-    expect({ call, clauses: written?.clauses.join(' & '), localOnly: written?.localOnly }).toEqual({
-      call,
+    expect({ typed, clauses: written?.clauses.join(' & '), localOnly: written?.localOnly }).toEqual({
+      typed,
       clauses: game,
       localOnly: [],
     });
-    expect({ call, found: found(call) }).toEqual({ call, found: found(game) });
+    expect({ typed, found: found(typed) }).toEqual({ typed, found: found(game) });
   }
 
   // Any species of the family finds the whole of it, Pikachu among the fixture's Pokémon either way.
@@ -538,7 +538,7 @@ test('`family(…)` finds what `+` finds, and Copy writes it as `+`', () => {
   expect(family('family(pikachu)')).not.toContain('CharmanderNormal');
 });
 
-test('`tag(…)` copies as `#`, and the box and a link keep the call as typed', () => {
+test('`tag(…)` copies as `#`, and the box and a link keep the atom as typed', () => {
   const tree = group('all', [
     { kind: 'term', id: 'shiny', negated: false },
     { kind: 'atom', name: 'tag', value: 'Keepers', negated: true },
@@ -550,7 +550,7 @@ test('`tag(…)` copies as `#`, and the box and a link keep the call as typed', 
   expect(fromFragment(toFragment(state)).tree).toEqual(tree);
 });
 
-test('a tag value is refused only where the call cannot hold it, and an emoji is a tag’s start as typed', () => {
+test('a tag value is refused only where the atom cannot hold it, and an emoji is a tag’s start as typed', () => {
   expect(read('tag(!!)').error).toMatch(/takes one value/);
   expect(read('tag( )').error).toMatch(/needs a value/);
 
@@ -1109,10 +1109,10 @@ test.for(NATIVE.map((row) => ({ ...row, game: leafText(row.pill) })))(
     const rows = sweep(atom);
 
     for (const negated of [false, true]) {
-      const call: Leaf = { kind: 'atom', name: atom, value, negated };
+      const leaf: Leaf = { kind: 'atom', name: atom, value, negated };
       const term: Leaf = { ...pill, negated };
 
-      expect({ negated, verdicts: verdicts(call, rows) }).toEqual({ negated, verdicts: verdicts(term, rows) });
+      expect({ negated, verdicts: verdicts(leaf, rows) }).toEqual({ negated, verdicts: verdicts(term, rows) });
     }
 
     // And the atom is written as the term, which is what the agreement above is for.

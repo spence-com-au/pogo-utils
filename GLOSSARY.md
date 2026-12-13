@@ -93,6 +93,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 ## Inventory and phone
 
 - **Bread:** The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
+- **Caught category:** One of the tiles on a Pokédex entry's CAUGHT tab, such as SHINY, LUCKY or MEGA X, which the
+  Pokédex walk records.
 - **Held shell:** One `adb shell` kept open for many commands.
 - **Kept export:** On Android, the export file the reader picked, kept as a file handle and read again each visit.
 - **Origin:** How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …). Search's origin terms

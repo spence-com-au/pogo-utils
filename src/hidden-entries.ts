@@ -34,8 +34,8 @@ export const loadHidden = (): Hidden => ({
 
 /**
  * What is hidden once `name` is hidden if it was not, or put back if it was — or null when storage refused the write.
- * Not applied regardless, as `event-prefs.ts` applies a filter it could not save: the backup reads this from storage,
- * so a hide held only by the page would leave the Map page's rows and the backup disagreeing.
+ * Not applied regardless, as `event-prefs.ts` applies a type filter it could not save: the PGSharp backup reads this
+ * from storage, so a hide held only by the page would leave the Map page's rows and the PGSharp backup disagreeing.
  *
  * Read from storage here rather than handed the page's copy, so a toggle after an import from Settings builds on the
  * list the import wrote instead of writing back the one the page opened with.
