@@ -4,9 +4,6 @@ The words this repository uses, and what each one means here. It is for whoever 
 agents alike. Use these words in code, comments, commit messages and pull requests, and add a term here when a change
 introduces one.
 
-Each entry gives a term and its meaning, then after _Code:_ what the code calls it where that differs. The site's own
-text stays plain (see `CLAUDE.md`), so a code word does not belong on a page.
-
 A word that means different things in different areas has an entry in each, qualified so the two cannot be mixed up:
 _event feed_ and _nearby feed_ rather than _feed_.
 
@@ -16,8 +13,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Export**: PGSharp's whole-account dump, `PGSStats.json`, read off the phone or opened as a file. Everything local
   search and the Pokédex know about the reader's Pokémon comes from it. Not the site backup, though its code also calls
   that an export.
-- **Game master**: The game's data file of every species, form, move and costume. _Code:_ Three copies share the name:
-  the upstream file, the trimmed `data/game-master.json` that `vend:game-master` keeps, and the frozen copy tests read.
+- **Game master**: The game's data file of every species, form, move and costume.
 - **Lease**: A Claude session's turn on the shared phone, taken and refused by `bin/adb`. Development tooling only.
 - **Phone**: The one Android phone the site or a CLI talks to over ADB. The page _holds_ it through `phoneStore`; a
   Worker borrows it by _lend_.
@@ -43,14 +39,14 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Group**: A node of the tree asking for **all** of its parts (`&`) or **any** of them (`,`).
 - **Legacy move**: A move an Elite TM no longer teaches, from the hand-kept list in `terms.ts`.
 - **Local-only**: An atom in-game search cannot spell. A query holding one runs only in local search, and Copy is turned
-  off. _Code:_ `localOnly`.
+  off.
 - **Mark**: The prefixes `@`, `#`, `+`, `<` and `>`.
 - **Move slot**: `@1` to `@4`, Fast, First charged, Second charged and the plus move.
 - **Name**: A pill holding the reader's own text, which in-game search matches against species, nicknames and tags.
 - **Native**: An atom whose value in-game search can spell, so Copy writes the game's term in its place: `tag(keep)` is
-  copied as `#keep`. _Code:_ `NATIVE`, `native`.
+  copied as `#keep`.
 - **Pill**: One leaf of the tree, required or ruled out (`!`). A pill is a term, a name, a range or an atom; a _name
-  pill_ or _range pill_ says which. _Code:_ `Leaf`, the `.pill` class.
+  pill_ or _range pill_ says which.
 - **Query**: What the reader builds on the Search page, held as a tree of pills in groups. Both searches start from it:
   it is written out as a search string for in-game search and judged for local search.
 - **Range**: A catalogue entry for a numeric span with its own prefix or suffix, such as `cp` or `attack`.
@@ -69,17 +65,15 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 - **Clause**: One `&`-separated part of a search string, a list of alternatives joined with `,`. The search string is
   the clauses joined with `&`.
-- **Compact**: The toggle that rewrites the tree shorter before it is written, as in `charma` for `charmander`. _Code:_
-  `optimise.ts`.
+- **Compact**: The toggle that rewrites the tree shorter before it is written, as in `charma` for `charmander`.
 - **Search string**: The full text Copy puts on the clipboard for in-game search.
 - **Stand-in**: A search string worked out from the export that finds, over that export, the same Pokémon as a query
   in-game search cannot run. It holds only for the export it came from.
 
 ### Local search
 
-- **Judge**: The code that asks a query of each Pokémon in the export. _Code:_ `judge.ts`. Code-only.
-- **Settle**: The export settles a pill when it can answer it yes or no for a Pokémon. _Code:_ `leftToGame` marks a term
-  or range it cannot always settle.
+- **Judge**: The code that asks a query of each Pokémon in the export.
+- **Settle**: The export settles a pill when it can answer it yes or no for a Pokémon.
 - **Verdict**: What the judge says about one Pokémon: **yes**, **no** or **unsure**. Unsure means the export or the game
   master cannot settle a pill; it stays unsure only where it could change the answer (a _no_ in an `all` settles it).
 
@@ -91,14 +85,12 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Detail dialog**: Everything the export holds for one Pokémon, opened from its result card.
 - **Results group**: The results gathered by **Group by**, one card per group with a count.
 - **Search filter**: A saved query with a name, either a built-in filter (Apex, Legacy moves, Nundo, Safe to transfer,
-  Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one. _Code:_ Storage
-  keys still say `favourites`, an old name.
+  Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one.
 - **Search view**: The sort and grouping of the results, carried in the link.
 
 ## Inventory and phone
 
-- **Bread**: The game's internal name for Dynamax and Max. Say Max or Dynamax in prose. _Code:_ `breadMoves`,
-  `breadModeEnum`. Code-only.
+- **Bread**: The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
 - **Held shell**: One `adb shell` kept open for many commands.
 - **Kept export**: On Android, the export file the reader picked, kept as a file handle and read again each visit.
 - **Origin**: How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …). Search's origin terms
@@ -106,9 +98,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Pokédex walk**: `pnpm inventory dex`, which pages through the game's Pokédex by screenshot and OCR. Each **tile** is
   an icon if caught, a **silhouette** if not.
 - **Settled screen**: A screenshot taken once the screen has stopped moving.
-- **Snapshot**: The parsed export. Not the GO Snapshot catch origin, which Search also has a term for. _Code:_
-  `Snapshot`, each Pokémon a `Mon`, converted to a `Row` for search.
-- **Your Pokémon**: The reader's own Pokémon in the export. _Code:_ `inventoryStore`, `owned`, rows.
+- **Snapshot**: The parsed export. Not the GO Snapshot catch origin, which Search also has a term for.
+- **Your Pokémon**: The reader's own Pokémon in the export.
 
 ## Battle
 
@@ -156,8 +147,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 ## Pokédex and game data
 
 - **Dex number**: A species' National Pokédex number.
-- **Hunt list**: The species a Pokédex mode wants, the list behind it and its PGSharp feed filter. _Code:_ `HUNTS`,
-  `src/filters/`.
+- **Hunt list**: The species a Pokédex mode wants, the list behind it and its PGSharp feed filter.
 - **In the wild**: Spawns in the wild.
 - **Perfect**: 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
 - **Pokédex category**: Legendary, Mythical, Ultra Beast, Baby, Regional.
