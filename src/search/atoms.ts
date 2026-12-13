@@ -477,6 +477,29 @@ const REGISTRY: readonly Atom[] = [
   ),
 
   /*
+   * The background it shows, by the name `backgroundNames` in the game master gives it: `background(barcelona)`,
+   * `background(season 19)`. The game's `background` and `locationbackground` say only which kind a background is, so
+   * this is local-only. A Pokémon with no background is no, and one whose card is too new for the game master to know
+   * at all cannot say.
+   */
+  atom(
+    {
+      name: 'background',
+      label: 'Background (specific)',
+      description: 'A background, by part of its name.',
+      example: 'background(barcelona)',
+    },
+    text,
+    (needle, { background, backgroundName }) => {
+      if (backgroundName === null) {
+        return background === null ? null : false;
+      }
+
+      return among(needle, [backgroundName]);
+    },
+  ),
+
+  /*
    * One of the filters in the Filters panel, by its name, which `filters.ts` puts the filter's search in place of
    * before a search is written out or judged: Copy writes what the filter holds, and the cards are what that finds. So
    * the judge here answers only a reference nothing could be found for, which cannot say.
