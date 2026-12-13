@@ -53,7 +53,7 @@ key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed 
 a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
 laid out bumps it and keeps a reader for the old one.
 
-Tracks (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
+Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
 them directly, so to run it locally build the site and serve `dist/` over HTTP (the files are loaded via `fetch`). The
 checkout is not servable: `index.html` names `src/main.css` and `src/main.js`, and both are written by the build rather

@@ -231,7 +231,7 @@ export function whole(leaf: Leaf): boolean {
 }
 
 /**
- * What a pill calls itself on screen: a term's label, after its group's name where the label alone says little
+ * What a pill calls itself on screen: a term's label, after its category's name where the label alone says little
  * (`PILLS_BY_ID`), the text itself for an atom, and for a name the text after what its mark asks for, if it opens with
  * one (`pillForName`).
  */

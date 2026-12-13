@@ -765,8 +765,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
     loaded === null
       ? 'Loading routes…'
       : cityCount > 0
-        ? `${routeCount} tracks · ${cityCount} waypoints`
-        : `${routeCount} tracks across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
+        ? `${routeCount} routes · ${cityCount} waypoints`
+        : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
 
   return (
     <div class="app">
@@ -779,7 +779,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         <div class="search">
           <input
             type="search"
-            placeholder="Filter tracks &amp; waypoints…"
+            placeholder="Filter routes &amp; waypoints…"
             autocomplete="off"
             value={filter}
             onInput={(event) => setFilter(event.currentTarget.value)}
@@ -968,7 +968,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
             OpenStreetMap
           </a>{' '}
-          contributors. Click a track or waypoint to zoom.
+          contributors. Click a route or waypoint to zoom.
         </footer>
       </aside>
 

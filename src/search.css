@@ -25,7 +25,7 @@ body[data-page='search'] {
   --content-w: 880px;
 
   /**
-   * A group's hue is turned into its chip colour here rather than at each use, so light and dark each state their
+   * A category's hue is turned into its chip colour here rather than at each use, so light and dark each state their
    * lightness once. A hue picked for a white background is muddy on a dark one and a hue picked for dark is neon on
    * white, which is why this is two declarations and not one.
    */

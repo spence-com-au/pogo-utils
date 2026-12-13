@@ -29,7 +29,7 @@ import type { Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
 import { useInventory } from '../inventory-store.js';
 import { expanded, type Lookup } from '../search/filters.js';
-import { groupsOf, sampleOf, type Group, type Word } from '../search/groups.js';
+import { groupsOf, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import { cardLabel, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { standInBySlices, type Judge } from '../search/stand-in.js';
@@ -476,7 +476,7 @@ function GroupCard({
   of,
   onOpen,
 }: {
-  group: Group;
+  group: ResultsGroup;
   sample: Row;
   sprite: string | null;
   place: number;

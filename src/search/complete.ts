@@ -103,8 +103,8 @@ const SLOT_HELP =
   'type wins over a move of the same name, so search `@psychi` for Psychic. After `@4`, a type finds nothing.';
 
 /**
- * The group a range is filed under in place of Ranges, by the range's id: the Mega level and the Max ones with Mega and
- * Max, whose `dynamax` and `gigantamax` terms they share a word with. A range with named levels is filed with them
+ * The category a range is filed under in place of Ranges, by the range's id: the Mega level and the Max ones with Mega
+ * and Max, whose `dynamax` and `gigantamax` terms they share a word with. A range with named levels is filed with them
  * instead, so the `buddy` span sits with `buddy0` to `buddy5`. Each word is then offered under one kind, the one saying
  * most about it.
  */
@@ -117,7 +117,7 @@ const FILED: Readonly<Record<string, string>> = {
   maxspirit: 'mega',
 };
 
-const groupLabel = (id: string | undefined) => CATEGORIES.find((one) => one.id === id)?.label;
+const categoryLabel = (id: string | undefined) => CATEGORIES.find((one) => one.id === id)?.label;
 
 /**
  * A range whose phrase is empty has no row, there being nothing for it to write: that is the dex, whose spans a reader
@@ -127,7 +127,7 @@ const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '')
   row: {
     writes: spanned(range, ''),
     label: range.label,
-    kind: range.levels === undefined ? (groupLabel(FILED[range.id]) ?? 'Ranges') : range.label,
+    kind: range.levels === undefined ? (categoryLabel(FILED[range.id]) ?? 'Ranges') : range.label,
     help: range.suffix === undefined ? RANGE_HELP : `${RANGE_HELP} ${IV_HELP}`,
     caret: range.prefix.length,
   },
@@ -202,26 +202,26 @@ const UNFINISHED: ReadonlyMap<string, string> = new Map(
 /**
  * The atoms are headed apart as local-only, since in-game search cannot take them and a typed `cost` offers
  * `costume()` beside the `costume` term it can. One the game can always spell, as `tag(…)` is `#…`, goes under its
- * group instead, and `filter(…)` under a heading of its own, being neither.
+ * category instead, and `filter(…)` under a heading of its own, being neither.
  */
-const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help, group, heading }) => ({
+const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help, category, heading }) => ({
   row: {
     writes: `${name}()`,
     label,
-    kind: groupLabel(group) ?? heading ?? 'Local only',
+    kind: categoryLabel(category) ?? heading ?? 'Local only',
     help,
     caret: name.length + 1,
   },
 }));
 
-const termRows = (group: Category): Entry[] =>
-  group.terms.map(({ term, label, aliases }) => ({
-    row: { writes: term, label, kind: group.label, help: group.help },
+const termRows = (category: Category): Entry[] =>
+  category.terms.map(({ term, label, aliases }) => ({
+    row: { writes: term, label, kind: category.label, help: category.help },
     aliases,
   }));
 
 /**
- * Every row the catalogue offers, in its own order: the terms by group, then the ranges, the atoms, the named levels
+ * Every row the catalogue offers, in its own order: the terms by category, then the ranges, the atoms, the named levels
  * and the slots. A word begun is offered the rows that match it equally well in this order, so the game's own terms
  * go ahead: `bu` offers Bug before the buddy levels.
  */
@@ -233,12 +233,12 @@ const CATALOGUE: readonly Entry[] = [
   ...SLOT_ROWS,
 ];
 
-/** The ranges filed under a group, which go after its terms. */
-const filedUnder = (group: Category) => RANGE_ROWS.filter(({ row }) => row.kind === group.label);
+/** The ranges filed under a category, which go after its terms. */
+const filedUnder = (category: Category) => RANGE_ROWS.filter(({ row }) => row.kind === category.label);
 
 /**
- * The rows that are no group's terms, by the group they follow in the list of kinds: a reader after a CP or an IV is
- * looking where the appraisal's stars are, and one after a move in one slot where the moves and their types are.
+ * The rows that are no category's terms, by the category they follow in the list of kinds: a reader after a CP or an IV
+ * is looking where the appraisal's stars are, and one after a move in one slot where the moves and their types are.
  */
 const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
   appraisal: [...RANGE_ROWS, ...LEVEL_ROWS].filter(({ row }) => !CATEGORIES.some((one) => one.label === row.kind)),
@@ -246,7 +246,7 @@ const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
 };
 
 /**
- * The groups by id in the order the list of kinds offers them, which is not `terms.js`'s: what is searched for most
+ * The categories by id in the order the list of kinds offers them, which is not `terms.js`'s: what is searched for most
  * goes first, and what reads together sits together. Status and the three readings of a type lead, the type being what
  * a raid or a battle is searched for by. The stars and the numbers follow, then what a Pokémon can do — evolve, Mega
  * Evolve or Dynamax, and its moves with their types — then where it came from and what the reader did with it, and
@@ -273,18 +273,19 @@ const ORDER = [
   'size',
 ];
 
-/** The groups in `ORDER`, and any it leaves out after them, so that a group added to `terms.js` is still offered. */
+/** The categories in `ORDER`, and any it leaves out after them, so that a category added to `terms.js` is still
+ * offered. */
 const ORDERED: readonly Category[] = [
-  ...ORDER.flatMap((id) => CATEGORIES.filter((group) => group.id === id)),
-  ...CATEGORIES.filter((group) => !ORDER.includes(group.id)),
+  ...ORDER.flatMap((id) => CATEGORIES.filter((category) => category.id === id)),
+  ...CATEGORIES.filter((category) => !ORDER.includes(category.id)),
 ];
 
 /**
- * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each group, the
+ * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each category, the
  * ranges filed with it, then the kinds that read with it, and the local-only atoms last.
  */
 const BY_KIND: ReadonlyMap<string, readonly Completion[]> = [
-  ...ORDERED.flatMap((group) => [...termRows(group), ...filedUnder(group), ...(FOLLOWING[group.id] ?? [])]),
+  ...ORDERED.flatMap((category) => [...termRows(category), ...filedUnder(category), ...(FOLLOWING[category.id] ?? [])]),
   ...ATOM_ROWS,
 ].reduce((kinds, { row }) => {
   kinds.set(row.kind, [...(kinds.get(row.kind) ?? []), row]);
@@ -1000,13 +1001,13 @@ export function restOf(text: string, word: Word): Node | null {
   return parts.length === 1 ? (parts[0] ?? null) : { kind: 'group', junction: 'all', parts };
 }
 
-/** Every term's group hue by its id, which is what tints a term. */
+/** Every term's category hue by its id, which is what tints a term. */
 const HUES: ReadonlyMap<string, number> = new Map(
-  CATEGORIES.flatMap((group) => group.terms.map((term) => [term.id, group.hue] as const)),
+  CATEGORIES.flatMap((category) => category.terms.map((term) => [term.id, category.hue] as const)),
 );
 
 /**
- * The tint each word of a query wears: where it is, the kind of pill it reads as, and its group's hue where it is a
+ * The tint each word of a query wears: where it is, the kind of pill it reads as, and its category's hue where it is a
  * term. A range takes the hue the page gives a value the reader has set, and a name or an atom the page's own grey,
  * which are the stylesheet's to say.
  */

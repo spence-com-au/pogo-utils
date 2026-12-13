@@ -57,10 +57,10 @@ test('every help sentence closes the backticks it opens', () => {
 });
 
 /**
- * A pill on the canvas is its label, with the group's name in front only where the group is `namedOnPill` — most are
- * not, and the four type groups share a hue, so neither position nor colour says which group a pill came from. So a
- * label that reads as a quantifier names nothing a reader can act on: *Safe to transfer* would draw `!background` as
- * a pill reading `Any`.
+ * A pill on the canvas is its label, with the category's name in front only where the category is `namedOnPill` — most
+ * are not, and the four type categories share a hue, so neither position nor colour says which category a pill came
+ * from. So a label that reads as a quantifier names nothing a reader can act on: *Safe to transfer* would draw
+ * `!background` as a pill reading `Any`.
  */
 test('no label leans on the heading above it to say what it is', () => {
   const bare = new Set(['all', 'any', 'both', 'either', 'neither', 'none']);
@@ -92,8 +92,9 @@ test('no range is named the same as a term, and no two terms the same as each ot
    * would not. Which is a live trap rather than a hypothetical — `dynamax` is a term and `dynamax{N}` a span, and the
    * range is `dynamaxmoves` for this reason alone.
    *
-   * Terms against each other is the same fault one table over, `TERMS_BY_ID` being flat across every group: the four
-   * groups that read a type hold eighteen words apiece and only the `id` prefix keeps `fire` from meaning four things.
+   * Terms against each other is the same fault one table over, `TERMS_BY_ID` being flat across every category: the four
+   * categories that read a type hold eighteen words apiece and only the `id` prefix keeps `fire` from meaning four
+   * things.
    */
   const terms = CATEGORIES.flatMap((category) => category.terms.map((term) => term.id));
   const shared = RANGES.filter((range) => terms.includes(range.id)).map((range) => range.id);
@@ -209,7 +210,7 @@ test('every legacy move names a move and takes in no other its species learns', 
  * The Region terms once took the form adjectives as their labels, which is how someone looking for a regional form
  * usually says the name — "Alolan Vulpix" rather than "Alola Vulpix". The labels moved to the region's own name, so the
  * adjective lives in `aliases` now: the typeahead reads it, and typing `alolan` still finds the Alola term. A reader
- * going by the longer name would otherwise have the Region group fall out of the suggestions.
+ * going by the longer name would otherwise have the Region category fall out of the suggestions.
  */
 test('typing a region-form adjective still finds its Region term', () => {
   const region = CATEGORIES.find((category) => category.id === 'form');
@@ -232,8 +233,8 @@ test('typing a region-form adjective still finds its Region term', () => {
     expected: id,
   }));
 
-  expect({ grouped: region !== undefined, found }).toEqual({
-    grouped: true,
+  expect({ filed: region !== undefined, found }).toEqual({
+    filed: true,
     found: pairs.map(([adjective, id]) => ({ adjective, hit: [id], expected: id })),
   });
 });

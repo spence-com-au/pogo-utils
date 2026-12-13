@@ -1,6 +1,7 @@
 /**
- * Every term the builder can put in a search string, grouped the way the page lays them out. One table, so a term is
- * added, corrected or relabelled in a single place and the page, the query writer and the shareable link all follow.
+ * Every term the builder can put in a search string, filed under categories the way the page lays them out. One table,
+ * so a term is added, corrected or relabelled in a single place and the page, the query writer and the shareable link
+ * all follow.
  *
  * `term` is what goes in the string, verbatim and lowercased, because that is what the game reads, where `label` is
  * what the term says: `4*` is a term no label would spell that way. `id` is what a link carries (`Tshiny` in the `q=`
@@ -13,15 +14,15 @@
  * carries neither, though a species is in exactly one: its terms are dex spans, which `optimise.js` folds into the one
  * span covering them, and declaring the fact would only let the weaker reduction win.
  *
- * `background` is the union of the two backdrops, which costs that group the exclusivity above: `background` overlaps
- * both of them, so `background&!locationbackground` is the Event backdrops and a search a reader would want.
+ * `background` is the union of the two backdrops, which costs that category the exclusivity above: `background`
+ * overlaps both of them, so `background&!locationbackground` is the Event backdrops and a search a reader would want.
  *
- * A group's `hue` tints its words in the Search box. Hues rather than the palette's tokens, these being categories of
- * the page's own; `theme.css` owns the colours that carry meaning across pages. Fifteen hues is as far as that carries:
- * the widest gap left on the wheel is 30°, so a sixteenth would land within 15° of a neighbour and stop saying which
- * group it is.
+ * A category's `hue` tints its words in the Search box. Hues rather than the palette's tokens, these being categories
+ * of the page's own; `theme.css` owns the colours that carry meaning across pages. Fifteen hues is as far as that
+ * carries: the widest gap left on the wheel is 30°, so a sixteenth would land within 15° of a neighbour and stop saying
+ * which category it is.
  *
- * Which is why the four groups that read a *type* share one. A hue names a category and all four of them are the
+ * Which is why the four categories that read a *type* share one. A hue names a category and all four of them are the
  * eighteen types — what separates them is the operator, and that is in each term's own label rather than in its colour.
  */
 
@@ -67,8 +68,8 @@ export interface Term {
   leftToGame?: string;
 
   /**
-   * What a pill holding the term says after its group's name, where that is not the label. The four type groups set
-   * it, so a pill reads `Weak to: Water` rather than `Weak to: < Water`.
+   * What a pill holding the term says after its category's name, where that is not the label. The four type categories
+   * set it, so a pill reads `Weak to: Water` rather than `Weak to: < Water`.
    */
   pill?: string;
 }
@@ -79,10 +80,10 @@ export interface Category {
   hue: number;
 
   /**
-   * Whether a pill puts the group's `label` in front of each of its terms, for a group whose labels say little on their
-   * own: a pill reading `Kanto` could be a nickname, where `Region: Kanto` says what it asks. A label that already
-   * holds the group's name, as `Any Background` does, is left as it is. A group whose labels say what they are —
-   * `Shiny`, `Gen 1` — is not named, so its pills stay short.
+   * Whether a pill puts the category's `label` in front of each of its terms, for a category whose labels say little on
+   * their own: a pill reading `Kanto` could be a nickname, where `Region: Kanto` says what it asks. A label that
+   * already holds the category's name, as `Any Background` does, is left as it is. A category whose labels say what
+   * they are — `Shiny`, `Gen 1` — is not named, so its pills stay short.
    */
   namedOnPill?: true;
   help?: string;
@@ -184,14 +185,15 @@ const TYPES = [
 ];
 
 /**
- * The eighteen types under one of the four operators that read them, as a group's worth of terms. The game spells each
- * reading as a mark in front of the type — nothing for the type a Pokémon is, `<` for what hurts it, `>` for what it
- * can hurt and `@` for a move it carries — so one function writes all four and no type name is transcribed four times.
+ * The eighteen types under one of the four operators that read them, as a category's worth of terms. The game spells
+ * each reading as a mark in front of the type — nothing for the type a Pokémon is, `<` for what hurts it, `>` for what
+ * it can hurt and `@` for a move it carries — so one function writes all four and no type name is transcribed four
+ * times.
  *
- * **The mark is in the label as well as in the term.** All four groups share a hue, the wheel having no room for a
- * sixteenth: the mark is what tells a reader that the row in the list is `<fire` and not `fire`, which the colour
- * can no longer say. A pill names the group in words instead, `Weak to: Fire`, which says the same to a reader who
- * has not learnt the marks. `id` is the group's own prefix, ids being flat across every group and `fire` belonging to
+ * **The mark is in the label as well as in the term.** All four categories share a hue, the wheel having no room for a
+ * sixteenth: the mark is what tells a reader that the row in the list is `<fire` and not `fire`, which the colour can
+ * no longer say. A pill names the category in words instead, `Weak to: Fire`, which says the same to a reader who has
+ * not learnt the marks. `id` is the category's own prefix, ids being flat across every category and `fire` belonging to
  * the first.
  */
 const typeTerms = (id: string, mark: string): Term[] =>
@@ -538,8 +540,8 @@ export const CATEGORIES: readonly Category[] = [
      * of these eighteen types, so all eighteen asked for at once is a search for everything — which is the reduction
      * the flag buys. Several at once is ordinary, a moveset being two or three moves of two or three types.
      *
-     * Neither fact is stated for the two groups above it. Whether every species is weak to something, and which types
-     * a moveset can reach, are both answers out of the type chart, and nothing in this repository holds one.
+     * Neither fact is stated for the two categories above it. Whether every species is weak to something, and which
+     * types a moveset can reach, are both answers out of the type chart, and nothing in this repository holds one.
      */
     exhaustive: true,
 
@@ -737,7 +739,7 @@ export const SHORTCUTS: readonly { phrase: string; range: RangeId; from: number;
 /**
  * The four shapes a span is written in, as one pattern: `100`, `100-200`, `100-` and `-200`. A match with neither bound
  * is not a span at all — a lone `-`, or the empty tail a text that is only a prefix leaves — so both readers check for
- * one before trusting the groups.
+ * one before trusting the capture groups.
  *
  * One pattern because the two readers of it — `parse.js` and `optimise.js` — sit on either side of `tree.js`, which
  * writes these and reads none: `optimise.js` reads a dex pill back *through that writer*, so a copy loosened on its own
@@ -745,8 +747,8 @@ export const SHORTCUTS: readonly { phrase: string; range: RangeId; from: number;
  * theirs to decide, and they differ: `parse.js` leaves it open, where a span in `optimise.js` is a closed interval and
  * closes it against the dex.
  *
- * The bound after the dash sits inside the dash's own group, so a run of digits with no dash can only be the first
- * bound. With both bounds free to stand alone, a long run ending in anything but a digit is tried at every split
+ * The bound after the dash sits inside the dash's own capture group, so a run of digits with no dash can only be the
+ * first bound. With both bounds free to stand alone, a long run ending in anything but a digit is tried at every split
  * between them, which costs the square of its length on every render of a name pill read out of a shared link.
  */
 export const SPAN = /^(\d+)?(?:(-)(\d+)?)?$/;
@@ -972,20 +974,21 @@ export const RANGES_BY_ID: ReadonlyMap<string, Range> = new Map(RANGES.map((rang
  * Every term by id, for the link reader and the query writer — both are handed ids and need the term behind one.
  */
 export const TERMS_BY_ID: ReadonlyMap<string, Term> = new Map(
-  CATEGORIES.flatMap((group) => group.terms).map((term) => [term.id, term]),
+  CATEGORIES.flatMap((category) => category.terms).map((term) => [term.id, term]),
 );
 
 /**
- * What a pill holding each term says, by the term's id: its `pill` or label, after its group's `label` where the group
- * is `namedOnPill` and the text does not already hold it. All pill wording is built here, from the group's one name.
+ * What a pill holding each term says, by the term's id: its `pill` or label, after its category's `label` where the
+ * category is `namedOnPill` and the text does not already hold it. All pill wording is built here, from the category's
+ * one name.
  */
 export const PILLS_BY_ID: ReadonlyMap<string, string> = new Map(
-  CATEGORIES.flatMap(({ label: group, namedOnPill, terms }) =>
+  CATEGORIES.flatMap(({ label: category, namedOnPill, terms }) =>
     terms.map(({ id, label, pill }) => {
       const text = pill ?? label;
-      const named = namedOnPill === undefined || text.toLowerCase().includes(group.toLowerCase());
+      const named = namedOnPill === undefined || text.toLowerCase().includes(category.toLowerCase());
 
-      return [id, named ? text : `${group}: ${text}`] as const;
+      return [id, named ? text : `${category}: ${text}`] as const;
     }),
   ),
 );
@@ -996,7 +999,7 @@ export const PILLS_BY_ID: ReadonlyMap<string, string> = new Map(
  * keys here beside its `term`, the game reading `favourite` as it reads `favorite`.
  */
 export const IDS_BY_TERM: ReadonlyMap<string, string> = new Map(
-  CATEGORIES.flatMap((group) => group.terms).flatMap((term) =>
+  CATEGORIES.flatMap((category) => category.terms).flatMap((term) =>
     [term.term, ...(term.spellings ?? [])].map((text) => [text, term.id] as const),
   ),
 );
@@ -1022,7 +1025,7 @@ const MARKS = new Map([
 
 /**
  * What a pill holding the reader's own text says: the text, after what its mark asks for in words where it opens with
- * one, as `PILLS_BY_ID` names a term's group. A pill reading `@1acid` leans on the reader knowing `@1` is the fast
+ * one, as `PILLS_BY_ID` names a term's category. A pill reading `@1acid` leans on the reader knowing `@1` is the fast
  * slot, where `Fast move: acid` says so; `@hydro pump` is `Move: hydro pump`, `#keepers` is `Tag: keepers` and
  * `+eevee` is `Family: eevee`. What follows the mark is the reader's own, so it stays as typed.
  *
