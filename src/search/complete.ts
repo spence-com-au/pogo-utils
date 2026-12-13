@@ -394,18 +394,18 @@ export function completions(typed: string): Completion[] {
 export type Owned = Readonly<Record<string, readonly string[]>>;
 
 /**
- * A name as a call's value can hold it: lower case, as every row writes, with the game's punctuation turned to spaces,
- * which a name the export holds can carry — a nickname can be anything — and a call refuses or would end at. Read off
- * `parse.js`'s own list, so a mark added there is kept out of a value without a second edit here. A text value is
- * matched with its punctuation folded away anyway, so `pvp: great` and `pvp great` find the same Pokémon.
+ * A name as a call's value can hold it, with the game's punctuation turned to spaces, which a name the export holds can
+ * carry — a nickname can be anything — and a call refuses or would end at. Read off `parse.js`'s own list, so a mark
+ * added there is kept out of a value without a second edit here. A text value is matched with its punctuation and case
+ * folded away anyway, so `pvp: great` and `PvP Great` find the same Pokémon, which leaves the name's own capitals to
+ * keep: `ball(Premier Ball)` reads as the export spells it.
  */
 const callable = (name: string) =>
   [...name]
     .map((character) => (Object.hasOwn(PUNCTUATION, character) ? ' ' : character))
     .join('')
     .replace(/\s+/gu, ' ')
-    .trim()
-    .toLowerCase();
+    .trim();
 
 /**
  * The names, each with how many times it was met. Two that a call would write alike are one name, spelt the way it was
@@ -415,7 +415,7 @@ function distinct(names: readonly string[]) {
   const counts = new Map<string, { name: string; count: number }>();
 
   for (const name of names) {
-    const value = callable(name);
+    const value = callable(name).toLowerCase();
     const seen = counts.get(value);
 
     if (value === '') {
@@ -498,7 +498,8 @@ function named(atom: string, typed: string, owned: Owned) {
 
 /**
  * The rows the value of a call is offered, each closing the call where it is still open and leaving the caret past
- * its `)`, the value being finished once it is taken.
+ * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
+ * is, and the rest as the export spells them.
  */
 function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const label = ATOMS.get(word.atom)?.label ?? word.atom;
@@ -506,7 +507,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   return named(word.atom, word.typed.trim(), owned)
     .slice(0, word.atom === 'nickname' || word.atom === 'species' ? MANY : Infinity)
     .map((name) => {
-      const value = callable(name);
+      const value = word.atom === 'family' || word.atom === 'species' ? callable(name).toLowerCase() : callable(name);
 
       return { writes: word.closed ? value : `${value})`, label: name, kind: label, caret: value.length + 1 };
     });
