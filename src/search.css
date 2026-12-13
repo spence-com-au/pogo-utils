@@ -1061,7 +1061,7 @@ body[data-page='search'] {
    */
 
   .pill .bounds.shut > :last-child,
-  .pill .bounds.shut:not(:hover, :focus-within) > .dash {
+  .pill:not(:hover, :focus-within) .bounds.shut > .dash {
     position: absolute;
     width: 1px;
     height: 1px;

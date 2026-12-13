@@ -180,6 +180,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** The span pill the focus is in, and whether it shows both ends — `Held` says why that is held rather than read. */
   const [heldSpan, setHeld] = useState<Held | null>(null);
 
+  /** Whether the dash is moving the focus to a shut span's second end, which asks for it as Tab from the first does. */
+  const askedRef = useRef(false);
+
   /**
    * The reader's own text in the box: what they are typing, or what they typed last and want kept for next time where
    * that is a different thing from what the game sees. Why a piece of state is worth it: the composed string has any
@@ -866,9 +869,17 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       <span
         class={shut ? 'bounds shut' : 'bounds'}
         onFocusIn={(event) => {
+          const bounds = event.currentTarget;
           const edge = (event.target as Element).closest('.bounds > :last-child') === null ? 'from' : 'to';
+          const asked = askedRef.current || event.relatedTarget === bounds.firstElementChild;
+          const landed = entered(heldSpan, key, edge, from, to, asked);
 
-          setHeld((was) => entered(was, key, edge, from, to));
+          askedRef.current = false;
+          setHeld(landed.held);
+
+          if (landed.redirect) {
+            (bounds.firstElementChild as HTMLElement | null)?.focus();
+          }
         }}
         onFocusOut={(event) => {
           const inside = event.currentTarget.contains(event.relatedTarget as globalThis.Node | null);
@@ -886,6 +897,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             if (shut) {
               // Before the first box blurs, so the focus moves within the pill rather than out and back in.
               event.preventDefault();
+              askedRef.current = true;
               (event.currentTarget.nextElementSibling as HTMLElement | null)?.focus();
             }
           }}

@@ -237,7 +237,7 @@ test('a span of one number stays one box while the reader edits it', () => {
 
   // `year2020` says its one year, and clicking into it leaves it saying one year rather than `2020 – 2020`.
   expect(isShut(held, key, from, to)).toBe(true);
-  held = entered(held, key, 'from', from, to);
+  held = entered(held, key, 'from', from, to, false).held;
   expect(isShut(held, key, from, to)).toBe(true);
 
   // Emptying the box on the way to another year leaves both ends blank, and the box still moves both.
@@ -255,14 +255,14 @@ test('a span of one number stays one box while the reader edits it', () => {
 
 test("a span's second end opens it, and it stays open until the focus leaves", () => {
   const key = '0';
-  let held = entered(null, key, 'from', 2020, 2020);
+  let held = entered(null, key, 'from', 2020, 2020, false).held;
 
-  held = entered(held, key, 'to', 2020, 2020);
+  held = entered(held, key, 'to', 2020, 2020, true).held;
   expect(isShut(held, key, 2020, 2020)).toBe(false);
   expect(written('to', 2022, 2020, 2020, false)).toEqual([2020, 2022]);
 
   // Narrowed back to one number and back in the first box, it is still open, so that box writes its own end alone.
-  held = entered(held, key, 'from', 2020, 2020);
+  held = entered(held, key, 'from', 2020, 2020, false).held;
   expect(isShut(held, key, 2020, 2020)).toBe(false);
   expect(written('from', 2018, 2020, 2020, false)).toEqual([2018, 2020]);
 
@@ -279,6 +279,20 @@ test("a shut span's one end offers every level and the blank", () => {
 
     expect(offered).toEqual([null, ...levels.keys()]);
   }
+});
+
+test("a shut span's second end, reached without asking, hands the focus to its first", () => {
+  // Shift+Tab from after the pill lands on the hidden second end, which moves the focus on and leaves the span shut.
+  expect(entered(null, '0', 'to', 2020, 2020, false)).toEqual({ held: { key: '0', open: false }, redirect: true });
+
+  // Tab from the first end, or the dash, asks for it.
+  expect(entered({ key: '0', open: false }, '0', 'to', 2020, 2020, true)).toEqual({
+    held: { key: '0', open: true },
+    redirect: false,
+  });
+
+  // An open span's second end is an end like any other, however the focus got there.
+  expect(entered(null, '0', 'to', 2020, 2022, false)).toEqual({ held: { key: '0', open: true }, redirect: false });
 });
 
 test("a pick on a shut span's one end moves both", () => {

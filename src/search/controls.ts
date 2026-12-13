@@ -173,11 +173,27 @@ export interface Held {
 export const isShut = (held: Held | null, key: string, from: number | null, to: number | null) =>
   held?.key === key ? !held.open : from !== null && from === to;
 
-/** What `held` becomes as the focus lands on one of a span's ends: the second end of a shut span opens it. */
-export function entered(held: Held | null, key: string, edge: Edge, from: number | null, to: number | null): Held {
+/**
+ * What the focus landing on one of a span's ends does: what `held` becomes, and whether the focus moves on to the first
+ * end instead.
+ *
+ * The second end of a shut span opens it only where the reader asked for it, by Tab from the first end or by the dash:
+ * `asked`. Shift+Tab into the pill from after it reaches the hidden second end first, and opening it there would show
+ * `2020 – 2020` to a reader who only went back to the one box. So the focus moves on to that box, and the span stays
+ * shut.
+ */
+export function entered(
+  held: Held | null,
+  key: string,
+  edge: Edge,
+  from: number | null,
+  to: number | null,
+  asked: boolean,
+): { held: Held; redirect: boolean } {
   const shut = isShut(held, key, from, to);
+  const opens = edge === 'to' && asked;
 
-  return { key, open: !shut || edge === 'to' };
+  return { held: { key, open: !shut || opens }, redirect: shut && edge === 'to' && !asked };
 }
 
 /** The span an end written makes: both ends where the span is shut, so its one box moves them together. */
