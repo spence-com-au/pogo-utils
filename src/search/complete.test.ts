@@ -615,7 +615,7 @@ test('an atom is offered every costume, form, tag, event or ball, the list scrol
   expect(offeredAt('family(ch|')).toHaveLength(50);
 });
 
-test('a species call is offered the dex before a letter is typed, and from the first letter', () => {
+test('a species atom is offered the dex before a letter is typed, and from the first letter', () => {
   const labels = (text: string) => offeredAt(text).map((row) => row.label);
 
   // In the dex's own order, so a family reads together.
