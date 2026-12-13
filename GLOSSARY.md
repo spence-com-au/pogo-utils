@@ -200,7 +200,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Tooling
 
-- **Build step**: one of `build:data`, `build:sprites`, `build:ics`, `build:icons`, `build:manifest` and `assemble`.
-- **Assemble**: copying the built site into the deploy folder, limited to the `PUBLISHED` allowlist.
+- **Build step**: one of the `build:*` scripts `pnpm build` runs in order, from `build:clean` to `build:assemble`.
+- **Assemble**: `build:assemble`, copying the built site into the deploy folder, limited to the `PUBLISHED` allowlist.
 - **Namespace**: the `pogo-utils:` prefix every storage key carries, so the site backup knows what is the site's.
 - **Fixture**: a recorded capture or export a test reads from disk.
