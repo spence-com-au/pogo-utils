@@ -29,4 +29,8 @@ export const SERVED_TYPES: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+
+  // The one type not read off the deployment, which served no WebP when the backgrounds' stills brought it in: the type
+  // the `mime-db` table GitHub Pages types its files by gives it.
+  '.webp': 'image/webp',
 };

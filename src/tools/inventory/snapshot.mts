@@ -25,6 +25,7 @@ import {
 } from '../../core/game-master.mts';
 import { type Moves } from '../../core/moves.mts';
 import { fold } from '../../core/ocr.mts';
+import { backgroundArt } from '../../pokedex/icons.ts';
 import { validateSnapshot } from './schema.mts';
 
 /** A Pokémon's `pokemonDisplay`, the enums the game draws it by. Null on an egg, which carries none. */
@@ -450,8 +451,11 @@ export interface Row {
    */
   backgroundName: string | null;
 
-  /** The picture its background shows, by the name `backgroundArt` finds it by, and null where there is none. */
-  backgroundImage: string | null;
+  /**
+   * What to draw behind it for its background, as `backgroundArt` in `pokedex/icons.ts` chooses: a picture's URL, a
+   * still's path relative to the page, or null for nothing to draw.
+   */
+  backgroundArt: string | null;
 
   /**
    * Whether a trainer's profile can show its background, which the game master marks card by card: false for no
@@ -785,7 +789,8 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     training: mon.isActivelyTraining,
     background,
     backgroundName: card === 0 ? null : (data.backgroundNames[card] ?? null),
-    backgroundImage: card === 0 ? null : (data.backgroundImages[card] ?? null),
+    backgroundArt:
+      card === 0 ? null : backgroundArt(data.backgroundImages[card] ?? null, data.backgroundEffects[card] ?? null),
     profileBackground:
       background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
     megaLevel: display?.megaEvolutionLevel?.level ?? null,

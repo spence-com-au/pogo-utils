@@ -25,7 +25,7 @@ import { said } from '../errors.js';
 import { copyText, copyWhenReady } from '../dom.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
-import { backgroundArt, type Icons } from '../pokedex/icons.js';
+import { type Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
 import { useInventory } from '../inventory-store.js';
 import { expanded, type Lookup } from '../search/filters.js';
@@ -250,7 +250,8 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
  * Pokémon in front of its background. Both cards draw it, so a group's card stays a Pokémon card's height.
  *
  * The art is the stage's own background rather than an image of its own: one `pogo_assets` lacks draws nothing, where
- * an image would draw a broken one, and a stage the grid has not drawn fetches none.
+ * an image would draw a broken one, and a stage the grid has not drawn fetches none. A still's path is resolved against
+ * the page here, since a `url()` reached through a custom property is resolved against the stylesheet that reads it.
  */
 function Stage({
   marks,
@@ -266,7 +267,7 @@ function Stage({
   return (
     <span
       class={art === null ? 'stage' : 'stage art'}
-      style={art === null ? undefined : { '--art': `url("${backgroundArt(art)}")` }}
+      style={art === null ? undefined : { '--art': `url("${new URL(art, document.baseURI).href}")` }}
     >
       <Overlays marks={marks} corner="bottom-left" />
       <span class="portrait">
@@ -325,7 +326,7 @@ function Card({
           </span>
           {row.favourite && STAR}
         </span>
-        <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} art={row.backgroundImage} />
+        <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} art={row.backgroundArt} />
         <span class="name">{shownName(row)}</span>
         {/* Only a costume the export settled on: an enum it gives without a name lists every candidate, as the sprite
          * and the judge both read it. The line stays, empty, without either, so every card keeps the same height. */}
@@ -517,7 +518,7 @@ function GroupCard({
           <Overlays marks={marks} corner="top-left" />
           <span class="count">{group.rows.length}</span>
         </span>
-        <Stage marks={marks} sprite={sprite} art={sample.backgroundImage} />
+        <Stage marks={marks} sprite={sprite} art={sample.backgroundArt} />
         <span class="name">{first?.text ?? ''}</span>
         <span class="extra">{textOf(rest)}</span>
         <span class="moves none" />
@@ -837,7 +838,7 @@ function Detail({
           >
             ‹
           </button>
-          <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} art={row.backgroundImage} />
+          <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} art={row.backgroundArt} />
           <button
             ref={nextRef}
             type="button"

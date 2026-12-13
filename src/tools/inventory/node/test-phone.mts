@@ -10,7 +10,7 @@
  * touchscreen gets.
  */
 
-import { GAME_MASTER_CACHE, ICON_CACHE } from '../../../core/node/download.mts';
+import { BACKGROUND_CACHE, GAME_MASTER_CACHE, ICON_CACHE } from '../../../core/node/download.mts';
 import { tesseractCli } from '../../../core/node/ocr-cli.mts';
 import { remembered } from '../../../core/node/test-reads.mts';
 import { useEngine } from '../../../core/ocr.mts';
@@ -179,6 +179,7 @@ function seed(cwd: string, species: readonly string[], icons: readonly string[] 
   );
   writeFileSync(join(cache, 'english.json'), JSON.stringify({ data: [] }));
   writeFileSync(join(cache, ICON_CACHE), JSON.stringify({ tree: icons.map((path) => ({ path })) }));
+  writeFileSync(join(cache, BACKGROUND_CACHE), JSON.stringify({ tree: [] }));
   mkdirSync(join(cache, 'icons'), { recursive: true });
 
   for (const icon of icons) {

@@ -317,6 +317,12 @@ export interface GameData {
   backgroundImages: Record<number, string>;
 
   /**
+   * Every background's effect, by the same number: the animation the game master's `vfxAddress` names, which the game
+   * plays over the picture and `backgroundArt` draws a still of where it has one. Only special backgrounds have one.
+   */
+  backgroundEffects: Record<number, string>;
+
+  /**
    * The backgrounds a trainer's profile can show, by number: the cards the game master gives `cardTreatment:
    * CROP_BLEED`, which `profilebackground` finds. `profileBackgroundsOf` in `node/download.mts` says how the game
    * showed it.

@@ -97,9 +97,10 @@ _event feed_ and _nearby feed_ rather than _feed_.
 ## Inventory and phone
 
 - **Background name:** Which background a Pokémon shows, such as `2024 MLB 8`, read off the card's name in the game's
-  `LocationCard` enum, since the game's own text names none. Its _kind_ is Location or Event, and its _art_ is the
-  picture the game master's `imageUrl` names, drawn behind the Pokémon on its card. `background(…)` finds it by part of
-  its name.
+  `LocationCard` enum, since the game's own text names none. Its _kind_ is Location or Event, its _picture_ is the one
+  the game master's `imageUrl` names, and its _effect_ is the animation its `vfxAddress` names, which the game plays
+  over the picture. Its _art_ is what the site draws behind the Pokémon on its card: a still of the effect where the
+  site keeps one, and the picture otherwise. `background(…)` finds it by part of its name.
 - **Bread:** The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
 - **Caught category:** One of the tiles on a Pokédex entry's CAUGHT tab, such as SHINY, LUCKY or MEGA X, which the
   Pokédex walk records.

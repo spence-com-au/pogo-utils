@@ -8,7 +8,7 @@
  */
 
 import { said } from '../../errors.ts';
-import { ICON_BASE, ICON_DIR, ordinaryIcon, shinyIcon } from '../../pokedex/icons.ts';
+import { BACKGROUND_DIR, ICON_BASE, ICON_DIR, ordinaryIcon, shinyIcon } from '../../pokedex/icons.ts';
 import { nameOf, titleise } from '../../pokemon/names.ts';
 import { fetchOk } from '../fetch-ok.mts';
 import {
@@ -66,6 +66,17 @@ const ICON_INDEX =
  * would pass on a download it meant to have prevented.
  */
 export const ICON_CACHE = `icons-${ICON_DIR.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;
+
+/**
+ * What `pogo_assets` holds under `BACKGROUND_DIR`, which spells each picture's name as its file is. The game master
+ * writes `lc_citysafari2025_amsterdam` for the file `lc_CitySafari2025_amsterdam.png`, nine pictures differing so on
+ * 2026-12-13, and a raw file's URL is case-sensitive.
+ */
+const BACKGROUND_INDEX =
+  'https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master:' + encodeURIComponent(BACKGROUND_DIR);
+
+/** Where that listing is cached, derived from `BACKGROUND_DIR` as `ICON_CACHE` is, and exported for the same tests. */
+export const BACKGROUND_CACHE = `pictures-${BACKGROUND_DIR.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;
 
 /**
  * Where the game master is cached, named for whose dump it is and derived from `GAME_MASTER` for the reason
@@ -212,7 +223,13 @@ interface Template {
      * A background still in use, by its name in the `LocationCard` enum, its kind where the template states it, and
      * `CROP_BLEED` for one a trainer's profile can show.
      */
-    locationCardSettings?: { locationCard: string; cardType?: string; cardTreatment?: string; imageUrl?: string };
+    locationCardSettings?: {
+      locationCard: string;
+      cardType?: string;
+      cardTreatment?: string;
+      imageUrl?: string;
+      vfxAddress?: string;
+    };
   };
 }
 
@@ -312,22 +329,27 @@ function iconName(index: ReadonlySet<string>, dex: number, suffix: string, form:
 }
 
 /**
- * The directory listing, which makes a form's artwork addressable without probing for it: fetching the files that exist
- * beats probing every candidate name, and it is what lets a family short of one icon be reported once ahead of the
- * download rather than discovered as a 404 per form on every scan. An improvement rather than a prerequisite, so
- * failing to read one costs the artwork narrowing and not the scan.
+ * The files one directory of `pogo_assets` holds, cached as `file`, or none where it cannot be read, `without` saying
+ * what that costs. An improvement rather than a prerequisite for both of its callers, so failing to read one costs a
+ * scan nothing more than that.
  */
-async function iconIndex(dir: string, refresh: boolean): Promise<ReadonlySet<string>> {
+async function listingOf(
+  dir: string,
+  file: string,
+  url: string,
+  refresh: boolean,
+  without: string,
+): Promise<ReadonlySet<string>> {
   try {
     // Refused rather than read: a truncated listing is the stale directory's failure by another route — every name it
-    // carries resolves, and the forms whose icon it dropped go unnarrowed with nothing to say so. Thrown from the
-    // decode so `cachedAs` drops the copy, which kept would answer for the week. Headroom under the tree endpoint's
-    // 7 MB limit is not a guard.
-    const listing = await cachedAs(dir, ICON_CACHE, ICON_INDEX, refresh, (bytes) => {
+    // carries resolves, and the ones it dropped go unread with nothing to say so. Thrown from the decode so `cachedAs`
+    // drops the copy, which kept would answer for the week. Headroom under the tree endpoint's 7 MB limit is not a
+    // guard.
+    const listing = await cachedAs(dir, file, url, refresh, (bytes) => {
       const parsed = JSON.parse(String(bytes)) as { tree?: { path: string }[]; truncated?: boolean };
 
       if (parsed.truncated) {
-        throw new Error('the listing is truncated, so it names only some of the artwork');
+        throw new Error('the listing is truncated, so it names only some of the files');
       }
 
       return parsed;
@@ -335,11 +357,19 @@ async function iconIndex(dir: string, refresh: boolean): Promise<ReadonlySet<str
 
     return new Set((listing.tree ?? []).map((entry) => entry.path));
   } catch (error) {
-    console.error(`  ${said(error)}; no form is narrowed by its artwork`);
+    console.error(`  ${said(error)}; ${without}`);
 
     return new Set();
   }
 }
+
+/**
+ * The artwork's listing, which makes a form's artwork addressable without probing for it: fetching the files that exist
+ * beats probing every candidate name, and it is what lets a family short of one icon be reported once ahead of the
+ * download rather than discovered as a 404 per form on every scan.
+ */
+const iconIndex = (dir: string, refresh: boolean) =>
+  listingOf(dir, ICON_CACHE, ICON_INDEX, refresh, 'no form is narrowed by its artwork');
 
 /**
  * Each name in one enum of the protocol's typings against its number, leaving out the 0 every enum opens with for
@@ -430,35 +460,67 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
   return cards;
 }
 
-/**
- * Every background's picture by its number in the `LocationCard` enum: the name the game master's `imageUrl` gives it,
- * which `backgroundArt` finds the file by. Only the cards the game master lists have one, 281 of the 435 the enum
- * names on 2026-12-13, and `pogo_assets` held 275 of those 281 under `Images/LocationCards`. One it lacks draws no
- * picture rather than a broken one, so it is vended all the same, and fills in once `pogo_assets` has it.
- *
- * Exported for `download.test.mts`.
- */
-export function backgroundImagesOf(typings: string, templates: readonly Template[]): Record<number, string> {
-  const images = new Map(
+/** One of the game master's `locationCardSettings`, by the `LocationCard` number of each card it is set on. */
+function settingOf(
+  typings: string,
+  templates: readonly Template[],
+  field: 'imageUrl' | 'vfxAddress',
+): Record<number, string> {
+  const set = new Map(
     templates.flatMap(({ data }) => {
-      const { locationCard, imageUrl } = data.locationCardSettings ?? {};
+      const { locationCard, [field]: value } = data.locationCardSettings ?? {};
 
-      return locationCard === undefined || imageUrl === undefined || imageUrl === '' ? [] : [[locationCard, imageUrl]];
+      return locationCard === undefined || value === undefined || value === '' ? [] : [[locationCard, value]];
     }),
   );
 
-  const pictures: Record<number, string> = {};
+  const cards: Record<number, string> = {};
 
   for (const [card, number] of locationCardsOf(typings)) {
-    const image = images.get(card);
+    const value = set.get(card);
 
-    if (image !== undefined) {
-      pictures[number] = image;
+    if (value !== undefined) {
+      cards[number] = value;
     }
   }
 
-  return pictures;
+  return cards;
 }
+
+/**
+ * Every background's picture by its number in the `LocationCard` enum: the name the game master's `imageUrl` gives it,
+ * spelt as `files`, the listing of `BACKGROUND_DIR`, spells its file, which `backgroundArt` finds it by. Only the cards
+ * the game master lists have one, 281 of the 435 the enum names on 2026-12-13. `pogo_assets` held 263 distinct
+ * pictures for them, 249 spelt as the game master spells them, 9 in other capitals and 5 not at all. One the listing
+ * lacks is vended as the game master spells it: it draws nothing rather than a broken image, and fills in once
+ * `pogo_assets` has it under that name.
+ *
+ * Exported for `download.test.mts`.
+ */
+export function backgroundImagesOf(
+  typings: string,
+  templates: readonly Template[],
+  files: ReadonlySet<string> = new Set(),
+): Record<number, string> {
+  const spelt = new Map([...files].map((file) => [file.toLowerCase(), file.replace(/[.]png$/u, '')]));
+
+  return Object.fromEntries(
+    Object.entries(settingOf(typings, templates, 'imageUrl')).map(([number, image]) => [
+      number,
+      spelt.get(`${image.toLowerCase()}.png`) ?? image,
+    ]),
+  );
+}
+
+/**
+ * Every background's effect by its number in the `LocationCard` enum: the animation the game master's `vfxAddress`
+ * names, which the game plays over the picture and `STILLS` in `pokedex/icons.ts` has stills of. 56 of the 281 cards
+ * had one on 2026-12-13, all of them special backgrounds.
+ *
+ * Exported for `download.test.mts`.
+ */
+export const backgroundEffectsOf = (typings: string, templates: readonly Template[]): Record<number, string> =>
+  settingOf(typings, templates, 'vfxAddress');
 
 /**
  * The words of a card's name that do not read right lower-cased, as they come between the underscores: run-together
@@ -636,6 +698,13 @@ function fromProtocol<T>(read: (typings: string) => T): T {
 export async function loadGameData(cacheDir: string, refresh = false): Promise<GameData> {
   const templates = (await cachedJson(cacheDir, GAME_MASTER_CACHE, GAME_MASTER, refresh)) as Template[];
   const index = await iconIndex(cacheDir, refresh);
+  const pictures = await listingOf(
+    cacheDir,
+    BACKGROUND_CACHE,
+    BACKGROUND_INDEX,
+    refresh,
+    "no background picture's name is spelt as its file is",
+  );
   const flat = ((await cachedJson(cacheDir, 'english.json', STRINGS, refresh)) as { data: string[] }).data;
   const strings = new Map<string, string>();
 
@@ -1084,7 +1153,8 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     costumes: costumesOf(typings),
     backgrounds: backgroundsOf(typings, templates),
     backgroundNames: backgroundNamesOf(typings),
-    backgroundImages: backgroundImagesOf(typings, templates),
+    backgroundImages: backgroundImagesOf(typings, templates, pictures),
+    backgroundEffects: backgroundEffectsOf(typings, templates),
     profileBackgrounds: profileBackgroundsOf(typings, templates),
   }));
 
@@ -1098,6 +1168,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     backgrounds: protocol.backgrounds,
     backgroundNames: protocol.backgroundNames,
     backgroundImages: protocol.backgroundImages,
+    backgroundEffects: protocol.backgroundEffects,
     profileBackgrounds: protocol.profileBackgrounds,
     species: [...new Set(forms.map((f) => f.species))],
     speciesIcons,

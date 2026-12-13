@@ -24,6 +24,9 @@ export const PUBLISHED = [
   // separately: `copyInto` throws rather than copying a path twice, and the directory is what the pages fetch it under.
   'data',
 
+  // The backgrounds' stills `STILLS` in `pokedex/icons.ts` names, which the Search page draws behind a Pokémon.
+  'backgrounds',
+
   // What the demo phone shows, out of the corpus for the same reason. The battle is in Git LFS, which a checkout leaves
   // as a pointer unless it pulls it, and `lfsPointers` below is what fails a build that forgot to; the made-up export
   // is plain JSON.

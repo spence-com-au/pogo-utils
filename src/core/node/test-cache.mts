@@ -1,4 +1,4 @@
-import { GAME_MASTER_CACHE, ICON_CACHE } from './download.mts';
+import { BACKGROUND_CACHE, GAME_MASTER_CACHE, ICON_CACHE } from './download.mts';
 import { encodePng } from '../png.mts';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +9,7 @@ import { join } from 'node:path';
  * reaches no network. Their `CACHE` is resolved against the working directory, which is why this works at all: the
  * directory a subprocess runs in decides where its cache is, so no flag or stub is needed to move it.
  *
- * All three files are load-bearing, measured rather than reasoned about — seeded with the game master alone, a `pnpm
+ * All four files are load-bearing, measured rather than reasoned about — seeded with the game master alone, a `pnpm
  * inventory dex` run prints two `Downloading` lines. Only its *contents* matter: `loadGameData` throws without a CP
  * multiplier for every level, where an empty icon index and string table it takes in its stride. That emptiness is
  * what lets a run's stderr be asserted — no form means no icon to fetch, so an empty stderr is exactly the claim that
@@ -35,6 +35,7 @@ export function reads(extra: readonly unknown[] = [], icons: readonly string[] =
   );
   writeFileSync(join(cache, 'english.json'), JSON.stringify({ data: [] }));
   writeFileSync(join(cache, ICON_CACHE), JSON.stringify({ tree: icons.map((path) => ({ path })) }));
+  writeFileSync(join(cache, BACKGROUND_CACHE), JSON.stringify({ tree: [] }));
 
   if (icons.length > 0) {
     mkdirSync(join(cache, 'icons'), { recursive: true });
