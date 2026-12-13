@@ -23,7 +23,7 @@ import { ATOMS, type Answer } from './atoms.js';
 import { among, starts, text as textNeedle } from './kinds.js';
 import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, read, words } from './parse.js';
-import { matching, suggestions, written as speciesTerm } from './species.js';
+import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
 import { CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
 import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.js';
 import type { Form, GameData } from '../core/game-master.mts';
@@ -63,11 +63,10 @@ export interface Completion {
 const LIMIT = 8;
 
 /**
- * How many nicknames an atom's brackets are offered, and how many species where the rest of the query narrows them to
- * the Pokémon it finds: typing on narrows both, and an export can hold hundreds of each. The species of the whole dex
- * keep a word's `LIMIT`, for the same reason. The costumes, forms, tags, events and balls are offered all, the list
- * being the only place a reader sees which of them their export holds, and the rarest, which they are least able to
- * recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
+ * How many nicknames and species an atom's brackets are offered: typing on narrows both, and an export can hold
+ * hundreds of nicknames and the dex holds a thousand species. The costumes, forms, tags, events and balls are offered
+ * all, the list being the only place a reader sees which of them their export holds, and the rarest, which they are
+ * least able to recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
  */
 const MANY = 50;
 
@@ -650,17 +649,14 @@ export const keptBy = (rows: readonly Row[]): Owned => ({
 });
 
 /**
- * The names a value being typed could be, those starting with it first. The species come from the dex, as the rows of
- * a word do, but where the rest of the query has narrowed them to the Pokémon it finds; the rest from `owned`, all of
- * them while nothing is typed, which is how a reader finds which costumes or tags they have.
+ * The names a value being typed could be, those starting with it first, all of them while nothing is typed, which is
+ * how a reader finds which costumes or tags they have. The species come from the dex in its own order, but where the
+ * rest of the query has narrowed them; the rest from `owned`.
  */
 function named(atom: string, typed: string, owned: Owned) {
-  if (atom === 'family' || (atom === 'species' && owned.species === undefined)) {
-    return matching(typed).slice(0, LIMIT);
-  }
-
   const needle = fold(typed);
-  const names = owned[atom] ?? [];
+  const names =
+    atom === 'family' || (atom === 'species' && owned.species === undefined) ? SPECIES_NAMES : (owned[atom] ?? []);
 
   return [
     ...names.filter((name) => fold(name).startsWith(needle)),
@@ -677,7 +673,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const label = ATOMS.get(word.atom)?.label ?? word.atom;
 
   return named(word.atom, word.typed.trim(), owned)
-    .slice(0, word.atom === 'nickname' || word.atom === 'species' ? MANY : Infinity)
+    .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .map((name) => {
       const value = word.atom === 'family' || word.atom === 'species' ? atomValue(name).toLowerCase() : atomValue(name);
 
