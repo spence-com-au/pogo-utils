@@ -4,7 +4,7 @@
  * without a DOM around it.
  *
  * Nothing here is a second copy — the flags, names and hunts are the very ones the feed filters and the PGSharp backup
- * read, so a species crossed off `filters/xxl.js` drops off the page's XXL filter with no other edit.
+ * read, so a species crossed off `filters/xxl.js` drops off the XXL Pokédex mode with no other edit.
  */
 
 import { fold, formNameOf, nameOf } from '../pokemon/names.js';
