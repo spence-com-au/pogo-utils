@@ -137,7 +137,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Local events**: `data/events.json`, hand-kept events that override event-feed entries with the same `eventID`.
 - **New** and **seen**: An event is new until the reader has seen it; the record is shared with Notifications.
 - **Notifications**: New events and new PGSharp and Coin Bag releases.
-- **Prune**: Dropping events that have ended, and the GPX entries that point at them.
+- **Prune**: Dropping events that are over everywhere, and the `<pgr:event>` references to them, along with entries that
+  existed only for the event.
 - **Recurring types**: Spotlight Hour, Raid Hour, Max Mondays and seasons, which `events.ics` leaves out.
 - **Reveals**: Ended, Undated and Hidden, which show events that are hidden by default.
 - **Status**: Happening now, Upcoming, Date unknown or Recently ended.
@@ -149,7 +150,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Hidden entry**: An entry left out of the PGSharp backup with the eye toggle on the Map.
 - **`pgr` dialect**: The GPX extension fields `country`, `city`, `variant` and `event`. Here `variant` is short or long,
   not a regional variant.
-- **Route**: A GPX track (`<trk>`) drawn on the Map. _Code:_ Track.
+- **Route**: A GPX track (`<trk>`) drawn on the Map.
 - **Waypoint**: A GPX `<wpt>`, a single place to teleport to.
 
 ## Pokédex and game data
