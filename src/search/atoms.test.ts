@@ -104,7 +104,7 @@ test('a space between the name and `(` falls through to the ordinary grammar, no
 });
 
 test('an explicit operator between the name and `(` keeps `(` as a grouping bracket', () => {
-  // The companion case: with an operator between them, `costume` is the chip term and `(pikachu)` is a group — a
+  // The companion case: with an operator between them, `costume` is the term and `(pikachu)` is a group — a
   // reader who wants both can combine them that way without triggering the atom rule.
   expect(read('costume & (pikachu)')).toEqual({
     tree: group('all', [

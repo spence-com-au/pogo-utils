@@ -82,11 +82,11 @@ function inside(text: string, range: Range): string | null {
 /**
  * The pill a word becomes.
  *
- * A catalogue term is tried first, so `shiny` arrives as the Status pill rather than as a name that happens to read
- * the same — which matters because the chip above it then shows as required, and the pill carries its category's
- * colour. It beats the ranges and the shortcuts too, which is where the three overlap: `1-151` is both the Gen 1 term
- * and a dex span, and `dynamax` both a Mega and Max chip and the shortcut for `dynamax1-`. Each pair asks the same
- * thing, and in each the chip is the pill worth drawing — it says *Gen 1*, and it is the shorter of the two.
+ * A catalogue term is tried first, so `shiny` arrives as the Status pill rather than as a name that happens to read the
+ * same — which matters because the pill carries its category's colour. It beats the ranges and the shortcuts too, which
+ * is where the three overlap: `1-151` is both the Gen 1 term and a dex span, and `dynamax` both a Mega and Max term and
+ * the shortcut for `dynamax1-`. Each pair asks the same thing, and in each the term is the pill worth drawing — it says
+ * *Gen 1*, and it is the shorter of the two.
  *
  * Anything left is a name, which is what the game does with it: a word it does not know is matched against the names
  * and nicknames in storage.
@@ -100,7 +100,7 @@ function pill(text: string, negated: boolean): Leaf {
 
   /*
    * A shortcut phrase is the span it stands for, which is the game's own reading of it and so the one this has to
-   * take: `terms.js` lists the four and says why none is written back out. The two that are chips were matched above,
+   * take: `terms.js` lists the four and says why none is written back out. The two that are terms were matched above,
    * leaving `mega` and `count` — and a bound this repository wrote still goes through `bounded`, a pill out of any of
    * the readers having to be one the other readers could have made.
    */

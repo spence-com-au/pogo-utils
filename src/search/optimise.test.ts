@@ -55,7 +55,7 @@ function category(id: string): Category {
   return found;
 }
 
-/** The term a chip writes, pinned so a case spelling it out is pinned to the table. */
+/** The text a term writes, pinned so a case spelling it out is pinned to the table. */
 const term = (id: string) => TERMS_BY_ID.get(id)?.term;
 
 test('a name is written as short as it goes, wherever the pill sits', () => {
@@ -260,8 +260,8 @@ test('dex spans AND’d collapse into their overlap, and OR’d into their union
    *
    * **What comes back out is closed at both ends on purpose, though an open one would be a character shorter.** A
    * collapse landing on the dex's own floor could write `-151` where this writes `1-151`, and the answer is the
-   * generation chips: `1-151` is the Gen 1 term as well as a dex span, so the page's own shortened output reads back
-   * as the chip that says *Gen 1* where `-151` reads back as an anonymous span. A reduction is shown to the reader to
+   * generation terms: `1-151` is the Gen 1 term as well as a dex span, so the page's own shortened output reads back
+   * as the term that says *Gen 1* where `-151` reads back as an anonymous span. A reduction is shown to the reader to
    * be checked, and one character is not worth the spelling they can recognise. The character is only ever on offer
    * where a bound sits exactly on `WHOLE`, which is the overlap a generation has with the ends of the dex.
    */
@@ -377,7 +377,7 @@ test('a term the game also reads as a tag is never dropped or added by a categor
   // Every term of an exhaustive category still asks nothing: a tag can only add a Pokémon to a search for all of them.
   expect(short(any(...category('type').terms.map((one) => yes(one.id))))).toBe('');
 
-  // Copies of one chip are still one, the game finding the same for either.
+  // Copies of one term are still one, the game finding the same for either.
   expect(short(any(yes('shadow'), yes('shadow')))).toBe('shadow');
 });
 
@@ -448,7 +448,7 @@ test('every gender is not every Pokémon, so no choice of them is rewritten', ()
   expect(short(any(...gender.terms.map((one) => yes(one.id))))).toBe('male,female,genderunknown');
 });
 
-test('copies of one chip are one term, not every term of its category', () => {
+test('copies of one term are one term, not every term of its category', () => {
   const appraisal = category('appraisal');
 
   expect(appraisal.terms.length).toBe(5);

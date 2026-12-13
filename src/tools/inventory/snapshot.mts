@@ -153,7 +153,7 @@ export interface Mon {
 
   /**
    * Whether it carries the one tag the game makes itself, which Niantic's FAQ 5312 calls the Remote Trade tag. The
-   * export keeps it apart from `pokemonTagIds`, but the game's search reads it as one more tag. Checked in the game on
+   * export keeps it apart from `pokemonTagIds`, but in-game search reads it as one more tag. Checked in the game on
    * 2026-12-11 (#1606), with 735 Pokémon marked and 1,251 carrying a tag of the reader's own, one of them both: `#`
    * found 1,985, and `#remote trade` and `#remote` each found the 735.
    */
@@ -347,7 +347,7 @@ export type Origin = (typeof ORIGINS)[keyof typeof ORIGINS];
 export type Slot = string | number | null;
 
 /**
- * A Pokémon's gender in the game's own search terms: `genderunknown` is what the game calls a species with no gender,
+ * A Pokémon's gender in the terms of in-game search: `genderunknown` is what the game calls a species with no gender,
  * so each value but `none` is the search that finds the Pokémon it describes. `none` is a Pokémon none of the three
  * finds: in the game, none of them finds Eternatus, whose gender the export leaves unset.
  */
@@ -573,7 +573,7 @@ function resolveForm(data: GameData, mon: Mon): Resolved {
 }
 
 /**
- * The size the game's search finds: the height band, over the `size` enum the export records. The two disagreed on one
+ * The size in-game search finds: the height band, over the `size` enum the export records. The two disagreed on one
  * Pokémon of the 9,626 in a real export that carried an enum, the one on a band's edge, and the game went by the
  * height: a Pikachu recorded XXL (`size` 5) at XL's ceiling of 0.6 m is among the 387 `xl` finds and not the 69 `xxl`
  * does (checked in the game on 2026-12-11, #1606). The middle band is `average`.
@@ -735,7 +735,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     gender: genderOf(display?.gender ?? 0, form),
     favourite: mon.favorite,
 
-    // The game's search reads its own Remote Trade tag as one more tag, as `Mon` says, so it joins the reader's under
+    // In-game search reads its own Remote Trade tag as one more tag, as `Mon` says, so it joins the reader's under
     // the name `#remote trade` finds.
     tags: [
       ...mon.pokemonTagIds.flatMap((id) => {

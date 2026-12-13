@@ -97,7 +97,7 @@ test('a negation is pushed onto the pills, which is the only shape the cards can
 });
 
 test('a word the catalogue knows arrives as its own pill rather than as a name', () => {
-  // Which is what makes the chip above it light up, and what gives the pill its category's colour.
+  // Which is what gives the pill its category's colour.
   expect(TERMS_BY_ID.get('shiny')?.term).toBe('shiny');
   expect(TERMS_BY_ID.get('star4')?.term).toBe('4*');
 
@@ -113,11 +113,11 @@ test('a word the catalogue knows arrives as its own pill rather than as a name',
   expect(shape(treeOf('SHINY&Pikachu'))).toEqual({ all: ['shiny', 'Pikachu'] });
 });
 
-test('the second spelling the game takes of a chip arrives as that chip, and is written as the chip writes', () => {
+test('the second spelling the game takes of a term arrives as that term, and is written as the term writes', () => {
   /*
    * The community phrase list's `favorite` row: "NOTE: 'favourite' also works in all languages." Niantic's FAQ 1486:
    * "Ultra Beasts: Enter ultra beasts or ultrabeast to see Ultra Beasts that you have caught." Read as names, each drew
-   * a name pill where the reader meant the chip, and the page judged it as a nickname.
+   * a name pill where the reader meant the term, and the page judged it as a nickname.
    */
   const typed = ['favourite', '!favourite', 'ultra beasts', '!ultra beasts', 'Favourite', 'ULTRA BEASTS'];
 
@@ -130,7 +130,7 @@ test('the second spelling the game takes of a chip arrives as that chip, and is 
     'ULTRA BEASTS': { kind: 'term', id: 'ultrabeast', negated: false },
   });
 
-  // The chip writes its own word whichever the reader typed, so the page's string is the one it wrote before.
+  // The term writes its own word whichever the reader typed, so the page's string is the one it wrote before.
   expect(Object.fromEntries(typed.map((text) => [text, stringFor(text)]))).toEqual({
     'favourite': 'favorite',
     '!favourite': '!favorite',
@@ -147,7 +147,7 @@ test('the second spelling the game takes of a chip arrives as that chip, and is 
   ]);
 });
 
-test('the Remote Trade tag arrives as its chip with or without the `#`, and is written with it', () => {
+test('the Remote Trade tag arrives as its term with or without the `#`, and is written with it', () => {
   /*
    * Niantic's FAQ 5312 names the tag the game makes for Remote Trades, and the community phrase list reads a tag by its
    * bare name as well as behind a `#`. Read as names, both drew a name pill, and the bare one was judged as a nickname.
@@ -320,8 +320,8 @@ test('a phrase that begins another phrase still lands on the range it names', ()
 test('a shortcut phrase arrives as the span the game reads it as', () => {
   /*
    * The community phrase list has four phrases that are "internally a range", and reading one as the word it looks
-   * like is how a pasted `count` becomes a nickname search. Two of the four are chips, whose own word is the shortcut,
-   * so those arrive as the chip — the shorter spelling of the two, and the one that lights a chip up.
+   * like is how a pasted `count` becomes a nickname search. Two of the four are terms, whose own word is the shortcut,
+   * so those arrive as the term, the shorter spelling of the two.
    *
    * This is the half that reads one. Nothing writes one back: `terms.js` says why, and the two strings below are what
    * that costs — the span spelled out, which is the spelling no later keystroke can swallow.
@@ -364,7 +364,7 @@ test('a buddy candy distance arrives as the `candykm` pill it is, in each of the
   }
 });
 
-test('a bare span that a generation chip already spells arrives as that chip', () => {
+test('a bare span that a generation term already spells arrives as that term', () => {
   // `1-151` is both the Gen 1 term and a dex span, and the two write the same string — so the pill that says *Gen 1*
   // is the better of the two to draw. Anything the table does not spell falls through to the dex range.
   const gen1 = CATEGORIES.find((one) => one.id === 'generation')?.terms[0];

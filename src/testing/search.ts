@@ -9,7 +9,7 @@ import { read } from '../search/parse.js';
 import { RANGES } from '../search/terms.js';
 import { group, isGroup, leafText, type Leaf, type Node } from '../search/tree.js';
 
-/** A required pill, which is what a chip pressed in the catalogue becomes. */
+/** A required pill, which is what a term picked in the catalogue becomes. */
 export const yes = (id: string): Leaf => ({ kind: 'term', id, negated: false });
 
 /** The same pill turned round, which is one press on its face. */
@@ -49,10 +49,10 @@ export function range(id: string) {
 
 /**
  * The question a tree asks of one Pokémon, which is the set of terms that are true of it. A group with nothing in it
- * asks nothing, and so does a pill with nothing written in it yet — both of which read as true here, since a search
- * for everything is what no constraint means. A name is one of the terms as much as a chip is, the game drawing no
- * distinction between a word the catalogue owns and the same word typed in; a span is the one kind no truth table asks
- * about.
+ * asks nothing, and so does a pill with nothing written in it yet — both of which read as true here, since a search for
+ * everything is what no constraint means. A name is one of those terms as much as a catalogue term is, the game drawing
+ * no distinction between a word the catalogue owns and the same word typed in; a span is the one kind no truth table
+ * asks about.
  */
 export function holds(node: Node, on: ReadonlySet<string>): boolean {
   if (!isGroup(node)) {

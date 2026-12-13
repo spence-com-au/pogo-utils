@@ -78,8 +78,8 @@ const inGame: Predicate = (pokemon) => pokemon.released;
  * hunt when anything it holds is a member.
  *
  * A list is a checklist of what is still wanted, and `watched` is that list narrowed to what PGSharp's nearby feed can
- * alert on — so the page can tell "wanted, and the feed is looking" from "wanted, but only a raid or an egg will turn
- * one up".
+ * alert on — so the page can tell "wanted, and the nearby feed is looking" from "wanted, but only a raid or an egg will
+ * turn one up".
  *
  * `fillable` is what a slot of the hunt's dex has to be before it can be filled at all: in the game, and for the shiny
  * hunt with its shiny out too, since a shiny nobody can catch is not one the dex is missing.
@@ -156,10 +156,10 @@ function variantsOf(pokemon: Pokemon, name: string): Variant[] {
 }
 
 /**
- * The hunts that want any one of these, each saying whether the feed watches for any member it wants. A species can be
- * on a list and unwatched — Terapagos is wanted as an XXL like the rest of the dex, and nothing will turn one up in the
- * wild to alert on. The hunts are a parameter so a test can hand it one that splits a row, which the real lists only
- * sometimes do.
+ * The hunts that want any one of these, each saying whether the nearby feed watches for any member it wants. A species
+ * can be on a list and unwatched — Terapagos is wanted as an XXL like the rest of the dex, and nothing will turn one up
+ * in the wild to alert on. The hunts are a parameter so a test can hand it one that splits a row, which the real lists
+ * only sometimes do.
  */
 export function huntsOf(pokemon: readonly Pokemon[], hunts: readonly Hunt[] = HUNTS) {
   return hunts.flatMap(({ id, members, watched }) => {

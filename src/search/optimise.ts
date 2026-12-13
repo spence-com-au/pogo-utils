@@ -294,7 +294,7 @@ function shortCategory(junction: Group['junction'], category: Category, pills: r
 
   // Every term of an exhaustive category, OR'd: a search for anything at all. Exclusivity is not wanted here, only
   // that every Pokémon has one of these — which is why all eighteen types reduce where seventeen of them do not.
-  // Distinct terms are what is counted, a link carrying five copies of one chip asking for that chip and no more.
+  // Distinct terms are what is counted, a link carrying five copies of one term asking for that term and no more.
   const chosen = new Set(required.map((pill) => pill.id));
 
   if (chosen.size === category.terms.length) {

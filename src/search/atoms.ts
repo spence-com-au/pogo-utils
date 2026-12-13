@@ -1,6 +1,6 @@
 /**
- * Function atoms: pills written `name(value)` that ask something the game's own search mostly cannot. Each entry is a
- * function the parser recognises by name and the judge answers client-side against the export. Where the game has a
+ * Function atoms: pills written `name(value)` that ask something in-game search mostly cannot. Each entry is a
+ * function the parser recognises by name and local search answers against the export. Where the game has a
  * term meaning exactly the same as an atom's value, `NATIVE` below says so and `clauses.ts` writes that term, so
  * `attack(15)` is copied as `4attack`, and an atom the game can always spell says how with `native`, so `tag(keep)` is
  * copied as `#keep`. Any other atom is local-only: `clauses.ts` names it and the page disables Copy,
@@ -117,7 +117,7 @@ interface Empty {
  * An atom whose value is read as `kind` reads it. The kind runs on every row judged as well as on the way in, which
  * keeps the tree holding nothing but the text the reader typed; a fold or a date is cheap beside the walk it sits in.
  *
- * An empty call is refused unless `empty` says what it asks, and then it is kept as the empty value, which no kind
+ * An empty atom is refused unless `empty` says what it asks, and then it is kept as the empty value, which no kind
  * reads: a text value has to hold a letter or a digit, so an empty one cannot be mistaken for a needle.
  */
 function atom<T>(about: About, kind: Kind<T>, judge: (value: T, row: Row) => Answer, empty?: Empty): Atom {
@@ -235,7 +235,7 @@ const REGISTRY: readonly Atom[] = [
    * kept in the middle of one — `Great PvP` — can be found. The export always carries the field, the schema refusing
    * one without it, and keeps it empty for a Pokémon never given a nickname, which is no.
    *
-   * An empty call is any nickname at all, so `!nickname()` is the Pokémon never given one, which the game's search has
+   * An empty atom is any nickname at all, so `!nickname()` is the Pokémon never given one, which in-game search has
    * no term for and no needle could spell.
    */
   atom(
@@ -274,7 +274,7 @@ const REGISTRY: readonly Atom[] = [
   },
 
   /*
-   * The level, in halves, which the game's search has no term for: the one `levelOf` in `snapshot.mts` reads off the
+   * The level, in halves, which in-game search has no term for: the one `levelOf` in `snapshot.mts` reads off the
    * whole CP multiplier. That takes in a Best Buddy's boost while it is out as the buddy, since the export adds the
    * boost to `additionalCpMultiplier` and keeps the level without it in `preBoostedAdditionalCpMultiplier`: a Best
    * Buddy at 40 reads as 41 here, and one at 50 as the 51 `LEVEL_SPAN` runs to.
@@ -297,7 +297,7 @@ const REGISTRY: readonly Atom[] = [
   ),
 
   /*
-   * The IVs as numbers, where the game's search only has appraisal bars (`4attack`) and stars (`3*`): the three added
+   * The IVs as numbers, where in-game search only has appraisal bars (`4attack`) and stars (`3*`): the three added
    * up, and each on its own for a PvP search such as `attack(0)`. The export carries every IV of every Pokémon, so
    * these always answer. `stamina` rather than `hp`, which the game already reads as the HP range.
    */

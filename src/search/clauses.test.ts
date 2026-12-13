@@ -455,7 +455,7 @@ test('a negation the game ignores is named, however the number was spelled', () 
   }
 });
 
-test('a negated IV span is named, which is the pill a chip now makes', () => {
+test('a negated IV span is named, which is the pill a range now makes', () => {
   /*
    * The note above it was written against names alone, there being no IV range when it was: `{N}hp` puts its phrase
    * behind the span, which no `prefix` could write, so the pattern it matches was unreachable from the catalogue and
@@ -683,7 +683,7 @@ test('a phrase the shortcut leaves alone is not named', () => {
      */
     all(named('@3counter')),
 
-    // A chip whose own word is the shortcut, arriving as the chip.
+    // A term whose own word is the shortcut, arriving as the term.
     all(yes('dynamax'), yes('gigantamax')),
   ];
 

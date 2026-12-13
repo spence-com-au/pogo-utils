@@ -57,7 +57,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Spellings and aliases:** A term's spellings are other words in-game search reads as that term; its aliases are words
   a reader might type to find it in the catalogue. In-game search reads only spellings.
 - **Term:** A word the catalogue owns, such as `shiny` or `@fire`, with its label, aliases and spellings. A term in the
-  catalogue places a pill when picked. Older Search comments call it a chip.
+  catalogue places a pill when picked.
 - **Tree:** The query's structure: groups that hold pills and other groups, each node found by its index path such as
   `[2,0]`.
 
@@ -121,6 +121,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Events
 
+- **Calendar feed:** `events.ics`, the calendar subscription built from the event feed and the local events.
 - **Dismiss:** Hiding one event.
 - **Event feed:** Leek Duck's event list by way of ScrapedDuck, vended into `data/events-feed.json`.
 - **Events view:** **Cards**, **Calendar** or **Tracks**.

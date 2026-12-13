@@ -104,7 +104,7 @@ test('one distance is written with both its ends, the game reading a bare one as
   expect(leafText({ kind: 'range', id: 'distance', from: null, to: 100, negated: false })).toBe('distance-100');
 });
 
-test('a pill says the label its chip said, so a card and the catalogue agree', () => {
+test('a pill says the label its term said, so a card and the catalogue agree', () => {
   expect(leafLabel(yes('shiny'))).toBe(TERMS_BY_ID.get('shiny')?.label);
   expect(leafLabel(yes('gen1'))).toBe(TERMS_BY_ID.get('gen1')?.label);
   expect(leafLabel(named('pikachu'))).toBe('pikachu');
@@ -145,7 +145,7 @@ test('a pill says in words what the mark in front of the reader’s own text ask
 });
 
 test('a name holding a term’s text says what that term’s pill does, as the grid reads it', () => {
-  // A link carries its names as they are, so `@fire` can arrive as a name rather than the chip.
+  // A link carries its names as they are, so `@fire` can arrive as a name rather than the term.
   expect(fromFragment('q=A1_N%2540fire').tree).toEqual(all(named('@fire')));
   expect(leafLabel(named('@fire'))).toBe(leafLabel(yes('movefire')));
   expect(leafLabel(named('@special'))).toBe(leafLabel(yes('special')));

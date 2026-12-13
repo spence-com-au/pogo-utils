@@ -3,7 +3,7 @@
  * added, corrected or relabelled in a single place and the page, the query writer and the shareable link all follow.
  *
  * `term` is what goes in the string, verbatim and lowercased, because that is what the game reads, where `label` is
- * what the chip says: `4*` is a term no label would spell that way. `id` is what a link carries (`Tshiny` in the `q=`
+ * what the term says: `4*` is a term no label would spell that way. `id` is what a link carries (`Tshiny` in the `q=`
  * of `toFragment`), so it is stable in a way a label is not, and need not match the term, as `remote` does not match
  * `remoteraid`.
  *
@@ -22,7 +22,7 @@
  * group it is.
  *
  * Which is why the four groups that read a *type* share one. A hue names a category and all four of them are the
- * eighteen types — what separates them is the operator, and that is in each chip's own label rather than in its colour.
+ * eighteen types — what separates them is the operator, and that is in each term's own label rather than in its colour.
  */
 
 import { GENERATIONS, LAST_DEX } from '../pokemon/generations.js';
@@ -44,17 +44,17 @@ export interface Term {
   label: string;
 
   /**
-   * Other words a reader may type to find the chip: a label this label succeeds, or a word that names the thing the
-   * label does. The Region chips carry the adjective, since someone looking for a regional form usually says
-   * "Alolan Vulpix" rather than "Alola Vulpix". The game reads `term` either way, so the chip and the query are
+   * Other words a reader may type to find the term: a label this label succeeds, or a word that names the thing the
+   * label does. The Region terms carry the adjective, since someone looking for a regional form usually says
+   * "Alolan Vulpix" rather than "Alola Vulpix". The game reads `term` either way, so the term and the query are
    * unchanged — the alias only steers the box's completions.
    */
   aliases?: readonly string[];
 
   /**
-   * Other words the game reads as this term, so a query typed or pasted with one arrives as the chip. Read and never
-   * written: the chip still writes `term`, and `IDS_BY_TERM` is the one reader. Where `aliases` are words a reader
-   * might look for a chip by, these are words the game itself takes, each resting on a source that says so.
+   * Other words the game reads as this term, so a query typed or pasted with one arrives as the term. Read and never
+   * written: the term still writes `term`, and `IDS_BY_TERM` is the one reader. Where `aliases` are words a reader
+   * might look for a term by, these are words the game itself takes, each resting on a source that says so.
    */
   spellings?: readonly string[];
 
@@ -351,8 +351,8 @@ export const CATEGORIES: readonly Category[] = [
     hue: 200,
 
     /*
-     * Three of these the game does not answer the way the label reads, per the community phrase list. They keep their
-     * chips — the game takes all three terms — but the help says so, this page's output being what a mass transfer is
+     * Three of these the game does not answer the way the label reads, per the community phrase list. They stay in
+     * the catalogue — the game takes all three — but the help says so, this page's output being what a mass transfer is
      * run from, and says whose claim it is: none of the three was checked against the game, and `primalraid` is a bug
      * Niantic can fix out from under the sentence.
      */
@@ -388,7 +388,7 @@ export const CATEGORIES: readonly Category[] = [
 
       /**
        * `background` is the union of the two kinds above, so as an inclusion it says nothing picking both does not. It
-       * earns its chip on the other side: ruling it out is one clause where refusing both is two, and a search string
+       * earns its place on the other side: ruling it out is one clause where refusing both is two, and a search string
        * has a reader typing it on a phone. Compact does not write it in place of both, since the game reads each of the
        * three as a tag's name as well, and `background` would find a Pokémon tagged so where the two would not.
        * `profilebackground` is a subset of `background` rather than a third kind beside Location and Event — a Profile
@@ -405,14 +405,14 @@ export const CATEGORIES: readonly Category[] = [
     terms: [
       /**
        * The community phrase list's `favorite` row: "NOTE: 'favourite' also works in all languages." The spelling the
-       * chip's own label uses, so the one a reader here is likeliest to type.
+       * term's own label uses, so the one a reader here is likeliest to type.
        */
       { id: 'favorite', term: 'favorite', label: 'Favourite', spellings: ['favourite'] },
 
       /**
        * A tag is searched by the name its owner gave it, so `#` — the game's "has any tag at all" — is the one search
-       * for the tags a reader named that a chip can offer without knowing what they called theirs. Ruling it out
-       * writes `!#`, the untagged half, which is what makes one chip enough for both.
+       * for the tags a reader named that a term can offer without knowing what they called theirs. Ruling it out
+       * writes `!#`, the untagged half, which is what makes one term enough for both.
        */
       { id: 'tagged', term: '#', label: 'Tagged' },
 
@@ -421,7 +421,7 @@ export const CATEGORIES: readonly Category[] = [
        * tag that you can use to mark the Pokémon you want to offer in trade with your Forever Friends."
        *
        * Written behind a `#`, which the community phrase list reads as "Pokemon tagged with tag {tag}" and nothing
-       * else. Its bare `{tag}` row finds the tag too, so a typed `remote trade` arrives as this chip, but a bare word
+       * else. Its bare `{tag}` row finds the tag too, so a typed `remote trade` arrives as this term, but a bare word
        * is matched against names as well, and a nickname's twelve characters are just enough to spell this one. The
        * list's `remotetrade` is not a spelling of it: that row is in its Friends table, a different search box, and
        * finds the friends you have a Remote Trade open with rather than any Pokémon.
@@ -556,7 +556,7 @@ export const CATEGORIES: readonly Category[] = [
     hue: 240,
 
     /**
-     * A generation is not a search term — there is no `gen1` — so each chip is the dex span it covers, which is why
+     * A generation is not a search term — there is no `gen1` — so each term is the dex span it covers, which is why
      * these are terms rather than one of the numeric ranges below. `pokemon/generations.js` owns the boundaries; this
      * is the only place that renders them as the `1-151` the game reads.
      */
@@ -716,8 +716,8 @@ export type RangeId = (typeof RANGE_TABLE)[number]['id'];
  * The floor rather than the span, so the string is derived through the writer in `tree.js` wherever one is wanted and
  * nothing here can drift from what a pill of that range composes.
  *
- * Two of the four are also terms above, where the chip's own word *is* the shortcut — so a typed `dynamax` arrives as
- * the chip rather than as a span, both spellings asking the same thing and the chip's being shorter. That leaves the
+ * Two of the four are also terms above, where the term's own word *is* the shortcut — so a typed `dynamax` arrives as
+ * the term rather than as a span, both spellings asking the same thing and the term's being shorter. That leaves the
  * reading below for `mega` and `count`, and leaves all four to the caveat in `clauses.js`.
  *
  * `greedy` is whether the phrase still swallows a longer word that starts with it. All four did; the list records
@@ -874,11 +874,11 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer is a long list of
  * exclusions, every one of which matters, and forgetting any single one of them is how a shiny ends up as candy. Nundo
  * is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a species, each a
- * name typed by hand. Apex is two species and three chips that no label on the page puts together, the community
+ * name typed by hand. Apex is two species and three terms that no label on the page puts together, the community
  * phrase list's own `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow Lugia or
  * Ho-Oh caught in a raid. Legacy moves is seventeen species each with a move of its own, a list nobody keeps in their
- * head. A start a reader could have clicked together out of two chips they can find by name saves them nothing and
- * costs every reader a button to read past, so the chips carry those.
+ * head. A start a reader could have clicked together out of two terms they can find by name saves them nothing and
+ * costs every reader a button to read past, so the terms carry those.
  *
  * A species is named rather than numbered, so the pills a built-in filter lays out say what it is for: `lugia` reads as
  * the Pokémon where `249` reads as nothing. Compact writes the dex number where that is no longer.
@@ -944,7 +944,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
    *
    * Hardcoded rather than derived: the game master carries no field for whether a species is tradeable, and the
    * untradeable Mythicals that *are* here — Mew, Celebi, Jirachi, Darkrai and the rest — are marked only by the
-   * `mythical` chip that this filter rules out. If Niantic ever makes another Mythical tradeable, this string will
+   * `mythical` term that this filter rules out. If Niantic ever makes another Mythical tradeable, this string will
    * exclude them until the filter is updated.
    */
   {
@@ -991,7 +991,7 @@ export const PILLS_BY_ID: ReadonlyMap<string, string> = new Map(
 );
 
 /**
- * Every term's id by the text the game reads it as, for the query reader and the optimiser. The game tells no chip from
+ * Every term's id by the text the game reads it as, for the query reader and the optimiser. The game tells no term from
  * the same word typed, so a typed `dark` is the Dark type, and so is a name pill holding it. A term's `spellings` are
  * keys here beside its `term`, the game reading `favourite` as it reads `favorite`.
  */
@@ -1027,7 +1027,7 @@ const MARKS = new Map([
  * `+eevee` is `Family: eevee`. What follows the mark is the reader's own, so it stays as typed.
  *
  * Text the game reads as a term is that term, as `judge.ts` has it: a link can carry `@fire` as a name rather than
- * the chip, and the pill says `Move type: Fire`, the term's own, rather than call it a move. Digits alone after an
+ * the term, and the pill says `Move type: Fire`, the term's own, rather than call it a move. Digits alone after an
  * `@` are left as they are, the game reading `@14` as the dex number 4 (`judge.ts`), which is no move. So is a mark
  * with nothing after it, which asks for nothing yet.
  */

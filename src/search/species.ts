@@ -7,7 +7,7 @@
  *
  * Forms and regional variants are left out. The game searches the name it shows, and that name is the species' —
  * `pokemon_name_0019` is `Rattata` for the Alolan one as much as the Kantonian — so `Alolan Rattata` answers to
- * nothing, and the Region chips are how a reader asks for that.
+ * nothing, and the Region terms are how a reader asks for that.
  *
  * A family is written rather than expanded: `+charmander` goes to the game as it stands, the row being what the reader
  * picked, and Compact is what writes it as `4-6` where that is shorter.
@@ -182,7 +182,7 @@ export function suggestions(value: string, species: readonly Species[] = SPECIES
  * even a marker the reader put there themselves, which is the whole of why a family is a row rather than a mode: what a
  * row writes is decided by taking it, and there is nothing else left to have changed it.
  *
- * Written in lower case, matching the placeholder and every term the chips write. The game does not care, and a string
+ * Written in lower case, matching the placeholder and what every term writes. The game does not care, and a string
  * that is lower case throughout reads as one thing rather than as two pasted together.
  */
 export const written = (offer: Offer) => (offer.family ? FAMILY : '') + offer.name.toLowerCase();

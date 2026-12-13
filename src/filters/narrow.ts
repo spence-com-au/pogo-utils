@@ -19,7 +19,7 @@ export type Predicate = (pokemon: Pokemon) => boolean;
 
 /**
  * A filter list as the one predicate it amounts to: every one of them has to hold. `species` keeps an entry by this,
- * and the Pokédex asks it of a single Pokémon to say whether the feed built from a list watches for it — one
+ * and the Pokédex asks it of a single Pokémon to say whether the feed filter built from a list watches for it — one
  * conjunction, so the two cannot come to read a list differently.
  */
 export const allOf =

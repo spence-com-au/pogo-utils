@@ -34,7 +34,7 @@ const state = (tree: Node, optimise = false): State => ({ ...emptyState(), tree,
 const roundTrip = (chosen: State) => fromFragment(toFragment(chosen));
 
 test('the clauses of the tree, joined, are the string', () => {
-  // One `&` between clauses and nothing else: the game's search is a conjunction, and an arrangement in this form is
+  // One `&` between clauses and nothing else: in-game search is a conjunction, and an arrangement in this form is
   // a list of its terms.
   expect(compose(state(all(yes('shiny')))).query).toBe('shiny');
   expect(compose(state(all(yes('shiny'), yes('lucky')))).query).toBe('shiny & lucky');

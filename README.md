@@ -151,7 +151,7 @@ The schema pass reaches the GPX itself, not the `pgr` fields: GPX declares `<ext
 namespace, processed leniently, so a misspelled `<pgr:contry>` sails through it. A second pass closes that gap by
 reading each file the way the viewer does — every `<trk>` and `<wpt>` must carry a non-empty `<pgr:country>`, a
 `<pgr:variant>` is only ever `short` or `long`, a `<pgr:event>` must name an `eventID` that
-[`data/events.json`](data/events.json) or the feed actually has, and a `pgr` element with no matching field (that
+[`data/events.json`](data/events.json) or the event feed actually has, and a `pgr` element with no matching field (that
 `<pgr:contry>`) is reported as the typo it is.
 
 One caveat: an editor that does not model foreign extensions drops the whole `<extensions>` block when it exports.
@@ -221,7 +221,7 @@ time. [`scripts/build-ics.mts`](scripts/build-ics.mts) does it, as a step of the
 pnpm build
 ```
 
-The feed is not in version control — it is derived from `data/events-feed.json` and
+The calendar feed is not in version control — it is derived from `data/events-feed.json` and
 [`data/events.json`](data/events.json), both of which are, and from `data/entries-by-event.json`, which
 `pnpm build:data` derives from the GPX files earlier in the same build, so there is no second copy to keep in step. The
 generator reads no clock and makes no request, which is why it can sit inside `pnpm build` at all: `pnpm lint:types`
@@ -245,8 +245,8 @@ Floating time is where calendar apps differ, and it is worth knowing which one y
 Thunderbird implement it, and show a local event at the hour it says. Google Calendar does not: with no calendar-level
 timezone in the file to anchor them to, it reads those times as UTC, so a 2pm Community Day arrives at 2pm UTC rather
 than 2pm where you are. Pinning them with `X-WR-TIMEZONE` would fix that for one timezone and break it for every
-subscriber outside that zone, so the feed leaves them floating — correct by the spec, and correct in a reader that
-follows it.
+subscriber outside that zone, so the calendar feed leaves them floating — correct by the spec, and correct in a reader
+that follows it.
 
 ## Search strings
 
@@ -289,7 +289,7 @@ rather than beside them.
 
 A **term** is a word the table owns, which is most of them — `shiny`, `candyxl`, `party`, `kanto`, `@special`. Where the
 game takes a second spelling of one, the term lists it under `spellings`: `favourite` and `ultra beasts` are read as the
-`favorite` and `ultrabeast` chips, and the chip still writes its own word. A **span** is a phrase and a range of values:
+`favorite` and `ultrabeast` terms, and the term still writes its own word. A **span** is a phrase and a range of values:
 `cp100-2000`, `countcandy248-`, `maxspirit1-`. A span's phrase sits _behind_ the numbers for the three IVs, `hp{N}`
 being the stat where `{N}hp` is the IV, which is the one shape a prefix alone could not write and the reason a range
 carries a `suffix` as well. Where the game names a range's values rather than counting them, the range carries those
@@ -307,7 +307,7 @@ Two shapes the catalogue cannot hold are typed as they are: a move behind `@` an
 completions offer the four slots, and a tag behind `#`, where only the reader knows what they called theirs. The game's
 own priority is what lets one mark serve the whole `@` family — a type is read before a move of the same name — and it
 is also the catch, so the move Psychic answers to `@psychi`. The one tag the game names itself is the exception to the
-second: the Remote Trade tag it makes for trading with Forever Friends is a chip, which writes `#remote trade` and reads
+second: the Remote Trade tag it makes for trading with Forever Friends is a term, which writes `#remote trade` and reads
 the bare `remote trade` as well. A pill holding either shape, or a family behind `+`, says in words what its mark asks
 for, as a type's pill does: `@3crunch` reads `Second charged move: crunch`, `#keepers` reads `Tag: keepers` and `+eevee`
 reads `Family: eevee`.
@@ -366,17 +366,17 @@ link carries the arrangement, and the text seeds from it on the way in.
 
 While the reader types, [`src/search/complete.ts`](src/search/complete.ts) tints each word by what it reads as — a term
 in its group's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
-terms whose label, word or alias it matches, each range by its phrase, each atom as an empty call with the caret between
-its brackets, each named level, the move slots, and the species, the first of them with its family. That list is eight
-rows at most, with each row's kind beside it, so a reader who has not found theirs types on rather than reads on. A word
-not yet started is offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each opening its own
-rows, which is how a reader who does not know what to type finds out what there is.
+terms whose label, word or alias it matches, each range by its phrase, each atom empty with the caret between its
+brackets, each named level, the move slots, and the species, the first of them with its family. That list is eight rows
+at most, with each row's kind beside it, so a reader who has not found theirs types on rather than reads on. A word not
+yet started is offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each opening its own rows,
+which is how a reader who does not know what to type finds out what there is.
 
-Between a call's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
+Between an atom's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
 and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one
 on the most Pokémon first. An event is offered by the game's own key for it with its underscores as spaces, as in
-`community day snivy event name`, since the game's English names cover only the older events. A call with nothing to
-offer, such as `iv(…)`, says what goes there instead. An empty call is not refused while the caret is still between its
+`community day snivy event name`, since the game's English names cover only the older events. An atom with nothing to
+offer, such as `iv(…)`, says what goes there instead. An empty atom is not refused while the caret is still between its
 brackets, so taking an atom's row leaves time to type its value.
 
 The `?` beside Copy and Save opens **How to write a search**, [`src/pages/search-help.tsx`](src/pages/search-help.tsx):
@@ -407,24 +407,24 @@ than a quoting syntax the game would not read either, and [`src/search/parse.tes
 both sides of that line.
 
 **The box reads a superset of the game's syntax.** Every query the game takes means the same here, with the one
-exception above: a name holding brackets is read as grouping, or as a call, and matches no species. A call is a function
-atom from [`src/search/atoms.ts`](src/search/atoms.ts) written `name(value)`, the name touching its bracket —
-`costume(gofest 2026)`, `form(alola)` — and asks the export what the game's search cannot spell; a `(` anywhere else
-still groups. A call holds one value, so `, & | ! ; :` inside one is refused with the outside form suggested, as in
-`costume(a),costume(b)`, and _and_, _or_ and _not_ stay outside the brackets. An empty call is refused, but for
+exception above: a name holding brackets is read as grouping, or as an atom, and matches no species. An atom is a
+function from [`src/search/atoms.ts`](src/search/atoms.ts) written `name(value)`, the name touching its bracket —
+`costume(gofest 2026)`, `form(alola)` — and asks the export what in-game search cannot spell; a `(` anywhere else still
+groups. An atom holds one value, so `, & | ! ; :` inside one is refused with the outside form suggested, as in
+`costume(a),costume(b)`, and _and_, _or_ and _not_ stay outside the brackets. An empty atom is refused, but for
 `nickname()`, which is any nickname, so `!nickname()` finds the Pokémon never given one. Each atom reads its value as a
 kind from [`src/search/kinds.ts`](src/search/kinds.ts) — part of a name, the start of one, a number range, a level range
 taking halves such as `level(20.5-)` or a date range — so a malformed value is refused as the query is read rather than
 judged unsure. Where the game has a term that finds exactly the same Pokémon, Copy writes that term instead — `iv(45)`
 is `4*` and `attack(11-15)` is `3-4attack`, the whole list being `NATIVE` in `atoms.ts`, and `tag(keep)` is always
-`#keep`, judged by the one function that judges a typed `#keep` — and the box keeps the call as typed. Any other call
+`#keep`, judged by the one function that judges a typed `#keep` — and the box keeps the atom as typed. Any other atom
 turns Copy off, the game having nowhere to put it. A looser term is never used in its place: `costume` for
-`costume(gofest)` would find more Pokémon where the call is asked for and fewer where it is ruled out, on a page whose
+`costume(gofest)` would find more Pokémon where the atom is asked for and fewer where it is ruled out, on a page whose
 output ends up in a mass transfer.
 
 ### Shortening
 
-**Compact**, beside _Clear_, says the same thing in fewer characters — worth having because the game's search box is a
+**Compact**, beside _Clear_, says the same thing in fewer characters — worth having because the in-game search box is a
 small one and a long string is pasted with half of it out of sight. The three reductions are the ones where the reader
 has named a species at more length than the game needs, or a category has said what its own terms already settle: a name
 can lose its tail, since `charmander` and `charma` reach the same one species and so does the dex number `4`, and a
@@ -494,9 +494,9 @@ species.
 Nothing on it is kept by hand. [`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads
 [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts) for the flags and the hunt lists in [`src/filters/`](src/filters) for
 what is still wanted — the same Sets the PGSharp backup is built from — so crossing a species off `xxl.js` takes it off
-the page's XXL filter too. A list is a checklist and the backup's feed is that list narrowed to what the wild can turn
-up, so the page says when a species is wanted but the feed cannot alert on it: Mewtwo is still wanted as a 100%, and
-only a raid will ever produce one.
+the page's XXL filter too. A hunt list is a checklist and the backup's feed filter is that hunt list narrowed to what
+the wild can turn up, so the page says when a species is wanted but the nearby feed cannot alert on it: Mewtwo is still
+wanted as a 100%, and only a raid will ever produce one.
 
 The pictures are the game's own, hotlinked from [PokeMiners' `pogo_assets`](https://github.com/PokeMiners/pogo_assets) —
 the same 256×256 renders [`src/core/game-master.mts`](src/core/game-master.mts) matches a screenshot against, so the two

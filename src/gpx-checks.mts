@@ -81,8 +81,8 @@ export function entryProblems(sources: readonly GpxSource[], { eventIds, countri
     }
 
     /**
-     * Every `<pgr:event>` names an event `data/events.json` or the feed still has, since a typo or an event renamed out
-     * from under it would otherwise sit in the file unnoticed.
+     * Every `<pgr:event>` names an event `data/events.json` or the event feed still has, since a typo or an event
+     * renamed out from under it would otherwise sit in the file unnoticed.
      *
      * Read through `eventRefs` rather than the field walk below, because `scripts/prune-events.mts` cuts these elements
      * through the same function — which is what keeps the pruner from leaving behind a reference this check then
