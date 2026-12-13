@@ -58,7 +58,7 @@ const PGR_EXPECTED = [...PGR_FIELDS].join(', ').replace(/, (?=[^,]*$)/, ' or ');
 
 /**
  * Every way `sources` falls short of what the viewer reads, which the schema cannot say: the `pgr` extension fields,
- * a country and an event it knows, a name on every entry and points enough on every track.
+ * a country and an event it knows, a name on every entry and points enough on every route.
  */
 export function entryProblems(sources: readonly GpxSource[], { eventIds, countries }: Tables): EntryPass {
   const problems: string[] = [];
@@ -125,8 +125,8 @@ export function entryProblems(sources: readonly GpxSource[], { eventIds, countri
     const entries = entryElements(doc);
 
     /**
-     * A `<trk>` that kept a single point is a track there is no line to draw between, and `gpxEntries` throws on it,
-     * which rejects the whole file — so one such track takes every route beside it off the map. The schema cannot say
+     * A `<trk>` that kept a single point is a route there is no line to draw between, and `gpxEntries` throws on it,
+     * which rejects the whole file — so one such route takes every route beside it off the map. The schema cannot say
      * so — `trkpt` is `minOccurs="0"` — so without this the file passed every check, went into both generated indexes
      * and broke the Routes page when someone opened it.
      */

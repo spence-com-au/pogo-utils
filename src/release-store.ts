@@ -57,7 +57,7 @@ export class ReleaseStore extends Store {
 
   /**
    * Under `KEY_PREFIX`, so `src/backup.ts`'s sweep carries it. Stored as a JSON string rather than the bare version,
-   * since a backup carries values it can parse and leaves out the rest.
+   * since a site backup carries values it can parse and leaves out the rest.
    */
   readonly acknowledgedKey: string;
 

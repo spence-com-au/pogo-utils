@@ -3,8 +3,8 @@
  * straight in `personal.sections.pokemon`'s items: `Pokemon`'s `toJSON` is the dex number PGSharp stores (see
  * `src/pokemon/pokemon.ts`), which is both what `JSON.stringify` writes into the file and what `canonicalize` hashes,
  * so each feed filter's rich `pokemons` list round-trips as the plain numbers a real PGSharp backup carries.
- * `src/pokedex/entries.test.ts` cross-checks each hunt against the filter named for it — the predicate is a `Pokemon` —
- * which is the other half of why the list stays rich at the source.
+ * `src/pokedex/entries.test.ts` cross-checks each hunt list against the feed filter named for it — the predicate is a
+ * `Pokemon` — which is the other half of why the list stays rich at the source.
  */
 
 import { species, WILD_SPAWN_FILTERS, SHINY_HUNTING_FILTERS } from '../filters/narrow.js';

@@ -31,7 +31,7 @@
  * The one pill written as something else is an atom the game has a term for, which `inGameTerms` writes as that term.
  */
 
-import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
+import { ATOMS, type AtomLeaf, atomsIn, NATIVE, type Native } from './atoms.js';
 import { expanded, FILTER, isReference, lookup, unknown, type Lookup } from './filters.js';
 import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
@@ -170,9 +170,6 @@ export interface Written {
    */
   unknown: readonly string[];
 }
-
-/** An atom pill. */
-type AtomLeaf = Extract<Leaf, { kind: 'atom' }>;
 
 /** `NATIVE`'s rows for each atom, in the order the table lists them. */
 const NATIVE_BY_ATOM = new Map<string, Native[]>();

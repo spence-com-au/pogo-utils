@@ -262,7 +262,7 @@ body[data-page='search'] {
    * What the word at the caret could become, floating over the page rather than pushing it down, which would move the
    * results the reader was looking at with every key. A row is its label, with its kind or a kind's first few rows
    * beside it in grey; a kind's own rows sit under the kind's name; the help of the row the keyboard is on is said
-   * beneath the list, and between a call's brackets with nothing to offer, what goes there.
+   * beneath the list, and between an atom's brackets with nothing to offer, what goes there.
    */
 
   .output .popup {

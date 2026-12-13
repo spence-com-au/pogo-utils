@@ -1,5 +1,5 @@
 /**
- * The GPX route map: every track and waypoint in the repository, drawn on Leaflet and listed in a sidebar grouped by
+ * The GPX route map: every route and waypoint in the repository, drawn on Leaflet and listed in a sidebar grouped by
  * continent and country.
  *
  * Leaflet's stylesheet is not imported here, though this is the only module that needs it: a sheet imported from a
@@ -709,7 +709,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     const continent = COUNTRIES[country]?.continent ?? 'Other';
     const group = byContinent.get(continent);
 
-    // Within each country, tracks and waypoints are interleaved and sorted alphabetically by name.
+    // Within each country, routes and waypoints are interleaved and sorted alphabetically by name.
     held.sort((a, b) => a.name.localeCompare(b.name) || a.dist - b.dist);
 
     if (group === undefined) {
@@ -844,7 +844,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                           {held.map((row) => {
                             const routeClasses = ['route'];
 
-                            // A waypoint carries coordinates where a track carries GPX, which is also what the
+                            // A waypoint carries coordinates where a route carries GPX, which is also what the
                             // stylesheet tells the two apart by — so the one field decides the class, the glyph and
                             // what Copy copies.
                             const place = row.coordStr !== null;

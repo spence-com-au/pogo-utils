@@ -122,12 +122,13 @@ export const RECURRING = new Set(RECURRING_TYPES);
 
 /**
  * The `heading` each type was stored under before the type sets were keyed by `eventType` slug, which is what a reader
- * who saved a filter before then still holds, and what a backup taken then still carries. Every pairing the feed and
- * `data/events.json` had shown at the time, one-to-one in both directions, plus Choose Your Path from `DEFAULT_HIDDEN`.
+ * who saved a type filter before then still holds, and what a site backup taken then still carries. Every pairing the
+ * feed and `data/events.json` had shown at the time, one-to-one in both directions, plus Choose Your Path from
+ * `DEFAULT_HIDDEN`.
  *
- * Rewritten in storage by `carrySlugs` on every load rather than once, so an old backup imported later lands the same
- * way. A member not listed here is kept as it is: a slug already, or a heading no feed here ever paired with one, which
- * matches nothing either way.
+ * Rewritten in storage by `carrySlugs` on every load rather than once, so an old site backup imported later lands the
+ * same way. A member not listed here is kept as it is: a slug already, or a heading no feed here ever paired with one,
+ * which matches nothing either way.
  */
 const HEADING_SLUGS: ReadonlyMap<string, string> = new Map([
   ['Choose Your Path', 'choose-your-path'],

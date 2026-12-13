@@ -1,8 +1,8 @@
 /**
  * What this app keeps in IndexedDB is small and touched seldom, so each use opens its database, does one thing and
  * closes it again rather than keeping a connection open: `inStore` for the one request the battle's stay-awake setting
- * and the inventory make at a time, and `readDatabase` and `replaceDatabase` for a backup, which carries a database
- * whole.
+ * and the inventory make at a time, and `readDatabase` and `replaceDatabase` for a site backup, which carries a
+ * database whole.
  */
 
 /** A database's stores by name, each holding its values by their keys. */
@@ -33,8 +33,9 @@ const committed = (transaction: IDBTransaction) =>
 
 /**
  * `database` opened, with `store` in it where `create` says to make it: added by a version above the one found where a
- * restored backup left the database without it. Without `create`, a database or store not there is null, and nothing
- * is made — a read that made one would leave an empty database behind on every visit, for a backup to carry.
+ * restored site backup left the database without it. Without `create`, a database or store not there is null, and
+ * nothing is made — a read that made one would leave an empty database behind on every visit, for a site backup to
+ * carry.
  */
 async function openedWith(database: string, store: string, create: boolean): Promise<IDBDatabase | null> {
   const opening = indexedDB.open(database);

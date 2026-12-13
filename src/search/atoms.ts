@@ -97,7 +97,7 @@ export interface Atom {
 export const tagged = (typed: string, row: Row): boolean => row.tags.some((tag) => starts(tag, typed));
 
 /** An atom pill. */
-type AtomLeaf = Extract<Leaf, { kind: 'atom' }>;
+export type AtomLeaf = Extract<Leaf, { kind: 'atom' }>;
 
 /** The punctuation that would mean something outside an atom, and so is refused inside one. */
 const OUTSIDE = /([,&|!;:])/u;

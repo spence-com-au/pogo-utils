@@ -402,7 +402,7 @@ export type Owned = Readonly<Record<string, readonly string[]>>;
  * case folded away anyway, so `pvp: great` and `PvP Great` find the same Pokémon, which leaves the name's own capitals
  * to keep: `ball(Premier Ball)` reads as the export spells it.
  */
-const callable = (name: string) =>
+const atomValue = (name: string) =>
   [...name]
     .map((character) => (Object.hasOwn(PUNCTUATION, character) ? ' ' : character))
     .join('')
@@ -417,7 +417,7 @@ function distinct(names: readonly string[]) {
   const counts = new Map<string, { name: string; count: number }>();
 
   for (const name of names) {
-    const value = callable(name).toLowerCase();
+    const value = atomValue(name).toLowerCase();
     const seen = counts.get(value);
 
     if (value === '') {
@@ -679,7 +679,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   return named(word.atom, word.typed.trim(), owned)
     .slice(0, word.atom === 'nickname' || word.atom === 'species' ? MANY : Infinity)
     .map((name) => {
-      const value = word.atom === 'family' || word.atom === 'species' ? callable(name).toLowerCase() : callable(name);
+      const value = word.atom === 'family' || word.atom === 'species' ? atomValue(name).toLowerCase() : atomValue(name);
 
       return { writes: word.closed ? value : `${value})`, label: name, kind: label, caret: value.length + 1 };
     });
