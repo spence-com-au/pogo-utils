@@ -361,6 +361,18 @@ function parse(all: readonly Token[]): Node {
       throw new Error(`\`${token.text}\` needs a term in front of it`);
     }
 
+    /*
+     * A word touching `(` is a function call the reader meant, and the tokeniser only reads one as an atom when the
+     * name is registered — so this is a name that is not. The grammar would otherwise refuse it as a missing operator
+     * in front of the `(`, which is true but answers a question the reader never asked. A space before the `(` is
+     * still the ordinary group, and its missing operator still said as one.
+     */
+    const after = next();
+
+    if (after?.kind === 'open' && after.start === token.end) {
+      throw new Error(`There is no function called \`${token.text}\``);
+    }
+
     return pill(token.text, negated);
   }
 
