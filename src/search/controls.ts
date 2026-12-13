@@ -36,11 +36,16 @@ export type Edge = 'from' | 'to';
  * highest nought — is inverted, which `leafText` swaps into `buddy0-5`. All three are the whole of storage, and on a
  * *Safe to transfer* search the negated form of one excludes every Pokémon the reader owns from the string.
  *
- * So the floor goes from the lowest end, the ceiling from the highest, and each end is held to the other's side of the
- * span. Nothing is lost by any of it: a span that starts on the floor asks for the same set as one with that end left
- * open, and so does one that ends on the ceiling — `buddy0-3` and `buddy-3` are two spellings of levels nought to
- * three, `buddy2-5` and `buddy2-` two of levels two to five. *Compact* drops a no-op span and the caveat under the
- * box names one, but both are after the fact, and a dropdown can decline to offer it in the first place.
+ * So the floor goes from the lowest end and the ceiling from the highest. Nothing is lost by it: a span that starts on
+ * the floor asks for the same set as one with that end left open, and so does one that ends on the ceiling —
+ * `buddy0-3` and `buddy-3` are two spellings of levels nought to three, `buddy2-5` and `buddy2-` two of levels two to
+ * five. *Compact* drops a no-op span and the caveat under the box names one, but both are after the fact, and a
+ * dropdown can decline to offer it in the first place.
+ *
+ * **Every other level stays on offer, the far side of the other end included.** Holding each end to its side of the
+ * other left `buddy4` — both ends on four — offering one to four at the lowest and only four at the highest, so the
+ * reader had to clear an end before they could move the other one up. A pick past the other end is what `pick` takes
+ * instead, carrying that end along so the span can never turn round into one that covers the range.
  *
  * **The bound comes in because a tree can hold what the control would not offer.** `buddy0` is the documented
  * spelling of *Not a Buddy*, so a typed query and a shared link both arrive with a `from` of nought, and a
@@ -61,9 +66,8 @@ export const pickable = (
     .map((name, level) => ({ level, name }))
     .filter(({ level }) => {
       const within = edge === 'from' ? level > floor : level < range.max;
-      const beside = other === null || (edge === 'from' ? level <= other : level >= other);
 
-      return level === bound || (within && beside);
+      return level === bound || within;
     });
 
   /*
@@ -85,6 +89,23 @@ export const pickable = (
 
   return opens ? [{ level: null, name: 'Any level' }, ...levels] : levels;
 };
+
+/**
+ * The span a level picked at one end makes: that end on the level, and the other end carried along to meet it where the
+ * pick went past it, so `buddy4` with the lowest moved to five is `buddy5` rather than the inverted `buddy5-4`.
+ */
+export function pick(
+  edge: Edge,
+  level: number | null,
+  from: number | null,
+  to: number | null,
+): readonly [number | null, number | null] {
+  if (edge === 'from') {
+    return [level, level !== null && to !== null && level > to ? level : to];
+  }
+
+  return [from !== null && level !== null && level < from ? level : from, level];
+}
 
 /** The box a reader has their caret in, and the digits they have typed into it. */
 export interface Typed {
