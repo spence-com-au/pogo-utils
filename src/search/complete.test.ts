@@ -25,6 +25,7 @@ import {
   type Owned,
 } from './complete.js';
 import { read } from './parse.js';
+import { SPECIES_NAMES } from './species.js';
 import { CATEGORIES, RANGES, TERMS_BY_ID } from './terms.js';
 import { arranged, isGroup, leafText } from './tree.js';
 import { JUDGE, ROWS } from '../testing/export.js';
@@ -610,8 +611,22 @@ test('a call is offered every costume, form, tag, event or ball, the list scroll
 
   // A nickname the reader gave, and a species from the dex, are narrowed by typing on rather than read through.
   expect(offeredAt('nickname(|', owned).map((row) => row.label)).toEqual(nicknames.slice(0, 50));
-  expect(offeredAt('species(ch|')).toHaveLength(8);
-  expect(offeredAt('family(ch|')).toHaveLength(8);
+  expect(offeredAt('species(ch|')).toHaveLength(50);
+  expect(offeredAt('family(ch|')).toHaveLength(50);
+});
+
+test('a species call is offered the dex before a letter is typed, and from the first letter', () => {
+  const labels = (text: string) => offeredAt(text).map((row) => row.label);
+
+  // In the dex's own order, so a family reads together.
+  expect(labels('species(|')).toEqual(SPECIES_NAMES.slice(0, 50));
+  expect(labels('species(|').slice(0, 4)).toEqual(['Bulbasaur', 'Ivysaur', 'Venusaur', 'Charmander']);
+  expect(labels('family(|')).toEqual(SPECIES_NAMES.slice(0, 50));
+
+  // One letter is enough, those starting with it ahead of those holding it.
+  expect(labels('species(p|').slice(0, 3)).toEqual(['Pidgey', 'Pidgeotto', 'Pidgeot']);
+  expect(labels('species(p|')).toContain('Ponyta');
+  expect(labels('family(z|')[0]).toBe('Zubat');
 });
 
 /** What the rest of the query asks beside the call at the caret, `|` in `text`, as the box would type it. */
@@ -665,7 +680,7 @@ test('a call is offered the names on the Pokémon the rest of the query finds', 
   expect(keptAt('species(pikachu) & costume(|')).toEqual(['Gofest 2026 Cap Red']);
 
   // The species are the dex's while nothing narrows them, and then the Pokémon's, even before a letter is typed.
-  expect(keptAt('species(|')).toEqual([]);
+  expect(keptAt('species(|')).toEqual(SPECIES_NAMES.slice(0, 50));
   expect(keptAt('species(ma|')).toContain('Mankey');
   expect(keptAt('shiny & species(|')).toEqual(['Marowak']);
   expect(keptAt('form(r) & species(|')).toEqual(['Unown']);
@@ -727,9 +742,9 @@ test('with no export open, a call is offered what the game master has of what th
   expect(possibleAt('@fire & costume(|')).toEqual(every);
   expect(possibleAt('species(pikachu), costume(|')).toEqual(every);
 
-  // The species are the dex's while nothing rules one out, which offers none before a letter is typed.
-  expect(possibleAt('shiny & species(|')).toEqual([]);
-  expect(possibleAt('!costume(holiday) & species(|')).toEqual([]);
+  // The species are the dex's while nothing rules one out.
+  expect(possibleAt('shiny & species(|')).toEqual(SPECIES_NAMES.slice(0, 50));
+  expect(possibleAt('!costume(holiday) & species(|')).toEqual(SPECIES_NAMES.slice(0, 50));
   expect(possibleAt('shiny & species(pika|')).toContain('Pikachu');
 });
 
