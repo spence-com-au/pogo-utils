@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { loadChunk } from './chunks.js';
 import { said } from './errors.js';
 import { Nav } from './nav.js';
-import { arrive, fromHash, pageOf, type Arrival, type Page } from './router.js';
+import { arrive, fromHash, pageOf, UNDER_CONSTRUCTION, type Arrival, type Page } from './router.js';
 
 /** What every page exports: a component handed the query string it is to read its own state out of. */
 export type PageComponent = FunctionComponent<{ query: string }>;
@@ -125,6 +125,12 @@ export function Shell() {
   return (
     <>
       <Nav current={page} />
+
+      {UNDER_CONSTRUCTION.has(page) && (
+        <div class="construction" role="note">
+          🚧 This page is under construction. Parts of it may be missing or change.
+        </div>
+      )}
 
       {/*
        * `Component` is keyed by page, so switching tabs builds a new component rather than handing the next page the

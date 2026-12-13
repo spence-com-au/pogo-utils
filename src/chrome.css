@@ -68,6 +68,22 @@ footer a {
 }
 
 /**
+ * The banner over a page still being built. Here rather than in a page's sheet because the shell draws it, above
+ * whichever page `UNDER_CONSTRUCTION` names.
+ */
+
+.construction {
+  margin: 14px max(22px, calc((100% - var(--content-w)) / 2 + 22px)) 0;
+  padding: 8px 12px;
+  border: 1px solid var(--city);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: color-mix(in srgb, var(--city) 12%, var(--panel));
+}
+
+/**
  * A panel's main action, on each page that has one. Here for the reason the heading block is: a copy in each page's
  * sheet is one more place to edit a padding and one more chance to miss one. A page that wants it otherwise says so in
  * its own sheet, as Battle does to match the Stop beside its Start and Integrations does to draw a link as one.

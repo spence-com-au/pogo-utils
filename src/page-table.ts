@@ -22,6 +22,13 @@ export const PAGES = [
 
 export type Page = (typeof PAGES)[number]['name'];
 
+/**
+ * The pages still being built, which the shell marks with a banner above them so a reader expects gaps and changes.
+ * A set beside the table rather than a field in it, since a field only some entries carry is one a union of the
+ * entries cannot be asked for.
+ */
+export const UNDER_CONSTRUCTION: ReadonlySet<Page> = new Set<Page>(['pokedex', 'battle']);
+
 /** Where a reader with no fragment lands, and where one naming a page that does not exist is sent. */
 export const HOME: Page = 'events';
 
