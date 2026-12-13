@@ -103,6 +103,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Bread:** The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
 - **Caught category:** One of the tiles on a Pokédex entry's CAUGHT tab, such as SHINY, LUCKY or MEGA X, which the
   Pokédex walk records.
+- **Event key:** The game's own id for an event badge a Pokémon was caught under, such as
+  `safari_city_2026_munich_title`, from the export's `originEvents`. Its **event title** is how Search offers it, such
+  as `Safari City 2026 Munich`, made from the key's own letters so `event(…)` still finds it.
 - **Held shell:** One `adb shell` kept open for many commands.
 - **Kept export:** On Android, the export file the reader picked, kept as a file handle and read again each visit.
 - **Origin:** How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …). Search's origin terms
