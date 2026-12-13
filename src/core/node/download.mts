@@ -874,9 +874,9 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
   }
 
   // The game master's costumes and the ones only the artwork knows, as `CostumeIcon` describes. `_NOEVOLVE` is a second
-  // icon for a costume the game also hands out unable to evolve, which the chip reader needs to tell `item`,
+  // icon for a costume the game also hands out unable to evolve, which the judge needs to tell `item`,
   // `tradeevolve` and `evolvequest` yes from no: a costume name with both icons has two entries here, one per icon.
-  // Form-costumes carry their own `evolutions` on the Form, so their `evolves` is null — the chip reads the form's
+  // Form-costumes carry their own `evolutions` on the Form, so their `evolves` is null — the judge reads the form's
   // branches rather than the base's.
   const shinyOf = (icon: string) => (index.has(shinyIcon(icon)) ? shinyIcon(icon) : null);
   const costumed: CostumeIcon[] = forms.flatMap((f) =>

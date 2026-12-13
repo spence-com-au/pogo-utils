@@ -40,7 +40,7 @@ export type Junction = 'all' | 'any';
 /**
  * One pill. A term is a word the catalogue owns, a name is whatever the reader typed, a range is a span written from
  * its own prefix, and an atom is a function call the parser read as `name(value)` — a pill that asks something the
- * export can answer and the game's own search mostly cannot. `clauses.js` writes one as the game's term where there is
+ * export can answer and in-game search mostly cannot. `clauses.js` writes one as the game's term where there is
  * one meaning the same, and otherwise lists it in `localOnly` so the page disables Copy on it; `judge.ts` reads one off
  * the row through `atoms.ts`'s judges.
  */
@@ -83,9 +83,9 @@ export const group = (junction: Junction, parts: readonly Node[] = []): Group =>
  * writes `cp3000-` where `attack` writes `3-attack`. One function, so each of the four shapes below says which span it
  * is and not one of them says where the phrase goes.
  *
- * Exported because the catalogue's own chips want the same answer about a shape rather than a value — `spanned(range,
- * '{N}')` is `cp{N}` and `{N}attack`. Spelling that at the chip instead left every range with an empty `prefix`
- * sharing the dex's tooltip, so all three IVs advertised themselves as a dex span.
+ * Exported because the catalogue's own range rows want the same answer about a shape rather than a value —
+ * `spanned(range, '{N}')` is `cp{N}` and `{N}attack`. Spelling that at the row instead left every range with an empty
+ * `prefix` sharing the dex's tooltip, so all three IVs advertised themselves as a dex span.
  */
 export const spanned = (range: Range, span: string) => `${range.prefix}${span}${range.suffix ?? ''}`;
 

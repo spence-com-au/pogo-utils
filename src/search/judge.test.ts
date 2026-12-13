@@ -305,7 +305,7 @@ test('gender and tags are the export’s own', () => {
   expect(ask('female, genderunknown', PIKACHU)).toBe('no');
   expect(ask('male, female, genderunknown', { ...PIKACHU, gender: null })).toBe('unsure');
 
-  // The Eternatus the export leaves without a gender is none of the three, as the game's own searches have it.
+  // The Eternatus the export leaves without a gender is none of the three, as in-game search has it.
   const eternatus = { ...byForm('UnownR'), gender: 'none' as const };
 
   expect(ask('male, female, genderunknown', eternatus)).toBe('no');
@@ -408,7 +408,7 @@ test('Can Dynamax and Can Gigantamax are the export’s own mark, as the shortcu
   // This Pikachu is unmarked, so it can do neither, whatever its species can.
   expect(ask('dynamax, gigantamax', PIKACHU)).toBe('no');
 
-  // The chip and the span it is short for agree on every Pokémon.
+  // The term and the span it is short for agree on every Pokémon.
   for (const row of ROWS) {
     expect(ask('dynamax', row)).toBe(ask('dynamax1-', row));
     expect(ask('gigantamax', row)).toBe(ask('gigantamax1-', row));
@@ -889,12 +889,12 @@ test('the Remote Trade tag is the tag the game names that, and a tag of the read
   expect(ask('#remote trade', MAROWAK)).toBe('no');
   expect(ask('#trade', MAROWAK)).toBe('yes');
 
-  // A name pill holding either spelling, as a link can carry one, is the chip as well.
+  // A name pill holding either spelling, as a link can carry one, is the term as well.
   expect(judge(named('remote trade'), offered)).toBe('yes');
   expect(judge(named('#remote trade'), PIKACHU)).toBe('no');
 });
 
-test('the Remote Trade tag the export marks is a tag to `#` and to `#remote` as well as to the chip', () => {
+test('the Remote Trade tag the export marks is a tag to `#` and to `#remote` as well as to the term', () => {
   // The fixture's Flabébé is the one the export marks `markedRemoteTradable`, and Pikachu and Marowak carry tags of the
   // reader's own.
   const found = (query: string) => ROWS.filter((row) => ask(query, row) === 'yes').map((row) => row.raw.formName);

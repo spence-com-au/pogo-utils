@@ -123,8 +123,8 @@ const CONTROL = /[^\P{Cc}\t]/gu;
  * byte.
  *
  * The strip is here rather than beside each property because this is the last function every line passes through, and
- * `escape` covers only the TEXT ones: `UID:` and `URL:` interpolate the feed's own strings as they stand, and the feed
- * is somebody else's file the deploy publishes unread.
+ * `escape` covers only the TEXT ones: `UID:` and `URL:` interpolate the event feed's own strings as they stand, and the
+ * event feed is somebody else's file the deploy publishes unread.
  */
 export function fold(raw: string): string {
   const line = raw.replace(CONTROL, '');
@@ -157,9 +157,10 @@ export function vevent(ev: FeedEvent, index: RouteIndex): string[] {
   const end = icsDate(ev.end);
 
   /*
-   * A VEVENT must have a `DTSTART` and the feed can leave either end null, so an event with one becomes a point in
-   * time at whichever it has — the reading the Events page gives it too. One with neither is filtered out before it
-   * reaches here, so the throw states that caller's obligation rather than writing `DTSTART:null` into the feed.
+   * A VEVENT must have a `DTSTART` and the event feed can leave either end null, so an event with one becomes a point
+   * in time at whichever it has — the reading the Events page gives it too. One with neither is filtered out before it
+   * reaches here, so the throw states that caller's obligation rather than writing `DTSTART:null` into the calendar
+   * feed.
    */
   const from = start ?? end;
 
@@ -216,7 +217,7 @@ export function calendar({ name, description }: typeof FEED, events: FeedEvent[]
   ];
 
   // iCalendar lines end CRLF, including the last one, and nothing between here and a subscriber rewrites them: the
-  // feed goes straight into the artifact rather than through a checkout where git could normalise it.
+  // calendar feed goes straight into the artifact rather than through a checkout where git could normalise it.
   return lines.map(fold).join('\r\n') + '\r\n';
 }
 

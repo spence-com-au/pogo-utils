@@ -254,7 +254,7 @@ test('a word begun is offered a few rows at most, each saying its kind beside it
   ]);
 });
 
-test('a chip is found by a word it answers to as well as by its label', () => {
+test('a term is found by a word it answers to as well as by its label', () => {
   expect(writes('alolan')).toContain('alola');
   expect(writes('Alolan')).toContain('alola');
 });

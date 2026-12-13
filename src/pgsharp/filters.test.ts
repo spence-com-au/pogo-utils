@@ -77,8 +77,9 @@ test("an override sets a field's value without moving it, which is why the base 
 });
 
 test('no filter names something the nearby feed could never show, and none of them is empty', () => {
-  // The feed reports wild spawns, so a species not in the game or one the wild never turns up is a line PGSharp cannot
-  // alert on. Weighed over every entry of every filter, since one such species is one quiet row rather than a failure.
+  // The nearby feed reports wild spawns, so a species not in the game or one the wild never turns up is a line PGSharp
+  // cannot alert on. Weighed over every entry of every filter, since one such species is one quiet row rather than a
+  // failure.
   const impossible = FILTERS.flatMap((filter) =>
     filter.pokemons.filter((pokemon) => !pokemon.released || !pokemon.spawns).map((pokemon) => String(pokemon)),
   );

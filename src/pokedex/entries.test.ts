@@ -1,7 +1,7 @@
 /**
  * What a Pokédex row says, which is more than a copy of `pokedex.js` in four places: a flag read across a species and
- * every form under it, a shiny weighed only over the released ones, a hunt the feed cannot watch, and a form of a
- * regional variant named by both. Each fails by showing a reader something false rather than by failing to render.
+ * every form under it, a shiny weighed only over the released ones, a hunt the nearby feed cannot watch, and a form of
+ * a regional variant named by both. Each fails by showing a reader something false rather than by failing to render.
  */
 
 import { expect, test } from 'vitest';
@@ -113,9 +113,9 @@ test('a species is in the game if any part of it is, rather than only if all of 
   expect(entryOf('MIXED', species).released).toBe(true);
 });
 
-test('a hunt can want a species the feed will never turn up, and the row says which', () => {
-  // A hunt wanting a species nothing of which spawns, so the feed PGSharp is handed cannot alert on one. A page that
-  // cannot tell this from a live hunt shows a checklist as something it is still watching for.
+test('a hunt can want a species the nearby feed will never turn up, and the row says which', () => {
+  // A hunt wanting a species nothing of which spawns, so the feed filter PGSharp is handed cannot alert on one. A page
+  // that cannot tell this from a live hunt shows a checklist as something it is still watching for.
   const silent = new Pokemon(903).isLegendary();
   const live = new Pokemon(904);
   const hunt = {
@@ -139,9 +139,9 @@ test('a hunt can want a species the feed will never turn up, and the row says wh
 
 test('a hunt is watched where any member it wants is, not where every one of them is', () => {
   // A made-up hunt wanting both parts of one row and watching only the species, since the real lists reach this split
-  // only while one of them happens to want a form the feed cannot alert on beside one it can. Under `every` the row
-  // would call the hunt dead while the feed was alerting on the part it does watch, which on the page is a checklist
-  // shown as finished.
+  // only while one of them happens to want a form the nearby feed cannot alert on beside one it can. Under `every` the
+  // row would call the hunt dead while the nearby feed was alerting on the part it does watch, which on the page is a
+  // checklist shown as finished.
   const species = POKEMON.TAUROS;
   const variant = species.region(PALDEA);
   const hunt = {
@@ -206,11 +206,11 @@ test('a slot the hunt cannot fill does not hold the species, however the list re
   expect(heldIn(plain, huntOf([]))).toBe(true);
 });
 
-test('a hunt is watched for exactly the species the PGSharp feed built from its list carries', () => {
-  // The page's `watched` and the feed are two readings of one narrowing, and checking `watched` against itself cannot
-  // see them drift: a filter added to `WILD_SPAWN_FILTERS` would change the feed and leave the page's counts describing
-  // the old one. So each hunt is checked against the feed it stands for, compared by dex number since that is all the
-  // feed keeps.
+test('a hunt is watched for exactly the species the feed filter built from its list carries', () => {
+  // The page's `watched` and the feed filter are two readings of one narrowing, and checking `watched` against itself
+  // cannot see them drift: a filter added to `WILD_SPAWN_FILTERS` would change the feed filter and leave the page's
+  // counts describing the old one. So each hunt is checked against the feed filter it stands for, compared by dex
+  // number since that is all the feed filter keeps.
   const feeds: Record<string, string> = { shiny: 'Shiny Hunting', xxl: 'XXL', xxs: 'XXS', perfect: '100%' };
   const dexes = (pokemon: Iterable<unknown>) => [...new Set([...pokemon].map(Number))].sort((one, two) => one - two);
 
@@ -219,7 +219,7 @@ test('a hunt is watched for exactly the species the PGSharp feed built from its 
   for (const { id, members, watched } of HUNTS) {
     const feed = PGSHARP_FILTERS.find(({ name }) => name === feeds[id]);
 
-    // A hunt whose species are all caught has no feed, and then it must watch for nothing too.
+    // A hunt whose species are all caught has no feed filter, and then it must watch for nothing too.
     expect(dexes([...members].filter(watched)), id).toEqual(dexes(feed?.pokemons ?? []));
   }
 });

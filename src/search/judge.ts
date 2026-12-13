@@ -42,7 +42,7 @@ type OriginTerm = 'raid' | 'rocket' | 'gbl' | 'snapshot' | 'hatched' | 'wild' | 
  * it: no origin recorded, the tutorial starter, a Power Spot, an Incense or Lure encounter, a Max Battle. `ORIGINS` in
  * `snapshot.mts` says what each is.
  *
- * No origin recorded is `no` because the game's own search says so. A shiny Lugia caught in March 2018, when Lugia
+ * No origin recorded is `no` because in-game search says so. A shiny Lugia caught in March 2018, when Lugia
  * came only from raids, has no `originDetail`, and `lugia&cp2089&raid,research,rocket,gbl,snapshot` finds nothing
  * in the game. The same query finds nothing for an Altaria and a Squirtle in case 0, while a 2020 Lugia in case 3
  * still turns up under `raid`.
@@ -435,7 +435,7 @@ export function judging({ rows, data, now }: Collection) {
 
   // Every non-form costume for each dex, by the name it is listed under: a costume with both an evolvable icon and a
   // `_NOEVOLVE` one has two entries, one per variant. Form-costumes are left out (their `evolves` is null), since
-  // their own `evolutions` on the Form settle the chip without weighing variants.
+  // their own `evolutions` on the Form settle the term without weighing variants.
   const nonFormCostumesByDex = new Map<number, { name: string; evolves: boolean }[]>();
 
   for (const costume of data.costumeIcons) {
@@ -466,7 +466,7 @@ export function judging({ rows, data, now }: Collection) {
   // A non-form costume the export numbers is exact, since the game's enum numbers each variant apart:
   // `JAN_2020_NOEVOLVE` cannot evolve, and `HOLIDAY_2016` follows the base form's chain. One numbered past the vended
   // enum leaves a list of candidates, or a single name the game master has no form for. Each non-form candidate gives
-  // either `false` (if `_NOEVOLVE`) or the base form's answer (if evolvable), and the chip settles whenever every
+  // either `false` (if `_NOEVOLVE`) or the base form's answer (if evolvable), and the term settles whenever every
   // candidate agrees. A null `row.costume`, where `formName` named no form-costume and `enumCostumes` found no non-form
   // candidate, is a costume the game master does not know, and nothing here can say what the game would do with it.
   //
@@ -517,7 +517,7 @@ export function judging({ rows, data, now }: Collection) {
     }
 
     // Enum-only: the costume is one the game master has no form for and no non-form name to enumerate. Nothing to
-    // weigh, so the chip stays unsure.
+    // weigh, so the term stays unsure.
     if (row.costume === null) {
       return null;
     }
@@ -543,7 +543,7 @@ export function judging({ rows, data, now }: Collection) {
       return baseAnswer;
     }
 
-    // Both variants are possible: `_NOEVOLVE` says no, evolvable says baseAnswer, so the chip settles iff baseAnswer
+    // Both variants are possible: `_NOEVOLVE` says no, evolvable says baseAnswer, so the term settles iff baseAnswer
     // is also no.
     return baseAnswer === false ? false : null;
   };
@@ -747,7 +747,7 @@ export function judging({ rows, data, now }: Collection) {
 
       // The game reads these two as the shortcuts for `dynamax1-` and `gigantamax1-`, which the export settles.
       case 'dynamax':
-        // Only pure-Dynamax Pokémon, per the community phrase list — `gigantamax` is the chip for the other kind.
+        // Only pure-Dynamax Pokémon, per the community phrase list — `gigantamax` is the term for the other kind.
         return row.max === 'dynamax';
       case 'gigantamax':
         return row.max === 'gigantamax';
@@ -869,8 +869,8 @@ export function judging({ rows, data, now }: Collection) {
     }
 
     /*
-     * `IDS_BY_TERM`'s doc comment has it: the game tells no chip from the same word typed, so a name pill holding
-     * `dark` is the Dark type, and `@fire`, `@special`, `@weather` and `@3move` are chips too. Read the pill the way
+     * `IDS_BY_TERM`'s doc comment has it: the game tells no term from the same word typed, so a name pill holding
+     * `dark` is the Dark type, and `@fire`, `@special`, `@weather` and `@3move` are terms too. Read the pill the way
      * `parse.ts`'s `pill` reads the same text — otherwise the grid disagrees with the typed query that writes it. The
      * slotted `@3fire` form and `#tag` lookup are not in the catalogue, so they fall through to the `@` and `#`
      * branches below.

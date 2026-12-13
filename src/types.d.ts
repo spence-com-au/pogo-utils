@@ -5,11 +5,11 @@
  */
 
 /**
- * One entry of the ScrapedDuck events feed.
+ * One entry of the ScrapedDuck event feed.
  *
- * `start` and `end` are nullable because the feed leaves them null for an event with no announced date. Nothing is
- * optional: the feed sends all eight keys on every entry, so an absent one means the shape has changed. `vendable` is
- * held to these keys by the compiler, so a field added here fails the build until the vend carries it.
+ * `start` and `end` are nullable because the event feed leaves them null for an event with no announced date. Nothing
+ * is optional: the event feed sends all eight keys on every entry, so an absent one means the shape has changed.
+ * `vendable` is held to these keys by the compiler, so a field added here fails the build until the vend carries it.
  */
 export interface FeedEvent {
   eventID: string;

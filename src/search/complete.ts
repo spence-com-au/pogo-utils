@@ -201,7 +201,7 @@ const UNFINISHED: ReadonlyMap<string, string> = new Map(
 );
 
 /**
- * The atoms are headed apart as local-only, since the game's search cannot take them and a typed `cost` offers
+ * The atoms are headed apart as local-only, since in-game search cannot take them and a typed `cost` offers
  * `costume()` beside the `costume` term it can. One the game can always spell, as `tag(…)` is `#…`, goes under its
  * group instead, and `filter(…)` under a heading of its own, being neither.
  */

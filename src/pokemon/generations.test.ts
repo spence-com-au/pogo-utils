@@ -18,7 +18,7 @@ test('the generations tile the dex: no gap, no overlap, none of them empty', () 
   expect(GENERATIONS.map(({ first }) => first)).toEqual([1, ...GENERATIONS.slice(0, -1).map(({ last }) => last + 1)]);
   expect(GENERATIONS[0]?.first).toBe(1);
 
-  // And none of them is inverted, which would render as a `494-386` the game's search box accepts and matches nothing
+  // And none of them is inverted, which would render as a `494-386` the in-game search box accepts and matches nothing
   // with. The assertion above already reaches a single row edited on its own, since moving one `last` moves the `first`
   // the next row is checked against; what this adds is the pair edited together, where the chain stays consistent and
   // the span is backwards anyway.

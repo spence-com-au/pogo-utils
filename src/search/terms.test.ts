@@ -8,8 +8,9 @@
  * one the next sentence added here can break quietly.
  *
  * The other two are about names colliding, and both are the kind of fault that leaves the page working: a term and a
- * range sharing an id draws two chips that read each other's pill, and a shortcut naming no range writes no span at
- * all. Neither throws, and neither shows up anywhere but in the one search that quietly stopped meaning what it said.
+ * range sharing an id draws a term and a range that read each other's pill, and a shortcut naming no range writes no
+ * span at all. Neither throws, and neither shows up anywhere but in the one search that quietly stopped meaning what it
+ * said.
  *
  * `LEGACY_MOVES` is held to the game master the same way. A vend that teaches a listed species a new move can turn one
  * of its rows into a prefix of that move too, as Acid Spray did to `@acid` on Muk, and the search goes on running.
@@ -88,7 +89,7 @@ test('no range is named the same as a term, and no two terms the same as each ot
   /*
    * An `id` is what a catalogue entry is known by, so a term and a range sharing one are one name for two entries —
    * `holds` in `cards.js` keys a pill by its kind as well and tells them apart, but a reader going by the `id` alone
-   * would not. Which is a live trap rather than a hypothetical — `dynamax` is a chip and `dynamax{N}` a span, and the
+   * would not. Which is a live trap rather than a hypothetical — `dynamax` is a term and `dynamax{N}` a span, and the
    * range is `dynamaxmoves` for this reason alone.
    *
    * Terms against each other is the same fault one table over, `TERMS_BY_ID` being flat across every group: the four
@@ -113,7 +114,7 @@ test('no range is named the same as a term, and no two terms the same as each ot
 test('every word the game reads as a term is one term’s alone, and lower case', () => {
   /*
    * `IDS_BY_TERM` keys a term by its `term` and each of its `spellings`, and a `Map` keeps the last of a repeated key:
-   * a spelling that is also another chip's word would move that word onto this chip without a sound. The reader folds
+   * a spelling that is also another term's word would move that word onto this term without a sound. The reader folds
    * what was typed before looking it up, so a word with a capital in it would never be found at all.
    */
   const words = CATEGORIES.flatMap((category) => category.terms).flatMap((term) => [
@@ -205,12 +206,12 @@ test('every legacy move names a move and takes in no other its species learns', 
 });
 
 /**
- * The Region chips once took the form adjectives as their labels, which is how someone looking for a regional form
+ * The Region terms once took the form adjectives as their labels, which is how someone looking for a regional form
  * usually says the name — "Alolan Vulpix" rather than "Alola Vulpix". The labels moved to the region's own name, so the
- * adjective lives in `aliases` now: the typeahead reads it, and typing `alolan` still finds the Alola chip. A reader
+ * adjective lives in `aliases` now: the typeahead reads it, and typing `alolan` still finds the Alola term. A reader
  * going by the longer name would otherwise have the Region group fall out of the suggestions.
  */
-test('typing a region-form adjective still finds its Region chip', () => {
+test('typing a region-form adjective still finds its Region term', () => {
   const region = CATEGORIES.find((category) => category.id === 'form');
   const pairs: readonly (readonly [string, string])[] = [
     ['kantonian', 'kanto'],
@@ -238,17 +239,17 @@ test('typing a region-form adjective still finds its Region chip', () => {
 });
 
 /**
- * A region the Pokédex gives variants to is one `regionOf` reads a form as, so a Region chip that does not answer to it
+ * A region the Pokédex gives variants to is one `regionOf` reads a form as, so a Region term that does not answer to it
  * leaves its forms judged by their home region with nothing failing.
  */
-test('every region with variants has a Region chip answering to its adjective', () => {
+test('every region with variants has a Region term answering to its adjective', () => {
   const region = CATEGORIES.find((category) => category.id === 'form');
-  const chips = Object.keys(VARIANT_REGIONS).map((id) => ({
+  const regions = Object.keys(VARIANT_REGIONS).map((id) => ({
     id,
     aliases: region?.terms.find((term) => term.id === id)?.aliases,
   }));
 
-  expect(chips).toEqual(Object.entries(VARIANT_REGIONS).map(([id, adjective]) => ({ id, aliases: [adjective] })));
+  expect(regions).toEqual(Object.entries(VARIANT_REGIONS).map(([id, adjective]) => ({ id, aliases: [adjective] })));
 });
 
 test('a legacy move is one LEGACY_MOVES names for the species, but for the storm a Therian Forme can still learn', () => {
