@@ -92,6 +92,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Inventory and phone
 
+- **Background name:** Which background a Pokémon shows, such as `2024 MLB 8`, read off the card's name in the game's
+  `LocationCard` enum, since the game's own text names none. Its _kind_ is Location or Event.
 - **Bread:** The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
 - **Held shell:** One `adb shell` kept open for many commands.
 - **Kept export:** On Android, the export file the reader picked, kept as a file handle and read again each visit.

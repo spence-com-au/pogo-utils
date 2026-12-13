@@ -43,7 +43,12 @@ test('lays out what the export holds of a Pokémon, section by section', () => {
   expect(dialog(row(2))).toEqual({
     Stats: ['IVs: 15/15/15', 'Level: 25', 'HP: 120', 'Weight: 34.00 kg', 'Height: 1.30 m', 'Size: XL'],
     Moves: ['Fast: Quick Attack', 'Charged: Discharge, Focus Blast'],
-    Identity: ['Species: Alolan Marowak', 'Gender: Female', 'Types: Fire / Ghost'],
+    Identity: [
+      'Species: Alolan Marowak',
+      'Gender: Female',
+      'Types: Fire / Ghost',
+      'Background: 2023 Barcelona City Safari (Location background)',
+    ],
     History: ['Caught: 13 Sept 2020', 'Traded: Yes', 'Party Play: Caught in a party'],
     Status: ['Tags: [Trade]'],
   });
@@ -69,6 +74,18 @@ test('leaves out a row with nothing to say, and a section with no rows left', ()
   expect(sections['Stats']).not.toContain(expect.stringMatching(/^Size/));
   expect(sections['Identity']).toEqual(['Species: Pikachu', 'Types: Electric']);
   expect(sections['History']).toEqual(['Caught: 14 Nov 2023']);
+});
+
+test('names the background and its kind, or the kind alone where the game data has no name for it', () => {
+  const background = (over: Partial<Row>) =>
+    dialog({ ...row(1), ...over })['Identity']?.find((line) => line.startsWith('Background'));
+
+  expect(background({ background: 'special', backgroundName: '2025 Season 19' })).toBe(
+    'Background: 2025 Season 19 (Event background)',
+  );
+  expect(background({ background: 'location', backgroundName: null })).toBe('Background: Location background');
+  expect(background({ background: null, backgroundName: null })).toBe('Background: Unknown background');
+  expect(background({ background: 'none', backgroundName: null })).toBeUndefined();
 });
 
 test('names the nickname beside the species it stands in for', () => {

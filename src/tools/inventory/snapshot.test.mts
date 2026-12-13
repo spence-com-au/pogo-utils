@@ -365,6 +365,9 @@ test('a background is a location’s or an event’s by the game master, and unk
       ?.background;
 
   expect(byDex(149)?.background).toBe('special');
+  expect(byDex(149)?.backgroundName).toBe('2025 Season 19');
+  expect(byDex(105)?.backgroundName).toBe('2023 Barcelona City Safari');
+  expect(byDex(201)?.backgroundName).toBeNull();
   expect(shown({ locationCard: 7 })).toBe('location');
   expect(shown({ locationCard: 108 })).toBe('special');
   expect(shown({ locationCard: 100_000 })).toBeNull();

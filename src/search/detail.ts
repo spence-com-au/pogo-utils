@@ -93,6 +93,27 @@ function costumeOf(costume: Row['costume']): string | null {
   return costume.length === 1 ? (costume[0] ?? null) : `One of: ${costume.join(', ')}`;
 }
 
+/** The background's kind in the words the Background pills use. */
+const KINDS = { location: 'Location background', special: 'Event background' } as const;
+
+/**
+ * Which background it shows and of which kind, `2024 MLB 8 (Location background)`, or the kind alone where the game
+ * data has no name for the card. Nothing for no background.
+ */
+function backgroundOf({ background, backgroundName }: Row): string | null {
+  if (background === 'none') {
+    return null;
+  }
+
+  const kind = background === null ? null : KINDS[background];
+
+  return backgroundName === null
+    ? (kind ?? 'Unknown background')
+    : kind === null
+      ? backgroundName
+      : `${backgroundName} (${kind})`;
+}
+
 function movesOf(row: Row): Fact[] {
   const move = (name: string): Move => ({ name, legacy: isLegacyMove(row.dex, row.form, name) });
   const fast = row.moves.fast;
@@ -115,6 +136,7 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...text('Gender', row.gender === null ? null : GENDERS[row.gender]),
         ...text('Types', row.types.join(' / ')),
         ...text('Costume', costumeOf(row.costume)),
+        ...text('Background', backgroundOf(row)),
       ],
     },
     {

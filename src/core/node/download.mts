@@ -431,6 +431,120 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
 }
 
 /**
+ * The words of a card's name that do not read right lower-cased, as they come between the underscores: run-together
+ * place and event names, and the few short words that are words rather than initials. The game's own text has no name
+ * for any background, so a card's name is all there is to go by.
+ */
+const CARD_WORDS: Readonly<Record<string, string>> = {
+  '9THANNIVERSARY': '9th Anniversary',
+  '10ANI2026': '10th Anniversary 2026',
+  'AIRADVENTURES': 'Air Adventures',
+  'BUENOSAIRES': 'Buenos Aires',
+  'CAR': 'Car',
+  'CITYSAFARI': 'City Safari',
+  'COMICCON': 'Comic Con',
+  'COMMUNITYDAY': 'Community Day',
+  'DAY': 'Day',
+  'DE': 'de',
+  'DECEMBERCDRECAP': 'December Community Day Recap',
+  'DIA': 'Día',
+  'DIADELOSMUERTOS': 'Día de Muertos',
+  'EMEA': 'EMEA',
+  'GOFEST': 'GO Fest',
+  'GOTOUR': 'GO Tour',
+  'GOWA': 'GO Wild Area',
+  'HO': 'Ho',
+  'HONGKONG': 'Hong Kong',
+  'JERSEYCITY': 'Jersey City',
+  'LASVEGAS': 'Las Vegas',
+  'LATAM': 'LATAM',
+  'LATW': 'LATW',
+  'LEGO': 'LEGO',
+  'LOS': 'los',
+  'LOSANGELES': 'Los Angeles',
+  'MEXICOCITY': 'Mexico City',
+  'MIDAUTUMN': 'Mid-Autumn',
+  'MIE': 'Mie',
+  'NEWTAIPEICITY': 'New Taipei City',
+  'NUI': 'Nui',
+  'OH': 'Oh',
+  'POKELID': 'Poké Lid',
+  'RDJ': 'Rio de Janeiro',
+  'RED': 'Red',
+  'RIODEJANEIRO': 'Rio de Janeiro',
+  'RIODEJANIERO': 'Rio de Janeiro',
+  'ROADTRIP': 'Road Trip',
+  'SANFRANCISCO': 'San Francisco',
+  'SAOPAULO': 'São Paulo',
+  'SDPADRES': 'San Diego Padres',
+  'SEP': 'Sep',
+  'SUN': 'Sun',
+  'TAIPEICITY': 'Taipei City',
+  'TBRAYS': 'Tampa Bay Rays',
+};
+
+/** One word of a card's name: `CARD_WORDS`'s spelling, initials kept, a count without its zeros and the rest titled. */
+function cardWord(word: string): string {
+  const spelled = CARD_WORDS[word];
+
+  if (spelled !== undefined) {
+    return spelled;
+  }
+
+  if (/^\d+$/.test(word)) {
+    return String(Number(word));
+  }
+
+  // A word run into its number, `SEASON17`, `S18` and `KR2025`, is two words, and an `S` alone is a season.
+  const [, letters, digits] = /^([A-Z]+)(\d+)$/.exec(word) ?? [];
+
+  if (letters !== undefined && digits !== undefined) {
+    return `${letters === 'S' ? 'Season' : cardWord(letters)} ${Number(digits)}`;
+  }
+
+  return word.length <= 3 ? word : titleise(word);
+}
+
+/**
+ * Every background's name by its number in the `LocationCard` enum, read off the enum's own name since nothing else
+ * names one: `LC_2024_MLB_008` is `2024 MLB 8`, and `LC_SPECIALBACKGROUND_2025_SEASON19` is `2025 Season 19`. A card
+ * numbered `1` that no other card shares the rest of its name with drops the number, which says nothing there: `LC_2023_NYC_GOFEST_001` is
+ * `2023 NYC GO Fest`.
+ *
+ * Exported for `download.test.mts`.
+ */
+export function backgroundNamesOf(typings: string): Record<number, string> {
+  const named = [...locationCardsOf(typings)].map(([card, number]) => {
+    const words = card
+      .replace(/^LC_(SPECIAL_?BACKGROUND_)?/, '')
+      .replace('HO_OH', 'HO-OH')
+      .split('_')
+      .map((word) => word.split('-').map(cardWord).join('-'));
+
+    return [number, words.join(' ')] as const;
+  });
+
+  // How many cards share each name but its last number, `2024 MLB` thirty of them.
+  const stems = new Map<string, number>();
+
+  for (const [, name] of named) {
+    const stem = name.replace(/ \d+$/, '');
+
+    stems.set(stem, (stems.get(stem) ?? 0) + 1);
+  }
+
+  const names: Record<number, string> = {};
+
+  for (const [number, name] of named) {
+    const stem = name.slice(0, -2);
+
+    names[number] = name.endsWith(' 1') && stems.get(stem) === 1 ? stem : name;
+  }
+
+  return names;
+}
+
+/**
  * The number of every background a trainer's profile can show, in order: the cards the game master gives
  * `cardTreatment: CROP_BLEED`. That is every location card it lists and 3 of its 65 special backgrounds on 2026-12-10,
  * among them GO Wild Area 2026's. Checked in the game that day on a box of 877 Pokémon with a background:
@@ -932,6 +1046,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
   const protocol = fromProtocol((typings) => ({
     costumes: costumesOf(typings),
     backgrounds: backgroundsOf(typings, templates),
+    backgroundNames: backgroundNamesOf(typings),
     profileBackgrounds: profileBackgroundsOf(typings, templates),
   }));
 
@@ -943,6 +1058,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     moveNumbers,
     moveTypes,
     backgrounds: protocol.backgrounds,
+    backgroundNames: protocol.backgroundNames,
     profileBackgrounds: protocol.profileBackgrounds,
     species: [...new Set(forms.map((f) => f.species))],
     speciesIcons,

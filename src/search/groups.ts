@@ -126,15 +126,25 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
 
   lucky: (row) => flag(row.lucky, 'Lucky', 'Not lucky'),
 
-  // By its kind, in the words the Background pills use: null is a card too new for the game data to say which.
+  /*
+   * By which background it shows, each its own group under its name, so a box of GO Fest backgrounds counts each year's
+   * apart. A card the game data has no name for falls back to its kind, in the words the Background pills use, and
+   * null is a card too new for the game data to say even that.
+   */
   background: (row) => {
+    if (row.background === 'none') {
+      return ordinary('No background');
+    }
+
+    if (row.backgroundName !== null) {
+      return { key: `#${row.raw.locationCard}`, word: said(row.backgroundName) };
+    }
+
     switch (row.background) {
       case 'location':
         return { key: 'location', word: said('Location background') };
       case 'special':
         return { key: 'special', word: said('Event background') };
-      case 'none':
-        return ordinary('No background');
       default:
         return unknown('background');
     }
@@ -216,5 +226,6 @@ export function sampleOf({ rows: [first] }: Group, fields: readonly GroupField[]
     purified: has('alignment') && first.purified,
     max: has('max') ? first.max : null,
     background: has('background') ? first.background : 'none',
+    backgroundName: has('background') ? first.backgroundName : null,
   };
 }
