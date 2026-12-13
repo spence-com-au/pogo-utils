@@ -97,21 +97,15 @@ function costumeOf(costume: Row['costume']): string | null {
 const KINDS = { location: 'Location background', special: 'Event background' } as const;
 
 /**
- * Which background it shows and of which kind, `2024 MLB 8 (Location background)`, or the kind alone where the game
- * data has no name for the card. Nothing for no background.
+ * Which background it shows, `2024 MLB 8`, or its kind where the game data has no name for the card. Nothing for no
+ * background.
  */
 function backgroundOf({ background, backgroundName }: Row): string | null {
   if (background === 'none') {
     return null;
   }
 
-  const kind = background === null ? null : KINDS[background];
-
-  return backgroundName === null
-    ? (kind ?? 'Unknown background')
-    : kind === null
-      ? backgroundName
-      : `${backgroundName} (${kind})`;
+  return backgroundName ?? (background === null ? 'Unknown background' : KINDS[background]);
 }
 
 function movesOf(row: Row): Fact[] {
