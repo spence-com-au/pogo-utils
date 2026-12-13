@@ -91,7 +91,7 @@ address: `localhost` and Pages can do both, and the browser reaching this machin
 
 Static hosting cannot list a directory, so the viewer is handed the paths in
 [`data/gpx-paths.json`](data/gpx-paths.json). Nothing but the paths comes from it. Each listed file is read for what it
-holds: a `<trk>` becomes a track and a `<wpt>` becomes a waypoint, each grouped under the country its own
+holds: a `<trk>` becomes a route and a `<wpt>` becomes a waypoint, each grouped under the country its own
 `<pgr:country>` names, so what a file is called decides nothing. One file per country is therefore a convention for the
 reader rather than something the viewer relies on — a file naming two countries would be drawn under both.
 
@@ -365,7 +365,7 @@ it, and the reader's own text, brackets and all, while they are. Nothing about f
 link carries the arrangement, and the text seeds from it on the way in.
 
 While the reader types, [`src/search/complete.ts`](src/search/complete.ts) tints each word by what it reads as — a term
-in its group's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
+in its category's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
 terms whose label, word or alias it matches, each range by its phrase, each atom empty with the caret between its
 brackets, each named level, the move slots, and the species, the first of them with its family. That list is eight rows
 at most, with each row's kind beside it, so a reader who has not found theirs types on rather than reads on. A word not
