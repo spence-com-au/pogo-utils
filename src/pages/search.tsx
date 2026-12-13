@@ -55,6 +55,7 @@ import {
   boxText,
   entered,
   isShut,
+  outlives,
   pick,
   pickable,
   readBound,
@@ -814,7 +815,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   return node;
                 }
 
-                const [from, to] = shut ? [level, level] : pick(edge, level, node.from, node.to);
+                const [from, to] = pick(edge, level, node.from, node.to, shut);
 
                 return { ...node, from, to };
               }),
@@ -870,7 +871,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           setHeld((was) => entered(was, key, edge, from, to));
         }}
         onFocusOut={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) {
+          const inside = event.currentTarget.contains(event.relatedTarget as globalThis.Node | null);
+
+          if (!outlives(inside, document.hasFocus())) {
             setHeld(null);
           }
         }}

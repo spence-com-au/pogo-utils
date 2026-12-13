@@ -102,14 +102,20 @@ export const pickable = (
 
 /**
  * The span a level picked at one end makes: that end on the level, and the other end carried along to meet it where the
- * pick went past it, so `buddy4` with the lowest moved to five is `buddy5` rather than the inverted `buddy5-4`.
+ * pick went past it, so `buddy4` with the lowest moved to five is `buddy5` rather than the inverted `buddy5-4`. A shut
+ * span's one dropdown moves both ends, as `written` does for a number box.
  */
 export function pick(
   edge: Edge,
   level: number | null,
   from: number | null,
   to: number | null,
+  shut = false,
 ): readonly [number | null, number | null] {
+  if (shut) {
+    return written(edge, level, from, to, true);
+  }
+
   if (edge === 'from') {
     return [level, level !== null && to !== null && level > to ? level : to];
   }
@@ -188,3 +194,11 @@ export function written(
 
   return edge === 'from' ? [bound, to] : [from, bound];
 }
+
+/**
+ * Whether `held` outlives the focus leaving a span's box: it does where the focus went to the span's other end, and
+ * where it left the window altogether, as switching to another app does. The focus comes back to the same box then, and
+ * forgetting `held` meanwhile would reopen a shut span the reader had emptied on the way to a new number, so the next
+ * digits wrote its lowest end alone.
+ */
+export const outlives = (inside: boolean, windowFocused: boolean) => inside || !windowFocused;

@@ -10,7 +10,7 @@ import { expect, test } from 'vitest';
 import { leafText } from './tree.js';
 import { type Range } from './terms.js';
 import { range } from '../testing/search.js';
-import { boxText, entered, isShut, pick, pickable, readBound, written, type Held } from './controls.js';
+import { boxText, entered, isShut, outlives, pick, pickable, readBound, written, type Held } from './controls.js';
 
 /**
  * A number typed into one of a span pill's boxes, a digit at a time: what the box shows while the caret is in it, what
@@ -279,4 +279,24 @@ test("a shut span's one end offers every level and the blank", () => {
 
     expect(offered).toEqual([null, ...levels.keys()]);
   }
+});
+
+test("a pick on a shut span's one end moves both", () => {
+  const buddy = range('buddylevel');
+
+  expect(write(buddy, pick('from', 4, 2, 2, true))).toBe('buddy4');
+  expect(write(buddy, pick('from', 0, 2, 2, true))).toBe('buddy0');
+  expect(pick('from', null, 2, 2, true)).toEqual([null, null]);
+
+  // Open, the same pick moves its own end alone.
+  expect(write(buddy, pick('from', 1, 2, 2))).toBe('buddy1-2');
+});
+
+test('a shut span stays shut while the window is away', () => {
+  // The focus leaving for another app, with the box emptied on the way to a new year, keeps the span shut.
+  expect(outlives(false, false)).toBe(true);
+
+  // To the span's other end, it is kept; anywhere else on the page, it is let go.
+  expect(outlives(true, true)).toBe(true);
+  expect(outlives(false, true)).toBe(false);
 });
