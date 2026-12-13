@@ -99,6 +99,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 | Term                             | Meaning                                                                                          | Code |
 | -------------------------------- | ------------------------------------------------------------------------------------------------ | ---- |
+| **Battle mode**                  | **Training** (Team Leader training) or **GBL** (GO Battle League).                               |      |
 | **Battle silhouette**            | A form icon's outline matched against a party card.                                              |      |
 | **Counted energy**               | The opponent's energy, worked out from the steps its fast moves take off our HP bar.             |      |
 | **Frame feed**                   | The stream of frames a battle reader takes.                                                      |      |
@@ -106,7 +107,6 @@ _event feed_ and _nearby feed_ rather than _feed_.
 | **HUD**, **banner** and **band** | The battle screen's names, CP, shields and HP bars; the "X used Y!" line; the strip read by OCR. |      |
 | **Lead** and **bench**           | The Pokémon in play, and the two waiting to switch in.                                           |      |
 | **Meta**                         | PvPoke's rankings, used to narrow the moves an opponent is assumed to have.                      |      |
-| **Mode**                         | **Training** (Team Leader training) or **GBL** (GO Battle League).                               |      |
 | **Overlay**                      | PGSharp's star, toolbar and timer drawn over the game, which readers must ignore.                |      |
 | **Party card**                   | One of the three Pokémon on the party screen.                                                    |      |
 | **Run**                          | One invocation of the battle bot, playing battle after battle until stopped.                     |      |
@@ -143,18 +143,18 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Pokédex and game data
 
-| Term                 | Meaning                                                                       | Code                     |
-| -------------------- | ----------------------------------------------------------------------------- | ------------------------ |
-| **Dex number**       | A species' National Pokédex number.                                           |                          |
-| **Hunt list**        | The species a mode wants, the list behind a mode and its PGSharp feed filter. | `HUNTS`, `src/filters/`. |
-| **In the wild**      | Spawns in the wild.                                                           |                          |
-| **Perfect**          | 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.               |                          |
-| **Pokédex category** | Legendary, Mythical, Ultra Beast, Baby, Regional.                             |                          |
-| **Pokédex mode**     | A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.                    |                          |
-| **Region**           | A generation's region (Kanto, Johto, …).                                      |                          |
-| **Regional variant** | A regional form such as Alolan.                                               |                          |
-| **Registered**       | In the reader's Pokédex for a mode.                                           |                          |
-| **Released**         | In Pokémon GO at all.                                                         |                          |
+| Term                 | Meaning                                                                           | Code                     |
+| -------------------- | --------------------------------------------------------------------------------- | ------------------------ |
+| **Dex number**       | A species' National Pokédex number.                                               |                          |
+| **Hunt list**        | The species a Pokédex mode wants, the list behind it and its PGSharp feed filter. | `HUNTS`, `src/filters/`. |
+| **In the wild**      | Spawns in the wild.                                                               |                          |
+| **Perfect**          | 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.                   |                          |
+| **Pokédex category** | Legendary, Mythical, Ultra Beast, Baby, Regional.                                 |                          |
+| **Pokédex mode**     | A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.                        |                          |
+| **Region**           | A generation's region (Kanto, Johto, …).                                          |                          |
+| **Regional variant** | A regional form such as Alolan.                                                   |                          |
+| **Registered**       | In the reader's Pokédex for a Pokédex mode.                                       |                          |
+| **Released**         | In Pokémon GO at all.                                                             |                          |
 
 ## Integrations
 
