@@ -886,8 +886,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         <h1 class="sr">Search Strings</h1>
         <p class="sub">
           Build a search string for Pokémon GO's storage screen. Type a term or a Pokémon into the box and pick it from
-          the list. Connect your phone or open your PGSharp export with 📱 in the top bar to see which of your Pokémon
-          match.
+          the list.
         </p>
       </header>
 
