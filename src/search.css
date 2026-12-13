@@ -1068,12 +1068,18 @@ body[data-page='search'] {
    * out. Every card is the same height, which `search-results.tsx` counts on to draw only the rows near the window: the
    * name and the costume run to one line each, held even when empty, the moves to two and the corner marks to one, cut
    * short past it, since one card taller than the rest would put every row under it out of place.
+   *
+   * The side padding and clear side borders are `.panel`'s, without its fill, so the heading and the cards line up
+   * with what the search box and the Filters panel hold while still sitting on the page itself. They want changing
+   * together.
    */
 
   .results {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    padding-inline: 16px;
+    border-inline: 1px solid transparent;
   }
 
   .results > .empty {
@@ -1097,14 +1103,14 @@ body[data-page='search'] {
 
   /**
    * The pills a search could not be checked on, in the heading that says so: a chip as help text sets its code, in the
-   * page colour and bordered, since the heading sits in a panel.
+   * panel colour and bordered, since the heading sits on the page's own background rather than in a panel.
    */
 
   .results-head code {
     padding: 1px 5px;
     border: 1px solid var(--border);
     border-radius: 4px;
-    background: var(--bg);
+    background: var(--panel);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.85em;
   }

@@ -1117,7 +1117,7 @@ export function Results({
 
   if (rows === null || found === null || spriteOf === null) {
     return (
-      <section class="panel results" aria-label="Your Pokémon">
+      <section class="results" aria-label="Your Pokémon">
         <p class="empty">
           {status.state === 'reading' || held
             ? 'Reading your Pokémon…'
@@ -1133,7 +1133,7 @@ export function Results({
    */
   if ('unchecked' in found) {
     return (
-      <section class="panel results" aria-labelledby="resultsLabel">
+      <section class="results" aria-labelledby="resultsLabel">
         <div class="results-head">
           <h2 id="resultsLabel" aria-live="polite">
             Can't check <Unchecked terms={found.unchecked} /> against your export
@@ -1158,7 +1158,7 @@ export function Results({
         : total;
 
   return (
-    <section ref={sectionRef} class="panel results" aria-labelledby="resultsLabel">
+    <section ref={sectionRef} class="results" aria-labelledby="resultsLabel">
       <div class="results-head">
         {/*
          * The count sits inside a button so the whole heading row is the fold control, matching the Filters panel
