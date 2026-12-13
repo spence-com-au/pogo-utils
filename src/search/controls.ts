@@ -61,11 +61,17 @@ export const pickable = (
   edge: Edge,
   bound: number | null,
   other: number | null,
+  shut = false,
 ): readonly { level: number | null; name: string }[] => {
   const floor = range.min ?? 0;
   const levels = (range.levels ?? [])
     .map((name, level) => ({ level, name }))
     .filter(({ level }) => {
+      // A shut span's one end moves both, so every pick is one level and none of them covers the range.
+      if (shut) {
+        return true;
+      }
+
       const within =
         edge === 'from'
           ? level > floor || (other !== null && other < range.max)
@@ -89,7 +95,7 @@ export const pickable = (
    * takes, which `controls.test.js` walks the transitions for rather than this sentence claiming it. Refusing to open a
    * span already open would be the wrong reading of this: what is refused is opening one that is not.
    */
-  const opens = bound === null || (edge === 'from' ? other !== range.max : other !== floor);
+  const opens = shut || bound === null || (edge === 'from' ? other !== range.max : other !== floor);
 
   return opens ? [{ level: null, name: 'Any level' }, ...levels] : levels;
 };
@@ -136,4 +142,49 @@ export function boxText(typed: Typed | null, path: Path, edge: Edge, bound: numb
   }
 
   return bound === null ? '' : String(bound);
+}
+
+/**
+ * The span pill the focus is in, by its path's key, and whether it is showing both its ends.
+ *
+ * **A span whose ends are one number shows one box, and stays that way while the reader edits it.** `year2020` is one
+ * year, and opening it out to `2020 – 2020` the moment the box took the focus showed the reader a range they had not
+ * asked for. So the one box edits both ends together, and the second end opens only when the reader goes to it: Tab
+ * from the first box, or the dash the pill shows beside it while it is hovered or in use.
+ *
+ * Whether it is shut is held for as long as the focus stays in the pill, rather than read off the ends each render.
+ * Emptying the one box on the way to a new year leaves both ends blank, which is not one number, and a span read
+ * afresh would open out under the caret there and take the next digits as its lowest end alone — `2021-` where the
+ * reader typed `2021`. Opened, it stays open until the focus leaves, so a span widened and then narrowed back to one
+ * number does not fold away its second end while the reader is still moving between the two.
+ */
+export interface Held {
+  key: string;
+  open: boolean;
+}
+
+/** Whether a span shows one box: as `held` says while the focus is in it, otherwise where its ends are one number. */
+export const isShut = (held: Held | null, key: string, from: number | null, to: number | null) =>
+  held?.key === key ? !held.open : from !== null && from === to;
+
+/** What `held` becomes as the focus lands on one of a span's ends: the second end of a shut span opens it. */
+export function entered(held: Held | null, key: string, edge: Edge, from: number | null, to: number | null): Held {
+  const shut = isShut(held, key, from, to);
+
+  return { key, open: !shut || edge === 'to' };
+}
+
+/** The span an end written makes: both ends where the span is shut, so its one box moves them together. */
+export function written(
+  edge: Edge,
+  bound: number | null,
+  from: number | null,
+  to: number | null,
+  shut: boolean,
+): readonly [number | null, number | null] {
+  if (shut) {
+    return [bound, bound];
+  }
+
+  return edge === 'from' ? [bound, to] : [from, bound];
 }

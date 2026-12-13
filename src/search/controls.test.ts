@@ -10,7 +10,7 @@ import { expect, test } from 'vitest';
 import { leafText } from './tree.js';
 import { type Range } from './terms.js';
 import { range } from '../testing/search.js';
-import { boxText, pick, pickable, readBound } from './controls.js';
+import { boxText, entered, isShut, pick, pickable, readBound, written, type Held } from './controls.js';
 
 /**
  * A number typed into one of a span pill's boxes, a digit at a time: what the box shows while the caret is in it, what
@@ -228,4 +228,55 @@ test('a bound already set is offered at the end showing it', () => {
     ceilingSet: has('to', which.max, which.max),
     ceilingUnset: has('to', which.max, null),
   }).toEqual({ floorSet: true, floorUnset: false, floorElsewhere: false, ceilingSet: true, ceilingUnset: false });
+});
+
+test('a span of one number stays one box while the reader edits it', () => {
+  const key = '0';
+  let held: Held | null = null;
+  let [from, to]: readonly [number | null, number | null] = [2020, 2020];
+
+  // `year2020` says its one year, and clicking into it leaves it saying one year rather than `2020 – 2020`.
+  expect(isShut(held, key, from, to)).toBe(true);
+  held = entered(held, key, 'from', from, to);
+  expect(isShut(held, key, from, to)).toBe(true);
+
+  // Emptying the box on the way to another year leaves both ends blank, and the box still moves both.
+  [from, to] = written('from', null, from, to, isShut(held, key, from, to));
+  expect([from, to]).toEqual([null, null]);
+  expect(isShut(held, key, from, to)).toBe(true);
+  [from, to] = written('from', 2021, from, to, isShut(held, key, from, to));
+  expect(write(range('year'), [from, to])).toBe('year2021');
+
+  // Once the focus leaves, a span of one number is shut and any other is open.
+  expect(isShut(null, key, 2021, 2021)).toBe(true);
+  expect(isShut(null, key, 2020, 2022)).toBe(false);
+  expect(isShut(null, key, null, null)).toBe(false);
+});
+
+test("a span's second end opens it, and it stays open until the focus leaves", () => {
+  const key = '0';
+  let held = entered(null, key, 'from', 2020, 2020);
+
+  held = entered(held, key, 'to', 2020, 2020);
+  expect(isShut(held, key, 2020, 2020)).toBe(false);
+  expect(written('to', 2022, 2020, 2020, false)).toEqual([2020, 2022]);
+
+  // Narrowed back to one number and back in the first box, it is still open, so that box writes its own end alone.
+  held = entered(held, key, 'from', 2020, 2020);
+  expect(isShut(held, key, 2020, 2020)).toBe(false);
+  expect(written('from', 2018, 2020, 2020, false)).toEqual([2018, 2020]);
+
+  // Another pill is read off its own ends.
+  expect(isShut(held, '1', 2020, 2020)).toBe(true);
+});
+
+test("a shut span's one end offers every level and the blank", () => {
+  const buddy = range('buddylevel');
+  const levels = buddy.levels ?? [];
+
+  for (const level of levels.keys()) {
+    const offered = pickable(buddy, 'from', level, level, true).map((option) => option.level);
+
+    expect(offered).toEqual([null, ...levels.keys()]);
+  }
 });

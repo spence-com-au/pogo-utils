@@ -1048,13 +1048,20 @@ body[data-page='search'] {
     font-size: 11px;
   }
 
+  .pill .bounds.shut > .dash {
+    padding: 0 2px;
+    cursor: pointer;
+  }
+
   /**
-   * A span whose ends are one number says it once, as `0` rather than `0 – 0`, and opens out to both ends while the
-   * reader is in it, so it can still be widened. Hidden visually rather than with `display: none`, so a screen reader
-   * still reads both ends and Tab still reaches the second, which opens the pill out as it takes the focus.
+   * A shut span says its one number once, as `0` rather than `0 – 0`, and keeps saying it while the reader edits it.
+   * Its second end is hidden visually rather than with `display: none`, so a screen reader still reads it and Tab
+   * still reaches it, which opens the pill out as it takes the focus. The dash shows while the pill is hovered or in
+   * use, as the way to that end by pointer.
    */
 
-  .pill .bounds.exact:not(:focus-within) > :not(:first-child) {
+  .pill .bounds.shut > :last-child,
+  .pill .bounds.shut:not(:hover, :focus-within) > .dash {
     position: absolute;
     width: 1px;
     height: 1px;
