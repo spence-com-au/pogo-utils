@@ -16,7 +16,7 @@ test('a marker lands on what was declared last rather than on the species', () =
   const darmanitan = POKEMON.DARMANITAN;
 
   // `isNotReleased` sits after the second `addForm`, so Zen Mode is what it marks. A marker reaching the receiver
-  // instead would take the species and its Standard Mode out of every hunt list for what can be had.
+  // instead would narrow the species and its Standard Mode out of everything that asks what can be had.
   expect(darmanitan.form('ZEN_MODE').released).toBe(false);
   expect(darmanitan.form('STANDARD_MODE').released).toBe(true);
   expect(darmanitan.released).toBe(true);
@@ -143,7 +143,8 @@ test('a configure callback is handed the variant, so what is true of it is said 
     .addRegion('Hisuian', (variant) => variant.isNotShinyEligible());
 
   // The callback's argument rather than the cursor: both markers land on their own variant, and the species keeps the
-  // defaults. A callback handed the receiver instead would take the species out of every released hunt list.
+  // defaults. A callback handed the receiver instead would mark the species unreleased, narrowing it out of every feed
+  // filter and the display filter.
   expect(species.form('SPEED').released).toBe(false);
   expect(species.region('Hisuian').shinyEligible).toBe(false);
   expect(species.released).toBe(true);
