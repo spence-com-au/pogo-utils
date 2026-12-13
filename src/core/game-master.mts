@@ -311,6 +311,12 @@ export interface GameData {
   backgroundNames: Record<number, string>;
 
   /**
+   * Every background's picture, by the same number, as the name `backgroundArt` in `pokedex/icons.ts` finds it by. Only
+   * the backgrounds the game master lists have one.
+   */
+  backgroundImages: Record<number, string>;
+
+  /**
    * The backgrounds a trainer's profile can show, by number: the cards the game master gives `cardTreatment:
    * CROP_BLEED`, which `profilebackground` finds. `profileBackgroundsOf` in `node/download.mts` says how the game
    * showed it.

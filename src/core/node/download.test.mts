@@ -15,6 +15,7 @@ import { DATA } from '../../testing/game-master.mts';
 import { type GameData } from '../game-master.mts';
 import { encodePng } from '../png.mts';
 import {
+  backgroundImagesOf,
   backgroundNamesOf,
   backgroundsOf,
   cached,
@@ -393,6 +394,41 @@ test('a background is named off its card, its numbering, run-together words and 
     // `UNNUMBERED_CARDS`, filling the gap the package leaves.
     340: 'Día de los Muertos 2026',
   });
+});
+
+test('a background’s picture is the one its template names, and a card with no template has none', () => {
+  const typings = [
+    'namespace Rpc {',
+    '  enum LocationCard {',
+    '    LOCATION_CARD_UNSET = 0,',
+    '    LC_2023_BARCELONA_CITYSAFARI_001 = 7,',
+    '    LC_SPECIALBACKGROUND_2025_SEASON19 = 108,',
+    '    LC_2024_MLB_001 = 29',
+    '  }',
+    '}',
+  ].join('\n');
+
+  const card = (locationCard: string, imageUrl?: string) => ({
+    templateId: locationCard,
+    data: { locationCardSettings: { locationCard, imageUrl } },
+  });
+
+  expect(
+    backgroundImagesOf(typings, [
+      card('LC_2023_BARCELONA_CITYSAFARI_001', 'lc_CitySafari2023_barcelona_2023'),
+      card('LC_SPECIALBACKGROUND_2025_SEASON19'),
+      card('LC_NOT_IN_THE_ENUM', 'lc_elsewhere'),
+    ]),
+  ).toEqual({ 7: 'lc_CitySafari2023_barcelona_2023' });
+});
+
+test('the game masters the site and the tests ship give a picture only to a background they name', () => {
+  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+
+  for (const data of [site, DATA]) {
+    expect(Object.keys(data.backgroundImages).length).toBeGreaterThan(250);
+    expect(Object.keys(data.backgroundImages).filter((number) => !(number in data.backgroundNames))).toEqual([]);
+  }
 });
 
 test('the game masters the site and the tests ship name each background as the installed package does', () => {
