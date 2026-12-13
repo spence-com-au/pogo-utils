@@ -39,7 +39,7 @@ export type Junction = 'all' | 'any';
 
 /**
  * One pill. A term is a word the catalogue owns, a name is whatever the reader typed, a range is a span written from
- * its own prefix, and an atom is a function call the parser read as `name(value)` — a pill that asks something the
+ * its own prefix, and an atom is what the parser read as `name(value)` — a pill that asks something the
  * export can answer and in-game search mostly cannot. `clauses.js` writes one as the game's term where there is
  * one meaning the same, and otherwise lists it in `localOnly` so the page disables Copy on it; `judge.ts` reads one off
  * the row through `atoms.ts`'s judges.
@@ -49,6 +49,9 @@ export type Leaf =
   | { kind: 'name'; text: string; negated: boolean }
   | { kind: 'range'; id: string; from: number | null; to: number | null; negated: boolean }
   | { kind: 'atom'; name: string; value: string; negated: boolean };
+
+/** An atom pill. */
+export type AtomLeaf = Extract<Leaf, { kind: 'atom' }>;
 
 /** Several nodes, joined. */
 export interface Group {
@@ -228,8 +231,8 @@ export function whole(leaf: Leaf): boolean {
 }
 
 /**
- * What a pill calls itself on screen: a term's label, after its group's name where the label alone says little
- * (`PILLS_BY_ID`), the text itself for a call, and for a name the text after what its mark asks for, if it opens with
+ * What a pill calls itself on screen: a term's label, after its category's name where the label alone says little
+ * (`PILLS_BY_ID`), the text itself for an atom, and for a name the text after what its mark asks for, if it opens with
  * one (`pillForName`).
  */
 export function leafLabel(leaf: Leaf): string {

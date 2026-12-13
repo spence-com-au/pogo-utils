@@ -122,12 +122,13 @@ export const RECURRING = new Set(RECURRING_TYPES);
 
 /**
  * The `heading` each type was stored under before the type sets were keyed by `eventType` slug, which is what a reader
- * who saved a filter before then still holds, and what a backup taken then still carries. Every pairing the feed and
- * `data/events.json` had shown at the time, one-to-one in both directions, plus Choose Your Path from `DEFAULT_HIDDEN`.
+ * who saved a type filter before then still holds, and what a site backup taken then still carries. Every pairing the
+ * feed and `data/events.json` had shown at the time, one-to-one in both directions, plus Choose Your Path from
+ * `DEFAULT_HIDDEN`.
  *
- * Rewritten in storage by `carrySlugs` on every load rather than once, so an old backup imported later lands the same
- * way. A member not listed here is kept as it is: a slug already, or a heading no feed here ever paired with one, which
- * matches nothing either way.
+ * Rewritten in storage by `carrySlugs` on every load rather than once, so an old site backup imported later lands the
+ * same way. A member not listed here is kept as it is: a slug already, or a heading no feed here ever paired with one,
+ * which matches nothing either way.
  */
 const HEADING_SLUGS: ReadonlyMap<string, string> = new Map([
   ['Choose Your Path', 'choose-your-path'],
@@ -334,9 +335,9 @@ function eachValue(stored: unknown, change: (value: unknown, name: string) => un
  * where it is read, and in the legacy object where `carryLegacyObject` could not drop it. Written only where something
  * changed, so a store already in slugs is never written at all.
  *
- * No sentinel and no end date, unlike `UNPREFIXED_UNTIL`: an old backup can be imported on any day, and the rewrite is
- * idempotent. Nor does a refused write need a read to cover for it — every heading in `HEADING_SLUGS` is as long as its
- * slug in UTF-16 units, so the rewrite never asks the origin for space a full one could refuse.
+ * No sentinel and no end date, unlike `UNPREFIXED_UNTIL`: an old site backup can be imported on any day, and the
+ * rewrite is idempotent. Nor does a refused write need a read to cover for it — every heading in `HEADING_SLUGS` is as
+ * long as its slug in UTF-16 units, so the rewrite never asks the origin for space a full one could refuse.
  */
 function carrySlugs() {
   const rewrites: [string, (stored: unknown) => unknown][] = [

@@ -51,7 +51,19 @@ import { ticked } from '../ticked.js';
 import { stepped, tabbed } from '../search/species.js';
 import type { Judge } from '../search/stand-in.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID, type Range } from '../search/terms.js';
-import { boxText, pick, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
+import {
+  boxText,
+  entered,
+  isShut,
+  outlives,
+  pick,
+  pickable,
+  readBound,
+  written,
+  type Edge,
+  type Held,
+  type Typed,
+} from '../search/controls.js';
 import { asCards, cardsOf } from '../search/cards.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import {
@@ -110,15 +122,17 @@ const pathAttribute = (path: Path) => path.join('.');
 const EDGES: Record<Edge, string> = { from: 'lowest', to: 'highest' };
 
 /**
- * A span pill with one of its ends written. Anything else is handed back as it is: a box's path names its own pill,
- * which the narrowing says rather than a cast asserting it.
+ * A span pill with one of its ends written, or both where it is shut. Anything else is handed back as it is: a box's
+ * path names its own pill, which the narrowing says rather than a cast asserting it.
  */
-function withBound(node: Node, edge: Edge, bound: number | null): Node {
+function withBound(node: Node, edge: Edge, bound: number | null, shut: boolean): Node {
   if (node.kind !== 'range') {
     return node;
   }
 
-  return edge === 'from' ? { ...node, from: bound } : { ...node, to: bound };
+  const [from, to] = written(edge, bound, node.from, node.to, shut);
+
+  return { ...node, from, to };
 }
 
 /**
@@ -163,6 +177,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** The span pill's box being typed in, if any — `boxText` says why that is worth a piece of state. */
   const [typedBound, setTypedBound] = useState<Typed | null>(null);
 
+  /** The span pill the focus is in, and whether it shows both ends — `Held` says why that is held rather than read. */
+  const [heldSpan, setHeld] = useState<Held | null>(null);
+
+  /** Whether the dash is moving the focus to a shut span's second end, which asks for it as Tab from the first does. */
+  const askedRef = useRef(false);
+
   /**
    * The reader's own text in the box: what they are typing, or what they typed last and want kept for next time where
    * that is a different thing from what the game sees. Why a piece of state is worth it: the composed string has any
@@ -196,7 +216,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * The game data the export was read against, fetched once by the read and so answered from memory here, and the
-   * judge over the export's Pokémon: the results are what it finds, and inside a call's brackets the box offers the
+   * judge over the export's Pokémon: the results are what it finds, and inside an atom's brackets the box offers the
    * names on the Pokémon the rest of the query finds. With no export open it is fetched once the box is opened instead,
    * for the costumes and forms the box offers in place of the export's.
    */
@@ -220,8 +240,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const judge = useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]);
 
   /**
-   * The names the last call was offered from, and what narrowed them: typing a value changes nothing beside the call,
-   * so the export is judged again only once the caret is in another call or the rest of the query changes.
+   * The names the last atom was offered from, and what narrowed them: typing a value changes nothing beside the atom,
+   * so the export is judged again only once the caret is in another atom or the rest of the query changes.
    */
   const keptRef = useRef<{ judge: Judge; rest: string; owned: Owned } | null>(null);
 
@@ -318,7 +338,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }, [active]);
 
   /**
-   * A call's values offered again once what they come from changes under the caret: the game master landing after the
+   * An atom's values offered again once what they come from changes under the caret: the game master landing after the
    * reader has already typed `costume(`, or an export opened while they type.
    */
   useEffect(() => {
@@ -380,8 +400,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * The names a call at the caret is offered from: those on the Pokémon the rest of the query finds, where it narrows
-   * the call, and the whole export's where it does not. A Pokémon the judge cannot answer for is kept, as the search
+   * The names an atom at the caret is offered from: those on the Pokémon the rest of the query finds, where it narrows
+   * the atom, and the whole export's where it does not. A Pokémon the judge cannot answer for is kept, as the search
    * may find it. With no export open, those of the game master's that the rest allows.
    */
   function ownedAround(text: string, at: Word | null): Owned {
@@ -451,6 +471,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   function arrange(tree: Node, view?: View, text = '') {
     setState((was) => settled({ ...was, ...view, tree: cardsOf(tree) }));
     setTypedBound(null);
+    setHeld(null);
     setRaw(text);
     setRawError(null);
   }
@@ -591,7 +612,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   useEffect(() => settle, []);
 
   /**
-   * New text in the box, read once the reader pauses. A pause with the caret between the brackets of an empty call
+   * New text in the box, read once the reader pauses. A pause with the caret between the brackets of an empty atom
    * waits for the next one, the reader having taken an atom's row and not yet typed its value; leaving the box reads it
    * all the same.
    */
@@ -759,9 +780,16 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * input enforces, so a placeholder transcribed separately would be free to advertise one the input refuses and
    * nothing would fail.
    */
-  function renderBound(path: Path, range: Range, edge: Edge, bound: number | null, other: number | null) {
+  function renderBound(
+    path: Path,
+    range: Range,
+    edge: Edge,
+    bound: number | null,
+    other: number | null,
+    shut: boolean,
+  ) {
     const write = (value: string) =>
-      edit((tree) => update(tree, path, (node) => withBound(node, edge, readBound(value, range))));
+      edit((tree) => update(tree, path, (node) => withBound(node, edge, readBound(value, range), shut)));
 
     /*
      * A range whose values the game names picks from them rather than taking digits: `buddy2` is a Good Buddy and a
@@ -790,14 +818,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   return node;
                 }
 
-                const [from, to] = pick(edge, level, node.from, node.to);
+                const [from, to] = pick(edge, level, node.from, node.to, shut);
 
                 return { ...node, from, to };
               }),
             );
           }}
         >
-          {pickable(range, edge, bound, other).map(({ level, name }) => (
+          {pickable(range, edge, bound, other, shut).map(({ level, name }) => (
             <option key={level ?? 'any'} value={level === null ? '' : String(level)}>
               {level === null ? name : `${level} ${name}`}
             </option>
@@ -825,6 +853,59 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         }}
         onBlur={() => setTypedBound(null)}
       />
+    );
+  }
+
+  /**
+   * A span pill's two ends, or the one box that moves both where the span is shut, which `Held` says the reason for.
+   * The second end of a shut span is hidden rather than left out, so Tab still reaches it and opens the pill as it
+   * takes the focus; the dash is the way there by pointer, and pressing it moves the focus across.
+   */
+  function renderBounds(path: Path, range: Range, from: number | null, to: number | null) {
+    const key = pathAttribute(path);
+    const shut = isShut(heldSpan, key, from, to);
+
+    return (
+      <span
+        class={shut ? 'bounds shut' : 'bounds'}
+        onFocusIn={(event) => {
+          const bounds = event.currentTarget;
+          const edge = (event.target as Element).closest('.bounds > :last-child') === null ? 'from' : 'to';
+          const asked = askedRef.current || event.relatedTarget === bounds.firstElementChild;
+          const landed = entered(heldSpan, key, edge, from, to, asked);
+
+          askedRef.current = false;
+          setHeld(landed.held);
+
+          if (landed.redirect) {
+            (bounds.firstElementChild as HTMLElement | null)?.focus();
+          }
+        }}
+        onFocusOut={(event) => {
+          const inside = event.currentTarget.contains(event.relatedTarget as globalThis.Node | null);
+
+          if (!outlives(inside, document.hasFocus())) {
+            setHeld(null);
+          }
+        }}
+      >
+        {renderBound(path, range, 'from', from, to, shut)}
+        <span
+          class="dash"
+          title={shut ? 'Add a second end' : undefined}
+          onMouseDown={(event) => {
+            if (shut) {
+              // Before the first box blurs, so the focus moves within the pill rather than out and back in.
+              event.preventDefault();
+              askedRef.current = true;
+              (event.currentTarget.nextElementSibling as HTMLElement | null)?.focus();
+            }
+          }}
+        >
+          –
+        </span>
+        {renderBound(path, range, 'to', to, from, false)}
+      </span>
     );
   }
 
@@ -864,13 +945,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <span class="name">{leafLabel(leaf)}</span>
         </button>
 
-        {range && leaf.kind === 'range' && (
-          <span class={leaf.from !== null && leaf.from === leaf.to ? 'bounds exact' : 'bounds'}>
-            {renderBound(path, range, 'from', leaf.from, leaf.to)}
-            <span class="dash">–</span>
-            {renderBound(path, range, 'to', leaf.to, leaf.from)}
-          </span>
-        )}
+        {range && leaf.kind === 'range' && renderBounds(path, range, leaf.from, leaf.to)}
 
         <button
           type="button"
@@ -910,7 +985,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const activeRow = offered[active];
 
   /**
-   * What is said under the list: the help of the row the keyboard is on, or, with no row to offer between a call's
+   * What is said under the list: the help of the row the keyboard is on, or, with no row to offer between an atom's
    * brackets or after a range's phrase, what goes there.
    */
   const footer =

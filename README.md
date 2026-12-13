@@ -5,7 +5,7 @@ application and reached from a shared top tab bar:
 
 - **Events** (`#/events`) — a calendar of current and upcoming in-game events, also published as a calendar
   subscription.
-- **Map** (`#/map`) — an interactive map of GPX walking tracks and teleport waypoints.
+- **Map** (`#/map`) — an interactive map of GPX walking routes and teleport waypoints.
 - **Search** (`#/search`) — a builder for the strings the game's own Pokémon search box takes, which shows the Pokémon
   of yours a search finds, read from PGSharp's export.
 - **Pokédex** (`#/pokedex`) — every species and its forms: what is in the game, which have a shiny and which hunts still
@@ -53,7 +53,7 @@ key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed 
 a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
 laid out bumps it and keeps a reader for the old one.
 
-Tracks (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
+Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
 them directly, so to run it locally build the site and serve `dist/` over HTTP (the files are loaded via `fetch`). The
 checkout is not servable: `index.html` names `src/main.css` and `src/main.js`, and both are written by the build rather
@@ -91,7 +91,7 @@ address: `localhost` and Pages can do both, and the browser reaching this machin
 
 Static hosting cannot list a directory, so the viewer is handed the paths in
 [`data/gpx-paths.json`](data/gpx-paths.json). Nothing but the paths comes from it. Each listed file is read for what it
-holds: a `<trk>` becomes a track and a `<wpt>` becomes a waypoint, each grouped under the country its own
+holds: a `<trk>` becomes a route and a `<wpt>` becomes a waypoint, each grouped under the country its own
 `<pgr:country>` names, so what a file is called decides nothing. One file per country is therefore a convention for the
 reader rather than something the viewer relies on — a file naming two countries would be drawn under both.
 
@@ -120,7 +120,7 @@ of a label:
 </trk>
 ```
 
-A country's file holds every entry in it, waypoints first and then tracks. That grouping is the format's rather than a
+A country's file holds every entry in it, waypoints first and then routes. That grouping is the format's rather than a
 preference: `gpxType` in [the schema](resources/gpx.xsd) is an `xsd:sequence` of `metadata?`, `wpt*`, `rte*`, `trk*`,
 `extensions?`, so a validator that has read a `<trk>` is already past the `wpt` particle and a waypoint below one
 matches nothing left — `pnpm lint:xml` rejects the file. Within each kind entries are sorted by `<name>`, and
@@ -365,7 +365,7 @@ it, and the reader's own text, brackets and all, while they are. Nothing about f
 link carries the arrangement, and the text seeds from it on the way in.
 
 While the reader types, [`src/search/complete.ts`](src/search/complete.ts) tints each word by what it reads as — a term
-in its group's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
+in its category's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
 terms whose label, word or alias it matches, each range by its phrase, each atom empty with the caret between its
 brackets, each named level, the move slots, and the species, the first of them with its family. That list is eight rows
 at most, with each row's kind beside it, so a reader who has not found theirs types on rather than reads on. A word not

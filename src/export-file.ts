@@ -6,8 +6,8 @@
  * the plain file input, and a file opened is read the once.
  *
  * The handle is kept in IndexedDB with when the file last changed, so a visit that finds it unchanged reads nothing.
- * Its database is outside the namespace a backup carries: a handle points at a file on this device, so it means nothing
- * in another browser, and it is not JSON.
+ * Its database is outside the namespace a site backup carries: a handle points at a file on this device, so it means
+ * nothing in another browser, and it is not JSON.
  *
  * A handle is read only while the browser allows it. Chrome allows it for the visit the file was picked in and asks
  * again on a later one, unless the reader chose to allow it on every visit. Only a press can ask, so a visit that finds

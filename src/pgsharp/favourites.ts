@@ -95,7 +95,7 @@ function flaggedName(el: Element) {
 /**
  * Split one GPX tree into Points and Routes by element, not by filename: a <wpt> is one coordinate (a Point), a <trk>
  * is a path (a Route keeping all of its <trkpt>). A file may hold either or both. Mirrors pgsedit's parse_gpx — an
- * empty <trk> is skipped (gpx.studio writes one for a cleared track) rather than treated as a route. Both kinds are
+ * empty <trk> is skipped (gpx.studio writes one for a cleared route) rather than treated as a route. Both kinds are
  * flagged, so the two lists read alike in the app even though PGSharp shows them on separate tabs.
  *
  * It takes the parsed tree rather than the file's text, so the one call a browser is needed for stays at the caller.

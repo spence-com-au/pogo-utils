@@ -1,8 +1,8 @@
 /**
- * A backup of what this app has stored in `localStorage` and IndexedDB, read and written as one file. A transport over
- * the `pogo-utils:` namespace and nothing more: it narrows no value, because what a value may be is known to whoever
- * owns the key rather than here — `loadPrefs` already treats storage as a channel that can hand it anything, so a file
- * with a right key name and a wrong value lands in storage and is dropped on the next read.
+ * The site backup: what this app has stored in `localStorage` and IndexedDB, read and written as one file. A transport
+ * over the `pogo-utils:` namespace and nothing more: it narrows no value, because what a value may be is known to
+ * whoever owns the key rather than here — `loadPrefs` already treats storage as a channel that can hand it anything, so
+ * a file with a right key name and a wrong value lands in storage and is dropped on the next read.
  *
  * The namespace is the allowlist. One list decides both what an export carries and what an import writes, rather than
  * two that can come to disagree — and it is what keeps an export off the keys of the other site on this origin,
@@ -101,7 +101,7 @@ export interface Backup {
  * already answering null for one, so the key reads as absent either way.
  *
  * Storage that will not answer is not caught here, IndexedDB included. Every reader in `event-prefs.ts` swallows that
- * on purpose, because a filter chip still works for the rest of the session; an export that quietly produced an empty
+ * on purpose, because a type chip still works for the rest of the session; an export that quietly produced an empty
  * backup would be the same silence where it does real harm.
  *
  * Every level is in alphabetical order rather than the order storage lists the keys, which follows when each key was

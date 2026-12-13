@@ -1,6 +1,6 @@
 /**
  * One species, or one of its forms — a dex number wearing a name. Naming a form or a region asks for one the species
- * actually has and hands back the Pokemon that form is, so a filter can say which form it means and still write the
+ * actually has and hands back the Pokemon that form is, so a hunt list can say which form it means and still write the
  * one number PGSharp stores: `toJSON` leaves `JSON.stringify` to emit the dex number and nothing else.
  *
  * A species is built up a link at a time, and two things travel down the chain. The **cursor** is what a marker
@@ -223,7 +223,8 @@ export default class Pokemon {
   }
 
   /**
-   * One of this species' forms, a name it does not have stopping here rather than reaching the backup as a null.
+   * One of this species' forms, a name it does not have stopping here rather than reaching the PGSharp backup as a
+   * null.
    *
    * One `get` and a check on what came back rather than a `has` then a `get`: nothing at the type level says the two
    * asked the same key, so `get` still answers `Pokemon | undefined` however the `has` went.
@@ -238,7 +239,7 @@ export default class Pokemon {
     return variant;
   }
 
-  /** Several forms at once, in the order named — a list to spread into a filter's species list. */
+  /** Several forms at once, in the order named — a list to spread into a hunt list. */
   forms(...names: string[]) {
     return names.map((name) => this.form(name));
   }
@@ -261,8 +262,8 @@ export default class Pokemon {
 
   /**
    * The variants hung directly off this one, regions first, each in the order declared — for reading the dex rather
-   * than naming a form in a filter. A variant carrying variants answers for them in turn, so Paldean Tauros lists its
-   * three breeds and the species lists only Paldean Tauros.
+   * than naming a form in a hunt list. A variant carrying variants answers for them in turn, so Paldean Tauros lists
+   * its three breeds and the species lists only Paldean Tauros.
    */
   get variants() {
     return [

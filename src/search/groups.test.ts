@@ -7,13 +7,13 @@ import { ICON_BASE } from '../pokedex/icons.js';
 import { ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { groupsOf, labelOf, sampleOf, type Group } from './groups.js';
+import { groupsOf, labelOf, sampleOf, type ResultsGroup } from './groups.js';
 import { sprites } from './results.js';
 import type { GroupField, Sort } from './view.js';
 import { expect, test } from 'vitest';
 
-/** A group as its card reads: the label, then how many it holds. */
-const card = ({ label, rows }: Group) => `${label.map(({ text: word }) => word).join(' · ')} ×${rows.length}`;
+/** A results group as its card reads: the label, then how many it holds. */
+const card = ({ label, rows }: ResultsGroup) => `${label.map(({ text: word }) => word).join(' · ')} ×${rows.length}`;
 
 /** The cards the fixture groups into by `fields`, in `sort`'s order. */
 const cards = (fields: readonly GroupField[], sort: Sort = 'recent') => groupsOf(ROWS, fields, sort).map(card);
