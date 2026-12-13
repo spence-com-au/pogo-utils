@@ -1,5 +1,5 @@
 /**
- * What PGSharp's nearby feed is told to look for. `filters.ts`'s default export lands straight in the backup's
+ * What PGSharp's nearby feed is told to look for. `filters.ts`'s default export lands straight in the PGSharp backup's
  * `personal.sections.pokemon`, and `entries.test.ts` cross-checks each hunt against the filter named for it — so a
  * drift in this list moves both a feed PGSharp will carry and a test here that expects it.
  *
@@ -92,8 +92,8 @@ test('no filter names something the nearby feed could never show, and none of th
   expect(impossible).toEqual([]);
 
   // A feed filter whose every species was dropped is the worst of them: a feed watching for nothing, written into a
-  // backup that loads cleanly and alerts never. `filters.js` leaves such a filter out rather than writing it, so this
-  // holds however far the hunt lists shrink — and there is no count here that would not move with them.
+  // PGSharp backup that loads cleanly and alerts never. `filters.js` leaves such a filter out rather than writing it,
+  // so this holds however far the hunt lists shrink — and there is no count here that would not move with them.
   expect(FILTERS.filter((filter) => filter.pokemons.length === 0).map((filter) => filter.name)).toEqual([]);
 });
 

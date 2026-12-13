@@ -185,7 +185,7 @@ export function entryProblems(sources: readonly GpxSource[], { eventIds, countri
           report(fileName, field, `<${field.tagName}> is "${text}" — expected short or long`);
         } else if (name === 'country' && !Object.hasOwn(countries, text)) {
           // The viewer groups by continent and flags each favourite from `src/countries.ts`, so a country missing from
-          // it has no continent and no flag and the backup build throws rather than importing it.
+          // it has no continent and no flag and the PGSharp backup build throws rather than importing it.
           report(fileName, field, `<${field.tagName}> is "${text}" — not a country in COUNTRIES (src/countries.ts)`);
         }
       }

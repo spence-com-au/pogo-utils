@@ -335,9 +335,9 @@ function eachValue(stored: unknown, change: (value: unknown, name: string) => un
  * where it is read, and in the legacy object where `carryLegacyObject` could not drop it. Written only where something
  * changed, so a store already in slugs is never written at all.
  *
- * No sentinel and no end date, unlike `UNPREFIXED_UNTIL`: an old backup can be imported on any day, and the rewrite is
- * idempotent. Nor does a refused write need a read to cover for it — every heading in `HEADING_SLUGS` is as long as its
- * slug in UTF-16 units, so the rewrite never asks the origin for space a full one could refuse.
+ * No sentinel and no end date, unlike `UNPREFIXED_UNTIL`: an old site backup can be imported on any day, and the
+ * rewrite is idempotent. Nor does a refused write need a read to cover for it — every heading in `HEADING_SLUGS` is as
+ * long as its slug in UTF-16 units, so the rewrite never asks the origin for space a full one could refuse.
  */
 function carrySlugs() {
   const rewrites: [string, (stored: unknown) => unknown][] = [

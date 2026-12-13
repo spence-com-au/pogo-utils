@@ -23,7 +23,7 @@ import type { Sort } from './view.js';
  */
 export const STORED_SORT_KEY = `${KEY_PREFIX}search:sort`;
 
-/** Drops the order an earlier visit kept, so a backup stops carrying a choice nothing reads. */
+/** Drops the order an earlier visit kept, so a site backup stops carrying a choice nothing reads. */
 export function forgetStoredSort() {
   try {
     localStorage.removeItem(STORED_SORT_KEY);

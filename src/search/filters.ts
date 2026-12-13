@@ -16,7 +16,7 @@
  */
 
 import { fold } from '../pokemon/names.js';
-import { atomsIn } from './atoms.js';
+import { type AtomLeaf, atomsIn } from './atoms.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import { loadChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
@@ -208,7 +208,7 @@ export function lookup(own: readonly OwnFilter[] = loadOwnFilters()): Lookup {
 }
 
 /** Whether a pill is a reference to a filter. */
-export const isReference = (node: Node): node is Extract<Leaf, { kind: 'atom' }> =>
+export const isReference = (node: Node): node is AtomLeaf =>
   !isGroup(node) && node.kind === 'atom' && node.name === FILTER;
 
 /**

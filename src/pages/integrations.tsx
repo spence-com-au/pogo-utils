@@ -3,7 +3,7 @@
  * The open tab is in the link, as `?tab=coin-bag`, so a link can hand a reader one tool rather than the page. The bare
  * link opens the tab last picked and names it, or none before the first pick.
  *
- * The PGSharp panel builds a backup from the repository's GPX files and the nearby-feed filter list in
+ * The PGSharp panel builds a PGSharp backup from the repository's GPX files and the nearby-feed filter list in
  * `pgsharp/filters.ts`. The file is PGSharp's HLXBKUP format: a gzip of a JSON object inside an envelope, carrying
  * the three sections — `points` from `<wpt>`, `routes` from `<trk>` and `pokemon` from the feed filters. This
  * synthesizes a partial backup from scratch, so importing it leaves the rest of the profile be, apart from the three
