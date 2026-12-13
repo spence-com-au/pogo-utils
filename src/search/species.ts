@@ -59,6 +59,9 @@ export const offerable = (dex: Record<string, { released: boolean }>): Species[]
 
 const SPECIES = offerable(POKEMON);
 
+/** Every species' name the list can offer, in dex order: what `species(…)` and `family(…)` are offered from. */
+export const SPECIES_NAMES: readonly string[] = SPECIES.map(({ name }) => name);
+
 /**
  * Every species as the name a search sees and the dex number it answers to. The name is the one the game displays and
  * the typeahead's species row writes, lower case, so `farfetch'd` reaches Farfetch'd and the constant's own `farfetchd`
