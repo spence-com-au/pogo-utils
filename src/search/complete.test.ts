@@ -581,6 +581,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
   expect(offeredAt('event(community d|', owned).map((row) => row.label)).toEqual(['Community Day Snivy']);
   expect(offeredAt('event(gofest 2026|', owned).map((row) => row.label)).toEqual(['GO Fest 2026']);
   expect(take('event(com|)', 'Community Day Snivy', owned)).toBe('event(Community Day Snivy)|');
+  expect(everyAt('event("go|)', owned)).toMatchObject([{ label: 'GO Fest 2026 (exact)', writes: '"GO Fest 2026"' }]);
 
   // A tag atom is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
   expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);

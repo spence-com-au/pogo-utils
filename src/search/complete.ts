@@ -699,7 +699,7 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
  * Whether the atom's value written as `name` finds names besides it among `names`, which is when the row it is taken
  * from wants an exact one beside it: `form(a)` finds every form with an `a` in it, where `form(halloween 2017)` finds
  * the one costume and so needs no `"Halloween 2017"` under it. Read as `atoms.ts` reads the value, which looks for an
- * event's key with the spaces and underscores folded out.
+ * event with the spaces and underscores folded out, here among the event titles offered for the keys.
  */
 function findsMore(atom: string, name: string, names: readonly string[]) {
   const finds = BY_START.has(atom)

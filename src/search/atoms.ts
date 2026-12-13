@@ -25,6 +25,7 @@
  */
 
 import { fold } from '../pokemon/names.js';
+import { eventTitle } from './events.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 import {
   among,
@@ -442,7 +443,9 @@ const REGISTRY: readonly Atom[] = [
    * `community_day_snivy_event_name`. The game's English strings name only the older events, so the keys are what is
    * matched, with the spaces and underscores folded out of both sides, the keys running words together where a reader
    * would not: `gofest 2026` finds `gofest2026_tag`, and `community day` every Community Day. Each key is a badge the
-   * Pokémon carries, so any one of them is enough, and a Pokémon caught at none is no.
+   * Pokémon carries, so any one of them is enough, and a Pokémon caught at none is no. In quotes it wants the whole key
+   * or the whole event title the Search box offers for it, so `"Safari City 2026 Munich"` finds
+   * `safari_city_2026_munich_title`, and `"GO Fest 2026"` both `gofest2026` and `gofest2026_tag`, offered as one.
    */
   atom(
     {
@@ -457,7 +460,7 @@ const REGISTRY: readonly Atom[] = [
 
       return row.events.some((key) => fold(key).includes(squashed));
     },
-    { exact: (needle, row) => row.events.some((key) => same(key, needle)) },
+    { exact: (needle, row) => row.events.some((key) => same(key, needle) || same(eventTitle(key), needle)) },
   ),
 
   /*
