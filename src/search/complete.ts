@@ -11,21 +11,23 @@
  * what there was to read. And a caret between an atom's brackets is offered values for it: the species for `species(…)`
  * and `family(…)`, and the costumes, forms, nicknames, tags, events and balls of the reader's own export for the six
  * atoms that look for those. Where the rest of the query has to hold as well, those come from the Pokémon it finds, so
- * `species(unown) & form(` is offered Unown's letters and no other form (`restOf`). With no export open, every costume,
- * form and ball the game has is offered in their place (`possible`).
+ * `species(unown) & form(` is offered Unown's letters and no other form (`restOf`). With no export open, the costumes
+ * and forms the game master has are offered in their place, narrowed the same way where it can say which a part of the
+ * query rules out, and every ball (`possible`).
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
  * an empty call, every named level by its own word and the move slots — with the species list behind them.
  */
 
-import { ATOMS } from './atoms.js';
+import { ATOMS, type Answer } from './atoms.js';
+import { among, starts, text as textNeedle } from './kinds.js';
 import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, read, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
-import { CATEGORIES, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
-import { isGroup, leafText, spanned, whole, type Node } from './tree.js';
-import type { GameData } from '../core/game-master.mts';
-import { BALLS, type Row } from '../tools/inventory/snapshot.mts';
+import { CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
+import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.js';
+import type { Form, GameData } from '../core/game-master.mts';
+import { BALLS, baseForm, type Row } from '../tools/inventory/snapshot.mts';
 
 /** One row the box offers. */
 export interface Completion {
@@ -453,19 +455,189 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
 });
 
 /**
- * What a call's value is offered from while no export is open: every costume and form the game master has, in
- * alphabetical order, and every ball, Poké Ball first. Nothing for nicknames, tags and events, which only an export
- * can name, nor for costumes and forms until the game master has loaded. With no Pokémon to judge, the rest of the
- * query narrows none of these.
+ * One way the game has for a Pokémon to look: a species in one of its forms, wearing one costume or none. With no
+ * export open, a call's values come from the guises the game master has, as they come from the Pokémon the export
+ * holds with one.
  */
-export const possible = (data: GameData | null): Owned => ({
-  costume: alphabetical([
-    ...(data?.forms ?? []).flatMap((form) => (form.costume && form.form !== null ? [form.form] : [])),
-    ...(data?.costumeIcons ?? []).map((costume) => costume.name),
-  ]),
-  form: alphabetical((data?.forms ?? []).flatMap((form) => (!form.costume && form.form !== null ? [form.form] : []))),
-  ball: distinct(Object.values(BALLS)).map(({ name }) => name),
-});
+interface Guise {
+  dex: number;
+  species: string;
+  family: string;
+  form: string | null;
+  costume: string | null;
+}
+
+/** The guises of each game master, worked out the first time a call needs them. */
+const GUISES = new WeakMap<GameData, readonly Guise[]>();
+
+/**
+ * Every guise the game master has: each form that is not a costume, bare, and each costume on the form a Pokémon
+ * wearing it is read as having, which `baseForm` says as it says it for the export. A costume is a costume form of its
+ * species or one its artwork names (`costumeIcons`). In dex order, so the species come out in it.
+ */
+function guisesOf(data: GameData): readonly Guise[] {
+  const known = GUISES.get(data);
+
+  if (known !== undefined) {
+    return known;
+  }
+
+  const byDex = new Map<number, Form[]>();
+
+  for (const form of data.forms) {
+    byDex.set(form.dex, [...(byDex.get(form.dex) ?? []), form]);
+  }
+
+  const guises: Guise[] = [];
+
+  // A costume on the form `baseForm` puts it on, given the name of the costume form where it is one.
+  const wearing = (forms: readonly Form[], costume: string, costumeForm: string | null) => {
+    const base = baseForm(forms, costumeForm);
+
+    if (base !== null) {
+      guises.push({ dex: base.dex, species: base.species, family: base.family, form: base.form, costume });
+    }
+  };
+
+  for (const forms of byDex.values()) {
+    for (const form of forms) {
+      if (!form.costume) {
+        guises.push({ dex: form.dex, species: form.species, family: form.family, form: form.form, costume: null });
+      } else if (form.form !== null) {
+        wearing(forms, form.form, form.form);
+      }
+    }
+  }
+
+  for (const { dex, name } of data.costumeIcons) {
+    const forms = byDex.get(dex) ?? [];
+
+    if (!forms.some((form) => form.costume && form.form === name)) {
+      wearing(forms, name, null);
+    }
+  }
+
+  GUISES.set(data, guises);
+
+  return guises;
+}
+
+/** The marks that make a name something other than a species: a tag, a move, or a type it is weak or strong against. */
+const MARKED = /^[#@<>]/u;
+
+/**
+ * Which of the guises the rest of the query allows. The game master answers a part asking about a species, a form, a
+ * costume, a family or a dex number, and leaves every other part unsure, which rules nothing out: `shiny` narrows
+ * nothing, there being no Pokémon to say which are shiny. Parts are joined the way the judge joins them.
+ *
+ * A name is read as the species it starts, there being no nicknames or tags to read it as: `pikachu & costume(` is
+ * offered Pikachu's costumes. A name that starts no species, such as `pvp`, could only be a nickname or a tag, and
+ * narrows nothing.
+ */
+function allowing(rest: Node, guises: readonly Guise[]) {
+  const families = new Map<string, ReadonlySet<string>>();
+
+  // The families of the species starting with `start`, none where no species does.
+  const startingWith = (start: string) => {
+    let found = families.get(start);
+
+    if (found === undefined) {
+      found = new Set(guises.filter(({ species }) => starts(species, start)).map(({ family }) => family));
+      families.set(start, found);
+    }
+
+    return found;
+  };
+
+  const byName = (name: string, guise: Guise): Answer => {
+    if (name.startsWith('+')) {
+      const found = startingWith(name.slice(1));
+
+      return found.size === 0 ? null : found.has(guise.family);
+    }
+
+    if (MARKED.test(name) || IDS_BY_TERM.has(name.toLowerCase()) || startingWith(name).size === 0) {
+      return null;
+    }
+
+    return starts(guise.species, name);
+  };
+
+  const leaf = (node: Leaf, guise: Guise): Answer => {
+    if (node.kind === 'name') {
+      return byName(node.text.trim(), guise);
+    }
+
+    if (node.kind === 'range') {
+      if (node.id !== 'dex') {
+        return null;
+      }
+
+      // An end left open is open, and two ends the wrong way round are the span `tree.ts` swaps them into.
+      const { from, to } = node;
+      const ends = [from ?? -Infinity, to ?? Infinity];
+
+      return whole(node) || (guise.dex >= Math.min(...ends) && guise.dex <= Math.max(...ends));
+    }
+
+    if (node.kind !== 'atom') {
+      return null;
+    }
+
+    // As `atoms.ts` judges the same calls of a row.
+    switch (node.name) {
+      case 'species':
+        return among(textNeedle(node.value), [guise.species]);
+      case 'form':
+        return among(textNeedle(node.value), guise.form === null ? [] : [guise.form]);
+      case 'costume':
+        return among(textNeedle(node.value), guise.costume === null ? [] : [guise.costume]);
+      case 'family':
+        return byName(`+${node.value}`, guise);
+      default:
+        return null;
+    }
+  };
+
+  const allows = (node: Node, guise: Guise): Answer => {
+    if (!isGroup(node)) {
+      const answer = leaf(node, guise);
+
+      return answer === null ? null : answer !== node.negated;
+    }
+
+    // One part settles the group where it is a no to an `all` or a yes to an `any`, and an empty group asks nothing.
+    const settles = node.junction === 'any';
+    const answers = node.parts.map((part) => allows(part, guise));
+
+    if (answers.includes(settles)) {
+      return settles;
+    }
+
+    return answers.includes(null) ? null : answers.length === 0 || !settles;
+  };
+
+  return (guise: Guise) => allows(rest, guise) !== false;
+}
+
+/**
+ * What a call's value is offered from while no export is open: the costumes and forms of the guises the rest of the
+ * query allows, in alphabetical order, and every ball, Poké Ball first. Where the rest rules a species out, the species
+ * it allows as well, in dex order, in place of the whole dex. Nothing for nicknames, tags and events, which only an
+ * export can name, nor for costumes and forms until the game master has loaded.
+ */
+export function possible(data: GameData | null, rest: Node | null = null): Owned {
+  const every = data === null ? [] : guisesOf(data);
+  const kept = rest === null ? every : every.filter(allowing(rest, every));
+  const species = distinct(kept.map((guise) => guise.species)).map(({ name }) => name);
+
+  return {
+    costume: alphabetical(kept.flatMap(({ costume }) => costume ?? [])),
+    form: alphabetical(kept.flatMap(({ form }) => form ?? [])),
+    ball: distinct(Object.values(BALLS)).map(({ name }) => name),
+    ...(species.length < distinct(every.map((guise) => guise.species)).length && { species }),
+  };
+}
 
 /**
  * What a call's value is offered from where the rest of the query narrows it to these Pokémon: what `ownedBy` reads off

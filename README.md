@@ -374,8 +374,10 @@ rows, which is how a reader who does not know what to type finds out what there 
 
 Between a call's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
 and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one
-on the most Pokémon first. With no export open, `costume(…)` and `form(…)` are offered every name in the game master,
-fetched once the box opens, and `ball(…)` every ball; nicknames, tags and events wait for an export. An event is offered
+on the most Pokémon first. With no export open, `costume(…)` and `form(…)` are offered the names in the game master,
+fetched once the box opens, and `ball(…)` every ball; nicknames, tags and events wait for an export. The rest of the
+query narrows them where it asks for a species, a form, a costume, a family or a dex number, so `pikachu & costume(` is
+offered Pikachu's costumes; a part the game master cannot answer, such as `shiny`, narrows nothing. An event is offered
 by the game's own key for it with its underscores as spaces, as in `community day snivy event name`, since the game's
 English names cover only the older events. A call with nothing to offer, such as `iv(…)`, says what goes there instead.
 An empty call is not refused while the caret is still between its brackets, so taking an atom's row leaves time to type

@@ -589,8 +589,8 @@ test('with no export open, the calls are offered every costume, form and ball th
     'GO Safari Ball',
   ]);
 
-  // All of them, whatever the rest of the query says, there being no Pokémon to narrow them by; typing narrows them.
-  expect(labels('species(pikachu) & costume(|')).toEqual(owned.costume);
+  // All of them before anything is typed; typing narrows them.
+  expect(labels('costume(|')).toEqual(owned.costume);
   expect(labels('costume(cap r|')).toEqual(['Gofest 2026 Cap Red']);
   expect(labels('ball(|')).toEqual(owned.ball);
 
@@ -673,6 +673,64 @@ test('a call is offered the names on the Pokémon the rest of the query finds', 
   // A family reaches past the Pokémon found, and the rest finding none of them leaves nothing to offer.
   expect(keptAt('shiny & family(char|')).toContain('Charmander');
   expect(keptAt('species(unown) & costume(|')).toEqual([]);
+});
+
+/** The names a call is offered at the caret, `|` in `text`, with no export open: the game master's the rest allows. */
+function possibleAt(text: string) {
+  const bare = text.replace('|', '');
+  const word = wordAt(bare, text.indexOf('|'));
+  const rest = word === null ? null : restOf(bare, word);
+
+  return offers(word, possible(DATA, rest), true).map((row) => row.label);
+}
+
+test('with no export open, a call is offered what the game master has of what the rest of the query allows', () => {
+  const pikachus = possibleAt('species(pikachu) & costume(|');
+
+  // A species' costumes and no other's, found by the call, by its name, by its dex number or by its family.
+  expect(pikachus).toContain('Gofest 2026 Cap Red');
+  expect(pikachus).toContain('Holiday 2016');
+  expect(pikachus).toContain('Fall 2019');
+  expect(pikachus).not.toContain('2020');
+  expect(pikachus).toEqual([...pikachus].sort((one, other) => one.localeCompare(other)));
+  expect(possibleAt('pikachu & costume(|')).toEqual(pikachus);
+  expect(possibleAt('25 & costume(|')).toEqual(pikachus);
+  expect(possibleAt('species(unown) & costume(|')).toEqual([]);
+
+  // A form, and a costume on the form a Pokémon wearing it is read as having.
+  expect(possibleAt('species(unown) & form(|')).toEqual([
+    ...'ABCDE',
+    'Exclamation Point',
+    ...'FGHIJKLMNOPQ',
+    'Question Mark',
+    ...'RSTUVWXYZ',
+  ]);
+  expect(possibleAt('species(sinistea) & costume(|')).toEqual(['A Halloween 2026 01', 'P Halloween 2026 01']);
+  expect(possibleAt('costume(halloween 2026 01) & species(sinistea) & form(|')).toEqual(['Antique', 'Phony']);
+
+  // Where the rest rules some out, the species are those it allows, in dex order, a family reaching all of its own.
+  expect(possibleAt('form(alola) & species(|')).toEqual(expect.arrayContaining(['Rattata', 'Raichu', 'Marowak']));
+  expect(possibleAt('form(alola) & species(|')).not.toContain('Pikachu');
+  expect(possibleAt('costume(holiday 2016) & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
+  expect(possibleAt('+pichu & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
+  expect(possibleAt('family(raichu) & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
+
+  // Ruled out, a species takes away the costumes only it wears.
+  expect(possibleAt('!species(pikachu) & costume(|')).toContain('Fall 2019');
+  expect(possibleAt('!species(pikachu) & costume(|')).not.toContain('Gofest 2026 Cap Red');
+
+  // What the game master cannot answer narrows nothing: a term, a name no species starts, a mark, and a comma.
+  const every = possible(DATA).costume;
+
+  expect(possibleAt('shiny & costume(|')).toEqual(every);
+  expect(possibleAt('pvp & costume(|')).toEqual(every);
+  expect(possibleAt('@fire & costume(|')).toEqual(every);
+  expect(possibleAt('species(pikachu), costume(|')).toEqual(every);
+
+  // The species are the dex's while nothing rules one out, which offers none before a letter is typed.
+  expect(possibleAt('shiny & species(|')).toEqual([]);
+  expect(possibleAt('!costume(holiday) & species(|')).toEqual([]);
+  expect(possibleAt('shiny & species(pika|')).toContain('Pikachu');
 });
 
 test('between the brackets of a call, what goes there is said, and nowhere else', () => {

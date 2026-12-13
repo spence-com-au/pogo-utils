@@ -513,9 +513,10 @@ interface Resolved {
  * The plainest form among a dex's that is not a costume: the ordinary form where there is one, the shortest-named
  * otherwise. Sinistea and Polteageist have no ordinary form, only `Antique` and `Phony`, and their costumes are named
  * for the base they sit on — `A Halloween 2026 01`, `P Halloween 2026 01` — so where a costume is given its base is the
- * form whose name shares its first letter.
+ * form whose name shares its first letter. Exported for the Search box, which gives each costume of the game master
+ * the form a Pokémon wearing it is read as having here.
  */
-function baseForm(candidates: readonly Form[], costume: string | null): Form | null {
+export function baseForm(candidates: readonly Form[], costume: string | null): Form | null {
   const plain = candidates.filter((form) => !form.costume);
   const ordinary = plain.find((form) => form.form === null);
 
