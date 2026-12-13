@@ -54,8 +54,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   written.
 - **Span:** The bounds a range pill is written with, such as `cp100-2000` or `4attack`. A range is the kind; a span is
   one value of it.
-- **Spellings** and **aliases:** A term's spellings are other words in-game search reads as that term; its aliases are
-  words a reader might type to find it in the catalogue. In-game search reads only spellings.
+- **Spellings and aliases:** A term's spellings are other words in-game search reads as that term; its aliases are words
+  a reader might type to find it in the catalogue. In-game search reads only spellings.
 - **Term:** A word the catalogue owns, such as `shiny` or `@fire`, with its label, aliases and spellings. A term in the
   catalogue places a pill when picked. Older Search comments call it a chip.
 - **Tree:** The query's structure: groups that hold pills and other groups, each node found by its index path such as
@@ -108,9 +108,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Counted energy:** The opponent's energy, worked out from the steps its fast moves take off our HP bar.
 - **Frame feed:** The stream of frames a battle reader takes.
 - **Frame kind:** What a frame shows: `battle`, `charged`, `playing`, `shield`, `switch` or `other`.
-- **HUD**, **banner** and **band:** The battle screen's names, CP, shields and HP bars; the "X used Y!" line; the strip
-  read by OCR.
-- **Lead** and **bench:** The Pokémon in play, and the two waiting to switch in.
+- **HUD, banner and band:** The battle screen's names, CP, shields and HP bars; the "X used Y!" line; the strip read by
+  OCR.
+- **Lead and bench:** The Pokémon in play, and the two waiting to switch in.
 - **Meta:** PvPoke's rankings, used to narrow the moves an opponent is assumed to have.
 - **Overlay:** PGSharp's star, toolbar and timer drawn over the game, which readers must ignore.
 - **Party card:** One of the three Pokémon on the party screen.
@@ -126,7 +126,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Events view:** **Cards**, **Calendar** or **Tracks**.
 - **Lane:** One row of the Tracks view. Not a track, which is a GPX route, though the view is called Tracks.
 - **Local events:** `data/events.json`, hand-kept events that override event-feed entries with the same `eventID`.
-- **New** and **seen:** An event is new until the reader has seen it; the record is shared with Notifications.
+- **New and seen:** An event is new until the reader has seen it; the record is shared with Notifications.
 - **Notifications:** New events and new PGSharp and Coin Bag releases.
 - **Prune:** Dropping events that are over everywhere, and the `<pgr:event>` references to them, along with entries that
   existed only for the event.
