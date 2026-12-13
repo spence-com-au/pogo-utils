@@ -733,7 +733,15 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   return named(names, quoting ? typed.slice(1) : typed)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
-      const plain = atomValue(name);
+      // A quote at either end is left off, which matching folds away anyway, so `"Ace"` is not read as exact.
+      const plain = atomValue(name)
+        .replace(/^"+|"+$/gu, '')
+        .trim();
+
+      if (plain === '') {
+        return [];
+      }
+
       const value = word.atom === 'family' || word.atom === 'species' ? plain.toLowerCase() : plain;
       const exact = row(
         `"${plain}"`,

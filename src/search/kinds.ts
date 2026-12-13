@@ -99,9 +99,8 @@ export function among(needle: string, names: readonly string[] | null, exact = f
     return null;
   }
 
-  // A whole name is compared without its spaces, as `same` compares one: the Search box writes `Bob&Al` as `Bob Al`.
-  const whole = needle.replaceAll(' ', '');
-  const hits = names.filter((name) => (exact ? fold(name) === whole : folded(name).includes(needle))).length;
+  // A whole name is compared as `same` compares one, without its spaces: the Search box writes `Bob&Al` as `Bob Al`.
+  const hits = names.filter((name) => (exact ? same(name, needle) : folded(name).includes(needle))).length;
 
   return hits === 0 ? false : hits === names.length ? true : null;
 }

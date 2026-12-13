@@ -457,7 +457,7 @@ const REGISTRY: readonly Atom[] = [
 
       return row.events.some((key) => fold(key).includes(squashed));
     },
-    { exact: (needle, row) => row.events.some((key) => fold(key) === needle.replaceAll(' ', '')) },
+    { exact: (needle, row) => row.events.some((key) => same(key, needle)) },
   ),
 
   /*
