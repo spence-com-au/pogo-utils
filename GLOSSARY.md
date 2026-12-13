@@ -64,11 +64,11 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ### Local search
 
-| Term        | Meaning                                                                                                                                                                                                                       | Code                                                 |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| **Judge**   | The code that asks a query of each Pokémon in the export.                                                                                                                                                                     | `judge.ts`. Code-only.                               |
-| **Settle**  | The export settles a pill when it can answer it yes or no for a Pokémon.                                                                                                                                                      | `leftToGame` marks a term or range it never settles. |
-| **Verdict** | What the judge says about one Pokémon: **yes**, **no** or **unsure**. Unsure means the export or the game master cannot settle a pill; it stays unsure only where it could change the answer (a _no_ in an `all` settles it). |                                                      |
+| Term        | Meaning                                                                                                                                                                                                                       | Code                                                        |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Judge**   | The code that asks a query of each Pokémon in the export.                                                                                                                                                                     | `judge.ts`. Code-only.                                      |
+| **Settle**  | The export settles a pill when it can answer it yes or no for a Pokémon.                                                                                                                                                      | `leftToGame` marks a term or range it cannot always settle. |
+| **Verdict** | What the judge says about one Pokémon: **yes**, **no** or **unsure**. Unsure means the export or the game master cannot settle a pill; it stays unsure only where it could change the answer (a _no_ in an `all` settles it). |                                                             |
 
 ### The page
 
