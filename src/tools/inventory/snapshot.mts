@@ -450,6 +450,9 @@ export interface Row {
    */
   backgroundName: string | null;
 
+  /** The picture its background shows, by the name `backgroundArt` finds it by, and null where there is none. */
+  backgroundImage: string | null;
+
   /**
    * Whether a trainer's profile can show its background, which the game master marks card by card: false for no
    * background, and null for a card too new for the game master to know.
@@ -782,6 +785,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     training: mon.isActivelyTraining,
     background,
     backgroundName: card === 0 ? null : (data.backgroundNames[card] ?? null),
+    backgroundImage: card === 0 ? null : (data.backgroundImages[card] ?? null),
     profileBackground:
       background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
     megaLevel: display?.megaEvolutionLevel?.level ?? null,

@@ -212,7 +212,7 @@ interface Template {
      * A background still in use, by its name in the `LocationCard` enum, its kind where the template states it, and
      * `CROP_BLEED` for one a trainer's profile can show.
      */
-    locationCardSettings?: { locationCard: string; cardType?: string; cardTreatment?: string };
+    locationCardSettings?: { locationCard: string; cardType?: string; cardTreatment?: string; imageUrl?: string };
   };
 }
 
@@ -428,6 +428,36 @@ export function backgroundsOf(typings: string, templates: readonly Template[] = 
   }
 
   return cards;
+}
+
+/**
+ * Every background's picture by its number in the `LocationCard` enum: the name the game master's `imageUrl` gives it,
+ * which `backgroundArt` finds the file by. Only the cards the game master lists have one, 281 of the 435 the enum
+ * names on 2026-12-13, and `pogo_assets` held 275 of those 281 under `Images/LocationCards`. One it lacks draws no
+ * picture rather than a broken one, so it is vended all the same, and fills in once `pogo_assets` has it.
+ *
+ * Exported for `download.test.mts`.
+ */
+export function backgroundImagesOf(typings: string, templates: readonly Template[]): Record<number, string> {
+  const images = new Map(
+    templates.flatMap(({ data }) => {
+      const { locationCard, imageUrl } = data.locationCardSettings ?? {};
+
+      return locationCard === undefined || imageUrl === undefined || imageUrl === '' ? [] : [[locationCard, imageUrl]];
+    }),
+  );
+
+  const pictures: Record<number, string> = {};
+
+  for (const [card, number] of locationCardsOf(typings)) {
+    const image = images.get(card);
+
+    if (image !== undefined) {
+      pictures[number] = image;
+    }
+  }
+
+  return pictures;
 }
 
 /**
@@ -1054,6 +1084,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     costumes: costumesOf(typings),
     backgrounds: backgroundsOf(typings, templates),
     backgroundNames: backgroundNamesOf(typings),
+    backgroundImages: backgroundImagesOf(typings, templates),
     profileBackgrounds: profileBackgroundsOf(typings, templates),
   }));
 
@@ -1066,6 +1097,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     moveTypes,
     backgrounds: protocol.backgrounds,
     backgroundNames: protocol.backgroundNames,
+    backgroundImages: protocol.backgroundImages,
     profileBackgrounds: protocol.profileBackgrounds,
     species: [...new Set(forms.map((f) => f.species))],
     speciesIcons,

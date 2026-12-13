@@ -255,4 +255,8 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   expect(drawn(1, ['max'], { max: 'gigantamax' })).toMatchObject({ max: 'gigantamax', species: 'Pikachu' });
   expect(drawn(2, ['species'])).toMatchObject({ background: 'none' });
   expect(drawn(2, ['background'])).toMatchObject({ background: 'location', species: 'Marowak' });
+
+  // Its art goes with it: drawn behind a group of one background, and behind no group that leaves backgrounds apart.
+  expect(drawn(2, ['background'])).toMatchObject({ backgroundImage: 'lc_CitySafari2023_barcelona_2023' });
+  expect(drawn(2, ['species'])).toMatchObject({ backgroundImage: null });
 });

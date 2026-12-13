@@ -1445,6 +1445,28 @@ body[data-page='search'] {
     place-items: center;
   }
 
+  /**
+   * A background's art fills the stage behind the Pokémon, cropped from the top: the bottom sixth of every picture is
+   * clear, and a stage is wider than it is tall, so the crop takes the clear strip off.
+   */
+
+  .mon .stage.art {
+    border-radius: 8px;
+    background: var(--art) center top / cover no-repeat;
+  }
+
+  /* Over the art, the marks sit in from its corners on a pale disc, so a busy picture cannot hide them. */
+
+  .mon .stage.art .overlays {
+    margin: 4px;
+  }
+
+  .mon .stage.art .overlay {
+    padding: 2px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 85%);
+  }
+
   .mon .overlays.bottom-left,
   .mon .overlays.bottom-right {
     position: absolute;

@@ -17,6 +17,12 @@ const POGO_ASSETS = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/ma
 
 export const ICON_BASE = `${POGO_ASSETS}${encodeURI(ICON_DIR)}/`;
 
+/**
+ * A background's picture by the name the game master's `imageUrl` gives it, as `pogo_assets` keeps it: 512×512, the
+ * art filling all but the bottom sixth, which is clear.
+ */
+export const backgroundArt = (image: string) => `${POGO_ASSETS}Images/LocationCards/${encodeURIComponent(image)}.png`;
+
 /** How many icons to fetch at once. Each is some 24 KB, so the time goes on round trips rather than bytes. */
 export const FETCH_BATCH = 16;
 
