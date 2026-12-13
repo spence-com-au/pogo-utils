@@ -65,3 +65,6 @@
   Search intro does not. How the code works stays in its comments unless it changes what the reader types or presses,
   and so does the comments' voice — `either way round`, `brackets and all` and `a pill apiece` read well in a doc
   comment and trip a reader of the page.
+- **Use the words in `GLOSSARY.md`.** Write code, comments, commit messages and pull requests in its terms, and add an
+  entry when a change brings in a new one. Where it qualifies a word, as _event feed_ against _nearby feed_, use the
+  qualified name.
