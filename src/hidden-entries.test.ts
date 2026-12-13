@@ -33,7 +33,7 @@ test('a stored list keeps its names and drops anything else', () => {
 });
 
 /**
- * Pier 39 has a track and a waypoint under the one name, so hiding the track must leave the waypoint: each kind is
+ * Pier 39 has a route and a waypoint under the one name, so hiding the route must leave the waypoint: each kind is
  * its own key, and a toggle writes only its own.
  */
 test('a toggle hides an entry of its own kind, and a second shows it again', () => {

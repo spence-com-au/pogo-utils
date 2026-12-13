@@ -111,7 +111,7 @@ test('a pill says the label its term said, so a card and the catalogue agree', (
   expect(leafLabel({ kind: 'range', id: 'cp', from: null, to: null, negated: false })).toBe(range('cp').label);
 });
 
-test('a pill names the group of a term that says little on its own', () => {
+test('a pill names the category of a term that says little on its own', () => {
   expect(leafLabel(yes('kanto'))).toBe('Region: Kanto');
   expect(leafLabel(yes('star4'))).toBe('Appraisal: 4 ★');
   expect(leafLabel(yes('xl'))).toBe('Size: XL');

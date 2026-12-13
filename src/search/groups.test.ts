@@ -12,7 +12,7 @@ import { sprites } from './results.js';
 import type { GroupField, Sort } from './view.js';
 import { expect, test } from 'vitest';
 
-/** A group as its card reads: the label, then how many it holds. */
+/** A results group as its card reads: the label, then how many it holds. */
 const card = ({ label, rows }: ResultsGroup) => `${label.map(({ text: word }) => word).join(' · ')} ×${rows.length}`;
 
 /** The cards the fixture groups into by `fields`, in `sort`'s order. */

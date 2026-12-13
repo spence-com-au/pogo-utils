@@ -139,13 +139,13 @@ test('a <pgr:event> carries no attribute but temporary="true", and only in an en
   ).toEqual(['t.gpx:4: <pgr:event> is temporary outside the <extensions> of a <trk> or <wpt>']);
 });
 
-test('a track needs two points to draw, and an emptied one is skipped rather than checked', () => {
-  // Reported once: a track of one point is turned down for its points, not a second time as an entry.
+test('a route needs two points to draw, and an emptied one is skipped rather than checked', () => {
+  // Reported once: a route of one point is turned down for its points, not a second time as an entry.
   expect(problemsIn(trk(`<name>There</name>${ext(AUSTRALIA)}`, 1))).toEqual([
     't.gpx:4: <trk> has 1 <trkpt> — expected at least 2',
   ]);
 
-  // A cleared track is what an export leaves, and the viewer skips it — so it needs no name or country. A file of
+  // A cleared route is what an export leaves, and the viewer skips it — so it needs no name or country. A file of
   // nothing else, though, has no entry at all.
   const emptied = trk('', 0);
 

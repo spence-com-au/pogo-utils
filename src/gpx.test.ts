@@ -32,8 +32,8 @@ const first = (doc: Document, tag: string) => {
 /**
  * The direct-child rule, which is the whole reason these readers do not use `querySelector`. A gpx.studio file carries
  * `<metadata><author><name>` above the entries, and a `<trkpt>` may carry extensions of its own — so a reader walking
- * descendants would hand a track the author's name or a point's variant. Both decoys sit in this one tree, the author's
- * name first in document order so a descendant search would find it before the track's own.
+ * descendants would hand a route the author's name or a point's variant. Both decoys sit in this one tree, the author's
+ * name first in document order so a descendant search would find it before the route's own.
  */
 test('a name and an extension field are read from the element itself, not its descendants', () => {
   const doc = gpx(
@@ -148,10 +148,10 @@ test.for([
 
 /**
  * The emptied `<trk>` gpx.studio writes for a cleared route is skipped here so that both consumers skip it alike. A
- * `<trk>` that kept a single point is a different thing and is yielded — it is a track that cannot be *drawn*, which is
+ * `<trk>` that kept a single point is a different thing and is yielded — it is a route that cannot be *drawn*, which is
  * the viewer's rule rather than the format's, so `loadGpxFile` is what rejects it.
  */
-test('eachTrack skips an emptied track and yields a single-point one', () => {
+test('eachTrack skips an emptied route and yields a single-point one', () => {
   const doc = gpx(
     '<trk><name>Cleared</name></trk>' +
       '<trk><name>One Point</name><trkseg><trkpt lat="1" lon="2"/></trkseg></trk>' +
@@ -163,8 +163,8 @@ test('eachTrack skips an emptied track and yields a single-point one', () => {
   expect(tracks.map(({ trkpts }) => trkpts.length)).toEqual([1, 2]);
 });
 
-/** Every `<trkpt>` the track holds, across however many `<trkseg>` the file split them into. */
-test('eachTrack pairs a track with its points from every segment', () => {
+/** Every `<trkpt>` the route holds, across however many `<trkseg>` the file split them into. */
+test('eachTrack pairs a route with its points from every segment', () => {
   const doc = gpx(
     '<trk><name>Split</name>' +
       '<trkseg><trkpt lat="1" lon="2"/></trkseg>' +
@@ -316,7 +316,7 @@ test('entryGpx writes the one entry asked for and none of its neighbours', () =>
 });
 
 /** A `<wpt>` is the other thing a file holds, and is lifted out the same way — one function, not one per tag. */
-test('entryGpx writes a waypoint as readily as a track', () => {
+test('entryGpx writes a waypoint as readily as a route', () => {
   const doc = gpx(
     '<wpt lat="-27.46958" lon="153.025357"><name>Brisbane</name>' +
       '<extensions><pgr:country>Australia</pgr:country></extensions></wpt>',
