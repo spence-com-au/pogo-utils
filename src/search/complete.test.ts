@@ -16,6 +16,7 @@ import {
   keptBy,
   offers,
   ownedBy,
+  possible,
   restOf,
   startsClause,
   taken,
@@ -27,6 +28,7 @@ import { read } from './parse.js';
 import { CATEGORIES, RANGES, TERMS_BY_ID } from './terms.js';
 import { arranged, isGroup, leafText } from './tree.js';
 import { JUDGE, ROWS } from '../testing/export.js';
+import { DATA } from '../testing/game-master.mts';
 
 /** The rows a word is offered, as what each writes. */
 const writes = (typed: string) => completions(typed).map((row) => row.writes);
@@ -536,8 +538,9 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
     ball: ['Poké Ball', 'Great Ball'],
   });
 
-  // A ball is written in lower case with its accent kept, which `ball(…)` folds away as it matches.
-  expect(take('ball(po|)', 'poké ball', owned)).toBe('ball(poké ball)|');
+  // A ball is written as the export spells it, capitals and accent kept, which `ball(…)` folds away as it matches.
+  expect(take('ball(po|)', 'Poké Ball', owned)).toBe('ball(Poké Ball)|');
+  expect(take('ball(premier|)', 'Premier Ball', { ball: ['Premier Ball'] })).toBe('ball(Premier Ball)|');
 
   // An event's key is offered with its underscores as spaces, and is found by the words a reader would type for it.
   expect(offeredAt('event(community d|', owned).map((row) => row.label)).toEqual(['community day snivy event name']);
@@ -546,20 +549,56 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
 
   // A tag call is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
   expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);
-  expect(take('tag(pv|)', 'pvp great', owned)).toBe('tag(pvp great)|');
+  expect(take('tag(pv|)', 'PvP Great', owned)).toBe('tag(PvP Great)|');
 
   // All of them before anything is typed; then those starting with what was, ahead of those that hold it.
   expect(offeredAt('costume(|', owned).map((row) => row.label)).toEqual(['Holiday 2022', 'Gofest 2026 Cap Red']);
   expect(offeredAt('costume(2026|', owned).map((row) => row.label)).toEqual(['Gofest 2026 Cap Red']);
   expect(offeredAt('nickname(pv|', owned).map((row) => row.label)).toEqual(['pvp: ultra', 'Great PvP']);
 
-  // Written as a call can hold it: in lower case, with the punctuation a call refuses turned to a space.
+  // Written as a call can hold it: in the export's own case, with the punctuation a call refuses turned to a space.
   expect(take('nickname(ul|)', 'pvp ultra', owned)).toBe('nickname(pvp ultra)|');
   expect(read('nickname(pvp ultra)').error).toBeNull();
 
   // Nothing for a call that takes no name, nor for a name the export does not hold.
   expect(offeredAt('iv(4|', owned)).toEqual([]);
   expect(offeredAt('costume(|')).toEqual([]);
+});
+
+test('with no export open, the calls are offered every costume, form and ball the game has', () => {
+  const owned = possible(DATA);
+  const labels = (text: string) => offeredAt(text, owned).map((row) => row.label);
+
+  // The costume forms and the costumes only the artwork knows, once each, in alphabetical order.
+  expect(owned.costume).toContain('Gofest 2026 Cap Red');
+  expect(owned.costume).toContain('Holiday 2016');
+  expect(new Set(owned.costume).size).toBe(owned.costume?.length);
+  expect(owned.costume).toEqual([...(owned.costume ?? [])].sort((one, other) => one.localeCompare(other)));
+
+  // The forms that are not costumes, and every ball in the game's own order, the two Safari Balls as one.
+  expect(owned.form).toContain('Alola');
+  expect(owned.form).toContain('R');
+  expect(owned.form).not.toContain('Gofest 2026 Cap Red');
+  expect(owned.ball).toEqual([
+    'Poké Ball',
+    'Great Ball',
+    'Ultra Ball',
+    'Master Ball',
+    'Premier Ball',
+    'Beast Ball',
+    'GO Safari Ball',
+  ]);
+
+  // All of them, whatever the rest of the query says, there being no Pokémon to narrow them by; typing narrows them.
+  expect(labels('species(pikachu) & costume(|')).toEqual(owned.costume);
+  expect(labels('costume(cap r|')).toEqual(['Gofest 2026 Cap Red']);
+  expect(labels('ball(|')).toEqual(owned.ball);
+
+  // Only an export names nicknames, tags and events, and the costumes and forms wait for the game master.
+  expect(labels('nickname(|')).toEqual([]);
+  expect(labels('tag(|')).toEqual([]);
+  expect(labels('event(|')).toEqual([]);
+  expect(possible(null)).toEqual({ costume: [], form: [], ball: owned.ball });
 });
 
 test('a call is offered every costume, form, tag, event or ball, the list scrolling past what fits', () => {

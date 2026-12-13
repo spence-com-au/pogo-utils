@@ -51,7 +51,7 @@ import { ticked } from '../ticked.js';
 import { stepped, tabbed } from '../search/species.js';
 import type { Judge } from '../search/stand-in.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID, type Range } from '../search/terms.js';
-import { boxText, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
+import { boxText, pick, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
 import { asCards, cardsOf } from '../search/cards.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import {
@@ -63,6 +63,7 @@ import {
   keptBy,
   offers,
   ownedBy,
+  possible,
   restOf,
   startsClause,
   taken,
@@ -191,26 +192,30 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** Where the caret goes once the box has drawn the text it belongs in: into a box just opened, or after a row. */
   const [caretAt, setCaretAt] = useState<number | null>(null);
 
-  /**
-   * The costumes, forms, nicknames and tags the export holds, which the values of the four atoms that look for a name
-   * are offered from. Nothing while no export is open, when there is nothing for those atoms to search either.
-   */
   const { rows } = useInventory();
-  const owned = useMemo(() => ownedBy(rows ?? []), [rows]);
 
   /**
    * The game data the export was read against, fetched once by the read and so answered from memory here, and the
    * judge over the export's Pokémon: the results are what it finds, and inside a call's brackets the box offers the
-   * names on the Pokémon the rest of the query finds.
+   * names on the Pokémon the rest of the query finds. With no export open it is fetched once the box is opened instead,
+   * for the costumes and forms the box offers in place of the export's.
    */
   const [data, setData] = useState<GameData | null>(null);
   const held = rows !== null;
 
   useEffect(() => {
-    if (held) {
-      gameData().then(setData, (cause: unknown) => console.error(`game data: ${said(cause)} — no results to show`));
+    if (held || editing) {
+      gameData().then(setData, (cause: unknown) =>
+        console.error(`game data: ${said(cause)} — ${held ? 'no results to show' : 'no costumes or forms to offer'}`),
+      );
     }
-  }, [held]);
+  }, [held, editing]);
+
+  /**
+   * The costumes, forms, nicknames, tags, events and balls the export holds, which the values of the six atoms that
+   * look for a name are offered from. While no export is open, every costume, form and ball the game has.
+   */
+  const owned = useMemo(() => (rows === null ? possible(data) : ownedBy(rows)), [rows, data]);
 
   const judge = useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]);
 
@@ -311,6 +316,18 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   useEffect(() => {
     document.getElementById(`suggestion-${active}`)?.scrollIntoView({ block: 'nearest' });
   }, [active]);
+
+  /**
+   * A call's values offered again once what they come from changes under the caret: the game master landing after the
+   * reader has already typed `costume(`, or an export opened while they type.
+   */
+  useEffect(() => {
+    const input = inputRef.current;
+
+    if (input !== null && word?.atom !== undefined) {
+      offer(input.value, input.selectionStart ?? input.value.length, false);
+    }
+  }, [owned]);
 
   /**
    * The caret put where it was asked for, once the text it belongs in is in the box. A layout effect, so the reader
@@ -759,7 +776,22 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         <select
           value={bound === null ? '' : String(bound)}
           aria-label={`${range.label}, ${EDGES[edge]}`}
-          onChange={(event) => write(event.currentTarget.value)}
+          onChange={(event) => {
+            const level = readBound(event.currentTarget.value, range);
+
+            // A level past the other end carries that end along, which `pick` says more of.
+            edit((tree) =>
+              update(tree, path, (node) => {
+                if (node.kind !== 'range') {
+                  return node;
+                }
+
+                const [from, to] = pick(edge, level, node.from, node.to);
+
+                return { ...node, from, to };
+              }),
+            );
+          }}
         >
           {pickable(range, edge, bound, other).map(({ level, name }) => (
             <option key={level ?? 'any'} value={level === null ? '' : String(level)}>
@@ -886,8 +918,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         <h1 class="sr">Search Strings</h1>
         <p class="sub">
           Build a search string for Pokémon GO's storage screen. Type a term or a Pokémon into the box and pick it from
-          the list. Connect your phone or open your PGSharp export with 📱 in the top bar to see which of your Pokémon
-          match.
+          the list.
         </p>
       </header>
 

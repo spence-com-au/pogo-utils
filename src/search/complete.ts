@@ -11,7 +11,8 @@
  * what there was to read. And a caret between an atom's brackets is offered values for it: the species for `species(…)`
  * and `family(…)`, and the costumes, forms, nicknames, tags, events and balls of the reader's own export for the six
  * atoms that look for those. Where the rest of the query has to hold as well, those come from the Pokémon it finds, so
- * `species(unown) & form(` is offered Unown's letters and no other form (`restOf`).
+ * `species(unown) & form(` is offered Unown's letters and no other form (`restOf`). With no export open, every costume,
+ * form and ball the game has is offered in their place (`possible`).
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
  * an empty call, every named level by its own word and the move slots — with the species list behind them.
@@ -23,7 +24,8 @@ import { PUNCTUATION, read, words } from './parse.js';
 import { matching, suggestions, written as speciesTerm } from './species.js';
 import { CATEGORIES, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
 import { isGroup, leafText, spanned, whole, type Node } from './tree.js';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { GameData } from '../core/game-master.mts';
+import { BALLS, type Row } from '../tools/inventory/snapshot.mts';
 
 /** One row the box offers. */
 export interface Completion {
@@ -392,28 +394,28 @@ export function completions(typed: string): Completion[] {
 export type Owned = Readonly<Record<string, readonly string[]>>;
 
 /**
- * A name as a call's value can hold it: lower case, as every row writes, with the game's punctuation turned to spaces,
- * which a name the export holds can carry — a nickname can be anything — and a call refuses or would end at. Read off
- * `parse.js`'s own list, so a mark added there is kept out of a value without a second edit here. A text value is
- * matched with its punctuation folded away anyway, so `pvp: great` and `pvp great` find the same Pokémon.
+ * A name as a call's value can hold it, with the game's punctuation turned to spaces, which a name the export holds can
+ * carry — a nickname can be anything — and a call refuses or would end at. Read off `parse.js`'s own list, so a mark
+ * added there is kept out of a value without a second edit here. A text value is matched with its punctuation and case
+ * folded away anyway, so `pvp: great` and `PvP Great` find the same Pokémon, which leaves the name's own capitals to
+ * keep: `ball(Premier Ball)` reads as the export spells it.
  */
 const callable = (name: string) =>
   [...name]
     .map((character) => (Object.hasOwn(PUNCTUATION, character) ? ' ' : character))
     .join('')
     .replace(/\s+/gu, ' ')
-    .trim()
-    .toLowerCase();
+    .trim();
 
 /**
- * The names on the rows, the one on the most rows first. Two that a call would write alike are one name, spelt the way
- * it was first met.
+ * The names, each with how many times it was met. Two that a call would write alike are one name, spelt the way it was
+ * first met.
  */
-function tally(names: readonly string[]) {
+function distinct(names: readonly string[]) {
   const counts = new Map<string, { name: string; count: number }>();
 
   for (const name of names) {
-    const value = callable(name);
+    const value = callable(name).toLowerCase();
     const seen = counts.get(value);
 
     if (value === '') {
@@ -423,10 +425,20 @@ function tally(names: readonly string[]) {
     counts.set(value, { name: seen?.name ?? name, count: (seen?.count ?? 0) + 1 });
   }
 
-  return [...counts.values()]
+  return [...counts.values()];
+}
+
+/** The names on the rows, the one on the most rows first. */
+const tally = (names: readonly string[]) =>
+  distinct(names)
     .sort((one, other) => other.count - one.count || one.name.localeCompare(other.name))
     .map(({ name }) => name);
-}
+
+/** The names in alphabetical order. */
+const alphabetical = (names: readonly string[]) =>
+  distinct(names)
+    .map(({ name }) => name)
+    .sort((one, other) => one.localeCompare(other));
 
 /** What an export holds for the atoms that look for a name. */
 export const ownedBy = (rows: readonly Row[]): Owned => ({
@@ -441,6 +453,21 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
 });
 
 /**
+ * What a call's value is offered from while no export is open: every costume and form the game master has, in
+ * alphabetical order, and every ball, Poké Ball first. Nothing for nicknames, tags and events, which only an export
+ * can name, nor for costumes and forms until the game master has loaded. With no Pokémon to judge, the rest of the
+ * query narrows none of these.
+ */
+export const possible = (data: GameData | null): Owned => ({
+  costume: alphabetical([
+    ...(data?.forms ?? []).flatMap((form) => (form.costume && form.form !== null ? [form.form] : [])),
+    ...(data?.costumeIcons ?? []).map((costume) => costume.name),
+  ]),
+  form: alphabetical((data?.forms ?? []).flatMap((form) => (!form.costume && form.form !== null ? [form.form] : []))),
+  ball: distinct(Object.values(BALLS)).map(({ name }) => name),
+});
+
+/**
  * What a call's value is offered from where the rest of the query narrows it to these Pokémon: what `ownedBy` reads off
  * them, and their species, which a call is otherwise offered the whole dex of. `family(…)` goes on offering the dex,
  * since a family reaches past the Pokémon found: `+charmander` finds a Charizard.
@@ -452,8 +479,8 @@ export const keptBy = (rows: readonly Row[]): Owned => ({
 
 /**
  * The names a value being typed could be, those starting with it first. The species come from the dex, as the rows of
- * a word do, but where the rest of the query has narrowed them to the Pokémon it finds; the rest from the export, all
- * of them while nothing is typed, which is how a reader finds which costumes or tags they have.
+ * a word do, but where the rest of the query has narrowed them to the Pokémon it finds; the rest from `owned`, all of
+ * them while nothing is typed, which is how a reader finds which costumes or tags they have.
  */
 function named(atom: string, typed: string, owned: Owned) {
   if (atom === 'family' || (atom === 'species' && owned.species === undefined)) {
@@ -471,7 +498,8 @@ function named(atom: string, typed: string, owned: Owned) {
 
 /**
  * The rows the value of a call is offered, each closing the call where it is still open and leaving the caret past
- * its `)`, the value being finished once it is taken.
+ * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
+ * is, and the rest as the export spells them.
  */
 function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const label = ATOMS.get(word.atom)?.label ?? word.atom;
@@ -479,7 +507,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   return named(word.atom, word.typed.trim(), owned)
     .slice(0, word.atom === 'nickname' || word.atom === 'species' ? MANY : Infinity)
     .map((name) => {
-      const value = callable(name);
+      const value = word.atom === 'family' || word.atom === 'species' ? callable(name).toLowerCase() : callable(name);
 
       return { writes: word.closed ? value : `${value})`, label: name, kind: label, caret: value.length + 1 };
     });

@@ -10,7 +10,7 @@ import { expect, test } from 'vitest';
 import { leafText } from './tree.js';
 import { type Range } from './terms.js';
 import { range } from '../testing/search.js';
-import { boxText, pickable, readBound } from './controls.js';
+import { boxText, pick, pickable, readBound } from './controls.js';
 
 /**
  * A number typed into one of a span pill's boxes, a digit at a time: what the box shows while the caret is in it, what
@@ -114,33 +114,41 @@ test('no pick takes a span that says something to one that says nothing', () => 
     bounds.flatMap((to) =>
       (['from', 'to'] as const).flatMap((edge) =>
         pickable(which, edge, edge === 'from' ? from : to, edge === 'from' ? to : from)
-          .map(({ level }) => (edge === 'from' ? ([level, to] as const) : ([from, level] as const)))
-          .filter((next) => covers(...next) && !covers(from, to))
-          .map((next) => ({ from, to, picked: `${edge}=${next[edge === 'from' ? 0 : 1]}`, wrote: write(which, next) })),
+          .map(({ level }) => ({ level, next: pick(edge, level, from, to) }))
+          .filter(({ next }) => covers(...next) && !covers(from, to))
+          .map(({ level, next }) => ({ from, to, picked: `${edge}=${level}`, wrote: write(which, next) })),
       ),
     ),
   );
 
   /*
    * The refusals above are one direction only, and a `pickable` answering just the blank and the bound would satisfy
-   * every one of them while making a span impossible to narrow. So the levels between the ends are asserted too, from
-   * a mid-state rather than the blank pill the three probes beside it read: with the lowest on two the highest offers
-   * two, three and four — two for the span whose ends meet, and not five, which is the ceiling it never offers.
+   * every one of them while making a span impossible to move. So the levels are asserted too, from `buddy4`, both ends
+   * on four: each end offers every level, the far side of the other end and the limits included, since with the other
+   * end on four neither limit covers the range, and a pick over there carries that end along rather than turning the
+   * span round.
    */
-  const narrowing = pickable(which, 'to', null, 2)
-    .map(({ level }) => level)
-    .filter((level) => level !== null);
+  const levels = (edge: 'from' | 'to') =>
+    pickable(which, edge, 4, 4)
+      .map(({ level }) => level)
+      .filter((level) => level !== null);
+
+  const moved = { up: write(which, pick('from', 5, 4, 4)), down: write(which, pick('to', 2, 4, 4)) };
 
   expect({
     opened,
-    narrowing,
+    lowest: levels('from'),
+    highest: levels('to'),
+    moved,
     anyLevel: pickable(which, 'from', null, null).some(({ level }) => level === null),
     floorAtHighest: pickable(which, 'to', null, null).some(({ level }) => level === floor),
     ceilingAtLowest: pickable(which, 'from', null, null).some(({ level }) => level === which.max),
     states: bounds.length ** 2,
   }).toEqual({
     opened: [],
-    narrowing: [2, 3, 4],
+    lowest: [0, 1, 2, 3, 4, 5],
+    highest: [0, 1, 2, 3, 4, 5],
+    moved: { up: write(which, [5, 5]), down: write(which, [2, 2]) },
     anyLevel: true,
     floorAtHighest: true,
     ceilingAtLowest: true,
@@ -176,7 +184,7 @@ test('every state the ends can hold empties, in no more than three picks', () =>
 
       for (const edge of ['from', 'to'] as const) {
         for (const { level } of pickable(which, edge, edge === 'from' ? from : to, edge === 'from' ? to : from)) {
-          const next = (edge === 'from' ? [level, to] : [from, level]) as readonly [number | null, number | null];
+          const next = pick(edge, level, from, to);
 
           if (!depths.has(seen(next))) {
             depths.set(seen(next), depth + 1);
