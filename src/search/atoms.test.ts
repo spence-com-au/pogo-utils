@@ -103,6 +103,21 @@ test('a space between the name and `(` falls through to the ordinary grammar, no
   expect(refusal).not.toMatch(/costume\(/);
 });
 
+test('an unknown name touching `(` is refused as no such function, not as a missing operator', () => {
+  expect(refusedFor('foo()')).toBe('There is no function called `foo`');
+  expect(refusedFor('shiny&!bar(x)')).toBe('There is no function called `bar`');
+
+  // Inside a group too, where the grammar alone would have said the group's `(` is never closed.
+  expect(refusedFor('(shiny,foo(x))')).toBe('There is no function called `foo`');
+
+  // A term can hold spaces, and only its last word is the call's name — which, where it is a known one, is fine.
+  expect(refusedFor('shiny foo(x)')).toBe('There is no function called `foo`');
+  expect(refusedFor('shiny costume(pikachu)')).toBe('An `&` or a `,` is missing in front of `costume`');
+
+  // A space before the `(` is still a group with no operator in front of it.
+  expect(refusedFor('foo (x)')).toMatch(/missing in front of `\(`/);
+});
+
 test('an explicit operator between the name and `(` keeps `(` as a grouping bracket', () => {
   // The companion case: with an operator between them, `costume` is the chip term and `(pikachu)` is a group — a
   // reader who wants both can combine them that way without triggering the atom rule.
