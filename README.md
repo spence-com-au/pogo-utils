@@ -5,7 +5,7 @@ application and reached from a shared top tab bar:
 
 - **Events** (`#/events`) — a calendar of current and upcoming in-game events, also published as a calendar
   subscription.
-- **Map** (`#/map`) — an interactive map of GPX walking tracks and teleport waypoints.
+- **Map** (`#/map`) — an interactive map of GPX walking routes and teleport waypoints.
 - **Search** (`#/search`) — a builder for the strings the game's own Pokémon search box takes, which shows the Pokémon
   of yours a search finds, read from PGSharp's export.
 - **Pokédex** (`#/pokedex`) — every species and its forms: what is in the game, which have a shiny and which hunts still
@@ -120,7 +120,7 @@ of a label:
 </trk>
 ```
 
-A country's file holds every entry in it, waypoints first and then tracks. That grouping is the format's rather than a
+A country's file holds every entry in it, waypoints first and then routes. That grouping is the format's rather than a
 preference: `gpxType` in [the schema](resources/gpx.xsd) is an `xsd:sequence` of `metadata?`, `wpt*`, `rte*`, `trk*`,
 `extensions?`, so a validator that has read a `<trk>` is already past the `wpt` particle and a waypoint below one
 matches nothing left — `pnpm lint:xml` rejects the file. Within each kind entries are sorted by `<name>`, and

@@ -273,8 +273,10 @@ const ORDER = [
   'size',
 ];
 
-/** The categories in `ORDER`, and any it leaves out after them, so that a category added to `terms.js` is still
- * offered. */
+/**
+ * The categories in `ORDER`, and any it leaves out after them, so that a category added to `terms.js` is still
+ * offered.
+ */
 const ORDERED: readonly Category[] = [
   ...ORDER.flatMap((id) => CATEGORIES.filter((category) => category.id === id)),
   ...CATEGORIES.filter((category) => !ORDER.includes(category.id)),

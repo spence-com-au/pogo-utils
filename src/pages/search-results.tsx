@@ -883,8 +883,10 @@ export function Results({
   data: GameData | null;
   judge: Judge | null;
 
-  /** Whether the search holds a function only the export can answer, so Copy is off and a stand-in is offered. An open
-   * group is offered one whatever the search holds. */
+  /**
+   * Whether the search holds a function only the export can answer, so Copy is off and a stand-in is offered. An open
+   * results group is offered one whatever the search holds.
+   */
   local: boolean;
   onGroup: (group: GroupField[]) => void;
   onSort: (sort: Sort) => void;
