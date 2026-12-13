@@ -51,7 +51,7 @@ import { ticked } from '../ticked.js';
 import { stepped, tabbed } from '../search/species.js';
 import type { Judge } from '../search/stand-in.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID, type Range } from '../search/terms.js';
-import { boxText, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
+import { boxText, pick, pickable, readBound, type Edge, type Typed } from '../search/controls.js';
 import { asCards, cardsOf } from '../search/cards.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import {
@@ -759,7 +759,22 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         <select
           value={bound === null ? '' : String(bound)}
           aria-label={`${range.label}, ${EDGES[edge]}`}
-          onChange={(event) => write(event.currentTarget.value)}
+          onChange={(event) => {
+            const level = readBound(event.currentTarget.value, range);
+
+            // A level past the other end carries that end along, which `pick` says more of.
+            edit((tree) =>
+              update(tree, path, (node) => {
+                if (node.kind !== 'range') {
+                  return node;
+                }
+
+                const [from, to] = pick(edge, level, node.from, node.to);
+
+                return { ...node, from, to };
+              }),
+            );
+          }}
         >
           {pickable(range, edge, bound, other).map(({ level, name }) => (
             <option key={level ?? 'any'} value={level === null ? '' : String(level)}>
