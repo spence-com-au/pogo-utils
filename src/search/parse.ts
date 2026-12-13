@@ -218,7 +218,7 @@ function tokenise(text: string): Token[] {
     }
 
     /*
-     * A registered atom name immediately touching `(` is the function-call atom. Nothing can intervene — a space
+     * A registered atom name immediately touching `(` is an atom. Nothing can intervene — a space
      * between name and paren leaves the word with trailing whitespace, which `word === word.trimEnd()` refuses, so
      * the name falls through as a term and the `(` opens a group.
      */

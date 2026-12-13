@@ -13,8 +13,9 @@ import FILTERS from './filters.js';
 import SHINY_POKEMON from '../filters/shiny.js';
 import type Pokemon from '../pokemon/pokemon.js';
 
-/** One feed filter by the name PGSharp shows it under. It throws rather than narrowing: a feed gone is a precondition.
- * */
+/**
+ * One feed filter by the name PGSharp shows it under. It throws rather than narrowing: a feed gone is a precondition.
+ */
 function feed(name: string) {
   const found = FILTERS.find((filter) => filter.name === name);
 
@@ -25,8 +26,10 @@ function feed(name: string) {
   return found;
 }
 
-/** Every entry of one feed filter keyed by the dex number PGSharp stores it as, which is the only key the backup
- * carries. */
+/**
+ * Every entry of one feed filter keyed by the dex number PGSharp stores it as, which is the only key the PGSharp backup
+ * carries.
+ */
 const byDex = (pokemons: readonly Pokemon[]) => new Map(pokemons.map((pokemon) => [Number(pokemon), pokemon]));
 
 test('every filter writes the same fields in the same order, which is the order PGSharp wrote them in', () => {

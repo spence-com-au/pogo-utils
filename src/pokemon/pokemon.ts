@@ -223,7 +223,8 @@ export default class Pokemon {
   }
 
   /**
-   * One of this species' forms, a name it does not have stopping here rather than reaching the backup as a null.
+   * One of this species' forms, a name it does not have stopping here rather than reaching the PGSharp backup as a
+   * null.
    *
    * One `get` and a check on what came back rather than a `has` then a `get`: nothing at the type level says the two
    * asked the same key, so `get` still answers `Pokemon | undefined` however the `has` went.

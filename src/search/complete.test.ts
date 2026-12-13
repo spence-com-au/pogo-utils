@@ -488,7 +488,7 @@ test('a species atom is offered the species, and taking one closes the atom with
     'chimchar)',
   ]);
 
-  // What a row writes reads back as the call it says.
+  // What a row writes reads back as the atom it says.
   const { tree } = read(take('species(pika|', 'pikachu)').replace('|', ''));
 
   expect(tree && isGroup(tree) ? tree.parts[0] : null).toMatchObject({
