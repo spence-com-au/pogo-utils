@@ -308,7 +308,7 @@ test('a backup carrying no values writes nothing and does not throw', async () =
 });
 
 /**
- * Storage that will not answer is reported rather than swallowed. `persist` swallows it on purpose — a filter chip
+ * Storage that will not answer is reported rather than swallowed. `persist` swallows it on purpose — a type chip
  * still works for the rest of the session — but the same silence here would hand a reader an empty backup, or tell
  * them a restore had happened when nothing was written.
  */

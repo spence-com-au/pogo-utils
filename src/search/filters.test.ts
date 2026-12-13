@@ -56,7 +56,7 @@ test('nothing saved, and storage that will not answer, both read as no filters',
   expect(loadOwnFilters()).toEqual([]);
 });
 
-test('a save is what the next load reads, under the namespace a backup sweeps', () => {
+test('a save is what the next load reads, under the namespace a site backup sweeps', () => {
   expect(storeOwnFilters([shiny, lucky])).toBe(true);
   expect(loadOwnFilters()).toEqual([shiny, lucky]);
   expect(OWN_FILTERS_KEY.startsWith('pogo-utils:')).toBe(true);

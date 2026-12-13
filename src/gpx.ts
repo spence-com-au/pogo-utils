@@ -1,7 +1,7 @@
 /**
- * Reading the GPX files the viewer and the backup builder both consume, in one place so the two agree on what a file
- * says rather than each parsing it their own way. `entryGpx` is the only writer: a stored file holds a whole country,
- * so handing one entry to the clipboard means writing a file for it.
+ * Reading the GPX files the viewer and the PGSharp backup builder both consume, in one place so the two agree on what a
+ * file says rather than each parsing it their own way. `entryGpx` is the only writer: a stored file holds a whole
+ * country, so handing one entry to the clipboard means writing a file for it.
  */
 
 import { fetchOk } from './core/fetch-ok.mts';
@@ -42,8 +42,8 @@ export function parseGpxDocument(text: string): Document {
 
 /**
  * The file's drawable `<trk>` elements paired with their `<trkpt>` list, skipping the emptied `<trk>` gpx.studio writes
- * for a cleared route — so the viewer and the backup builder never disagree about which tracks a file holds. A `<trk>`
- * that kept a single point is a different thing, and is left to each caller to reject.
+ * for a cleared route — so the viewer and the PGSharp backup builder never disagree about which routes a file holds. A
+ * `<trk>` that kept a single point is a different thing, and is left to each caller to reject.
  */
 export function* eachTrack(doc: Document): Generator<{ trk: Element; trkpts: HTMLCollectionOf<Element> }> {
   for (const trk of doc.getElementsByTagName('trk')) {
@@ -124,9 +124,9 @@ export function entryCountry(el: Element): string {
 
 /**
  * An entry's whole name — "Kings Park, Perth, Western Australia, Australia (long)". PGSharp lists and deletes
- * favourites by name, so this is the only identity one has, which is why every part comes from the file rather than
- * the path. The map hides an entry by it for the same reason, so what a reader hides there is what the backup leaves
- * out. Mirrors pgsedit's `entry_name`.
+ * favourites by name, so this is the only identity one has, which is why every part comes from the file rather than the
+ * path. The map hides an entry by it for the same reason, so what a reader hides there is what the PGSharp backup
+ * leaves out. Mirrors pgsedit's `entry_name`.
  */
 export function entryName(el: Element): string {
   const label = `${placeName(el)}, ${entryCountry(el)}`;

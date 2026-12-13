@@ -1,5 +1,5 @@
 /**
- * The GPX route map: every track and waypoint in the repository, drawn on Leaflet and listed in a sidebar grouped by
+ * The GPX route map: every route and waypoint in the repository, drawn on Leaflet and listed in a sidebar grouped by
  * continent and country.
  *
  * Leaflet's stylesheet is not imported here, though this is the only module that needs it: a sheet imported from a
@@ -181,8 +181,8 @@ function CopyButton({ text, title, onCopied }: { text: string; title: string; on
 }
 
 /**
- * One row in the sidebar, before it knows which group will hold it. `hidden` is true when the backup will leave the
- * entry out, from either source: the Map-page eye toggled it, or its event has been dismissed on the Events page.
+ * One row in the sidebar, before it knows which group will hold it. `hidden` is true when the PGSharp backup will leave
+ * the entry out, from either source: the Map-page eye toggled it, or its event has been dismissed on the Events page.
  * `dismissed` says which so the eye's label can name the dismissal and send the reader back to Events to put it back.
  */
 interface Row {
@@ -232,15 +232,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   /**
    * What the reader has hidden from the PGSharp backup, as storage had it when the page opened or as the last toggle
-   * left it. Only the rows say so: the map draws every entry either way, hiding being for the backup.
+   * left it. Only the rows say so: the map draws every entry either way, hiding being for the PGSharp backup.
    */
   const [hidden, setHidden] = useState(loadHidden);
 
   /**
-   * The events the reader has dismissed on the Events page, read once when the page opens. The backup leaves out every
-   * entry added for one of them, so the rows have to say so too — otherwise the eye reads as "Hide" when the entry is
-   * already out, and "Put back" when toggling it will not put it back. Read-only here: dismissing an event is the
-   * Events page's job, and a round trip through this page would only lose the context the badge there carries.
+   * The events the reader has dismissed on the Events page, read once when the page opens. The PGSharp backup leaves
+   * out every entry added for one of them, so the rows have to say so too — otherwise the eye reads as "Hide" when the
+   * entry is already out, and "Put back" when toggling it will not put it back. Read-only here: dismissing an event is
+   * the Events page's job, and a round trip through this page would only lose the context the badge there carries.
    *
    * Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal the browser refused to save —
    * full quota or blocked storage — is still carried from the store's in-memory copy, which a fresh read would miss.
@@ -709,7 +709,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     const continent = COUNTRIES[country]?.continent ?? 'Other';
     const group = byContinent.get(continent);
 
-    // Within each country, tracks and waypoints are interleaved and sorted alphabetically by name.
+    // Within each country, routes and waypoints are interleaved and sorted alphabetically by name.
     held.sort((a, b) => a.name.localeCompare(b.name) || a.dist - b.dist);
 
     if (group === undefined) {
@@ -844,7 +844,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                           {held.map((row) => {
                             const routeClasses = ['route'];
 
-                            // A waypoint carries coordinates where a track carries GPX, which is also what the
+                            // A waypoint carries coordinates where a route carries GPX, which is also what the
                             // stylesheet tells the two apart by — so the one field decides the class, the glyph and
                             // what Copy copies.
                             const place = row.coordStr !== null;
@@ -912,8 +912,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                    * The Search page's eye: open while the entry goes into the PGSharp backup, struck
                                    * through while it is hidden from it. The map draws it either way. Stopped short of
                                    * the row for the reason Copy is. Disabled while the event is dismissed, since
-                                   * toggling the Map-page hide would not change what the backup carries: the event
-                                   * has to be restored on the Events page first.
+                                   * toggling the Map-page hide would not change what the PGSharp backup carries: the
+                                   * event has to be restored on the Events page first.
                                    */}
                                   <button
                                     type="button"

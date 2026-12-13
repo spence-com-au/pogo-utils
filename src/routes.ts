@@ -1,10 +1,10 @@
 /**
- * What a GPX file says to the Routes page, and how far a track goes. `src/pages/map.tsx` holds the Leaflet map and so
+ * What a GPX file says to the Routes page, and how far a route goes. `src/pages/map.tsx` holds the Leaflet map and so
  * cannot be reached outside a browser, where nothing here wants more than an XML tree.
  *
  * The shapes are the viewer's rather than the format's — a `<trk>` becomes something with a `latlngs` Leaflet will
- * draw, where the backup builder's `gpxFavourites` turns the same element into a list of triples PGSharp stores —
- * which is why the two readers are separate and both sit on the primitives in `gpx.ts`.
+ * draw, where the PGSharp backup builder's `gpxFavourites` turns the same element into a list of triples PGSharp stores
+ * — which is why the two readers are separate and both sit on the primitives in `gpx.ts`.
  */
 
 import { byCodeUnit } from './code-unit.js';
@@ -12,16 +12,16 @@ import { MIN_TRKPTS } from './gpx-dialect.js';
 import { eachTrack, entryCoords, entryCountry, entryGpx, entryName, extText, placeName } from './gpx.js';
 
 /**
- * A drawable track as the file gives it. `latlngs` is a list of *pairs* rather than a list of lists, because that is
+ * A drawable route as the file gives it. `latlngs` is a list of *pairs* rather than a list of lists, because that is
  * what Leaflet means by a `LatLngExpression`: an unannotated `[lat, lon]` literal infers `number[]`, which `L.polyline`
  * rejects, where a `[number, number]` tuple is accepted.
  *
- * `gpx` is this one track written back out as a file of its own, for the Copy button to hand over. It is carried here
+ * `gpx` is this one route written back out as a file of its own, for the Copy button to hand over. It is carried here
  * rather than taken off the page's own copy of the fetched text because a stored file holds a whole country: what was
  * read is every route in it, and what was asked for is this one.
  *
  * `fullName` is the whole name `entryName` gives, country and variant included, which is what hiding the route
- * remembers it by and so what the backup leaves it out by.
+ * remembers it by and so what the PGSharp backup leaves it out by.
  */
 export interface Route {
   latlngs: [number, number][];
@@ -57,7 +57,7 @@ export function haversine(a: readonly [number, number], b: readonly [number, num
 }
 
 /**
- * The walked length of a track, summed over consecutive pairs. The previous point is carried rather than read back out
+ * The walked length of a route, summed over consecutive pairs. The previous point is carried rather than read back out
  * of the list by `i - 1`: an index and the length test above it are two questions nothing joins, where holding the
  * point the loop has just had is one.
  *

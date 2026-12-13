@@ -249,7 +249,7 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
 /**
  * The class marking an event's type, so CSS can give each its own colour (the `.type-*` rules in `events.css`). Takes
  * the stable `eventType` slug rather than the human `heading`, and is worn by the card, the calendar's row, the
- * timeline's bar and the filter chip alike, which is what keeps one type reading the same colour in all four.
+ * timeline's bar and the type chip alike, which is what keeps one type reading the same colour in all four.
  */
 export function typeClass(eventType: string) {
   return eventType ? ` type-${eventType}` : '';
