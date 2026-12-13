@@ -16,14 +16,14 @@
  */
 
 import { fold } from '../pokemon/names.js';
-import { type AtomLeaf, atomsIn } from './atoms.js';
+import { atomsIn } from './atoms.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import { loadChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
 import { read } from './parse.js';
 import { builtInTree, fromFragment } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
-import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
+import { type AtomLeaf, group, isGroup, leafText, type Leaf, type Node } from './tree.js';
 
 /**
  * Where the reader's own filters are stored. The key keeps the name they had before they were called filters, so a

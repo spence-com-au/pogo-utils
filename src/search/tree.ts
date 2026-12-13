@@ -50,6 +50,9 @@ export type Leaf =
   | { kind: 'range'; id: string; from: number | null; to: number | null; negated: boolean }
   | { kind: 'atom'; name: string; value: string; negated: boolean };
 
+/** An atom pill. */
+export type AtomLeaf = Extract<Leaf, { kind: 'atom' }>;
+
 /** Several nodes, joined. */
 export interface Group {
   kind: 'group';

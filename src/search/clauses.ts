@@ -31,11 +31,11 @@
  * The one pill written as something else is an atom the game has a term for, which `inGameTerms` writes as that term.
  */
 
-import { ATOMS, type AtomLeaf, atomsIn, NATIVE, type Native } from './atoms.js';
+import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
 import { expanded, FILTER, isReference, lookup, unknown, type Lookup } from './filters.js';
 import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
-import { group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
+import { type AtomLeaf, group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
 /**
  * As many clauses as the distribution is let reach. A query ORing a dozen pairs is 4096 clauses out of 24 pills, and

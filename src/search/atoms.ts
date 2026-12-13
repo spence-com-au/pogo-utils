@@ -33,7 +33,7 @@ import {
   type Stretch,
 } from './kinds.js';
 import { type RangeId } from './terms.js';
-import { isGroup, type Leaf, type Node } from './tree.js';
+import { type AtomLeaf, isGroup, type Leaf, type Node } from './tree.js';
 
 /** True or false where the export settles the atom, null where the row cannot answer. */
 export type Answer = boolean | null;
@@ -95,9 +95,6 @@ export interface Atom {
  * `tag(keep)` and the `#keep` Copy writes for it finding the same Pokémon.
  */
 export const tagged = (typed: string, row: Row): boolean => row.tags.some((tag) => starts(tag, typed));
-
-/** An atom pill. */
-export type AtomLeaf = Extract<Leaf, { kind: 'atom' }>;
 
 /** The punctuation that would mean something outside an atom, and so is refused inside one. */
 const OUTSIDE = /([,&|!;:])/u;
