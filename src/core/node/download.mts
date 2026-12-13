@@ -448,7 +448,7 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'DE': 'de',
   'DECEMBERCDRECAP': 'December Community Day Recap',
   'DIA': 'Día',
-  'DIADELOSMUERTOS': 'Día de Muertos',
+  'DIADELOSMUERTOS': 'Día de los Muertos',
   'EMEA': 'EMEA',
   'GOFEST': 'GO Fest',
   'GOTOUR': 'GO Tour',

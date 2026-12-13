@@ -355,10 +355,6 @@ test('a background the game master crops to bleed is one the profile can show, a
   expect(profileBackgrounds).toEqual([1, 7, 420]);
 });
 
-/**
- * Read from the installed protocol package, as the backgrounds are, so a new version that renumbers the `Costume` enum
- * fails here in its Dependabot pull request rather than at the next vend.
- */
 test('a background is named off its card, its numbering, run-together words and initials read out', () => {
   const names = backgroundNamesOf(
     [
@@ -409,6 +405,10 @@ test('the game masters the site and the tests ship name each background as the i
   expect(DATA.backgroundNames).toEqual(installed);
 });
 
+/**
+ * Read from the installed protocol package, as the backgrounds are, so a new version that renumbers the `Costume` enum
+ * fails here in its Dependabot pull request rather than at the next vend.
+ */
 test('a costume the export gives by number is named as its icon names it, and `_NOEVOLVE` says it cannot evolve', async () => {
   const { costumes } = await load([PLAYER_LEVEL]);
 
