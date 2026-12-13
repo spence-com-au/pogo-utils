@@ -124,14 +124,13 @@ test('each field is read off the Pokémon in the words the card can hold', () =>
 
 test('each background is a card of its own, even where two share a kind or a name', () => {
   const marowak = row(2);
-  const showing = (card: number, index: number): Row => ({
+  const showing = (number: number, index: number): Row => ({
     ...marowak,
     index,
-    backgroundName: DATA.backgroundNames[card] ?? null,
-    raw: { ...marowak.raw, locationCard: card },
+    backgroundName: DATA.backgroundNames[number] ?? null,
   });
 
-  // Cards 76 and 110 are both named `2025 Season 18` off `S18` and `SEASON18`, and are two backgrounds all the same.
+  // Cards 76 and 110 both read `2025 Season 18` off `S18` and `SEASON18`, and the game data names the second apart.
   expect(
     groupsOf(
       [showing(7, 20), showing(7, 21), showing(8, 22), showing(76, 23), showing(110, 24)],
@@ -143,7 +142,7 @@ test('each background is a card of its own, even where two share a kind or a nam
   ).toEqual([
     '2023 Barcelona City Safari ×2',
     '2023 Mexico City City Safari ×1',
-    '2025 Season 18 ×1',
+    '2025 Season 18 (#110) ×1',
     '2025 Season 18 ×1',
   ]);
 });

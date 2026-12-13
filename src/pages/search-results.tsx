@@ -474,8 +474,8 @@ const counted = (count: number) => `${count} Pokémon`;
 /**
  * One group's card, the same lines as a Pokémon's: how many it holds in a badge where a favourite's star would be, the
  * CP left out, the picture of what the group has in common, the first word of its label as the name and the rest where
- * a costume and a background go. The moves line stays, empty, so the card is a Pokémon card's height. The whole card is the button
- * that opens the group, its label telling a screen reader the count the badge shows.
+ * a costume and a background go. The moves line stays, empty, so the card is a Pokémon card's height. The whole card is
+ * the button that opens the group, its label telling a screen reader the count the badge shows.
  */
 function GroupCard({
   group,

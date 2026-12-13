@@ -508,8 +508,12 @@ function cardWord(word: string): string {
 /**
  * Every background's name by its number in the `LocationCard` enum, read off the enum's own name since nothing else
  * names one: `LC_2024_MLB_008` is `2024 MLB 8`, and `LC_SPECIALBACKGROUND_2025_SEASON19` is `2025 Season 19`. A card
- * numbered `1` that no other card shares the rest of its name with drops the number, which says nothing there: `LC_2023_NYC_GOFEST_001` is
- * `2023 NYC GO Fest`.
+ * numbered `1` that no other card shares the rest of its name with drops the number, which says nothing there:
+ * `LC_2023_NYC_GOFEST_001` is `2023 NYC GO Fest`.
+ *
+ * Every name is one card's alone, so Search can tell the backgrounds apart by name: a name read off two cards is given
+ * the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` both read `2025 Season 18`, and the
+ * second is `2025 Season 18 (#110)`.
  *
  * Exported for `download.test.mts`.
  */
@@ -535,10 +539,15 @@ export function backgroundNamesOf(typings: string): Record<number, string> {
 
   const names: Record<number, string> = {};
 
-  for (const [number, name] of named) {
-    const stem = name.slice(0, -2);
+  const taken = new Set<string>();
 
-    names[number] = name.endsWith(' 1') && stems.get(stem) === 1 ? stem : name;
+  for (const [number, name] of named.toSorted(([one], [two]) => one - two)) {
+    const stem = name.slice(0, -2);
+    const short = name.endsWith(' 1') && stems.get(stem) === 1 ? stem : name;
+    const own = taken.has(short) ? `${short} (#${number})` : short;
+
+    taken.add(own);
+    names[number] = own;
   }
 
   return names;

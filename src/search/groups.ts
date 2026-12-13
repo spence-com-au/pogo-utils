@@ -127,9 +127,9 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
   lucky: (row) => flag(row.lucky, 'Lucky', 'Not lucky'),
 
   /*
-   * By which background it shows, each its own group under its name, so a box of GO Fest backgrounds counts each year's
-   * apart. A card the game data has no name for falls back to its kind, in the words the Background pills use, and
-   * null is a card too new for the game data to say even that.
+   * By which background it shows, each its own group under its name, which the game data gives one card alone, so a
+   * box of GO Fest backgrounds counts each year's apart. A card the game data has no name for falls back to its kind,
+   * in the words the Background pills use, and null is a card too new for the game data to say even that.
    */
   background: (row) => {
     if (row.background === 'none') {
@@ -137,7 +137,7 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
     }
 
     if (row.backgroundName !== null) {
-      return { key: `#${row.raw.locationCard}`, word: said(row.backgroundName) };
+      return { key: `#${row.backgroundName}`, word: said(row.backgroundName) };
     }
 
     switch (row.background) {
