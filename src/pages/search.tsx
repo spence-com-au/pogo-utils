@@ -382,10 +382,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * The names a call at the caret is offered from: those on the Pokémon the rest of the query finds, where it narrows
    * the call, and the whole export's where it does not. A Pokémon the judge cannot answer for is kept, as the search
-   * may find it.
+   * may find it. With no export open, those of the game master's that the rest allows.
    */
   function ownedAround(text: string, at: Word | null): Owned {
     const rest = at === null ? null : restOf(text, at);
+
+    if (rest !== null && rows === null) {
+      return possible(data, expanded(rest, known));
+    }
 
     if (rest === null || rows === null || judge === null) {
       return owned;

@@ -83,6 +83,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Category:** A heading of related terms in the catalogue, such as Status or Rarity, with its own hue.
 - **Completion row:** One entry the box offers as the reader types, headed by its kind ("Status", "Type", "Local only").
 - **Detail dialog:** Everything the export holds for one Pokémon, opened from its result card.
+- **Guise:** One way the game has for a Pokémon to look, as the game master lists them: a species in one form, wearing
+  one costume or none. With no export open, the box offers a call's values from the guises the rest of the query allows.
 - **Results group:** The results gathered by **Group by**, one card per group with a count.
 - **Search filter:** A saved query with a name, either a built-in filter (Apex, Legacy moves, Nundo, Safe to transfer,
   Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one.
