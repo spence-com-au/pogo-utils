@@ -370,7 +370,7 @@ function shortSpans(junction: Group['junction'], parts: readonly Node[]): Node[]
     return junction === 'all' ? parts.filter((part) => !taken.includes(part)) : [];
   }
 
-  // One span is a dex pill, the most legible thing to leave on a card. Several are alternatives, so in an `any`
+  // One span is a dex pill, the most legible thing to leave in the layout. Several are alternatives, so in an `any`
   // they go in as themselves and in an `all` they want a group of their own to be alternatives within.
   const written = settled.map((span) => dexPill(span, false));
   const replacement: readonly Node[] =
@@ -493,7 +493,7 @@ function short(node: Node, told: Told): Node {
 /**
  * The tree the same arrangement composes to in fewer characters, and what was done to get there.
  *
- * The tree handed back is for composing and nothing else: the cards and the link go on carrying what the reader
+ * The tree handed back is for composing and nothing else: the layout and the link go on carrying what the reader
  * arranged, so turning the optimiser off puts the original string back rather than having to undo a rewrite.
  *
  * `rewrites` is the pairs worth showing, a reader who cannot see why `charmander` became `4` having been handed a
@@ -522,7 +522,7 @@ const EXACT: Lossy = { numbered: false, fragment: false };
  * The optimiser is offered the state and its answer taken only where it is genuinely shorter than the arrangement
  * written tight, so the toggle can never cost characters and a rewrite that strays is never taken for the spaces alone.
  * Empty does not count as shorter: every star rating at once really does reduce to no clause at all, but a blank output
- * box beside cards full of pills reads as a page that has broken rather than as a search for everything.
+ * box beside a layout full of pills reads as a page that has broken rather than as a search for everything.
  *
  * `unshortened` is the arrangement written out as it stands, brackets and all (`arranged`), which is what the top input
  * seeds from when the reader focuses an empty box: handed `query` with the toggle on, the next keystroke parses the

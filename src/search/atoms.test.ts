@@ -14,7 +14,7 @@ import { treeOf } from '../testing/search.js';
 import { testEveryZone } from '../testing/zones.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { atomsIn, ATOMS, isAtomName, NATIVE } from './atoms.js';
-import { cardsOf } from './cards.js';
+import { layoutOf } from './layout.js';
 import { clausesOf } from './clauses.js';
 import { current } from './optimise.js';
 import { read } from './parse.js';
@@ -226,7 +226,7 @@ test('the atom composes with existing operators', () => {
 
 test('every string the page writes out of atom pills, it reads back into the same string', () => {
   // The round trip `parse.test.ts` sweeps for the game's own pills, held to the atoms as well: an atom is written as
-  // the value it was typed with, so the box can always take back what the cards put in it.
+  // the value it was typed with, so the box can always take back what the layout put in it.
   const written = (query: string) => {
     const { tree, error } = read(query);
 
@@ -1038,16 +1038,16 @@ test('the whole-tree `judge` does not short-circuit atom pills to `yes`', () => 
 
 test('an atom pill has non-null text so `spread` and `size` carry it', () => {
   // Second half of the same regression: `spread()` and `size()` both read a null text as "nothing to write" and
-  // drop the pill, so `cards.ts` laying out a typed query with brackets would lose the atom from the cards.
+  // drop the pill, so `layout.ts` laying out a typed query with brackets would lose the atom from the layout.
   const atom: Leaf = { kind: 'atom', name: 'costume', value: 'Gofest 2026', negated: false };
 
   expect(leafText(atom)).toBe('costume(Gofest 2026)');
 
-  // A typed query that needs to be spread into cards (brackets around an atom) still carries the atom to a pill.
+  // A typed query that needs to be spread into the layout (brackets around an atom) still carries the atom to a pill.
   const tree = treeOf('(costume(Gofest 2026) & shiny) , lucky');
 
-  // The atom shows up somewhere in the laid-out cards — walked here to tolerate however `asCards` arranges them.
-  expect(atomsIn(cardsOf(tree))).toContainEqual(atom);
+  // The atom shows up somewhere in the layout — walked here to tolerate however `asLayout` arranges them.
+  expect(atomsIn(layoutOf(tree))).toContainEqual(atom);
 });
 
 test('a fragment with an unknown atom name drops that pill', () => {

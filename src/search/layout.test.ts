@@ -1,5 +1,5 @@
 /**
- * The cards the Search box lays a query out as, and the trees that arrive in some other shape.
+ * The layout the Search box draws a query as, and the trees that arrive in some other shape.
  *
  * The property everything here rests on is that laying a tree out never changes what it searches for: the string
  * composed from what the box draws has to be the string composed from the tree it came from.
@@ -8,17 +8,17 @@
 import { expect, test } from 'vitest';
 
 import { all, any, named, no, shape, treeOf, yes } from '../testing/search.js';
-import { asCards, cardsOf } from './cards.js';
+import { asLayout, layoutOf } from './layout.js';
 import { compose, emptyState, fromFragment, toFragment } from './query.js';
 import { CLAUSES, clausesOf } from './clauses.js';
 import { isGroup, update, type Group, type Leaf, type Node } from './tree.js';
 
-/** The cards a tree is laid out as, which every test here expects to exist. */
-function cards(tree: Node): Group {
-  const laid = asCards(tree);
+/** The layout a tree is drawn as, which every test here expects to exist. */
+function layout(tree: Node): Group {
+  const laid = asLayout(tree);
 
   if (laid === null) {
-    throw new Error('the tree spread past what a card can hold');
+    throw new Error('the tree spread past what the layout can hold');
   }
 
   return laid;
@@ -26,57 +26,57 @@ function cards(tree: Node): Group {
 
 const written = (tree: Node) => compose({ tree, optimise: false }).query;
 
-test('a tree already in cards is kept as it was arranged', () => {
+test('a tree already laid out is kept as it was arranged', () => {
   const tree = all(yes('shiny'), any(yes('fire'), yes('water')), no('traded'));
 
-  expect(cards(tree)).toEqual(tree);
+  expect(layout(tree)).toEqual(tree);
 });
 
-test('an empty card goes, and a card of one alternative is that pill', () => {
-  expect(shape(cards(all(any(), any(yes('fire')), named('pikachu'))))).toEqual({ all: ['fire', 'pikachu'] });
+test('an empty box goes, and a box of one alternative is that pill', () => {
+  expect(shape(layout(all(any(), any(yes('fire')), named('pikachu'))))).toEqual({ all: ['fire', 'pikachu'] });
 });
 
 test('a link holding an empty group loads without it', () => {
   const { tree } = fromFragment('q=A2_O0_Npikachu');
 
-  expect(shape(cards(tree))).toEqual({ all: ['pikachu'] });
+  expect(shape(layout(tree))).toEqual({ all: ['pikachu'] });
 });
 
 test('a tree with brackets in it is kept as it was arranged, and writes the string its clauses come to', () => {
   const tree = treeOf('(pikachu&shiny),(pumpkaboo&xxl)');
-  const laid = cards(tree);
+  const laid = layout(tree);
 
   expect(shape(laid)).toEqual({ all: [{ any: [{ all: ['pikachu', 'shiny'] }, { all: ['pumpkaboo', 'xxl'] }] }] });
   expect(written(laid)).toBe(written(tree));
 });
 
 test('a group joined the way the one holding it is, or holding one part, says nothing apart from it', () => {
-  expect(shape(cards(all(all(yes('shiny'), yes('lucky')), any(any(yes('fire'), yes('water')), yes('grass')))))).toEqual(
-    { all: ['shiny', 'lucky', { any: ['fire', 'water', 'grass'] }] },
-  );
-  expect(shape(cards(any(all(yes('shiny')), yes('lucky'))))).toEqual({ all: [{ any: ['shiny', 'lucky'] }] });
+  expect(
+    shape(layout(all(all(yes('shiny'), yes('lucky')), any(any(yes('fire'), yes('water')), yes('grass'))))),
+  ).toEqual({ all: ['shiny', 'lucky', { any: ['fire', 'water', 'grass'] }] });
+  expect(shape(layout(any(all(yes('shiny')), yes('lucky'))))).toEqual({ all: [{ any: ['shiny', 'lucky'] }] });
 });
 
 test('an edit inside a pair keeps the pairs, and so does the link it is written to', () => {
-  const laid = cards(treeOf('(pikachu&shiny),(grimer,muk&lucky)'));
+  const laid = layout(treeOf('(pikachu&shiny),(grimer,muk&lucky)'));
 
   // The second pair's `muk` taken out, which leaves its species a pill of their own.
-  const edited = cardsOf(update(laid, [0, 1, 0, 1], () => null));
+  const edited = layoutOf(update(laid, [0, 1, 0, 1], () => null));
 
   expect(shape(edited)).toEqual({ all: [{ any: [{ all: ['pikachu', 'shiny'] }, { all: ['grimer', 'lucky'] }] }] });
-  expect(shape(cards(fromFragment(toFragment({ ...emptyState(), tree: edited })).tree))).toEqual(shape(edited));
+  expect(shape(layout(fromFragment(toFragment({ ...emptyState(), tree: edited })).tree))).toEqual(shape(edited));
 });
 
-test('a root joined with any is one card of alternatives', () => {
-  expect(shape(cards(any(yes('shiny'), yes('lucky'))))).toEqual({ all: [{ any: ['shiny', 'lucky'] }] });
+test('a root joined with any is one box of alternatives', () => {
+  expect(shape(layout(any(yes('shiny'), yes('lucky'))))).toEqual({ all: [{ any: ['shiny', 'lucky'] }] });
 });
 
-test('a tree spreading past what a search box takes has no cards', () => {
+test('a tree spreading past what a search box takes has no layout', () => {
   const pairs = Array.from({ length: 12 }, (_, at) => all(named(`a${at}`), named(`b${at}`)));
 
-  expect(asCards(any(...pairs))).toBeNull();
-  expect(shape(cardsOf(any(...pairs)))).toEqual({ all: [] });
-  expect(shape(cardsOf(all(yes('shiny'))))).toEqual({ all: ['shiny'] });
+  expect(asLayout(any(...pairs))).toBeNull();
+  expect(shape(layoutOf(any(...pairs)))).toEqual({ all: [] });
+  expect(shape(layoutOf(all(yes('shiny'))))).toEqual({ all: ['shiny'] });
 });
 
 test('filling in an empty span can spread a search past what a search box takes, which the page refuses', () => {
@@ -85,9 +85,9 @@ test('filling in an empty span can spread a search past what a search box takes,
   const side = Math.floor(Math.cbrt(CLAUSES));
   const pills = (at: number) => Array.from({ length: side }, (_, index) => named(`g${at}p${index}`));
   const empty: Leaf = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
-  const laid = cards(any(all(...pills(0), empty), all(...pills(1)), all(...pills(2))));
+  const laid = layout(any(all(...pills(0), empty), all(...pills(1)), all(...pills(2))));
   const filled = update(laid, [0, 0, side], (node) => (isGroup(node) ? node : { ...node, from: 1500 }));
 
-  expect(asCards(filled)).toBeNull();
+  expect(asLayout(filled)).toBeNull();
   expect(clausesOf(filled).error).toContain(String(CLAUSES));
 });

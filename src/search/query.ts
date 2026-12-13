@@ -1,5 +1,5 @@
 /**
- * Turning the cards' arrangement into a search string, and back out of a link. Kept apart from the page so what the
+ * Turning the layout into a search string, and back out of a link. Kept apart from the page so what the
  * string means is readable without the DOM around it — this is the part that has to be right, and it is the part a
  * reader will check against what the game does.
  *
@@ -31,7 +31,7 @@ export const emptyState = (): State => ({ tree: emptyTree(), optimise: false, ..
 /**
  * The search string, and whatever is worth saying about it.
  *
- * A string mixing `,` and `&` only means what the cards say it means if a comma binds tighter than an ampersand,
+ * A string mixing `,` and `&` only means what the layout says it means if a comma binds tighter than an ampersand,
  * which the reference `clauses.js` cites states outright for this search box. So the page does not warn when a string
  * mixes the two: there is nothing to warn about.
  *
@@ -335,7 +335,7 @@ function decodeName(body: string) {
  * The state a fragment describes. Every part is checked against the tables rather than trusted, so a link that has
  * rotted past a renamed id or been typed by hand restores what still means something instead of failing whole.
  *
- * The root is a group whatever arrives, the cards having to have something to be the parts of. A fragment this wrote
+ * The root is a group whatever arrives, the layout having to have something to be the parts of. A fragment this wrote
  * always names one; a hand-made one naming a single pill is wrapped rather than thrown away.
  *
  * A grouping field the list does not carry is dropped and the rest kept, and an order it does not carry is Recent, as

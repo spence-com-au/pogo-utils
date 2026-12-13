@@ -49,7 +49,7 @@ function means(text: string, meant: Node, terms: readonly string[]) {
   }
 }
 
-test('the search the brackets describe is the search that lands on the cards', () => {
+test('the search the brackets describe is the search that lands in the layout', () => {
   // The one this is for: a shiny Pikachu or an XXL Pumpkaboo, which the game cannot be told in brackets.
   means(
     '(pikachu&shiny),(pumpkaboo&xxl)',
@@ -83,7 +83,7 @@ test('every spelling of the two operators is read the way the game reads it', ()
   }
 });
 
-test('a negation is pushed onto the pills, which is the only shape the cards can draw', () => {
+test('a negation is pushed onto the pills, which is the only shape the layout can draw', () => {
   // `tree.js` has no negated group, so a negated bracket has to arrive as the other junction with its pills turned.
   expect(shape(treeOf('!(shiny,lucky)'))).toEqual({ all: ['!shiny', '!lucky'] });
   expect(shape(treeOf('!(shiny&lucky)'))).toEqual({ any: ['!shiny', '!lucky'] });
@@ -427,7 +427,7 @@ test('a family shorthand and a tag stay the text the game reads', () => {
   expect(stringFor('!#')).toBe('!#');
 });
 
-test('an empty box is nothing to put on the cards and nothing wrong', () => {
+test('an empty box is nothing to put in the layout and nothing wrong', () => {
   for (const text of ['', '   ', '\n']) {
     expect(read(text)).toEqual({ tree: null, error: null });
   }

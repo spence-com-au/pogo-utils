@@ -11,7 +11,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
-import { cardsOf } from './cards.js';
+import { layoutOf } from './layout.js';
 import { clausesOf } from './clauses.js';
 import {
   allFilters,
@@ -284,7 +284,7 @@ test('two filters referred to are two pills, copy as both searches typed out, an
   const both = treeOf('filter(Apex) & filter(Nundo)');
   const typed = 'lugia,ho-oh & shadow,purified & research & 0attack & 0defense & 0hp';
 
-  expect(cardsOf(both).parts).toEqual([
+  expect(layoutOf(both).parts).toEqual([
     { kind: 'atom', name: 'filter', value: 'Apex', negated: false },
     { kind: 'atom', name: 'filter', value: 'Nundo', negated: false },
   ]);
@@ -407,7 +407,7 @@ test('a name this browser holds no filter under is an unknown pill that turns Co
   expect(composed.unknown).toEqual(['Gone']);
   expect(composed.localOnly).toEqual([]);
   expect(copyable(composed)).toBe(false);
-  expect(cardsOf(tree).parts[0]).toEqual({ kind: 'atom', name: 'filter', value: 'Gone', negated: false });
+  expect(layoutOf(tree).parts[0]).toEqual({ kind: 'atom', name: 'filter', value: 'Gone', negated: false });
 
   // Saved, it resolves, in the same search with nothing else changed.
   storeOwnFilters([own('Gone', 'lucky')]);

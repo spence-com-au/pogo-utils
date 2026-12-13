@@ -11,7 +11,7 @@
  * have thought to write.
  *
  * **The precedence is the one assumption under all of this, and it is documented.** A clause list joined with `&`
- * only means what the cards say if a comma binds tighter than an ampersand — `fire,water&shiny` has to read as a
+ * only means what the layout says if a comma binds tighter than an ampersand — `fire,water&shiny` has to read as a
  * shiny that is Fire or Water. The community phrase list — `https://leidwesen.github.io/SearchPhrases/`, the same
  * reference the two negation bugs below are read off — says so in its storage table: "Ambiguity is resolved by always
  * considering `,`s nested inside `&`s", with `meowth,alola&vulpix,galar` as the example. Niantic's own list never
@@ -764,7 +764,7 @@ export function readsAsSpecies(node: Node, filters: Lookup = lookup()): boolean 
   return loose && size(tree) <= CLAUSES;
 }
 
-/** Whether a query can be written at all, inside `CLAUSES` once rewritten: what `cards.js` lets into the box. */
+/** Whether a query can be written at all, inside `CLAUSES` once rewritten: what `layout.js` lets into the box. */
 export const fits = (node: Node): boolean => size(fitted(node).tree) <= CLAUSES;
 
 /** The pills of each clause a query comes to, or null where it spreads past `CLAUSES`. */
@@ -783,7 +783,7 @@ function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
 }
 
 /**
- * The clauses a query comes to, and whatever is worth saying about it. No cards at all is a query for everything rather
+ * The clauses a query comes to, and whatever is worth saying about it. An empty layout is a query for everything rather
  * than a broken one, that being the state the page spends most of its life in.
  *
  * The clauses follow the order the pills were arranged in, nothing here being sorted: the arrangement is the reader's

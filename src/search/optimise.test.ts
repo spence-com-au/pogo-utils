@@ -511,7 +511,7 @@ test('the arrangement the reader made is never the one that was shortened', () =
 
   optimise(state(tree));
 
-  // The cards and the link go on carrying what was placed, so turning the toggle off puts the long string back rather
+  // The layout and the link go on carrying what was placed, so turning the toggle off puts the long string back rather
   // than leaving a rewrite to undo.
   expect(tree).toEqual(before);
 });
@@ -577,7 +577,7 @@ test('the page shows the shortened string only where it is shorter, and says not
   });
 });
 
-test('a reduction to nothing is not taken, a blank box beside cards full of pills reading as a broken page', () => {
+test('a reduction to nothing is not taken, a blank box beside a layout full of pills reading as a broken page', () => {
   const appraisal = category('appraisal');
   const everything = any(...appraisal.terms.map((one) => yes(one.id)));
 

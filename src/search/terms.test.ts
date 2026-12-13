@@ -88,7 +88,7 @@ test('no two terms’ pills read the same, and every term has one', () => {
 test('no range is named the same as a term, and no two terms the same as each other', () => {
   /*
    * An `id` is what a catalogue entry is known by, so a term and a range sharing one are one name for two entries —
-   * `holds` in `cards.js` keys a pill by its kind as well and tells them apart, but a reader going by the `id` alone
+   * `holds` in `layout.js` keys a pill by its kind as well and tells them apart, but a reader going by the `id` alone
    * would not. Which is a live trap rather than a hypothetical — `dynamax` is a term and `dynamax{N}` a span, and the
    * range is `dynamaxmoves` for this reason alone.
    *
