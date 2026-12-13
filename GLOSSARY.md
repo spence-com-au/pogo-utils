@@ -50,8 +50,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Query**: What the reader builds on the Search page, held as a tree of pills in groups. Both searches start from it:
   it is written out as a search string for in-game search and judged for local search.
 - **Range**: A catalogue entry for a numeric span with its own prefix or suffix, such as `cp` or `attack`.
-- **Shortcut**: One of the few words (`mega`, `count`, `dynamax`, `gigantamax`) that is really a span. Read on the way
-  in, never written.
+- **Shortcut**: A word that is really a span: `mega`, `count`, `dynamax` or `gigantamax`. Read on the way in, never
+  written.
 - **Span**: The bounds a range pill is written with, such as `cp100-2000` or `4attack`. A range is the kind; a span is
   one value of it.
 - **Spellings** and **aliases**: A term's spellings are other words in-game search reads as that term; its aliases are
