@@ -32,7 +32,7 @@ test('a tree already laid out is kept as it was arranged', () => {
   expect(layout(tree)).toEqual(tree);
 });
 
-test('an empty box goes, and a box of one alternative is that pill', () => {
+test('an empty group goes, and a group of one alternative is that pill', () => {
   expect(shape(layout(all(any(), any(yes('fire')), named('pikachu'))))).toEqual({ all: ['fire', 'pikachu'] });
 });
 
@@ -67,7 +67,7 @@ test('an edit inside a pair keeps the pairs, and so does the link it is written 
   expect(shape(layout(fromFragment(toFragment({ ...emptyState(), tree: edited })).tree))).toEqual(shape(edited));
 });
 
-test('a root joined with any is one box of alternatives', () => {
+test('a root joined with any is one group of alternatives', () => {
   expect(shape(layout(any(yes('shiny'), yes('lucky'))))).toEqual({ all: [{ any: ['shiny', 'lucky'] }] });
 });
 

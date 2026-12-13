@@ -436,7 +436,7 @@ test('a link nested deeper than the limit is refused on the way down rather than
   /*
    * The reader recurses once per group, so a link claiming ten thousand of them would exhaust the stack before
    * anything could refuse it — which is why the depth is checked before descending rather than measured afterwards.
-   * The layout cannot reach this, being two levels deep at most: only a hand-made link can.
+   * The layout cannot reach this, being no deeper than `NESTING`: only a hand-made link can.
    */
   const deep = (count: number) => `q=${Array.from({ length: count }, () => 'A1').join('_')}_Tshiny`;
 
