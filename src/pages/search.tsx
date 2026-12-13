@@ -30,6 +30,7 @@ import { said } from '../errors.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { useInventory } from '../inventory-store.js';
 import { copyHint } from '../platform.js';
+import { unquoted } from '../search/atoms.js';
 import { copyable, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { settled, withGroup, type View } from '../search/view.js';
@@ -921,15 +922,17 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const range = leaf.kind === 'range' ? RANGES_BY_ID.get(leaf.id) : undefined;
     const press = leaf.negated ? 'ruled out, press to require it' : 'required, press to rule it out';
 
-    // A `filter(…)` naming no filter this browser holds says so on the pill itself, as well as under the box.
-    const missing = isReference(leaf) && unknown.includes(leaf.value);
+    // A `filter(…)` naming no filter this browser holds says so on the pill itself, as well as under the box, by the
+    // name without the quotes `filter("Gone")` may wrap it in, as `unknown` names it.
+    const reference = isReference(leaf) ? unquoted(leaf.value) : null;
+    const missing = reference !== null && unknown.includes(reference);
 
     return (
       <span
         key={pathAttribute(path)}
         class={`pill ${leaf.negated ? 'out' : 'in'}${missing ? ' unknown' : ''}`}
         data-kind={leaf.kind}
-        title={missing ? `No filter is named ${leaf.value}` : (leafText(leaf) ?? 'nothing yet')}
+        title={missing ? `No filter is named ${reference}` : (leafText(leaf) ?? 'nothing yet')}
       >
         <button
           type="button"

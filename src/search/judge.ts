@@ -19,7 +19,7 @@ import { GENERATIONS, regionIn } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
 import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
-import { ATOMS, tagged, type Answer } from './atoms.js';
+import { ATOMS, quoted, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
 import { IDS_BY_TERM, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -570,6 +570,25 @@ export function judging({ rows, data, now }: Collection) {
     }
   }
 
+  // Every family by the folded name of a species in it, for `family("pikachu")`, which wants the whole name.
+  const familiesByName = new Map<string, Set<string>>();
+
+  for (const form of data.forms) {
+    const folded = fold(form.species);
+    const families = familiesByName.get(folded) ?? new Set();
+
+    families.add(form.family);
+    familiesByName.set(folded, families);
+  }
+
+  /** Whether a Pokémon is in the family of the species named `name`, unsure as `+<name>` is where nothing says. */
+  function familyNamed(name: string, row: Row): Answer {
+    const form = formOf(row);
+    const families = familiesByName.get(fold(name));
+
+    return form === null || families === undefined ? null : families.has(form.family);
+  }
+
   const known = (exact: number | null | undefined): Value => (exact == null ? unknown : [exact, exact]);
   const unknown: Value = [-Infinity, Infinity];
 
@@ -969,8 +988,16 @@ export function judging({ rows, data, now }: Collection) {
 
       // An atom the game can always spell is judged as the name Copy writes for it, so the two cannot disagree:
       // `tag(keep)` as `#keep`, and `family(pika)` as `+pika`, whose family only the game master here can read.
-      if (atom?.native) {
-        return byName(atom.native(node.value), row);
+      const written = atom?.native?.(node.value) ?? null;
+
+      if (written !== null) {
+        return byName(written, row);
+      }
+
+      const exact = quoted(node.value);
+
+      if (node.name === 'family' && exact !== null) {
+        return familyNamed(exact, row);
       }
 
       return atom?.judge(node.value, row) ?? null;

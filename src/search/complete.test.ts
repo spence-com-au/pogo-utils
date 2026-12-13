@@ -22,6 +22,7 @@ import {
   taken,
   tints,
   wordAt,
+  type Completion,
   type Owned,
 } from './complete.js';
 import { read } from './parse.js';
@@ -43,12 +44,18 @@ const catalogue = () => browse('').flatMap((kind) => (kind.opens === undefined ?
 /** What an export with nothing in it holds, for a test the export plays no part in. */
 const NOTHING: Owned = {};
 
-/** The rows the caret is offered, which `|` marks in `text`, as the page asks for them. */
-function offeredAt(text: string, owned = NOTHING) {
+/** Whether a row writes an exact value, which an atom offers under a name its plain value would find others by. */
+const isExact = (row: Completion) => row.writes.startsWith('"');
+
+/** Every row the caret is offered, which `|` marks in `text`, as the page asks for them. */
+function everyAt(text: string, owned = NOTHING) {
   const caret = text.indexOf('|');
 
   return offers(wordAt(text.replace('|', ''), caret), owned, true);
 }
+
+/** The rows the caret is offered but the exact ones, which the tests of what an atom offers are not about. */
+const offeredAt = (text: string, owned = NOTHING) => everyAt(text, owned).filter((row) => !isExact(row));
 
 /**
  * The text after the row writing `chosen` is taken at the caret, which `|` marks in `text`. A word not yet started is
@@ -671,7 +678,9 @@ function keptAt(text: string) {
   const rest = word === null ? null : restOf(bare, word);
   const owned = rest === null ? ownedBy(ROWS) : keptBy(ROWS.filter((row) => JUDGE(rest, row) !== 'no'));
 
-  return offers(word, owned, true).map((row) => row.label);
+  return offers(word, owned, true)
+    .filter((row) => !isExact(row))
+    .map((row) => row.label);
 }
 
 test('an atom is offered the names on the Pokémon the rest of the query finds', () => {
@@ -697,7 +706,9 @@ function possibleAt(text: string) {
   const word = wordAt(bare, text.indexOf('|'));
   const rest = word === null ? null : restOf(bare, word);
 
-  return offers(word, possible(DATA, rest), true).map((row) => row.label);
+  return offers(word, possible(DATA, rest), true)
+    .filter((row) => !isExact(row))
+    .map((row) => row.label);
 }
 
 test('with no export open, an atom is offered what the game master has of what the rest of the query allows', () => {
@@ -913,5 +924,83 @@ test('every range with a phrase has a row', () => {
     expect(offered.has(`${range.prefix}${range.suffix ?? ''}`) || range.prefix + (range.suffix ?? '') === '').toBe(
       true,
     );
+  }
+});
+
+test('a name an atom would find others by is offered again in quotes, which finds it alone', () => {
+  const owned: Owned = {
+    form: ['A', 'Alola', 'R'],
+    costume: ['Anniversary', 'One Year Anniversary', 'Holiday 2016'],
+    tag: ['Keep', 'Keepers'],
+  };
+  const rows = (text: string) => everyAt(text, owned).map((row) => [row.label, row.writes]);
+
+  // Right under the plain row, and only where the plain value would find another name in the list too.
+  expect(rows('form(|')).toEqual([
+    ['A', 'A)'],
+    ['A (exact)', '"A")'],
+    ['Alola', 'Alola)'],
+    ['R', 'R)'],
+  ]);
+  expect(rows('costume(|').map(([label]) => label)).toEqual([
+    'Anniversary',
+    'Anniversary (exact)',
+    'One Year Anniversary',
+    'Holiday 2016',
+  ]);
+
+  // A tag is found by its start, so `Keep` wants one and `Keepers` does not.
+  expect(rows('tag(|').map(([label]) => label)).toEqual(['Keep', 'Keep (exact)', 'Keepers']);
+  expect(everyAt('tag(|', owned)[1]?.help).toBe('Only Keep, not names starting with it.');
+  expect(everyAt('form(|', owned)[1]?.help).toBe('Only A, not names holding it.');
+
+  // Taking one writes the name as the list spells it, in quotes, and closes the atom.
+  expect(take('form(|', '"A")', owned)).toBe('form("A")|');
+  expect(take('form(|)', '"A"', owned)).toBe('form("A")|');
+  expect(take('species(mew|)', '"Mew"')).toBe('species("Mew")|');
+  expect(offeredAt('species(pikachu|)').map((row) => row.label)).toEqual(['Pikachu']);
+  expect(everyAt('species(pikachu|)').some(isExact)).toBe(false);
+});
+
+test('an atom whose quote is open is offered only the names in quotes, and a filter is offered none', () => {
+  const owned: Owned = { form: ['A', 'Alola', 'R'] };
+
+  expect(everyAt('form("|', owned).map((row) => row.writes)).toEqual(['"A")', '"Alola")', '"R")']);
+  expect(everyAt('form("al|', owned).map((row) => row.label)).toEqual(['Alola (exact)']);
+  expect(take('form("al|', '"Alola")', owned)).toBe('form("Alola")|');
+
+  expect(everyAt('filter(|', { filter: ['Nundo', 'Nundo 2'] } as Owned).some(isExact)).toBe(false);
+});
+
+test('an exact row finds the name it is offered for, punctuation and all', () => {
+  const owned: Owned = { nickname: ['Bob&Al', 'Bob&Al 2'] };
+  const exact = everyAt('nickname(|', owned).find(isExact);
+
+  expect(exact).toMatchObject({ label: 'Bob&Al (exact)', writes: '"Bob Al")' });
+
+  const tree = read('nickname("Bob Al")').tree;
+  const [row] = ROWS;
+  const asked = (nickname: string) => (tree === null || row === undefined ? null : JUDGE(tree, { ...row, nickname }));
+
+  expect(asked('Bob&Al')).toBe('yes');
+  expect(asked('Bob&Al 2')).toBe('no');
+});
+
+test('a name with a quote at either end is offered without it, so its plain row is no exact one', () => {
+  const owned: Owned = { nickname: ['"Ace', '"Ace"', '"Ace" Jr'] };
+
+  expect(everyAt('nickname(|', owned).map((row) => row.writes)).toEqual([
+    'Ace)',
+    '"Ace")',
+    'Ace)',
+    '"Ace")',
+    'Ace" Jr)',
+  ]);
+
+  for (const row of everyAt('nickname(|', owned)) {
+    expect({ writes: row.writes, error: read(`nickname(${row.writes}`).error }).toEqual({
+      writes: row.writes,
+      error: null,
+    });
   }
 });

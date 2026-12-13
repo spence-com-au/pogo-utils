@@ -41,7 +41,7 @@ export interface Period {
  * words are kept. `gofest 2026` finds `Gofest 2026 Cap Red` and `gofest2026` does not, a space being one more thing a
  * reader can mean.
  */
-const folded = (typed: string) => typed.split(/\s+/u).map(fold).filter(Boolean).join(' ');
+export const folded = (typed: string) => typed.split(/\s+/u).map(fold).filter(Boolean).join(' ');
 
 /** A text value, as the needle it is matched by. One that folds to nothing would match every name, so it is refused. */
 export function text(value: string): string {
@@ -80,16 +80,27 @@ export function starts(name: string, typed: string) {
 }
 
 /**
- * Whether a needle is in the names a row could have. A row names several where the export does not settle which one it
- * is, so this is yes when every one holds the needle, no when none does and unsure when only some do. No names at all
- * is no, and null is a row that cannot say.
+ * Whether a name is what was typed, all of it, folded as `starts` folds both: an exact `tag("keep")` finds `Keep` and
+ * not `Keepers`.
  */
-export function among(needle: string, names: readonly string[] | null): boolean | null {
+export function same(name: string, typed: string) {
+  const asked = fold(typed);
+
+  return asked === '' ? name.toLowerCase() === typed.toLowerCase() : fold(name) === asked;
+}
+
+/**
+ * Whether a needle is in the names a row could have, or with `exact` is the whole of one. A row names several where
+ * the export does not settle which one it is, so this is yes when every one holds the needle, no when none does and
+ * unsure when only some do. No names at all is no, and null is a row that cannot say.
+ */
+export function among(needle: string, names: readonly string[] | null, exact = false): boolean | null {
   if (names === null) {
     return null;
   }
 
-  const hits = names.filter((name) => folded(name).includes(needle)).length;
+  // A whole name is compared as `same` compares one, without its spaces: the Search box writes `Bob&Al` as `Bob Al`.
+  const hits = names.filter((name) => (exact ? same(name, needle) : folded(name).includes(needle))).length;
 
   return hits === 0 ? false : hits === names.length ? true : null;
 }

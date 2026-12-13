@@ -195,14 +195,16 @@ const misread = (leaf: Leaf) => MISHANDLED.some(({ pattern }) => pattern.test(wr
  * which cannot change what a query matches: `judge.ts` answers it yes without reading the row.
  *
  * An atom the game can always spell is the name its `native` gives, negated where the atom is: `!tag(keep)` is
- * `!#keep`.
+ * `!#keep`. An exact one, `tag("keep")`, has no such name and stays local-only.
  */
 function nativeOf(leaf: AtomLeaf): Leaf[] | null {
   const atom = ATOMS.get(leaf.name);
   const rows = NATIVE_BY_ATOM.get(leaf.name);
 
-  if (atom?.native !== undefined) {
-    return [{ kind: 'name', text: atom.native(leaf.value), negated: leaf.negated }];
+  const spelt = atom?.native?.(leaf.value) ?? null;
+
+  if (spelt !== null) {
+    return [{ kind: 'name', text: spelt, negated: leaf.negated }];
   }
 
   if (atom?.stretch === undefined || rows === undefined) {
