@@ -1,10 +1,10 @@
 /**
  * Function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, `family(…)`, the IVs, `level(…)`, `caught(…)`,
- * `event(…)`, `ball(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are that the parser
- * reads the atom exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge answers the row
- * against the registered judge function, and that `clauses.js` lists the atom in its `localOnly` field so the page
- * knows to disable Copy — three ends of the same wire, which is why they sit in one file rather than threaded through
- * three.
+ * `event(…)`, `ball(…)`, `background(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are
+ * that the parser reads the atom exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge
+ * answers the row against the registered judge function, and that `clauses.js` lists the atom in its `localOnly` field
+ * so the page knows to disable Copy — three ends of the same wire, which is why they sit in one file rather than
+ * threaded through three.
  */
 
 import { expect, test } from 'vitest';
@@ -931,6 +931,55 @@ test('`ball(…)` turns Copy off and comes back through a link and the box as ty
 
   expect(clauses).toEqual(['shiny', 'ball(master)', '!ball(poké ball)']);
   expect(localOnly).toEqual(['ball(master)', 'ball(poké ball)']);
+  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+  expect(read(clauses.join('&')).tree).toEqual(tree);
+});
+
+/** The plain Charmander showing the background given, of the kind given. */
+const onBackground = (background: Row['background'], backgroundName: string | null): Row => ({
+  ...byForm('CharmanderNormal'),
+  background,
+  backgroundName,
+});
+
+test('`background(…)` finds part of the background’s name, folded as the other names are', () => {
+  // The fixture's Alolan Marowak shows the Barcelona City Safari's background, and its Dragonite Season 19's.
+  expect(judged('background', 'barcelona', byForm('MarowakAlola'))).toBe(true);
+  expect(judged('background', 'CITY SAFARI', byForm('MarowakAlola'))).toBe(true);
+  expect(judged('background', 'season', byForm('MarowakAlola'))).toBe(false);
+  expect(judged('background', 'season 19', byForm('DragoniteNormal'))).toBe(true);
+
+  // A name the game master made unique keeps its number, which is found with or without the `#`.
+  expect(judged('background', '18 #110', onBackground('special', '2025 Season 18 (#110)'))).toBe(true);
+  expect(judged('background', '18 110', onBackground('special', '2025 Season 18 (#110)'))).toBe(true);
+  expect(judged('background', '18 #110', onBackground('special', '2025 Season 18'))).toBe(false);
+});
+
+test('`background(…)` is no without a background, and unsure only of a card too new to name', () => {
+  expect(judged('background', 'season', onBackground('none', null))).toBe(false);
+  expect(judged('background', 'season', onBackground(null, null))).toBe(null);
+});
+
+test('`background(…)` answers every Pokémon in the export yes or no', () => {
+  const found = (query: string) => {
+    const tree = treeOf(query);
+
+    return ROWS.flatMap((row) => (JUDGE(tree, row) === 'yes' ? [row.raw.formName] : []));
+  };
+
+  expect(found('background(barcelona)')).toEqual(['MarowakAlola']);
+  expect(found('background(20)')).toEqual(['MarowakAlola', 'DragoniteNormal']);
+  expect(found('!background(20)')).toHaveLength(ROWS.length - 2);
+});
+
+test('`background(…)` turns Copy off and comes back through a link and the box as typed', () => {
+  const tree = treeOf('locationbackground&background(city safari)&!background(barcelona)');
+
+  const { clauses, localOnly } = clausesOf(tree);
+
+  expect(clauses).toEqual(['locationbackground', 'background(city safari)', '!background(barcelona)']);
+  expect(localOnly).toEqual(['background(city safari)', 'background(barcelona)']);
+  expect(refusedFor('background()')).toBe('`background(…)` needs a value between its brackets');
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
   expect(read(clauses.join('&')).tree).toEqual(tree);
 });

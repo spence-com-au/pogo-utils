@@ -235,7 +235,13 @@ test('the rows leading with the word come first, then the species, then the rest
 
   // Only what nothing better fills the list with is found inside a word: `background` reaches the two backdrops whose
   // terms end in it, and `ch` offers species rather than Psychic.
-  expect(writes('background')).toEqual(['background', 'locationbackground', 'specialbackground', 'profilebackground']);
+  expect(writes('background')).toEqual([
+    'background',
+    'background()',
+    'locationbackground',
+    'specialbackground',
+    'profilebackground',
+  ]);
   expect(writes('ch')).not.toContain('psychic');
 });
 
@@ -500,7 +506,7 @@ test('a species atom is offered the species, and taking one closes the atom with
   });
 });
 
-test('the atoms that look for a costume, a form, a nickname, a tag, an event or a ball are offered what the export holds', () => {
+test('the atoms that look for a costume, a form, a nickname, a tag, an event, a ball or a background are offered what the export holds', () => {
   const owned = ownedBy([
     {
       costume: ['Gofest 2026 Cap Red'],
@@ -509,6 +515,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event or 
       tags: ['Keepers'],
       events: ['gofest2026', 'gofest2026_tag'],
       ball: 'Great Ball',
+      backgroundName: '2025 Season 19',
     },
     {
       costume: ['Holiday 2022'],
@@ -517,6 +524,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event or 
       tags: ['Trade', 'Keepers'],
       events: ['gofest2026'],
       ball: 'Poké Ball',
+      backgroundName: '2023 Barcelona City Safari',
     },
     {
       costume: ['Holiday 2022'],
@@ -525,9 +533,18 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event or 
       tags: [],
       events: ['community_day_snivy_event_name'],
       ball: 'Poké Ball',
+      backgroundName: '2023 Barcelona City Safari',
     },
-    { costume: null, form: 'Origin', nickname: null, tags: ['PvP:Great'], events: [], ball: 'none' },
-    { costume: null, form: null, nickname: null, tags: [], events: [], ball: null },
+    {
+      costume: null,
+      form: 'Origin',
+      nickname: null,
+      tags: ['PvP:Great'],
+      events: [],
+      ball: 'none',
+      backgroundName: null,
+    },
+    { costume: null, form: null, nickname: null, tags: [], events: [], ball: null, backgroundName: null },
   ] as unknown as Parameters<typeof ownedBy>[0]);
 
   // The one on the most Pokémon first, and an empty nickname is none, as are no ball and one past the table.
@@ -538,7 +555,16 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event or 
     tag: ['Keepers', 'PvP:Great', 'Trade'],
     event: ['gofest2026', 'community day snivy event name', 'gofest2026 tag'],
     ball: ['Poké Ball', 'Great Ball'],
+    background: ['2023 Barcelona City Safari', '2025 Season 19'],
   });
+
+  // A background's name is written as the game master's, but for the brackets of a name made unique, which an atom
+  // would end at.
+  expect(take('background(bar|)', '2023 Barcelona City Safari', owned)).toBe('background(2023 Barcelona City Safari)|');
+  expect(take('background(18|)', '2025 Season 18 #110', { background: ['2025 Season 18 (#110)'] })).toBe(
+    'background(2025 Season 18 #110)|',
+  );
+  expect(read('background(2025 Season 18 #110)').error).toBeNull();
 
   // A ball is written as the export spells it, capitals and accent kept, which `ball(…)` folds away as it matches.
   expect(take('ball(po|)', 'Poké Ball', owned)).toBe('ball(Poké Ball)|');
@@ -567,7 +593,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event or 
   expect(offeredAt('costume(|')).toEqual([]);
 });
 
-test('with no export open, the atoms are offered every costume, form and ball the game has', () => {
+test('with no export open, the atoms are offered every costume, form, ball and background the game has', () => {
   const owned = possible(DATA);
   const labels = (text: string) => offeredAt(text, owned).map((row) => row.label);
 
@@ -596,11 +622,17 @@ test('with no export open, the atoms are offered every costume, form and ball th
   expect(labels('costume(cap r|')).toEqual(['Gofest 2026 Cap Red']);
   expect(labels('ball(|')).toEqual(owned.ball);
 
+  // Every background the game master names, whatever the rest of the query asks, a guise having none.
+  expect(owned.background).toContain('2023 Barcelona City Safari');
+  expect(owned.background).toHaveLength(Object.keys(DATA.backgroundNames).length);
+  expect(possible(DATA, read('pikachu').tree).background).toEqual(owned.background);
+  expect(labels('background(barcelona|)')).toEqual(['2023 Barcelona City Safari']);
+
   // Only an export names nicknames, tags and events, and the costumes and forms wait for the game master.
   expect(labels('nickname(|')).toEqual([]);
   expect(labels('tag(|')).toEqual([]);
   expect(labels('event(|')).toEqual([]);
-  expect(possible(null)).toEqual({ costume: [], form: [], ball: owned.ball });
+  expect(possible(null)).toEqual({ costume: [], form: [], ball: owned.ball, background: [] });
 });
 
 test('an atom is offered every costume, form, tag, event or ball, the list scrolling past what fits', () => {

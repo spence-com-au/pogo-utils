@@ -102,11 +102,11 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
   () => (['none', ...Object.values(ORIGINS)] as const).map((origin) => ({ origin })),
   () => (['none', ...Object.values(BALLS)] as const).map((ball) => ({ ball })),
   () => [
-    { background: 'none', profileBackground: false },
-    { background: 'location', profileBackground: false },
-    { background: 'location', profileBackground: true },
-    { background: 'special', profileBackground: false },
-    { background: 'special', profileBackground: true },
+    { background: 'none', backgroundName: null, profileBackground: false },
+    { background: 'location', backgroundName: '2023 Barcelona City Safari', profileBackground: false },
+    { background: 'location', backgroundName: '2023 Barcelona City Safari', profileBackground: true },
+    { background: 'special', backgroundName: '2025 Season 19', profileBackground: false },
+    { background: 'special', backgroundName: '2025 Season 19', profileBackground: true },
   ],
   () => [{ bestBuddy: false }, { bestBuddy: true }],
   (row) => [
@@ -280,7 +280,7 @@ const UNPLACED: readonly { what: string; row: Row; unsure: readonly string[] }[]
   {
     what: 'a background card the game master lacks',
     row: { ...PIKACHU, background: null, profileBackground: null },
-    unsure: ['locationbackground', 'specialbackground', 'profilebackground'],
+    unsure: ['locationbackground', 'specialbackground', 'profilebackground', 'background(…)'],
   },
   {
     what: 'a size the export cannot settle',

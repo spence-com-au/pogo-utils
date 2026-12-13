@@ -9,11 +9,11 @@
  * the whole catalogue to do it. A word begun is offered a short, flat list of what it could become, the kind of each
  * row said beside it rather than over a run of them: headings over a list that is a handful of rows long were most of
  * what there was to read. And a caret between an atom's brackets is offered values for it: the species for `species(…)`
- * and `family(…)`, and the costumes, forms, nicknames, tags, events and balls of the reader's own export for the six
- * atoms that look for those. Where the rest of the query has to hold as well, those come from the Pokémon it finds, so
- * `species(unown) & form(` is offered Unown's letters and no other form (`restOf`). With no export open, the costumes
- * and forms the game master has are offered in their place, narrowed the same way where it can say which a part of the
- * query rules out, and every ball (`possible`).
+ * and `family(…)`, and the costumes, forms, nicknames, tags, events, balls and backgrounds of the reader's own export
+ * for the seven atoms that look for those. Where the rest of the query has to hold as well, those come from the Pokémon
+ * it finds, so `species(unown) & form(` is offered Unown's letters and no other form (`restOf`). With no export open,
+ * the costumes and forms the game master has are offered in their place, narrowed the same way where it can say which a
+ * part of the query rules out, and every ball and background (`possible`).
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
  * an empty atom, every named level by its own word and the move slots — with the species list behind them.
@@ -391,9 +391,10 @@ export function completions(typed: string): Completion[] {
 
 /**
  * The names an atom's value can be completed from, beyond the species the dex always has: the costumes, forms,
- * nicknames, tags, events and balls in the reader's export, by the atom that looks for each, the ones on the most
- * Pokémon first, and the filters' names under `filter`, which the page adds as it has no export to come from. Where
- * the rest of the query narrows an atom, the species of the Pokémon it finds are under `species`, in place of the dex.
+ * nicknames, tags, events, balls and backgrounds in the reader's export, by the atom that looks for each, the ones on
+ * the most Pokémon first, and the filters' names under `filter`, which the page adds as it has no export to come from.
+ * Where the rest of the query narrows an atom, the species of the Pokémon it finds are under `species`, in place of the
+ * dex.
  */
 export type Owned = Readonly<Record<string, readonly string[]>>;
 
@@ -454,6 +455,7 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
   // Each event by its key with the underscores read as spaces, which is how a reader would write it and still finds it.
   event: tally(rows.flatMap((row) => row.events.map((key) => key.replaceAll('_', ' ')))),
   ball: tally(rows.flatMap((row) => (row.ball === null || row.ball === 'none' ? [] : [row.ball]))),
+  background: tally(rows.flatMap((row) => (row.backgroundName === null ? [] : [row.backgroundName]))),
 });
 
 /**
@@ -624,9 +626,10 @@ function allowing(rest: Node, guises: readonly Guise[]) {
 
 /**
  * What an atom's value is offered from while no export is open: the costumes and forms of the guises the rest of the
- * query allows, in alphabetical order, and every ball, Poké Ball first. Where the rest rules a species out, the species
+ * query allows, in alphabetical order, every ball, Poké Ball first, and every background the game master names, which
+ * the rest of the query never narrows, as a guise has no background. Where the rest rules a species out, the species
  * it allows as well, in dex order, in place of the whole dex. Nothing for nicknames, tags and events, which only an
- * export can name, nor for costumes and forms until the game master has loaded.
+ * export can name, nor for costumes, forms and backgrounds until the game master has loaded.
  */
 export function possible(data: GameData | null, rest: Node | null = null): Owned {
   const every = data === null ? [] : guisesOf(data);
@@ -637,6 +640,7 @@ export function possible(data: GameData | null, rest: Node | null = null): Owned
     costume: alphabetical(kept.flatMap(({ costume }) => costume ?? [])),
     form: alphabetical(kept.flatMap(({ form }) => form ?? [])),
     ball: distinct(Object.values(BALLS)).map(({ name }) => name),
+    background: alphabetical(Object.values(data?.backgroundNames ?? {})),
     ...(species.length < distinct(every.map((guise) => guise.species)).length && { species }),
   };
 }
