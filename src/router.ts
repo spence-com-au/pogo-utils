@@ -7,13 +7,13 @@
  * `404.html`, which answers HTTP 404 while rendering the page — fine in a browser, a dead link to a crawler.
  */
 
-import { HOME, PAGES, toHash, type Page } from './page-table.js';
+import { HOME, PAGES, toHash, UNDER_CONSTRUCTION, type Page } from './page-table.js';
 
 /**
  * Re-exported so the pages keep one module to import routing from. The table lives apart because the build reads it
  * too, and this file reaches `history`.
  */
-export { HOME, PAGES, toHash, type Page };
+export { HOME, PAGES, toHash, UNDER_CONSTRUCTION, type Page };
 
 /** A page and the state it was left in, which together are the whole of what a link to this site carries. */
 export interface Route {
