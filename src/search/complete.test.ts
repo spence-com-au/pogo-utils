@@ -536,8 +536,9 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
     ball: ['Poké Ball', 'Great Ball'],
   });
 
-  // A ball is written in lower case with its accent kept, which `ball(…)` folds away as it matches.
-  expect(take('ball(po|)', 'poké ball', owned)).toBe('ball(poké ball)|');
+  // A ball is written as the export spells it, capitals and accent kept, which `ball(…)` folds away as it matches.
+  expect(take('ball(po|)', 'Poké Ball', owned)).toBe('ball(Poké Ball)|');
+  expect(take('ball(premier|)', 'Premier Ball', { ball: ['Premier Ball'] })).toBe('ball(Premier Ball)|');
 
   // An event's key is offered with its underscores as spaces, and is found by the words a reader would type for it.
   expect(offeredAt('event(community d|', owned).map((row) => row.label)).toEqual(['community day snivy event name']);
@@ -546,14 +547,14 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
 
   // A tag call is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
   expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);
-  expect(take('tag(pv|)', 'pvp great', owned)).toBe('tag(pvp great)|');
+  expect(take('tag(pv|)', 'PvP Great', owned)).toBe('tag(PvP Great)|');
 
   // All of them before anything is typed; then those starting with what was, ahead of those that hold it.
   expect(offeredAt('costume(|', owned).map((row) => row.label)).toEqual(['Holiday 2022', 'Gofest 2026 Cap Red']);
   expect(offeredAt('costume(2026|', owned).map((row) => row.label)).toEqual(['Gofest 2026 Cap Red']);
   expect(offeredAt('nickname(pv|', owned).map((row) => row.label)).toEqual(['pvp: ultra', 'Great PvP']);
 
-  // Written as a call can hold it: in lower case, with the punctuation a call refuses turned to a space.
+  // Written as a call can hold it: in the export's own case, with the punctuation a call refuses turned to a space.
   expect(take('nickname(ul|)', 'pvp ultra', owned)).toBe('nickname(pvp ultra)|');
   expect(read('nickname(pvp ultra)').error).toBeNull();
 
