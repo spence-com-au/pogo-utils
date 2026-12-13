@@ -13,6 +13,7 @@
 import type { IVs } from '../core/game-master.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { toHash } from '../router.js';
+import { labelOf } from './groups.js';
 import { shownName, withForm } from './results.js';
 import { isLegacyMove } from './terms.js';
 
@@ -93,20 +94,12 @@ function costumeOf(costume: Row['costume']): string | null {
   return costume.length === 1 ? (costume[0] ?? null) : `One of: ${costume.join(', ')}`;
 }
 
-/** The background's kind in the words the Background pills use. */
-const KINDS = { location: 'Location background', special: 'Event background' } as const;
-
 /**
- * Which background it shows, `2024 MLB 8`, or its kind where the game data has no name for the card. Nothing for no
- * background.
+ * Which background it shows, `2024 MLB 8`, or its kind where the game data has no name for the card, as its results
+ * group names it. Nothing for no background.
  */
-function backgroundOf({ background, backgroundName }: Row): string | null {
-  if (background === 'none') {
-    return null;
-  }
-
-  return backgroundName ?? (background === null ? 'Unknown background' : KINDS[background]);
-}
+const backgroundOf = (row: Row): string | null =>
+  row.background === 'none' ? null : (labelOf(row, ['background'])[0]?.text ?? null);
 
 function movesOf(row: Row): Fact[] {
   const move = (name: string): Move => ({ name, legacy: isLegacyMove(row.dex, row.form, name) });

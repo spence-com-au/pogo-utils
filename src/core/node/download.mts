@@ -9,7 +9,7 @@
 
 import { said } from '../../errors.ts';
 import { ICON_BASE, ICON_DIR, ordinaryIcon, shinyIcon } from '../../pokedex/icons.ts';
-import { titleise } from '../../pokemon/names.ts';
+import { nameOf, titleise } from '../../pokemon/names.ts';
 import { fetchOk } from '../fetch-ok.mts';
 import {
   MAX_LEVEL,
@@ -453,7 +453,6 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'GOFEST': 'GO Fest',
   'GOTOUR': 'GO Tour',
   'GOWA': 'GO Wild Area',
-  'HO': 'Ho',
   'HONGKONG': 'Hong Kong',
   'JERSEYCITY': 'Jersey City',
   'LASVEGAS': 'Las Vegas',
@@ -467,7 +466,6 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'MIE': 'Mie',
   'NEWTAIPEICITY': 'New Taipei City',
   'NUI': 'Nui',
-  'OH': 'Oh',
   'POKELID': 'Poké Lid',
   'RDJ': 'Rio de Janeiro',
   'RED': 'Red',
@@ -519,13 +517,13 @@ function cardWord(word: string): string {
  */
 export function backgroundNamesOf(typings: string): Record<number, string> {
   const named = [...locationCardsOf(typings)].map(([card, number]) => {
-    const words = card
-      .replace(/^LC_(SPECIAL_?BACKGROUND_)?/, '')
-      .replace('HO_OH', 'HO-OH')
-      .split('_')
-      .map((word) => word.split('-').map(cardWord).join('-'));
+    const bare = card.replace(/^LC_(SPECIAL_?BACKGROUND_)?/, '');
 
-    return [number, words.join(' ')] as const;
+    // A `LATW` card ends in a species, spelled as the species is: `2026_LATW_HO_OH` is `2026 LATW Ho-Oh`.
+    const [, before = bare, species] = /^(.*_LATW)_(.+)$/.exec(bare) ?? [];
+    const words = before.split('_').map(cardWord);
+
+    return [number, [...words, ...(species === undefined ? [] : [nameOf(species)])].join(' ')] as const;
   });
 
   // How many cards share each name but its last number, `2024 MLB` thirty of them.
