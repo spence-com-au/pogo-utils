@@ -23,9 +23,9 @@ export type Predicate = (pokemon: Pokemon) => boolean;
  * — one conjunction, so the two cannot come to read a list differently.
  */
 export const allOf =
-  (filters: readonly Predicate[]): Predicate =>
+  (predicates: readonly Predicate[]): Predicate =>
   (pokemon) =>
-    filters.every((predicate) => predicate(pokemon));
+    predicates.every((predicate) => predicate(pokemon));
 
 /**
  * A hunt list's species, checked, narrowed and collapsed to one entry per species. A form or region the species does
