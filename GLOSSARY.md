@@ -124,7 +124,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Dismiss:** Hiding one event.
 - **Event feed:** Leek Duck's event list by way of ScrapedDuck, vended into `data/events-feed.json`.
 - **Events view:** **Cards**, **Calendar** or **Tracks**.
-- **Lane:** One row of the Tracks view. Not a track, which is a GPX route, though the view is called Tracks.
+- **Lane:** A sub-row within a track. Events that overlap in time go in separate lanes.
 - **Local events:** `data/events.json`, hand-kept events that override event-feed entries with the same `eventID`.
 - **New and seen:** An event is new until the reader has seen it; the record is shared with Notifications.
 - **Notifications:** New events and new PGSharp and Coin Bag releases.
@@ -133,6 +133,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Recurring types:** Spotlight Hour, Raid Hour, Max Mondays and seasons, which `events.ics` leaves out.
 - **Reveals:** Ended, Undated and Hidden, which show events that are hidden by default.
 - **Status:** Happening now, Upcoming, Date unknown or Recently ended.
+- **Track:** One row of the Tracks view, holding one event type. Not a GPX track, which is a route on the Map.
 - **Type filter:** An event type turned on or off; its toggle is a **type chip**, which is also the colour key.
 
 ## Map and GPX
@@ -165,7 +166,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Narrow:** Cutting a hunt list down to what the wild can produce.
 - **Nearby feed:** PGSharp's list of nearby spawns, and its **feed filters** (Shiny Hunting, 100%, XXL, XXS) built from
   hunt lists.
-- **PGSharp backup:** PGSharp's sealed `PGSBackup.dat` the Map writes routes into.
+- **PGSharp backup:** PGSharp's sealed `PGSBackup.dat`, which the Integrations page builds from the routes and
+  waypoints.
 - **PGSharp favourite:** A route or waypoint saved in the PGSharp backup.
 - **Release:** A new version of PGSharp or Coin Bag, vended and shown in Notifications.
 - **Watcher:** The CLI that polls Live PokeMap and notifies through ntfy.
