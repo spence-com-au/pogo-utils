@@ -13,28 +13,28 @@ import Pokemon from '../pokemon/pokemon.js';
 /**
  * What `species` asks of an entry to decide whether it stays: the flag predicates below. Named rather than written out
  * at each call, so a predicate answering something other than a boolean is rejected where it is declared instead of at
- * whichever filter list first passes it along.
+ * whichever list of predicates first passes it along.
  */
 export type Predicate = (pokemon: Pokemon) => boolean;
 
 /**
- * A filter list as the one predicate it amounts to: every one of them has to hold. `species` keeps an entry by this,
- * and the Pokédex asks it of a single Pokémon to say whether the feed filter built from a list watches for it — one
- * conjunction, so the two cannot come to read a list differently.
+ * A list of predicates as the one predicate it amounts to: every one of them has to hold. `species` keeps an entry
+ * by this, and the Pokédex asks it of a single Pokémon to say whether the feed filter built from a list watches for it
+ * — one conjunction, so the two cannot come to read a list differently.
  */
 export const allOf =
-  (filters: readonly Predicate[]): Predicate =>
+  (predicates: readonly Predicate[]): Predicate =>
   (pokemon) =>
-    filters.every((predicate) => predicate(pokemon));
+    predicates.every((predicate) => predicate(pokemon));
 
 /**
- * A filter's species list, checked, narrowed and collapsed to one entry per species. A form or region the species does
+ * A hunt list's species, checked, narrowed and collapsed to one entry per species. A form or region the species does
  * not have has already thrown, so what is left to catch is a name `pokemon.js` does not define at all, which reads as
  * undefined and would reach the caller as a null. The constant's name is gone by then, so the error gives the position
  * to look at — and the species are taken in the order they were written, so that position means what it says.
  *
- * Every `keep` has to hold for an entry to stay, which is how a filter drops what has no shiny to find. They run before
- * the list collapses, so a species listed twice keeps the form that survives rather than whichever came first.
+ * Every `keep` has to hold for an entry to stay, which is how the predicates drop what has no shiny to find. They run
+ * before the list collapses, so a species listed twice keeps the form that survives rather than whichever came first.
  *
  * A form carries the dex number of the species it belongs to, that number being all either tool stores, so a list
  * naming several forms names it several times. The names say which forms the list is for; the repeats say nothing, so

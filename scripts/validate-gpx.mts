@@ -1,6 +1,6 @@
 /**
  * Checks the GPX files in the repository are in order: well-formed and really GPX 1.1 against `resources/gpx.xsd`,
- * with `pgr` extension fields the viewer reads and a country it knows, every entry naming itself and every track
+ * with `pgr` extension fields the viewer reads and a country it knows, every entry naming itself and every route
  * carrying points enough to draw. `data/events.json`, which the files are checked against, is held to an `eventID` of
  * its own and dates every reader takes.
  *

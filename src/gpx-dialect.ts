@@ -17,9 +17,9 @@ export const PGR_FIELDS = ['country', 'city', 'variant', 'event'] as const;
 export type PgrField = (typeof PGR_FIELDS)[number];
 
 /**
- * How many `<trkpt>` a `<trk>` needs before there is a line to draw. A track with none is the emptied one gpx.studio
+ * How many `<trkpt>` a `<trk>` needs before there is a line to draw. A route with none is the emptied one gpx.studio
  * writes for a cleared route and is skipped; one with a single point is a defect the schema cannot catch, `trkpt`
- * being `minOccurs="0"`. Both the viewer's reader and the validator weigh a track against this rather than their own.
+ * being `minOccurs="0"`. Both the viewer's reader and the validator weigh a route against this rather than their own.
  */
 export const MIN_TRKPTS = 2;
 

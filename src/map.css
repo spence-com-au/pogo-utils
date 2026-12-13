@@ -218,7 +218,7 @@ body[data-page='map'] {
   }
 
   /**
-   * The map draws a track as a blue line and a waypoint as an orange dot, and these are the very tokens `map.tsx` hands
+   * The map draws a route as a blue line and a waypoint as an orange dot, and these are the very tokens `map.tsx` hands
    * Leaflet for them, so each row wears its own marker instead of leaving the reader to click and find out which it is.
    */
 
@@ -290,7 +290,7 @@ body[data-page='map'] {
     color: var(--muted);
   }
 
-  /* The eye that hides an entry from the backup is a button of the same kind as Copy, so it wears the same. */
+  /* The eye that hides an entry from the PGSharp backup is a button of the same kind as Copy, so it wears the same. */
 
   .route :is(.copy, .eye) {
     border: 1px solid var(--border);
@@ -341,8 +341,8 @@ body[data-page='map'] {
   }
 
   /**
-   * An entry hidden from the PGSharp backup. Still listed and drawn, as hiding is for the backup alone, but faded, and
-   * with its struck-through eye always showing so it can be put back.
+   * An entry hidden from the PGSharp backup. Still listed and drawn, as hiding is for the PGSharp backup alone, but
+   * faded, and with its struck-through eye always showing so it can be put back.
    */
 
   .route.faded {

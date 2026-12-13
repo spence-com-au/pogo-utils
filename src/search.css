@@ -25,7 +25,7 @@ body[data-page='search'] {
   --content-w: 880px;
 
   /**
-   * A group's hue is turned into its chip colour here rather than at each use, so light and dark each state their
+   * A category's hue is turned into its chip colour here rather than at each use, so light and dark each state their
    * lightness once. A hue picked for a white background is muddy on a dark one and a hue picked for dark is neon on
    * white, which is why this is two declarations and not one.
    */
@@ -238,8 +238,8 @@ body[data-page='search'] {
   }
 
   /**
-   * A word's tint: the colour its group is known by, faint enough to read the word through. A range has no group, so
-   * it falls back on 220, `--track`'s own hue and what this page already means by a value the reader has set; a name
+   * A word's tint: the colour its category is known by, faint enough to read the word through. A range has no category,
+   * so it falls back on 220, `--track`'s own hue and what this page already means by a value the reader has set; a name
    * or an atom takes the page's grey, being words the catalogue does not own.
    */
 
@@ -262,7 +262,7 @@ body[data-page='search'] {
    * What the word at the caret could become, floating over the page rather than pushing it down, which would move the
    * results the reader was looking at with every key. A row is its label, with its kind or a kind's first few rows
    * beside it in grey; a kind's own rows sit under the kind's name; the help of the row the keyboard is on is said
-   * beneath the list, and between a call's brackets with nothing to offer, what goes there.
+   * beneath the list, and between an atom's brackets with nothing to offer, what goes there.
    */
 
   .output .popup {
@@ -1048,13 +1048,20 @@ body[data-page='search'] {
     font-size: 11px;
   }
 
+  .pill .bounds.shut > .dash {
+    padding: 0 2px;
+    cursor: pointer;
+  }
+
   /**
-   * A span whose ends are one number says it once, as `0` rather than `0 – 0`, and opens out to both ends while the
-   * reader is in it, so it can still be widened. Hidden visually rather than with `display: none`, so a screen reader
-   * still reads both ends and Tab still reaches the second, which opens the pill out as it takes the focus.
+   * A shut span says its one number once, as `0` rather than `0 – 0`, and keeps saying it while the reader edits it.
+   * Its second end is hidden visually rather than with `display: none`, so a screen reader still reads it and Tab
+   * still reaches it, which opens the pill out as it takes the focus. The dash shows while the pill is hovered or in
+   * use, as the way to that end by pointer.
    */
 
-  .pill .bounds.exact:not(:focus-within) > :not(:first-child) {
+  .pill .bounds.shut > :last-child,
+  .pill:not(:hover, :focus-within) .bounds.shut > .dash {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1068,12 +1075,18 @@ body[data-page='search'] {
    * out. Every card is the same height, which `search-results.tsx` counts on to draw only the rows near the window: the
    * name and the costume run to one line each, held even when empty, the moves to two and the corner marks to one, cut
    * short past it, since one card taller than the rest would put every row under it out of place.
+   *
+   * The side padding and clear side borders are `.panel`'s, without its fill, so the heading and the cards line up
+   * with what the search box and the Filters panel hold while still sitting on the page itself. They want changing
+   * together.
    */
 
   .results {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    padding-inline: 16px;
+    border-inline: 1px solid transparent;
   }
 
   .results > .empty {
@@ -1366,9 +1379,9 @@ body[data-page='search'] {
   }
 
   /**
-   * Three columns across the top: the status overlays left, CP centred, favourite star right — or, on a group's card,
-   * no CP and its count where the star goes. The side columns each take `1fr` so the centre column reads as centred in
-   * the card, not biased either way by an empty overlays set or a missing star.
+   * Three columns across the top: the status overlays left, CP centred, favourite star right — or, on a results group's
+   * card, no CP and its count where the star goes. The side columns each take `1fr` so the centre column reads as
+   * centred in the card, not biased either way by an empty overlays set or a missing star.
    */
 
   .mon .top {

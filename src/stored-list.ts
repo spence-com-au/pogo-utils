@@ -4,9 +4,9 @@
  */
 
 /**
- * A list as storage holds it. Storage is a channel anything can write to — an import from a backup someone edited by
- * hand among them — so whatever `keep` refuses is dropped rather than trusted, and storage that will not answer reads
- * as an empty list.
+ * A list as storage holds it. Storage is a channel anything can write to — an import from a site backup someone edited
+ * by hand among them — so whatever `keep` refuses is dropped rather than trusted, and storage that will not answer
+ * reads as an empty list.
  */
 export function load<T>(key: string, keep: (value: unknown) => value is T): T[] {
   try {

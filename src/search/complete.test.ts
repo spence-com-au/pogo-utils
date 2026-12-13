@@ -44,7 +44,7 @@ const catalogue = () => browse('').flatMap((kind) => (kind.opens === undefined ?
 /** What an export with nothing in it holds, for a test the export plays no part in. */
 const NOTHING: Owned = {};
 
-/** Whether a row writes an exact value, which a call offers under a name its plain value would find others by. */
+/** Whether a row writes an exact value, which an atom offers under a name its plain value would find others by. */
 const isExact = (row: Completion) => row.writes.startsWith('"');
 
 /** Every row the caret is offered, which `|` marks in `text`, as the page asks for them. */
@@ -54,7 +54,7 @@ function everyAt(text: string, owned = NOTHING) {
   return offers(wordAt(text.replace('|', ''), caret), owned, true);
 }
 
-/** The rows the caret is offered but the exact ones, which the tests of what a call offers are not about. */
+/** The rows the caret is offered but the exact ones, which the tests of what an atom offers are not about. */
 const offeredAt = (text: string, owned = NOTHING) => everyAt(text, owned).filter((row) => !isExact(row));
 
 /**
@@ -99,7 +99,7 @@ test('a word not yet started is offered a row for each kind, each opening the ro
   expect(browse('')).toEqual(kinds);
 });
 
-test('a kind that is no group follows the group it reads with, and the local-only atoms and the filter close the list', () => {
+test('a kind that is no category follows the category it reads with, and the local-only atoms and the filter close the list', () => {
   const kinds = browse('').map((row) => row.label);
   const from = (kind: string, count: number) => kinds.slice(kinds.indexOf(kind), kinds.indexOf(kind) + count);
 
@@ -148,7 +148,7 @@ test('a word is offered under one kind only, a range going with the terms or lev
   ]);
 
   /*
-   * Each word the game reads, a level's without its number, under one kind. The local-only calls are left out: a
+   * Each word the game reads, a level's without its number, under one kind. The local-only atoms are left out: a
    * `costume()` is not the game's `costume`, and is filed apart for being one the game cannot take.
    */
   const homes = new Map<string, Set<string>>();
@@ -197,7 +197,8 @@ test('the kinds go by what is searched for most and what reads together', () => 
 });
 
 test("a word begun is offered the game's terms ahead of a range or a slot matching it as well", () => {
-  // The list of kinds moves the ranges and slots up beside their groups; a word's matches keep them behind the terms.
+  // The list of kinds moves the ranges and slots up beside their categories; a word's matches keep them behind the
+  // terms.
   expect(writes('bu')[0]).toBe('bug');
   expect(writes('fi').slice(0, 2)).toEqual(['fire', 'fighting']);
 });
@@ -317,8 +318,8 @@ test('a family row says what it adds to the species', () => {
   );
 });
 
-test('a term row carries its group’s help, and a range row says how to write a span', () => {
-  const status = CATEGORIES.find((group) => group.id === 'status');
+test('a term row carries its category’s help, and a range row says how to write a span', () => {
+  const status = CATEGORIES.find((category) => category.id === 'status');
 
   expect(completions('shiny').find((row) => row.writes === 'shiny')?.help).toBe(status?.help);
   expect(completions('cp').find((row) => row.writes === 'cp')?.help).toMatch(/span/);
@@ -327,7 +328,7 @@ test('a term row carries its group’s help, and a range row says how to write a
 
 test('every row that writes a whole search reads back as the pill it names', () => {
   /*
-   * A range's own row writes its bare phrase for a reader to finish, an atom's row its empty call wherever it is
+   * A range's own row writes its bare phrase for a reader to finish, an atom's row its empty atom wherever it is
    * filed and a slot row its mark, so none of them is a search yet. Everything else is text the box hands straight to
    * the parser, and a row reading back as anything but its own pill would put a different search on the cards than the
    * one the list said it would.
@@ -352,7 +353,7 @@ test('the word at the caret runs between two pieces of punctuation, the spaces e
   expect(wordAt('!sh', 3)).toEqual({ start: 1, end: 3, typed: 'sh' });
 });
 
-test('a caret between a call’s brackets is in its value, the call’s commas being its own, and on its name in nothing', () => {
+test('a caret between an atom’s brackets is in its value, the atom’s commas being its own, and on its name in nothing', () => {
   const half = 'shiny & costume(go';
   const whole = 'costume(gofest, x) & dra';
 
@@ -371,7 +372,7 @@ test('a caret between a call’s brackets is in its value, the call’s commas b
   expect(wordAt(half, 'shiny & cost'.length)).toBeNull();
   expect(wordAt('iv()', 'iv()'.length)).toBeNull();
 
-  // A call never closed runs to the end of the text, so its value stops at the first punctuation, and past that the
+  // An atom never closed runs to the end of the text, so its value stops at the first punctuation, and past that the
   // caret is in no word.
   const open = 'species(pi  & shiny';
 
@@ -379,7 +380,7 @@ test('a caret between a call’s brackets is in its value, the call’s commas b
   expect(wordAt(open, 'species(p'.length)).toEqual({ start: 8, end: 10, typed: 'p', atom: 'species', closed: false });
   expect(wordAt(open, open.length)).toBeNull();
 
-  // Brackets inside a value nest: the call closes at the `)` matching its own, so the value runs past the inner one.
+  // Brackets inside a value nest: the atom closes at the `)` matching its own, so the value runs past the inner one.
   const nested = 'nickname(a(b)c) & dra';
 
   expect(wordAt(nested, 'nickname(a(b)'.length)).toEqual({
@@ -392,7 +393,7 @@ test('a caret between a call’s brackets is in its value, the call’s commas b
   expect(wordAt(nested, nested.length)).toEqual({ start: 18, end: 21, typed: 'dra' });
   expect(wordAt('nickname(a(b)', 'nickname(a'.length)).toMatchObject({ atom: 'nickname', closed: false });
 
-  // Once the call is closed, the words around it are words again.
+  // Once the atom is closed, the words around it are words again.
   expect(wordAt(whole, whole.length)).toEqual({ start: 21, end: 24, typed: 'dra' });
   expect(wordAt(half, 'shi'.length)).toEqual({ start: 0, end: 5, typed: 'shi' });
 });
@@ -408,7 +409,7 @@ test('an IV range leaves the caret in front of its phrase, where the span is typ
   expect(take('shiny & att|', 'attack')).toBe('shiny & |attack');
 });
 
-test('an atom’s row writes its empty call with the caret between the brackets, and a value typed there reads', () => {
+test('an atom’s row writes its empty atom with the caret between the brackets, and a value typed there reads', () => {
   const after = take('shiny & cost|', 'costume()');
 
   expect(after).toBe('shiny & costume(|)');
@@ -424,7 +425,7 @@ test('an atom’s row writes its empty call with the caret between the brackets,
 });
 
 test('a typed word finds an atom’s row beside the term it shares letters with, which is left as it was', () => {
-  const status = CATEGORIES.find((group) => group.id === 'status');
+  const status = CATEGORIES.find((category) => category.id === 'status');
 
   expect(writes('cost')).toEqual(expect.arrayContaining(['costume', 'costume()']));
   expect(writes('iv')).toContain('iv()');
@@ -442,7 +443,7 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   const rows = browse('Local only');
 
   for (const atom of ATOMS.values()) {
-    if (atom.group !== undefined || atom.heading !== undefined) {
+    if (atom.category !== undefined || atom.heading !== undefined) {
       continue;
     }
 
@@ -453,7 +454,7 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
     });
   }
 
-  // `tag(…)` is the game's `#`, so it sits with Tagged rather than with the calls Copy cannot write.
+  // `tag(…)` is the game's `#`, so it sits with Tagged rather than with the atoms Copy cannot write.
   expect(rows.some((row) => row.writes === 'tag()')).toBe(false);
   expect(browse('Favourites and Tags').find((row) => row.writes === 'tag()')).toMatchObject({
     label: 'Tag (specific)',
@@ -470,23 +471,23 @@ test('an atom’s row carries its own label, is headed as local-only, and says w
   expect(help('caught')).toMatch(/\.\./);
 });
 
-test('a family call is offered the species, as a species call is', () => {
+test('a family atom is offered the species, as a species atom is', () => {
   expect(offeredAt('family(Pika|').map((row) => [row.label, row.writes])).toEqual([['Pikachu', 'pikachu)']]);
   expect(take('shiny & family(pika|', 'pikachu)')).toBe('shiny & family(pikachu)|');
 });
 
-test('a species call is offered the species, and taking one closes the call with the caret past it', () => {
+test('a species atom is offered the species, and taking one closes the atom with the caret past it', () => {
   expect(offeredAt('species(Pika|').map((row) => [row.label, row.writes])).toEqual([['Pikachu', 'pikachu)']]);
   expect(take('shiny & species(Pika|', 'pikachu)')).toBe('shiny & species(pikachu)|');
 
-  // A call already closed keeps its `)`, the whole value swapped and the caret put past it all the same.
+  // An atom already closed keeps its `)`, the whole value swapped and the caret put past it all the same.
   expect(take('species(Pi|ka) & shiny', 'pikachu')).toBe('species(pikachu)| & shiny');
 
-  // A call never closed is closed, and the query after it kept.
+  // An atom never closed is closed, and the query after it kept.
   expect(take('species(pi| & shiny', 'pikachu)')).toBe('species(pikachu)| & shiny');
   expect(take('species(pi|ka,lucky', 'pikachu)')).toBe('species(pikachu)|,lucky');
 
-  // The species and nothing else, a family being no name a species call can find.
+  // The species and nothing else, a family being no name a species atom can find.
   expect(offeredAt('species(char|').map((row) => row.writes)).toEqual([
     'charmander)',
     'charmeleon)',
@@ -496,7 +497,7 @@ test('a species call is offered the species, and taking one closes the call with
     'chimchar)',
   ]);
 
-  // What a row writes reads back as the call it says.
+  // What a row writes reads back as the atom it says.
   const { tree } = read(take('species(pika|', 'pikachu)').replace('|', ''));
 
   expect(tree && isGroup(tree) ? tree.parts[0] : null).toMatchObject({
@@ -506,7 +507,7 @@ test('a species call is offered the species, and taking one closes the call with
   });
 });
 
-test('the calls that look for a costume, a form, a nickname, a tag, an event or a ball are offered what the export holds', () => {
+test('the atoms that look for a costume, a form, a nickname, a tag, an event or a ball are offered what the export holds', () => {
   const owned = ownedBy([
     {
       costume: ['Gofest 2026 Cap Red'],
@@ -555,7 +556,7 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
   expect(offeredAt('event(gofest 2026|', owned).map((row) => row.label)).toEqual(['gofest2026', 'gofest2026 tag']);
   expect(take('event(com|)', 'community day snivy event name', owned)).toBe('event(community day snivy event name)|');
 
-  // A tag call is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
+  // A tag atom is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
   expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);
   expect(take('tag(pv|)', 'PvP Great', owned)).toBe('tag(PvP Great)|');
 
@@ -564,16 +565,16 @@ test('the calls that look for a costume, a form, a nickname, a tag, an event or 
   expect(offeredAt('costume(2026|', owned).map((row) => row.label)).toEqual(['Gofest 2026 Cap Red']);
   expect(offeredAt('nickname(pv|', owned).map((row) => row.label)).toEqual(['pvp: ultra', 'Great PvP']);
 
-  // Written as a call can hold it: in the export's own case, with the punctuation a call refuses turned to a space.
+  // Written as an atom can hold it: in the export's own case, with the punctuation an atom refuses turned to a space.
   expect(take('nickname(ul|)', 'pvp ultra', owned)).toBe('nickname(pvp ultra)|');
   expect(read('nickname(pvp ultra)').error).toBeNull();
 
-  // Nothing for a call that takes no name, nor for a name the export does not hold.
+  // Nothing for an atom that takes no name, nor for a name the export does not hold.
   expect(offeredAt('iv(4|', owned)).toEqual([]);
   expect(offeredAt('costume(|')).toEqual([]);
 });
 
-test('with no export open, the calls are offered every costume, form and ball the game has', () => {
+test('with no export open, the atoms are offered every costume, form and ball the game has', () => {
   const owned = possible(DATA);
   const labels = (text: string) => offeredAt(text, owned).map((row) => row.label);
 
@@ -609,7 +610,7 @@ test('with no export open, the calls are offered every costume, form and ball th
   expect(possible(null)).toEqual({ costume: [], form: [], ball: owned.ball });
 });
 
-test('a call is offered every costume, form, tag, event or ball, the list scrolling past what fits', () => {
+test('an atom is offered every costume, form, tag, event or ball, the list scrolling past what fits', () => {
   const forms = Array.from({ length: 80 }, (_, at) => `Form ${at}`);
   const nicknames = Array.from({ length: 80 }, (_, at) => `Nickname ${at}`);
   const owned: Owned = { form: forms, nickname: nicknames };
@@ -622,7 +623,7 @@ test('a call is offered every costume, form, tag, event or ball, the list scroll
   expect(offeredAt('family(ch|')).toHaveLength(50);
 });
 
-test('a species call is offered the dex before a letter is typed, and from the first letter', () => {
+test('a species atom is offered the dex before a letter is typed, and from the first letter', () => {
   const labels = (text: string) => offeredAt(text).map((row) => row.label);
 
   // In the dex's own order, so a family reads together.
@@ -636,7 +637,7 @@ test('a species call is offered the dex before a letter is typed, and from the f
   expect(labels('family(z|')[0]).toBe('Zubat');
 });
 
-/** What the rest of the query asks beside the call at the caret, `|` in `text`, as the box would type it. */
+/** What the rest of the query asks beside the atom at the caret, `|` in `text`, as the box would type it. */
 function restAt(text: string) {
   const bare = text.replace('|', '');
   const word = wordAt(bare, text.indexOf('|'));
@@ -645,13 +646,13 @@ function restAt(text: string) {
   return rest === null ? null : arranged(rest);
 }
 
-test('a call is narrowed by every part joined to it by `&`, and by nothing joined to it by a comma', () => {
+test('an atom is narrowed by every part joined to it by `&`, and by nothing joined to it by a comma', () => {
   expect(restAt('species(unown) & form(|')).toBe('species(unown)');
   expect(restAt('form(|) & species(unown)')).toBe('species(unown)');
   expect(restAt('shiny & form(a|) & !species(unown)')).toBe('shiny & !species(unown)');
   expect(restAt('species(unown), form(|')).toBeNull();
 
-  // A comma binds tighter than `&`, so the comma's parts narrow it together, and the call's own brackets do too.
+  // A comma binds tighter than `&`, so the comma's parts narrow it together, and the atom's own brackets do too.
   expect(restAt('shiny, lucky & form(|')).toBe('shiny,lucky');
   expect(restAt('shiny & (species(unown), form(|))')).toBe('shiny');
   expect(restAt('shiny, (species(unown) & form(|))')).toBe('species(unown)');
@@ -664,13 +665,13 @@ test('a call is narrowed by every part joined to it by `&`, and by nothing joine
   expect(restAt('species(unown) & form(|) &')).toBe('species(unown)');
   expect(restAt('cp & form(|')).toBeNull();
 
-  // Nothing beside the call, a word that is no call, and a rest that does not read narrow nothing.
+  // Nothing beside the atom, a word that is no atom, and a rest that does not read narrow nothing.
   expect(restAt('form(|')).toBeNull();
   expect(restAt('shiny & sh|')).toBeNull();
   expect(restAt('shiny & ) & form(|')).toBeNull();
 });
 
-/** The names a call is offered at the caret, `|` in `text`, from the fixture's Pokémon that the rest of it finds. */
+/** The names an atom is offered at the caret, `|` in `text`, from the fixture's Pokémon that the rest of it finds. */
 function keptAt(text: string) {
   const bare = text.replace('|', '');
   const word = wordAt(bare, text.indexOf('|'));
@@ -682,7 +683,7 @@ function keptAt(text: string) {
     .map((row) => row.label);
 }
 
-test('a call is offered the names on the Pokémon the rest of the query finds', () => {
+test('an atom is offered the names on the Pokémon the rest of the query finds', () => {
   expect(keptAt('form(|')).toEqual(['Alola', 'Antique', 'Attack', 'Blue', 'R']);
   expect(keptAt('species(unown) & form(|')).toEqual(['R']);
   expect(keptAt('!species(unown) & form(|')).toEqual(['Alola', 'Antique', 'Attack', 'Blue']);
@@ -699,7 +700,7 @@ test('a call is offered the names on the Pokémon the rest of the query finds', 
   expect(keptAt('species(unown) & costume(|')).toEqual([]);
 });
 
-/** The names a call is offered at the caret, `|` in `text`, with no export open: the game master's the rest allows. */
+/** The names an atom is offered at the caret, `|` in `text`, with no export open: the game master's the rest allows. */
 function possibleAt(text: string) {
   const bare = text.replace('|', '');
   const word = wordAt(bare, text.indexOf('|'));
@@ -710,10 +711,10 @@ function possibleAt(text: string) {
     .map((row) => row.label);
 }
 
-test('with no export open, a call is offered what the game master has of what the rest of the query allows', () => {
+test('with no export open, an atom is offered what the game master has of what the rest of the query allows', () => {
   const pikachus = possibleAt('species(pikachu) & costume(|');
 
-  // A species' costumes and no other's, found by the call, by its name, by its dex number or by its family.
+  // A species' costumes and no other's, found by the atom, by its name, by its dex number or by its family.
   expect(pikachus).toContain('Gofest 2026 Cap Red');
   expect(pikachus).toContain('Holiday 2016');
   expect(pikachus).toContain('Fall 2019');
@@ -759,7 +760,7 @@ test('with no export open, a call is offered what the game master has of what th
   expect(possibleAt('shiny & species(pika|')).toContain('Pikachu');
 });
 
-test('between the brackets of a call, what goes there is said, and nowhere else', () => {
+test('between the brackets of an atom, what goes there is said, and nowhere else', () => {
   expect(hint('iv(', wordAt('iv(', 3))).toBe(ATOMS.get('iv')?.help);
   expect(hint('shiny & caught(20', wordAt('shiny & caught(20', 17))).toBe(ATOMS.get('caught')?.help);
   expect(hint('shiny', wordAt('shiny', 5))).toBeUndefined();
@@ -811,23 +812,23 @@ test('a word not yet started is offered the kinds only where the reader asked fo
   expect(offers(null, NOTHING, true)).toEqual([]);
 });
 
-test('a caret between the brackets of an empty call is awaiting its value, and nowhere else is', () => {
+test('a caret between the brackets of an empty atom is awaiting its value, and nowhere else is', () => {
   expect(awaiting('shiny & costume()', 'shiny & costume('.length)).toBe(true);
   expect(awaiting('costume(  )', 'costume( '.length)).toBe(true);
   expect(awaiting('costume(  )', 'costume(  '.length)).toBe(true);
   expect(awaiting('costume(', 'costume('.length)).toBe(true);
   expect(awaiting('!iv()', '!iv('.length)).toBe(true);
 
-  // Past the `)` of a call typed whole, which is read on the pause, and on its name, up to the `(` itself.
+  // Past the `)` of an atom typed whole, which is read on the pause, and on its name, up to the `(` itself.
   expect(awaiting('shiny & iv()', 'shiny & iv()'.length)).toBe(false);
   expect(awaiting('iv()', 'i'.length)).toBe(false);
   expect(awaiting('iv()', 'iv'.length)).toBe(false);
 
-  // A call never closed with the query going on after it, the caret still in front of the punctuation.
+  // An atom never closed with the query going on after it, the caret still in front of the punctuation.
   expect(awaiting('costume( & shiny', 'costume('.length)).toBe(true);
   expect(awaiting('costume( & shiny', 'costume( & shiny'.length)).toBe(false);
 
-  // A value typed, the caret gone on to another word, or no call at all.
+  // A value typed, the caret gone on to another word, or no atom at all.
   expect(awaiting('costume(g)', 'costume(g'.length)).toBe(false);
   expect(awaiting('costume() & shiny', 'costume() & shiny'.length)).toBe(false);
   expect(awaiting('shiny', 3)).toBe(false);
@@ -872,7 +873,7 @@ test('a joiner just typed starts a clause, where the kinds are offered unasked',
     true,
   ]);
 
-  // A word begun, an empty box, a negation and a call's brackets are not a new clause.
+  // A word begun, an empty box, a negation and an atom's brackets are not a new clause.
   expect([at('shiny&k'), at(''), at('  '), at('shiny&!'), at('shiny&costume(')]).toEqual([
     false,
     false,
@@ -896,9 +897,9 @@ test('text is made ready for another clause with one `&`, and an empty box with 
   expect(joined('  ')).toBe('');
 });
 
-test('each word is tinted by what it reads as, its group’s hue for a term', () => {
+test('each word is tinted by what it reads as, its category’s hue for a term', () => {
   const text = 'shiny & !fire,pikachu & cp1500- & costume(gofest)';
-  const hue = (id: string) => CATEGORIES.find((group) => group.terms.some((term) => term.id === id))?.hue;
+  const hue = (id: string) => CATEGORIES.find((category) => category.terms.some((term) => term.id === id))?.hue;
 
   expect(tints(text).map(({ start, end, kind, hue: tint }) => [text.slice(start, end), kind, tint])).toEqual([
     ['shiny', 'term', hue('shiny')],
@@ -926,7 +927,7 @@ test('every range with a phrase has a row', () => {
   }
 });
 
-test('a name a call would find others by is offered again in quotes, which finds it alone', () => {
+test('a name an atom would find others by is offered again in quotes, which finds it alone', () => {
   const owned: Owned = {
     form: ['A', 'Alola', 'R'],
     costume: ['Anniversary', 'One Year Anniversary', 'Holiday 2016'],
@@ -953,7 +954,7 @@ test('a name a call would find others by is offered again in quotes, which finds
   expect(everyAt('tag(|', owned)[1]?.help).toBe('Only Keep, not names starting with it.');
   expect(everyAt('form(|', owned)[1]?.help).toBe('Only A, not names holding it.');
 
-  // Taking one writes the name as the list spells it, in quotes, and closes the call.
+  // Taking one writes the name as the list spells it, in quotes, and closes the atom.
   expect(take('form(|', '"A")', owned)).toBe('form("A")|');
   expect(take('form(|)', '"A"', owned)).toBe('form("A")|');
   expect(take('species(mew|)', '"Mew"')).toBe('species("Mew")|');
@@ -961,7 +962,7 @@ test('a name a call would find others by is offered again in quotes, which finds
   expect(everyAt('species(pikachu|)').some(isExact)).toBe(false);
 });
 
-test('a call whose quote is open is offered only the names in quotes, and a filter is offered none', () => {
+test('an atom whose quote is open is offered only the names in quotes, and a filter is offered none', () => {
   const owned: Owned = { form: ['A', 'Alola', 'R'] };
 
   expect(everyAt('form("|', owned).map((row) => row.writes)).toEqual(['"A")', '"Alola")', '"R")']);

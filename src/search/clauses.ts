@@ -35,7 +35,7 @@ import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
 import { expanded, FILTER, isReference, lookup, unknown, type Lookup } from './filters.js';
 import { reachable } from './species.js';
 import { RANGES_BY_ID, SHORTCUTS, type RangeId } from './terms.js';
-import { group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
+import { type AtomLeaf, group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
 /**
  * As many clauses as the distribution is let reach. A query ORing a dozen pairs is 4096 clauses out of 24 pills, and
@@ -171,9 +171,6 @@ export interface Written {
   unknown: readonly string[];
 }
 
-/** An atom pill. */
-type Call = Extract<Leaf, { kind: 'atom' }>;
-
 /** `NATIVE`'s rows for each atom, in the order the table lists them. */
 const NATIVE_BY_ATOM = new Map<string, Native[]>();
 
@@ -197,17 +194,17 @@ const misread = (leaf: Leaf) => MISHANDLED.some(({ pattern }) => pattern.test(wr
  * A value taking in every Pokémon, or none, stays as typed. So does one whose span takes in the range's every value,
  * which cannot change what a query matches: `judge.ts` answers it yes without reading the row.
  *
- * An atom the game can always spell is the name its `native` gives, negated where the call is: `!tag(keep)` is
+ * An atom the game can always spell is the name its `native` gives, negated where the atom is: `!tag(keep)` is
  * `!#keep`. An exact one, `tag("keep")`, has no such name and stays local-only.
  */
-function nativeOf(call: Call): Leaf[] | null {
-  const atom = ATOMS.get(call.name);
-  const rows = NATIVE_BY_ATOM.get(call.name);
+function nativeOf(leaf: AtomLeaf): Leaf[] | null {
+  const atom = ATOMS.get(leaf.name);
+  const rows = NATIVE_BY_ATOM.get(leaf.name);
 
-  const spelt = atom?.native?.(call.value) ?? null;
+  const spelt = atom?.native?.(leaf.value) ?? null;
 
   if (spelt !== null) {
-    return [{ kind: 'name', text: spelt, negated: call.negated }];
+    return [{ kind: 'name', text: spelt, negated: leaf.negated }];
   }
 
   if (atom?.stretch === undefined || rows === undefined) {
@@ -215,7 +212,7 @@ function nativeOf(call: Call): Leaf[] | null {
   }
 
   const { stretch } = atom;
-  const asked = stretch(call.value);
+  const asked = stretch(leaf.value);
   const edges = rows.map((row) => stretch(row.value));
   const last = rows.length - 1;
   const start = asked.from === null ? 0 : edges.findIndex((edge) => edge.from === asked.from);
@@ -242,7 +239,7 @@ function nativeOf(call: Call): Leaf[] | null {
     return null;
   }
 
-  if (!call.negated) {
+  if (!leaf.negated) {
     return pills;
   }
 
@@ -815,9 +812,9 @@ export function clausesOf(node: Node, filters: Lookup = lookup()): Written {
    * named in `unknown`, which turns Copy off as `localOnly` does.
    */
   const resolved = expanded(node, filters);
-  const calls = atomsIn(resolved).filter((call) => call.name !== FILTER);
-  const local = calls.filter((call) => nativeOf(call) === null);
-  const localOnly = [...new Set(local.map((call) => written({ ...call, negated: false })))];
+  const atoms = atomsIn(resolved).filter((leaf) => leaf.name !== FILTER);
+  const local = atoms.filter((leaf) => nativeOf(leaf) === null);
+  const localOnly = [...new Set(local.map((leaf) => written({ ...leaf, negated: false })))];
   const missing = unknown(resolved);
   const refers = atomsIn(node).some(isReference);
 
@@ -825,7 +822,7 @@ export function clausesOf(node: Node, filters: Lookup = lookup()): Written {
 
   // The game's clauses come from the tree with its terms written in, so a term that now repeats one beside it is
   // tidied as any would be: `iv(45)` next to a `4*` the reader typed is one alternative.
-  const game = local.length === calls.length && !refers ? kept : spreadOut(rewrite(resolved));
+  const game = local.length === atoms.length && !refers ? kept : spreadOut(rewrite(resolved));
 
   if (kept === null || game === null) {
     return {

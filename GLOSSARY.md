@@ -86,7 +86,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Completion row:** One entry the box offers as the reader types, headed by its kind ("Status", "Type", "Local only").
 - **Detail dialog:** Everything the export holds for one Pokémon, opened from its result card.
 - **Guise:** One way the game has for a Pokémon to look, as the game master lists them: a species in one form, wearing
-  one costume or none. With no export open, the box offers a call's values from the guises the rest of the query allows.
+  one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query
+  allows.
 - **Results group:** The results gathered by **Group by**, one card per group with a count.
 - **Search filter:** A saved query with a name, either a built-in filter (Apex, Legacy moves, Nundo, Safe to transfer,
   Special moves, Tradeable) or one of the reader's own. `filter(Name)` is an atom that refers to one.
@@ -95,6 +96,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 ## Inventory and phone
 
 - **Bread:** The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
+- **Caught category:** One of the tiles on a Pokédex entry's CAUGHT tab, such as SHINY, LUCKY or MEGA X, which the
+  Pokédex walk records.
 - **Held shell:** One `adb shell` kept open for many commands.
 - **Kept export:** On Android, the export file the reader picked, kept as a file handle and read again each visit.
 - **Origin:** How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …). Search's origin terms

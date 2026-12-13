@@ -3,8 +3,9 @@
  * its forms, and which hunt lists in `filters/` still want it. Kept out of the page so what an entry says is readable
  * without a DOM around it.
  *
- * Nothing here is a second copy — the flags, names and hunts are the very ones the filters and the backup read, so a
- * species crossed off `filters/xxl.js` drops off the page's XXL filter with no other edit.
+ * Nothing here is a second copy — the flags, names and hunts are the very ones the feed filters and the PGSharp backup
+ * read, so a species crossed off `filters/xxl.js` drops off the "XXL wanted" toggle and shows as registered in the XXL
+ * Pokédex mode with no other edit.
  */
 
 import { fold, formNameOf, nameOf } from '../pokemon/names.js';

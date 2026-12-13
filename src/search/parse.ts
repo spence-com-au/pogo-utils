@@ -218,7 +218,7 @@ function tokenise(text: string): Token[] {
     }
 
     /*
-     * A registered atom name immediately touching `(` is the function-call atom. Nothing can intervene — a space
+     * A registered atom name immediately touching `(` is an atom. Nothing can intervene — a space
      * between name and paren leaves the word with trailing whitespace, which `word === word.trimEnd()` refuses, so
      * the name falls through as a term and the `(` opens a group.
      */
@@ -362,13 +362,13 @@ function parse(all: readonly Token[]): Node {
     }
 
     /*
-     * A word touching `(` is a function call the reader meant, and the tokeniser only reads one as an atom when the
+     * A word touching `(` is an atom the reader meant to write, and the tokeniser only reads it as one when the
      * name is registered — so this is a name that is not. The grammar would otherwise refuse it as a missing operator
      * in front of the `(`, which is true but answers a question the reader never asked. A space before the `(` is
      * still the ordinary group, and its missing operator still said as one.
      *
      * A term is split only at punctuation, so it can hold spaces, and only its last word touches the `(`. Where that
-     * word is a registered name, as in `shiny costume(pikachu)`, the call is fine and what is missing is the operator
+     * word is a registered name, as in `shiny costume(pikachu)`, the atom is fine and what is missing is the operator
      * in front of it.
      */
     const after = next();

@@ -543,9 +543,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   /**
-   * The per-type filter chips, from the categories the feed currently carries. Each is keyed by the `eventType` slug,
-   * which is what the filters store and the colours are keyed by, and labelled with the human `heading` — so the
-   * pairing is read off the events rather than kept as a second list that could drift. An event the feed gives no
+   * The type chips, from the categories the event feed currently carries. Each is keyed by the `eventType` slug,
+   * which is what the type filters store and the colours are keyed by, and labelled with the human `heading` — so the
+   * pairing is read off the events rather than kept as a second list that could drift. An event the event feed gives no
    * heading still gets a chip, labelled with its slug as the badge on its card is, until one of its type carries a
    * heading to put there instead.
    *

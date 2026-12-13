@@ -16,7 +16,7 @@
  * query rules out, and every ball (`possible`).
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
- * an empty call, every named level by its own word and the move slots — with the species list behind them.
+ * an empty atom, every named level by its own word and the move slots — with the species list behind them.
  */
 
 import { ATOMS, quoted, type Answer } from './atoms.js';
@@ -63,10 +63,10 @@ export interface Completion {
 const LIMIT = 8;
 
 /**
- * How many nicknames and species a call's brackets are offered: typing on narrows both, and an export can hold hundreds
- * of nicknames and the dex holds a thousand species. The costumes, forms, tags, events and balls are offered all, the
- * list being the only place a reader sees which of them their export holds, and the rarest, which they are least able
- * to recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
+ * How many nicknames and species an atom's brackets are offered: typing on narrows both, and an export can hold
+ * hundreds of nicknames and the dex holds a thousand species. The costumes, forms, tags, events and balls are offered
+ * all, the list being the only place a reader sees which of them their export holds, and the rarest, which they are
+ * least able to recall, the ones a cap would cut. Beyond what the box has room for, the list scrolls.
  */
 const MANY = 50;
 
@@ -103,8 +103,8 @@ const SLOT_HELP =
   'type wins over a move of the same name, so search `@psychi` for Psychic. After `@4`, a type finds nothing.';
 
 /**
- * The group a range is filed under in place of Ranges, by the range's id: the Mega level and the Max ones with Mega and
- * Max, whose `dynamax` and `gigantamax` terms they share a word with. A range with named levels is filed with them
+ * The category a range is filed under in place of Ranges, by the range's id: the Mega level and the Max ones with Mega
+ * and Max, whose `dynamax` and `gigantamax` terms they share a word with. A range with named levels is filed with them
  * instead, so the `buddy` span sits with `buddy0` to `buddy5`. Each word is then offered under one kind, the one saying
  * most about it.
  */
@@ -117,7 +117,7 @@ const FILED: Readonly<Record<string, string>> = {
   maxspirit: 'mega',
 };
 
-const groupLabel = (id: string | undefined) => CATEGORIES.find((one) => one.id === id)?.label;
+const categoryLabel = (id: string | undefined) => CATEGORIES.find((one) => one.id === id)?.label;
 
 /**
  * A range whose phrase is empty has no row, there being nothing for it to write: that is the dex, whose spans a reader
@@ -127,7 +127,7 @@ const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '')
   row: {
     writes: spanned(range, ''),
     label: range.label,
-    kind: range.levels === undefined ? (groupLabel(FILED[range.id]) ?? 'Ranges') : range.label,
+    kind: range.levels === undefined ? (categoryLabel(FILED[range.id]) ?? 'Ranges') : range.label,
     help: range.suffix === undefined ? RANGE_HELP : `${RANGE_HELP} ${IV_HELP}`,
     caret: range.prefix.length,
   },
@@ -202,26 +202,26 @@ const UNFINISHED: ReadonlyMap<string, string> = new Map(
 /**
  * The atoms are headed apart as local-only, since in-game search cannot take them and a typed `cost` offers
  * `costume()` beside the `costume` term it can. One the game can always spell, as `tag(…)` is `#…`, goes under its
- * group instead, and `filter(…)` under a heading of its own, being neither.
+ * category instead, and `filter(…)` under a heading of its own, being neither.
  */
-const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help, group, heading }) => ({
+const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help, category, heading }) => ({
   row: {
     writes: `${name}()`,
     label,
-    kind: groupLabel(group) ?? heading ?? 'Local only',
+    kind: categoryLabel(category) ?? heading ?? 'Local only',
     help,
     caret: name.length + 1,
   },
 }));
 
-const termRows = (group: Category): Entry[] =>
-  group.terms.map(({ term, label, aliases }) => ({
-    row: { writes: term, label, kind: group.label, help: group.help },
+const termRows = (category: Category): Entry[] =>
+  category.terms.map(({ term, label, aliases }) => ({
+    row: { writes: term, label, kind: category.label, help: category.help },
     aliases,
   }));
 
 /**
- * Every row the catalogue offers, in its own order: the terms by group, then the ranges, the atoms, the named levels
+ * Every row the catalogue offers, in its own order: the terms by category, then the ranges, the atoms, the named levels
  * and the slots. A word begun is offered the rows that match it equally well in this order, so the game's own terms
  * go ahead: `bu` offers Bug before the buddy levels.
  */
@@ -233,12 +233,12 @@ const CATALOGUE: readonly Entry[] = [
   ...SLOT_ROWS,
 ];
 
-/** The ranges filed under a group, which go after its terms. */
-const filedUnder = (group: Category) => RANGE_ROWS.filter(({ row }) => row.kind === group.label);
+/** The ranges filed under a category, which go after its terms. */
+const filedUnder = (category: Category) => RANGE_ROWS.filter(({ row }) => row.kind === category.label);
 
 /**
- * The rows that are no group's terms, by the group they follow in the list of kinds: a reader after a CP or an IV is
- * looking where the appraisal's stars are, and one after a move in one slot where the moves and their types are.
+ * The rows that are no category's terms, by the category they follow in the list of kinds: a reader after a CP or an IV
+ * is looking where the appraisal's stars are, and one after a move in one slot where the moves and their types are.
  */
 const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
   appraisal: [...RANGE_ROWS, ...LEVEL_ROWS].filter(({ row }) => !CATEGORIES.some((one) => one.label === row.kind)),
@@ -246,7 +246,7 @@ const FOLLOWING: Readonly<Record<string, readonly Entry[]>> = {
 };
 
 /**
- * The groups by id in the order the list of kinds offers them, which is not `terms.js`'s: what is searched for most
+ * The categories by id in the order the list of kinds offers them, which is not `terms.js`'s: what is searched for most
  * goes first, and what reads together sits together. Status and the three readings of a type lead, the type being what
  * a raid or a battle is searched for by. The stars and the numbers follow, then what a Pokémon can do — evolve, Mega
  * Evolve or Dynamax, and its moves with their types — then where it came from and what the reader did with it, and
@@ -273,18 +273,21 @@ const ORDER = [
   'size',
 ];
 
-/** The groups in `ORDER`, and any it leaves out after them, so that a group added to `terms.js` is still offered. */
+/**
+ * The categories in `ORDER`, and any it leaves out after them, so that a category added to `terms.js` is still
+ * offered.
+ */
 const ORDERED: readonly Category[] = [
-  ...ORDER.flatMap((id) => CATEGORIES.filter((group) => group.id === id)),
-  ...CATEGORIES.filter((group) => !ORDER.includes(group.id)),
+  ...ORDER.flatMap((id) => CATEGORIES.filter((category) => category.id === id)),
+  ...CATEGORIES.filter((category) => !ORDER.includes(category.id)),
 ];
 
 /**
- * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each group, the
+ * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each category, the
  * ranges filed with it, then the kinds that read with it, and the local-only atoms last.
  */
 const BY_KIND: ReadonlyMap<string, readonly Completion[]> = [
-  ...ORDERED.flatMap((group) => [...termRows(group), ...filedUnder(group), ...(FOLLOWING[group.id] ?? [])]),
+  ...ORDERED.flatMap((category) => [...termRows(category), ...filedUnder(category), ...(FOLLOWING[category.id] ?? [])]),
   ...ATOM_ROWS,
 ].reduce((kinds, { row }) => {
   kinds.set(row.kind, [...(kinds.get(row.kind) ?? []), row]);
@@ -390,18 +393,18 @@ export function completions(typed: string): Completion[] {
  * The names an atom's value can be completed from, beyond the species the dex always has: the costumes, forms,
  * nicknames, tags, events and balls in the reader's export, by the atom that looks for each, the ones on the most
  * Pokémon first, and the filters' names under `filter`, which the page adds as it has no export to come from. Where
- * the rest of the query narrows a call, the species of the Pokémon it finds are under `species`, in place of the dex.
+ * the rest of the query narrows an atom, the species of the Pokémon it finds are under `species`, in place of the dex.
  */
 export type Owned = Readonly<Record<string, readonly string[]>>;
 
 /**
- * A name as a call's value can hold it, with the game's punctuation turned to spaces, which a name the export holds can
- * carry — a nickname can be anything — and a call refuses or would end at. Read off `parse.js`'s own list, so a mark
- * added there is kept out of a value without a second edit here. A text value is matched with its punctuation and case
- * folded away anyway, so `pvp: great` and `PvP Great` find the same Pokémon, which leaves the name's own capitals to
- * keep: `ball(Premier Ball)` reads as the export spells it.
+ * A name as an atom's value can hold it, with the game's punctuation turned to spaces, which a name the export holds
+ * can carry — a nickname can be anything — and an atom refuses or would end at. Read off `parse.js`'s own list, so a
+ * mark added there is kept out of a value without a second edit here. A text value is matched with its punctuation and
+ * case folded away anyway, so `pvp: great` and `PvP Great` find the same Pokémon, which leaves the name's own capitals
+ * to keep: `ball(Premier Ball)` reads as the export spells it.
  */
-const callable = (name: string) =>
+const atomValue = (name: string) =>
   [...name]
     .map((character) => (Object.hasOwn(PUNCTUATION, character) ? ' ' : character))
     .join('')
@@ -409,14 +412,14 @@ const callable = (name: string) =>
     .trim();
 
 /**
- * The names, each with how many times it was met. Two that a call would write alike are one name, spelt the way it was
+ * The names, each with how many times it was met. Two that an atom would write alike are one name, spelt the way it was
  * first met.
  */
 function distinct(names: readonly string[]) {
   const counts = new Map<string, { name: string; count: number }>();
 
   for (const name of names) {
-    const value = callable(name).toLowerCase();
+    const value = atomValue(name).toLowerCase();
     const seen = counts.get(value);
 
     if (value === '') {
@@ -455,7 +458,7 @@ export const ownedBy = (rows: readonly Row[]): Owned => ({
 
 /**
  * One way the game has for a Pokémon to look: a species in one of its forms, wearing one costume or none. With no
- * export open, a call's values come from the guises the game master has, as they come from the Pokémon the export
+ * export open, an atom's values come from the guises the game master has, as they come from the Pokémon the export
  * holds with one.
  */
 interface Guise {
@@ -466,7 +469,7 @@ interface Guise {
   costume: string | null;
 }
 
-/** The guises of each game master, worked out the first time a call needs them. */
+/** The guises of each game master, worked out the first time an atom needs them. */
 const GUISES = new WeakMap<GameData, readonly Guise[]>();
 
 /**
@@ -590,7 +593,7 @@ function allowing(rest: Node, guises: readonly Guise[]) {
       return null;
     }
 
-    // As `atoms.ts` judges the same calls of a row, a quoted value wanting the whole name.
+    // As `atoms.ts` judges the same atoms of a row, a quoted value wanting the whole name.
     const exact = quoted(node.value);
     const needle = () => textNeedle(exact ?? node.value);
 
@@ -630,7 +633,7 @@ function allowing(rest: Node, guises: readonly Guise[]) {
 }
 
 /**
- * What a call's value is offered from while no export is open: the costumes and forms of the guises the rest of the
+ * What an atom's value is offered from while no export is open: the costumes and forms of the guises the rest of the
  * query allows, in alphabetical order, and every ball, Poké Ball first. Where the rest rules a species out, the species
  * it allows as well, in dex order, in place of the whole dex. Nothing for nicknames, tags and events, which only an
  * export can name, nor for costumes and forms until the game master has loaded.
@@ -649,9 +652,9 @@ export function possible(data: GameData | null, rest: Node | null = null): Owned
 }
 
 /**
- * What a call's value is offered from where the rest of the query narrows it to these Pokémon: what `ownedBy` reads off
- * them, and their species, which a call is otherwise offered the whole dex of. `family(…)` goes on offering the dex,
- * since a family reaches past the Pokémon found: `+charmander` finds a Charizard.
+ * What an atom's value is offered from where the rest of the query narrows it to these Pokémon: what `ownedBy` reads
+ * off them, and their species, which an atom is otherwise offered the whole dex of. `family(…)` goes on offering the
+ * dex, since a family reaches past the Pokémon found: `+charmander` finds a Charizard.
  */
 export const keptBy = (rows: readonly Row[]): Owned => ({
   ...ownedBy(rows),
@@ -696,7 +699,7 @@ function findsMore(atom: string, name: string, names: readonly string[]) {
 }
 
 /**
- * The rows the value of a call is offered, each closing the call where it is still open and leaving the caret past
+ * The rows the value of an atom is offered, each closing the atom where it is still open and leaving the caret past
  * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
  * is, and the rest as the export spells them.
  *
@@ -722,7 +725,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   return named(names, quoting ? typed.slice(1) : typed)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
-      const plain = callable(name);
+      const plain = atomValue(name);
       const value = word.atom === 'family' || word.atom === 'species' ? plain.toLowerCase() : plain;
       const exact = row(
         `"${plain}"`,
@@ -739,7 +742,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
 }
 
 /**
- * The rows the word at the caret is offered: the values of a call, the kinds for a word not yet started where the
+ * The rows the word at the caret is offered: the values of an atom, the kinds for a word not yet started where the
  * reader asked for them, and otherwise what `completions` finds.
  */
 export function offers(word: Word | null, owned: Owned, asked: boolean): Completion[] {
@@ -759,10 +762,10 @@ const unfinished = (text: string, word: Word | null) =>
   word === null || word.atom !== undefined ? undefined : UNFINISHED.get(text.slice(word.start, word.end).toLowerCase());
 
 /**
- * What the value the caret is at looks like, where no row is offered for it: between a call's brackets, what a value of
- * an IV or a date looks like, or that a name is wanted, and on a range's phrase or a move slot, that a number or a move
- * goes with it. Said where the reader is about to type it, rather than in a paragraph under the box, so a reader who
- * took the CP row is told a number goes after it.
+ * What the value the caret is at looks like, where no row is offered for it: between an atom's brackets, what a value
+ * of an IV or a date looks like, or that a name is wanted, and on a range's phrase or a move slot, that a number or a
+ * move goes with it. Said where the reader is about to type it, rather than in a paragraph under the box, so a reader
+ * who took the CP row is told a number goes after it.
  */
 export const hint = (text: string, word: Word | null) =>
   word?.atom === undefined ? unfinished(text, word) : ATOMS.get(word.atom)?.help;
@@ -778,24 +781,24 @@ export interface Word {
   end: number;
   typed: string;
 
-  /** The atom whose value the word is, for a caret between a call's brackets. */
+  /** The atom whose value the word is, for a caret between an atom's brackets. */
   atom?: string;
 
-  /** Whether that call has its `)`, which a row then leaves where it is rather than writing. */
+  /** Whether that atom has its `)`, which a row then leaves where it is rather than writing. */
   closed?: boolean;
 }
 
 /**
- * The call the caret is in, if any. Found through `words`, as the tints find it, so the two cannot disagree about where
+ * The atom the caret is in, if any. Found through `words`, as the tints find it, so the two cannot disagree about where
  * one ends.
  */
-const callAt = (text: string, caret: number) =>
+const atomAt = (text: string, caret: number) =>
   words(text).find(({ start, end, leaf }) => leaf.kind === 'atom' && start < caret && caret <= end);
 
 /**
- * Whether the caret is where a value is still to be typed: between the brackets of a call with nothing in them yet,
+ * Whether the caret is where a value is still to be typed: between the brackets of an atom with nothing in them yet,
  * which is where taking an atom's row leaves it, or on a range's phrase or a move slot with nothing after it, which is
- * where taking one of their rows does. The page's read on a pause waits while this holds, or it would say the call
+ * where taking one of their rows does. The page's read on a pause waits while this holds, or it would say the atom
  * needs a value, or read `cp` as a nickname, before the reader has had a chance to type one.
  *
  * Only between the brackets: a caret on the name or past the `)` has moved on from the value, and an `iv()` typed whole
@@ -804,7 +807,7 @@ const callAt = (text: string, caret: number) =>
 export function awaiting(text: string, caret: number) {
   const word = wordAt(text, caret);
 
-  // `wordAt` says where a call's value runs, so the two cannot disagree about what is between its brackets.
+  // `wordAt` says where an atom's value runs, so the two cannot disagree about what is between its brackets.
   return word?.atom === undefined
     ? unfinished(text, word) !== undefined
     : text.slice(word.start, word.end).trim() === '';
@@ -818,30 +821,30 @@ export function awaiting(text: string, caret: number) {
  * `typed` is only what is in front of the caret, which is what a reader has typed so far; taking a row replaces the
  * whole word, so a caret put back into the middle of `dragon` swaps all of it.
  *
- * **A caret between a call's brackets is in its value**, which runs from the `(` to the `)`. `parse.js` reads
- * `costume(go` whole, the `(` and any comma in it being the call's rather than the query's, so cutting at them here
- * would offer `dragon` for `go` and write `costume(dragon`. A caret on the call's name is in no word at all.
+ * **A caret between an atom's brackets is in its value**, which runs from the `(` to the `)`. `parse.js` reads
+ * `costume(go` whole, the `(` and any comma in it being the atom's rather than the query's, so cutting at them here
+ * would offer `dragon` for `go` and write `costume(dragon`. A caret on the atom's name is in no word at all.
  *
- * A call with no `)` yet runs to the end of the text, the clauses after it included, so there the value is only the
+ * An atom with no `)` yet runs to the end of the text, the clauses after it included, so there the value is only the
  * run up to the first piece of punctuation, without the spaces in front of it, and a caret past that is in no word.
- * Taking a row then closes the call and keeps `& shiny` after `species(pi & shiny`, where swapping the call's whole
+ * Taking a row then closes the atom and keeps `& shiny` after `species(pi & shiny`, where swapping the atom's whole
  * reach would have dropped it.
  */
 export function wordAt(text: string, caret: number): Word | null {
-  const call = callAt(text, caret);
+  const here = atomAt(text, caret);
 
-  if (call !== undefined) {
-    const { leaf, closed } = call;
+  if (here !== undefined) {
+    const { leaf, closed } = here;
 
     if (leaf.kind !== 'atom') {
       return null;
     }
 
-    const from = call.start + leaf.name.length + 1;
-    let to = closed ? call.end - 1 : from;
+    const from = here.start + leaf.name.length + 1;
+    let to = closed ? here.end - 1 : from;
 
     if (!closed) {
-      while (to < call.end && !breaks(text[to])) {
+      while (to < here.end && !breaks(text[to])) {
         to += 1;
       }
 
@@ -993,16 +996,16 @@ export function joined(text: string) {
   return done === '' ? '' : `${done} & `;
 }
 
-/** A name no key types, which stands in for the call at the caret while the rest of the query is read around it. */
+/** A name no key types, which stands in for the atom at the caret while the rest of the query is read around it. */
 const HERE = '\u0000';
 
-/** How many `(` outside a call the text leaves open, which a query being typed from left to right often does. */
+/** How many `(` outside an atom the text leaves open, which a query being typed from left to right often does. */
 function unclosed(text: string) {
-  const calls = words(text).filter(({ leaf }) => leaf.kind === 'atom');
+  const atoms = words(text).filter(({ leaf }) => leaf.kind === 'atom');
   let depth = 0;
 
   for (let at = 0; at < text.length; at++) {
-    if (calls.some(({ start, end }) => start <= at && at < end)) {
+    if (atoms.some(({ start, end }) => start <= at && at < end)) {
       continue;
     }
 
@@ -1030,20 +1033,20 @@ function around(node: Node): Node[] | null {
 }
 
 /**
- * What the rest of the query asks of the Pokémon a call's value is to be found on, which the page judges the export by
+ * What the rest of the query asks of the Pokémon an atom's value is to be found on, which the page judges the export by
  * to offer only the names on the Pokémon it finds: `species(unown) & form(` is offered Unown's letters. That is every
- * part joined to the call by `&`, at every depth of brackets it sits in. A part joined to it by a comma narrows
+ * part joined to the atom by `&`, at every depth of brackets it sits in. A part joined to it by a comma narrows
  * nothing, as it adds Pokémon rather than ruling any out, so `species(unown), form(` is offered every form.
  *
  * Read as the box reads a pause, with whatever was left half way dropped and any bracket left open closed. Null where
- * nothing narrows the call, or the rest does not read as a query yet.
+ * nothing narrows the atom, or the rest does not read as a query yet.
  */
 export function restOf(text: string, word: Word): Node | null {
   if (word.atom === undefined) {
     return null;
   }
 
-  // The call runs from its name, in front of the value, to its `)` where it has one.
+  // The atom runs from its name, in front of the value, to its `)` where it has one.
   const start = word.start - word.atom.length - 1;
   const end = word.closed ? word.end + 1 : word.end;
   const rest = finished(`${text.slice(0, start)}${HERE}${text.slice(end)}`);
@@ -1057,13 +1060,13 @@ export function restOf(text: string, word: Word): Node | null {
   return parts.length === 1 ? (parts[0] ?? null) : { kind: 'group', junction: 'all', parts };
 }
 
-/** Every term's group hue by its id, which is what tints a term. */
+/** Every term's category hue by its id, which is what tints a term. */
 const HUES: ReadonlyMap<string, number> = new Map(
-  CATEGORIES.flatMap((group) => group.terms.map((term) => [term.id, group.hue] as const)),
+  CATEGORIES.flatMap((category) => category.terms.map((term) => [term.id, category.hue] as const)),
 );
 
 /**
- * The tint each word of a query wears: where it is, the kind of pill it reads as, and its group's hue where it is a
+ * The tint each word of a query wears: where it is, the kind of pill it reads as, and its category's hue where it is a
  * term. A range takes the hue the page gives a value the reader has set, and a name or an atom the page's own grey,
  * which are the stylesheet's to say.
  */

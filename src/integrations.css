@@ -1,6 +1,6 @@
 /**
  * The Integrations page. Shares the colour tokens in theme.css, the tab bar in nav.css and the heading block in
- * chrome.css with the other pages; the panels here build a partial PGSharp HLXBKUP backup and a Live PokeMap display
+ * chrome.css with the other pages; the panels here build a partial PGSharp backup (HLXBKUP) and a Live PokeMap display
  * filter entirely in the browser, from the repository's GPX files and hunt lists, and link the apps they go with.
  */
 
@@ -138,7 +138,7 @@ body[data-page='integrations'] {
     color: var(--track);
   }
 
-  /* The rest of `.status` is chrome.css's; a backup that built is the one place a status reads as success. */
+  /* The rest of `.status` is chrome.css's; a PGSharp backup that built is the one place a status reads as success. */
 
   .backup .status.ok {
     color: var(--start);

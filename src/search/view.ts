@@ -6,8 +6,8 @@
  */
 
 /**
- * The game's six orders, as its sort button lists them, and Count, which is the page's own: the biggest group first.
- * Count orders groups only, so the page offers it while the results are grouped and nowhere else.
+ * The game's six orders, as its sort button lists them, and Count, which is the page's own: the biggest results group
+ * first. Count orders results groups only, so the page offers it while the results are grouped and nowhere else.
  */
 export const SORTS = [
   { id: 'recent', label: 'Recent' },

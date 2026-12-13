@@ -1,8 +1,8 @@
 /**
- * A `localStorage` for a test: the members the preference readers and the backup transport use, over a Map, plus two
- * ways to fail — `throws`, which makes every call raise as a browser in private mode does, and `refusesWrites`, which
- * raises on `setItem` alone while reads still answer. The two are not interchangeable: quota is per origin, so a store
- * another site on the origin has filled is one this app can read for good but never write, and a reader whose
+ * A `localStorage` for a test: the members the preference readers and the site backup's transport use, over a Map, plus
+ * two ways to fail — `throws`, which makes every call raise as a browser in private mode does, and `refusesWrites`,
+ * which raises on `setItem` alone while reads still answer. The two are not interchangeable: quota is per origin, so a
+ * store another site on the origin has filled is one this app can read for good but never write, and a reader whose
  * preferences are only readable is the case a migration that moves rather than reads through would lose.
  *
  * Installed as the global rather than injected, because `localStorage` being a global is the thing under test: a

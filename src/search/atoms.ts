@@ -7,11 +7,11 @@
  * though its text still sits in the top input so the reader can see what their arrangement means.
  *
  * Parsing a typed `costume(gofest 2026)` is a context-sensitive rule: `(` keeps its grouping meaning everywhere else,
- * and `name(` is a call only where the name is one of these entries. That is the whole of what lets `(pikachu&shiny)`
+ * and `name(` is an atom only where the name is one of these entries. That is the whole of what lets `(pikachu&shiny)`
  * go on grouping while `costume(gofest)` becomes an atom.
  *
- * **A call holds one value.** `,`, `&`, `|`, `!`, `;` and `:` mean the same inside brackets as outside them or nothing
- * at all, so they are refused inside a call and the outside form suggested: `costume(a),costume(b)` says what
+ * **An atom holds one value.** `,`, `&`, `|`, `!`, `;` and `:` mean the same inside brackets as outside them or nothing
+ * at all, so they are refused inside an atom and the outside form suggested: `costume(a),costume(b)` says what
  * `costume(a,b)` might have meant without a second meaning for a comma. Of the game master's form, costume and species
  * names only Type: Null holds one, and a text value folds punctuation away, so `species(type null)` finds it. A
  * nickname holding one can only be found by the words either side of it, as in the game.
@@ -40,7 +40,7 @@ import {
   type Stretch,
 } from './kinds.js';
 import { type RangeId } from './terms.js';
-import { isGroup, type Leaf, type Node } from './tree.js';
+import { type AtomLeaf, isGroup, type Leaf, type Node } from './tree.js';
 
 /** True or false where the export settles the atom, null where the row cannot answer. */
 export type Answer = boolean | null;
@@ -60,7 +60,7 @@ export interface Atom {
   description: string;
 
   /**
-   * A call as a reader would type it, shown under the description. Where the game can take any of the atom's values,
+   * An atom as a reader would type it, shown under the description. Where the game can take any of the atom's values,
    * through `native` or `NATIVE`, it is one of those, so the dialog can show what Copy writes for it as well:
    * `atoms.test.ts` holds both.
    */
@@ -91,12 +91,12 @@ export interface Atom {
   native?: (value: string) => string | null;
 
   /**
-   * The id of the group in `terms.ts` the Search box lists the atom's row under, for one the game can always spell:
+   * The id of the category in `terms.ts` the Search box lists the atom's row under, for one the game can always spell:
    * `tag(…)` sits with Tagged. The rest are listed as local-only, but for one with a `heading` of its own.
    */
-  group?: string;
+  category?: string;
 
-  /** What the Search box lists the atom's row under, for one that is neither in a group nor local-only. */
+  /** What the Search box lists the atom's row under, for one that is neither in a category nor local-only. */
   heading?: string;
 }
 
@@ -120,25 +120,22 @@ export function quoted(value: string): string | null {
 /** An atom's value without the quotes an exact match wraps it in, which is the name it asks for either way. */
 export const unquoted = (value: string): string => quoted(value) ?? value;
 
-/** An atom pill. */
-type Call = Extract<Leaf, { kind: 'atom' }>;
-
-/** The punctuation that would mean something outside a call, and so is refused inside one. */
+/** The punctuation that would mean something outside an atom, and so is refused inside one. */
 const OUTSIDE = /([,&|!;:])/u;
 
 /** What an atom says of itself, as against what its kind and judge do. */
 type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'>;
 
 /**
- * What an atom that takes an empty call asks with one, and the help that says so in place of its kind's. Empty quotes
- * ask the opposite: `nickname("")` is the Pokémon with no nickname, as `!nickname()` is.
+ * What an atom that can be left empty asks with no value, and the help that says so in place of its kind's. Empty
+ * quotes ask the opposite: `nickname("")` is the Pokémon with no nickname, as `!nickname()` is.
  */
 interface Empty {
   help: string;
   judge: (row: Row) => Answer;
 }
 
-/** What else an atom takes: an empty call, and a quoted value, which `exact` judges given what the kind reads of it. */
+/** What else an atom takes: no value, and a quoted value, which `exact` judges given what the kind reads of it. */
 interface Extra<T> {
   empty?: Empty;
   exact?: (value: T, row: Row) => Answer;
@@ -190,7 +187,7 @@ function atom<T>(
       }
 
       if (OUTSIDE.test(body)) {
-        // The reader's own pieces, each in a call of its own, with the punctuation between them where it means that.
+        // The reader's own pieces, each in an atom of its own, with the punctuation between them where it means that.
         const wrap = (piece: string) => (inner === null ? piece : `"${piece}"`);
         const outside = body
           .split(OUTSIDE)
@@ -246,7 +243,7 @@ const REGISTRY: readonly Atom[] = [
   ),
 
   /*
-   * The whole evolutionary family of a species, which is the game's `+{name}` spelt as a call: `family(pikachu)` is
+   * The whole evolutionary family of a species, which is the game's `+{name}` spelt as an atom: `family(pikachu)` is
    * `+pikachu`, finding Pichu, Pikachu and Raichu, and `family(raichu)` the same three. The game reads the start of a
    * name, so `family(char)` is every family with a species starting `char`, as `+char` is. The family lives in the game
    * master, which `judge.ts` holds, so the atom is judged as the `+` Copy writes for it. `family("pikachu")` is the
@@ -266,7 +263,7 @@ const REGISTRY: readonly Atom[] = [
       { exact: () => null },
     ),
     native: (value) => (quoted(value) === null ? `+${value.toLowerCase()}` : null),
-    group: 'evolution',
+    category: 'evolution',
   },
 
   /*
@@ -330,7 +327,7 @@ const REGISTRY: readonly Atom[] = [
   ),
 
   /*
-   * A tag the reader gave the Pokémon, which is the game's `#{tag}` spelt as a call: `tag(keep)` is `#keep`, judged by
+   * A tag the reader gave the Pokémon, which is the game's `#{tag}` spelt as an atom: `tag(keep)` is `#keep`, judged by
    * the same `tagged` and copied as it. The export names every tag on every Pokémon, so this always answers.
    */
   {
@@ -346,7 +343,7 @@ const REGISTRY: readonly Atom[] = [
       { exact: (typed, row) => row.tags.some((tag) => same(tag, typed)) },
     ),
     native: (value) => (quoted(value) === null ? `#${value}` : null),
-    group: 'kept',
+    category: 'kept',
   },
 
   /*
@@ -555,7 +552,7 @@ export const NATIVE: readonly Native[] = [
 ];
 
 /**
- * Whether a typed word names a registered atom. The parser consults this on `name(`: true turns it into a call, false
+ * Whether a typed word names a registered atom. The parser consults this on `name(`: true turns it into an atom, false
  * lets `(` keep its grouping meaning. Case-insensitive, since the game and the rest of the catalogue are.
  */
 export const isAtomName = (name: string): boolean => ATOMS.has(name.toLowerCase());
@@ -565,7 +562,7 @@ export const isAtomName = (name: string): boolean => ATOMS.has(name.toLowerCase(
  * for once in its `localOnly` field, which the page reads to disable Copy while leaving the composed string and Save
  * alone.
  */
-export function atomsIn(node: Node): Call[] {
+export function atomsIn(node: Node): AtomLeaf[] {
   if (!isGroup(node)) {
     return node.kind === 'atom' ? [node] : [];
   }

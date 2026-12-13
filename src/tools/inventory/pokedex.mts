@@ -313,7 +313,7 @@ const clear = (image: Image, box: Box) =>
   box.top >= image.height * CLEAR.from && box.top + box.height <= image.height * CLEAR.to;
 
 /**
- * The CAUGHT tab's categories as the entry names them, under the keys the record writes, in the order the game draws
+ * The caught categories as the entry names them, under the keys the record writes, in the order the game draws
  * them: Charizard's run `XXS`, `MEGA X`, `MEGA Y`, `G-MAX`.
  */
 export const CATEGORIES = {

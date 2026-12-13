@@ -111,17 +111,17 @@ test('a pill says the label its term said, so a card and the catalogue agree', (
   expect(leafLabel({ kind: 'range', id: 'cp', from: null, to: null, negated: false })).toBe(range('cp').label);
 });
 
-test('a pill names the group of a term that says little on its own', () => {
+test('a pill names the category of a term that says little on its own', () => {
   expect(leafLabel(yes('kanto'))).toBe('Region: Kanto');
   expect(leafLabel(yes('star4'))).toBe('Appraisal: 4 ★');
   expect(leafLabel(yes('xl'))).toBe('Size: XL');
   expect(leafLabel(yes('genderunknown'))).toBe('Gender: Unknown');
   expect(leafLabel(yes('locationbackground'))).toBe('Background: Location');
 
-  // A label already holding the group's name is not given it twice.
+  // A label already holding the category's name is not given it twice.
   expect(leafLabel(yes('background'))).toBe('Any Background');
 
-  // The four type groups say their operator in words, the mark left to the term.
+  // The four type categories say their operator in words, the mark left to the term.
   expect(leafLabel(yes('fire'))).toBe('Type: Fire');
   expect(leafLabel(yes('weakwater'))).toBe('Weak to: Water');
   expect(leafLabel(yes('strongwater'))).toBe('Strong against: Water');

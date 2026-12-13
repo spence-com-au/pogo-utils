@@ -26,7 +26,7 @@ const MELBOURNE_ZOO =
   '<extensions><pgr:city>Melbourne</pgr:city><pgr:country>Australia</pgr:country></extensions></wpt>';
 
 test('a <wpt> becomes a flagged Point and a <trk> a Route of triples', () => {
-  // The `Cleared` track is gpx.studio's emptied <trk> for a cleared route, which is a skip rather than a nameless
+  // The `Cleared` route is gpx.studio's emptied <trk> for a cleared route, which is a skip rather than a nameless
   // route.
   const { points, routes } = gpxFavourites(
     gpx(
@@ -70,8 +70,8 @@ test('a subdivision gets a tag sequence rather than a pair of regional indicator
 
 /**
  * What the reader hid on the Map page is matched by the whole name the map knows, locality and variant included, and
- * within its own kind: the track and the waypoint here share a name, as Pier 39's do, and only the track is hidden.
- * The short track shows the variant is part of the match rather than ignored, which would hide both of a pair.
+ * within its own kind: the route and the waypoint here share a name, as Pier 39's do, and only the route is hidden.
+ * The short route shows the variant is part of the match rather than ignored, which would hide both of a pair.
  */
 test('an entry hidden on the Map page is left out by kind and counted', () => {
   const track = (variant: string) =>

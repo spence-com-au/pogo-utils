@@ -241,7 +241,7 @@ test('the per-view sets are read sparsely', () => {
 });
 
 /**
- * A `__proto__` name, which `JSON.parse` answers as an own key, from an imported backup or a sibling on the shared
+ * A `__proto__` name, which `JSON.parse` answers as an own key, from an imported site backup or a sibling on the shared
  * origin. Written raw rather than through `store`, since `JSON.stringify` of a literal would never carry it: the
  * literal form sets the prototype rather than naming a key.
  */
