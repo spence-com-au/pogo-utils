@@ -124,8 +124,9 @@ test('no pick takes a span that says something to one that says nothing', () => 
   /*
    * The refusals above are one direction only, and a `pickable` answering just the blank and the bound would satisfy
    * every one of them while making a span impossible to move. So the levels are asserted too, from `buddy4`, both ends
-   * on four: the lowest offers every level but the floor and the highest every one but the ceiling, the far side of
-   * the other end included, and a pick over there carries that end along rather than turning the span round.
+   * on four: each end offers every level, the far side of the other end and the limits included, since with the other
+   * end on four neither limit covers the range, and a pick over there carries that end along rather than turning the
+   * span round.
    */
   const levels = (edge: 'from' | 'to') =>
     pickable(which, edge, 4, 4)
@@ -145,8 +146,8 @@ test('no pick takes a span that says something to one that says nothing', () => 
     states: bounds.length ** 2,
   }).toEqual({
     opened: [],
-    lowest: [1, 2, 3, 4, 5],
-    highest: [0, 1, 2, 3, 4],
+    lowest: [0, 1, 2, 3, 4, 5],
+    highest: [0, 1, 2, 3, 4, 5],
     moved: { up: write(which, [5, 5]), down: write(which, [2, 2]) },
     anyLevel: true,
     floorAtHighest: true,
