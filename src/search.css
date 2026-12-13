@@ -1075,12 +1075,18 @@ body[data-page='search'] {
    * out. Every card is the same height, which `search-results.tsx` counts on to draw only the rows near the window: the
    * name and the costume run to one line each, held even when empty, the moves to two and the corner marks to one, cut
    * short past it, since one card taller than the rest would put every row under it out of place.
+   *
+   * The side padding and clear side borders are `.panel`'s, without its fill, so the heading and the cards line up
+   * with what the search box and the Filters panel hold while still sitting on the page itself. They want changing
+   * together.
    */
 
   .results {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    padding-inline: 16px;
+    border-inline: 1px solid transparent;
   }
 
   .results > .empty {
