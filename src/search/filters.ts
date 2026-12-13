@@ -16,7 +16,7 @@
  */
 
 import { fold } from '../pokemon/names.js';
-import { atomsIn } from './atoms.js';
+import { atomsIn, unquoted } from './atoms.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import { loadChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
@@ -125,8 +125,13 @@ export const storeCollapsed = (ids: readonly string[]): boolean => store(COLLAPS
 /**
  * A filter's name as `filter(…)` reads it: folded, so `Nundo` and `nundo` are one. A name of nothing but symbols or
  * emoji folds to nothing, so it is told apart by its own text, lowercased, rather than every such name being one.
+ * `filter(…)` always wants the whole name, so `filter("Nundo")` is `filter(Nundo)`.
  */
-const keyOf = (name: string): string => fold(name) || name.trim().toLowerCase();
+const keyOf = (name: string): string => {
+  const bare = unquoted(name);
+
+  return fold(bare) || bare.trim().toLowerCase();
+};
 
 /** Whether two names are one filter's, as `filter(…)` reads them. */
 export const sameName = (one: string, other: string): boolean => keyOf(one) === keyOf(other);
@@ -292,7 +297,7 @@ export function expanded(node: Node, filters: Lookup = lookup(), inside: readonl
 }
 
 /** The references left in an expanded tree, each named once by its value: the filters that could not be found. */
-export const unknown = (node: Node): string[] => [...new Set(references(node).map(({ value }) => value))];
+export const unknown = (node: Node): string[] => [...new Set(references(node).map(({ value }) => unquoted(value)))];
 
 const references = (node: Node) => atomsIn(node).filter(isReference);
 

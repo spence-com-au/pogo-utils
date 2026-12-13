@@ -19,8 +19,8 @@
  * an empty call, every named level by its own word and the move slots — with the species list behind them.
  */
 
-import { ATOMS, type Answer } from './atoms.js';
-import { among, starts, text as textNeedle } from './kinds.js';
+import { ATOMS, quoted, type Answer } from './atoms.js';
+import { among, folded, starts, text as textNeedle } from './kinds.js';
 import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, read, words } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
@@ -548,6 +548,13 @@ function allowing(rest: Node, guises: readonly Guise[]) {
     return found;
   };
 
+  // In the family of the species named `name`, all of it, as `family("pikachu")` asks.
+  const familyNamed = (name: string, guise: Guise): Answer => {
+    const found = new Set(guises.filter(({ species }) => fold(species) === fold(name)).map(({ family }) => family));
+
+    return found.size === 0 ? null : found.has(guise.family);
+  };
+
   const byName = (name: string, guise: Guise): Answer => {
     if (name.startsWith('+')) {
       const found = startingWith(name.slice(1));
@@ -583,16 +590,19 @@ function allowing(rest: Node, guises: readonly Guise[]) {
       return null;
     }
 
-    // As `atoms.ts` judges the same calls of a row.
+    // As `atoms.ts` judges the same calls of a row, a quoted value wanting the whole name.
+    const exact = quoted(node.value);
+    const needle = () => textNeedle(exact ?? node.value);
+
     switch (node.name) {
       case 'species':
-        return among(textNeedle(node.value), [guise.species]);
+        return among(needle(), [guise.species], exact !== null);
       case 'form':
-        return among(textNeedle(node.value), guise.form === null ? [] : [guise.form]);
+        return among(needle(), guise.form === null ? [] : [guise.form], exact !== null);
       case 'costume':
-        return among(textNeedle(node.value), guise.costume === null ? [] : [guise.costume]);
+        return among(needle(), guise.costume === null ? [] : [guise.costume], exact !== null);
       case 'family':
-        return byName(`+${node.value}`, guise);
+        return exact === null ? byName(`+${node.value}`, guise) : familyNamed(exact, guise);
       default:
         return null;
     }
@@ -648,15 +658,17 @@ export const keptBy = (rows: readonly Row[]): Owned => ({
   species: tally(rows.flatMap((row) => (row.species === null ? [] : [row.species]))),
 });
 
+/** The names an atom's value is offered from: the dex for a species or a family, but where the rest has narrowed it. */
+const offeredFor = (atom: string, owned: Owned) =>
+  atom === 'family' || (atom === 'species' && owned.species === undefined) ? SPECIES_NAMES : (owned[atom] ?? []);
+
 /**
  * The names a value being typed could be, those starting with it first, all of them while nothing is typed, which is
  * how a reader finds which costumes or tags they have. The species come from the dex in its own order, but where the
  * rest of the query has narrowed them; the rest from `owned`.
  */
-function named(atom: string, typed: string, owned: Owned) {
+function named(names: readonly string[], typed: string) {
   const needle = fold(typed);
-  const names =
-    atom === 'family' || (atom === 'species' && owned.species === undefined) ? SPECIES_NAMES : (owned[atom] ?? []);
 
   return [
     ...names.filter((name) => fold(name).startsWith(needle)),
@@ -664,20 +676,65 @@ function named(atom: string, typed: string, owned: Owned) {
   ];
 }
 
+/** The atoms whose value is matched against the start of a name, as the game's `#` and `+` match one. */
+const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
+
+/**
+ * Whether the atom's value written as `name` finds names besides it among `names`, which is when the row it is taken
+ * from wants an exact one beside it: `form(a)` finds every form with an `a` in it, where `form(halloween 2017)` finds
+ * the one costume and so needs no `"Halloween 2017"` under it. Read as `atoms.ts` reads the value, which looks for an
+ * event's key with the spaces and underscores folded out.
+ */
+function findsMore(atom: string, name: string, names: readonly string[]) {
+  const finds = BY_START.has(atom)
+    ? (other: string) => starts(other, name)
+    : atom === 'event'
+      ? (other: string) => fold(other).includes(fold(name))
+      : (other: string) => folded(other).includes(folded(name));
+
+  return names.some((other) => other !== name && finds(other));
+}
+
 /**
  * The rows the value of a call is offered, each closing the call where it is still open and leaving the caret past
  * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
  * is, and the rest as the export spells them.
+ *
+ * Under a name its value would also find others by, the same name in quotes, which finds it alone: `A`, then `A
+ * (exact)`. A reader who has typed the opening quote is offered only those. `filter(…)` always wants the whole name, so
+ * has none.
  */
 function values(word: Word & { atom: string }, owned: Owned): Completion[] {
-  const label = ATOMS.get(word.atom)?.label ?? word.atom;
+  const kind = ATOMS.get(word.atom)?.label ?? word.atom;
+  const typed = word.typed.trim();
+  const quoting = typed.startsWith('"');
+  const names = offeredFor(word.atom, owned);
+  const wantsExact = ATOMS.get(word.atom)?.exact === true && word.atom !== 'filter';
 
-  return named(word.atom, word.typed.trim(), owned)
+  const row = (value: string, label: string, help?: string): Completion => ({
+    writes: word.closed ? value : `${value})`,
+    label,
+    kind,
+    caret: value.length + 1,
+    ...(help !== undefined && { help }),
+  });
+
+  return named(names, quoting ? typed.slice(1) : typed)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
-    .map((name) => {
-      const value = word.atom === 'family' || word.atom === 'species' ? callable(name).toLowerCase() : callable(name);
+    .flatMap((name) => {
+      const plain = callable(name);
+      const value = word.atom === 'family' || word.atom === 'species' ? plain.toLowerCase() : plain;
+      const exact = row(
+        `"${plain}"`,
+        `${name} (exact)`,
+        BY_START.has(word.atom) ? `Only ${name}, not names starting with it.` : `Only ${name}, not names holding it.`,
+      );
 
-      return { writes: word.closed ? value : `${value})`, label: name, kind: label, caret: value.length + 1 };
+      if (quoting) {
+        return wantsExact ? [exact] : [];
+      }
+
+      return wantsExact && findsMore(word.atom, name, names) ? [row(value, name), exact] : [row(value, name)];
     });
 }
 

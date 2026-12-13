@@ -35,6 +35,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 - **Atom:** A pill written `name(value)`, such as `costume(gofest 2026)` or `tag(keep)`, that local search answers from
   the export.
+- **Exact:** An atom whose value is in quotes, such as `form("A")`, which finds that whole name and not a name holding
+  it. Always local-only.
 - **Family:** A species with everything it evolves from and into, written with `+`.
 - **Group:** A node of the tree asking for **all** of its parts (`&`) or **any** of them (`,`).
 - **Legacy move:** A move an Elite TM no longer teaches, from the hand-kept list in `terms.ts`.

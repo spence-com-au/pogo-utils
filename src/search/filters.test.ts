@@ -426,6 +426,14 @@ test('a name is matched folded, one of the reader’s wins over a built-in, and 
   expect(copied('filter(Apex)')).toBe(copied('lugia,ho-oh & shadow,purified & research'));
 });
 
+test('a name in quotes is the same filter, a filter always wanting its whole name', () => {
+  storeOwnFilters([own('Nundo', 'shiny')]);
+
+  expect(copied('filter("Nundo")')).toBe('shiny');
+  expect(copied('filter("nundo") & lucky')).toBe('shiny & lucky');
+  expect(compose({ tree: treeOf('filter("Gone")'), optimise: false }).unknown).toEqual(['Gone']);
+});
+
 test('a filter holding a function the game has no search for turns Copy off as that function does', () => {
   storeOwnFilters([own('Gofest', 'costume(gofest) & shiny')]);
 

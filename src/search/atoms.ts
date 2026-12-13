@@ -15,6 +15,12 @@
  * `costume(a,b)` might have meant without a second meaning for a comma. Of the game master's form, costume and species
  * names only Type: Null holds one, and a text value folds punctuation away, so `species(type null)` finds it. A
  * nickname holding one can only be found by the words either side of it, as in the game.
+ *
+ * **Quotes ask for the whole name.** An atom that looks a name up takes its value in quotes as an exact match:
+ * `form(a)` is every form with an `a` in it and `form("A")` Unown's A alone. Folding still applies, so case, accents
+ * and punctuation are no part of it. The quotes stay on the pill's value, which is what the pill writes back, and
+ * only count where they wrap the whole of it, so a nickname with a `"` inside it is still found by `nickname(…)`. No
+ * game term asks for a whole name, so an exact atom is always local-only, `tag("keep")` included.
  */
 
 import { fold } from '../pokemon/names.js';
@@ -27,6 +33,7 @@ import {
   levelRange,
   numberRangeUpTo,
   prefix,
+  same,
   starts,
   text,
   type Kind,
@@ -65,6 +72,9 @@ export interface Atom {
   /** What the atom answers of one row, given a value `value` accepted. */
   judge: (value: string, row: Row) => Answer;
 
+  /** Whether the atom takes its value in quotes, as an exact match of a whole name. */
+  exact: boolean;
+
   /**
    * The stretch of numbers a value takes in, for an atom whose value is a span the game has terms for: `attack(11-14)`
    * is the IVs 11 up to 15, and `attack(11-)` the IVs from 11 with no end. `clauses.ts` matches it against the
@@ -73,11 +83,12 @@ export interface Atom {
   stretch?: (value: string) => Stretch;
 
   /**
-   * The name the game reads as this atom, for one whose every value has one: `tag(keep)` is `#keep`. `clauses.ts`
-   * writes that in its place, as it writes `NATIVE`'s terms for the atoms with only some values the game can take, and
-   * `judge.ts` judges the atom as that name rather than by `judge`, so Copy and the cards always agree.
+   * The name the game reads as this atom, for one whose every value but an exact one has one: `tag(keep)` is `#keep`,
+   * and `tag("keep")` is null. `clauses.ts` writes that in its place, as it writes `NATIVE`'s terms for the atoms with
+   * only some values the game can take, and `judge.ts` judges the atom as that name rather than by `judge`, so Copy and
+   * the cards always agree.
    */
-  native?: (value: string) => string;
+  native?: (value: string) => string | null;
 
   /**
    * The id of the group in `terms.ts` the Search box lists the atom's row under, for one the game can always spell:
@@ -96,6 +107,19 @@ export interface Atom {
  */
 export const tagged = (typed: string, row: Row): boolean => row.tags.some((tag) => starts(tag, typed));
 
+/**
+ * What an atom's value holds between its quotes, for one written as an exact match, or null for one that is not. The
+ * quotes have to wrap the whole value, so `"` alone or one with no closing quote is not one; `atom` refuses those.
+ */
+export function quoted(value: string): string | null {
+  const trimmed = value.trim();
+
+  return trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"') ? trimmed.slice(1, -1) : null;
+}
+
+/** An atom's value without the quotes an exact match wraps it in, which is the name it asks for either way. */
+export const unquoted = (value: string): string => quoted(value) ?? value;
+
 /** An atom pill. */
 type Call = Extract<Leaf, { kind: 'atom' }>;
 
@@ -106,11 +130,18 @@ const OUTSIDE = /([,&|!;:])/u;
 type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'>;
 
 /**
- * What an atom that takes an empty call asks with one, and the help that says so in place of its kind's.
+ * What an atom that takes an empty call asks with one, and the help that says so in place of its kind's. Empty quotes
+ * ask the opposite: `nickname("")` is the Pokémon with no nickname, as `!nickname()` is.
  */
 interface Empty {
   help: string;
   judge: (row: Row) => Answer;
+}
+
+/** What else an atom takes: an empty call, and a quoted value, which `exact` judges given what the kind reads of it. */
+interface Extra<T> {
+  empty?: Empty;
+  exact?: (value: T, row: Row) => Answer;
 }
 
 /**
@@ -119,40 +150,75 @@ interface Empty {
  *
  * An empty atom is refused unless `empty` says what it asks, and then it is kept as the empty value, which no kind
  * reads: a text value has to hold a letter or a digit, so an empty one cannot be mistaken for a needle.
+ *
+ * A quoted value is refused unless `exact` says what it asks, and is read by the kind without its quotes. It is kept
+ * with them, so the pill still writes `"A"` and `judge` can tell it from `A`.
  */
-function atom<T>(about: About, kind: Kind<T>, judge: (value: T, row: Row) => Answer, empty?: Empty): Atom {
+function atom<T>(
+  about: About,
+  kind: Kind<T>,
+  judge: (value: T, row: Row) => Answer,
+  { empty, exact }: Extra<T> = {},
+): Atom {
   const { name } = about;
   const { stretch } = kind;
 
   return {
     ...about,
     help: empty?.help ?? kind.help,
+    exact: exact !== undefined,
     value: (typed) => {
       const value = typed.trim();
+      const inner = quoted(value);
 
-      if (value === '' && empty) {
+      if (value.startsWith('"') && inner === null) {
+        throw new Error(`Close the quotes in \`${name}(…)\``);
+      }
+
+      if (inner !== null && exact === undefined) {
+        throw new Error(`\`${name}(…)\` takes no quotes`);
+      }
+
+      const body = (inner ?? value).trim();
+
+      if (body === '' && empty) {
         return value;
       }
 
-      if (value === '') {
+      if (body === '') {
         throw new Error(`\`${name}(…)\` needs a value between its brackets`);
       }
 
-      if (OUTSIDE.test(value)) {
+      if (OUTSIDE.test(body)) {
         // The reader's own pieces, each in a call of its own, with the punctuation between them where it means that.
-        const outside = value
+        const wrap = (piece: string) => (inner === null ? piece : `"${piece}"`);
+        const outside = body
           .split(OUTSIDE)
-          .map((piece) => (OUTSIDE.test(piece) ? piece : piece.trim() && `${name}(${piece.trim()})`))
+          .map((piece) => (OUTSIDE.test(piece) ? piece : piece.trim() && `${name}(${wrap(piece.trim())})`))
           .join('');
 
         throw new Error(`\`${name}(…)\` takes one value. Try \`${outside}\``);
       }
 
-      kind(value);
+      kind(body);
 
       return value;
     },
-    judge: (value, row) => (value === '' && empty ? empty.judge(row) : judge(kind(value), row)),
+    judge: (value, row) => {
+      const inner = quoted(value);
+
+      if (inner === null) {
+        return value === '' && empty ? empty.judge(row) : judge(kind(value), row);
+      }
+
+      if (inner.trim() === '') {
+        const any = empty?.judge(row) ?? null;
+
+        return any === null ? null : !any;
+      }
+
+      return exact?.(kind(inner.trim()), row) ?? null;
+    },
     stretch: stretch && ((value) => stretch(kind(value))),
   };
 }
@@ -176,13 +242,16 @@ const REGISTRY: readonly Atom[] = [
     },
     text,
     (needle, row) => among(needle, row.species === null ? null : [row.species]),
+    { exact: (needle, row) => among(needle, row.species === null ? null : [row.species], true) },
   ),
 
   /*
    * The whole evolutionary family of a species, which is the game's `+{name}` spelt as a call: `family(pikachu)` is
    * `+pikachu`, finding Pichu, Pikachu and Raichu, and `family(raichu)` the same three. The game reads the start of a
    * name, so `family(char)` is every family with a species starting `char`, as `+char` is. The family lives in the game
-   * master, which `judge.ts` holds, so the atom is judged as the `+` Copy writes for it.
+   * master, which `judge.ts` holds, so the atom is judged as the `+` Copy writes for it. `family("pikachu")` is the
+   * family of the species named Pikachu and no other, which no `+` spells, so `judge.ts` reads that from the game
+   * master itself.
    */
   {
     ...atom(
@@ -194,8 +263,9 @@ const REGISTRY: readonly Atom[] = [
       },
       prefix,
       () => null,
+      { exact: () => null },
     ),
-    native: (value) => `+${value.toLowerCase()}`,
+    native: (value) => (quoted(value) === null ? `+${value.toLowerCase()}` : null),
     group: 'evolution',
   },
 
@@ -212,6 +282,7 @@ const REGISTRY: readonly Atom[] = [
     },
     text,
     (needle, row) => among(needle, row.species === null ? null : row.form === null ? [] : [row.form]),
+    { exact: (needle, row) => among(needle, row.species === null ? null : row.form === null ? [] : [row.form], true) },
   ),
 
   /*
@@ -228,6 +299,7 @@ const REGISTRY: readonly Atom[] = [
     },
     text,
     (needle, row) => among(needle, row.costume),
+    { exact: (needle, row) => among(needle, row.costume, true) },
   ),
 
   /*
@@ -249,8 +321,11 @@ const REGISTRY: readonly Atom[] = [
     text,
     (needle, row) => among(needle, row.nickname === null ? [] : [row.nickname]),
     {
-      help: 'Type part of a name between the brackets, or leave them empty for any nickname. `!nickname()` finds Pokémon with none.',
-      judge: (row) => (row.nickname ?? '') !== '',
+      empty: {
+        help: 'Type part of a name between the brackets, or leave them empty for any nickname. `!nickname()` finds Pokémon with none.',
+        judge: (row) => (row.nickname ?? '') !== '',
+      },
+      exact: (needle, row) => among(needle, row.nickname === null ? [] : [row.nickname], true),
     },
   ),
 
@@ -268,8 +343,9 @@ const REGISTRY: readonly Atom[] = [
       },
       prefix,
       (needle, row) => tagged(needle, row),
+      { exact: (typed, row) => row.tags.some((tag) => same(tag, typed)) },
     ),
-    native: (value) => `#${value}`,
+    native: (value) => (quoted(value) === null ? `#${value}` : null),
     group: 'kept',
   },
 
@@ -381,6 +457,7 @@ const REGISTRY: readonly Atom[] = [
 
       return row.events.some((key) => fold(key).includes(squashed));
     },
+    { exact: (needle, row) => row.events.some((key) => fold(key) === needle.replaceAll(' ', '')) },
   ),
 
   /*
@@ -396,6 +473,7 @@ const REGISTRY: readonly Atom[] = [
     },
     text,
     (needle, { ball }) => (ball === null ? null : among(needle, ball === 'none' ? [] : [ball])),
+    { exact: (needle, { ball }) => (ball === null ? null : among(needle, ball === 'none' ? [] : [ball], true)) },
   ),
 
   /*
@@ -414,6 +492,7 @@ const REGISTRY: readonly Atom[] = [
       },
       text,
       () => null,
+      { exact: () => null },
     ),
     heading: 'Filters',
   },

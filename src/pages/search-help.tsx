@@ -162,7 +162,8 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
         <p>
           Functions are local: they search your PGSharp export, not the game. Where the game has a search that means the
           same, Copy writes that instead. Where it has none, Copy is off. A function takes one value, so for two write{' '}
-          <code>costume(holiday),costume(fall)</code>.
+          <code>costume(holiday),costume(fall)</code>. Put a name in quotes to find that whole name only:{' '}
+          <code>form("A")</code> finds Unown A, not Alola.
         </p>
         <dl>
           {[...ATOMS.values()].map(({ name, description, example }) => (

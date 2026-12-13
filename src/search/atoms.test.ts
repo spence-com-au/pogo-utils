@@ -1317,3 +1317,107 @@ test('an atom written natively is tidied with the terms beside it', () => {
   // A clause the native one now covers goes, as one written that way would have.
   expect(copied('iv(45)&4*,lucky')).toEqual({ game: '4*', localOnly: [] });
 });
+
+test('a value in quotes asks for the whole name, folded as ever', () => {
+  const pikachu = byForm('PikachuGofest2026CapRed');
+
+  // The whole costume, in any case, finds it, and part of it no longer does.
+  expect(judged('costume', '"gofest 2026 cap red"', pikachu)).toBe(true);
+  expect(judged('costume', '"GOFEST 2026 CAP RED"', pikachu)).toBe(true);
+  expect(judged('costume', '"Gofest 2026"', pikachu)).toBe(false);
+  expect(judged('costume', 'Gofest 2026', pikachu)).toBe(true);
+
+  // So do the species, the form, the ball and the nickname.
+  expect(judged('species', '"pikachu"', pikachu)).toBe(true);
+  expect(judged('species', '"pika"', pikachu)).toBe(false);
+  expect(judged('form', '"alola"', byForm('MarowakAlola'))).toBe(true);
+  expect(judged('form', '"a"', byForm('MarowakAlola'))).toBe(false);
+  expect(judged('form', 'a', byForm('MarowakAlola'))).toBe(true);
+
+  const sparky: Row = { ...pikachu, nickname: 'Sparky Jr', ball: 'Great Ball' };
+
+  expect(judged('nickname', '"sparky jr"', sparky)).toBe(true);
+  expect(judged('nickname', '"sparky"', sparky)).toBe(false);
+  expect(judged('ball', '"great ball"', sparky)).toBe(true);
+  expect(judged('ball', '"great"', sparky)).toBe(false);
+
+  // Several candidates answer by all, none or some, as the part of a name does.
+  const multi = { ...pikachu, costume: ['Anniversary', 'One Year Anniversary'] };
+
+  expect(judged('costume', 'anniversary', multi)).toBe(true);
+  expect(judged('costume', '"anniversary"', multi)).toBe(null);
+  expect(judged('costume', '"halloween"', multi)).toBe(false);
+});
+
+test('an exact tag or event wants the whole of it, where the plain call takes a start or a part', () => {
+  const pikachu = { ...byForm('PikachuNormal'), tags: ['Keepers', 'PvP:Great'], events: ['gofest2026_tag'] };
+
+  expect(judged('tag', 'keep', pikachu)).toBe(true);
+  expect(judged('tag', '"keep"', pikachu)).toBe(false);
+  expect(judged('tag', '"KEEPERS"', pikachu)).toBe(true);
+  expect(judged('tag', '"pvp great"', pikachu)).toBe(true);
+
+  expect(judged('event', 'gofest 2026', pikachu)).toBe(true);
+  expect(judged('event', '"gofest2026"', pikachu)).toBe(false);
+  expect(judged('event', '"gofest2026_tag"', pikachu)).toBe(true);
+  expect(judged('event', '"gofest 2026 tag"', pikachu)).toBe(true);
+});
+
+test('an exact tag or family has no game term, so Copy is off for it alone', () => {
+  for (const call of ['tag("keep")', 'family("pikachu")']) {
+    expect(clausesOf(treeOf(call))).toMatchObject({ localOnly: [call] });
+    expect(copiesAs(call)).toBeNull();
+  }
+
+  expect(clausesOf(treeOf('tag(keep)'))).toMatchObject({ clauses: ['#keep'], localOnly: [] });
+});
+
+test('an exact family is the family of the species with that whole name', () => {
+  const family = (query: string) => {
+    const tree = treeOf(query);
+
+    return ROWS.filter((row) => JUDGE(tree, row) === 'yes').map((row) => row.raw.formName);
+  };
+
+  expect(family('family("pikachu")')).toEqual(family('family(pikachu)'));
+  expect(family('family("Raichu")')).toEqual(family('family(pikachu)'));
+
+  // `+char` is every family with a species starting `char`, and no species is called Char.
+  expect(family('family(char)')).toContain('CharmanderNormal');
+  expect(ROWS.map((row) => JUDGE(treeOf('family("char")'), row))).not.toContain('yes');
+});
+
+test('empty quotes in `nickname("")` find the Pokémon with none, as `!nickname()` does', () => {
+  const asked = (query: string) => {
+    const tree = treeOf(query);
+
+    return ROWS.map((row) => JUDGE(tree, row));
+  };
+
+  expect(asked('nickname("")')).toEqual(asked('!nickname()'));
+  expect(asked('!nickname("")')).toEqual(asked('nickname()'));
+  expect(refusedFor('costume("")')).toBe('`costume(…)` needs a value between its brackets');
+});
+
+test('quotes count only where they wrap the whole value, and an open one is refused', () => {
+  expect(refusedFor('costume("A')).toBe('`costume(` is never closed');
+  expect(refusedFor('costume("A)')).toBe('Close the quotes in `costume(…)`');
+  expect(refusedFor('costume(")')).toBe('Close the quotes in `costume(…)`');
+  expect(refusedFor('level("40")')).toBe('`level(…)` takes no quotes');
+  expect(refusedFor('costume("a,b")')).toBe('`costume(…)` takes one value. Try `costume("a"),costume("b")`');
+
+  // A `"` inside a value, or at its end alone, is one of its characters, so a nickname holding one is still found.
+  const quoting = { ...byForm('PikachuNormal'), nickname: 'my "pvp" one' };
+
+  expect(onlyLeaf('nickname(my "pvp")')).toMatchObject({ value: 'my "pvp"' });
+  expect(judged('nickname', 'my "pvp"', quoting)).toBe(true);
+  expect(onlyLeaf('nickname(pvp")')).toMatchObject({ value: 'pvp"' });
+});
+
+test('a quoted value is kept with its quotes, and reads back through a link', () => {
+  const tree = treeOf('form("A") & !costume( "Holiday 2016" )');
+
+  expect(leafText(onlyLeaf('form("A")'))).toBe('form("A")');
+  expect(clausesOf(tree).typed).toEqual(['form("A")', '!costume("Holiday 2016")']);
+  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+});
