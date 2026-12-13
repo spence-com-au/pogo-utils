@@ -70,7 +70,7 @@ export function eventRefs(doc: Document): EventRef[] {
 const ENTRY_NAMES = new Set(['trk', 'wpt']);
 
 /**
- * The `<trk>`s and `<wpt>`s in `doc` the viewer turns into entries. A `<trk>` with no `<trkpt>` is what a cleared track
+ * The `<trk>`s and `<wpt>`s in `doc` the viewer turns into entries. A `<trk>` with no `<trkpt>` is what a cleared route
  * looks like on export, and the viewer skips it, so it is no entry. The validator refuses a file with none, and the
  * pruner deletes a file it would leave with none rather than write one the validator refuses.
  */
