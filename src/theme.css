@@ -38,7 +38,7 @@
 
   /**
    * A ticked checkbox is otherwise the browser's own blue — the one colour on these pages coming from outside the
-   * palette. Inherited, so the per-type filter chips on the events page still override it with their own hue.
+   * palette. Inherited, so the type chips on the Events page still override it with their own hue.
    */
   accent-color: var(--track);
 }

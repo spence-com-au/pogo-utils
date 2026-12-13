@@ -101,7 +101,7 @@ export interface Backup {
  * already answering null for one, so the key reads as absent either way.
  *
  * Storage that will not answer is not caught here, IndexedDB included. Every reader in `event-prefs.ts` swallows that
- * on purpose, because a filter chip still works for the rest of the session; an export that quietly produced an empty
+ * on purpose, because a type chip still works for the rest of the session; an export that quietly produced an empty
  * backup would be the same silence where it does real harm.
  *
  * Every level is in alphabetical order rather than the order storage lists the keys, which follows when each key was
