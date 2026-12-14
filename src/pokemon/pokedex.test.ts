@@ -1,16 +1,14 @@
 import { expect, test } from 'vitest';
 
-import { type GameData, type PokemonClass } from '../core/game-master.mts';
-import { fixture } from '../testing/fixture.mts';
+import { type PokemonClass } from '../core/game-master.mts';
+import { siteGameMaster } from '../testing/game-master.mts';
 import POKEMON from './pokedex.ts';
 
 /**
  * The site's game master rather than the tests' copy in `testing/game-master.mts`: the point is to fail when upstream
  * moves a species' class and the hand-kept flags in `pokedex.ts` do not follow.
  */
-const DATA = JSON.parse(
-  new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
-) as GameData;
+const DATA = siteGameMaster();
 
 /** The classes each species' forms carry, by dex number, null standing for none. */
 const GROUPED = new Map<number, Set<PokemonClass | null>>();

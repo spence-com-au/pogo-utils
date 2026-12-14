@@ -18,8 +18,7 @@
 
 import { expect, test } from 'vitest';
 
-import { type GameData } from '../core/game-master.mts';
-import { fixture } from '../testing/fixture.mts';
+import { siteGameMaster } from '../testing/game-master.mts';
 import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import {
   bounded,
@@ -40,9 +39,7 @@ import {
  * against what upstream says now, a move a re-vend adds that a legacy term also reaches being a term the Search page
  * has wrong.
  */
-const DATA = JSON.parse(
-  new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
-) as GameData;
+const DATA = siteGameMaster();
 
 const ticks = (text: string) => [...text].filter((character) => character === '`').length;
 
