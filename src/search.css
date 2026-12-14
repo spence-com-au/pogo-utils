@@ -1508,7 +1508,7 @@ body[data-page='search'] {
     height: 100%;
   }
 
-  /* Each overlay carries the ink colour of its badge — same hue for light and dark. */
+  /* Each overlay is inked in its own colour — the same hue for light and dark. */
 
   .mon .overlay.shiny {
     color: #7a5c00;

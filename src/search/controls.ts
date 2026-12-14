@@ -30,7 +30,7 @@ export type Edge = 'from' | 'to';
  * The levels an end of a named span offers: every level that leaves the span saying something, plus whichever one the
  * end is already set to.
  *
- * **A span covering the whole range says nothing, and three picks reached one.** A `from` on the floor with the other
+ * **A span covering the whole range says nothing, and three picks reach one.** A `from` on the floor with the other
  * end open writes `buddy0-`, which the phrase list reads as values at or above nought; a `to` on the ceiling with the
  * lowest open writes `buddy-5`, values at or below five; and the two of them picked the other way round — lowest five,
  * highest nought — is inverted, which `leafText` swaps into `buddy0-5`. All three are the whole of storage, and on a
