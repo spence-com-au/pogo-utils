@@ -70,12 +70,40 @@ test('ownedForms marks every form unsure from an ordinary-form row of a species 
   );
 });
 
+test('ownedForms ticks a form the dex shows in figures by the words of its constant', () => {
+  // Zygarde 718: the game master's `Fifty Percent` begins `FIFTY_PERCENT_FORME`, which the dex shows as `50% Forme`.
+  expect(ownedForms([row(718, 'Fifty Percent')], entry(718))).toStrictEqual(
+    new Map([['Zygarde (50% Forme)', 'yours']]),
+  );
+});
+
+test('ownedForms ticks a form of a regional variant by the region and the form together', () => {
+  // Darmanitan 555: the game master's `Galarian Zen` is the Galarian one's, and its bare `Zen` the Unovan one's.
+  expect(ownedForms([row(555, 'Galarian Zen')], entry(555))).toStrictEqual(
+    new Map([['Galarian Darmanitan (Zen Mode)', 'yours']]),
+  );
+  expect(ownedForms([row(555, 'Zen')], entry(555))).toStrictEqual(new Map([['Darmanitan (Zen Mode)', 'yours']]));
+});
+
+test('ownedForms ticks a Spinda pattern the game master counts from nought', () => {
+  // Spinda 327: the game master's `00` is the dex's `PATTERN_1` alone, not the `PATTERN_10` to `PATTERN_19` it begins,
+  // and its `10` is `PATTERN_11`.
+  expect(ownedForms([row(327, '00')], entry(327))).toStrictEqual(new Map([['Spinda (Pattern 1)', 'yours']]));
+  expect(ownedForms([row(327, '10')], entry(327))).toStrictEqual(new Map([['Spinda (Pattern 11)', 'yours']]));
+});
+
+test('ownedForms ticks the variant a form names exactly over those it only begins', () => {
+  // Unown 201: `E` begins `EXCLAMATION_MARK` as well as being `Unown (E)`, and `Question Mark` is `QUESTION_MARK`.
+  expect(ownedForms([row(201, 'E')], entry(201))).toStrictEqual(new Map([['Unown (E)', 'yours']]));
+  expect(ownedForms([row(201, 'Question Mark')], entry(201))).toStrictEqual(new Map([['Unown (?)', 'yours']]));
+});
+
 test('ownedForms marks only the claimants unsure from an owned form two variants claim', () => {
-  // Darmanitan 555: the game master's `Zen` is a prefix of both `Darmanitan (Zen Mode)` and the Galarian one's.
-  expect(ownedForms([row(555, 'Zen')], entry(555))).toStrictEqual(
+  // Pumpkaboo 710: `S` begins both `SMALL_SIZE` and `SUPER_SIZE`. No form the game master names does this today.
+  expect(ownedForms([row(710, 'S')], entry(710))).toStrictEqual(
     new Map([
-      ['Galarian Darmanitan (Zen Mode)', 'unsure'],
-      ['Darmanitan (Zen Mode)', 'unsure'],
+      ['Pumpkaboo (Small Size)', 'unsure'],
+      ['Pumpkaboo (Super Size)', 'unsure'],
     ]),
   );
 });
