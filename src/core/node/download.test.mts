@@ -385,19 +385,19 @@ test('a background is named off its card, its numbering, run-together words and 
   );
 
   expect(names).toEqual({
-    1: '2023 NYC GO Fest',
-    2: '2024 MLB 1',
-    3: '2024 MLB 8',
-    4: '2025 Season 19',
-    5: '2024 Global GO Fest Sun Ultra Wormhole',
-    6: 'KR 2025 Lotte',
-    7: '2026 LATW Ho-Oh',
+    1: 'NYC GO Fest 2023',
+    2: 'MLB 1 2024',
+    3: 'MLB 8 2024',
+    4: 'Season 19 2025',
+    5: 'Global GO Fest Sun Ultra Wormhole 2024',
+    6: 'KR Lotte 2025',
+    7: 'LATW Ho-Oh 2026',
     8: 'Poké Lid Mie',
     9: 'Season 24 Sep 2026',
     11: 'World Championships 2026',
 
     // Read off another card's name too, so given its number.
-    10: '2025 Season 19 (#10)',
+    10: 'Season 19 2025 (#10)',
 
     // `UNNUMBERED_CARDS`, filling the gap the package leaves.
     340: 'Día de los Muertos 2026',

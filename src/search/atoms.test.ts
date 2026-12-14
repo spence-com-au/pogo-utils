@@ -950,9 +950,9 @@ test('`background(…)` finds part of the background’s name, folded as the oth
   expect(judged('background', 'season 19', byForm('DragoniteNormal'))).toBe(true);
 
   // A name the game master made unique keeps its number, which is found with or without the `#`.
-  expect(judged('background', '18 #110', onBackground('special', '2025 Season 18 (#110)'))).toBe(true);
-  expect(judged('background', '18 110', onBackground('special', '2025 Season 18 (#110)'))).toBe(true);
-  expect(judged('background', '18 #110', onBackground('special', '2025 Season 18'))).toBe(false);
+  expect(judged('background', '2025 #110', onBackground('special', 'Season 18 2025 (#110)'))).toBe(true);
+  expect(judged('background', '2025 110', onBackground('special', 'Season 18 2025 (#110)'))).toBe(true);
+  expect(judged('background', '2025 #110', onBackground('special', 'Season 18 2025'))).toBe(false);
 });
 
 test('`background(…)` is no without a background, and unsure only of a card too new to name', () => {
