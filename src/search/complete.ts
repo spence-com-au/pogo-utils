@@ -77,7 +77,7 @@ interface Entry {
   aliases?: readonly string[];
 }
 
-const RANGE_HELP = 'Add a number or a span, such as `10-20`, `10-` or `-20`.';
+const RANGE_HELP = 'Add a number or a span.';
 
 /**
  * The bars an IV is searched by. Said on the three ranges a phrase follows rather than leads, which `terms.js` says are
@@ -100,8 +100,8 @@ const IV_HELP =
  * all, the game reading it as that filter.
  */
 const SLOT_HELP =
-  'Follow it with a move or a type: `@3crunch`. The game completes move names, so `@hydro` finds Hydro Pump. A ' +
-  'type wins over a move of the same name, so search `@psychi` for Psychic. After `@4`, a type finds nothing.';
+  'Follow it with a move or a type: `@3crunch`. A type wins over a move of the same name, so search `@psychi` for ' +
+  'Psychic. After `@4`, a type finds nothing.';
 
 /**
  * The category a range is filed under in place of Ranges, by the range's id: the Mega level and the Max ones with Mega
