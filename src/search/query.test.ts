@@ -359,16 +359,31 @@ test("a built-in filter sets the grouping and order it names, and leaves the rea
 test('a name carries the characters the token stream uses for itself', () => {
   // `_` separates the tokens and `encodeURIComponent` leaves it alone, so a nickname holding one would otherwise end
   // its token early and the rest of the name would read as a pill of its own. `#` is both the game's "has any tag"
-  // and the character a fragment begins with, and `&` separates the fragment's own parts. `!` at a token's head rules
-  // the pill out, so a name typed as `!pikachu` would otherwise come back as a ruled-out `pikachu`, and a lone `!` as
-  // no pill at all.
-  for (const text of ['my_shiny', 'a_b_c', '#', 'tag&more', 'half%', 'é 50%_x', '!pikachu', '!', 'a!b']) {
+  // and the character a fragment begins with, and `%` is what the encoding escapes with.
+  for (const text of ['my_shiny', 'a_b_c', '#', 'half%', 'é 50%_x', '#a=b']) {
     for (const negated of [false, true]) {
       const chosen = state(all(named(text, negated)));
 
       expect({ text, negated, back: roundTrip(chosen).tree }).toEqual({ text, negated, back: chosen.tree });
     }
   }
+});
+
+test('a link holds no pill whose text the game would read as more than one', () => {
+  // A name holding an operator draws as one pill and goes to the game as several terms: `x,4*` is `x` OR `4*`.
+  for (const text of ['x,4*', 'tag&more', 'a|b', 'a;b', 'type: null', '!pikachu', 'a!b', 'Mr. Mime (shiny)']) {
+    expect({ text, back: shape(fromFragment(toFragment(state(all(named(text), yes('shiny'))))).tree) }).toEqual({
+      text,
+      back: { all: ['shiny'] },
+    });
+  }
+
+  // An atom's value refuses the operators, and a stray bracket is refused as well: `tag(a)b` is not the one pill.
+  expect(shape(fromFragment('q=A2_Xtag.a)b_Tshiny').tree)).toEqual({ all: ['shiny'] });
+  expect(shape(fromFragment('q=A2_Xtag.a(b_Tshiny').tree)).toEqual({ all: ['shiny'] });
+  expect(fromFragment('q=A1_Xtag.keep').tree).toEqual(
+    all({ kind: 'atom', name: 'tag', value: 'keep', negated: false }),
+  );
 });
 
 test('an empty arrangement is carried by no key at all', () => {
