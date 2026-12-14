@@ -79,6 +79,28 @@ test('an ordinary value says nothing unless the card would say nothing at all', 
   expect(named(['costume', 'shiny'], { shiny: true })).toBe('Shiny');
 });
 
+test('a family is one card for every species in it, named after the species its id names', () => {
+  const sylveon = row(7);
+  const eevee: Row = { ...sylveon, index: 100, species: 'Eevee', dex: 133, number: 133 };
+  const pichu: Row = { ...row(1), index: 101, species: 'Pichu', dex: 172, number: 172 };
+  const raichu: Row = { ...row(1), index: 102, species: 'Raichu', dex: 26, number: 26, form: 'Alola' };
+
+  expect(groupsOf([sylveon, eevee, row(1), pichu, raichu], ['family'], 'number').map(card)).toEqual([
+    'Pikachu family ×3',
+    'Eevee family ×2',
+  ]);
+
+  // Beside the species the family says nothing more, so it splits nothing the species does not.
+  expect(named(['family', 'species'], pichu)).toBe('Pichu');
+  expect(named(['family', 'shiny'], pichu)).toBe('Pikachu family');
+  expect(named(['family'], { family: null })).toBe('Unknown family');
+
+  // Its card is drawn as the species it is named after, in its ordinary form, whichever of it sorts first.
+  const [group] = groupsOf([raichu], ['family', 'form'], 'recent');
+
+  expect(group && sampleOf(group, ['family', 'form'])).toMatchObject({ species: 'Pikachu', dex: 25, form: null });
+});
+
 test('a form is worked into the name beside the species, and is a word of its own without it', () => {
   expect(named(['species', 'form'], { species: 'Marowak', form: 'Alola' })).toBe('Alolan Marowak');
   expect(named(['species', 'form'], { species: 'Unown', form: 'R' })).toBe('Unown (R)');

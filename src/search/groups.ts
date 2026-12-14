@@ -48,6 +48,10 @@ const flag = (yes: boolean, word: string, plain: string): Value =>
 const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
 
 const VALUES: Record<GroupField, (row: Row) => Value> = {
+  // Named `Pikachu family` so a card of Pichu, Pikachu and Raichu does not read as Pikachu alone.
+  family: (row) =>
+    row.family === null ? unknown('family') : { key: row.family.name, word: said(`${row.family.name} family`) },
+
   species: (row) => (row.species === null ? unknown('species') : { key: row.species, word: said(row.species) }),
 
   // A species the game data does not know has no form to read, as `atoms.ts`'s `form(…)` says.
@@ -175,6 +179,11 @@ export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
       continue;
     }
 
+    // The species says which family it is in, so the family adds no word beside it.
+    if (field === 'family' && fields.includes('species')) {
+      continue;
+    }
+
     if (field === 'species' && row.species !== null) {
       words.push(said(withForm(row.species, fields.includes('form') ? row.form : null)));
     } else if (word !== null) {
@@ -218,14 +227,19 @@ export const oneSpecies = ({ rows: [first, ...rest] }: ResultsGroup) => rest.eve
 /**
  * The Pokémon a group's card is drawn as: its first, with what the fields picked do not share taken off, so the picture
  * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even
- * when a shiny one sorts first, and one not grouped by costume wears none.
+ * when a shiny one sorts first, and one not grouped by costume wears none. A family grouped without its species is
+ * drawn as the species it is named after, whichever of it sorts first.
  */
 export function sampleOf({ rows: [first] }: ResultsGroup, fields: readonly GroupField[]): Row {
   const has = (field: GroupField) => fields.includes(field);
+  const asFamily = has('family') && !has('species') && first.family !== null;
 
   return {
     ...first,
-    form: has('form') ? first.form : null,
+    ...(asFamily && first.family !== null
+      ? { species: first.family.name, dex: first.family.dex, number: first.family.dex }
+      : {}),
+    form: has('form') && !asFamily ? first.form : null,
     costume: has('costume') ? first.costume : [],
     shiny: has('shiny') && first.shiny,
     lucky: has('lucky') && first.lucky,

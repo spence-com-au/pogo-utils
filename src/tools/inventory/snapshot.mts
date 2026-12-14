@@ -17,6 +17,8 @@
 import {
   BANDS,
   bandOf,
+  familyNames,
+  type FamilyName,
   type Background,
   type Form,
   type GameData,
@@ -380,6 +382,13 @@ export interface Row {
   number: number;
 
   form: string | null;
+
+  /**
+   * The evolutionary family it is in, named after the species the game master's family id names, as `familyNames`
+   * gives it: Pikachu for a Pichu, a Pikachu and a Raichu alike. Null for a species the game master does not know.
+   */
+  family: FamilyName | null;
+
   gender: Gender | null;
   favourite: boolean;
   tags: string[];
@@ -707,7 +716,13 @@ function named<Name extends string>(table: Readonly<Record<number, Name>>, numbe
 }
 
 /** The row for one stored Pokémon. */
-function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string, string>): Row {
+function rowOf(
+  mon: Mon,
+  index: number,
+  data: GameData,
+  tags: ReadonlyMap<string, string>,
+  families: ReadonlyMap<string, FamilyName>,
+): Row {
   const display = mon.pokemonDisplay;
   const { form, costume: worn, note } = resolveForm(data, mon);
   const card = display?.locationCard?.locationCard ?? 0;
@@ -748,6 +763,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     dex: form?.dex ?? null,
     number: mon.pokemonId,
     form: form?.form ?? null,
+    family: form === null ? null : (families.get(form.family) ?? null),
     gender: genderOf(display?.gender ?? 0, form),
     favourite: mon.favorite,
 
@@ -836,6 +852,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
  */
 export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
   const tags = new Map(snapshot.tags.map((tag) => [tag.id, tag.name]));
+  const families = familyNames(data.forms);
   const rows: Row[] = [];
 
   for (const mon of snapshot.pokemons) {
@@ -843,7 +860,7 @@ export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
       continue;
     }
 
-    rows.push(rowOf(mon, rows.length + 1, data, tags));
+    rows.push(rowOf(mon, rows.length + 1, data, tags, families));
   }
 
   return rows;

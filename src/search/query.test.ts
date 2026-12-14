@@ -318,7 +318,8 @@ test('the grouping and the order travel in the link, and the defaults go unwritt
 
 test("a grouping from a stranger keeps the fields it can, each once and in the list's order", () => {
   expect(fromFragment('g=costume,species,species').group).toEqual(['species', 'costume']);
-  expect(fromFragment('g=costume,family,,height').group).toEqual(['costume']);
+  expect(fromFragment('g=costume,types,,height').group).toEqual(['costume']);
+  expect(fromFragment('g=costume,family').group).toEqual(['family', 'costume']);
   expect(fromFragment('g=').group).toEqual([]);
 
   // An order it does not know is Recent, and so is Count with nothing to count.
