@@ -106,8 +106,7 @@ export function covered(panels: readonly Panel[], all: readonly Area[]): Map<str
   return by;
 }
 
-const list = (names: readonly string[]) =>
-  names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 
 /** Thrown where PGSharp's overlay covers what a run reads or taps, saying what covers what and how to clear it. */
 export class Covered extends Error {
@@ -117,7 +116,7 @@ export class Covered extends Error {
         .map(([name, names]) => {
           const { clear } = PANELS.find((panel) => panel.name === name) ?? PANEL;
 
-          return `PGSharp's ${name} covers ${list([...new Set(names)])}: ${clear}.`;
+          return `PGSharp's ${name} covers ${LIST.format(new Set(names))}: ${clear}.`;
         })
         .join(' '),
     );
