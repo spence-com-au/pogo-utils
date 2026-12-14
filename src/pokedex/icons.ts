@@ -3,6 +3,8 @@
  * downloads or fetches an icon reads the directory from here, so none of them can disagree about where icons live.
  */
 
+import { PICTURES } from '../generated.ts';
+
 /**
  * Where `pogo_assets` keeps the form icons. The 256×256 renders rather than the smaller ones beside them, because
  * `Images/Pokemon/Addressable Assets` stopped being filled — last commit 2025-10-05 against 2026-09-25 — and the 270
@@ -19,6 +21,9 @@ export const ICON_BASE = `${POGO_ASSETS}${encodeURI(ICON_DIR)}/`;
 
 /** Where `pogo_assets` keeps the backgrounds' pictures, which `download.mts` lists to spell each name as its file. */
 export const BACKGROUND_DIR = 'Images/LocationCards';
+
+/** Where `vend-game-master.mts` downloads each picture from, to keep the site's copy of it in `PICTURES`. */
+export const BACKGROUND_BASE = `${POGO_ASSETS}${BACKGROUND_DIR}/`;
 
 /**
  * Where this site keeps its stills of the backgrounds whose effect `pogo_assets` cannot give, relative to the page.
@@ -82,9 +87,9 @@ const DARK = new Set([
 ]);
 
 /**
- * What to draw behind a Pokémon for its background's picture and effect: this site's still where it has one for the
- * effect, relative to the page, and otherwise the picture as `pogo_assets` keeps it — 512×512, the art filling all but
- * the bottom sixth, which is clear — unless it is one of the `DARK` few. Null where there is nothing to draw.
+ * What to draw behind a Pokémon for its background's picture and effect, relative to the page: this site's still where
+ * it has one for the effect, and otherwise its copy of the picture `pogo_assets` keeps — 512×512, the art filling all
+ * but the bottom sixth, which is clear — unless it is one of the `DARK` few. Null where there is nothing to draw.
  */
 export function backgroundArt(image: string | null, effect: string | null): string | null {
   const still = effect === null ? undefined : STILLS[effect];
@@ -93,7 +98,7 @@ export function backgroundArt(image: string | null, effect: string | null): stri
     return `${STILL_DIR}${still}.webp`;
   }
 
-  return image === null || DARK.has(image) ? null : `${POGO_ASSETS}${BACKGROUND_DIR}/${encodeURIComponent(image)}.png`;
+  return image === null || DARK.has(image) ? null : `${PICTURES}${encodeURIComponent(image)}.png`;
 }
 
 /** How many icons to fetch at once. Each is some 24 KB, so the time goes on round trips rather than bytes. */

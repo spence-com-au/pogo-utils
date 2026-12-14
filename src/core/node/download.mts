@@ -76,10 +76,26 @@ const BACKGROUND_INDEX =
   'https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master:' + encodeURIComponent(BACKGROUND_DIR);
 
 /**
- * Where that listing is cached, derived from `BACKGROUND_DIR` as `ICON_CACHE` is, and exported for the same tests and
- * for `vend-game-master.mts`, which refuses to vend when the listing was never cached and so never read.
+ * Where that listing is cached, derived from `BACKGROUND_DIR` as `ICON_CACHE` is, and exported for the same tests.
  */
 export const BACKGROUND_CACHE = `pictures-${BACKGROUND_DIR.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;
+
+/**
+ * Each file the listing of `BACKGROUND_DIR` cached under `dir` names, against the blob git holds it as, for
+ * `vend-game-master.mts` to keep the site's copies of the pictures in step with. Null where the listing was never
+ * cached, and so never read, which the vend refuses: `cachedAs` keeps it only once it has read the whole of it.
+ */
+export function backgroundBlobs(dir: string): ReadonlyMap<string, string> | null {
+  const path = join(dir, BACKGROUND_CACHE);
+
+  if (!existsSync(path)) {
+    return null;
+  }
+
+  const listing = JSON.parse(readFileSync(path, 'utf8')) as { tree?: { path: string; type: string; sha: string }[] };
+
+  return new Map((listing.tree ?? []).filter((entry) => entry.type === 'blob').map((entry) => [entry.path, entry.sha]));
+}
 
 /**
  * Where the game master is cached, named for whose dump it is and derived from `GAME_MASTER` for the reason

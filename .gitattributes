@@ -1,7 +1,9 @@
 **/fixtures/**/*.png filter=lfs diff=lfs merge=lfs -text
+/data/backgrounds/*.png filter=lfs diff=lfs merge=lfs -text
+/data/backgrounds/index.json linguist-generated
 /data/events-feed.json linguist-vendored
 /data/game-master.json linguist-vendored
-/data/silhouettes.json linguist-vendored
+/data/silhouettes.json linguist-generated
 /pnpm-lock.yaml linguist-generated
 /resources/gpx.xsd linguist-vendored
 /src/testing/game-master.json linguist-vendored

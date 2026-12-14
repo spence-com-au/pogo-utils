@@ -250,9 +250,9 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
  * background. Both cards draw it, so a group's card stays a Pokémon card's height.
  *
  * The art is what `backgroundArt` makes of the background's `image` and `effect`, and the stage's own background rather
- * than an image of its own: one `pogo_assets` lacks draws nothing, where an image would draw a broken one, and a stage
- * the grid has not drawn fetches none. A still's path is resolved against the page here, since a `url()` reached
- * through a custom property is resolved against the stylesheet that reads it.
+ * than an image of its own: a picture `pogo_assets` lacks, of which the site has no copy, draws nothing, where an image
+ * would draw a broken one, and a stage the grid has not drawn fetches none. The art's path is resolved against the page
+ * here, since a `url()` reached through a custom property is resolved against the stylesheet that reads it.
  */
 function Stage({
   marks,

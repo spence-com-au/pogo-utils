@@ -46,8 +46,10 @@ jobs:
             test: 'exec vitest related --run src/core/node/test-engine.mts'
     steps:
       - uses: 'actions/checkout@v7.0.1'
-        with:
-          lfs: true
+
+      # The captures the tests read are in Git LFS, which the checkout leaves as pointers. The backgrounds' pictures stay
+      # pointers: no test reads one, and they are 110 MB of the pull.
+      - run: 'git lfs pull --exclude="data/backgrounds"'
 
       # Restored from the Actions cache, so a slow Ubuntu mirror only costs the run that misses it.
       - uses: 'awalsh128/cache-apt-pkgs-action@v2.0.3'
