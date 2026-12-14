@@ -55,6 +55,8 @@ afterEach(() => {
   for (const child of running.splice(0)) {
     child.kill();
   }
+
+  rmSync(dir, { recursive: true, force: true });
 });
 
 const ran = () => (existsSync(join(dir, 'ran')) ? readFileSync(join(dir, 'ran'), 'utf8').trimEnd().split('\n') : []);
