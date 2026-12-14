@@ -443,8 +443,8 @@ test('the cap bounds the whole tree rather than the one node it is checked in', 
 /*
  * The terms the game mishandles behind a `!`. Nothing between the layout and the string negates one of these — the
  * pills carry their own, the reductions only ever drop things and `bySpecies` rules out species alone — so one
- * arrives only as a name a reader typed and turned round themselves. They are named anyway, this page's output ending
- * up in a mass transfer.
+ * arrives only as a pill the reader turned round themselves, a range or a name they typed. Each is named, this page's
+ * output ending up in a mass transfer.
  */
 
 test('a negation the game ignores is named, however the number was spelled', () => {
@@ -455,11 +455,10 @@ test('a negation the game ignores is named, however the number was spelled', () 
   }
 });
 
-test('a negated IV span is named, which is the pill a range now makes', () => {
+test('a negated IV range is named, whichever of the four shapes its span takes', () => {
   /*
-   * `{N}hp` puts its phrase behind the span, which no `prefix` could write, so the caveat's pattern cannot come from a
-   * name alone. Two things are pinned: that a span pill reaches the caveat, and that it does so through whichever of
-   * the four shapes the boxes were filled in.
+   * `{N}hp` puts its phrase behind the span, which no `prefix` could write, so no term reaches the caveat. A typed name
+   * does, as the test above shows, and so does an IV range, in each of the four shapes its span takes.
    */
   const spans: [string, Leaf][] = [
     ['!4hp', { kind: 'range', id: 'ivhp', from: 4, to: 4, negated: true }],
