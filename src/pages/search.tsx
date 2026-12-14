@@ -731,6 +731,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       if (next !== undefined) {
         event.preventDefault();
         setActive(next);
+      } else if (idleRef.current !== null) {
+        /*
+         * Leaving the box: whatever is still waiting to be read is read now rather than on the blur, since the browser
+         * picks the next button as the key lands, and *Copy* and *Save* are off until there is a search to copy or
+         * save. Preact draws the change in a microtask, which runs before the browser moves the focus.
+         */
+        settle();
+        importTyped(raw);
       }
 
       return;
