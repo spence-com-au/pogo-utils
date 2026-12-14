@@ -53,3 +53,16 @@ test("throws where the phone's app_process fails, naming the command but not the
   await expect(failed).rejects.toThrow('ScreenPower on');
   await expect(failed).rejects.not.toThrow(DEX.toString('base64'));
 });
+
+test('strips every copy of the dex from an error that repeats the command, as `adbCli` does', async () => {
+  const shell = (args: readonly string[]) => {
+    const command = `adb shell ${args.join(' ')}`;
+
+    return Promise.reject(new Error(`${command}: Command failed: ${command}`));
+  };
+
+  const failed = screenPower({ shell }, DEX, 'on');
+
+  await expect(failed).rejects.toThrow('ScreenPower on');
+  await expect(failed).rejects.not.toThrow(DEX.toString('base64'));
+});
