@@ -12,7 +12,8 @@ import { ATOMS } from './atoms.js';
 import { clausesOf } from './clauses.js';
 import { lookup, type Lookup } from './filters.js';
 import { read as readTyped } from './parse.js';
-import { emptyTree, group, isGroup, NESTING, type Leaf, type Node } from './tree.js';
+import { writeable } from './species.js';
+import { emptyTree, group, isGroup, NESTING, type AtomLeaf, type Leaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
 import { DEFAULT_SORT, emptyView, groupFields, isSort, settled, type View } from './view.js';
 
@@ -287,7 +288,9 @@ function read(all: readonly string[], at: { index: number }, depth: number): Nod
   if (kind === 'N') {
     const text = decodeName(body);
 
-    return text ? { kind: 'name', text, negated } : null;
+    // A name holding a game operator is one pill on the page and several terms in the string, so the box never makes
+    // one and a link cannot either: `x,4*` would draw as one name and go to the game as `x` OR `4*`.
+    return text && writeable(text) ? { kind: 'name', text, negated } : null;
   }
 
   if (kind === 'R') {
@@ -303,7 +306,9 @@ function read(all: readonly string[], at: { index: number }, depth: number): Nod
      * An atom link carries its name, a `.` and its value. No name holds a `.`, so the first one ends the name and the
      * value can hold more. A name the registry no longer carries or a value its atom refuses drops the pill — the same
      * "restore what still means something" rule the readers above follow for a term id or a range that got renamed,
-     * and the one that keeps a hand-written link from holding a pill the box could not have read.
+     * and the one that keeps a hand-written link from holding a pill the box could not have read. The value refuses
+     * the operators but not a stray bracket, so the pill is also read back as the box would read it typed: `tag(a)b`
+     * is an atom and a name rather than the one pill, and Copy would write `#a)b`.
      */
     const dot = body.indexOf('.');
     const atom = dot === -1 ? undefined : ATOMS.get(body.slice(0, dot));
@@ -313,13 +318,28 @@ function read(all: readonly string[], at: { index: number }, depth: number): Nod
     }
 
     try {
-      return { kind: 'atom', name: atom.name, value: atom.value(decodeName(body.slice(dot + 1))), negated };
+      const leaf: AtomLeaf = {
+        kind: 'atom',
+        name: atom.name,
+        value: atom.value(decodeName(body.slice(dot + 1))),
+        negated,
+      };
+
+      return readsBack(leaf) ? leaf : null;
     } catch {
       return null;
     }
   }
 
   return null;
+}
+
+/** Whether the box reads an atom pill's text back as that one pill. */
+function readsBack(leaf: AtomLeaf) {
+  const { tree } = readTyped(`${leaf.name}(${leaf.value})`);
+  const [only, ...rest] = tree !== null && isGroup(tree) ? tree.parts : [];
+
+  return rest.length === 0 && only?.kind === 'atom' && only.name === leaf.name && only.value === leaf.value;
 }
 
 /** A name back out of a fragment. A stranger can write a `%` that decodes to nothing, which reads as no pill at all. */
