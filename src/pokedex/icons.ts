@@ -30,48 +30,64 @@ export const STILL_DIR = 'backgrounds/';
  * A still of a background as the game draws it, its effect over its picture, by the effect's name in the game master's
  * `vfxAddress`. The effect is a Unity animation in the game's own files, which `pogo_assets` does not hold, and the
  * picture under it is sometimes all but black: `bgfx_Mega` plays over `sb_GoTour2026_mega`, whose brightest pixel is
- * 44 of 255. So each still is Dittobase's (`dittobase.com/pokemon-go/backgrounds/<name>`), copied into `STILL_DIR` on
- * 2026-12-13 as 512×512 WebP under the name of its Dittobase page.
+ * 44 of 255. So each still is Serebii's (`serebii.net/pokemongo/locationcard/<name>.jpg`, listed on
+ * `serebii.net/pokemongo/backgrounds.shtml`), copied into `STILL_DIR` on 2026-12-14 as WebP under the name of its
+ * Serebii file.
  *
- * Only Dittobase's stills that show more than the picture are here: half of its special backgrounds are the picture
- * alone, which `pogo_assets` already gives. Two effects share a still where Dittobase has one for both: Mega 2's
- * `bgfx_MegaPlus` and the two Mewtwo cards'. `bgfx_Champions_2026` and `bgfx_Duolingo` are here although nothing was
+ * Most are 512×512 as Serebii has them. Seven are screenshots of a phone, and show the game's close button: those
+ * larger were cut square, keeping the top, and scaled to 512×512, and `mewtwo`, `megamewtwo` and
+ * `10thanniversarycelebration` first lost their top 150 rows, which held the phone's status bar. `gofest2025zacian` is
+ * 300×300, the only size Serebii serves it in. Serebii names the Mewtwo cards' stills Mewtwo and Mega Mewtwo, taken
+ * here as `_001` and `_002` in that order.
+ *
+ * Only Serebii's stills that show more than the picture are here: a third of its special backgrounds are the picture
+ * alone, which `pogo_assets` already gives. `bgfx_Champions_2026` and `bgfx_Duolingo` are here although nothing was
  * measured against them, their pictures being missing from `pogo_assets`.
  */
 export const STILLS: Readonly<Record<string, string>> = {
-  bgfx_Mega: 'sb-go-tour-2026-mega',
-  bgfx_MegaPlus: 'sb-go-tour-2026-mega',
-  bgfx_Diamond: 'sb-go-tour-2026-diamond',
-  bgfx_Gold: 'sb-go-tour-2026-gold',
-  bgfx_Pearl: 'sb-go-tour-2026-pearl',
-  bgfx_Ruby: 'sb-go-tour-2026-ruby',
-  bgfx_Sapphire: 'sb-sapphire',
-  bgfx_Silver: 'sb-go-tour-2026-silver',
-  bgfx_X: 'sb-go-tour-2026-x',
-  bgfx_Y: 'sb-go-tour-2026-y',
-  bgfx_White: 'sb-go-tour-2025-white',
-  bgfx_Fusion: 'sb-go-tour-2025-black-white',
-  bgfx_N: 'sb-go-tour-2025-enigma',
-  bgfx_goFest_2025_sword: 'sb-zacian-go-fest-2025',
-  bgfx_goFest_2025_shield: 'sb-zamazenta-go-fest-2025',
-  bgfx_goFest_2026_global: 'sb-gofest2026-global',
-  bgfx_goFest_2026_mewtwo_001: 'sb-gofest2026-mewtwo',
-  bgfx_goFest_2026_mewtwo_002: 'sb-gofest2026-mewtwo',
-  bgfx_gowa_2026: 'sb-wild-area-global-2026',
-  bgfx_CommunityDay_2026: 'sb-community-days-2026',
-  bgfx_diaDeMuertos_2026: 'sb-dia-de-muertos-2026',
-  bgfx_arraia_2026: 'sb-arraia-2026',
-  bgfx_PatternsWild: 'sb-patternwild',
-  bgfx_MidAutumn: 'sb-moonlight-2026',
-  bgfx_Champions_2026: 'sb-champions-2026',
-  bgfx_Duolingo: 'sb-duolingo-2026',
+  bgfx_Mega: 'gotour2026mega',
+  bgfx_Diamond: 'gotour2026diamond',
+  bgfx_Gold: 'gotour2026gold',
+  bgfx_Pearl: 'gotour2026pearl',
+  bgfx_Ruby: 'gotour2026ruby',
+  bgfx_Sapphire: 'gotour2026sapphire',
+  bgfx_Silver: 'gotour2026silver',
+  bgfx_X: 'gotour2026x',
+  bgfx_Y: 'gotour2026y',
+  bgfx_White: 'gotourunovawhite',
+  bgfx_Fusion: 'gotourunovablackwhite',
+  bgfx_N: 'gotourenigma',
+  bgfx_goFest_2025_rock_001: 'ancientsrecoveredregirock',
+  bgfx_goFest_2025_rock_002: 'ancientsrecoveredregice',
+  bgfx_goFest_2025_rock_003: 'ancientsrecoveredregisteel',
+  bgfx_goFest_2025_rock_004: 'ancientsrecoveredregieleki',
+  bgfx_goFest_2025_rock_005: 'ancientsrecoveredregidrago',
+  bgfx_goFest_2025_rock_006: 'ancientsrecoveredregigigas',
+  bgfx_goFest_2025_sword: 'gofest2025zacian',
+  bgfx_goFest_2025_shield: 'gofest2025zamazenta',
+  bgfx_9thAnni: '9thanniversary',
+  bgfx_10thAnni: '10thanniversary',
+  bgfx_10thAnniGlobe: '10thanniversarycelebration',
+  bgfx_goFest_2026_global: 'roadoflegends',
+  bgfx_goFest_2026_mewtwo_001: 'mewtwo',
+  bgfx_goFest_2026_mewtwo_002: 'megamewtwo',
+  bgfx_gowa_2026: 'gowildarea2026',
+  bgfx_CommunityDay_2026: 'communityday2026',
+  bgfx_WorldSpecial: 'pokemonworldchampionships2026',
+  bgfx_diaDeMuertos_2026: 'diademuertos2026',
+  bgfx_arraia_2026: 'pokemongoarraia2026',
+  bgfx_PatternsWild: 'patternofthewild',
+  bgfx_MidAutumn: 'moonlight',
+  bgfx_Diwali_2026: 'festivaloflights',
+  bgfx_Champions_2026: 'pokemonchampions',
+  bgfx_Duolingo: 'duolingo',
 };
 
 /**
  * The pictures too dark to draw without their effect, which a card with no still for its effect leaves out rather than
  * draw black. Each is a picture `pogo_assets` held on 2026-12-13 whose mean brightness was under 20 of 255; the next
- * darkest, `sb_GoTour2026_y`, measured 35 and shows its shapes. Kyurem Black, the crowned Sword and Shield and the 10th
- * Anniversary's globe play over `sb_GoTour2025_black`, and the 2026 Festival of Lights over `sb_black`.
+ * darkest, `sb_GoTour2026_y`, measured 35 and shows its shapes. Serebii has no still of Kyurem Black or the crowned
+ * Sword and Shield, which play over `sb_GoTour2025_black`, or of Mega 2's `bgfx_MegaPlus` over `sb_GoTour2026_mega`.
  */
 const DARK = new Set([
   'sb_black',
