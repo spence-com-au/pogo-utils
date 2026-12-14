@@ -270,12 +270,16 @@ hidden filter still works. A reference takes the search only: a built-in's group
 the panel. A name this browser holds no filter under, such as one of a sender's own in a shared link, is a dashed pill
 that turns Copy off. A built-in works in any browser.
 
+**Pressing a built-in in the panel puts in `filter(Name)` for it**, one pill in place of a search that can run to
+dozens, as Legacy moves does. Where one of yours shares its name, the pill would find yours, so the built-in's search is
+put in instead. The **…** on a `filter(…)` pill opens it up into the search it names, to change.
+
 The pills are drawn as the search was arranged: pills in groups, each asking for all of its parts or any of them, a
 group inside another drawn inside it. So a typed query, a link or a built-in filter with brackets in it keeps them, and
-Legacy moves reads as the pairs of species and move it is made of. The game takes no brackets, so the string is the same
-search multiplied out into clauses that all have to match, each holding terms of which any one will do. A pill is
-required or ruled out, which is one press on its face, and a group has no third state: a negated group is the other
-junction with its pills negated — `!(a&b)` is `!a,!b` — so that is what a typed `!(…)` becomes.
+Legacy moves, opened up, reads as the pairs of species and move it is made of. The game takes no brackets, so the string
+is the same search multiplied out into clauses that all have to match, each holding terms of which any one will do. A
+pill is required or ruled out, which is one press on its face, and a group has no third state: a negated group is the
+other junction with its pills negated — `!(a&b)` is `!a,!b` — so that is what a typed `!(…)` becomes.
 
 The terms live in one table, [`src/search/terms.ts`](src/search/terms.ts), and the completions are drawn from it, so
 adding or correcting one is still a single line.

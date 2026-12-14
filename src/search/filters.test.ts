@@ -3,7 +3,8 @@
  * a reader has to be told about, and the order the panel draws them in beside the built-ins. The fragment itself is
  * `query.test.js`'s, so the round trip here is only the one that proves a filter is that fragment and nothing of its
  * own. Then what `filter(…)` refers to: the search Copy writes in its place, ruled out, through another filter, in a
- * loop, by a name nobody holds and by a name folded.
+ * loop, by a name nobody holds and by a name folded. Last, a built-in pressed as one `filter(…)` pill, and a pill
+ * opened up into its search.
  */
 
 import { beforeEach, expect, test } from 'vitest';
@@ -22,8 +23,10 @@ import {
   loadHidden,
   loadOwnFilters,
   lookup,
+  opened,
   OWN_FILTERS_KEY,
   referable,
+  referenceTo,
   refersToItself,
   sameName,
   storeCollapsed,
@@ -446,4 +449,39 @@ test('a filter holding a function the game has no search for turns Copy off as t
 
 test('a reference takes the filter’s search only, not a built-in’s grouping or order', () => {
   expect(lookup().get('apex')).toEqual(treeOf('lugia,ho-oh & shadow,purified & research'));
+});
+
+const legacy = BUILT_IN_FILTERS.find(({ label }) => label === 'Legacy moves');
+
+test('a built-in pressed is one filter(…) pill naming it, which copies as its search does', () => {
+  for (const builtIn of BUILT_IN_FILTERS) {
+    const reference = referenceTo(builtIn, []);
+
+    expect(reference, builtIn.label).toEqual(treeOf(`filter(${builtIn.label})`));
+    expect(compose({ tree: expanded(reference ?? treeOf('')), optimise: false }).typed, builtIn.label).toBe(
+      toTyped(builtInTree(builtIn)),
+    );
+  }
+});
+
+test('a built-in that shares a name with one of the reader’s is pressed as its search, which the pill would not find', () => {
+  expect(legacy).toBeDefined();
+
+  if (legacy) {
+    expect(referenceTo(legacy, [own('LEGACY MOVES', 'shiny')])).toBeNull();
+    expect(referenceTo(legacy, [own('Luckies', 'lucky')])).not.toBeNull();
+  }
+});
+
+test('a filter(…) pill opens up into the search it names, ruled out where it was, and one level only', () => {
+  storeOwnFilters([own('Mine', 'filter(Nundo) & shiny')]);
+
+  const known = lookup();
+  const pill = (typed: string) => layoutOf(treeOf(typed)).parts[0] ?? treeOf('');
+
+  expect(opened(pill('filter(Nundo)'), known)).toEqual(treeOf('0attack & 0defense & 0hp'));
+  expect(opened(pill('!filter(Nundo)'), known)).toEqual(treeOf('!0attack,!0defense,!0hp'));
+  expect(opened(pill('filter(Mine)'), known)).toEqual(treeOf('filter(Nundo) & shiny'));
+  expect(opened(pill('filter(Gone)'), known)).toBeNull();
+  expect(opened(pill('shiny'), known)).toBeNull();
 });

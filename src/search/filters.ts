@@ -296,6 +296,38 @@ export function expanded(node: Node, filters: Lookup = lookup(), inside: readonl
   return node.negated ? negated(search) : search;
 }
 
+/**
+ * `filter(Name)` for a built-in, which is what pressing it in the Filters panel puts in the box: one pill in place of a
+ * search that can run to dozens, as Legacy moves does. Null where the reference would not find the built-in: where one
+ * of the reader's own goes by the same name, which `lookup` lets win, or where `filter(…)` cannot spell the name.
+ */
+export function referenceTo(builtIn: BuiltInFilter, own: readonly OwnFilter[]): Node | null {
+  if (!referable(builtIn.label) || own.some(({ label }) => sameName(label, builtIn.label))) {
+    return null;
+  }
+
+  return group('all', [{ kind: 'atom', name: FILTER, value: builtIn.label, negated: false }]);
+}
+
+/**
+ * A `filter(…)` pill opened up into the search it names, ruled out where the pill was, for the reader to change. One
+ * level only: a filter that names another keeps that reference. Null where the pill is no reference or names nothing
+ * `filters` holds.
+ */
+export function opened(node: Node, filters: Lookup): Node | null {
+  if (!isReference(node)) {
+    return null;
+  }
+
+  const tree = filters.get(keyOf(node.value));
+
+  if (tree === undefined) {
+    return null;
+  }
+
+  return node.negated ? negated(tree) : tree;
+}
+
 /** The references left in an expanded tree, each named once by its value: the filters that could not be found. */
 export const unknown = (node: Node): string[] => [...new Set(references(node).map(({ value }) => unquoted(value)))];
 
