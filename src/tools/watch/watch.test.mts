@@ -149,6 +149,22 @@ test('each spawn either list holds is matched once, with every query that wants 
   });
 });
 
+test('a spawn in both lists is matched once, with the queries and reasons of either', () => {
+  const answer = viewport();
+  const wild = answer.pokemon ?? [];
+  const both = wild.filter((wire) => wire.dex_id !== 19);
+  const { found } = match(
+    { ...answer, my_shiny_pokemon: [...both, ...(answer.my_shiny_pokemon ?? [])] },
+    [SHINY_HUNT, XXL_HUNT],
+    NOW,
+  );
+
+  expect(found.map((each) => each.spawn.encounterId).sort()).toStrictEqual(
+    ['1', '2', '3', '4'].map((end) => `910000000000000000${end}`),
+  );
+  expect(found.find((each) => each.spawn.name === 'Magikarp')?.by).toStrictEqual(['shiny-hunt.json', 'xxl.json']);
+});
+
 test('a spawn already gone is not matched', () => {
   expect(match(viewport(), [SHINY_HUNT], NOW + 11 * 60_000)).toStrictEqual({ found: [], numberless: 0 });
 });
