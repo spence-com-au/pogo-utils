@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, expect, test, vi } from 'vitest';
-import { type GameData } from '../game-master.mts';
-import { GAME_MASTER, PICTURES } from '../../generated.ts';
+import { PICTURES } from '../../generated.ts';
+import { siteGameMaster } from '../../testing/game-master.mts';
 import { blobOf, PICTURE_INDEX, vendPictures } from './backgrounds.mts';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -149,7 +149,7 @@ test('refuses bytes that are not the blob the listing names, keeping the copy it
 
 test('the vended pictures are each a picture the vended game master names, and the index names every one', () => {
   const dir = join(ROOT, PICTURES);
-  const data = JSON.parse(readFileSync(join(ROOT, GAME_MASTER), 'utf8')) as GameData;
+  const data = siteGameMaster();
   const named = new Set(Object.values(data.backgroundImages));
   const index = Object.keys(indexOf(dir) as object);
   const files = readdirSync(dir).filter((file) => file !== PICTURE_INDEX);

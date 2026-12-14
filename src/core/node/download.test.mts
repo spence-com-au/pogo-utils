@@ -11,8 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ICON_BASE, STILL_DIR, STILLS } from '../../pokedex/icons.ts';
-import { DATA } from '../../testing/game-master.mts';
-import { type GameData } from '../game-master.mts';
+import { DATA, siteGameMaster } from '../../testing/game-master.mts';
 import { encodePng } from '../png.mts';
 import {
   BACKGROUND_CACHE,
@@ -491,7 +490,7 @@ test('a misspelt picture is spelt as its file once the game data is loaded', asy
 });
 
 test('every still is of an effect the game masters name, and every still in the directory is one of them', () => {
-  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const site = siteGameMaster();
   const stills = new URL(`../../../${STILL_DIR}`, import.meta.url);
 
   for (const data of [site, DATA]) {
@@ -506,7 +505,7 @@ test('every still is of an effect the game masters name, and every still in the 
 });
 
 test('the game masters the site and the tests ship give a picture only to a background they name', () => {
-  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const site = siteGameMaster();
 
   for (const data of [site, DATA]) {
     expect(Object.keys(data.backgroundImages).length).toBeGreaterThan(250);
@@ -517,7 +516,7 @@ test('the game masters the site and the tests ship give a picture only to a back
 });
 
 test('the game masters the site and the tests ship name each background as the installed package does', () => {
-  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const site = siteGameMaster();
   const installed = backgroundNamesOf(
     readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.d.ts'), 'utf8'),
   );
@@ -556,7 +555,7 @@ test('a costume the export gives by number is named as its icon names it, and `_
  */
 test('the game masters the site and the tests ship number each costume as the installed package does', async () => {
   const { costumes } = await load([PLAYER_LEVEL]);
-  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const site = siteGameMaster();
 
   for (const [file, shipped] of [
     ['data/game-master.json', site.costumes],

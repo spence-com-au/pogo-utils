@@ -5,16 +5,16 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
-import { GAME_MASTER, SILHOUETTES } from '../../generated.ts';
+import { SILHOUETTES } from '../../generated.ts';
 import { type GameData } from '../../core/game-master.mts';
 import { FETCH_BATCH, ICON_BASE } from '../../pokedex/icons.ts';
 import { decodeSilhouettes, formIcons, silhouettesFor, typeIcons, type Download, type Silhouettes } from './assets.mts';
 import { silhouetteOfIcon } from './party.mts';
-import { DATA } from '../../testing/game-master.mts';
+import { DATA, siteGameMaster } from '../../testing/game-master.mts';
 import { fixture } from './node/test-fixture.mts';
 
 const root = new URL('../../../', import.meta.url);
-const LIVE = JSON.parse(readFileSync(new URL(GAME_MASTER, root), 'utf8')) as GameData;
+const LIVE = siteGameMaster();
 const ASSET = JSON.parse(readFileSync(new URL(SILHOUETTES, root), 'utf8')) as Silhouettes;
 const DECODED = decodeSilhouettes(ASSET);
 

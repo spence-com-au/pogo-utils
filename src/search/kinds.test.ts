@@ -10,8 +10,7 @@
 
 import { expect, test } from 'vitest';
 
-import { type GameData } from '../core/game-master.mts';
-import { fixture } from '../testing/fixture.mts';
+import { siteGameMaster } from '../testing/game-master.mts';
 import { testEveryZone } from '../testing/zones.js';
 import { among, dateRange, holds, levelRange, numberRange, numberRangeUpTo, text } from './kinds.js';
 
@@ -104,9 +103,7 @@ test('a level range takes halves in every spelling a number range does', () => {
 });
 
 test('a level range reads every level the game master has a CP multiplier for', () => {
-  const { cpm } = JSON.parse(
-    new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
-  ) as GameData;
+  const { cpm } = siteGameMaster();
 
   // Each of them is one a level range spells, which a step finer than a half would fail.
   for (const [level] of cpm) {
