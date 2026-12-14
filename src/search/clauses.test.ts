@@ -457,10 +457,9 @@ test('a negation the game ignores is named, however the number was spelled', () 
 
 test('a negated IV span is named, which is the pill a range now makes', () => {
   /*
-   * The note above it was written against names alone, there being no IV range when it was: `{N}hp` puts its phrase
-   * behind the span, which no `prefix` could write, so the pattern it matches was unreachable from the catalogue and
-   * only a reader typing `!1hp` by hand ever saw the caveat. Both halves are worth pinning now — that a span pill
-   * reaches it, and that it reaches it through whichever of the four shapes the boxes were filled in.
+   * `{N}hp` puts its phrase behind the span, which no `prefix` could write, so the caveat's pattern cannot come from a
+   * name alone. Two things are pinned: that a span pill reaches the caveat, and that it does so through whichever of
+   * the four shapes the boxes were filled in.
    */
   const spans: [string, Leaf][] = [
     ['!4hp', { kind: 'range', id: 'ivhp', from: 4, to: 4, negated: true }],
@@ -619,9 +618,9 @@ test('a word a shortcut phrase swallows is named, with the span the game reads i
 test('a swallowed phrase is named as the reader will see it, negation and all', () => {
   /*
    * `Mishandled.term` is the text as it appears in the string, which is what `mishandling` honours by putting the `!`
-   * back. This stripped it to find the phrase and then reported the stripped form, so a query reading `!counter&shiny`
-   * carried a caveat pointing at `counter` — a string it does not contain. A negated nickname is also the case where a
-   * swallowed phrase is hardest to spot, the reader believing they have ruled something out.
+   * back, so a query reading `!counter&shiny` carries a caveat pointing at `!counter` and not at `counter`, a string
+   * it does not contain. A negated nickname is also the case where a swallowed phrase is hardest to spot, the reader
+   * believing they have ruled something out.
    */
   expect(clausesOf(all(named('counter', true), yes('shiny')))).toEqual({
     clauses: ['!counter', 'shiny'],

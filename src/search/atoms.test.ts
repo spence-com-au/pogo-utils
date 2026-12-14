@@ -1074,10 +1074,9 @@ test('a fragment holding a value its atom refuses drops that pill', () => {
 
 test('the whole-tree `judge` does not short-circuit atom pills to `yes`', () => {
   /*
-   * Regression against a bug where `tree.ts::text` returned null for atoms: `judge()`'s own fast path reads a null-
-   * text leaf as "asks nothing" and answers `yes` for every row, so `costume(gofest 2026)` would have matched every
-   * Pokémon in the export. The fix is that an atom's text is `name(value)` — non-null — so `judge()` descends into
-   * the leaf and reaches the registered judge function.
+   * `judge()`'s own fast path reads a null-text leaf as "asks nothing" and answers `yes` for every row, so an atom
+   * whose `tree.ts::text` were null would make `costume(gofest 2026)` match every Pokémon in the export. An atom's text
+   * is `name(value)`, non-null, so `judge()` descends into the leaf and reaches the registered judge function.
    */
   const tree = group('all', [{ kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false }]);
 

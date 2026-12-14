@@ -73,7 +73,7 @@ test('a comma binds tighter than an ampersand, which is the game’s own rule', 
 });
 
 test('every spelling of the two operators is read the way the game reads it', () => {
-  // "`&` or `|` — AND combination", "`,` or `;` or `:` — OR combination". An earlier text box here refused `|`.
+  // "`&` or `|` — AND combination", "`,` or `;` or `:` — OR combination".
   for (const text of ['shiny&lucky', 'shiny|lucky']) {
     expect(stringFor(text)).toBe('shiny&lucky');
   }
