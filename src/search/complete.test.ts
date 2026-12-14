@@ -1021,16 +1021,22 @@ test('an exact row finds the name it is offered for, punctuation and all', () =>
   expect(asked('Bob&Al 2')).toBe('no');
 });
 
+test('two nicknames that differ only by a quote at their end are one name in an export', () => {
+  const blank = { costume: null, form: null, tags: [], events: [], ball: null, backgroundName: null };
+  const owned = ownedBy(
+    ['"Ace', '"Ace"', 'ace', '"Ace" Jr'].map((nickname) => ({ ...blank, nickname })) as unknown as Parameters<
+      typeof ownedBy
+    >[0],
+  );
+
+  expect(owned.nickname).toEqual(['"Ace', '"Ace" Jr']);
+  expect(everyAt('nickname(|', owned).map((row) => row.writes)).toEqual(['Ace)', '"Ace")', 'Ace" Jr)']);
+});
+
 test('a name with a quote at either end is offered without it, so its plain row is no exact one', () => {
   const owned: Owned = { nickname: ['"Ace', '"Ace"', '"Ace" Jr'] };
 
-  expect(everyAt('nickname(|', owned).map((row) => row.writes)).toEqual([
-    'Ace)',
-    '"Ace")',
-    'Ace)',
-    '"Ace")',
-    'Ace" Jr)',
-  ]);
+  expect(everyAt('nickname(|', owned).map((row) => row.writes)).toEqual(['Ace)', '"Ace")', 'Ace" Jr)']);
 
   for (const row of everyAt('nickname(|', owned)) {
     expect({ writes: row.writes, error: read(`nickname(${row.writes}`).error }).toEqual({
