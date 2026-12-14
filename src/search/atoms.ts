@@ -232,9 +232,9 @@ const ENTRY_BY_DEX = new Map(ENTRIES.map((entry) => [entry.dex, entry]));
 /**
  * Whether the Pokédex marks a row's species, or its form where it has one, Regional. The export names the game
  * master's form, which `claimants` matches to the Pokédex's variants as the Pokédex page does: Flabébé's `Blue` is its
- * Blue Flower, which is Regional, and its `Orange` the Orange Flower, which is not. A form no variant claims, or two do,
- * could be any of them, so it settles only where they all agree, as Paldean Tauros's breeds do. A species the Pokédex
- * lacks cannot say.
+ * Blue Flower, which is Regional, and its `Orange` the Orange Flower, which is not. A form no variant claims, or two
+ * do, could be any of them, so it settles only where they all agree, as Paldean Tauros's breeds do. A species the
+ * Pokédex lacks cannot say.
  */
 function regionalOf({ dex, form }: Row): Answer {
   const entry = dex === null ? undefined : ENTRY_BY_DEX.get(dex);
