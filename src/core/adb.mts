@@ -27,6 +27,9 @@ export const TIMEOUT_MS = 30_000;
 /** What a call given up on after `TIMEOUT_MS` fails with. */
 export const NO_ANSWER = `no answer after ${TIMEOUT_MS / 1000}s; is the phone still connected?`;
 
+/** The game's Android package, which the scan launches and the battle finds PGSharp's views under. */
+export const GAME_PACKAGE = 'com.nianticlabs.pokemongo';
+
 /**
  * Whether `type` would send this rather than refuse it: a space, and the characters a storage search is made of —
  * `<` and `>` among them for the type-effectiveness searches, and `.` for Mr. Mime. `type` single-quotes the text, so

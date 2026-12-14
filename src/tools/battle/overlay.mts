@@ -11,6 +11,7 @@
  * window but the game's own surface is taken for the overlay, so a panel PGSharp adds is found as well as these.
  */
 
+import { GAME_PACKAGE } from '../../core/adb.mts';
 import { areas as healthAreas } from './health.mts';
 import { tall, type Area, type Box, type Point, type Size } from './layout.mts';
 import { FINGER, areas as menuAreas } from './menus.mts';
@@ -37,13 +38,12 @@ const PANEL = { name: 'panel', clear: 'close it or hide the overlay' };
 
 /** The game's own view, which everything else in its window is drawn over. */
 const GAME = ':id/unitySurfaceView';
-const GAME_PACKAGE = 'com.nianticlabs.pokemongo';
 
 /** What `uiautomator dump` writes of the game's window with no overlay over it: the game's surface alone. */
 export const GAME_ALONE =
   "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\">" +
-  '<node index="0" text="" resource-id="com.nianticlabs.pokemongo:id/unitySurfaceView" class="android.view.View" ' +
-  'package="com.nianticlabs.pokemongo" content-desc="Game view" bounds="[0,0][1440,2956]" /></hierarchy>' +
+  `<node index="0" text="" resource-id="${GAME_PACKAGE}${GAME}" class="android.view.View" ` +
+  `package="${GAME_PACKAGE}" content-desc="Game view" bounds="[0,0][1440,2956]" /></hierarchy>` +
   'UI hierchary dumped to: /dev/tty\n';
 
 const attribute = (node: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(node)?.[1] ?? '';
