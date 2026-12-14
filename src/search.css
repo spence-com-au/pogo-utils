@@ -122,12 +122,20 @@ body[data-page='search'] {
     background: var(--bg);
   }
 
+  /**
+   * A search of many groups, as Legacy moves is, would grow the card past the window and cover the results it sits
+   * over. So the pills scroll inside the box once they pass 30% of the window's height, leaving the rest for the page
+   * underneath. The text form has no such need, being one line that scrolls sideways.
+   */
+
   .output .pills {
     display: flex;
+    max-height: 30dvh;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 8px;
     padding: 4px 8px;
+    overflow-y: auto;
     cursor: text;
   }
 
