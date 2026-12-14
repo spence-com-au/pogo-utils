@@ -6,6 +6,7 @@ import {
   battleAndBack,
   fixture,
   FRAME_MS,
+  OCR_MS,
   painted,
   pasted,
   PILL,
@@ -177,6 +178,22 @@ test('swipes a held-back minigame from its Get Ready!', async () => {
   expect(throws(report.events)).toEqual(['opponent: Charizard threw a charged move', 'own: threw Fly']);
   expect(first && [first.from, first.to]).toEqual(chain);
   expect((first?.at ?? Infinity) - begun).toBeLessThan(FRAME_MS);
+});
+
+// A `Get Ready!` that fails to read is told, and the run goes on to the end of the battle, looking for it again.
+test('goes on past a Get Ready! that fails to read', async () => {
+  const { phone, clock } = scripted(
+    moltresFly('prompt', 'ready'),
+    'fight',
+    () => OCR_MS,
+    0,
+    (psm) => psm === 7,
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect(report.events.filter((line) => line === 'run: Get Ready! not read: OCR failed').length).toBeGreaterThan(1);
 });
 
 // Moltres faints to Air Cutter before Fly plays: lost, and not told as thrown by the next of ours as it fights on.
