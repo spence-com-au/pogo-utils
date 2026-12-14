@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, expect, test, vi } from 'vitest';
 import { type GameData } from '../game-master.mts';
 import { GAME_MASTER, PICTURES } from '../../generated.ts';
-import { blobOf, PICTURE_INDEX, vendPictures } from './pictures.mts';
+import { blobOf, PICTURE_INDEX, vendPictures } from './backgrounds.mts';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const dirs: string[] = [];

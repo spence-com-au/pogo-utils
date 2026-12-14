@@ -28,8 +28,8 @@
 import { GAME_MASTER, PICTURES, SILHOUETTES } from '../src/generated.ts';
 import { fetchOk } from '../src/core/fetch-ok.mts';
 import { familiesOf } from '../src/core/game-master.mts';
+import { vendPictures } from '../src/core/node/backgrounds.mts';
 import { backgroundBlobs, loadGameData } from '../src/core/node/download.mts';
-import { vendPictures } from '../src/core/node/pictures.mts';
 import { BACKGROUND_BASE, BACKGROUND_DIR } from '../src/pokedex/icons.ts';
 import { formIcons, type Silhouettes } from '../src/tools/battle/assets.mts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
