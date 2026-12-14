@@ -18,7 +18,7 @@ import { ICON_BASE, spriteOf, type Icons } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { VARIANT_REGIONS } from '../pokemon/pokedex.js';
-import { regionOf, type Verdict } from './judge.js';
+import { regionOf, unnamed, type Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
 import type { Sort } from './view.js';
 
@@ -104,7 +104,7 @@ export const sorted = (rows: readonly Row[], sort: Sort): Row[] =>
 export type Results = { matches: Row[]; unknown: Row[] } | { unchecked: string[] };
 
 /** Whether the game data does not know a Pokémon: it does not know its species, or one of its moves. */
-export const isUnknown = (row: Row) => row.dex === null || row.slots.some((slot) => typeof slot === 'number');
+export const isUnknown = (row: Row) => row.dex === null || unnamed(row.slots);
 
 function leavesOf(node: Node): Leaf[] {
   return isGroup(node) ? node.parts.flatMap(leavesOf) : [node];
