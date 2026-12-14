@@ -46,9 +46,11 @@ if (!res.ok) {
 // The previous copy's stamp wins, with a local entry's standing in for an ID that upstream has only now picked up: the
 // event was on the page already, so arriving in the feed does not make it new. A later entry in the `Map` wins, hence
 // the previous copy is spread last. Its `start` and `end` are carried into `vendable` for the same reason: upstream
-// blanks both once the event is over, where the previous copy held the dates it ran.
+// blanks both once the event is over, where the previous copy held the dates it ran. An adopted entry's are carried
+// too, since the previous copy lacks it by definition: a feed that lists it again already blanked would otherwise
+// release it dateless, which `ended` never reads as over, so the prune would never take it or the references to it.
 const events = stamp(
-  vendable(await res.json(), datesOf(previous)),
+  vendable(await res.json(), new Map([...datesOf(local.filter((ev) => ev.adopted)), ...datesOf(previous)])),
   new Map([...stampsOf(local), ...stampsOf(previous)]),
   now,
 );
@@ -66,22 +68,27 @@ console.log(`${VENDED_EVENTS}: ${events.length} events`);
  * into `data/events.json` instead, the event is the prune's like any other: gone once it is over, and its references
  * with it, a temporary entry whole. The previous copy's dates are what `vendable` carries forward when upstream blanks
  * them, so the adopted entry is taken with the dates it ran.
+ *
+ * Marked `adopted` so that it is released, removed again, once the feed lists it anew: left in place it would override
+ * the feed's entry for the rest of the event's life, hiding any reschedule or rename upstream makes.
  */
 const vendedNow = new Map(events.map((event) => [event.eventID, event]));
-const localIds = new Set(local.map(({ eventID }) => eventID));
+const released = local.filter((ev) => ev.adopted && vendedNow.has(ev.eventID)).map((ev) => ev.eventID);
+const kept = local.filter((ev) => !released.includes(ev.eventID));
+const localIds = new Set(kept.map(({ eventID }) => eventID));
 const referenced = new Set(
   gpxSources().flatMap(({ contents }) => eventRefs(parseGpx(contents)).map((ref) => ref.eventID)),
 );
-const adopted = previous.filter(
-  ({ eventID }) => referenced.has(eventID) && !localIds.has(eventID) && !vendedNow.has(eventID),
-);
+const adopted = previous
+  .filter(({ eventID }) => referenced.has(eventID) && !localIds.has(eventID) && !vendedNow.has(eventID))
+  .map((ev): StampedEvent => ({ ...ev, adopted: true }));
 
 // An override takes the stamp of the feed entry it replaces, for the same reason. Written only when something was
-// unstamped or adopted, so a run that does neither leaves a hand-kept file exactly as it was.
-const unstamped = local.filter((ev) => !ev.added).map((ev) => ev.eventID);
+// unstamped, adopted or released, so a run that does none of them leaves a hand-kept file exactly as it was.
+const unstamped = kept.filter((ev) => !ev.added).map((ev) => ev.eventID);
 
-if (unstamped.length > 0 || adopted.length > 0) {
-  writeFileSync(LOCAL_EVENTS, `${JSON.stringify([...stamp(local, stampsOf(events), now), ...adopted], null, 2)}\n`);
+if (unstamped.length > 0 || adopted.length > 0 || released.length > 0) {
+  writeFileSync(LOCAL_EVENTS, `${JSON.stringify([...stamp(kept, stampsOf(events), now), ...adopted], null, 2)}\n`);
 }
 
 if (unstamped.length > 0) {
@@ -90,4 +97,8 @@ if (unstamped.length > 0) {
 
 if (adopted.length > 0) {
   console.log(`${LOCAL_EVENTS}: adopted ${adopted.map(({ eventID }) => eventID).join(', ')} from the previous feed`);
+}
+
+if (released.length > 0) {
+  console.log(`${LOCAL_EVENTS}: released ${released.join(', ')} back to the feed`);
 }
