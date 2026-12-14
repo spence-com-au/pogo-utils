@@ -31,7 +31,7 @@ const MOVES_HELD = 2;
  * The charged moves only a shadow (Frustration) or a purified (Return) Pokémon holds, which every species with a shadow
  * form lists. By name, as `GameData` keys every move: the vended copy keeps no template ids.
  */
-export const SHADOW_AND_PURIFIED = new Set(['Frustration', 'Return']);
+const SHADOW_AND_PURIFIED = new Set(['Frustration', 'Return']);
 
 /** The types of one form, the one or two of them. */
 export type Typing = readonly string[];
