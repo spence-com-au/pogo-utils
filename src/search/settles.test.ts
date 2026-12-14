@@ -136,7 +136,7 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
     { lucky: !row.lucky },
     { shadow: !row.shadow },
     { purified: !row.purified },
-    { traded: !row.traded },
+    { tradedAt: row.tradedAt === null ? 1650000000000 : null },
     { hatched: !row.hatched },
     { party: !row.party },
     { defender: !row.defender },
