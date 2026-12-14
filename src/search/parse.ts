@@ -23,7 +23,7 @@
 import { said } from '../errors.js';
 import { ATOMS, isAtomName } from './atoms.js';
 import { bounded, IDS_BY_TERM, RANGES, RANGES_BY_ID, SHORTCUTS, SPAN, type Range } from './terms.js';
-import { group, NESTING, type Junction, type Leaf, type Node } from './tree.js';
+import { group, isGroup, NESTING, type Junction, type Leaf, type Node } from './tree.js';
 
 /** A punctuation character's role: the operators, the negation and the grouping brackets. Term and atom are what the
  *  rest of the input tokenises into between the punctuation.
@@ -327,8 +327,10 @@ function parse(all: readonly Token[]): Node {
       throw new Error('The query stops where a term was expected');
     }
 
+    // A guard for the stack rather than the limit itself, which `read` measures on the tree: `((shiny))` is two
+    // brackets and no group, and one bracket can hold two groups, an `all` of `any`s.
     if (depth > NESTING) {
-      throw new Error(`That nests more than ${NESTING} deep — there is no search in there to read`);
+      throw new Error(TOO_DEEP);
     }
 
     at += 1;
@@ -406,6 +408,15 @@ function parse(all: readonly Token[]): Node {
   return node;
 }
 
+const TOO_DEEP = `That nests more than ${NESTING} deep — there is no search in there to read`;
+
+/**
+ * How many groups deep a tree goes, the root among them, which is the measure the link reader in `query.ts` drops a
+ * group past. The box holds a query to the same, so every query it takes survives a link whole.
+ */
+const levels = (node: Node): number =>
+  isGroup(node) ? 1 + node.parts.reduce((most, part) => Math.max(most, levels(part)), 0) : 0;
+
 /**
  * The arrangement a typed query describes, or why it describes none.
  *
@@ -422,8 +433,13 @@ export function read(text: string): Read {
 
   try {
     const node = parse(tokenise(text));
+    const tree = node.kind === 'group' ? node : group('all', [node]);
 
-    return { tree: node.kind === 'group' ? node : group('all', [node]), error: null };
+    if (levels(tree) > NESTING) {
+      throw new Error(TOO_DEEP);
+    }
+
+    return { tree, error: null };
   } catch (cause) {
     return { tree: null, error: said(cause) };
   }
