@@ -69,6 +69,8 @@ export const energyOf = ({ energy, fast }: NonNullable<Fight['energy']>) => `${e
 /** How long nothing must go unrecognised before the panel counts down to the run's stopping, in milliseconds. */
 const QUIET_MS = 1_000;
 
+const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
+
 /** How the run stands, for the line above the table. */
 export function summary(status: Status | undefined): string {
   const { battles, count, screen, lostIn, lostAfter } = status ?? {};
@@ -86,7 +88,7 @@ export function summary(status: Status | undefined): string {
 export function ending({ battles, won, lost }: Tally, count: number): string[] {
   const unread = battles - won - lost;
   const outcomes = [`${won} won`, `${lost} lost`, ...(unread > 0 ? [`${unread} unread`] : [])];
-  const tally = `${outcomes.slice(0, -1).join(', ')} and ${outcomes.at(-1)}`;
+  const tally = LIST.format(outcomes);
 
   return [
     `${battles} battle${battles === 1 ? '' : 's'} finished: ${tally}`,
