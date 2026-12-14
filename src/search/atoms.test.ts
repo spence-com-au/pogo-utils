@@ -1008,8 +1008,8 @@ test('`clausesOf` carries atoms into the clauses and names them in `localOnly`',
   expect(localOnly).toEqual(['costume(gofest 2026)', 'form(alola)', 'costume(holiday)']);
 });
 
-test('`clausesOf` composes clauses as before and reports no localOnly when no atom is present', () => {
-  // Regression guard: adding atom detection must not change the normal path or flag anything local-only.
+test('`clausesOf` reports no localOnly when no atom is present', () => {
+  // With no atom in the tree, each pill of an `all` is a clause of its own and nothing is flagged local-only.
   const tree: Node = group('all', [
     { kind: 'term', id: 'shiny', negated: false },
     { kind: 'term', id: 'lucky', negated: false },
@@ -1085,8 +1085,8 @@ test('the whole-tree `judge` does not short-circuit atom pills to `yes`', () => 
 });
 
 test('an atom pill has non-null text so `spread` and `size` carry it', () => {
-  // Second half of the same regression: `spread()` and `size()` both read a null text as "nothing to write" and
-  // drop the pill, so `layout.ts` laying out a typed query with brackets would lose the atom from the layout.
+  // `spread()` and `size()` both read a null text as "nothing to write" and drop the pill, so an atom whose text were
+  // null would vanish from the layout of a typed query with brackets.
   const atom: Leaf = { kind: 'atom', name: 'costume', value: 'Gofest 2026', negated: false };
 
   expect(leafText(atom)).toBe('costume(Gofest 2026)');
