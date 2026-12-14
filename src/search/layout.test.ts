@@ -79,6 +79,17 @@ test('a tree spreading past what a search box takes has no layout', () => {
   expect(shape(layoutOf(all(yes('shiny'))))).toEqual({ all: ['shiny'] });
 });
 
+test('a redundant bracket does not hide a pill every alternative shares from the cap', () => {
+  // Ten alternatives spread past the cap unless the `shiny` each asks for is lifted out of them, and the first one's
+  // extra brackets would keep it from being seen as shared.
+  const types = ['water', 'grass', 'electric', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic'];
+  const alternatives = types.map((type) => `(shiny&${type})`).join(',');
+
+  expect(written(layout(treeOf(`((shiny&fire)&lucky),${alternatives}`)))).toBe(
+    written(layout(treeOf(`(shiny&fire&lucky),${alternatives}`))),
+  );
+});
+
 test('filling in an empty span can spread a search past what a search box takes, which the page refuses', () => {
   // Three OR'd groups of `side` pills multiply to `side`³ clauses, which fits; one pill more in a group does not. A
   // span with neither end set writes nothing, so it is that one pill more only once an end is filled in.

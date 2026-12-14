@@ -40,20 +40,15 @@ function tidy(node: Node): Node | null {
 /**
  * Any tree as the box lays it out, or null where it multiplies out past what a search box takes.
  *
- * Every edit passes through here, so the link stays the shortest spelling of what is on screen.
+ * Every edit passes through here, so the link stays the shortest spelling of what is on screen. The cap is measured
+ * on the tidied tree, the one the box keeps: a redundant bracket can hide a pill every alternative shares from
+ * `factored`, which would otherwise refuse a search that fits once the bracket is gone.
  */
 export function asLayout(tree: Node): Group | null {
-  if (!fits(tree)) {
-    return null;
-  }
-
   const kept = tidy(tree);
+  const laid = kept === null ? emptyTree() : isGroup(kept) && kept.junction === 'all' ? kept : group('all', [kept]);
 
-  if (kept === null) {
-    return emptyTree();
-  }
-
-  return isGroup(kept) && kept.junction === 'all' ? kept : group('all', [kept]);
+  return fits(laid) ? laid : null;
 }
 
 /**
