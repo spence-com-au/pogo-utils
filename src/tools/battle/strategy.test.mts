@@ -17,9 +17,9 @@ import {
   nextOut,
   refugeOf,
   resisterOf,
-  shouldShield,
   type Shown,
   stripperOf,
+  threatened,
   typesOf,
   worth,
 } from './strategy.mts';
@@ -290,14 +290,14 @@ test('the slot out is the first not fainted whose species can hold the moves rea
   expect(activeOf(DATA, cards([]), none, []), 'a run started mid-battle, past the party screen').toBe(undefined);
 });
 
-test('a shield is taken unless none of the opponent’s charged moves is super effective', () => {
-  expect(shouldShield(DATA, { species: 'Latias' }, { species: 'Glaceon' }), 'Avalanche into Dragon').toBe(true);
-  expect(shouldShield(DATA, { species: 'Giratina' }, { species: 'Sneasel' }), 'Foul Play into Ghost').toBe(true);
-  expect(shouldShield(DATA, { species: 'Kyogre' }, { species: 'Entei' }), 'nothing of Entei’s beats Water').toBe(false);
-  expect(shouldShield(DATA, { species: 'Latias' }, { species: 'Entei' })).toBe(false);
-  expect(shouldShield(DATA, { species: null }, { species: 'Entei' }), 'our species unknown').toBe(true);
-  expect(shouldShield(DATA, { species: 'Kyogre' }, { species: null }), 'theirs unknown').toBe(true);
-  expect(shouldShield(DATA, { species: 'Marowak' }, { species: 'Entei' }), 'Solar Beam into a Kantonian Marowak').toBe(
+test('ours is threatened unless none of the opponent’s charged moves is super effective', () => {
+  expect(threatened(DATA, { species: 'Latias' }, { species: 'Glaceon' }), 'Avalanche into Dragon').toBe(true);
+  expect(threatened(DATA, { species: 'Giratina' }, { species: 'Sneasel' }), 'Foul Play into Ghost').toBe(true);
+  expect(threatened(DATA, { species: 'Kyogre' }, { species: 'Entei' }), 'nothing of Entei’s beats Water').toBe(false);
+  expect(threatened(DATA, { species: 'Latias' }, { species: 'Entei' })).toBe(false);
+  expect(threatened(DATA, { species: null }, { species: 'Entei' }), 'our species unknown').toBe(true);
+  expect(threatened(DATA, { species: 'Kyogre' }, { species: null }), 'theirs unknown').toBe(true);
+  expect(threatened(DATA, { species: 'Marowak' }, { species: 'Entei' }), 'Solar Beam into a Kantonian Marowak').toBe(
     true,
   );
 });
@@ -309,8 +309,8 @@ test.each<[string, string[] | null, boolean, string]>([
   ['Marowak', ['Fire', 'Ghost'], true, 'an Alolan one’s Shadow Ball into Psychic'],
   ['Marowak', ['Ground'], false, 'nothing of a Kantonian one’s beats Psychic'],
   ['Moltres', ['Fire'], true, 'a typing no form has, which narrows nothing'],
-])('Mewtwo against %s shown as %j shields: %s, %s', (opponent, types, shield) => {
-  expect(shouldShield(DATA, { species: 'Mewtwo', types: ['Psychic'] }, { species: opponent, types })).toBe(shield);
+])('Mewtwo against %s shown as %j is threatened: %s, %s', (opponent, types, threat) => {
+  expect(threatened(DATA, { species: 'Mewtwo', types: ['Psychic'] }, { species: opponent, types })).toBe(threat);
 });
 
 test('while baiting, the cheapest move is best whatever it hits for', () => {
@@ -863,18 +863,14 @@ test('an opponent’s form is allowed for what its players run, of what it can h
   ).toStrictEqual(['Bone Club', 'Dig', 'Earthquake', 'Rock Slide']);
 });
 
-test('a shield and who goes in allow for only what the opponent’s players run', () => {
+test('a threat and who goes in allow for only what the opponent’s players run', () => {
   const pulse = metaOf('Glaceon', ['Water Pulse']);
   const party = ['Latias', 'Mamoswine', 'Giratina'];
 
-  expect(shouldShield(DATA, { species: 'Latias' }, { species: 'Glaceon' }, pulse), 'Water Pulse into Dragon').toBe(
-    false,
-  );
-  expect(shouldShield(DATA, { species: 'Latias' }, { species: 'Glaceon' }, metaOf('Glaceon', ['Avalanche']))).toBe(
-    true,
-  );
+  expect(threatened(DATA, { species: 'Latias' }, { species: 'Glaceon' }, pulse), 'Water Pulse into Dragon').toBe(false);
+  expect(threatened(DATA, { species: 'Latias' }, { species: 'Glaceon' }, metaOf('Glaceon', ['Avalanche']))).toBe(true);
   expect(
-    shouldShield(DATA, { species: 'Latias' }, { species: 'Glaceon' }, metaOf('Entei', [])),
+    threatened(DATA, { species: 'Latias' }, { species: 'Glaceon' }, metaOf('Entei', [])),
     'a meta without Glaceon',
   ).toBe(true);
   expect(
