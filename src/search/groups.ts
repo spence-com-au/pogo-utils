@@ -228,6 +228,7 @@ export function sampleOf({ rows: [first] }: ResultsGroup, fields: readonly Group
     max: has('max') ? first.max : null,
     background: has('background') ? first.background : 'none',
     backgroundName: has('background') ? first.backgroundName : null,
-    backgroundArt: has('background') ? first.backgroundArt : null,
+    backgroundImage: has('background') ? first.backgroundImage : null,
+    backgroundEffect: has('background') ? first.backgroundEffect : null,
   };
 }

@@ -22,7 +22,6 @@ import {
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, vi } from 'vitest';
-import { backgroundArt } from '../../pokedex/icons.ts';
 import { DATA } from '../../testing/game-master.mts';
 
 const SNAPSHOT = JSON.parse(readFileSync(new URL('./fixtures/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
@@ -369,20 +368,27 @@ test('a background is a location’s or an event’s by the game master, and unk
   expect(byDex(149)?.backgroundName).toBe('2025 Season 19');
   expect(byDex(105)?.backgroundName).toBe('2023 Barcelona City Safari');
   expect(byDex(201)?.backgroundName).toBeNull();
-  expect(byDex(105)?.backgroundArt).toBe(backgroundArt('lc_CitySafari2023_barcelona_2023', null));
-  expect(byDex(149)?.backgroundArt).toBe(backgroundArt('sb_Season19_DelightfulDays', 'bgfx_DelightfulDays'));
-  expect(byDex(201)?.backgroundArt).toBeNull();
+  expect(byDex(105)?.backgroundImage).toBe('lc_CitySafari2023_barcelona_2023');
+  expect(byDex(149)?.backgroundImage).toBe('sb_Season19_DelightfulDays');
+  expect(byDex(201)?.backgroundImage).toBeNull();
+  expect(byDex(105)?.backgroundEffect).toBeNull();
+  expect(byDex(149)?.backgroundEffect).toBe('bgfx_DelightfulDays');
+  expect(byDex(201)?.backgroundEffect).toBeNull();
 
-  // The still of a background's effect where the site has one, and nothing for a black picture where it has none.
-  const art = (card: number) =>
-    rowsOf(
+  // A background's picture and effect as the game master names them, a black picture included: which of them the card
+  // draws is `backgroundArt`'s to say.
+  const named = (card: number) => {
+    const [row] = rowsOf(
       { ...SNAPSHOT, pokemons: [{ ...marowak, pokemonDisplay: { ...display, locationCard: { locationCard: card } } }] },
       DATA,
-    )[0]?.backgroundArt;
+    );
 
-  expect(art(224)).toBe('backgrounds/sb-go-tour-2026-mega.webp');
-  expect(art(424)).toBeNull();
-  expect(art(100_000)).toBeNull();
+    return [row?.backgroundImage, row?.backgroundEffect];
+  };
+
+  expect(named(224)).toEqual(['sb_GoTour2026_mega', 'bgfx_Mega']);
+  expect(named(424)).toEqual(['sb_black', 'bgfx_Diwali_2026']);
+  expect(named(100_000)).toEqual([null, null]);
   expect(shown({ locationCard: 7 })).toBe('location');
   expect(shown({ locationCard: 108 })).toBe('special');
   expect(shown({ locationCard: 100_000 })).toBeNull();
