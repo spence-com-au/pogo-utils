@@ -445,7 +445,8 @@ test('a typed word finds an atom’s row beside the term it shares letters with,
 });
 
 test('an atom’s row carries its own label, sits with what it reads with, and says what goes between the brackets', () => {
-  const kinds = new Set(browse('').map((row) => row.opens ?? row.kind));
+  // Built apart from the rows, so an atom filed under a kind nothing else heads is caught.
+  const kinds = new Set([...CATEGORIES.map((category) => category.label), 'Ranges', 'Filters']);
   const homes = catalogue().filter((row) => row.writes.endsWith('()'));
 
   for (const atom of ATOMS.values()) {

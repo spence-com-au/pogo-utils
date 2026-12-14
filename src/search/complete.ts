@@ -121,6 +121,9 @@ const FILED: Readonly<Record<string, string>> = {
 /** The kind the ranges are offered under, but for those filed with a category or their named levels. */
 const RANGES_KIND = 'Ranges';
 
+/** The kind `filter()` is offered under, being no search of its own. */
+const FILTERS_KIND = 'Filters';
+
 const categoryLabel = (id: string | undefined) => CATEGORIES.find((one) => one.id === id)?.label;
 
 /**
@@ -226,18 +229,22 @@ const ATOM_KINDS: Readonly<Record<string, string>> = {
   event: 'origin',
   ball: 'origin',
   background: 'background',
-  filter: 'Filters',
+  filter: FILTERS_KIND,
 };
 
-/** The kind an atom's row is filed under, `ATOM_KINDS` naming a category by its id or a kind by its label. */
+/**
+ * The kind an atom's row is filed under, `ATOM_KINDS` naming a category by its id or one of the two kinds that are no
+ * category. Anything else throws, so a mistyped id is caught as the module loads rather than heading a kind of its own.
+ */
 const atomKind = (name: string): string => {
   const filed = ATOM_KINDS[name];
+  const kind = filed === RANGES_KIND || filed === FILTERS_KIND ? filed : categoryLabel(filed);
 
-  if (filed === undefined) {
-    throw new Error(`Atom ${name} has no kind in ATOM_KINDS.`);
+  if (kind === undefined) {
+    throw new Error(`Atom ${name} has no kind in ATOM_KINDS, or one no category has.`);
   }
 
-  return categoryLabel(filed) ?? filed;
+  return kind;
 };
 
 const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help }) => ({
