@@ -149,6 +149,24 @@ test('each spawn either list holds is matched once, with every query that wants 
   });
 });
 
+test('a spawn in both lists is matched once, with the queries of either', () => {
+  // A different query wants it from each list: from the wild list only the shiny hunt, whose 100% always shows, and
+  // from the shiny list only the XXL hunt, which admits a Magikarp there whatever its size. Keeping either sighting's
+  // queries alone would leave the other's out.
+  const magikarp = {
+    encounter_id: '9100000000000000009',
+    dex_id: 129,
+    despawn_ms: NOW + 10 * 60_000,
+    iv_percent: 100,
+    size: 3,
+  };
+  const { found } = match({ pokemon: [magikarp], my_shiny_pokemon: [magikarp] }, [SHINY_HUNT, XXL_HUNT], NOW);
+
+  expect(found.map((each) => [each.spawn.encounterId, each.by])).toStrictEqual([
+    ['9100000000000000009', ['shiny-hunt.json', 'xxl.json']],
+  ]);
+});
+
 test('a spawn already gone is not matched', () => {
   expect(match(viewport(), [SHINY_HUNT], NOW + 11 * 60_000)).toStrictEqual({ found: [], numberless: 0 });
 });
