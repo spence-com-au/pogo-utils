@@ -469,7 +469,8 @@ function runs(own: readonly Span[], others: readonly Span[]): Span[] {
  * `@1acid`, there being no span to join it into.
  *
  * Here beside `factored` for the same reason: it decides whether an arrangement can be written at all. Spread as a
- * product, the Legacy moves filter's eleven pairs of species and move are 2¹¹ clauses and past the cap.
+ * product, the Legacy moves filter's pairs of species and move double the clauses with each pair, which takes it past
+ * the cap.
  */
 function bySpecies(node: Node, loose: boolean): Node {
   if (!isGroup(node)) {
