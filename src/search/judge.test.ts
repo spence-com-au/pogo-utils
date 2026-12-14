@@ -78,7 +78,7 @@ test('item, trade and buddy-task evolutions are read off the form’s branches',
   expect(ask('tradeevolve, evolvequest', slowpoke)).toBe('no');
 
   // One already traded cannot be traded again, so the game leaves it out of `tradeevolve` though its Gengar is free.
-  expect(ask('tradeevolve', { ...haunter, traded: true })).toBe('no');
+  expect(ask('tradeevolve', { ...haunter, tradedAt: 1650000000000 })).toBe('no');
 
   // A form-costume Eevee carries its own (empty) branches: the Mtiara costume evolves nowhere, so `evolvequest` is
   // `no` where the ordinary form's three Eeveelutions would read `yes`.
@@ -1219,10 +1219,10 @@ test('the Tradeable built-in filter rules out a Shadow, a traded Pokémon and ev
     ['Meltan', as(808, 'Meltan'), 'yes'],
     ['Melmetal', as(809, 'Melmetal'), 'yes'],
     ['a Shadow', { ...PIKACHU, shadow: true }, 'no'],
-    ['a traded Pikachu', { ...PIKACHU, traded: true }, 'no'],
+    ['a traded Pikachu', { ...PIKACHU, tradedAt: 1650000000000 }, 'no'],
 
     // Every Lucky came by a trade, which the export marks it with as well.
-    ['a Lucky', { ...PIKACHU, lucky: true, traded: true }, 'no'],
+    ['a Lucky', { ...PIKACHU, lucky: true, tradedAt: 1650000000000 }, 'no'],
     ['Mew', as(151, 'Mew'), 'no'],
   ]);
 });
