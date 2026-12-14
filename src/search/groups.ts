@@ -210,6 +210,12 @@ export function groupsOf(rows: readonly Row[], fields: readonly GroupField[], so
 }
 
 /**
+ * Whether every Pokémon in `group` is one species, which a card needs before it draws one. A group not split by
+ * species can hold many, and drawing its first would show a Pokémon the rest of the group is not.
+ */
+export const oneSpecies = ({ rows: [first, ...rest] }: ResultsGroup) => rest.every(({ dex }) => dex === first.dex);
+
+/**
  * The Pokémon a group's card is drawn as: its first, with what the fields picked do not share taken off, so the picture
  * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even
  * when a shiny one sorts first, and one not grouped by costume wears none.
