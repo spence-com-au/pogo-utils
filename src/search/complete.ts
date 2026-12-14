@@ -77,7 +77,7 @@ interface Entry {
   aliases?: readonly string[];
 }
 
-const RANGE_HELP = 'Add a number or a span, such as `10-20`, `10-` or `-20`.';
+const RANGE_HELP = 'Add a number or a span.';
 
 /**
  * The bars an IV is searched by. Said on the three ranges a phrase follows rather than leads, which `terms.js` says are
@@ -100,8 +100,8 @@ const IV_HELP =
  * all, the game reading it as that filter.
  */
 const SLOT_HELP =
-  'Follow it with a move or a type: `@3crunch`. The game completes move names, so `@hydro` finds Hydro Pump. A ' +
-  'type wins over a move of the same name, so search `@psychi` for Psychic. After `@4`, a type finds nothing.';
+  'Follow it with a move or a type: `@3crunch`. A type wins over a move of the same name, so search `@psychi` for ' +
+  'Psychic. After `@4`, a type finds nothing.';
 
 /**
  * The category a range is filed under in place of Ranges, by the range's id: the Mega level and the Max ones with Mega
@@ -1143,3 +1143,23 @@ export const tints = (text: string) =>
     kind: leaf.kind,
     hue: leaf.kind === 'term' ? HUES.get(leaf.id) : undefined,
   }));
+
+/**
+ * The row the arrow keys land on, from the one now active and a step of one either way. `-1` is no row: what was typed.
+ *
+ * One slot more than there are rows, so arrowing off either end lands on what was typed rather than wrapping straight
+ * past it: the reader can always get their own text back the way they came.
+ */
+export const stepped = (active: number, step: -1 | 1, rows: number) => ((active + step + rows + 2) % (rows + 1)) - 1;
+
+/**
+ * The row Tab lands on, from the one now active, or Shift+Tab with `back`. The rows sit in the tab order between the
+ * box and whatever follows it: Tab goes from what was typed onto the first row and on down, and Shift+Tab back up to
+ * what was typed. Past either end is `undefined`, where the focus leaves the box as Tab would take it with no list
+ * open, so the list never holds a keyboard reader in.
+ */
+export function tabbed(active: number, back: boolean, rows: number): number | undefined {
+  const next = active + (back ? -1 : 1);
+
+  return next < -1 || next >= rows ? undefined : next;
+}

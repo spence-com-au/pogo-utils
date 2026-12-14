@@ -16,6 +16,7 @@ import { expect, test } from 'vitest';
 import { all, any, assignments, holds, named, no, shape, treeOf, yes } from '../testing/search.js';
 import { clausesOf } from './clauses.js';
 import { read } from './parse.js';
+import { emptyState, fromFragment, toFragment } from './query.js';
 import { CATEGORIES, RANGES, SHORTCUTS, TERMS_BY_ID } from './terms.js';
 import { group, isGroup, NESTING, type Node } from './tree.js';
 
@@ -73,7 +74,7 @@ test('a comma binds tighter than an ampersand, which is the game’s own rule', 
 });
 
 test('every spelling of the two operators is read the way the game reads it', () => {
-  // "`&` or `|` — AND combination", "`,` or `;` or `:` — OR combination". An earlier text box here refused `|`.
+  // "`&` or `|` — AND combination", "`,` or `;` or `:` — OR combination".
   for (const text of ['shiny&lucky', 'shiny|lucky']) {
     expect(stringFor(text)).toBe('shiny&lucky');
   }
@@ -446,6 +447,37 @@ test('a query that does not parse is refused, and says which thing is wrong', ()
   // Every parenthesis in this one is paired; what is missing is the operator between the two groups.
   expect(read('(shiny,lucky)(fire,water)').error).toContain('`&`');
   expect(read(`${'('.repeat(NESTING + 1)}shiny`).error).toContain(String(NESTING));
+});
+
+test('the box refuses a query nested deeper than a link can carry, and a link carries every one it takes', () => {
+  /*
+   * One bracket can hold two groups, an `any` inside an `all`, so the box counts the groups the query builds rather
+   * than its brackets: `(…), nab & nac` is a bracket and two groups. A query any deeper would lose its inner part to
+   * the link reader, which drops a group past `NESTING`.
+   */
+  const name = (at: number) =>
+    `n${String.fromCharCode(97 + Math.floor(at / 26))}${String.fromCharCode(97 + (at % 26))}`;
+  const nested = (brackets: number) =>
+    Array.from({ length: brackets }, (_, at) => at).reduce(
+      (inner, at) => `(${inner}), ${name(2 * at)} & ${name(2 * at + 1)}`,
+      'shiny',
+    );
+
+  const levels = (node: Node): number =>
+    isGroup(node) ? 1 + node.parts.reduce((most, part) => Math.max(most, levels(part)), 0) : 0;
+
+  const fits = read(nested(NESTING / 2));
+
+  expect(fits.tree && levels(fits.tree)).toBe(NESTING);
+  expect(fits.tree && fromFragment(toFragment({ ...emptyState(), tree: fits.tree })).tree).toEqual(fits.tree);
+
+  const over = read(`(${nested(NESTING / 2)}), nzz`);
+
+  expect(over.tree).toBeNull();
+  expect(over.error).toContain(String(NESTING));
+
+  // Brackets that build no group cost nothing past the guard on the stack.
+  expect(read(`${'('.repeat(NESTING)}shiny${')'.repeat(NESTING)}`).error).toBeNull();
 });
 
 /**

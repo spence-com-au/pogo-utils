@@ -117,6 +117,31 @@ test('says it hatched once, from its origin where the game recorded one', () => 
   expect(history({ origin: 'none', hatched: true })).toEqual(['Caught: 14 Nov 2023', 'Hatched: Yes']);
 });
 
+test('marks a move that can no longer be learned, by the species and form it is on', () => {
+  const moves = (over: Partial<Row>) => dialog({ ...row(1), ...over })['Moves'];
+  const charged = (name: string) => ({ fast: null, charged: [name] });
+
+  // Pikachu (dex 25) is the fixture's row.
+  expect(moves({ moves: { fast: 'Thunder Shock', charged: ['Grass Knot', 'Thunderbolt'] } })).toEqual([
+    'Fast: Thunder Shock',
+    'Charged: Grass Knot (legacy), Thunderbolt',
+  ]);
+
+  // The same move on a species that never held it as a legacy one.
+  expect(moves({ dex: 1, moves: charged('Grass Knot') })).toEqual(['Charged: Grass Knot']);
+
+  // Only the form tells these two apart, so a form dropped or taken from the wrong field changes one of them.
+  const tornadus = { dex: 641, species: 'Tornadus', moves: charged('Bleakwind Storm') };
+
+  expect(moves({ ...tornadus, form: 'Incarnate' })).toEqual(['Charged: Bleakwind Storm (legacy)']);
+  expect(moves({ ...tornadus, form: 'Therian' })).toEqual(['Charged: Bleakwind Storm']);
+});
+
+test('says Genderless for a Pokémon the game gave no gender', () => {
+  // The fixture's Unown, whose export gives it gender 3.
+  expect(dialog(row(3))['Identity']).toContain('Gender: Genderless');
+});
+
 test('names the nickname beside the species it stands in for', () => {
   expect(dialog({ ...row(1), nickname: 'Sparky' })['Identity']).toEqual([
     'Nickname: Sparky',

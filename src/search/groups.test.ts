@@ -95,10 +95,10 @@ test('a family is one card for every species in it, named after the species its 
   expect(named(['family', 'shiny'], pichu)).toBe('Pikachu family');
   expect(named(['family'], { family: null })).toBe('Unknown family');
 
-  // Its card is drawn as the species it is named after, in its ordinary form, whichever of it sorts first.
+  // A card of one species is drawn as that species, not the one the family is named after.
   const [group] = groupsOf([raichu], ['family', 'form'], 'recent');
 
-  expect(group && sampleOf(group, ['family', 'form'])).toMatchObject({ species: 'Pikachu', dex: 25, form: null });
+  expect(group && sampleOf(group, ['family', 'form'])).toMatchObject({ species: 'Raichu', dex: 26, form: 'Alola' });
 });
 
 test('a form is worked into the name beside the species, and is a word of its own without it', () => {

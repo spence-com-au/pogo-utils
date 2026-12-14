@@ -452,7 +452,7 @@ test('a link nested deeper than the limit is refused on the way down rather than
   /*
    * The reader recurses once per group, so a link claiming ten thousand of them would exhaust the stack before
    * anything could refuse it — which is why the depth is checked before descending rather than measured afterwards.
-   * The layout cannot reach this, being no deeper than `NESTING`: only a hand-made link can.
+   * Neither the layout nor the box can reach this, each holding a tree to `NESTING` groups: only a hand-made link can.
    */
   const deep = (count: number) => `q=${Array.from({ length: count }, () => 'A1').join('_')}_Tshiny`;
 
@@ -469,6 +469,31 @@ test('a link nested deeper than the limit is refused on the way down rather than
 
   expect(parts).toHaveLength(2);
   expect(parts[1]).toEqual({ kind: 'term', id: 'lucky', negated: false });
+});
+
+test('a tree nested exactly as deep as the limit survives the round trip, with the siblings after each group', () => {
+  // Levels count out from the innermost group, which is level 0, and the junction alternates with them.
+  const junction = (level: number) => (level % 2 === 0 ? 'all' : 'any');
+
+  // A `lucky` after the group at every level, so a group dropped or misread anywhere would hand its parts to a sibling.
+  const wrap = (node: Node, from: number, to: number): Node => {
+    let wrapped = node;
+
+    for (let level = from; level < to; level += 1) {
+      wrapped = group(junction(level), [wrapped, no('lucky')]);
+    }
+
+    return wrapped;
+  };
+
+  const exact = wrap(yes('shiny'), 0, NESTING);
+
+  expect(roundTrip(state(exact)).tree).toEqual(exact);
+
+  // One level over the limit drops the innermost group and the `shiny` in it, and keeps every sibling after it.
+  const { tree } = roundTrip(state(wrap(yes('shiny'), 0, NESTING + 1)));
+
+  expect(tree).toEqual(wrap(group(junction(1), [no('lucky')]), 2, NESTING + 1));
 });
 
 /** Every tree of up to `size` nodes over two pills and both junctions, which is enough shapes to sweep. */

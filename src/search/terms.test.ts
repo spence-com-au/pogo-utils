@@ -18,8 +18,7 @@
 
 import { expect, test } from 'vitest';
 
-import { type GameData } from '../core/game-master.mts';
-import { fixture } from '../testing/fixture.mts';
+import { siteGameMaster } from '../testing/game-master.mts';
 import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import {
   bounded,
@@ -40,9 +39,7 @@ import {
  * against what upstream says now, a move a re-vend adds that a legacy term also reaches being a term the Search page
  * has wrong.
  */
-const DATA = JSON.parse(
-  new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
-) as GameData;
+const DATA = siteGameMaster();
 
 const ticks = (text: string) => [...text].filter((character) => character === '`').length;
 
@@ -87,10 +84,9 @@ test('no two terms’ pills read the same, and every term has one', () => {
 
 test('no range is named the same as a term, and no two terms the same as each other', () => {
   /*
-   * An `id` is what a catalogue entry is known by, so a term and a range sharing one are one name for two entries —
-   * `holds` in `layout.js` keys a pill by its kind as well and tells them apart, but a reader going by the `id` alone
-   * would not. Which is a live trap rather than a hypothetical — `dynamax` is a term and `dynamax{N}` a span, and the
-   * range is `dynamaxmoves` for this reason alone.
+   * An `id` is what a catalogue entry is known by, so a term and a range sharing one are one name for two entries, and
+   * a reader going by the `id` alone could not tell them apart. That is a live trap rather than a hypothetical:
+   * `dynamax` is a term and `dynamax{N}` a span, so the range is `dynamaxmoves`.
    *
    * Terms against each other is the same fault one table over, `TERMS_BY_ID` being flat across every category: the four
    * categories that read a type hold eighteen words apiece and only the `id` prefix keeps `fire` from meaning four
@@ -207,10 +203,9 @@ test('every legacy move names a move and takes in no other its species learns', 
 });
 
 /**
- * The Region terms once took the form adjectives as their labels, which is how someone looking for a regional form
- * usually says the name — "Alolan Vulpix" rather than "Alola Vulpix". The labels moved to the region's own name, so the
- * adjective lives in `aliases` now: the typeahead reads it, and typing `alolan` still finds the Alola term. A reader
- * going by the longer name would otherwise have the Region category fall out of the suggestions.
+ * Someone looking for a regional form usually says the adjective — "Alolan Vulpix" rather than "Alola Vulpix". A Region
+ * term is labelled by the region's own name, so the adjective lives in `aliases`: the typeahead reads it, and typing
+ * `alolan` still finds the Alola term. Without it the Region category would fall out of the suggestions.
  */
 test('typing a region-form adjective still finds its Region term', () => {
   const region = CATEGORIES.find((category) => category.id === 'form');

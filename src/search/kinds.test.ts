@@ -10,10 +10,9 @@
 
 import { expect, test } from 'vitest';
 
-import { type GameData } from '../core/game-master.mts';
-import { fixture } from '../testing/fixture.mts';
+import { siteGameMaster } from '../testing/game-master.mts';
 import { testEveryZone } from '../testing/zones.js';
-import { among, dateRange, holds, levelRange, numberRange, numberRangeUpTo, text } from './kinds.js';
+import { among, dateRange, holds, levelRange, numberRange, numberRangeUpTo, same, text } from './kinds.js';
 
 /** Local midnight on a day, as a date range bounds it. */
 const day = (year: number, month: number, date = 1) => new Date(year, month - 1, date).getTime();
@@ -46,6 +45,18 @@ test('a needle is among a row’s names by all of them, none of them or only som
   expect(among('gofest2026', ['Gofest 2026 Cap Red'])).toBe(false);
   expect(among('anything', [])).toBe(false);
   expect(among('anything', null)).toBe(null);
+});
+
+test('an exact name is the whole of it, folded, and an emoji the fold leaves nothing of is compared as typed', () => {
+  expect(same('Keep', 'keep')).toBe(true);
+  expect(same('Keepers', 'keep')).toBe(false);
+  expect(same('Mr. Mime', 'mrmime')).toBe(true);
+
+  expect(same('🔥', '🔥')).toBe(true);
+  expect(same('🔥🔥', '🔥')).toBe(false);
+  expect(same('Keep 🔥', '🔥')).toBe(false);
+  expect(same('🌊', '🔥')).toBe(false);
+  expect(same('', '🔥')).toBe(false);
 });
 
 test('a number range is read in every spelling it takes', () => {
@@ -104,9 +115,7 @@ test('a level range takes halves in every spelling a number range does', () => {
 });
 
 test('a level range reads every level the game master has a CP multiplier for', () => {
-  const { cpm } = JSON.parse(
-    new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
-  ) as GameData;
+  const { cpm } = siteGameMaster();
 
   // Each of them is one a level range spells, which a step finer than a half would fail.
   for (const [level] of cpm) {

@@ -7,8 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test } from 'vitest';
-import { DATA } from '../../testing/game-master.mts';
-import { type GameData } from '../game-master.mts';
+import { DATA, siteGameMaster } from '../../testing/game-master.mts';
 import { backgroundEffectsOf, backgroundImagesOf, backgroundNamesOf, backgroundsOf } from './protocol.mts';
 
 /**
@@ -137,7 +136,7 @@ test("a background's effect is the game master's `vfxAddress`, where it names on
 });
 
 test('the game masters the site and the tests ship name each background as the installed package does', () => {
-  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const site = siteGameMaster();
   const installed = backgroundNamesOf(
     readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.d.ts'), 'utf8'),
   );

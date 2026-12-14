@@ -19,6 +19,8 @@ import {
   possible,
   restOf,
   startsClause,
+  stepped,
+  tabbed,
   taken,
   tints,
   wordAt,
@@ -1044,4 +1046,22 @@ test('a name with a quote at either end is offered without it, so its plain row 
       error: null,
     });
   }
+});
+
+test('arrowing past either end of the rows lands on what was typed before wrapping to the other end', () => {
+  // Three rows, and the slot of the typed text at -1.
+  expect([-1, 0, 1, 2].map((active) => stepped(active, 1, 3))).toEqual([0, 1, 2, -1]);
+  expect([-1, 0, 1, 2].map((active) => stepped(active, -1, 3))).toEqual([2, -1, 0, 1]);
+
+  // One row is two slots, and a step either way is the other one.
+  expect([stepped(-1, 1, 1), stepped(0, 1, 1), stepped(-1, -1, 1), stepped(0, -1, 1)]).toEqual([0, -1, 0, -1]);
+});
+
+test('Tab walks from what was typed down the rows and out of the box, and Shift+Tab back up the same way', () => {
+  // Three rows, and the slot of the typed text at -1. `undefined` is the focus leaving the box.
+  expect([-1, 0, 1, 2].map((active) => tabbed(active, false, 3))).toEqual([0, 1, 2, undefined]);
+  expect([-1, 0, 1, 2].map((active) => tabbed(active, true, 3))).toEqual([undefined, -1, 0, 1]);
+
+  // With no list open, Tab leaves the box either way, as it always has.
+  expect([tabbed(-1, false, 0), tabbed(-1, true, 0)]).toEqual([undefined, undefined]);
 });
