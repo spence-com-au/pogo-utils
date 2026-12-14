@@ -435,6 +435,12 @@ test('an any holding every term of an exhaustive category asks nothing, whatever
 
   // Nested, the group goes and the `all` around it keeps the rest of what it asks.
   expect(short(all(yes('lucky'), any(...appraisal.terms.map((one) => yes(one.id)), yes('shiny'))))).toBe('lucky');
+
+  // The group it leaves names no species, so the part holding it is not one `bySpecies` can rule out by species: read
+  // as one, the shiny part would drop out of the string and leave `25&!25,lucky`.
+  const stars = all(yes('shiny'), any(...appraisal.terms.map((one) => yes(one.id))));
+
+  expect(short(any(stars, all(named('pikachu'), yes('lucky'))))).toBe('shiny,25&shiny,lucky');
 });
 
 test('every gender is not every Pokémon, so no choice of them is rewritten', () => {

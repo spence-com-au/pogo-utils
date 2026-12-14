@@ -411,12 +411,16 @@ function reached(node: Node, loose: boolean): Span[] | null {
 
 /**
  * A part of an `any` split into the species pills it is confined to and the rest of what it asks, or null where it
- * names no species. The species are the first of its parts that `reached` reads, or an `any` of nothing else.
+ * names no species. The species are the first of its parts that `reached` reads, or an `any` of nothing else. An empty
+ * `any`, which the optimiser leaves where a group asks nothing, names no species: read as one, it would confine its
+ * part to none, and the part would drop out of the string.
  */
 function confined(part: Node, loose: boolean) {
   const within = isGroup(part) && part.junction === 'all' ? part.parts : [part];
   const reads = (one: Node) => reached(one, loose) !== null;
-  const at = within.findIndex((one) => (isGroup(one) ? one.junction === 'any' && one.parts.every(reads) : reads(one)));
+  const at = within.findIndex((one) =>
+    isGroup(one) ? one.junction === 'any' && one.parts.length > 0 && one.parts.every(reads) : reads(one),
+  );
   const species = within[at];
 
   if (species === undefined) {
