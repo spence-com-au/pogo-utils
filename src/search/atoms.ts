@@ -79,6 +79,9 @@ export interface Atom {
   /** Whether the atom takes its value in quotes, as an exact match of a whole name. */
   exact: boolean;
 
+  /** True for an atom that takes nothing between its brackets, which the help dialog writes as `name()`. */
+  bare?: boolean;
+
   /**
    * The stretch of numbers a value takes in, for an atom whose value is a span the game has terms for: `attack(11-14)`
    * is the IVs 11 up to 15, and `attack(11-)` the IVs from 11 with no end. `clauses.ts` matches it against the
@@ -385,17 +388,20 @@ const REGISTRY: readonly Atom[] = [
    * a Blue Flower Flabébé. The game has no term for it, so it is local-only. It takes no value, the Pokédex not saying
    * which part of the world, so `regional()` is every Regional and `!regional()` the rest.
    */
-  atom(
-    {
-      name: 'regional',
-      label: 'Regional',
-      description: 'A Pokémon found in the wild in only one part of the world, such as Heracross.',
-      example: 'regional()',
-    },
-    nothing('regional'),
-    () => null,
-    { empty: { help: 'Leave the brackets empty. `!regional()` finds the rest.', judge: regionalOf } },
-  ),
+  {
+    ...atom(
+      {
+        name: 'regional',
+        label: 'Regional',
+        description: 'A Pokémon found in the wild in only one part of the world, such as Heracross.',
+        example: 'regional()',
+      },
+      nothing('regional'),
+      () => null,
+      { empty: { help: 'Leave the brackets empty. `!regional()` finds the rest.', judge: regionalOf } },
+    ),
+    bare: true,
+  },
 
   /*
    * The level, in halves, which in-game search has no term for: the one `levelOf` in `snapshot.mts` reads off the

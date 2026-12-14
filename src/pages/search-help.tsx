@@ -166,10 +166,10 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
           <code>form("A")</code> finds Unown A, not Alola.
         </p>
         <dl>
-          {[...ATOMS.values()].map(({ name, description, example }) => (
+          {[...ATOMS.values()].map(({ name, description, example, bare }) => (
             <Fragment key={name}>
               <dt>
-                <code>{name}(…)</code>
+                <code>{bare ? `${name}()` : `${name}(…)`}</code>
               </dt>
               <dd>
                 {ticked(description)} <Example example={example} />
