@@ -759,9 +759,9 @@ function findsMore(atom: string, name: string, names: readonly string[]) {
  * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
  * is, and the rest as the export spells them.
  *
- * Under a name its value would also find others by, the same name in quotes, which finds it alone: `A`, then `A
- * (exact)`. A reader who has typed the opening quote is offered only those. `filter(…)` always wants the whole name, so
- * has none.
+ * Under a name its value would also find others by, the same name in quotes, which finds it alone: `A`, then
+ * `Only "A"`. A reader who has typed the opening quote is offered only those. `filter(…)` always wants the whole name,
+ * so has none.
  */
 function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const kind = ATOMS.get(word.atom)?.label ?? word.atom;
@@ -795,7 +795,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
       const value = word.atom === 'family' || word.atom === 'species' ? plain.toLowerCase() : plain;
       const exact = row(
         `"${plain}"`,
-        `${name} (exact)`,
+        `Only "${name}"`,
         BY_START.has(word.atom) ? `Only ${name}, not names starting with it.` : `Only ${name}, not names holding it.`,
       );
 

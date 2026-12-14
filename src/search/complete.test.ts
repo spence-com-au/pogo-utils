@@ -105,13 +105,13 @@ test('a kind that is no category follows the category it reads with, and the fil
 
   expect(from('Appraisal', 3)).toEqual(['Appraisal', 'Ranges', 'Buddy Level']);
   expect(from('Moves', 3)).toEqual(['Moves', 'Move type', 'Move slots']);
-  expect(kinds.at(-1)).toBe('Filter');
+  expect(kinds.at(-1)).toBe('Search Filter');
 });
 
 test('a kind of one row is offered as that row, with nothing to open', () => {
   const filter = browse('').find((row) => row.writes === 'filter()');
 
-  expect(filter).toMatchObject({ label: 'Filter', kind: 'Filters', caret: 'filter('.length });
+  expect(filter).toMatchObject({ label: 'Search Filter', kind: 'Filters', caret: 'filter('.length });
   expect(filter?.opens).toBeUndefined();
   expect(take('shiny & |', 'filter()')).toBe('shiny & filter(|)');
 
@@ -191,7 +191,7 @@ test('the kinds go by what is searched for most and what reads together', () => 
     'Generation',
     'Gender',
     'Size',
-    'Filter',
+    'Search Filter',
   ]);
 });
 
@@ -583,7 +583,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
   expect(offeredAt('event(community d|', owned).map((row) => row.label)).toEqual(['Community Day Snivy']);
   expect(offeredAt('event(gofest 2026|', owned).map((row) => row.label)).toEqual(['GO Fest 2026']);
   expect(take('event(com|)', 'Community Day Snivy', owned)).toBe('event(Community Day Snivy)|');
-  expect(everyAt('event("go|)', owned)).toMatchObject([{ label: 'GO Fest 2026 (exact)', writes: '"GO Fest 2026"' }]);
+  expect(everyAt('event("go|)', owned)).toMatchObject([{ label: 'Only "GO Fest 2026"', writes: '"GO Fest 2026"' }]);
 
   // A tag atom is offered the tags, and a tag's punctuation is written as a space, which `tag(…)` still finds it by.
   expect(offeredAt('tag(|', owned).map((row) => row.label)).toEqual(['Keepers', 'PvP:Great', 'Trade']);
@@ -807,7 +807,7 @@ const hintAt = (text: string) => hint(text.replace('|', ''), wordAt(text.replace
 
 test('a range or a move slot taken from the list says what goes with it, and has it given before it is read', () => {
   const cp = completions('cp').find((row) => row.label === 'CP');
-  const attack = completions('attack').find((row) => row.label === 'Attack IV');
+  const attack = completions('attack').find((row) => row.label === 'Attack IV Bars');
   const slot = completions('fast').find((row) => row.writes === '@1');
 
   expect(hintAt(take('shiny & |', 'cp'))).toBe(cp?.help);
@@ -973,19 +973,19 @@ test('a name an atom would find others by is offered again in quotes, which find
   // Right under the plain row, and only where the plain value would find another name in the list too.
   expect(rows('form(|')).toEqual([
     ['A', 'A)'],
-    ['A (exact)', '"A")'],
+    ['Only "A"', '"A")'],
     ['Alola', 'Alola)'],
     ['R', 'R)'],
   ]);
   expect(rows('costume(|').map(([label]) => label)).toEqual([
     'Anniversary',
-    'Anniversary (exact)',
+    'Only "Anniversary"',
     'One Year Anniversary',
     'Holiday 2016',
   ]);
 
   // A tag is found by its start, so `Keep` wants one and `Keepers` does not.
-  expect(rows('tag(|').map(([label]) => label)).toEqual(['Keep', 'Keep (exact)', 'Keepers']);
+  expect(rows('tag(|').map(([label]) => label)).toEqual(['Keep', 'Only "Keep"', 'Keepers']);
   expect(everyAt('tag(|', owned)[1]?.help).toBe('Only Keep, not names starting with it.');
   expect(everyAt('form(|', owned)[1]?.help).toBe('Only A, not names holding it.');
 
@@ -1001,7 +1001,7 @@ test('an atom whose quote is open is offered only the names in quotes, and a fil
   const owned: Owned = { form: ['A', 'Alola', 'R'] };
 
   expect(everyAt('form("|', owned).map((row) => row.writes)).toEqual(['"A")', '"Alola")', '"R")']);
-  expect(everyAt('form("al|', owned).map((row) => row.label)).toEqual(['Alola (exact)']);
+  expect(everyAt('form("al|', owned).map((row) => row.label)).toEqual(['Only "Alola"']);
   expect(take('form("al|', '"Alola")', owned)).toBe('form("Alola")|');
 
   expect(everyAt('filter(|', { filter: ['Nundo', 'Nundo 2'] } as Owned).some(isExact)).toBe(false);
@@ -1011,7 +1011,7 @@ test('an exact row finds the name it is offered for, punctuation and all', () =>
   const owned: Owned = { nickname: ['Bob&Al', 'Bob&Al 2'] };
   const exact = everyAt('nickname(|', owned).find(isExact);
 
-  expect(exact).toMatchObject({ label: 'Bob&Al (exact)', writes: '"Bob Al")' });
+  expect(exact).toMatchObject({ label: 'Only "Bob&Al"', writes: '"Bob Al")' });
 
   const tree = read('nickname("Bob Al")').tree;
   const [row] = ROWS;
