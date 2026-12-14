@@ -394,6 +394,46 @@ export function familiesOf(forms: readonly Pick<Form, 'dex' | 'family'>[]): numb
     .sort((one, two) => (one[0] ?? 0) - (two[0] ?? 0));
 }
 
+/** A family's name and the dex number of the species it is named after. */
+export interface FamilyName {
+  name: string;
+  dex: number;
+}
+
+/** A name as the game master spells it in a family id: `Nidoran♀` as `nidoranfemale`, `Type: Null` as `typenull`. */
+const idSpelling = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace('♀', 'female')
+    .replace('♂', 'male')
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]/gu, '');
+
+/**
+ * Every family by its id, named after the species the id names: `FAMILY_PIKACHU` is Pikachu's, though Pichu evolves
+ * into it, as the game's `+pikachu` reads. A family whose id names none of its species is named after the lowest dex
+ * number in it.
+ */
+export function familyNames(forms: readonly Pick<Form, 'dex' | 'species' | 'family'>[]): Map<string, FamilyName> {
+  const names = new Map<string, FamilyName>();
+
+  for (const { dex, species, family } of forms) {
+    const was = names.get(family);
+
+    if (was === undefined || dex < was.dex) {
+      names.set(family, { name: species, dex });
+    }
+  }
+
+  for (const { dex, species, family } of forms) {
+    if (idSpelling(family.replace(/^FAMILY_/u, '')) === idSpelling(species)) {
+      names.set(family, { name: species, dex });
+    }
+  }
+
+  return names;
+}
+
 /** The bands `Form.heights` bounds, smallest first, with no badge for the middle one. */
 export const BANDS = ['XXS', 'XS', null, 'XL', 'XXL'] as const;
 

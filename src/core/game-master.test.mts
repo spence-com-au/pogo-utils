@@ -8,7 +8,7 @@
  */
 
 import { expect, test } from 'vitest';
-import { closest, cpOf, distance, type Form } from './game-master.mts';
+import { closest, cpOf, distance, familyNames, type Form } from './game-master.mts';
 import { DATA } from '../testing/game-master.mts';
 
 const form = (species: string, name: string | null = null) => {
@@ -219,4 +219,23 @@ test('a form names the icon the game draws it with, or says it has none', () => 
   expect(drawn.length, 'every form has an icon, so nothing exercises a form the game draws none for').toBeLessThan(
     DATA.forms.length,
   );
+});
+
+test('a family is named after the species its id names, whichever of it comes first', () => {
+  const names = familyNames(DATA.forms);
+  const name = (family: string) => names.get(family)?.name;
+
+  // Pichu comes later in the dex and evolves into Pikachu, but the game names the family after Pikachu.
+  expect(names.get('FAMILY_PIKACHU')).toEqual({ name: 'Pikachu', dex: 25 });
+  expect(names.get('FAMILY_EEVEE')).toEqual({ name: 'Eevee', dex: 133 });
+
+  // The id spells a name without its marks, accents and spaces.
+  expect(name('FAMILY_NIDORAN_FEMALE')).toBe('Nidoran♀');
+  expect(name('FAMILY_FLABEBE')).toBe('Flabébé');
+  expect(name('FAMILY_TYPE_NULL')).toBe('Type: Null');
+  expect(name('FAMILY_GREATTUSK')).toBe('Great Tusk');
+  expect(name('FAMILY_CHIENPAO')).toBe('Chien-Pao');
+
+  // Every family the forms fall into has a name.
+  expect(names.size).toBe(new Set(DATA.forms.map(({ family }) => family)).size);
 });

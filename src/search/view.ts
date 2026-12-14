@@ -28,10 +28,12 @@ export const isSort = (value: unknown): value is Sort => SORTS.some(({ id }) => 
 
 /**
  * The fields the cards can be grouped by, in the order the Group list shows them and a group's label reads them. Each
- * is one a Pokémon has exactly one value of, so no Pokémon is ever in two groups: tags, types and a family are left out
- * for that reason.
+ * is one a Pokémon has exactly one value of, so no Pokémon is ever in two groups: tags and types are left out for that
+ * reason. A family is the game master's family id, which every species in an evolutionary line shares, so an Eevee and
+ * each Eeveelution are one family, although `family(vaporeon)` finds no Jolteon.
  */
 export const GROUP_FIELDS = [
+  { id: 'family', label: 'Family' },
   { id: 'species', label: 'Species' },
   { id: 'form', label: 'Form' },
   { id: 'costume', label: 'Costume' },
