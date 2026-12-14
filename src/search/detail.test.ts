@@ -4,7 +4,7 @@
 
 import { ROWS } from '../testing/export.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { cardLabel, caughtOn, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
+import { cardLabel, dayOf, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
 import { expect, test } from 'vitest';
 
 function row(index: number): Row {
@@ -49,7 +49,7 @@ test('lays out what the export holds of a Pokémon, section by section', () => {
       'Types: Fire / Ghost',
       'Background: 2023 Barcelona City Safari',
     ],
-    History: ['Caught: 13 Sept 2020', 'Origin: Raid', 'Traded: Yes', 'Party Play: Caught in a party'],
+    History: ['Caught: 13 Sept 2020', 'Origin: Raid', 'Traded: 15 Apr 2022', 'Party Play: Caught in a party'],
     Status: ['Tags: [Trade]'],
   });
 });
@@ -103,6 +103,14 @@ test('says how it was caught, and the events it was caught under', () => {
   ]);
 });
 
+test('says when it was traded, and that it was where the export has no date', () => {
+  const history = (over: Partial<Row>) => dialog({ ...row(1), origin: 'none', events: [], ...over })['History'];
+
+  expect(history({ traded: true, tradedAt: 1650000000000 })).toEqual(['Caught: 14 Nov 2023', 'Traded: 15 Apr 2022']);
+  expect(history({ traded: true, tradedAt: null })).toEqual(['Caught: 14 Nov 2023', 'Traded: Yes']);
+  expect(history({ traded: false, tradedAt: null })).toEqual(['Caught: 14 Nov 2023']);
+});
+
 test('says it hatched once, from its origin where the game recorded one', () => {
   const history = (over: Partial<Row>) => dialog({ ...row(1), events: [], ...over })['History'];
 
@@ -146,10 +154,10 @@ test('says where it stands now, and the notes the export left on it', () => {
   ]);
 });
 
-test('writes the catch date the reader’s way, on the day it was in their time zone', () => {
-  expect(caughtOn(1600000000000, AU)).toBe('13 Sept 2020');
-  expect(caughtOn(1600000000000, { locale: 'en-US', timeZone: 'UTC' })).toBe('Sep 13, 2020');
-  expect(caughtOn(1700000000000, { locale: 'en-AU', timeZone: 'Australia/Sydney' })).toBe('15 Nov 2023');
+test('writes a date the reader’s way, on the day it was in their time zone', () => {
+  expect(dayOf(1600000000000, AU)).toBe('13 Sept 2020');
+  expect(dayOf(1600000000000, { locale: 'en-US', timeZone: 'UTC' })).toBe('Sep 13, 2020');
+  expect(dayOf(1700000000000, { locale: 'en-AU', timeZone: 'Australia/Sydney' })).toBe('15 Nov 2023');
 });
 
 test('steps to the neighbour, and nowhere past either end', () => {

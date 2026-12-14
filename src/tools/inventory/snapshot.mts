@@ -439,6 +439,10 @@ export interface Row {
   caught: number;
 
   traded: boolean;
+
+  /** When it was traded, in milliseconds since 1970, and null for one never traded. */
+  tradedAt: number | null;
+
   hatched: boolean;
 
   /** Caught in Party Play. */
@@ -801,6 +805,7 @@ function rowOf(
     notes: note === null ? [] : [note],
     caught: mon.creationTimeMs,
     traded: mon.tradedTimeMs > 0,
+    tradedAt: mon.tradedTimeMs > 0 ? mon.tradedTimeMs : null,
     hatched: mon.hatchedFromEgg,
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',

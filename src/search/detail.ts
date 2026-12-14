@@ -95,9 +95,9 @@ export interface Dating {
   timeZone?: string;
 }
 
-/** The date it was caught, in the reader's own way of writing a date. */
-export const caughtOn = (caught: number, { locale, timeZone }: Dating = {}) =>
-  new Date(caught).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
+/** A day, as when it was caught or traded, in the reader’s own way of writing a date. */
+export const dayOf = (at: number, { locale, timeZone }: Dating = {}) =>
+  new Date(at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
 
 const text = (label: string, value: string | null): Fact[] =>
   value === null || value === '' ? [] : [{ kind: 'text', label, text: value }];
@@ -165,10 +165,12 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
     {
       title: 'History',
       facts: [
-        ...text('Caught', caughtOn(row.caught, dating)),
+        ...text('Caught', dayOf(row.caught, dating)),
         ...text('Origin', originOf(row)),
         ...text(row.events.length > 1 ? 'Events' : 'Event', row.events.map(eventTitle).join(', ')),
-        ...flag('Traded', row.traded),
+
+        // The export says when it was traded but not who with.
+        ...(row.tradedAt === null ? flag('Traded', row.traded) : text('Traded', dayOf(row.tradedAt, dating))),
 
         // An egg origin already says so, but a Pokémon hatched before the game recorded origins has only this.
         ...flag('Hatched', row.hatched && row.origin !== 'egg'),
