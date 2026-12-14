@@ -371,6 +371,24 @@ test('a background is a location’s or an event’s by the game master, and unk
   expect(byDex(105)?.backgroundImage).toBe('lc_CitySafari2023_barcelona_2023');
   expect(byDex(149)?.backgroundImage).toBe('sb_Season19_DelightfulDays');
   expect(byDex(201)?.backgroundImage).toBeNull();
+  expect(byDex(105)?.backgroundEffect).toBeNull();
+  expect(byDex(149)?.backgroundEffect).toBe('bgfx_DelightfulDays');
+  expect(byDex(201)?.backgroundEffect).toBeNull();
+
+  // A background's picture and effect as the game master names them, a black picture included: which of them the card
+  // draws is `backgroundArt`'s to say.
+  const named = (card: number) => {
+    const [row] = rowsOf(
+      { ...SNAPSHOT, pokemons: [{ ...marowak, pokemonDisplay: { ...display, locationCard: { locationCard: card } } }] },
+      DATA,
+    );
+
+    return [row?.backgroundImage, row?.backgroundEffect];
+  };
+
+  expect(named(224)).toEqual(['sb_GoTour2026_mega', 'bgfx_Mega']);
+  expect(named(424)).toEqual(['sb_black', 'bgfx_Diwali_2026']);
+  expect(named(100_000)).toEqual([null, null]);
   expect(shown({ locationCard: 7 })).toBe('location');
   expect(shown({ locationCard: 108 })).toBe('special');
   expect(shown({ locationCard: 100_000 })).toBeNull();

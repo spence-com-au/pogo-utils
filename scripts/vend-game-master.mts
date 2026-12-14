@@ -3,10 +3,11 @@
  * against, and that the export and the Search page name their rows and pictures from. A page fetches this rather than
  * the two files upstream, which are 22 MB for the 0.85 MB anything here consults.
  *
- * Nothing reads the clock, so the output is a pure function of the three things `loadGameData` downloads and the
+ * Nothing reads the clock, so the output is a pure function of the four things `loadGameData` downloads and the
  * protocol package the lockfile pins, and `git diff --quiet` after a run answers exactly "has the game master moved?".
- * That holds only if all three downloads are upstream's as of now, so they go into an empty directory rather than
- * `CACHE` and a failed download throws.
+ * That holds only if all four downloads are upstream's as of now, so they go into an empty directory rather than
+ * `CACHE`, and a failed one throws: in `loadGameData` for the game master and the string table, and below for the two
+ * listings it does without.
  *
  * Written unpruned. Dropping the per-form move pools would take it from 0.85 MB to 0.35 MB and is the one cut worth
  * refusing: a move read off the screen is matched against its form's pool.
@@ -23,21 +24,31 @@
 
 import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
 import { familiesOf } from '../src/core/game-master.mts';
-import { loadGameData } from '../src/core/node/download.mts';
+import { BACKGROUND_CACHE, loadGameData } from '../src/core/node/download.mts';
+import { BACKGROUND_DIR } from '../src/pokedex/icons.ts';
 import { formIcons, type Silhouettes } from '../src/tools/battle/assets.mts';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import prettier from 'prettier';
 
 const dir = mkdtempSync(join(tmpdir(), 'game-master-'));
-const data = await loadGameData(dir).finally(() => rmSync(dir, { recursive: true }));
+const [data, pictured] = await loadGameData(dir)
+  .then((loaded) => [loaded, existsSync(join(dir, BACKGROUND_CACHE))] as const)
+  .finally(() => rmSync(dir, { recursive: true }));
 
 // `loadGameData` does without the icon index rather than failing when it cannot be read, which is right for a scan and
 // would vend every form's `icon` as null here.
 if (data.forms.every((form) => form.icon === null)) {
   throw new Error('the icon index could not be read, so no form has an icon');
+}
+
+// It does without the listing of the backgrounds' pictures as well, and then vends each picture as the game master
+// spells it, which draws nothing for the ones whose file is spelt in other capitals. Nothing in what it returns tells
+// the two apart, but `cachedAs` keeps the listing in `dir` only once it has read the whole of it.
+if (!pictured) {
+  throw new Error(`the listing of ${BACKGROUND_DIR} could not be read, so no picture is spelt as its file is`);
 }
 
 // The game master gave 219 backgrounds the trainer profile's treatment on 2026-12-10, so none at all is the field

@@ -246,27 +246,33 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
 
 /**
  * The middle of a card: the picture, between the marks that go in its bottom corners, with the Gigantamax clouds behind
- * it where `clouds` asks for them and its background's art behind that where `art` names one, as the game draws a
- * Pokémon in front of its background. Both cards draw it, so a group's card stays a Pokémon card's height.
+ * it where `clouds` asks for them and its background's art behind that, as the game draws a Pokémon in front of its
+ * background. Both cards draw it, so a group's card stays a Pokémon card's height.
  *
- * The art is the stage's own background rather than an image of its own: one `pogo_assets` lacks draws nothing, where
- * an image would draw a broken one, and a stage the grid has not drawn fetches none.
+ * The art is what `backgroundArt` makes of the background's `image` and `effect`, and the stage's own background rather
+ * than an image of its own: one `pogo_assets` lacks draws nothing, where an image would draw a broken one, and a stage
+ * the grid has not drawn fetches none. A still's path is resolved against the page here, since a `url()` reached
+ * through a custom property is resolved against the stylesheet that reads it.
  */
 function Stage({
   marks,
   sprite,
   clouds = false,
-  art = null,
+  image = null,
+  effect = null,
 }: {
   marks: { kind: string; label: string }[];
   sprite: string | null;
   clouds?: boolean;
-  art?: string | null;
+  image?: string | null;
+  effect?: string | null;
 }) {
+  const art = backgroundArt(image, effect);
+
   return (
     <span
       class={art === null ? 'stage' : 'stage art'}
-      style={art === null ? undefined : { '--art': `url("${backgroundArt(art)}")` }}
+      style={art === null ? undefined : { '--art': `url("${new URL(art, document.baseURI).href}")` }}
     >
       <Overlays marks={marks} corner="bottom-left" />
       <span class="portrait">
@@ -325,7 +331,13 @@ function Card({
           </span>
           {row.favourite && STAR}
         </span>
-        <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} art={row.backgroundImage} />
+        <Stage
+          marks={marks}
+          sprite={sprite}
+          clouds={row.max === 'gigantamax'}
+          image={row.backgroundImage}
+          effect={row.backgroundEffect}
+        />
         <span class="name">{shownName(row)}</span>
         {/* Only a costume the export settled on: an enum it gives without a name lists every candidate, as the sprite
          * and the judge both read it. The line stays, empty, without either, so every card keeps the same height. */}
@@ -517,7 +529,7 @@ function GroupCard({
           <Overlays marks={marks} corner="top-left" />
           <span class="count">{group.rows.length}</span>
         </span>
-        <Stage marks={marks} sprite={sprite} art={sample.backgroundImage} />
+        <Stage marks={marks} sprite={sprite} image={sample.backgroundImage} effect={sample.backgroundEffect} />
         <span class="name">{first?.text ?? ''}</span>
         <span class="extra">{textOf(rest)}</span>
         <span class="moves none" />
@@ -837,7 +849,13 @@ function Detail({
           >
             ‹
           </button>
-          <Stage marks={marks} sprite={sprite} clouds={row.max === 'gigantamax'} art={row.backgroundImage} />
+          <Stage
+            marks={marks}
+            sprite={sprite}
+            clouds={row.max === 'gigantamax'}
+            image={row.backgroundImage}
+            effect={row.backgroundEffect}
+          />
           <button
             ref={nextRef}
             type="button"

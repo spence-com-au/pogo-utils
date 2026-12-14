@@ -229,5 +229,6 @@ export function sampleOf({ rows: [first] }: ResultsGroup, fields: readonly Group
     background: has('background') ? first.background : 'none',
     backgroundName: has('background') ? first.backgroundName : null,
     backgroundImage: has('background') ? first.backgroundImage : null,
+    backgroundEffect: has('background') ? first.backgroundEffect : null,
   };
 }

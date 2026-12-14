@@ -454,6 +454,12 @@ export interface Row {
   backgroundImage: string | null;
 
   /**
+   * The effect its background plays over that picture, by the name `backgroundArt` finds a still of it by, and null
+   * where there is none, as on every background but a special one.
+   */
+  backgroundEffect: string | null;
+
+  /**
    * Whether a trainer's profile can show its background, which the game master marks card by card: false for no
    * background, and null for a card too new for the game master to know.
    */
@@ -786,6 +792,7 @@ function rowOf(mon: Mon, index: number, data: GameData, tags: ReadonlyMap<string
     background,
     backgroundName: card === 0 ? null : (data.backgroundNames[card] ?? null),
     backgroundImage: card === 0 ? null : (data.backgroundImages[card] ?? null),
+    backgroundEffect: card === 0 ? null : (data.backgroundEffects[card] ?? null),
     profileBackground:
       background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
     megaLevel: display?.megaEvolutionLevel?.level ?? null,

@@ -10,11 +10,13 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
-import { ICON_BASE } from '../../pokedex/icons.ts';
+import { ICON_BASE, STILL_DIR, STILLS } from '../../pokedex/icons.ts';
 import { DATA } from '../../testing/game-master.mts';
 import { type GameData } from '../game-master.mts';
 import { encodePng } from '../png.mts';
 import {
+  BACKGROUND_CACHE,
+  backgroundEffectsOf,
   backgroundImagesOf,
   backgroundNamesOf,
   backgroundsOf,
@@ -239,17 +241,21 @@ interface Seed {
 
   /** The artwork listing. */
   listing?: object;
+
+  /** The listing of the backgrounds' pictures. */
+  pictures?: object;
 }
 
 /**
  * What `loadGameData` makes of a game master of exactly `templates`, with the cache seeded so nothing is downloaded.
  */
-async function load(templates: object[], { strings = [], listing = { tree: [] } }: Seed = {}) {
+async function load(templates: object[], { strings = [], listing = { tree: [] }, pictures = { tree: [] } }: Seed = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'download-'));
 
   writeFileSync(join(dir, GAME_MASTER_CACHE), JSON.stringify(templates));
   writeFileSync(join(dir, 'english.json'), JSON.stringify({ data: strings }));
   writeFileSync(join(dir, ICON_CACHE), JSON.stringify(listing));
+  writeFileSync(join(dir, BACKGROUND_CACHE), JSON.stringify(pictures));
 
   return loadGameData(dir);
 }
@@ -420,6 +426,83 @@ test('a background’s picture is the one its template names, and a card with no
       card('LC_NOT_IN_THE_ENUM', 'lc_elsewhere'),
     ]),
   ).toEqual({ 7: 'lc_CitySafari2023_barcelona_2023' });
+
+  // Spelt as the listing spells the file, where the game master's capitals differ, and as the game master spells a
+  // picture the listing lacks.
+  expect(
+    backgroundImagesOf(
+      typings,
+      [
+        card('LC_2023_BARCELONA_CITYSAFARI_001', 'lc_citysafari2023_barcelona_2023'),
+        card('LC_2024_MLB_001', 'lc_MLB_missing'),
+      ],
+      new Set(['lc_CitySafari2023_barcelona_2023.png', 'lc_MLB_other.png']),
+    ),
+  ).toEqual({ 7: 'lc_CitySafari2023_barcelona_2023', 29: 'lc_MLB_missing' });
+});
+
+test("a background's effect is the game master's `vfxAddress`, where it names one", () => {
+  const typings = [
+    'namespace Rpc {',
+    '  enum LocationCard {',
+    '    LOCATION_CARD_UNSET = 0,',
+    '    LC_2023_BARCELONA_CITYSAFARI_001 = 7,',
+    '    LC_SPECIALBACKGROUND_2025_SEASON19 = 108,',
+    '  }',
+    '}',
+  ].join('\n');
+
+  expect(
+    backgroundEffectsOf(typings, [
+      {
+        templateId: 'LC_SPECIALBACKGROUND_2025_SEASON19',
+        data: {
+          locationCardSettings: {
+            locationCard: 'LC_SPECIALBACKGROUND_2025_SEASON19',
+            imageUrl: 'sb_Season19_DelightfulDays',
+            vfxAddress: 'bgfx_DelightfulDays',
+          },
+        },
+      },
+      {
+        templateId: 'LC_2023_BARCELONA_CITYSAFARI_001',
+        data: { locationCardSettings: { locationCard: 'LC_2023_BARCELONA_CITYSAFARI_001', imageUrl: 'lc_barcelona' } },
+      },
+    ]),
+  ).toEqual({ 108: 'bgfx_DelightfulDays' });
+});
+
+test('a misspelt picture is spelt as its file once the game data is loaded', async () => {
+  const card = {
+    templateId: 'LC_2023_BARCELONA_CITYSAFARI_001',
+    data: {
+      locationCardSettings: {
+        locationCard: 'LC_2023_BARCELONA_CITYSAFARI_001',
+        imageUrl: 'lc_citysafari2023_barcelona_2023',
+      },
+    },
+  };
+
+  const { backgroundImages } = await load([PLAYER_LEVEL, card], {
+    pictures: { tree: [{ path: 'lc_CitySafari2023_barcelona_2023.png' }] },
+  });
+
+  expect(backgroundImages[7]).toBe('lc_CitySafari2023_barcelona_2023');
+});
+
+test('every still is of an effect the game masters name, and every still in the directory is one of them', () => {
+  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const stills = new URL(`../../../${STILL_DIR}`, import.meta.url);
+
+  for (const data of [site, DATA]) {
+    const effects = new Set(Object.values(data.backgroundEffects));
+
+    expect(Object.keys(STILLS).filter((effect) => !effects.has(effect))).toEqual([]);
+  }
+
+  expect(readdirSync(stills).toSorted()).toEqual(
+    [...new Set(Object.values(STILLS))].map((name) => `${name}.webp`).toSorted(),
+  );
 });
 
 test('the game masters the site and the tests ship give a picture only to a background they name', () => {
@@ -428,6 +511,8 @@ test('the game masters the site and the tests ship give a picture only to a back
   for (const data of [site, DATA]) {
     expect(Object.keys(data.backgroundImages).length).toBeGreaterThan(250);
     expect(Object.keys(data.backgroundImages).filter((number) => !(number in data.backgroundNames))).toEqual([]);
+    expect(Object.keys(data.backgroundEffects).length).toBeGreaterThan(50);
+    expect(Object.keys(data.backgroundEffects).filter((number) => !(number in data.backgroundImages))).toEqual([]);
   }
 });
 
