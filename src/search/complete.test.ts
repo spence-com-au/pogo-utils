@@ -81,7 +81,7 @@ test('a word not yet started is offered a row for each kind, each opening the ro
   const kinds = completions('');
 
   expect(kinds.map((row) => row.label).slice(0, 3)).toEqual(['Status', 'Type', 'Weak to']);
-  expect(kinds.map((row) => row.label)).toEqual(expect.arrayContaining(['Type', 'Ranges', 'Local only', 'Move slots']));
+  expect(kinds.map((row) => row.label)).toEqual(expect.arrayContaining(['Type', 'Ranges', 'Move slots']));
   expect(
     kinds.filter((row) => row.opens !== undefined).every((row) => row.writes === '' && row.opens === row.label),
   ).toBe(true);
@@ -99,13 +99,13 @@ test('a word not yet started is offered a row for each kind, each opening the ro
   expect(browse('')).toEqual(kinds);
 });
 
-test('a kind that is no category follows the category it reads with, and the local-only atoms and the filter close the list', () => {
+test('a kind that is no category follows the category it reads with, and the filter closes the list', () => {
   const kinds = browse('').map((row) => row.label);
   const from = (kind: string, count: number) => kinds.slice(kinds.indexOf(kind), kinds.indexOf(kind) + count);
 
   expect(from('Appraisal', 3)).toEqual(['Appraisal', 'Ranges', 'Buddy Level']);
   expect(from('Moves', 3)).toEqual(['Moves', 'Move type', 'Move slots']);
-  expect(kinds.slice(-2)).toEqual(['Local only', 'Filter']);
+  expect(kinds.at(-1)).toBe('Filter');
 });
 
 test('a kind of one row is offered as that row, with nothing to open', () => {
@@ -148,8 +148,8 @@ test('a word is offered under one kind only, a range going with the terms or lev
   ]);
 
   /*
-   * Each word the game reads, a level's without its number, under one kind. The local-only atoms are left out: a
-   * `costume()` is not the game's `costume`, and is filed apart for being one the game cannot take.
+   * Each word the game reads, a level's without its number, under one kind. The atoms are left out: a `costume()` is
+   * not the game's `costume`, though it is filed beside it.
    */
   const homes = new Map<string, Set<string>>();
 
@@ -191,7 +191,6 @@ test('the kinds go by what is searched for most and what reads together', () => 
     'Generation',
     'Gender',
     'Size',
-    'Local only',
     'Filter',
   ]);
 });
@@ -445,27 +444,30 @@ test('a typed word finds an atom’s row beside the term it shares letters with,
   });
 });
 
-test('an atom’s row carries its own label, is headed as local-only, and says what goes between the brackets', () => {
-  const rows = browse('Local only');
+test('an atom’s row carries its own label, sits with what it reads with, and says what goes between the brackets', () => {
+  // Built apart from the rows, so an atom filed under a kind nothing else heads is caught.
+  const kinds = new Set([...CATEGORIES.map((category) => category.label), 'Ranges', 'Filters']);
+  const homes = catalogue().filter((row) => row.writes.endsWith('()'));
 
   for (const atom of ATOMS.values()) {
-    if (atom.category !== undefined || atom.heading !== undefined) {
-      continue;
-    }
+    const row = homes.find((one) => one.writes === `${atom.name}()`);
 
-    expect(rows.find((row) => row.writes === `${atom.name}()`)).toMatchObject({
-      label: atom.label,
-      kind: 'Local only',
-      help: atom.help,
-    });
+    expect(row, atom.name).toMatchObject({ label: atom.label, help: atom.help });
+    expect(kinds, atom.name).toContain(row?.kind);
   }
 
-  // `tag(…)` is the game's `#`, so it sits with Tagged rather than with the atoms Copy cannot write.
-  expect(rows.some((row) => row.writes === 'tag()')).toBe(false);
-  expect(browse('Favourites and Tags').find((row) => row.writes === 'tag()')).toMatchObject({
-    label: 'Tag (specific)',
-    kind: 'Favourites and Tags',
-  });
+  // Each where a reader looking for it would open, whether or not the game can take it.
+  const kindOf = (name: string) => homes.find((row) => row.writes === `${name}()`)?.kind;
+
+  expect(kindOf('tag')).toBe('Favourites and Tags');
+  expect(kindOf('nickname')).toBe('Favourites and Tags');
+  expect(kindOf('family')).toBe('Evolution');
+  expect(kindOf('costume')).toBe('Status');
+  expect(kindOf('iv')).toBe('Ranges');
+  expect(kindOf('level')).toBe('Ranges');
+  expect(kindOf('ball')).toBe('Origin');
+  expect(kindOf('background')).toBe('Background');
+  expect(browse('Ranges').map((row) => row.writes)).toContain('stamina()');
 
   const help = (name: string) => ATOMS.get(name)?.help;
 
