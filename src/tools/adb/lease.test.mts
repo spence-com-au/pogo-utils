@@ -224,6 +224,28 @@ test('refuses what acts on every phone while another session holds any, taking n
   expect(ran()).toStrictEqual(['-s OTHER shell true', 'kill-server', 'disconnect', 'shell true']);
 });
 
+test('refuses waiting for an away phone while another session holds any, and leases one that is there', async () => {
+  const a = await session('pogo-utils-a');
+  const b = await session('pogo-utils-b');
+  await adb(a, '-s', 'OTHER', 'shell', 'true');
+
+  const { code, stderr } = await adb(b, '-s', 'GONE', 'wait-for-device', 'shell', 'input', 'tap', '1', '1');
+
+  expect(code).toBe(1);
+  expect(stderr).toContain('the phone OTHER is in use by the Claude session pogo-utils-a');
+  expect(await adb(b, 'wait-for-device', 'shell', 'true')).toMatchObject({ code: 0 });
+  expect(await adb(a, 'shell', 'true')).toMatchObject({ code: 1 });
+
+  settingsHooks(a, 'SessionEnd');
+
+  expect(await adb(b, '-s', 'GONE', 'wait-for-device', 'shell', 'true')).toMatchObject({ code: 0 });
+  expect(ran()).toStrictEqual([
+    '-s OTHER shell true',
+    'wait-for-device shell true',
+    '-s GONE wait-for-device shell true',
+  ]);
+});
+
 test('leaves alone what reaches no phone, and a shell outside any session', async () => {
   const a = await session('pogo-utils-a');
   const b = await session('pogo-utils-b');

@@ -87,6 +87,13 @@ const HOST = new Set(['devices', 'help', 'version']);
  */
 const EVERY = new Set(['disconnect', 'kill-server']);
 
+/**
+ * The commands that wait for a phone and then run the rest on it, `wait-for-device` among them. One whose phone is away
+ * as it is checked, off USB for a moment or rebooting, has none to lease yet and reaches it all the same once it comes
+ * back, so it is refused as `EVERY`'s are.
+ */
+const WAIT = /^wait-for-/;
+
 /** The options `adb` takes ahead of its command that take the next argument as their value. */
 const VALUED = new Set(['-s', '-t', '-H', '-P', '-L', '--one-device']);
 
@@ -204,7 +211,7 @@ function realAdb(): string {
 /**
  * The phone `adb` would reach given `options`, which `adb` answers itself: `-s`, `-d`, `-t` and `ANDROID_SERIAL`, or
  * the only phone attached. Nothing where it would reach none, or cannot tell which, which is a command that fails
- * without reaching a phone either.
+ * without reaching a phone either, but for one of `WAIT`'s.
  */
 function reached(adb: string, options: string[]): string | undefined {
   try {
@@ -335,7 +342,9 @@ switch (process.argv[2]) {
     const serial =
       started && at !== -1 && !HOST.has(args[at] ?? '') && !every ? reached(adb, args.slice(0, at)) : undefined;
 
-    if (started && (every || serial)) {
+    const any = every || (!serial && WAIT.test(args[at] ?? ''));
+
+    if (started && (any || serial)) {
       const db = open();
       const command = Number(stat('self')?.[SESSION]);
       const agent = agentOf(db, command);
@@ -356,7 +365,7 @@ switch (process.argv[2]) {
           )
           .all() as unknown as Held[];
 
-        const holder = uses.find((use) => (every || use.serial === serial) && theirs(use));
+        const holder = uses.find((use) => (any || use.serial === serial) && theirs(use));
 
         if (holder || !serial) {
           return holder;
