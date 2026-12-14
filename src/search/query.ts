@@ -243,6 +243,29 @@ function bound(text: string | undefined, id: string) {
   return !range || Number.isNaN(value) ? null : bounded(value, range);
 }
 
+/** How many parts a group token declares, where a stranger can have written anything after its kind. */
+function arity(token: string) {
+  const declared = Number.parseInt(token.slice(1), 10);
+
+  return Number.isNaN(declared) ? 0 : Math.max(0, declared);
+}
+
+/**
+ * Steps past `count` parts without building them, each group among them taking its own parts along. A loop rather than
+ * a recursion, since it runs exactly where the nesting has gone too deep to descend any further.
+ */
+function skip(all: readonly string[], at: { index: number }, count: number) {
+  for (let left = count; left > 0 && at.index < all.length; left -= 1) {
+    const token = all[at.index] ?? '';
+
+    at.index += 1;
+
+    if (token[0] === 'A' || token[0] === 'O') {
+      left += arity(token);
+    }
+  }
+}
+
 /**
  * One node from the tokens, or null where the token describes nothing the tables carry. A dropped pill is the same
  * answer the earlier fragment reader gave an id that named no term: a link that has rotted past a rename restores the
@@ -266,12 +289,11 @@ function read(all: readonly string[], at: { index: number }, depth: number): Nod
   const body = negated ? rest.slice(1) : rest;
 
   if (kind === 'A' || kind === 'O') {
-    const declared = Number.parseInt(rest, 10);
-    const count = Number.isNaN(declared) ? 0 : Math.max(0, Math.min(declared, all.length - at.index));
+    const count = Math.min(arity(token), all.length - at.index);
 
     // Checked before descending rather than after, the descent itself being what a deep link would exhaust.
     if (depth >= NESTING) {
-      at.index += count;
+      skip(all, at, count);
 
       return null;
     }
