@@ -446,6 +446,14 @@ test('a link nested deeper than the limit is refused on the way down rather than
   expect(depth(fromFragment(deep(NESTING)).tree)).toBe(NESTING);
   expect(depth(fromFragment(deep(10_000)).tree)).toBeLessThanOrEqual(NESTING);
   expect(compose(fromFragment(deep(10_000))).error).toBeNull();
+
+  // The group dropped for its depth takes its own group's parts with it, so the root's second part is still `lucky`.
+  const dropped = ['A2', ...Array.from({ length: NESTING - 1 }, () => 'A1'), 'A2', 'A1', 'Tshiny', 'Tshiny', 'Tlucky'];
+  const { tree } = fromFragment(`q=${dropped.join('_')}`);
+  const parts = isGroup(tree) ? tree.parts : [];
+
+  expect(parts).toHaveLength(2);
+  expect(parts[1]).toEqual({ kind: 'term', id: 'lucky', negated: false });
 });
 
 /** Every tree of up to `size` nodes over two pills and both junctions, which is enough shapes to sweep. */
