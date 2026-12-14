@@ -29,8 +29,9 @@ import { PILLS_BY_ID, pillForName, RANGES_BY_ID, TERMS_BY_ID, type Range } from 
  * thousand groups would blow the stack before anything could refuse it — so this is checked on the way down rather
  * than measured afterwards.
  *
- * Two copies of the figure would let the fragment reader accept what the typed-query reader refuses, which reads as the
- * parser being broken rather than as the two disagreeing.
+ * Both count groups, the root among them, rather than brackets, which can hold two groups apiece or none. Two copies of
+ * the figure, or two measures of it, would let the fragment reader drop what the typed-query reader took, which loses
+ * the inner part of a query without a word.
  */
 export const NESTING = 64;
 
