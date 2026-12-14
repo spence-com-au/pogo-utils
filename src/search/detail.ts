@@ -64,8 +64,8 @@ const GENDERS: Record<NonNullable<Row['gender']>, string | null> = {
 };
 
 /**
- * How it was caught, in the game's words where it has them: the Search page's origin pills name the same things. A
- * Pokémon the game recorded no origin for, and one caught a way newer than `ORIGINS`, show no row.
+ * How it was caught, in the game's words where it has them. A Pokémon the game recorded no origin for, and one caught
+ * a way newer than `ORIGINS`, show no row.
  */
 const ORIGIN_NAMES: Record<Origin, string> = {
   wild: 'Wild',
