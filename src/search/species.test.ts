@@ -142,8 +142,8 @@ test('every row the list can offer goes to the game as the one term it shows', (
 });
 
 test('a fragment shorter than two characters offers nothing, the marker included', () => {
-  // One character names too much of the dex for four rows to say anything useful about it, so the list stays shut
-  // rather than answering with whichever four come first.
+  // One character names too much of the dex for eight rows to say anything useful about it, so the list stays shut
+  // rather than answering with whichever eight come first.
   expect(suggestions('c')).toEqual([]);
   expect(suggestions('ch')).not.toEqual([]);
 
