@@ -84,7 +84,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 - **Catalogue:** Every term, range, atom, named level and move slot the box offers.
 - **Category:** A heading of related terms in the catalogue, such as Status or Rarity, with its own hue.
-- **Completion row:** One entry the box offers as the reader types, headed by its kind ("Status", "Type", "Local only").
+- **Completion row:** One entry the box offers as the reader types, headed by its kind ("Status", "Type", "Ranges").
 - **Detail dialog:** Everything the export holds for one Pokémon, opened from its result card.
 - **Guise:** One way the game has for a Pokémon to look, as the game master lists them: a species in one form, wearing
   one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query

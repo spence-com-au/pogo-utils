@@ -91,15 +91,6 @@ export interface Atom {
    * the cards always agree.
    */
   native?: (value: string) => string | null;
-
-  /**
-   * The id of the category in `terms.ts` the Search box lists the atom's row under, for one the game can always spell:
-   * `tag(…)` sits with Tagged. The rest are listed as local-only, but for one with a `heading` of its own.
-   */
-  category?: string;
-
-  /** What the Search box lists the atom's row under, for one that is neither in a category nor local-only. */
-  heading?: string;
 }
 
 /**
@@ -267,7 +258,6 @@ const REGISTRY: readonly Atom[] = [
       { exact: () => null },
     ),
     native: (value) => (quoted(value) === null ? `+${value.toLowerCase()}` : null),
-    category: 'evolution',
   },
 
   /*
@@ -347,7 +337,6 @@ const REGISTRY: readonly Atom[] = [
       { exact: (typed, row) => row.tags.some((tag) => same(tag, typed)) },
     ),
     native: (value) => (quoted(value) === null ? `#${value}` : null),
-    category: 'kept',
   },
 
   /*
@@ -507,21 +496,18 @@ const REGISTRY: readonly Atom[] = [
    * before a search is written out or judged: Copy writes what the filter holds, and the cards are what that finds. So
    * the judge here answers only a reference nothing could be found for, which cannot say.
    */
-  {
-    ...atom(
-      {
-        name: 'filter',
-        label: 'Filter',
-        description:
-          'One of the filters in the Filters panel, by its name. Copy writes its search in its place, and saving the filter again changes every search that names it.',
-        example: 'filter(Nundo)',
-      },
-      text,
-      () => null,
-      { exact: () => null },
-    ),
-    heading: 'Filters',
-  },
+  atom(
+    {
+      name: 'filter',
+      label: 'Filter',
+      description:
+        'One of the filters in the Filters panel, by its name. Copy writes its search in its place, and saving the filter again changes every search that names it.',
+      example: 'filter(Nundo)',
+    },
+    text,
+    () => null,
+    { exact: () => null },
+  ),
 ];
 
 /** Every atom by its name, for the parser, the judge and `clausesOf`'s `localOnly` listing. */

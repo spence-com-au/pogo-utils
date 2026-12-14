@@ -118,6 +118,9 @@ const FILED: Readonly<Record<string, string>> = {
   maxspirit: 'mega',
 };
 
+/** The kind the ranges are offered under, but for those filed with a category or their named levels. */
+const RANGES_KIND = 'Ranges';
+
 const categoryLabel = (id: string | undefined) => CATEGORIES.find((one) => one.id === id)?.label;
 
 /**
@@ -128,7 +131,7 @@ const RANGE_ROWS: readonly Entry[] = RANGES.filter((range) => spanned(range, '')
   row: {
     writes: spanned(range, ''),
     label: range.label,
-    kind: range.levels === undefined ? (categoryLabel(FILED[range.id]) ?? 'Ranges') : range.label,
+    kind: range.levels === undefined ? (categoryLabel(FILED[range.id]) ?? RANGES_KIND) : range.label,
     help: range.suffix === undefined ? RANGE_HELP : `${RANGE_HELP} ${IV_HELP}`,
     caret: range.prefix.length,
   },
@@ -201,18 +204,44 @@ const UNFINISHED: ReadonlyMap<string, string> = new Map(
 );
 
 /**
- * The atoms are headed apart as local-only, since in-game search cannot take them and a typed `cost` offers
- * `costume()` beside the `costume` term it can. One the game can always spell, as `tag(…)` is `#…`, goes under its
- * category instead, and `filter(…)` under a heading of its own, being neither.
+ * Where each atom's row is filed: under the id of the category in `terms.js` it reads with, or a kind of its own. An
+ * atom sits with what a reader looking for it would open, whether the game can take it or not: `family(…)` and
+ * `species(…)` with Evolution, `costume(…)` beside the game's `costume` in Status, the IVs and the level with the
+ * ranges the game has for the same numbers, and what the export says of a catch under Origin. `filter(…)` is no search
+ * of its own, so it is a kind apart.
  */
-const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help, category, heading }) => ({
-  row: {
-    writes: `${name}()`,
-    label,
-    kind: categoryLabel(category) ?? heading ?? 'Local only',
-    help,
-    caret: name.length + 1,
-  },
+const ATOM_KINDS: Readonly<Record<string, string>> = {
+  species: 'evolution',
+  family: 'evolution',
+  form: 'form',
+  costume: 'status',
+  nickname: 'kept',
+  tag: 'kept',
+  level: RANGES_KIND,
+  iv: RANGES_KIND,
+  attack: RANGES_KIND,
+  defense: RANGES_KIND,
+  stamina: RANGES_KIND,
+  caught: 'origin',
+  event: 'origin',
+  ball: 'origin',
+  background: 'background',
+  filter: 'Filters',
+};
+
+/** The kind an atom's row is filed under, `ATOM_KINDS` naming a category by its id or a kind by its label. */
+const atomKind = (name: string): string => {
+  const filed = ATOM_KINDS[name];
+
+  if (filed === undefined) {
+    throw new Error(`Atom ${name} has no kind in ATOM_KINDS.`);
+  }
+
+  return categoryLabel(filed) ?? filed;
+};
+
+const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help }) => ({
+  row: { writes: `${name}()`, label, kind: atomKind(name), help, caret: name.length + 1 },
 }));
 
 const termRows = (category: Category): Entry[] =>
@@ -285,7 +314,8 @@ const ORDERED: readonly Category[] = [
 
 /**
  * The kinds in the order a word not yet started is offered them, each with the rows filed under it: each category, the
- * ranges filed with it, then the kinds that read with it, and the local-only atoms last.
+ * ranges filed with it, then the kinds that read with it. The atoms go last in whichever kind they are filed under,
+ * after the game's own rows, and `filter()` last of all.
  */
 const BY_KIND: ReadonlyMap<string, readonly Completion[]> = [
   ...ORDERED.flatMap((category) => [...termRows(category), ...filedUnder(category), ...(FOLLOWING[category.id] ?? [])]),
