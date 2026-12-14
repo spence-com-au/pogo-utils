@@ -471,6 +471,34 @@ test('a link nested deeper than the limit is refused on the way down rather than
   expect(parts[1]).toEqual({ kind: 'term', id: 'lucky', negated: false });
 });
 
+test('a tree nested exactly as deep as the limit survives the round trip, with the siblings after each group', () => {
+  // A `lucky` after the group at every level, so a group dropped or misread anywhere would hand its parts to a sibling.
+  const nested = (levels: number): Node => {
+    let node: Node = yes('shiny');
+
+    for (let level = 0; level < levels; level += 1) {
+      node = group(level % 2 === 0 ? 'all' : 'any', [node, no('lucky')]);
+    }
+
+    return node;
+  };
+
+  const exact = nested(NESTING);
+
+  expect(roundTrip(state(exact)).tree).toEqual(exact);
+
+  // One level over the limit drops the innermost group and the `shiny` in it, and keeps every sibling after it.
+  const { tree } = roundTrip(state(nested(NESTING + 1)));
+  const lucky = no('lucky');
+  let expected: Node = group('any', [lucky]);
+
+  for (let level = NESTING - 2; level >= 0; level -= 1) {
+    expected = group(level % 2 === 0 ? 'all' : 'any', [expected, lucky]);
+  }
+
+  expect(tree).toEqual(expected);
+});
+
 /** Every tree of up to `size` nodes over two pills and both junctions, which is enough shapes to sweep. */
 function* trees(size: number): Generator<Node> {
   if (size <= 1) {
