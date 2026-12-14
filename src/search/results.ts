@@ -6,6 +6,11 @@
  * all: a list missing some of what the game would find, or holding some of what it would not, would be read as the
  * game's own answer. So the page names the pills that left some Pokémon unsure instead, which is the reader's cue that
  * the export cannot answer this search and the game can.
+ *
+ * Except for an unknown Pokémon, one of a species or with a move the bundled game data does not know yet. It is
+ * unsure because of what it is rather than what the search asks, so it is set aside and counted on its own, and the
+ * Pokémon that were judged are shown: one new species in an export would otherwise hide the whole list behind every
+ * pill of every search.
  */
 
 import type { GameData } from '../core/game-master.mts';
@@ -92,18 +97,26 @@ export const sorted = (rows: readonly Row[], sort: Sort): Row[] =>
   rows.toSorted((one, two) => ORDERS[sort](one, two) || recent(one, two));
 
 /**
- * The matches, or, where some Pokémon could not be judged, the pills that could not be checked and no matches at all.
- * `unchecked` is never empty, as a Pokémon is unsure only through a pill that is.
+ * The matches, with the unknown Pokémon the search was unsure of, or, where some other Pokémon could not be judged,
+ * the pills that could not be checked and no matches at all. `unchecked` is never empty, as a Pokémon is unsure only
+ * through a pill that is.
  */
-export type Results = { matches: Row[] } | { unchecked: string[] };
+export type Results = { matches: Row[]; unknown: Row[] } | { unchecked: string[] };
+
+/** Whether the game data does not know a Pokémon: it does not know its species, or one of its moves. */
+export const isUnknown = (row: Row) => row.dex === null || row.slots.some((slot) => typeof slot === 'number');
 
 function leavesOf(node: Node): Leaf[] {
   return isGroup(node) ? node.parts.flatMap(leavesOf) : [node];
 }
 
-/** The `rows` `judge` finds `tree` true of, or the pills it could not judge of some of them. */
+/**
+ * The `rows` `judge` finds `tree` true of and the unknown ones it is unsure of, or the pills it could not judge of
+ * some of the others.
+ */
 export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, row: Row) => Verdict): Results {
   const matches: Row[] = [];
+  const unknown: Row[] = [];
   const unsure: Row[] = [];
 
   for (const row of rows) {
@@ -112,12 +125,12 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
     if (verdict === 'yes') {
       matches.push(row);
     } else if (verdict === 'unsure') {
-      unsure.push(row);
+      (isUnknown(row) ? unknown : unsure).push(row);
     }
   }
 
   if (unsure.length === 0) {
-    return { matches };
+    return { matches, unknown };
   }
 
   const unchecked = new Set<string>();

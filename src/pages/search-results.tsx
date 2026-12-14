@@ -1230,6 +1230,17 @@ export function Results({
         )}
       </div>
 
+      {/*
+       * The Pokémon the game data does not know yet, which the search could not judge and the cards leave out. Said
+       * outside the fold, since a reader counting on the cards needs it whether or not they are shown.
+       */}
+      {found.unknown.length > 0 && (
+        <p class="empty">
+          Not checked: {counted(found.unknown.length)} the site doesn't know yet. Run this search in the game to include{' '}
+          {found.unknown.length === 1 ? 'it' : 'them'}.
+        </p>
+      )}
+
       {offered && opened === null && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
 
       {/*
