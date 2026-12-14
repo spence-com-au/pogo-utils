@@ -21,6 +21,8 @@ import {
   possible,
   restOf,
   startsClause,
+  stepped,
+  tabbed,
   taken,
   wordAt,
   type Completion,
@@ -31,7 +33,6 @@ import { expanded, type Lookup } from '../search/filters.js';
 import { asLayout, layoutOf } from '../search/layout.js';
 import { read } from '../search/parse.js';
 import { emptyState } from '../search/query.js';
-import { stepped, tabbed } from '../search/species.js';
 import type { Judge } from '../search/stand-in.js';
 import type { Node } from '../search/tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
