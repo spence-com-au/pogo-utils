@@ -4,7 +4,7 @@
 
 import { ROWS } from '../testing/export.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { cardLabel, caughtOn, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
+import { cardLabel, dayOf, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
 import { expect, test } from 'vitest';
 
 function row(index: number): Row {
@@ -49,7 +49,7 @@ test('lays out what the export holds of a Pokémon, section by section', () => {
       'Types: Fire / Ghost',
       'Background: 2023 Barcelona City Safari',
     ],
-    History: ['Caught: 13 Sept 2020', 'Traded: Yes', 'Party Play: Caught in a party'],
+    History: ['Caught: 13 Sept 2020', 'Origin: Raid', 'Traded: 15 Apr 2022', 'Party Play: Caught in a party'],
     Status: ['Tags: [Trade]'],
   });
 });
@@ -65,6 +65,8 @@ test('leaves out a row with nothing to say, and a section with no rows left', ()
     size: null,
     tags: [],
     moves: { fast: null, charged: [] },
+    origin: 'none',
+    events: [],
   };
 
   const sections = dialog(bare);
@@ -84,6 +86,35 @@ test('names the background, or its kind where the game data has no name for it',
   expect(background({ background: 'location', backgroundName: null })).toBe('Background: Location background');
   expect(background({ background: null, backgroundName: null })).toBe('Background: Unknown background');
   expect(background({ background: 'none', backgroundName: null })).toBeUndefined();
+});
+
+test('says how it was caught, and the events it was caught under', () => {
+  const history = (over: Partial<Row>) => dialog({ ...row(1), ...over })['History'];
+
+  expect(history({ origin: 'wild', events: [] })).toEqual(['Caught: 14 Nov 2023', 'Origin: Wild']);
+  expect(history({ origin: 'invasion', events: ['gofest2026'] })).toContain('Origin: Team GO Rocket');
+  expect(history({ origin: 'none', events: ['safari_city_2026_munich_title'] })).toEqual([
+    'Caught: 14 Nov 2023',
+    'Event: Safari City 2026 Munich',
+  ]);
+  expect(history({ origin: null, events: ['gofest2021_day1', 'badge_gotour2022'] })).toEqual([
+    'Caught: 14 Nov 2023',
+    'Events: GO Fest 2021 Day 1, GO Tour 2022',
+  ]);
+});
+
+test('says when it was traded, and nothing for one never traded', () => {
+  const history = (over: Partial<Row>) => dialog({ ...row(1), origin: 'none', events: [], ...over })['History'];
+
+  expect(history({ tradedAt: 1650000000000 })).toEqual(['Caught: 14 Nov 2023', 'Traded: 15 Apr 2022']);
+  expect(history({ tradedAt: null })).toEqual(['Caught: 14 Nov 2023']);
+});
+
+test('says it hatched once, from its origin where the game recorded one', () => {
+  const history = (over: Partial<Row>) => dialog({ ...row(1), events: [], ...over })['History'];
+
+  expect(history({ origin: 'egg', hatched: true })).toEqual(['Caught: 14 Nov 2023', 'Origin: Egg']);
+  expect(history({ origin: 'none', hatched: true })).toEqual(['Caught: 14 Nov 2023', 'Hatched: Yes']);
 });
 
 test('names the nickname beside the species it stands in for', () => {
@@ -122,10 +153,10 @@ test('says where it stands now, and the notes the export left on it', () => {
   ]);
 });
 
-test('writes the catch date the reader’s way, on the day it was in their time zone', () => {
-  expect(caughtOn(1600000000000, AU)).toBe('13 Sept 2020');
-  expect(caughtOn(1600000000000, { locale: 'en-US', timeZone: 'UTC' })).toBe('Sep 13, 2020');
-  expect(caughtOn(1700000000000, { locale: 'en-AU', timeZone: 'Australia/Sydney' })).toBe('15 Nov 2023');
+test('writes a date the reader’s way, on the day it was in their time zone', () => {
+  expect(dayOf(1600000000000, AU)).toBe('13 Sept 2020');
+  expect(dayOf(1600000000000, { locale: 'en-US', timeZone: 'UTC' })).toBe('Sep 13, 2020');
+  expect(dayOf(1700000000000, { locale: 'en-AU', timeZone: 'Australia/Sydney' })).toBe('15 Nov 2023');
 });
 
 test('steps to the neighbour, and nowhere past either end', () => {

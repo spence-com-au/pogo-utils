@@ -320,7 +320,7 @@ test('a species the game master does not know is left null with a note, not file
 test('what only the export knows is read off it', () => {
   expect(byDex(105)).toMatchObject({
     caught: 1600000000000,
-    traded: true,
+    tradedAt: 1650000000000,
     hatched: false,
     party: true,
     defender: false,
@@ -328,11 +328,17 @@ test('what only the export knows is read off it', () => {
     megaLevel: null,
   });
 
-  expect(byDex(3)).toMatchObject({ traded: false, hatched: true, defender: true, background: 'none', megaLevel: 2 });
+  expect(byDex(3)).toMatchObject({
+    tradedAt: null,
+    hatched: true,
+    defender: true,
+    background: 'none',
+    megaLevel: 2,
+  });
 
   expect(byDex(201)).toMatchObject({
     caught: 1553047200000,
-    traded: false,
+    tradedAt: null,
     hatched: false,
     party: false,
     defender: false,
