@@ -552,6 +552,7 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'AIRADVENTURES': 'Air Adventures',
   'BUENOSAIRES': 'Buenos Aires',
   'CAR': 'Car',
+  'CHA': 'World Championships',
   'CITYSAFARI': 'City Safari',
   'COMICCON': 'Comic Con',
   'COMMUNITYDAY': 'Community Day',
