@@ -2,7 +2,8 @@
  * What to do about each frame of a battle, given which state `recognise` read it as. Swipe for fast moves, throw the
  * charged move the caller names the moment it is ready — or, where it names none, whichever is ready first — take a
  * shield offered unless the caller says not to, send in the card it names, or the first, and switch to the bench card
- * it names. Which move is worth throwing, which shield worth taking and who to send in is `strategy.mts`'s to say.
+ * it names. Which move is worth throwing and who to send in is `strategy.mts`'s to say, and which shield is worth
+ * taking `damage.mts`'s.
  *
  * Pure, so that every rule here is tested without a phone: `next` takes the state and the time and answers an action,
  * which the caller performs. Positions are fractions of the screen, as everywhere else the phone is driven.
