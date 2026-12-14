@@ -389,8 +389,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * The rows for the word at the caret. A word not yet started is offered the kinds where the reader asked — opening
-   * the box, an arrow key, or a joiner just typed (`startsClause`) — and not elsewhere, or a caret moved back into the
-   * spaces of a query would cover the page with them.
+   * the box, an arrow key, emptying the box, or a joiner just typed (`startsClause`) — and not elsewhere, or a caret
+   * moved back into the spaces of a query would cover the page with them.
    */
   function offer(text: string, caret: number, asked: boolean) {
     const at = wordAt(text, caret);
@@ -1055,7 +1055,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                     const { value, selectionStart } = event.currentTarget;
 
                     typeText(value);
-                    offer(value, selectionStart ?? value.length, false);
+
+                    // Emptying the box puts it back as it was on opening, kinds and all.
+                    offer(value, selectionStart ?? value.length, value.trim() === '');
                   }}
                   onKeyDown={onKeyDown}
                   onClick={closeList}
