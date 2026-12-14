@@ -39,14 +39,14 @@ export type Edge = 'from' | 'to';
  * So the floor goes from the lowest end while the highest is open or on the ceiling, and the ceiling from the highest
  * while the lowest is open or on the floor: those are the picks that cover the range. With the other end set inside
  * it, a limit is offered like any level — `buddy4` offers five at the highest, which writes `buddy4-5`, the same set as
- * `buddy4-` and spelled the way the reader picked it. Leaving it off there made the highest end read as stopping at
- * four. *Compact* drops a no-op span and the caveat under the box names one, but both are after the fact, and a
- * dropdown can decline to offer it in the first place.
+ * `buddy4-` and spelled the way the reader picked it, so the highest end does not read as stopping at four. *Compact*
+ * drops a no-op span and the caveat under the box names one, but both are after the fact, and a dropdown can decline
+ * to offer it in the first place.
  *
- * **Every level stays on offer, the far side of the other end included.** Holding each end to its side of the
- * other left `buddy4` — both ends on four — offering one to four at the lowest and only four at the highest, so the
- * reader had to clear an end before they could move the other one up. A pick past the other end is what `pick` takes
- * instead, carrying that end along so the span can never turn round into one that covers the range.
+ * **Every level stays on offer, the far side of the other end included.** Holding each end to its side of the other
+ * would leave `buddy4` — both ends on four — offering a different set at each end, so the reader would have to clear an
+ * end before they could move the other one up. A pick past the other end is what `pick` takes instead, carrying that
+ * end along so the span can never turn round into one that covers the range.
  *
  * **The bound comes in because a tree can hold what the control would not offer.** `buddy0` is the documented
  * spelling of *Not a Buddy*, so a typed query and a shared link both arrive with a `from` of nought, and a
@@ -85,7 +85,7 @@ export const pickable = (
    * the limit does and has to be refused on the same terms: clearing the lowest end while the highest sits on the
    * ceiling writes `buddy-5`, and clearing the highest while the lowest sits on the floor writes `buddy0-`. Both are
    * two picks from a state the top input or a link supplies — `buddy5` and `buddy0` are the natural spellings — and
-   * neither was reachable by picking a level, which is why holding the levels alone left this open.
+   * neither is reachable by picking a level, so holding the levels alone would leave this open.
    *
    * It stays where this end is already blank, or clearing a pill would need the other end moved first. The pill can
    * always be emptied, though not always in one step: with the lowest on five the highest still clears, and with the

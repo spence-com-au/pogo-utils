@@ -79,10 +79,10 @@ const write = (which: Range, [from, to]: readonly [number | null, number | null]
 /*
  * Every pair the two named ends can reach, against the *set* each denotes rather than against one spelling of it.
  *
- * Three picks wrote a span covering the whole range before: the floor as the lowest end with the other open, the
- * ceiling as the highest with the lowest open, and those two the other way round, which `leafText` swaps into order.
- * A filter looking for one of the three strings passed while the other two sat in the swept data — so what is held
- * here is the span's coverage, which is what "says nothing" means however it is written.
+ * Three picks write a span covering the whole range: the floor as the lowest end with the other open, the ceiling as
+ * the highest with the lowest open, and those two the other way round, which `leafText` swaps into order. A filter
+ * looking for one of the three strings would pass while the other two sat in the swept data — so what is held here is
+ * the span's coverage, which is what "says nothing" means however it is written.
  *
  * Both orders of picking, because each end narrows the other and a reader may start at either. The pair with neither
  * end set is left out: it writes nothing at all, which is the pill asking nothing rather than a clause matching
@@ -160,9 +160,9 @@ test('no pick takes a span that says something to one that says nothing', () => 
  * Every state can be emptied, which is the other half of refusing a pick: a rule that stops a span saying nothing
  * could as easily leave a pill no sequence of picks can clear, and a reader cannot drag their way out of one end's
  * options. Walked as a breadth-first search over the real transitions rather than argued, because the count is the
- * part a sentence gets wrong — the docblock on `pickable` said two where the floor-and-ceiling state takes three.
+ * part a sentence gets wrong.
  *
- * Three is the worst of the 49, and `(5, null)` and `(null, 0)` take one, which is what that docblock claims of them.
+ * Three is the worst of the 49, and `(5, null)` and `(null, 0)` take one, as the docblock on `pickable` says.
  */
 
 test('every state the ends can hold empties, in no more than three picks', () => {
