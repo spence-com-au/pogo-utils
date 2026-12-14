@@ -7,7 +7,7 @@ import { ICON_BASE } from '../pokedex/icons.js';
 import { ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { groupsOf, labelOf, sampleOf, type ResultsGroup } from './groups.js';
+import { groupsOf, labelOf, oneSpecies, sampleOf, type ResultsGroup } from './groups.js';
 import { sprites } from './results.js';
 import type { GroupField, Sort } from './view.js';
 import { expect, test } from 'vitest';
@@ -263,4 +263,17 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   expect(drawn(2, ['background'])).toMatchObject({ backgroundImage: 'lc_CitySafari2023_barcelona_2023' });
   expect(drawn(2, ['background'], mega)).toMatchObject(mega);
   expect(drawn(2, ['species'], mega)).toMatchObject({ backgroundImage: null, backgroundEffect: null });
+});
+
+test('a group of many species draws none of them', () => {
+  const species = (fields: readonly GroupField[]) => groupsOf(ROWS, fields, 'recent').map(oneSpecies);
+
+  // Split by species, every group is one; by costume alone, the costumeless group holds several.
+  expect(species(['species']).every(Boolean)).toBe(true);
+  expect(groupsOf(ROWS, ['costume'], 'recent').find(({ key }) => key === '')).toSatisfy(
+    (group: ResultsGroup) => !oneSpecies(group),
+  );
+
+  // Two Pikachu share a species whatever else they are.
+  expect(oneSpecies({ key: '', rows: [row(1), row(8)], label: [] })).toBe(true);
 });

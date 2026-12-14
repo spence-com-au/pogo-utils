@@ -29,7 +29,7 @@ import { backgroundArt, type Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
 import { useInventory } from '../inventory-store.js';
 import { expanded, type Lookup } from '../search/filters.js';
-import { groupsOf, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
+import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import { cardLabel, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { standInBySlices, type Judge } from '../search/stand-in.js';
@@ -249,6 +249,9 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
  * it where `clouds` asks for them and its background's art behind that, as the game draws a Pokémon in front of its
  * background. Both cards draw it, so a group's card stays a Pokémon card's height.
  *
+ * A null `sprite` is a species with no picture, drawn as a question mark; an undefined one is a group of many species,
+ * which has no one Pokémon to draw and leaves the portrait empty.
+ *
  * The art is what `backgroundArt` makes of the background's `image` and `effect`, and the stage's own background rather
  * than an image of its own: a picture `pogo_assets` lacks, of which the site has no copy, draws nothing, where an image
  * would draw a broken one, and a stage the grid has not drawn fetches none. The art's path is resolved against the page
@@ -262,7 +265,7 @@ function Stage({
   effect = null,
 }: {
   marks: { kind: string; label: string }[];
-  sprite: string | null;
+  sprite: string | null | undefined;
   clouds?: boolean;
   image?: string | null;
   effect?: string | null;
@@ -282,7 +285,7 @@ function Stage({
             ?
           </span>
         ) : (
-          <Sprite src={sprite} size={256} />
+          sprite !== undefined && <Sprite src={sprite} size={256} />
         )}
       </span>
       <Overlays marks={marks} corner="bottom-right" />
@@ -508,7 +511,7 @@ function GroupCard({
 }: {
   group: ResultsGroup;
   sample: Row;
-  sprite: string | null;
+  sprite: string | null | undefined;
   place: number;
   of: number;
   onOpen: (card: HTMLElement) => void;
@@ -1278,7 +1281,7 @@ export function Results({
                 <GroupCard
                   group={one}
                   sample={sample}
-                  sprite={spriteOf(sample)}
+                  sprite={oneSpecies(one) ? spriteOf(sample) : undefined}
                   place={place}
                   of={of}
                   onOpen={(card) => {
