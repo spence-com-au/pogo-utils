@@ -13,6 +13,7 @@ on:
       - 'src/coin-bag/release.ts'
       - 'src/core/game-master.mts'
       - 'src/core/node/download.mts'
+      - 'src/core/node/pictures.mts'
       - 'src/event-feed.ts'
       - 'src/gpx-source.mts'
       - 'src/pgsharp/release.ts'
@@ -60,7 +61,7 @@ jobs:
           - name: 'Game Master'
             vend: 'game-master'
             message: 'Update the game master'
-            files: 'data/game-master.json data/silhouettes.json src/pokemon/evolutions.json'
+            files: 'data/game-master.json data/pictures data/silhouettes.json src/pokemon/evolutions.json'
           - name: 'PGSharp'
             vend: 'pgsharp'
             message: 'Update the PGSharp release'
@@ -101,6 +102,13 @@ jobs:
       - name: 'Check what was vended'
         if: "matrix.vend == 'events'"
         run: 'pnpm lint:xml'
+
+      # The game master's leg writes the backgrounds' pictures, which `.gitattributes` keeps in Git LFS, and a checkout
+      # without `lfs: true` installs none of LFS's hooks. This sets LFS up in the clone, so the commit stores each picture
+      # as a pointer and the push uploads the picture.
+      - name: 'Set up Git LFS'
+        if: "matrix.vend == 'game-master'"
+        run: 'git lfs install --local'
 
       - name: 'Name the committer after the app'
         id: 'committer'

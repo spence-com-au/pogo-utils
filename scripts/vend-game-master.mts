@@ -16,26 +16,31 @@
  * runs `vend-silhouettes.mts` when their icons no longer match `data/silhouettes.json`, the outlines the battle tool
  * reads a party card against in a page. Only then, since that downloads every form icon.
  *
+ * And it keeps `PICTURES` holding a copy of every background picture the game master names that `pogo_assets` holds,
+ * downloading only the ones whose blob in the listing has moved, so the directory is a function of upstream as well.
+ *
  * `vend.yaml` runs this on a schedule and pushes what moved straight to `master`. The tests read a frozen copy of this
  * file instead, kept by `src/testing/game-master.mts`, so a re-vend that moves the counts they pin fails none of them;
  * only a test of this file itself still reads it. A re-vend still changes what the pages read: a form that shares a
  * dex, types and stamina with one already here changes which forms an HP can tell apart.
  */
 
-import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
+import { GAME_MASTER, PICTURES, SILHOUETTES } from '../src/generated.ts';
+import { fetchOk } from '../src/core/fetch-ok.mts';
 import { familiesOf } from '../src/core/game-master.mts';
-import { BACKGROUND_CACHE, loadGameData } from '../src/core/node/download.mts';
-import { BACKGROUND_DIR } from '../src/pokedex/icons.ts';
+import { backgroundBlobs, loadGameData } from '../src/core/node/download.mts';
+import { vendPictures } from '../src/core/node/pictures.mts';
+import { BACKGROUND_BASE, BACKGROUND_DIR } from '../src/pokedex/icons.ts';
 import { formIcons, type Silhouettes } from '../src/tools/battle/assets.mts';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import prettier from 'prettier';
 
 const dir = mkdtempSync(join(tmpdir(), 'game-master-'));
-const [data, pictured] = await loadGameData(dir)
-  .then((loaded) => [loaded, existsSync(join(dir, BACKGROUND_CACHE))] as const)
+const [data, listed] = await loadGameData(dir)
+  .then((loaded) => [loaded, backgroundBlobs(dir)] as const)
   .finally(() => rmSync(dir, { recursive: true }));
 
 // `loadGameData` does without the icon index rather than failing when it cannot be read, which is right for a scan and
@@ -47,7 +52,7 @@ if (data.forms.every((form) => form.icon === null)) {
 // It does without the listing of the backgrounds' pictures as well, and then vends each picture as the game master
 // spells it, which draws nothing for the ones whose file is spelt in other capitals. Nothing in what it returns tells
 // the two apart, but `cachedAs` keeps the listing in `dir` only once it has read the whole of it.
-if (!pictured) {
+if (listed === null) {
   throw new Error(`the listing of ${BACKGROUND_DIR} could not be read, so no picture is spelt as its file is`);
 }
 
@@ -82,6 +87,30 @@ console.error(
     `${data.moves.length} moves, ${data.types.length} types, ${data.cpm.length} levels, ` +
     `${Object.keys(data.backgrounds).length} backgrounds (${data.profileBackgrounds.length} for the profile), ` +
     `${Object.keys(data.costumes).length} numbered costumes`,
+);
+
+// Each picture the game master names, against the blob `pogo_assets` holds it as. The few it names that upstream does
+// not hold have no file to copy, and draw nothing, as they did when a page fetched them from `pogo_assets` itself.
+const wanted = new Map<string, string>();
+
+for (const image of new Set(Object.values(data.backgroundImages))) {
+  const blob = listed.get(`${image}.png`);
+
+  if (blob !== undefined) {
+    wanted.set(image, blob);
+  }
+}
+
+const pictures = await vendPictures(PICTURES, wanted, async (image) => {
+  const url = `${BACKGROUND_BASE}${encodeURIComponent(image)}.png`;
+
+  console.error(`Downloading ${url}`);
+
+  return new Uint8Array(await (await fetchOk(url)).arrayBuffer());
+});
+
+console.error(
+  `${PICTURES}: ${wanted.size} pictures, ${pictures.fetched.length} downloaded and ${pictures.removed.length} removed`,
 );
 
 // Whether the silhouettes still cover this file's form icons, by `assets.test.mts`'s own check, which needs only the

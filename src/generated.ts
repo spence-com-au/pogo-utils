@@ -61,6 +61,14 @@ export const BATTLE_WORKER = 'src/battle/worker.js';
 export const SILHOUETTES = 'data/silhouettes.json';
 
 /**
+ * The backgrounds' pictures, a PNG of each one the game master above names that `pogo_assets` holds, which
+ * `scripts/vend-game-master.mts` keeps in step with upstream for the Search page to draw rather than fetch from GitHub
+ * as it draws a card. In Git LFS, being some 110 MB, and under `data/`, which the build publishes whole. It ends in a
+ * slash, being the directory a picture's file name is appended to.
+ */
+export const PICTURES = 'data/pictures/';
+
+/**
  * The artifact each step of `pnpm build` writes its part of the site into, and the one tree `pnpm serve` serves.
  * `package.json`'s scripts, `.github/workflows/pages.yaml` and the ignore lists in `.gitignore`, `.htmlvalidateignore`
  * and `stylelint.config.mjs` spell it as well, being configuration rather than modules. `eslint.config.mjs` and

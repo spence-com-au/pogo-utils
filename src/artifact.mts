@@ -22,6 +22,7 @@ export const PUBLISHED = [
 
   // What `src/generated.ts` names under `data/`, the vended game master among it, is in here, so none is named
   // separately: `copyInto` throws rather than copying a path twice, and the directory is what the pages fetch it under.
+  // The backgrounds' pictures under it are in Git LFS, as the battle below is.
   'data',
 
   // The backgrounds' stills `STILLS` in `pokedex/icons.ts` names, which the Search page draws behind a Pokémon.

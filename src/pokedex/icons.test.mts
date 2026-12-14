@@ -19,7 +19,7 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
 import { backgroundArt, ICON_BASE, ordinaryIcon, spriteOf, STILL_DIR, type Icons } from './icons.js';
-import { GAME_MASTER, POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
+import { GAME_MASTER, PICTURES, POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GAME_MASTER_FIXTURE } from '../testing/game-master.mts';
 import { TYPE_PAINT, type Types } from './types.js';
 
@@ -193,19 +193,18 @@ test('`build:sprites` writes the types of every species the game master holds, f
 });
 
 test("a background draws its effect's still, else its picture, unless the picture is black without its effect", () => {
-  const pogo = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/LocationCards/';
-
-  // A still is the effect's, whatever picture it plays over, and resolved against the page rather than `pogo_assets`.
+  // A still is the effect's, whatever picture it plays over, and resolved against the page as the picture is.
   expect(backgroundArt('sb_GoTour2026_mega', 'bgfx_Mega')).toBe(`${STILL_DIR}sb-go-tour-2026-mega.webp`);
   expect(backgroundArt('sb_GoTour2026_mega', 'bgfx_MegaPlus')).toBe(`${STILL_DIR}sb-go-tour-2026-mega.webp`);
   expect(backgroundArt('sb_PTR_001', 'bgfx_Duolingo')).toBe(`${STILL_DIR}sb-duolingo-2026.webp`);
 
-  // The picture where the effect has no still, or there is no effect, its name encoded as a path segment.
+  // The site's copy of the picture where the effect has no still, or there is no effect, its name encoded as a path
+  // segment.
   expect(backgroundArt('sb_Season19_DelightfulDays', 'bgfx_DelightfulDays')).toBe(
-    `${pogo}sb_Season19_DelightfulDays.png`,
+    `${PICTURES}sb_Season19_DelightfulDays.png`,
   );
-  expect(backgroundArt('lc_CitySafari2025_amsterdam', null)).toBe(`${pogo}lc_CitySafari2025_amsterdam.png`);
-  expect(backgroundArt('a b', null)).toBe(`${pogo}a%20b.png`);
+  expect(backgroundArt('lc_CitySafari2025_amsterdam', null)).toBe(`${PICTURES}lc_CitySafari2025_amsterdam.png`);
+  expect(backgroundArt('a b', null)).toBe(`${PICTURES}a%20b.png`);
 
   // Nothing where the picture is black without the effect the site has no still of, or there is no picture.
   expect(backgroundArt('sb_black', 'bgfx_Diwali_2026')).toBeNull();
