@@ -3,8 +3,8 @@
  * is a pure transformation of a pixel buffer.
  *
  * `encodePng` writes colour type 6 and filter 0 on every row where `decodePng` reads four colour types through four
- * filters, so a round trip exercises only the narrowest path either way. A fixture encoded elsewhere is what would
- * reach the rest, and the captures that do arrive with the readers rather than here.
+ * filters, so a round trip exercises only the narrowest path either way. The other colour types are reached by
+ * rewriting a header by hand, and the captures that carry the other filters arrive with the readers rather than here.
  */
 
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
@@ -226,6 +226,54 @@ test('a pixel stream that is short or names an unknown filter is refused rather 
   expect(decodePng(withPixels([...row(0), ...row(4)])).data, 'the helper builds a readable PNG').toHaveLength(16);
   expect(() => decodePng(withPixels(row(0)))).toThrow(/9 bytes of pixels where 2×2 needs 18/);
   expect(() => decodePng(withPixels([...row(0), ...row(5)]))).toThrow(/row 1 has filter 5/);
+});
+
+/**
+ * The colour types a capture never carries, which no fixture reaches either: the IHDR of a 2×2 PNG is rewritten to
+ * `colour`, with an honest CRC, around `rows` as its filter-0 pixel stream.
+ */
+const withColour = (colour: number, rows: number[][]): Buffer => {
+  const bytes = Buffer.from(withPixels(rows.flatMap((row) => [0, ...row])));
+  bytes[25] = colour;
+  bytes.writeUInt32BE(crc32(bytes.subarray(12, 29)), 29);
+
+  return bytes;
+};
+
+test('a greyscale pixel fills all three channels and a grey-plus-alpha one keeps its alpha', () => {
+  expect(
+    [
+      ...decodePng(
+        withColour(0, [
+          [10, 20],
+          [30, 40],
+        ]),
+      ).data,
+    ],
+    'greyscale',
+  ).toStrictEqual([10, 10, 10, 255, 20, 20, 20, 255, 30, 30, 30, 255, 40, 40, 40, 255]);
+  expect(
+    [
+      ...decodePng(
+        withColour(4, [
+          [10, 1, 20, 2],
+          [30, 3, 40, 4],
+        ]),
+      ).data,
+    ],
+    'grey plus alpha',
+  ).toStrictEqual([10, 10, 10, 1, 20, 20, 20, 2, 30, 30, 30, 3, 40, 40, 40, 4]);
+  expect(
+    [
+      ...decodePng(
+        withColour(2, [
+          [1, 2, 3, 4, 5, 6],
+          [7, 8, 9, 10, 11, 12],
+        ]),
+      ).data,
+    ],
+    'RGB',
+  ).toStrictEqual([1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255, 10, 11, 12, 255]);
 });
 
 /**
