@@ -365,8 +365,8 @@ test('a background is a location’s or an event’s by the game master, and unk
       ?.background;
 
   expect(byDex(149)?.background).toBe('special');
-  expect(byDex(149)?.backgroundName).toBe('2025 Season 19');
-  expect(byDex(105)?.backgroundName).toBe('2023 Barcelona City Safari');
+  expect(byDex(149)?.backgroundName).toBe('Season 19 Delightful Days 2025');
+  expect(byDex(105)?.backgroundName).toBe('Barcelona City Safari 2023');
   expect(byDex(201)?.backgroundName).toBeNull();
   expect(byDex(105)?.backgroundImage).toBe('lc_CitySafari2023_barcelona_2023');
   expect(byDex(149)?.backgroundImage).toBe('sb_Season19_DelightfulDays');
