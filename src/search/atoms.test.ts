@@ -1,10 +1,10 @@
 /**
  * Function atoms: `costume(…)`, `form(…)`, `nickname(…)`, `species(…)`, `family(…)`, the IVs, `level(…)`, `caught(…)`,
- * `event(…)`, `ball(…)`, `background(…)` and whatever `atoms.ts` grows to carry. The three things worth pinning are
- * that the parser reads the atom exactly where it is meant to (and leaves `(` grouping everywhere else), that the judge
- * answers the row against the registered judge function, and that `clauses.js` lists the atom in its `localOnly` field
- * so the page knows to disable Copy — three ends of the same wire, which is why they sit in one file rather than
- * threaded through three.
+ * `event(…)`, `ball(…)`, `background(…)`, `regional()` and whatever `atoms.ts` grows to carry. The three things worth
+ * pinning are that the parser reads the atom exactly where it is meant to (and leaves `(` grouping everywhere else),
+ * that the judge answers the row against the registered judge function, and that `clauses.js` lists the atom in its
+ * `localOnly` field so the page knows to disable Copy — three ends of the same wire, which is why they sit in one file
+ * rather than threaded through three.
  */
 
 import { expect, test } from 'vitest';
@@ -980,6 +980,56 @@ test('`background(…)` turns Copy off and comes back through a link and the box
   expect(clauses).toEqual(['locationbackground', 'background(city safari)', '!background(barcelona)']);
   expect(localOnly).toEqual(['background(city safari)', 'background(barcelona)']);
   expect(refusedFor('background()')).toBe('`background(…)` needs a value between its brackets');
+  expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
+  expect(read(clauses.join('&')).tree).toEqual(tree);
+});
+
+/** A fixture row resolved to another species and form, as the export would resolve one. */
+const asSpecies = (row: Row, dex: number | null, form: string | null): Row => ({ ...row, dex, form });
+
+test('`regional()` finds what the Pokédex marks Regional, by species and by form', () => {
+  // Flabébé's Blue Flower is Regional and its Orange Flower is not; Pikachu, Alolan Marowak and Deoxys are none.
+  expect(judged('regional', '', byForm('FlabebeBlue'))).toBe(true);
+  expect(judged('regional', '', asSpecies(byForm('FlabebeBlue'), 669, 'Orange'))).toBe(false);
+  expect(judged('regional', '', byForm('PikachuNormal'))).toBe(false);
+  expect(judged('regional', '', byForm('MarowakAlola'))).toBe(false);
+  expect(judged('regional', '', byForm('DeoxysAttack'))).toBe(false);
+
+  // Heracross is Regional as a species, and Galarian Mr. Mime is not where the Kantonian one is.
+  expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), 214, null))).toBe(true);
+  expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), 122, null))).toBe(true);
+  expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), 122, 'Galarian'))).toBe(false);
+
+  // Basculin's red and blue stripes are Regional and its white is not, so a form the Pokédex cannot place is unsure.
+  expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), 550, 'Red Striped'))).toBe(true);
+  expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), 550, 'White Striped'))).toBe(false);
+  expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), 550, null))).toBe(null);
+
+  // A species the Pokédex lacks cannot say.
+  expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), null, null))).toBe(null);
+});
+
+test('`regional()` answers the fixture through the tree, and `!regional()` finds the rest', () => {
+  const found = (query: string) => {
+    const tree = treeOf(query);
+
+    return ROWS.flatMap((row) => (JUDGE(tree, row) === 'yes' ? [row.raw.formName] : []));
+  };
+
+  expect(found('regional()')).toEqual(['FlabebeBlue']);
+  expect(found('!regional()')).not.toContain('FlabebeBlue');
+  expect(found('!regional()')).toContain('PikachuNormal');
+});
+
+test('`regional()` takes no value, turns Copy off and comes back through a link and the box as typed', () => {
+  const tree = treeOf('shiny&!regional()');
+
+  const { clauses, localOnly } = clausesOf(tree);
+
+  expect(clauses).toEqual(['shiny', '!regional()']);
+  expect(localOnly).toEqual(['regional()']);
+  expect(refusedFor('regional(europe)')).toBe('`regional()` takes nothing between its brackets');
+  expect(refusedFor('regional("")')).toBe('`regional(…)` takes no quotes');
   expect(fromFragment(toFragment({ ...emptyState(), tree })).tree).toEqual(tree);
   expect(read(clauses.join('&')).tree).toEqual(tree);
 });

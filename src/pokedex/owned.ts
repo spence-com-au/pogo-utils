@@ -49,6 +49,10 @@ function claims(variant: Variant, form: string | null): boolean {
   return token !== '' && part !== '' && part.startsWith(token);
 }
 
+/** The variants of `entry` that could be the form the export resolved a row to, by `claims`. */
+export const claimants = (entry: Entry, form: string | null): Variant[] =>
+  entry.variants.filter((variant) => claims(variant, form));
+
 /**
  * The forms of `entry` the reader owns, from a read's rows. The export resolves a row's form to the game master's own
  * name — `Alola`, `Blue`, `Attack` — where the dex spells the variant `Alolan Marowak`, `Flabébé (Blue Flower)`,
@@ -71,15 +75,15 @@ export const ownedForms = (rows: readonly Row[], entry: Entry): OwnedForms => {
   );
 
   for (const form of forms) {
-    const claimants = entry.variants.filter((variant) => claims(variant, form));
-    const [only] = claimants;
+    const claimed = claimants(entry, form);
+    const [only] = claimed;
 
-    if (only && claimants.length === 1) {
+    if (only && claimed.length === 1) {
       owned.set(only.name, 'yours');
       continue;
     }
 
-    for (const { name } of claimants.length === 0 ? entry.variants : claimants) {
+    for (const { name } of claimed.length === 0 ? entry.variants : claimed) {
       if (!owned.has(name)) {
         owned.set(name, 'unsure');
       }

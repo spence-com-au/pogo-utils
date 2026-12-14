@@ -24,6 +24,8 @@
  * game term asks for a whole name, so an exact atom is always local-only, `tag("keep")` included.
  */
 
+import { ENTRIES } from '../pokedex/entries.js';
+import { claimants } from '../pokedex/owned.js';
 import { fold } from '../pokemon/names.js';
 import { eventTitle } from './events.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
@@ -215,6 +217,45 @@ function atom<T>(
   };
 }
 
+/** A kind for an atom that takes no value: whatever is typed between its brackets is refused. */
+const nothing = (name: string): Kind<never> =>
+  Object.assign(
+    (): never => {
+      throw new Error(`\`${name}()\` takes nothing between its brackets`);
+    },
+    { help: 'Leave the brackets empty.' },
+  );
+
+/** Each species' Pokédex entry by its dex number. */
+const ENTRY_BY_DEX = new Map(ENTRIES.map((entry) => [entry.dex, entry]));
+
+/**
+ * Whether the Pokédex marks a row's species, or its form where it has one, Regional. The export names the game
+ * master's form, which `claimants` matches to the Pokédex's variants as the Pokédex page does: Flabébé's `Blue` is its
+ * Blue Flower, which is Regional, and its `Orange` the Orange Flower, which is not. A form no variant claims, or two do,
+ * could be any of them, so it settles only where they all agree, as Paldean Tauros's breeds do. A species the Pokédex
+ * lacks cannot say.
+ */
+function regionalOf({ dex, form }: Row): Answer {
+  const entry = dex === null ? undefined : ENTRY_BY_DEX.get(dex);
+
+  if (entry === undefined) {
+    return null;
+  }
+
+  const declaredAsForms = entry.species.variants.some(({ region }) => region === null);
+
+  // The ordinary form of a species whose only variants are regional variants, as Marowak's are, is the species itself.
+  if (form === null && !declaredAsForms) {
+    return entry.species.regional;
+  }
+
+  const claimed = claimants(entry, form);
+  const answers = new Set((claimed.length > 0 ? claimed : entry.variants).map(({ pokemon }) => pokemon.regional));
+
+  return answers.size === 1 ? answers.has(true) : null;
+}
+
 /** The most one IV can be. */
 const MOST_IV = 15;
 
@@ -338,6 +379,23 @@ const REGISTRY: readonly Atom[] = [
     ),
     native: (value) => (quoted(value) === null ? `#${value}` : null),
   },
+
+  /*
+   * A Regional: one the wild turns up only in its own part of the world, as the Pokédex marks it, such as Heracross or
+   * a Blue Flower Flabébé. The game has no term for it, so it is local-only. It takes no value, the Pokédex not saying
+   * which part of the world, so `regional()` is every Regional and `!regional()` the rest.
+   */
+  atom(
+    {
+      name: 'regional',
+      label: 'Regional',
+      description: 'A Pokémon found in the wild in only one part of the world, such as Heracross.',
+      example: 'regional()',
+    },
+    nothing('regional'),
+    () => null,
+    { empty: { help: 'Leave the brackets empty. `!regional()` finds the rest.', judge: regionalOf } },
+  ),
 
   /*
    * The level, in halves, which in-game search has no term for: the one `levelOf` in `snapshot.mts` reads off the

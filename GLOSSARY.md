@@ -173,6 +173,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
 - **Region:** A generation's region (Kanto, Johto, …).
+- **Regional:** A Pokémon the wild turns up in only one part of the world, such as Heracross, as the Pokédex marks it.
+  `regional()` finds them in Search. Not a regional variant.
 - **Regional variant:** A regional form such as Alolan.
 - **Registered:** In the reader's Pokédex for a Pokédex mode.
 - **Released:** In Pokémon GO at all.

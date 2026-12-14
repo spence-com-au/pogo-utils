@@ -220,6 +220,7 @@ const ATOM_KINDS: Readonly<Record<string, string>> = {
   costume: 'status',
   nickname: 'kept',
   tag: 'kept',
+  regional: 'rarity',
   level: RANGES_KIND,
   iv: RANGES_KIND,
   attack: RANGES_KIND,
