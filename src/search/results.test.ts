@@ -17,17 +17,20 @@ import { expect, test } from 'vitest';
 function results(query: string) {
   const found = resultsOf(treeOf(query), ROWS, judge);
 
-  return 'matches' in found ? { matches: found.matches.map(shownName) } : found;
+  return 'matches' in found ? { matches: found.matches.map(shownName), unknown: found.unknown.map(shownName) } : found;
 }
 
 const names = (sort: Sort) => sorted(ROWS, sort).map(shownName);
 
 test('a match is drawn as one and the rest not, where the search settles every Pokémon', () => {
-  expect(results('shiny')).toEqual({ matches: ['Alolan Marowak'] });
-  expect(results('cp1000-')).toEqual({ matches: ['Alolan Marowak', 'Sparky', 'Venusaur', 'Sylveon', 'Dragonite'] });
+  expect(results('shiny')).toEqual({ matches: ['Alolan Marowak'], unknown: [] });
+  expect(results('cp1000-')).toEqual({
+    matches: ['Alolan Marowak', 'Sparky', 'Venusaur', 'Sylveon', 'Dragonite'],
+    unknown: [],
+  });
 });
 
-test('a search that leaves any Pokémon unsure draws none, only the pills it could not check', () => {
+test('a search unsure of any Pokémon the game data knows draws none, only the pills it could not check', () => {
   // The same Pokémon match as above, and still none are drawn, since some of the rest might match too.
   expect(results('cp1000- , evolve')).toEqual({ unchecked: ['evolve'] });
 
@@ -35,15 +38,23 @@ test('a search that leaves any Pokémon unsure draws none, only the pills it cou
   // is still one too many.
   expect(results('evolve & shiny')).toEqual({ unchecked: ['evolve'] });
   expect(results('evolve, shiny')).toEqual({ unchecked: ['evolve'] });
-  expect(results('legendary, shiny')).toEqual({ unchecked: ['legendary'] });
 
   // Every pill it could not check is named, in the order the search writes them.
-  expect(results('evolve, legendary')).toEqual({ unchecked: ['evolve', 'legendary'] });
+  expect(results('evolve, @weather')).toEqual({ unchecked: ['evolve', '@weather'] });
+});
+
+test('a Pokémon the game data does not know is set aside, and the rest are still drawn', () => {
+  // The one Pokémon the game data does not know is unsure of every species and move pill, and only of those.
+  expect(results('pikachu')).toEqual({ matches: ['Pikachu', 'Pikachu'], unknown: ['Unknown'] });
+  expect(results('legendary, shiny')).toEqual({ matches: ['Alolan Marowak'], unknown: ['Unknown'] });
+
+  // A pill unsure of a Pokémon the game data knows still leaves no results, and names only that pill.
+  expect(results('pikachu, evolve')).toEqual({ unchecked: ['evolve'] });
 });
 
 test('a pill the export cannot answer holds nothing up where another pill rules the Pokémon out', () => {
   // `legendary` cannot be judged of the Pokémon the game data does not know, but `shiny` already says it is not one.
-  expect(results('legendary & shiny')).toEqual({ matches: [] });
+  expect(results('legendary & shiny')).toEqual({ matches: [], unknown: [] });
 });
 
 test('sorts as the game does, ties falling to the newest catch', () => {

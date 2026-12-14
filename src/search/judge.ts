@@ -165,7 +165,7 @@ const barOf = (iv: number) => (iv === 0 ? 0 : iv === 15 ? 4 : Math.min(Math.ceil
 const numberOf = (row: Row) => row.dex ?? row.number;
 
 /** Whether any of these slots holds a move the game data has no name for, which is a move all the same. */
-const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move === 'number');
+export const unnamed = (moves: readonly Slot[]) => moves.some((move) => typeof move === 'number');
 
 /**
  * Whether a Pokémon carries a tag named `word`, the whole of the name in any case, which is how the game reads a word

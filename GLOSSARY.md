@@ -165,6 +165,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 ## Pokédex and game data
 
 - **Dex number:** A species' National Pokédex number.
+- **Unknown Pokémon:** One of a species, or with a move, the bundled game data does not know yet. Search sets it aside
+  rather than judge it.
 - **Hunt list:** The species a Pokédex mode wants, the list behind it and its PGSharp feed filter.
 - **In the wild:** Spawns in the wild.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
