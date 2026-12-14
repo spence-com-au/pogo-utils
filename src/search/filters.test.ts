@@ -429,6 +429,16 @@ test('a name is matched folded, one of the reader’s wins over a built-in, and 
   expect(copied('filter(Apex)')).toBe(copied('lugia,ho-oh & shadow,purified & research'));
 });
 
+test('the first of the reader’s filters folding to a name wins over a later one, however they are listed', () => {
+  storeOwnFilters([own('Nundo', 'shiny'), own('nundo', 'lucky')]);
+
+  expect(copied('filter(Nundo)')).toBe('shiny');
+
+  storeOwnFilters([own('nundo', 'lucky'), own('Nundo', 'shiny')]);
+
+  expect(copied('filter(Nundo)')).toBe('lucky');
+});
+
 test('a name in quotes is the same filter, a filter always wanting its whole name', () => {
   storeOwnFilters([own('Nundo', 'shiny')]);
 
