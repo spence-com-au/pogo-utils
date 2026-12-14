@@ -371,13 +371,13 @@ test('a background is named off its card, its numbering, run-together words and 
       '    LC_2023_NYC_GOFEST_001 = 1,',
       '    LC_2024_MLB_001 = 2,',
       '    LC_2024_MLB_008 = 3,',
-      '    LC_SPECIALBACKGROUND_2025_SEASON19 = 4,',
+      '    LC_SPECIALBACKGROUND_2025_SEASON21 = 4,',
       '    LC_SPECIAL_BACKGROUND_2024_GLOBAL_GOFEST_SUN_ULTRA_WORMHOLE_001 = 5,',
       '    LC_SPECIALBACKGROUND_KR2025_LOTTE_01 = 6,',
       '    LC_2026_LATW_HO_OH = 7,',
       '    LC_POKELID_MIE = 8,',
       '    LC_SPECIALBACKGROUND_S24_SEP_2026 = 9,',
-      '    LC_SPECIALBACKGROUND_2025_S19 = 10,',
+      '    LC_SPECIALBACKGROUND_2025_S21 = 10,',
       '    LC_SPECIALBACKGROUND_CHA_2026 = 11,',
       '    LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001 = 12',
       '  }',
@@ -389,7 +389,7 @@ test('a background is named off its card, its numbering, run-together words and 
     1: 'NYC GO Fest 2023',
     2: 'MLB 1 2024',
     3: 'MLB 8 2024',
-    4: 'Season 19 2025',
+    4: 'Season 21 2025',
     5: 'Global GO Fest Sun Ultra Wormhole 2024',
     6: 'KR Lotte 2025',
     7: 'LATW Ho-Oh 2026',
@@ -399,7 +399,7 @@ test('a background is named off its card, its numbering, run-together words and 
     12: 'Dark Skies',
 
     // Read off another card's name too, so given its number.
-    10: 'Season 19 2025 (#10)',
+    10: 'Season 21 2025 (#10)',
 
     // `UNNUMBERED_CARDS`, filling the gap the package leaves.
     340: 'Día de los Muertos 2026',

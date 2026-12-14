@@ -71,7 +71,11 @@ test('an ordinary value says nothing unless the card would say nothing at all', 
   expect(cards(['alignment'])).toEqual(['Not shadow or purified ×10', 'Purified ×1', 'Shadow ×1']);
   expect(cards(['max'])).toEqual(['Not Dynamax or Gigantamax ×10', 'Dynamax ×1', 'Gigantamax ×1']);
   expect(cards(['lucky'])).toEqual(['Not lucky ×11', 'Lucky ×1']);
-  expect(cards(['background'])).toEqual(['No background ×10', 'Season 19 2025 ×1', 'Barcelona City Safari 2023 ×1']);
+  expect(cards(['background'])).toEqual([
+    'No background ×10',
+    'Season 19 Delightful Days 2025 ×1',
+    'Barcelona City Safari 2023 ×1',
+  ]);
 
   // Every ordinary value picked is named where none of them says anything.
   expect(named(['costume', 'shiny'])).toBe('No costume · Not shiny');
@@ -152,7 +156,7 @@ test('each background is a card of its own, even where two share a kind or a nam
     backgroundName: DATA.backgroundNames[number] ?? null,
   });
 
-  // Cards 76 and 110 both read `Season 18 2025` off `S18` and `SEASON18`, and the game data names the second apart.
+  // Cards 76 and 110 both read `Season 18 Might and Mastery 2025`, and the game data names the second apart.
   expect(
     groupsOf(
       [showing(7, 20), showing(7, 21), showing(8, 22), showing(76, 23), showing(110, 24)],
@@ -164,8 +168,8 @@ test('each background is a card of its own, even where two share a kind or a nam
   ).toEqual([
     'Barcelona City Safari 2023 ×2',
     'Mexico City City Safari 2023 ×1',
-    'Season 18 2025 (#110) ×1',
-    'Season 18 2025 ×1',
+    'Season 18 Might and Mastery 2025 (#110) ×1',
+    'Season 18 Might and Mastery 2025 ×1',
   ]);
 });
 

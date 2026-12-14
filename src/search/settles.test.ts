@@ -105,8 +105,8 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
     { background: 'none', backgroundName: null, profileBackground: false },
     { background: 'location', backgroundName: 'Barcelona City Safari 2023', profileBackground: false },
     { background: 'location', backgroundName: 'Barcelona City Safari 2023', profileBackground: true },
-    { background: 'special', backgroundName: 'Season 19 2025', profileBackground: false },
-    { background: 'special', backgroundName: 'Season 19 2025', profileBackground: true },
+    { background: 'special', backgroundName: 'Season 19 Delightful Days 2025', profileBackground: false },
+    { background: 'special', backgroundName: 'Season 19 Delightful Days 2025', profileBackground: true },
   ],
   () => [{ bestBuddy: false }, { bestBuddy: true }],
   (row) => [

@@ -524,7 +524,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
       tags: ['Keepers'],
       events: ['gofest2026', 'gofest2026_tag'],
       ball: 'Great Ball',
-      backgroundName: 'Season 19 2025',
+      backgroundName: 'Season 19 Delightful Days 2025',
     },
     {
       costume: ['Holiday 2022'],
@@ -564,16 +564,18 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
     tag: ['Keepers', 'PvP:Great', 'Trade'],
     event: ['GO Fest 2026', 'Community Day Snivy'],
     ball: ['Poké Ball', 'Great Ball'],
-    background: ['Barcelona City Safari 2023', 'Season 19 2025'],
+    background: ['Barcelona City Safari 2023', 'Season 19 Delightful Days 2025'],
   });
 
   // A background's name is written as the game master's, but for the brackets of a name made unique, which an atom
   // would end at.
   expect(take('background(bar|)', 'Barcelona City Safari 2023', owned)).toBe('background(Barcelona City Safari 2023)|');
-  expect(take('background(18|)', 'Season 18 2025 #110', { background: ['Season 18 2025 (#110)'] })).toBe(
-    'background(Season 18 2025 #110)|',
-  );
-  expect(read('background(Season 18 2025 #110)').error).toBeNull();
+  expect(
+    take('background(18|)', 'Season 18 Might and Mastery 2025 #110', {
+      background: ['Season 18 Might and Mastery 2025 (#110)'],
+    }),
+  ).toBe('background(Season 18 Might and Mastery 2025 #110)|');
+  expect(read('background(Season 18 Might and Mastery 2025 #110)').error).toBeNull();
 
   // A ball is written as the export spells it, capitals and accent kept, which `ball(…)` folds away as it matches.
   expect(take('ball(po|)', 'Poké Ball', owned)).toBe('ball(Poké Ball)|');

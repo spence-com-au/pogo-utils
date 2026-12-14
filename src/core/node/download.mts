@@ -595,11 +595,22 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
 
 /**
  * The cards whose name is given whole rather than read off the card, where the card's own words say too little:
- * `LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001` reads `Global GO Fest DD 2025`, and its picture and effect are
- * Eternatus's.
+ * `LC_SPECIALBACKGROUND_PTR_001` reads `PTR`, and its effect is Duolingo's. A year still goes last, and a name two cards
+ * share still takes the second card's number.
  */
 const CARD_NAMES: Readonly<Record<string, string>> = {
   LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001: 'Dark Skies',
+  LC_SPECIALBACKGROUND_2025_S18: 'Season 18 Might and Mastery 2025',
+  LC_SPECIALBACKGROUND_2025_SEASON17: 'Season 17 Dual Destiny 2025',
+  LC_SPECIALBACKGROUND_2025_SEASON18: 'Season 18 Might and Mastery 2025',
+  LC_SPECIALBACKGROUND_2025_SEASON19: 'Season 19 Delightful Days 2025',
+  LC_SPECIALBACKGROUND_2025_SEASON20: 'Season 20 Tales of Transformation 2025',
+  LC_SPECIALBACKGROUND_CON2025: 'Concierge 2025',
+  // Read `Extra 1 2025` off the card, but its picture and effect are both 2026's.
+  LC_SPECIALBACKGROUND_EXTRA_2025_01: 'Festival of Colors 2026',
+  LC_SPECIALBACKGROUND_FOL_2026: 'Festival of Lights 2026',
+  LC_SPECIALBACKGROUND_GG2026: '10th Anniversary Coin 2026',
+  LC_SPECIALBACKGROUND_PTR_001: 'Duolingo',
 };
 
 /** One word of a card's name: `CARD_WORDS`'s spelling, initials kept, a count without its zeros and the rest titled. */
