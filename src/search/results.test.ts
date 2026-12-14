@@ -4,7 +4,7 @@
  */
 
 import { ICON_BASE } from '../pokedex/icons.js';
-import { JUDGE as judge, ROWS } from '../testing/export.js';
+import { byForm, holding, JUDGE as judge, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
@@ -50,6 +50,14 @@ test('a Pokémon the game data does not know is set aside, and the rest are stil
 
   // A pill unsure of a Pokémon the game data knows still leaves no results, and names only that pill.
   expect(results('pikachu, evolve')).toEqual({ unchecked: ['evolve'] });
+});
+
+test('a Pokémon with a move the game data does not know is set aside the same way', () => {
+  // Pikachu is a species the game data knows, with a second move it has no name for, so `special` is unsure of it.
+  const fresh = { ...holding(byForm('PikachuNormal'), 'Quick Attack', 99999), nickname: 'Fresh' };
+  const found = resultsOf(treeOf('@special'), [...ROWS, fresh], judge);
+
+  expect('unknown' in found && found.unknown.map(shownName)).toEqual(['Unknown', 'Fresh']);
 });
 
 test('a pill the export cannot answer holds nothing up where another pill rules the Pokémon out', () => {
