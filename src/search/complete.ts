@@ -441,14 +441,20 @@ export type Owned = Readonly<Record<string, readonly string[]>>;
  * can carry — a nickname can be anything — and an atom refuses or would end at. Read off `parse.js`'s own list, so a
  * mark added there is kept out of a value without a second edit here. A text value is matched with its punctuation and
  * case folded away anyway, so `pvp: great` and `PvP Great` find the same Pokémon, which leaves the name's own capitals
- * to keep: `ball(Premier Ball)` reads as the export spells it.
+ * to keep: `ball(Premier Ball)` reads as the export spells it. A quote at either end is left off too, which matching
+ * folds away anyway, so `"Ace"` is not read as exact, and `"Ace` and `"Ace"` are one name.
  */
 const atomValue = (name: string) =>
   [...name]
     .map((character) => (Object.hasOwn(PUNCTUATION, character) ? ' ' : character))
     .join('')
     .replace(/\s+/gu, ' ')
+    .trim()
+    .replace(/^"+|"+$/gu, '')
     .trim();
+
+/** What two names an atom would write alike share. */
+const sameValue = (name: string) => atomValue(name).toLowerCase();
 
 /**
  * The names, each with how many times it was met. Two that an atom would write alike are one name, spelt the way it was
@@ -458,7 +464,7 @@ function distinct(names: readonly string[]) {
   const counts = new Map<string, { name: string; count: number }>();
 
   for (const name of names) {
-    const value = atomValue(name).toLowerCase();
+    const value = sameValue(name);
     const seen = counts.get(value);
 
     if (value === '') {
@@ -745,7 +751,7 @@ function findsMore(atom: string, name: string, names: readonly string[]) {
       ? (other: string) => fold(other).includes(fold(name))
       : (other: string) => folded(other).includes(folded(name));
 
-  return names.some((other) => other !== name && finds(other));
+  return names.some((other) => sameValue(other) !== sameValue(name) && finds(other));
 }
 
 /**
@@ -772,17 +778,19 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
     ...(help !== undefined && { help }),
   });
 
+  // Two names written alike are offered once, the first met, as `distinct` keeps them in what an export holds.
+  const offered = new Set<string>();
+
   return named(names, quoting ? typed.slice(1) : typed)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
-      // A quote at either end is left off, which matching folds away anyway, so `"Ace"` is not read as exact.
-      const plain = atomValue(name)
-        .replace(/^"+|"+$/gu, '')
-        .trim();
+      const plain = atomValue(name);
 
-      if (plain === '') {
+      if (plain === '' || offered.has(plain.toLowerCase())) {
         return [];
       }
+
+      offered.add(plain.toLowerCase());
 
       const value = word.atom === 'family' || word.atom === 'species' ? plain.toLowerCase() : plain;
       const exact = row(

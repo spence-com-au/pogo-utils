@@ -11,8 +11,9 @@
  */
 
 import type { IVs } from '../core/game-master.mts';
-import type { Row } from '../tools/inventory/snapshot.mts';
+import type { Origin, Row } from '../tools/inventory/snapshot.mts';
 import { toHash } from '../router.js';
+import { eventTitle } from './events.js';
 import { labelOf } from './groups.js';
 import { shownName, withForm } from './results.js';
 import { isLegacyMove } from './terms.js';
@@ -63,6 +64,29 @@ const GENDERS: Record<NonNullable<Row['gender']>, string | null> = {
 };
 
 /**
+ * How it was caught, in the game's words where it has them. A Pokémon the game recorded no origin for, and one caught
+ * a way newer than `ORIGINS`, show no row.
+ */
+const ORIGIN_NAMES: Record<Origin, string> = {
+  wild: 'Wild',
+  egg: 'Egg',
+  raid: 'Raid',
+  quest: 'Research',
+  vsseeker: 'GO Battle League',
+  invasion: 'Team GO Rocket',
+  photobomb: 'Photobomb',
+  tutorial: 'Tutorial',
+  postcard: 'Postcard',
+  station: 'Power Spot',
+  incense: 'Incense',
+  disk: 'Lure Module',
+  breadbattle: 'Max Battle',
+};
+
+const originOf = (row: Row): string | null =>
+  row.origin === null || row.origin === 'none' ? null : ORIGIN_NAMES[row.origin];
+
+/**
  * How a date is written: the reader's own way and time zone on the page, which leaves both to the browser, and pinned
  * in the tests, which would otherwise read a different day on a machine a few hours either side of UTC.
  */
@@ -71,9 +95,9 @@ export interface Dating {
   timeZone?: string;
 }
 
-/** The date it was caught, in the reader's own way of writing a date. */
-export const caughtOn = (caught: number, { locale, timeZone }: Dating = {}) =>
-  new Date(caught).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
+/** A day, as when it was caught or traded, in the reader’s own way of writing a date. */
+export const dayOf = (at: number, { locale, timeZone }: Dating = {}) =>
+  new Date(at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
 
 const text = (label: string, value: string | null): Fact[] =>
   value === null || value === '' ? [] : [{ kind: 'text', label, text: value }];
@@ -141,9 +165,15 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
     {
       title: 'History',
       facts: [
-        ...text('Caught', caughtOn(row.caught, dating)),
-        ...flag('Traded', row.traded),
-        ...flag('Hatched', row.hatched),
+        ...text('Caught', dayOf(row.caught, dating)),
+        ...text('Origin', originOf(row)),
+        ...text(row.events.length > 1 ? 'Events' : 'Event', row.events.map(eventTitle).join(', ')),
+
+        // The export says when it was traded but not who with.
+        ...text('Traded', row.tradedAt === null ? null : dayOf(row.tradedAt, dating)),
+
+        // An egg origin already says so, but a Pokémon hatched before the game recorded origins has only this.
+        ...flag('Hatched', row.hatched && row.origin !== 'egg'),
         ...flag('Party Play', row.party, 'Caught in a party'),
         ...flag('Best Buddy', row.bestBuddy),
       ],
