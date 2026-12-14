@@ -714,28 +714,30 @@ function fromProtocol<T>(read: (typings: string) => T): T {
   }
 }
 
-export async function loadGameData(cacheDir: string, refresh = false): Promise<GameData> {
-  const templates = (await cachedJson(cacheDir, GAME_MASTER_CACHE, GAME_MASTER, refresh)) as Template[];
-  const index = await iconIndex(cacheDir, refresh);
-  const pictures = await listingOf(
-    cacheDir,
-    BACKGROUND_CACHE,
-    BACKGROUND_INDEX,
-    refresh,
-    "no background picture's name is spelt as its file is",
-  );
-  const flat = ((await cachedJson(cacheDir, 'english.json', STRINGS, refresh)) as { data: string[] }).data;
+type PokemonSettings = NonNullable<Template['data']['pokemonSettings']>;
+
+/** The English string table, which the download holds as one flat array of keys and values alternating. */
+function stringsOf(flat: string[]): Map<string, string> {
   const strings = new Map<string, string>();
 
   for (let i = 0; i + 1 < flat.length; i += 2) {
     strings.set(flat[i] ?? '', flat[i + 1] ?? '');
   }
 
-  const typeName = (t: string) => {
-    const key = t.replace(/^POKEMON_TYPE_/, '').toLowerCase();
-    return strings.get(`pokemon_type_${key}`) ?? titleise(key);
-  };
+  return strings;
+}
 
+/** The name the game gives a `POKEMON_TYPE_` value, or the one `titleise` makes of it where the table has none. */
+const typeNamer = (strings: ReadonlyMap<string, string>) => (type: string) => {
+  const key = type.replace(/^POKEMON_TYPE_/, '').toLowerCase();
+
+  return strings.get(`pokemon_type_${key}`) ?? titleise(key);
+};
+
+type TypeName = ReturnType<typeof typeNamer>;
+
+/** The forms the game master marks as costumes, by the form as the form settings give it. */
+function costumeFormsOf(templates: Template[]): Set<string | number> {
   const costumes = new Set<string | number>();
 
   for (const { data } of templates) {
@@ -746,14 +748,27 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  const moves: Move[] = [];
-  const byId = new Map<string, Move>();
+  return costumes;
+}
+
+/** Every move, and the ways to find one. */
+interface Moves {
+  moves: Move[];
+  byId: Map<string, Move>;
 
   // The name and the type against the number the game gives the move, which the export names a Pokémon's moves by.
-  const moveNumbers: GameData['moveNumbers'] = {};
-  const moveTypes: GameData['moveTypes'] = {};
+  moveNumbers: GameData['moveNumbers'];
+  moveTypes: GameData['moveTypes'];
 
   // Each charged move by the animation it plays, the first-numbered where several share one: what names a mega move.
+  animations: Map<string, Move>;
+}
+
+function movesOf(templates: Template[], strings: ReadonlyMap<string, string>, typeName: TypeName): Moves {
+  const moves: Move[] = [];
+  const byId = new Map<string, Move>();
+  const moveNumbers: GameData['moveNumbers'] = {};
+  const moveTypes: GameData['moveTypes'] = {};
   const animations = new Map<string, Move>();
 
   for (const { templateId, data } of templates) {
@@ -782,24 +797,35 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  const combatOf = ({ type, power, energyDelta, durationTurns, buffs }: CombatTemplate): CombatMove => ({
-    type: typeName(type),
-    power: power ?? 0,
-    energy: energyDelta ?? 0,
-    turns: (durationTurns ?? 0) + 1,
+  return { moves, byId, moveNumbers, moveTypes, animations };
+}
 
-    // Secret Sword carries an empty `buffs`, which changes nothing.
-    ...(buffs?.buffActivationChance && {
-      buffs: {
-        chance: buffs.buffActivationChance,
-        ownAttack: buffs.attackerAttackStatStageChange,
-        ownDefense: buffs.attackerDefenseStatStageChange,
-        theirAttack: buffs.targetAttackStatStageChange,
-        theirDefense: buffs.targetDefenseStatStageChange,
-      },
-    }),
-  });
+const combatOf = (
+  typeName: TypeName,
+  { type, power, energyDelta, durationTurns, buffs }: CombatTemplate,
+): CombatMove => ({
+  type: typeName(type),
+  power: power ?? 0,
+  energy: energyDelta ?? 0,
+  turns: (durationTurns ?? 0) + 1,
 
+  // Secret Sword carries an empty `buffs`, which changes nothing.
+  ...(buffs?.buffActivationChance && {
+    buffs: {
+      chance: buffs.buffActivationChance,
+      ownAttack: buffs.attackerAttackStatStageChange,
+      ownDefense: buffs.attackerDefenseStatStageChange,
+      theirAttack: buffs.targetAttackStatStageChange,
+      theirDefense: buffs.targetDefenseStatStageChange,
+    },
+  }),
+});
+
+function combatMovesOf(
+  templates: Template[],
+  strings: ReadonlyMap<string, string>,
+  typeName: TypeName,
+): GameData['combat'] {
   const combat: GameData['combat'] = {};
 
   for (const { templateId, data } of templates) {
@@ -810,14 +836,28 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     // per type — and the screen shows only the name, so the first-numbered stands for it: the ordinary move, or for a
     // move varying by type, its first type. Splash and Transform have no power at all rather than a power of 0.
     if (data.combatMove && name && !(name in combat)) {
-      combat[name] = combatOf(data.combatMove);
+      combat[name] = combatOf(typeName, data.combatMove);
     }
   }
 
-  // A mega move is a template of its own, `COMBAT_VM_MOVE_` and the id a Mega's `specialMove` names, with no name in
-  // the string table: Mega Mewtwo Y's is Future Sight's animation at 130 power for 80 energy. It is named for the move
-  // whose animation it plays, with the `+` the game gives Apex Lugia's Aeroblast+: `FUTURE SIGHT+` is what its button
-  // reads, and how PvPoke names all 18 it lists. Each of the 19 shares its animation with exactly one charged move.
+  return combat;
+}
+
+/**
+ * A mega move is a template of its own, `COMBAT_VM_MOVE_` and the id a Mega's `specialMove` names, with no name in the
+ * string table: Mega Mewtwo Y's is Future Sight's animation at 130 power for 80 energy. It is named for the move whose
+ * animation it plays, with the `+` the game gives Apex Lugia's Aeroblast+: `FUTURE SIGHT+` is what its button reads,
+ * and how PvPoke names all 18 it lists. Each of the 19 shares its animation with exactly one charged move.
+ *
+ * Adds each one to `moves` and `combat` too, which hold the game master's other moves already.
+ */
+function megaMovesOf(
+  templates: Template[],
+  animations: ReadonlyMap<string, Move>,
+  moves: Move[],
+  combat: GameData['combat'],
+  typeName: TypeName,
+): Map<string, Move> {
   const megaMoves = new Map<string, Move>();
 
   for (const { templateId, data } of templates) {
@@ -833,14 +873,24 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
         moves.push(move);
       }
 
-      combat[name] ??= combatOf(data.combatMove);
+      combat[name] ??= combatOf(typeName, data.combatMove);
       megaMoves.set(special, move);
     }
   }
 
-  // A move with an Adventure Effect has a `NON_COMBAT_` template beside its others, numbered as the move is, and a mega
-  // move has one under the mega move's own id: `NON_COMBAT_V0394_MOVE_ROAR_OF_TIME`, and Mega Mewtwo Y's
-  // `NON_COMBAT_VM_MOVE_TEMP_EVOLUTION_MEGA_Y_V0150_POKEMON_MEWTWO`.
+  return megaMoves;
+}
+
+/**
+ * The moves with an Adventure Effect, which have a `NON_COMBAT_` template beside their others, numbered as the move is,
+ * and a mega move has one under the mega move's own id: `NON_COMBAT_V0394_MOVE_ROAR_OF_TIME`, and Mega Mewtwo Y's
+ * `NON_COMBAT_VM_MOVE_TEMP_EVOLUTION_MEGA_Y_V0150_POKEMON_MEWTWO`.
+ */
+function adventureMovesOf(
+  templates: Template[],
+  moveNumbers: GameData['moveNumbers'],
+  megaMoves: ReadonlyMap<string, Move>,
+): Set<string> {
   const adventure = new Set<string>();
 
   for (const { templateId, data } of templates) {
@@ -853,6 +903,10 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
+  return adventure;
+}
+
+function effectivenessOf(templates: Template[], typeName: TypeName): GameData['effectiveness'] {
   const effectiveness: GameData['effectiveness'] = {};
 
   for (const { data } of templates) {
@@ -865,9 +919,15 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  // What a change of form hands over, by the form changed into: Black Kyurem's Freeze Shock is in neither its pools nor
-  // Kyurem's, only in the `moveReassignment` of the change from one to the other, which Kyurem's bare template and its
-  // `_NORMAL` one both carry. Hence a set of the pool's moves, which also holds Keldeo's Sacred Sword only once.
+  return effectiveness;
+}
+
+/**
+ * What a change of form hands over, by the form changed into: Black Kyurem's Freeze Shock is in neither its pools nor
+ * Kyurem's, only in the `moveReassignment` of the change from one to the other, which Kyurem's bare template and its
+ * `_NORMAL` one both carry. Hence a set of the pool's moves, which also holds Keldeo's Sacred Sword only once.
+ */
+function grantedMovesOf(templates: Template[]): Map<string, string[]> {
   const granted = new Map(Object.entries(GRANTED));
 
   for (const { data } of templates) {
@@ -880,8 +940,14 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  // A form's size bands are in a template of their own, named for the form's with `EXTENDED_` in front: every one of
-  // them but Minior's eight Meteor forms has one.
+  return granted;
+}
+
+/**
+ * A form's size bands, which are in a template of their own, named for the form's with `EXTENDED_` in front: every one
+ * of them but Minior's eight Meteor forms has one.
+ */
+function sizeBandsOf(templates: Template[]): Map<string, Form['heights']> {
   const heights = new Map<string, Form['heights']>();
 
   for (const { templateId, data } of templates) {
@@ -899,15 +965,20 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  // A form's genders are on its `SPAWN_` template, as its sizes are on its `EXTENDED_` one.
-  const genderless = new Set(
+  return heights;
+}
+
+/** The forms whose spawns are all genderless, a form's genders being on its `SPAWN_` template as its sizes are. */
+const genderlessOf = (templates: Template[]) =>
+  new Set(
     templates.flatMap(({ templateId, data }) =>
       data.genderSettings?.gender.genderlessPercent === undefined ? [] : [templateId.replace(/^SPAWN_/, '')],
     ),
   );
 
-  // The forms a species takes only in battle are named by the change into them, on its bare template.
-  const battleOnly = new Set(
+/** The forms a species takes only in battle, which are named by the change into them, on its bare template. */
+const battleOnlyOf = (templates: Template[]) =>
+  new Set(
     templates.flatMap(({ data }) => {
       const { alternateForm, AlternateForms = [] } = data.pokemonSettings?.ibfc ?? {};
 
@@ -915,8 +986,11 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }),
   );
 
-  // The species name a `pokemonId` has, for naming the target of an evolution branch: the branches hold the id —
-  // `GENGAR`, `SLOWKING` — and the one with the display name is the species' own template.
+/**
+ * The species name a `pokemonId` has, for naming the target of an evolution branch: the branches hold the id —
+ * `GENGAR`, `SLOWKING` — and the one with the display name is the species' own template.
+ */
+function speciesNamesOf(templates: Template[], strings: ReadonlyMap<string, string>): Map<string, string> {
   const speciesName = new Map<string, string>();
 
   for (const { templateId, data } of templates) {
@@ -928,6 +1002,102 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
+  return speciesName;
+}
+
+/** What `formsOf` reads a form's template against, each table made by a pass of its own over the game master. */
+interface FormTables {
+  index: ReadonlySet<string>;
+  strings: ReadonlyMap<string, string>;
+  typeName: TypeName;
+  costumes: ReadonlySet<string | number>;
+  byId: ReadonlyMap<string, Move>;
+  megaMoves: ReadonlyMap<string, Move>;
+  granted: ReadonlyMap<string, string[]>;
+  heights: ReadonlyMap<string, Form['heights']>;
+  genderless: ReadonlySet<string>;
+  battleOnly: ReadonlySet<string>;
+  speciesName: ReadonlyMap<string, string>;
+}
+
+function evolutionsOf(
+  branches: NonNullable<PokemonSettings['evolutionBranch']>,
+  speciesName: ReadonlyMap<string, string>,
+): Evolution[] {
+  return branches.flatMap((branch): Evolution[] => {
+    // A mega evolution lives in `evolutionBranch` too, with its `temporaryEvolution` kind and no `evolution`
+    // target. The real evolutions are the ones with a target, and `tempEvoOverrides` already carries the Mega.
+    if (branch.evolution === undefined) {
+      return [];
+    }
+
+    return [
+      {
+        species: speciesName.get(branch.evolution) ?? titleise(branch.evolution),
+        item: branch.evolutionItemRequirement !== undefined,
+        trade: branch.noCandyCostViaTrade === true,
+
+        // The game draws the branch with a buddy requirement — hearts, distance, time of day — as a task. The
+        // quest template id is the game's own marker for it (`ESPEON_EVOLUTION_QUEST`), and `mustBeBuddy` covers
+        // the branches that were quests before the template was given a name.
+        quest: branch.questDisplay !== undefined || branch.mustBeBuddy === true,
+        ...(branch.genderRequirement !== undefined && {
+          gender: branch.genderRequirement === 'MALE' ? 'male' : 'female',
+        }),
+        ...(!branch.candyCost && { noCandy: true as const }),
+      },
+    ];
+  });
+}
+
+/**
+ * The Mega that `override` makes of `form`, the ordinary form it is one of the overrides of, which keeps that form's
+ * moves and adds its mega move, where it has one. None where the game names no Mega for the override.
+ */
+function megaOf(
+  override: NonNullable<PokemonSettings['tempEvoOverrides']>[number],
+  settings: PokemonSettings,
+  number: string,
+  form: Form,
+  { index, strings, typeName, megaMoves }: FormTables,
+): Form | undefined {
+  const { tempEvoId = '', stats, typeOverride1, typeOverride2, specialMove = '' } = override;
+  const kind = TEMPORARY[tempEvoId];
+  const species = kind && (strings.get(`pokemon_name_${number}_${kind.number}`) ?? kind.name(form.species));
+
+  if (!kind || !species) {
+    return undefined;
+  }
+
+  const kindName = tempEvoId.replace(/^TEMP_EVOLUTION_/, '');
+  const artwork = iconName(index, form.dex, kindName, `${settings.pokemonId}_${kindName}`);
+  const megaMove = megaMoves.get(specialMove);
+
+  return {
+    dex: form.dex,
+    species,
+    form: null,
+    costume: false,
+    icon: artwork,
+    shiny: artwork !== null && index.has(shinyIcon(artwork)) ? shinyIcon(artwork) : null,
+    types: [typeOverride1, typeOverride2].filter((t) => t !== undefined).map(typeName),
+    attack: stats?.baseAttack ?? 0,
+    defense: stats?.baseDefense ?? 0,
+    stamina: stats?.baseStamina ?? 0,
+    heights: null,
+    candyKm: form.candyKm,
+    moves: megaMove ? [...form.moves, megaMove] : form.moves,
+    family: form.family,
+    evolutions: [],
+    shadowOnly: false,
+    tempEvolution: Number(kind.number),
+    ...(megaMove && { megaMove: megaMove.name }),
+  };
+}
+
+/** Each form of each species, and each Mega its ordinary form has. */
+function formsOf(templates: Template[], tables: FormTables): { forms: Form[]; megas: Form[] } {
+  const { index, strings, typeName, costumes, byId, granted, heights, genderless, battleOnly, speciesName } = tables;
   const forms: Form[] = [];
   const megas: Form[] = [];
   const bare = new Map<number, Form>();
@@ -1002,30 +1172,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
       // dropped a field from. Keep the species' id as the fallback, since the form's own identity is more useful than
       // the empty string a search `+<name>` would read as nothing.
       family: settings.familyId ?? settings.pokemonId,
-      evolutions: (settings.evolutionBranch ?? []).flatMap((branch): Evolution[] => {
-        // A mega evolution lives in `evolutionBranch` too, with its `temporaryEvolution` kind and no `evolution`
-        // target. The real evolutions are the ones with a target, and `tempEvoOverrides` already carries the Mega.
-        if (branch.evolution === undefined) {
-          return [];
-        }
-
-        return [
-          {
-            species: speciesName.get(branch.evolution) ?? titleise(branch.evolution),
-            item: branch.evolutionItemRequirement !== undefined,
-            trade: branch.noCandyCostViaTrade === true,
-
-            // The game draws the branch with a buddy requirement — hearts, distance, time of day — as a task. The
-            // quest template id is the game's own marker for it (`ESPEON_EVOLUTION_QUEST`), and `mustBeBuddy` covers
-            // the branches that were quests before the template was given a name.
-            quest: branch.questDisplay !== undefined || branch.mustBeBuddy === true,
-            ...(branch.genderRequirement !== undefined && {
-              gender: branch.genderRequirement === 'MALE' ? 'male' : 'female',
-            }),
-            ...(!branch.candyCost && { noCandy: true as const }),
-          },
-        ];
-      }),
+      evolutions: evolutionsOf(settings.evolutionBranch ?? [], speciesName),
 
       // Named as `costumesOf` names the enum's, so `APRIL_2020_NOEVOLVE` is the `April 2020` a costumed row wears.
       ...(settings.allowNoevolveEvolution !== undefined && {
@@ -1046,41 +1193,13 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
       ...(tempEvolutions.length > 0 && { tempEvolutions }),
     };
 
-    // A Mega is the ordinary form's, whose bare template and `_NORMAL` one both carry it, as some costumes do too. It
-    // keeps that form's moves and adds its mega move, where it has one.
+    // A Mega is the ordinary form's, whose bare template and `_NORMAL` one both carry it, as some costumes do too.
     for (const override of form.costume || form.form !== null ? [] : (settings.tempEvoOverrides ?? [])) {
-      const { tempEvoId = '', stats, typeOverride1, typeOverride2, specialMove = '' } = override;
-      const kind = TEMPORARY[tempEvoId];
-      const species = kind && (strings.get(`pokemon_name_${match[1]}_${kind.number}`) ?? kind.name(form.species));
+      const mega = megaOf(override, settings, match[1] ?? '', form, tables);
 
-      if (!kind || !species || megas.some((mega) => mega.species === species)) {
-        continue;
+      if (mega && !megas.some((known) => known.species === mega.species)) {
+        megas.push(mega);
       }
-
-      const kindName = tempEvoId.replace(/^TEMP_EVOLUTION_/, '');
-      const artwork = iconName(index, dex, kindName, `${settings.pokemonId}_${kindName}`);
-      const megaMove = megaMoves.get(specialMove);
-
-      megas.push({
-        dex,
-        species,
-        form: null,
-        costume: false,
-        icon: artwork,
-        shiny: artwork !== null && index.has(shinyIcon(artwork)) ? shinyIcon(artwork) : null,
-        types: [typeOverride1, typeOverride2].filter((t) => t !== undefined).map(typeName),
-        attack: stats?.baseAttack ?? 0,
-        defense: stats?.baseDefense ?? 0,
-        stamina: stats?.baseStamina ?? 0,
-        heights: null,
-        candyKm: form.candyKm,
-        moves: megaMove ? [...form.moves, megaMove] : form.moves,
-        family: form.family,
-        evolutions: [],
-        shadowOnly: false,
-        tempEvolution: Number(kind.number),
-        ...(megaMove && { megaMove: megaMove.name }),
-      });
     }
 
     // A species with forms is listed once bare and once per form, the bare entry repeating the `_NORMAL` one. Keep it
@@ -1098,10 +1217,16 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  // The bare `pm{dex}.icon.png` of a species none of whose forms has artwork of its own, which `iconName` holds back
-  // from a named form so that two forms never share one picture: Scatterbug's and Spewpa's 20 patterns are all named,
-  // and `pogo_assets` holds a render of each species and none of a pattern. Kept apart from the forms so the scan,
-  // which narrows a form by its artwork, still has nothing to tell them apart by, while the Pokédex has a picture.
+  return { forms, megas };
+}
+
+/**
+ * The bare `pm{dex}.icon.png` of a species none of whose forms has artwork of its own, which `iconName` holds back from
+ * a named form so that two forms never share one picture: Scatterbug's and Spewpa's 20 patterns are all named, and
+ * `pogo_assets` holds a render of each species and none of a pattern. Kept apart from the forms so the scan, which
+ * narrows a form by its artwork, still has nothing to tell them apart by, while the Pokédex has a picture.
+ */
+function speciesIconsOf(forms: Form[], index: ReadonlySet<string>): Record<number, string> {
   const speciesIcons: Record<number, string> = {};
 
   for (const dex of new Set(forms.map((f) => f.dex))) {
@@ -1112,12 +1237,19 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     }
   }
 
-  // The game master's costumes and the ones only the artwork knows, as `CostumeIcon` describes. `_NOEVOLVE` is a second
-  // icon for a costume the game also hands out unable to evolve, which the judge needs to tell `item`,
-  // `tradeevolve` and `evolvequest` yes from no: a costume name with both icons has two entries here, one per icon.
-  // Form-costumes carry their own `evolutions` on the Form, so their `evolves` is null — the judge reads the form's
-  // branches rather than the base's.
-  const shinyOf = (icon: string) => (index.has(shinyIcon(icon)) ? shinyIcon(icon) : null);
+  return speciesIcons;
+}
+
+const shinyOf = (index: ReadonlySet<string>, icon: string) => (index.has(shinyIcon(icon)) ? shinyIcon(icon) : null);
+
+/**
+ * The game master's costumes and the ones only the artwork knows, as `CostumeIcon` describes. `_NOEVOLVE` is a second
+ * icon for a costume the game also hands out unable to evolve, which the judge needs to tell `item`, `tradeevolve` and
+ * `evolvequest` yes from no: a costume name with both icons has two entries here, one per icon. Form-costumes carry
+ * their own `evolutions` on the Form, so their `evolves` is null — the judge reads the form's branches rather than the
+ * base's.
+ */
+function costumeIconsOf(forms: Form[], index: ReadonlySet<string>): CostumeIcon[] {
   const costumed: CostumeIcon[] = forms.flatMap((f) =>
     f.costume && f.form !== null && f.icon !== null
       ? [{ dex: f.dex, name: f.form, icon: f.icon, shiny: f.shiny, evolves: null }]
@@ -1132,23 +1264,32 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
         dex: Number(match[1]),
         name: titleise(match[2] ?? ''),
         icon,
-        shiny: shinyOf(icon),
+        shiny: shinyOf(index, icon),
         evolves: match[3] === undefined,
       });
     }
   }
 
-  // Gigantamax is no form in the game master, so the artwork is the only thing that says which species have it.
+  return costumed;
+}
+
+/** Gigantamax is no form in the game master, so the artwork is the only thing that says which species have it. */
+function gigantamaxIconsOf(index: ReadonlySet<string>): GameData['gigantamaxIcons'] {
   const gigantamaxIcons: GameData['gigantamaxIcons'] = {};
 
   for (const icon of index) {
     const match = /^pm(\d+)\.fGIGANTAMAX\.icon\.png$/.exec(icon);
 
     if (match) {
-      gigantamaxIcons[Number(match[1])] = { icon, shiny: shinyOf(icon) };
+      gigantamaxIcons[Number(match[1])] = { icon, shiny: shinyOf(index, icon) };
     }
   }
 
+  return gigantamaxIcons;
+}
+
+/** The CP multiplier of every level and half level up to `MAX_LEVEL`. */
+function cpmOf(templates: Template[]): [number, number][] {
   const table = templates.find((t) => t.data.playerLevel)?.data.playerLevel?.cpMultiplier ?? [];
   const cpm: [number, number][] = [];
 
@@ -1167,6 +1308,43 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
       cpm.push([level + 0.5, Math.sqrt((here * here + next * next) / 2)]);
     }
   }
+
+  return cpm;
+}
+
+export async function loadGameData(cacheDir: string, refresh = false): Promise<GameData> {
+  const templates = (await cachedJson(cacheDir, GAME_MASTER_CACHE, GAME_MASTER, refresh)) as Template[];
+  const index = await iconIndex(cacheDir, refresh);
+  const pictures = await listingOf(
+    cacheDir,
+    BACKGROUND_CACHE,
+    BACKGROUND_INDEX,
+    refresh,
+    "no background picture's name is spelt as its file is",
+  );
+  const flat = ((await cachedJson(cacheDir, 'english.json', STRINGS, refresh)) as { data: string[] }).data;
+  const strings = stringsOf(flat);
+  const typeName = typeNamer(strings);
+  const { moves, byId, moveNumbers, moveTypes, animations } = movesOf(templates, strings, typeName);
+  const combat = combatMovesOf(templates, strings, typeName);
+  const megaMoves = megaMovesOf(templates, animations, moves, combat, typeName);
+  const { forms, megas } = formsOf(templates, {
+    index,
+    strings,
+    typeName,
+    costumes: costumeFormsOf(templates),
+    byId,
+    megaMoves,
+    granted: grantedMovesOf(templates),
+    heights: sizeBandsOf(templates),
+    genderless: genderlessOf(templates),
+    battleOnly: battleOnlyOf(templates),
+    speciesName: speciesNamesOf(templates, strings),
+  });
+  const speciesIcons = speciesIconsOf(forms, index);
+  const costumed = costumeIconsOf(forms, index);
+  const gigantamaxIcons = gigantamaxIconsOf(index);
+  const cpm = cpmOf(templates);
 
   const protocol = fromProtocol((typings) => ({
     costumes: costumesOf(typings),
@@ -1196,8 +1374,8 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     megas: megas.sort((a, b) => a.dex - b.dex),
     cpm,
     combat,
-    adventure: [...adventure],
-    effectiveness,
+    adventure: [...adventureMovesOf(templates, moveNumbers, megaMoves)],
+    effectiveness: effectivenessOf(templates, typeName),
   };
 }
 
