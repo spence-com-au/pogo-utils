@@ -200,6 +200,11 @@ export class Battle {
     return this.seen.opponent ?? 'the opponent';
   }
 
+  /** The charged moves the opponent out has been seen to use, none where its name is unread. */
+  get theirSeenMoves(): Set<string> | undefined {
+    return this.theirMoves.get(this.seen.opponent ?? '');
+  }
+
   /** Ends a hold with the move it held for, told where it was held. */
   undefer(why: string): void {
     if (this.deferring?.held) {

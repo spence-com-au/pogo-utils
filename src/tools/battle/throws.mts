@@ -112,7 +112,7 @@ export function threatOf(
       ? { faints: true, why: "the league's cap unread" }
       : wouldFaint(data, facing.own, facing.opponent, health.own, cap, {
           meta,
-          seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
+          seen: battle.theirSeenMoves,
           affordable,
           stages: battle.stages,
         });
@@ -144,7 +144,7 @@ export function threatOf(
     !(verdict.faints && verdict.afforded !== undefined)
       ? wouldFaint(data, facing.own, facing.opponent, health.own, cap ?? null, {
           meta,
-          seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
+          seen: battle.theirSeenMoves,
           affordable: affordable + estimate.gain,
           stages: battle.stages,
         })
@@ -482,7 +482,7 @@ export function choose(
             left: battle.left.opponent,
             steps: { ours: battle.hits.step, theirs: battle.energy.step },
             estimate: raised,
-            seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
+            seen: battle.theirSeenMoves,
             fast: ours?.fast,
           },
           meta,
