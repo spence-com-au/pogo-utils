@@ -29,6 +29,22 @@ test('a password backup reads back only with its password', async () => {
   await expect(read(backup)).rejects.toThrow(/password-protected/);
 });
 
+test('a password backup built by Python opens: the format parameters match an independent implementation', async () => {
+  // Built outside this codec with `hashlib.pbkdf2_hmac('sha256', b'throwaway', salt, 600000, 32)` and `cryptography`'s
+  // `AESGCM`, over `gzip.compress(b'{"scope":"known_answer"}', mtime=0)`, the salt bytes 0..15, the nonce bytes
+  // 100..111 and the 38-byte prefix as associated data. A round trip through `encrypt` stays self-consistent whatever
+  // the iteration count, key size, tag length or offsets, so only a fixed ciphertext pins them.
+  const backup = Uint8Array.from(
+    atob(
+      'SExYQktVUAACAQABAgMEBQYHCAkKCwwNDg9kZWZnaGlqa2xtbm8HB9Zxw1nTBA0sGcSUecG9fO1Ht/2ngoLqU2fVru2COlHfMlKhHTEysQl+' +
+        'fDtp69K8Q3oqL/dNcBChJ7U=',
+    ),
+    (c) => c.charCodeAt(0),
+  );
+
+  expect(await read(backup, 'throwaway')).toEqual(bytes('{"scope":"known_answer"}'));
+});
+
 test('each password backup is salted and nonced afresh, so two of the same payload differ', async () => {
   const a = await encrypt(PAYLOAD, 'pw');
   const b = await encrypt(PAYLOAD, 'pw');
