@@ -756,7 +756,7 @@ export function judging({ rows, data, now }: Collection) {
       // inferred, and the likely reading: the term picks those a trade would make free, and a traded Pokémon cannot be
       // traded again.
       case 'tradeevolve':
-        return !row.traded && evolvesBy(row, 'trade');
+        return row.tradedAt === null && evolvesBy(row, 'trade');
 
       case 'fusion': {
         const form = formOf(row);
@@ -796,7 +796,7 @@ export function judging({ rows, data, now }: Collection) {
       }
 
       case 'traded':
-        return row.traded;
+        return row.tradedAt !== null;
       case 'hatched':
         return row.hatched;
       case 'party':
