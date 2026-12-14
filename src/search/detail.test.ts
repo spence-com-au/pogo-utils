@@ -138,7 +138,8 @@ test('marks a move that can no longer be learned, by the species and form it is 
 });
 
 test('says Genderless for a Pokémon the game gave no gender', () => {
-  expect(dialog({ ...row(1), gender: 'genderunknown' })['Identity']).toContain('Gender: Genderless');
+  // The fixture's Unown, whose export gives it gender 3.
+  expect(dialog(row(3))['Identity']).toContain('Gender: Genderless');
 });
 
 test('names the nickname beside the species it stands in for', () => {
