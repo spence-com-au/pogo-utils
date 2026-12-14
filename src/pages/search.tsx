@@ -40,6 +40,7 @@ import {
   isReference,
   loadCollapsed,
   lookup,
+  opened,
   referable,
   storeCollapsed,
   toggled,
@@ -949,6 +950,19 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         </button>
 
         {range && leaf.kind === 'range' && renderBounds(path, range, leaf.from, leaf.to)}
+
+        {/* A `filter(…)` it can find opens up into what the filter holds, for the reader to change it. */}
+        {reference !== null && !missing && (
+          <button
+            type="button"
+            class="open"
+            aria-label={`Show what ${reference} holds`}
+            title="Show what this filter holds"
+            onClick={() => edit((tree) => update(tree, path, (node) => opened(node, known) ?? node))}
+          >
+            …
+          </button>
+        )}
 
         <button
           type="button"

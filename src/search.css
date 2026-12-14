@@ -967,6 +967,7 @@ body[data-page='search'] {
     text-decoration: none;
   }
 
+  .pill .open,
   .pill .drop {
     padding: 0 6px;
     border: 0;
@@ -978,10 +979,15 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
+  .pill .open:hover {
+    color: var(--track);
+  }
+
   .pill .drop:hover {
     color: var(--accent);
   }
 
+  .pill .open:focus-visible,
   .pill .drop:focus-visible,
   .pill .face:focus-visible {
     outline: 2px solid var(--track);
@@ -1938,6 +1944,7 @@ body[data-page='search'] {
       white-space: normal;
     }
 
+    .pill .open,
     .pill .drop {
       align-self: stretch;
       padding: 0 14px;

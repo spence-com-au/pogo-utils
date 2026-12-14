@@ -13,6 +13,7 @@ import {
   allFilters,
   loadHidden,
   loadOwnFilters,
+  referenceTo,
   referable,
   refersToItself,
   sameName,
@@ -148,20 +149,16 @@ export function FiltersPanel({
               const shut = hidden.includes(builtIn.id);
 
               // A built-in is the site's rather than the reader's, so it can be hidden but not removed: only one of the
-              // reader's has a ✕ beside its eye. One written as a query lands as that text, brackets and all, for the
-              // box to show when it is typed in.
+              // reader's has a ✕ beside its eye. It lands as `filter(Name)`, or as its search where that would not find
+              // it, and one written as a query then lands as that text, brackets and all, for the box to show when it
+              // is typed in.
+              const reference = referenceTo(builtIn, own);
+              const search = reference ?? builtInTree(builtIn);
+              const text = reference === null && 'query' in builtIn ? builtIn.query : '';
+
               return (
                 <span key={`builtin:${builtIn.id}`} class={shut ? 'saved hidden' : 'saved'}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onArrange(
-                        builtInTree(builtIn),
-                        builtInView(state, builtIn),
-                        'query' in builtIn ? builtIn.query : '',
-                      )
-                    }
-                  >
+                  <button type="button" onClick={() => onArrange(search, builtInView(state, builtIn), text)}>
                     <span>{builtIn.label}</span>
                     <span class="note">{builtIn.note}</span>
                   </button>
