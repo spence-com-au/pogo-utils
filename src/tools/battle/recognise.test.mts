@@ -1,6 +1,6 @@
 /**
  * The recogniser against frames of real Team Leader battles, recorded off a Pixel 4 XL and scaled to the stream's
- * 360×760. Each still is named for the state it shows, so the expectation is the name's first word; among them are
+ * 360×760. Each still is named for the frame kind it shows, so the expectation is the name's first word; among them are
  * the near misses that set the thresholds — the map's notification, the fade into a battle, the shield going up —
  * which is what keeps a loosened threshold from passing unnoticed.
  *
@@ -24,7 +24,7 @@ import {
   pokemonLeft,
   readyButtons,
   recognise,
-  type State,
+  type FrameKind,
 } from './recognise.mts';
 import { streamSize } from './record-command.mts';
 import { decodeFrames } from './node/stream.mts';
@@ -51,10 +51,10 @@ test.each(menus)('%s is other', (name) => {
   expect(recognise(fixture(name))).toBe('other');
 });
 
-test('covers every state', () => {
-  const states: State[] = ['battle', 'charged', 'playing', 'shield', 'switch', 'other'];
+test('covers every frame kind', () => {
+  const frameKinds: FrameKind[] = ['battle', 'charged', 'playing', 'shield', 'switch', 'other'];
 
-  expect(new Set(stills.map((name) => name.split('-')[0]))).toEqual(new Set(states));
+  expect(new Set(stills.map((name) => name.split('-')[0]))).toEqual(new Set(frameKinds));
 });
 
 // Which buttons are lit, by x: one move's centred, two moves' either side, and a Mega's three further out, Psystrike's
@@ -200,16 +200,16 @@ test('measures the darkening against the status bar’s white', () => {
 });
 
 test('follows a charged move coming ready and being thrown through the decoder', async () => {
-  const runs: State[] = [];
+  const runs: FrameKind[] = [];
 
   for await (const frame of decodeFrames(
     createReadStream(FIXTURES + 'charge.h264'),
     streamSize({ width: 1440, height: 3040 }),
   )) {
-    const state = recognise(frame);
+    const kind = recognise(frame);
 
-    if (runs.at(-1) !== state) {
-      runs.push(state);
+    if (runs.at(-1) !== kind) {
+      runs.push(kind);
     }
   }
 

@@ -14,7 +14,7 @@ import { type Meta } from './meta.mts';
 import { type Card } from './party.mts';
 import { Player } from './play.mts';
 import { unseen, type Reading, type Sighting } from './read.mts';
-import { type State } from './recognise.mts';
+import { type FrameKind } from './recognise.mts';
 import { type Reporter } from './reporter.mts';
 
 export class Battle {
@@ -173,7 +173,7 @@ export class Battle {
 
   // Each part of the stretch the battle has been off its field for, if it is: what showed, and from when. Told once the
   // field is back, if it ran `OFF_MS`.
-  off: { state: State | 'minigame'; what: string; from: number }[] = [];
+  off: { frameKind: FrameKind | 'minigame'; what: string; from: number }[] = [];
 
   readonly #log: Reporter['event'];
 

@@ -1,12 +1,12 @@
 /**
- * What to do about each frame of a battle, given which state `recognise` read it as. Swipe for fast moves, throw the
- * charged move the caller names the moment it is ready — or, where it names none, whichever is ready first — take a
+ * What to do about each frame of a battle, given which frame kind `recognise` read it as. Swipe for fast moves, throw
+ * the charged move the caller names the moment it is ready — or, where it names none, whichever is ready first — take a
  * shield offered unless the caller says not to, send in the card it names, or the first, and switch to the bench card
  * it names. Which move is worth throwing and who to send in is `strategy.mts`'s to say, and which shield is worth
  * taking `damage.mts`'s.
  *
- * Pure, so that every rule here is tested without a phone: `next` takes the state and the time and answers an action,
- * which the caller performs. Positions are fractions of the screen, as everywhere else the phone is driven.
+ * Pure, so that every rule here is tested without a phone: `next` takes the frame kind and the time and answers an
+ * action, which the caller performs. Positions are fractions of the screen, as everywhere else the phone is driven.
  *
  * Measured on a supervised battle against Candela, which the strategy won: a swipe's touch fires a fast move just as a
  * tap does, so one action serves both the fight and the charged-move minigame, whose bubbles a swipe pops on the way
@@ -16,7 +16,7 @@
 import { around, BOTTOM, place, type Area, type Point, type Size } from './layout.mts';
 import { FINGER } from './menus.mts';
 import { reachable, type Bubble } from './minigame.mts';
-import { type State } from './recognise.mts';
+import { type FrameKind } from './recognise.mts';
 
 export type Action =
   | { kind: 'swipe'; from: Point; to: Point; ms: number }
@@ -362,20 +362,20 @@ function away(found: readonly [Point, Point], swipe: readonly [Point, Point], { 
 }
 
 /**
- * Consecutive frames a state has to hold before a tap answers it. A prompt sliding in or out matches for a frame or two
- * on its own — two such frames turned up in 6,364 of a recorded battle — and a charged move is answered sooner because
- * it does not animate in.
+ * Consecutive frames a frame kind has to hold before a tap answers it. A prompt sliding in or out matches for a frame
+ * or two on its own — two such frames turned up in 6,364 of a recorded battle — and a charged move is answered sooner
+ * because it does not animate in.
  */
-const SETTLE: Partial<Record<State, number>> = { charged: 2, shield: 3, switch: 3 };
+const SETTLE: Partial<Record<FrameKind, number>> = { charged: 2, shield: 3, switch: 3 };
 
 /**
- * How long a tap is given to take before the same state is answered again, in milliseconds. The button stays lit for a
- * few frames after a charged move is thrown, and the prototype tapped it five times over 200ms where once would do. A
- * throw also waits for the fast move under way, up to five 500ms turns, its button lit meanwhile, so a retap a second
- * on can be the same throw still waiting: three of a live run's 15 throws were tapped twice so, and each was one throw,
- * which `run` tells once. It is retapped even so, there being no telling a throw waiting from a tap dropped while the
- * button stays lit: held for 3s instead, a dropped Overheat was retapped 0.1s before Entei fainted, its energy lost and
- * the shield it would have drawn kept for the rest of the battle.
+ * How long a tap is given to take before the same frame kind is answered again, in milliseconds. The button stays lit
+ * for a few frames after a charged move is thrown, and the prototype tapped it five times over 200ms where once would
+ * do. A throw also waits for the fast move under way, up to five 500ms turns, its button lit meanwhile, so a retap a
+ * second on can be the same throw still waiting: three of a live run's 15 throws were tapped twice so, and each was one
+ * throw, which `run` tells once. It is retapped even so, there being no telling a throw waiting from a tap dropped
+ * while the button stays lit: held for 3s instead, a dropped Overheat was retapped 0.1s before Entei fainted, its
+ * energy lost and the shield it would have drawn kept for the rest of the battle.
  */
 const RETAP_MS = 1000;
 
@@ -399,7 +399,7 @@ const FIGHT_MS = 300;
 export class Player {
   readonly #taps: { shield: Point; switch: Point };
   readonly #screen: Size;
-  #state: State | undefined;
+  #frameKind: FrameKind | undefined;
   #streak = 0;
   #minigame = false;
   #swipes = 0;
@@ -409,7 +409,7 @@ export class Player {
    * counts from: the throw waits for the fast move under way with its button lit, up to five 500ms turns, and begins as
    * it goes dark.
    */
-  #tapped: { state: State; at: number; lit?: number } | undefined;
+  #tapped: { frameKind: FrameKind; at: number; lit?: number } | undefined;
 
   /** Whether the caller has taken the throw to be playing since the minigame began, as `minigame` says. */
   #playing = false;
@@ -473,9 +473,9 @@ export class Player {
     this.#over = false;
   }
 
-  /** What to do about a frame read as `state`, at `now` milliseconds. */
+  /** What to do about a frame read as `frameKind`, at `now` milliseconds. */
   next(
-    state: State,
+    frameKind: FrameKind,
     now: number,
     {
       ready = [],
@@ -489,8 +489,8 @@ export class Player {
       back = false,
     }: Choices = {},
   ): Action {
-    this.#streak = state === this.#state ? this.#streak + 1 : 1;
-    this.#state = state;
+    this.#streak = frameKind === this.#frameKind ? this.#streak + 1 : 1;
+    this.#frameKind = frameKind;
 
     for (const x of this.#lit.keys()) {
       if (!ready.some(([rx]) => rx === x)) {
@@ -504,7 +504,7 @@ export class Player {
       }
     }
 
-    if (state === 'charged' && this.#tapped?.lit !== undefined) {
+    if (frameKind === 'charged' && this.#tapped?.lit !== undefined) {
       this.#tapped.lit = now;
     }
 
@@ -514,10 +514,10 @@ export class Player {
     // Avalanche's wave of ice hid it for two frames a second after the tap, and its minigame, ended there, went
     // unswiped for 2.5s. A prompt ends it whenever, the opponent's throw having come first.
     const begun = this.#tapped?.lit !== undefined && now - this.#tapped.lit < LEAD_IN_MS;
-    this.#fighting = state === 'battle' || state === 'charged' ? (this.#fighting ?? now) : undefined;
+    this.#fighting = frameKind === 'battle' || frameKind === 'charged' ? (this.#fighting ?? now) : undefined;
     const resumed = this.#fighting !== undefined && now - this.#fighting >= FIGHT_MS;
 
-    if (state === 'shield' || state === 'switch' || (state === 'other' && !begun) || resumed) {
+    if (frameKind === 'shield' || frameKind === 'switch' || (frameKind === 'other' && !begun) || resumed) {
       this.forget();
     } else if (minigame) {
       this.#minigame = true;
@@ -527,19 +527,19 @@ export class Player {
     const throwable = best === undefined ? ready : ready.filter(([x]) => x === best);
 
     // Before a lit move is thrown: the switch is made to keep that energy on the bench.
-    if (bench && !this.#minigame && (state === 'battle' || state === 'charged')) {
+    if (bench && !this.#minigame && (frameKind === 'battle' || frameKind === 'charged')) {
       return { kind: 'tap', at: bench, what: 'bench' };
     }
 
-    if (state === 'battle' || state === 'playing' || (state === 'charged' && throwable.length === 0)) {
+    if (frameKind === 'battle' || frameKind === 'playing' || (frameKind === 'charged' && throwable.length === 0)) {
       // A charged move under way other than our minigame — the opponent's, or ours yet to come behind it — fires no
       // fast move and draws no bubbles: in a kept run, swipes landed through Garchomp's Sand Tomb and through the
       // `Get Ready!` of our throw held behind it.
-      if (state === 'playing' && !this.#minigame) {
+      if (frameKind === 'playing' && !this.#minigame) {
         return { kind: 'wait' };
       }
 
-      if (this.#tapped?.state === 'charged' && now - this.#tapped.at < HOLD_MS) {
+      if (this.#tapped?.frameKind === 'charged' && now - this.#tapped.at < HOLD_MS) {
         return { kind: 'wait' };
       }
 
@@ -605,18 +605,18 @@ export class Player {
       return swipe ? { kind: 'swipe', from: swipe[0], to: swipe[1], ms: SWIPE_MS } : { kind: 'wait' };
     }
 
-    if (state === 'other' || (state === 'shield' && !shield) || this.#streak < (SETTLE[state] ?? 0)) {
+    if (frameKind === 'other' || (frameKind === 'shield' && !shield) || this.#streak < (SETTLE[frameKind] ?? 0)) {
       return { kind: 'wait' };
     }
 
-    if (this.#tapped?.state === state && now - this.#tapped.at < RETAP_MS) {
+    if (this.#tapped?.frameKind === frameKind && now - this.#tapped.at < RETAP_MS) {
       return { kind: 'wait' };
     }
 
-    if (state !== 'charged') {
-      this.#tapped = { state, at: now };
+    if (frameKind !== 'charged') {
+      this.#tapped = { frameKind, at: now };
 
-      return { kind: 'tap', at: state === 'switch' ? card : this.#taps[state], what: state };
+      return { kind: 'tap', at: frameKind === 'switch' ? card : this.#taps[frameKind], what: frameKind };
     }
 
     const first = [...throwable].sort(([a], [b]) => (this.#lit.get(a) ?? now) - (this.#lit.get(b) ?? now) || a - b)[0];
@@ -626,10 +626,10 @@ export class Player {
     }
 
     this.forget();
-    this.#tapped = { state, at: now, lit: now };
+    this.#tapped = { frameKind, at: now, lit: now };
     this.#minigame = true;
     this.#fighting = undefined;
 
-    return { kind: 'tap', at: first, what: state };
+    return { kind: 'tap', at: first, what: frameKind };
   }
 }
