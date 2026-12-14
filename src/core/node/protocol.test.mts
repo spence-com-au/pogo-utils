@@ -1,0 +1,147 @@
+/**
+ * What the protocol's typings say of the backgrounds, read off typings written out here for what each test is about and
+ * off the installed package's own, which a new version of the package that renames a card fails in its Dependabot pull
+ * request. The readers that need the game master as well are tested through `loadGameData` in `download.test.mts`.
+ */
+
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { expect, test } from 'vitest';
+import { DATA } from '../../testing/game-master.mts';
+import { type GameData } from '../game-master.mts';
+import { backgroundEffectsOf, backgroundImagesOf, backgroundNamesOf, backgroundsOf } from './protocol.mts';
+
+/**
+ * The two ways a new version of the package could stop giving the table: no `LocationCard` enum at all, or one whose
+ * entries no longer read as `NAME = 1`. Either throws, rather than leaving every background's kind unknown.
+ */
+test('typings that give no card are refused, not read as an empty table', () => {
+  const typings = (body: string) => `namespace Rpc {\n  enum LocationCard {\n${body}\n  }\n}`;
+
+  expect(backgroundsOf(typings('    LOCATION_CARD_UNSET = 0,\n    LC_SPECIALBACKGROUND_X = 2'))[2]).toBe('special');
+  expect(() => backgroundsOf('namespace Rpc {\n  enum LocationCardType {\n    UNSET = 0\n  }\n}')).toThrow(
+    'no `LocationCard` enum',
+  );
+  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET: 0,\n    LC_2023_X: 1'))).toThrow('names nothing');
+  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET = 0'))).toThrow('names nothing');
+});
+
+test('a background is named off its card, its numbering, run-together words and initials read out', () => {
+  const names = backgroundNamesOf(
+    [
+      'namespace Rpc {',
+      '  enum LocationCard {',
+      '    LOCATION_CARD_UNSET = 0,',
+      '    LC_2023_NYC_GOFEST_001 = 1,',
+      '    LC_2024_MLB_001 = 2,',
+      '    LC_2024_MLB_008 = 3,',
+      '    LC_SPECIALBACKGROUND_2025_SEASON19 = 4,',
+      '    LC_SPECIAL_BACKGROUND_2024_GLOBAL_GOFEST_SUN_ULTRA_WORMHOLE_001 = 5,',
+      '    LC_SPECIALBACKGROUND_KR2025_LOTTE_01 = 6,',
+      '    LC_2026_LATW_HO_OH = 7,',
+      '    LC_POKELID_MIE = 8,',
+      '    LC_SPECIALBACKGROUND_S24_SEP_2026 = 9,',
+      '    LC_SPECIALBACKGROUND_2025_S19 = 10',
+      '  }',
+      '}',
+    ].join('\n'),
+  );
+
+  expect(names).toEqual({
+    1: '2023 NYC GO Fest',
+    2: '2024 MLB 1',
+    3: '2024 MLB 8',
+    4: '2025 Season 19',
+    5: '2024 Global GO Fest Sun Ultra Wormhole',
+    6: 'KR 2025 Lotte',
+    7: '2026 LATW Ho-Oh',
+    8: 'Poké Lid Mie',
+    9: 'Season 24 Sep 2026',
+
+    // Read off another card's name too, so given its number.
+    10: '2025 Season 19 (#10)',
+
+    // `UNNUMBERED_CARDS`, filling the gap the package leaves.
+    340: 'Día de los Muertos 2026',
+  });
+});
+
+test('a background’s picture is the one its template names, and a card with no template has none', () => {
+  const typings = [
+    'namespace Rpc {',
+    '  enum LocationCard {',
+    '    LOCATION_CARD_UNSET = 0,',
+    '    LC_2023_BARCELONA_CITYSAFARI_001 = 7,',
+    '    LC_SPECIALBACKGROUND_2025_SEASON19 = 108,',
+    '    LC_2024_MLB_001 = 29',
+    '  }',
+    '}',
+  ].join('\n');
+
+  const card = (locationCard: string, imageUrl?: string) => ({
+    templateId: locationCard,
+    data: { locationCardSettings: { locationCard, imageUrl } },
+  });
+
+  expect(
+    backgroundImagesOf(typings, [
+      card('LC_2023_BARCELONA_CITYSAFARI_001', 'lc_CitySafari2023_barcelona_2023'),
+      card('LC_SPECIALBACKGROUND_2025_SEASON19'),
+      card('LC_NOT_IN_THE_ENUM', 'lc_elsewhere'),
+    ]),
+  ).toEqual({ 7: 'lc_CitySafari2023_barcelona_2023' });
+
+  // Spelt as the listing spells the file, where the game master's capitals differ, and as the game master spells a
+  // picture the listing lacks.
+  expect(
+    backgroundImagesOf(
+      typings,
+      [
+        card('LC_2023_BARCELONA_CITYSAFARI_001', 'lc_citysafari2023_barcelona_2023'),
+        card('LC_2024_MLB_001', 'lc_MLB_missing'),
+      ],
+      new Set(['lc_CitySafari2023_barcelona_2023.png', 'lc_MLB_other.png']),
+    ),
+  ).toEqual({ 7: 'lc_CitySafari2023_barcelona_2023', 29: 'lc_MLB_missing' });
+});
+
+test("a background's effect is the game master's `vfxAddress`, where it names one", () => {
+  const typings = [
+    'namespace Rpc {',
+    '  enum LocationCard {',
+    '    LOCATION_CARD_UNSET = 0,',
+    '    LC_2023_BARCELONA_CITYSAFARI_001 = 7,',
+    '    LC_SPECIALBACKGROUND_2025_SEASON19 = 108,',
+    '  }',
+    '}',
+  ].join('\n');
+
+  expect(
+    backgroundEffectsOf(typings, [
+      {
+        templateId: 'LC_SPECIALBACKGROUND_2025_SEASON19',
+        data: {
+          locationCardSettings: {
+            locationCard: 'LC_SPECIALBACKGROUND_2025_SEASON19',
+            imageUrl: 'sb_Season19_DelightfulDays',
+            vfxAddress: 'bgfx_DelightfulDays',
+          },
+        },
+      },
+      {
+        templateId: 'LC_2023_BARCELONA_CITYSAFARI_001',
+        data: { locationCardSettings: { locationCard: 'LC_2023_BARCELONA_CITYSAFARI_001', imageUrl: 'lc_barcelona' } },
+      },
+    ]),
+  ).toEqual({ 108: 'bgfx_DelightfulDays' });
+});
+
+test('the game masters the site and the tests ship name each background as the installed package does', () => {
+  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const installed = backgroundNamesOf(
+    readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.d.ts'), 'utf8'),
+  );
+
+  expect(site.backgroundNames).toEqual(installed);
+  expect(DATA.backgroundNames).toEqual(installed);
+});
