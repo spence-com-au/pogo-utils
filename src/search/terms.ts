@@ -804,7 +804,7 @@ const EVER_BUDDIED = 1;
  * No form is named, the search having no way to ask for one. That costs nothing for Dialga and Palkia: the game master
  * teaches no form of either Roar of Time or Spacial Rend, by a TM, an Elite TM or a change of form, so every one that
  * holds it is legacy. `data/game-master.json` lists both on the Origin Formes only because `GRANTED` in
- * `src/core/node/download.mts` adds what those in storage hold. But a Therian Tornadus, Thundurus or Landorus taught
+ * `src/core/node/templates.mts` adds what those in storage hold. But a Therian Tornadus, Thundurus or Landorus taught
  * its storm by an Elite TM shows beside the Incarnate ones that are legacy.
  */
 export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
