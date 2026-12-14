@@ -400,3 +400,43 @@ test.each([
     report.events.filter((line) => line.startsWith('own: Zeraora') || line.startsWith('own: switching to Zeraora')),
   ).toEqual(told);
 });
+
+/**
+ * Charizard against Quaquaval as in `run-shields.test.mts`, its banner after the prompt's, with every line of OCR the
+ * banner is read by failing. A banner not read is told and tried again on the next look, the battle going on to its
+ * win: stuck reading, it would be told once.
+ */
+test('goes on past a banner that fails to read, and looks for it again', async () => {
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      fight: { frame: fixture('battle-one-shield'), swipes: { count: 10, to: 'prompt' } },
+      prompt: { frame: fixture('shield-low'), lasts: { ms: 3000, to: 'banner' } },
+      banner: { frame: fixture('playing-banner-quaquaval'), lasts: { ms: 2000, to: 'won' } },
+    },
+    'fight',
+    () => OCR_MS,
+    0,
+    (psm) => psm === 7,
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, count: 1 }, clock, report);
+
+  expect(report.events.filter((line) => line === 'run: banner not read: OCR failed').length).toBeGreaterThan(1);
+  expect(report.events.filter((line) => line.includes(' has '))).toEqual([]);
+});
+
+// Every read of the HUD's names failing while the fight is on ends the run with the failure, rather than fighting on
+// blind.
+test('ends the run where the HUD cannot be read', async () => {
+  const { phone, clock } = scripted(
+    battleAndBack(),
+    'fight',
+    () => OCR_MS,
+    0,
+    (psm, scene) => psm === 11 && scene === 'fight',
+  );
+
+  await expect(play(phone, { mode: ULTRA, count: 1 }, clock, recorder())).rejects.toThrow('OCR failed');
+});
