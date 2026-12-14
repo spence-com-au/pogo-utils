@@ -103,12 +103,11 @@ test('says how it was caught, and the events it was caught under', () => {
   ]);
 });
 
-test('says when it was traded, and that it was where the export has no date', () => {
+test('says when it was traded, and nothing for one never traded', () => {
   const history = (over: Partial<Row>) => dialog({ ...row(1), origin: 'none', events: [], ...over })['History'];
 
-  expect(history({ traded: true, tradedAt: 1650000000000 })).toEqual(['Caught: 14 Nov 2023', 'Traded: 15 Apr 2022']);
-  expect(history({ traded: true, tradedAt: null })).toEqual(['Caught: 14 Nov 2023', 'Traded: Yes']);
-  expect(history({ traded: false, tradedAt: null })).toEqual(['Caught: 14 Nov 2023']);
+  expect(history({ tradedAt: 1650000000000 })).toEqual(['Caught: 14 Nov 2023', 'Traded: 15 Apr 2022']);
+  expect(history({ tradedAt: null })).toEqual(['Caught: 14 Nov 2023']);
 });
 
 test('says it hatched once, from its origin where the game recorded one', () => {

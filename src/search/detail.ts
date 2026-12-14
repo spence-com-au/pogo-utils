@@ -170,7 +170,7 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...text(row.events.length > 1 ? 'Events' : 'Event', row.events.map(eventTitle).join(', ')),
 
         // The export says when it was traded but not who with.
-        ...(row.tradedAt === null ? flag('Traded', row.traded) : text('Traded', dayOf(row.tradedAt, dating))),
+        ...text('Traded', row.tradedAt === null ? null : dayOf(row.tradedAt, dating)),
 
         // An egg origin already says so, but a Pokémon hatched before the game recorded origins has only this.
         ...flag('Hatched', row.hatched && row.origin !== 'egg'),
