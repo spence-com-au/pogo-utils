@@ -1005,6 +1005,10 @@ test('`regional()` finds what the Pokédex marks Regional, by species and by for
   expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), 550, 'White Striped'))).toBe(false);
   expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), 550, null))).toBe(null);
 
+  // A form on a species the Pokédex gives no variants, as Scatterbug's Meadow pattern, is the species.
+  expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), 664, 'Meadow'))).toBe(false);
+  expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), 214, 'Some Form'))).toBe(true);
+
   // A species the Pokédex lacks cannot say.
   expect(judged('regional', '', asSpecies(byForm('PikachuNormal'), null, null))).toBe(null);
 });
