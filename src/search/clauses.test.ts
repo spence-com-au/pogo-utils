@@ -443,8 +443,8 @@ test('the cap bounds the whole tree rather than the one node it is checked in', 
 /*
  * The terms the game mishandles behind a `!`. Nothing between the layout and the string negates one of these — the
  * pills carry their own, the reductions only ever drop things and `bySpecies` rules out species alone — so one
- * arrives only as a name a reader typed and turned round themselves. They are named anyway, this page's output ending
- * up in a mass transfer.
+ * arrives only as a pill the reader turned round themselves, a range or a name they typed. Each is named, this page's
+ * output ending up in a mass transfer.
  */
 
 test('a negation the game ignores is named, however the number was spelled', () => {
@@ -455,12 +455,10 @@ test('a negation the game ignores is named, however the number was spelled', () 
   }
 });
 
-test('a negated IV span is named, which is the pill a range now makes', () => {
+test('a negated IV range is named, whichever of the four shapes its span takes', () => {
   /*
-   * The note above it was written against names alone, there being no IV range when it was: `{N}hp` puts its phrase
-   * behind the span, which no `prefix` could write, so the pattern it matches was unreachable from the catalogue and
-   * only a reader typing `!1hp` by hand ever saw the caveat. Both halves are worth pinning now — that a span pill
-   * reaches it, and that it reaches it through whichever of the four shapes the boxes were filled in.
+   * `{N}hp` puts its phrase behind the span, which no `prefix` could write, so no term reaches the caveat. A typed name
+   * does, as the test above shows, and so does an IV range, in each of the four shapes its span takes.
    */
   const spans: [string, Leaf][] = [
     ['!4hp', { kind: 'range', id: 'ivhp', from: 4, to: 4, negated: true }],
@@ -619,9 +617,9 @@ test('a word a shortcut phrase swallows is named, with the span the game reads i
 test('a swallowed phrase is named as the reader will see it, negation and all', () => {
   /*
    * `Mishandled.term` is the text as it appears in the string, which is what `mishandling` honours by putting the `!`
-   * back. This stripped it to find the phrase and then reported the stripped form, so a query reading `!counter&shiny`
-   * carried a caveat pointing at `counter` — a string it does not contain. A negated nickname is also the case where a
-   * swallowed phrase is hardest to spot, the reader believing they have ruled something out.
+   * back, so a query reading `!counter&shiny` carries a caveat pointing at `!counter` and not at `counter`, a string
+   * it does not contain. A negated nickname is also the case where a swallowed phrase is hardest to spot, the reader
+   * believing they have ruled something out.
    */
   expect(clausesOf(all(named('counter', true), yes('shiny')))).toEqual({
     clauses: ['!counter', 'shiny'],
