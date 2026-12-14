@@ -71,7 +71,7 @@ test('leaves out a row with nothing to say, and a section with no rows left', ()
 
   expect(sections['Moves']).toBeUndefined();
   expect(sections['Status']).toBeUndefined();
-  expect(sections['Stats']).not.toContain(expect.stringMatching(/^Size/));
+  expect(sections['Stats']).not.toContainEqual(expect.stringMatching(/^Size/));
   expect(sections['Identity']).toEqual(['Species: Pikachu', 'Types: Electric']);
   expect(sections['History']).toEqual(['Caught: 14 Nov 2023']);
 });
@@ -100,7 +100,7 @@ test('names a costume the export settled on, and every one it might be where it 
   expect(dialog({ ...row(1), costume: ['Jan 2020', 'Party Hat'] })['Identity']).toContain(
     'Costume: One of: Jan 2020, Party Hat',
   );
-  expect(dialog({ ...row(1), costume: null })['Identity']).not.toContain(expect.stringMatching(/^Costume/));
+  expect(dialog({ ...row(1), costume: null })['Identity']).not.toContainEqual(expect.stringMatching(/^Costume/));
 });
 
 test('shows the level with its boost, as the game and the CP do', () => {
