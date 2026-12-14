@@ -22,21 +22,15 @@
  */
 
 import { Fragment } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
-import { gameData } from '../core/browser/fetch.js';
-import type { GameData } from '../core/game-master.mts';
-import { said } from '../errors.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
-import { useInventory } from '../inventory-store.js';
-import { copyHint } from '../platform.js';
+import { replaceQuery } from '../router.js';
 import { unquoted } from '../search/atoms.js';
-import { copyable, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
-import { forgetStoredSort } from '../search/results.js';
-import { settled, withGroup, type View } from '../search/view.js';
+import { clausesOf, readsAsSpecies } from '../search/clauses.js';
+import { tints } from '../search/complete.js';
 import {
   allFilters,
-  expanded,
   isReference,
   loadCollapsed,
   lookup,
@@ -45,52 +39,20 @@ import {
   storeCollapsed,
   toggled,
 } from '../search/filters.js';
-import { judging } from '../search/judge.js';
-import { current } from '../search/optimise.js';
-import { read } from '../search/parse.js';
-import { replaceQuery } from '../router.js';
-import { ticked } from '../ticked.js';
-import { stepped, tabbed } from '../search/species.js';
-import type { Judge } from '../search/stand-in.js';
-import { BUILT_IN_FILTERS, RANGES_BY_ID, type Range } from '../search/terms.js';
-import {
-  boxText,
-  entered,
-  isShut,
-  outlives,
-  pick,
-  pickable,
-  readBound,
-  written,
-  type Edge,
-  type Held,
-  type Typed,
-} from '../search/controls.js';
 import { asLayout, layoutOf } from '../search/layout.js';
-import { clausesOf, readsAsSpecies } from '../search/clauses.js';
-import {
-  awaiting,
-  browse,
-  finished,
-  hint,
-  joined,
-  keptBy,
-  offers,
-  ownedBy,
-  possible,
-  restOf,
-  startsClause,
-  taken,
-  tints,
-  wordAt,
-  type Completion,
-  type Owned,
-  type Word,
-} from '../search/complete.js';
+import { current } from '../search/optimise.js';
+import { copyable, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
+import { forgetStoredSort } from '../search/results.js';
+import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
+import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
+import { settled, withGroup, type View } from '../search/view.js';
+import { ticked } from '../ticked.js';
+import { pathAttribute, useSpanBounds } from './search-bounds.js';
 import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
+import { useCopy, useExport } from './search-hooks.js';
 import { Results } from './search-results.js';
-import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
+import { useTypeahead } from './search-typeahead.js';
 
 const SAVE_ICON = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z';
 
@@ -105,37 +67,8 @@ const HELP_ICON = 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 
  */
 const DEFAULT_COLLAPSED: readonly string[] = ['filters'];
 
-/**
- * How long a reader has to stop typing in the box before what is there is read, in milliseconds. Long enough to sit
- * between the keys of a word, short enough that a pause to look at the results finds them up to date.
- */
-const IDLE = 800;
-
-/** What the space under the box says once a row is taken: how to go on to another term. */
-const NEXT = 'Type `&` to add another term, or `,` to match either.';
-
 /** Names run together as the page's English reads them: `a`, `b` and `c`. */
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
-
-/** A path as a key. */
-const pathAttribute = (path: Path) => path.join('.');
-
-/** What each end of a span is called, which is the whole of what its box needs beyond the range's own two limits. */
-const EDGES: Record<Edge, string> = { from: 'lowest', to: 'highest' };
-
-/**
- * A span pill with one of its ends written, or both where it is shut. Anything else is handed back as it is: a box's
- * path names its own pill, which the narrowing says rather than a cast asserting it.
- */
-function withBound(node: Node, edge: Edge, bound: number | null, shut: boolean): Node {
-  if (node.kind !== 'range') {
-    return node;
-  }
-
-  const [from, to] = written(edge, bound, node.from, node.to, shut);
-
-  return { ...node, from, to };
-}
 
 /**
  * The state a link describes, laid out as the box draws it.
@@ -176,76 +109,11 @@ function tinted(text: string) {
 export default function SearchPage({ query: fragment }: { query: string }) {
   const [state, setState] = useState<State>(() => arrived(fragment));
 
-  /** The span pill's box being typed in, if any — `boxText` says why that is worth a piece of state. */
-  const [typedBound, setTypedBound] = useState<Typed | null>(null);
-
-  /** The span pill the focus is in, and whether it shows both ends — `Held` says why that is held rather than read. */
-  const [heldSpan, setHeld] = useState<Held | null>(null);
-
-  /** Whether the dash is moving the focus to a shut span's second end, which asks for it as Tab from the first does. */
-  const askedRef = useRef(false);
-
-  /**
-   * The reader's own text in the box: what they are typing, or what they typed last and want kept for next time where
-   * that is a different thing from what the game sees. Why a piece of state is worth it: the composed string has any
-   * brackets rewritten out, and this keeps them, so the next time the box is typed in it shows them again. A pill
-   * edit, `arrange` or a fragment load is the only thing that replaces it, since the typed form no longer describes the
-   * tree: `arrange` with a built-in filter's own text, the others with nothing.
-   */
-  const [raw, setRaw] = useState('');
-
   /** Whether the box is being typed in, which is the text field rather than the pills. */
   const [editing, setEditing] = useState(false);
 
-  /** Why the text in the box cannot be read as a query. Null while it reads cleanly. */
-  const [rawError, setRawError] = useState<string | null>(null);
-
-  /** The rows offered for the word at the caret, which word that is, and the row the arrow keys or Tab are on. */
-  const [offered, setOffered] = useState<readonly Completion[]>([]);
-  const [word, setWord] = useState<Word | null>(null);
-  const [active, setActive] = useState(-1);
-
-  /**
-   * Whether a row was just taken and nothing typed since, when the space under the box says how to add another term:
-   * the list has closed, and a reader who has not met `&` has nothing on screen to tell them what comes next.
-   */
-  const [picked, setPicked] = useState(false);
-
-  /** Where the caret goes once the box has drawn the text it belongs in: into a box just opened, or after a row. */
-  const [caretAt, setCaretAt] = useState<number | null>(null);
-
-  const { rows } = useInventory();
-
-  /**
-   * The game data the export was read against, fetched once by the read and so answered from memory here, and the
-   * judge over the export's Pokémon: the results are what it finds, and inside an atom's brackets the box offers the
-   * names on the Pokémon the rest of the query finds. With no export open it is fetched once the box is opened instead,
-   * for the costumes and forms the box offers in place of the export's.
-   */
-  const [data, setData] = useState<GameData | null>(null);
-  const held = rows !== null;
-
-  useEffect(() => {
-    if (held || editing) {
-      gameData().then(setData, (cause: unknown) =>
-        console.error(`game data: ${said(cause)} — ${held ? 'no results to show' : 'no costumes or forms to offer'}`),
-      );
-    }
-  }, [held, editing]);
-
-  /**
-   * The costumes, forms, nicknames, tags, events and balls the export holds, which the values of the six atoms that
-   * look for a name are offered from. While no export is open, every costume, form and ball the game has.
-   */
-  const owned = useMemo(() => (rows === null ? possible(data) : ownedBy(rows)), [rows, data]);
-
-  const judge = useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]);
-
-  /**
-   * The names the last atom was offered from, and what narrowed them: typing a value changes nothing beside the atom,
-   * so the export is judged again only once the caret is in another atom or the rest of the query changes.
-   */
-  const keptRef = useRef<{ judge: Judge; rest: string; owned: Owned } | null>(null);
+  const { rows, data, owned, judge } = useExport(editing);
+  const bounds = useSpanBounds();
 
   /** What the Filters panel and the saving dialog share: the saved lists and whether a write of them was refused. */
   const filters = useFilters();
@@ -268,30 +136,27 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const [collapsed, setCollapsed] = useState<readonly string[]>(() => loadCollapsed() ?? DEFAULT_COLLAPSED);
 
-  const [copyLabel, setCopyLabel] = useState('Copy');
-
-  const inputRef = useRef<HTMLInputElement>(null);
-  const tintsRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
   const namingRef = useRef<HTMLDialogElement>(null);
   const helpRef = useRef<HTMLDialogElement>(null);
 
-  /** *Type to add*, which a keyboard reader leaving the box with Enter or Escape lands back on. */
-  const addRef = useRef<HTMLButtonElement>(null);
-  const refocusRef = useRef(false);
-
-  /** The pause `IDLE` is waiting out in the box, if one is running. */
-  const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  /**
-   * The hidden element *Copy*'s clipboard fallback selects from, which is a `<code>` that always holds `query`
-   * whatever the box is showing: the reader is told to press Ctrl+C over the string the game reads rather than over
-   * their own brackets.
-   */
-  const copyRef = useRef<HTMLElement>(null);
-
   const { query, unshortened, rewrites, lossy, error, localOnly, unknown, mishandled } = current(state, known);
   const root = layoutOf(state.tree);
+
+  const typing = useTypeahead({
+    editing,
+    setEditing,
+    setTree: (tree) => setState((was) => ({ ...was, tree })),
+    dropTyped: bounds.dropTyped,
+    known,
+    named,
+    unshortened,
+    rows,
+    data,
+    judge,
+    owned,
+  });
+
+  const copying = useCopy(query);
 
   /** Whether the search fits only with its names read as species, which the line under the box says. */
   const asSpecies = readsAsSpecies(state.tree, known);
@@ -335,130 +200,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   // The order an earlier visit kept in storage, which the link carries now.
   useEffect(forgetStoredSort, []);
 
-  useEffect(() => {
-    document.getElementById(`suggestion-${active}`)?.scrollIntoView({ block: 'nearest' });
-  }, [active]);
-
   /**
-   * An atom's values offered again once what they come from changes under the caret: the game master landing after the
-   * reader has already typed `costume(`, or an export opened while they type.
-   */
-  useEffect(() => {
-    const input = inputRef.current;
-
-    if (input !== null && word?.atom !== undefined) {
-      offer(input.value, input.selectionStart ?? input.value.length, false);
-    }
-  }, [owned]);
-
-  /**
-   * The caret put where it was asked for, once the text it belongs in is in the box. A layout effect, so the reader
-   * never sees a frame with the caret at the end of a word it was meant to sit in front of.
-   */
-  useLayoutEffect(() => {
-    const input = inputRef.current;
-
-    if (caretAt !== null && input !== null) {
-      input.focus();
-      input.setSelectionRange(caretAt, caretAt);
-      setCaretAt(null);
-    }
-  }, [caretAt]);
-
-  /** The tints held under the words they tint, however far the box has scrolled along a string longer than itself. */
-  useLayoutEffect(() => {
-    if (tintsRef.current !== null && inputRef.current !== null) {
-      tintsRef.current.scrollLeft = inputRef.current.scrollLeft;
-    }
-  });
-
-  /** A keyboard reader who left the box with Enter or Escape put back on *Type to add*, rather than on the page. */
-  useEffect(() => {
-    if (!editing && refocusRef.current) {
-      refocusRef.current = false;
-      addRef.current?.focus();
-    }
-  }, [editing]);
-
-  function closeList() {
-    setOffered([]);
-    setWord(null);
-    setActive(-1);
-    setPicked(false);
-  }
-
-  /**
-   * The rows for the word at the caret. A word not yet started is offered the kinds where the reader asked — opening
-   * the box, an arrow key, emptying the box, or a joiner just typed (`startsClause`) — and not elsewhere, or a caret
-   * moved back into the spaces of a query would cover the page with them.
-   */
-  function offer(text: string, caret: number, asked: boolean) {
-    const at = wordAt(text, caret);
-
-    setWord(at);
-    setOffered(offers(at, { ...ownedAround(text, at), filter: named }, asked || startsClause(text, caret)));
-    setActive(-1);
-    setPicked(false);
-  }
-
-  /**
-   * The names an atom at the caret is offered from: those on the Pokémon the rest of the query finds, where it narrows
-   * the atom, and the whole export's where it does not. A Pokémon the judge cannot answer for is kept, as the search
-   * may find it. With no export open, those of the game master's that the rest allows.
-   */
-  function ownedAround(text: string, at: Word | null): Owned {
-    const rest = at === null ? null : restOf(text, at);
-
-    if (rest !== null && rows === null) {
-      return possible(data, expanded(rest, known));
-    }
-
-    if (rest === null || rows === null || judge === null) {
-      return owned;
-    }
-
-    const asked = expanded(rest, known);
-    const key = JSON.stringify(asked);
-    const was = keptRef.current;
-
-    if (was?.judge === judge && was.rest === key) {
-      return was.owned;
-    }
-
-    const kept = keptBy(rows.filter((row) => judge(asked, row) !== 'no'));
-
-    keptRef.current = { judge, rest: key, owned: kept };
-
-    return kept;
-  }
-
-  /**
-   * A kind's rows in place of the list of kinds, or the kinds back in place of a kind's rows, the word at the caret
-   * left as it is. Opened from the keyboard, the arrow keys go on from where they were: on a kind's first row going in,
-   * and on the kind just left coming back out. A pointer has nothing for the keyboard to go on from.
-   */
-  function show(kind: string, keyed: boolean) {
-    const left = offered[1]?.kind;
-    const next = browse(kind);
-
-    setOffered(next);
-    setActive(!keyed ? -1 : kind === '' ? next.findIndex((row) => row.opens === left) : 1);
-
-    if (listRef.current !== null) {
-      listRef.current.scrollTop = 0;
-    }
-  }
-
-  /**
-   * The box emptied, its list closed and the pause before it is read called off. A pasted link and Clear each want all
-   * of it, or the box would go on holding what it held before.
+   * The box emptied, its list closed and the pause before it is read called off, and the span box being typed in let
+   * go. A pasted link and Clear each want all of it, or the box would go on holding what it held before.
    */
   function resetBoxes() {
-    setTypedBound(null);
-    setRaw('');
-    setRawError(null);
-    closeList();
-    settle();
+    bounds.dropTyped();
+    typing.reset();
   }
 
   /**
@@ -472,10 +220,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   function arrange(tree: Node, view?: View, text = '') {
     setState((was) => settled({ ...was, ...view, tree: layoutOf(tree) }));
-    setTypedBound(null);
-    setHeld(null);
-    setRaw(text);
-    setRawError(null);
+    bounds.dropTyped();
+    bounds.dropHeld();
+    typing.setRaw(text);
+    typing.setRawError(null);
   }
 
   /**
@@ -506,11 +254,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    */
   const edit = (change: (tree: Group) => Node) => {
     setState((was) => ({ ...was, tree: asLayout(change(layoutOf(was.tree))) ?? was.tree }));
-    setRaw('');
+    typing.setRaw('');
 
     const tried = change(layoutOf(state.tree));
 
-    setRawError(asLayout(tried) === null ? clausesOf(tried, known).error : null);
+    typing.setRawError(asLayout(tried) === null ? clausesOf(tried, known).error : null);
   };
 
   /**
@@ -525,398 +273,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     resetBoxes();
   }
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(query);
-      setCopyLabel('Copied');
-    } catch {
-      const node = copyRef.current;
-
-      if (node !== null) {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-
-        const selection = getSelection();
-
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      }
-
-      setCopyLabel(copyHint(navigator));
-    }
-  }
-
   function openNaming() {
     filters.setUnsaved(false);
     namingRef.current?.showModal();
-  }
-
-  useEffect(() => {
-    if (copyLabel === 'Copy') {
-      return;
-    }
-
-    const restore = setTimeout(() => setCopyLabel('Copy'), 1400);
-
-    return () => clearTimeout(restore);
-  }, [copyLabel]);
-
-  /**
-   * A typed query put in the box in place of whatever was there, once the reader stops typing or leaves the box.
-   * Replacing rather than merging, because a reader writing a whole search means that search. `replaceQuery` is
-   * `replaceState` (`router.js`), so the link in the address bar follows along and the browser's Back button leaves the
-   * page rather than stepping back through every query.
-   *
-   * **Not on every keystroke**, because nearly every keystroke is a query half written: `(pika` is a refusal. Said as
-   * each key landed, the refusal was under the box from the first character a reader typed, telling them off for a
-   * query they had not finished. So the box waits for a pause or a blur before it reads anything, a keystroke takes the
-   * last refusal away, and a joiner left at the end is read as the start of another clause rather than a mistake.
-   *
-   * **A query that does not read leaves the pills as they were**, the refusal said under the box and the results going
-   * on showing the last query that read. An emptied box clears the pills, since that is the only way the box has to say
-   * it wants nothing.
-   *
-   * Not through `arrange`, which would wipe `raw` — the reader is the one driving the tree, so their typed form stays
-   * as it is and the next time they type it shows again.
-   */
-  function importTyped(text: string) {
-    const done = finished(text);
-
-    if (done.trim() === '') {
-      setRawError(null);
-      setState((was) => ({ ...was, tree: emptyState().tree }));
-      setTypedBound(null);
-
-      return;
-    }
-
-    const { tree, error: readError } = read(done);
-    const laid = tree === null ? null : asLayout(tree);
-
-    // A tree that parsed but will not lay out is one spreading past what a search box takes, which the composer says.
-    setRawError(tree === null ? readError : laid === null ? clausesOf(tree, known).error : null);
-
-    if (laid !== null) {
-      setState((was) => ({ ...was, tree: layoutOf(laid) }));
-      setTypedBound(null);
-    }
-  }
-
-  /** Calls off the pause before the box is read, if one is running. */
-  function settle() {
-    if (idleRef.current !== null) {
-      clearTimeout(idleRef.current);
-      idleRef.current = null;
-    }
-  }
-
-  // A pause outliving the page would read a query into a box nobody is looking at.
-  useEffect(() => settle, []);
-
-  /**
-   * New text in the box, read once the reader pauses. A pause with the caret between the brackets of an empty atom
-   * waits for the next one, the reader having taken an atom's row and not yet typed its value; leaving the box reads it
-   * all the same.
-   */
-  function typeText(text: string) {
-    setRaw(text);
-    setRawError(null);
-    settle();
-
-    const pause = () => {
-      idleRef.current = setTimeout(() => {
-        if (awaiting(text, inputRef.current?.selectionStart ?? text.length)) {
-          pause();
-        } else {
-          idleRef.current = null;
-          importTyped(text);
-        }
-      }, IDLE);
-    };
-
-    pause();
-  }
-
-  /**
-   * The box turned to text, with the caret at the end of an `&` waiting for the next clause and the catalogue offered
-   * for it. Seeded from the arrangement spelled out only where the reader has no text of their own, so brackets they
-   * typed last time come back with them. *Compact*'s rewrites are deliberately left out — seeding from `query` with it
-   * on would hand `charmander` → `4` back to the next read and replace the pill.
-   *
-   * Text that was refused gets no `&`: the reader is coming back to mend it, and one after an open `(pika` would land
-   * inside the bracket.
-   */
-  function startTyping() {
-    const seed = raw === '' ? unshortened : raw;
-    const text = rawError === null ? joined(seed) : seed;
-
-    setRaw(text);
-    setEditing(true);
-    setCaretAt(text.length);
-    offer(text, text.length, true);
-  }
-
-  /**
-   * The box back to pills: whatever is still waiting to be read is read now, and the `&` that was waiting for a clause
-   * that never came is dropped, as is a `cp` or an `@1` left without its number or its move.
-   */
-  function stopTyping() {
-    if (idleRef.current !== null) {
-      settle();
-      importTyped(raw);
-    }
-
-    setRaw(finished(raw));
-    setEditing(false);
-    closeList();
-  }
-
-  /**
-   * A row taken in place of the word it was offered for, or the list a kind's row opens. An atom's row leaves the caret
-   * between its brackets, where the list goes straight on to the values it could hold, or says what goes there, and a
-   * range's or a move slot's leaves it where the number or the move goes, and says what that looks like.
-   */
-  function take(row: Completion, keyed = false) {
-    if (row.opens !== undefined) {
-      show(row.opens, keyed);
-
-      return;
-    }
-
-    if (word === null) {
-      closeList();
-
-      return;
-    }
-
-    const after = taken(raw, word, row);
-    const next = wordAt(after.text, after.caret);
-
-    typeText(after.text);
-    setCaretAt(after.caret);
-
-    if (next?.atom !== undefined) {
-      offer(after.text, after.caret, true);
-    } else if (hint(after.text, next) !== undefined) {
-      // A range or a move slot, which wants its number or its move next: no rows, and what goes there said under them.
-      setOffered([]);
-      setWord(next);
-      setActive(-1);
-      setPicked(false);
-    } else {
-      closeList();
-      setPicked(true);
-    }
-  }
-
-  function onKeyDown(event: KeyboardEvent) {
-    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-
-    if (step !== 0) {
-      event.preventDefault();
-
-      if (offered.length === 0) {
-        offer(raw, inputRef.current?.selectionStart ?? raw.length, true);
-      } else {
-        setActive(stepped(active, step, offered.length));
-      }
-
-      return;
-    }
-
-    // Into the rows and down them, or back up with Shift; past either end the focus leaves the box as Tab would.
-    if (event.key === 'Tab') {
-      const next = tabbed(active, event.shiftKey, offered.length);
-
-      if (next !== undefined) {
-        event.preventDefault();
-        setActive(next);
-      } else if (idleRef.current !== null) {
-        /*
-         * Leaving the box: whatever is still waiting to be read is read now rather than on the blur, since the browser
-         * picks the next button as the key lands, and *Copy* and *Save* are off until there is a search to copy or
-         * save. Preact draws the change in a microtask, which runs before the browser moves the focus.
-         */
-        settle();
-        importTyped(raw);
-      }
-
-      return;
-    }
-
-    if (event.key === 'Enter') {
-      event.preventDefault();
-
-      const row = offered[active];
-
-      if (row) {
-        take(row, true);
-      } else {
-        refocusRef.current = true;
-        inputRef.current?.blur();
-      }
-
-      return;
-    }
-
-    if (event.key === 'Escape') {
-      event.preventDefault();
-
-      // Out of a kind's rows and back to the kinds, before the list closes and the box is left.
-      if (offered[0]?.opens === '') {
-        show('', true);
-      } else if (offered.length > 0) {
-        closeList();
-      } else {
-        refocusRef.current = true;
-        inputRef.current?.blur();
-      }
-
-      return;
-    }
-
-    // A caret moved off the word the list was offered for would have a row replace the wrong text.
-    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-      closeList();
-    }
-  }
-
-  /**
-   * One end of a span pill, which is a dropdown of names where the range has them and a box to type a number into
-   * where it does not. The box shows the reader's own text while their caret is in it, and the bound once it has
-   * left, which `boxText` gives the reason for; a dropdown has neither, and says why below.
-   *
-   * The box's greyed-out limit is its own `min` or `max` rather than a second spelling of one. It is a limit the
-   * input enforces, so a placeholder transcribed separately would be free to advertise one the input refuses and
-   * nothing would fail.
-   */
-  function renderBound(
-    path: Path,
-    range: Range,
-    edge: Edge,
-    bound: number | null,
-    other: number | null,
-    shut: boolean,
-  ) {
-    const write = (value: string) =>
-      edit((tree) => update(tree, path, (node) => withBound(node, edge, readBound(value, range), shut)));
-
-    /*
-     * A range whose values the game names picks from them rather than taking digits: `buddy2` is a Good Buddy and a
-     * reader cannot be expected to know that, where a CP of 1500 says what it is. A pill the reader has just added
-     * has both ends on the blank option and so goes on asking nothing at all, which both ends picked by default would
-     * have ended.
-     *
-     * That option names the absence rather than the end it sits on, as the Pokédex's own selects do with *All
-     * generations*: a `select` has no placeholder, so `lowest` there read as a value that had been chosen and said the
-     * opposite of what the pill was doing. `EDGES` still names the end, in the label a screen reader reaches it by.
-     *
-     * No `typedBound` here, that being for digits arriving one at a time: a pick is a whole value or none.
-     */
-    if (range.levels) {
-      return (
-        <select
-          value={bound === null ? '' : String(bound)}
-          aria-label={`${range.label}, ${EDGES[edge]}`}
-          onChange={(event) => {
-            const level = readBound(event.currentTarget.value, range);
-
-            // A level past the other end carries that end along, which `pick` says more of.
-            edit((tree) =>
-              update(tree, path, (node) => {
-                if (node.kind !== 'range') {
-                  return node;
-                }
-
-                const [from, to] = pick(edge, level, node.from, node.to, shut);
-
-                return { ...node, from, to };
-              }),
-            );
-          }}
-        >
-          {pickable(range, edge, bound, other, shut).map(({ level, name }) => (
-            <option key={level ?? 'any'} value={level === null ? '' : String(level)}>
-              {level === null ? name : `${level} ${name}`}
-            </option>
-          ))}
-        </select>
-      );
-    }
-
-    const floor = String(range.min ?? 0);
-    const ceiling = String(range.max);
-
-    return (
-      <input
-        type="number"
-        min={floor}
-        max={ceiling}
-        placeholder={edge === 'from' ? floor : ceiling}
-        value={boxText(typedBound, path, edge, bound)}
-        aria-label={`${range.label}, ${EDGES[edge]}`}
-        onInput={(event) => {
-          const { value } = event.currentTarget;
-
-          setTypedBound({ path, edge, text: value });
-          write(value);
-        }}
-        onBlur={() => setTypedBound(null)}
-      />
-    );
-  }
-
-  /**
-   * A span pill's two ends, or the one box that moves both where the span is shut, which `Held` says the reason for.
-   * The second end of a shut span is hidden rather than left out, so Tab still reaches it and opens the pill as it
-   * takes the focus; the dash is the way there by pointer, and pressing it moves the focus across.
-   */
-  function renderBounds(path: Path, range: Range, from: number | null, to: number | null) {
-    const key = pathAttribute(path);
-    const shut = isShut(heldSpan, key, from, to);
-
-    return (
-      <span
-        class={shut ? 'bounds shut' : 'bounds'}
-        onFocusIn={(event) => {
-          const bounds = event.currentTarget;
-          const edge = (event.target as Element).closest('.bounds > :last-child') === null ? 'from' : 'to';
-          const asked = askedRef.current || event.relatedTarget === bounds.firstElementChild;
-          const landed = entered(heldSpan, key, edge, from, to, asked);
-
-          askedRef.current = false;
-          setHeld(landed.held);
-
-          if (landed.redirect) {
-            (bounds.firstElementChild as HTMLElement | null)?.focus();
-          }
-        }}
-        onFocusOut={(event) => {
-          const inside = event.currentTarget.contains(event.relatedTarget as globalThis.Node | null);
-
-          if (!outlives(inside, document.hasFocus())) {
-            setHeld(null);
-          }
-        }}
-      >
-        {renderBound(path, range, 'from', from, to, shut)}
-        <span
-          class="dash"
-          title={shut ? 'Add a second end' : undefined}
-          onMouseDown={(event) => {
-            if (shut) {
-              // Before the first box blurs, so the focus moves within the pill rather than out and back in.
-              event.preventDefault();
-              askedRef.current = true;
-              (event.currentTarget.nextElementSibling as HTMLElement | null)?.focus();
-            }
-          }}
-        >
-          –
-        </span>
-        {renderBound(path, range, 'to', to, from, false)}
-      </span>
-    );
   }
 
   /**
@@ -957,7 +316,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <span class="name">{leafLabel(leaf)}</span>
         </button>
 
-        {range && leaf.kind === 'range' && renderBounds(path, range, leaf.from, leaf.to)}
+        {range && leaf.kind === 'range' && bounds.renderBounds(edit, path, range, leaf.from, leaf.to)}
 
         {/* A `filter(…)` it can find opens up into what the filter holds, for the reader to change it. */}
         {reference !== null && !missing && (
@@ -1007,14 +366,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     );
   }
 
-  const activeRow = offered[active];
-
-  /**
-   * What is said under the list: the help of the row the keyboard is on, or, with no row to offer between an atom's
-   * brackets or after a range's phrase, what goes there.
-   */
-  const footer =
-    activeRow?.help ?? (offered.length === 0 ? (hint(raw, word) ?? (picked ? NEXT : undefined)) : undefined);
+  const { raw, rawError, offered, active, activeRow, footer } = typing;
 
   return (
     <>
@@ -1039,13 +391,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 {/*
                  * The words tinted, under an input whose own text is drawn over them. The input cannot colour part of
                  * its value, so this holds the same text in the same face, transparent, and paints a background behind
-                 * each word; `useLayoutEffect` above keeps the two scrolled alike.
+                 * each word; `useTypeahead` keeps the two scrolled alike.
                  */}
-                <div ref={tintsRef} class="tints" aria-hidden="true">
+                <div ref={typing.tintsRef} class="tints" aria-hidden="true">
                   {tinted(raw)}
                 </div>
                 <input
-                  ref={inputRef}
+                  ref={typing.inputRef}
                   id="query"
                   type="text"
                   value={raw}
@@ -1062,19 +414,19 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   onInput={(event) => {
                     const { value, selectionStart } = event.currentTarget;
 
-                    typeText(value);
+                    typing.typeText(value);
 
                     // Emptying the box puts it back as it was on opening, kinds and all.
-                    offer(value, selectionStart ?? value.length, value.trim() === '');
+                    typing.offer(value, selectionStart ?? value.length, value.trim() === '');
                   }}
-                  onKeyDown={onKeyDown}
-                  onClick={closeList}
+                  onKeyDown={typing.onKeyDown}
+                  onClick={typing.closeList}
                   onScroll={(event) => {
-                    if (tintsRef.current !== null) {
-                      tintsRef.current.scrollLeft = event.currentTarget.scrollLeft;
+                    if (typing.tintsRef.current !== null) {
+                      typing.tintsRef.current.scrollLeft = event.currentTarget.scrollLeft;
                     }
                   }}
-                  onBlur={stopTyping}
+                  onBlur={typing.stopTyping}
                 />
 
                 {/*
@@ -1093,7 +445,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 >
                   {/* [html-validate-disable-next prefer-native-element -- a select cannot be a combobox's popup] */}
                   <ul
-                    ref={listRef}
+                    ref={typing.listRef}
                     class="suggestions"
                     id="suggestions"
                     role="listbox"
@@ -1112,7 +464,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                           role="option"
                           class={row.opens === '' ? 'back' : row.opens === undefined ? undefined : 'opens'}
                           aria-selected={index === active}
-                          onMouseDown={() => take(row)}
+                          onMouseDown={() => typing.take(row)}
                         >
                           <span class="called">{row.label}</span>
                           {row.note !== undefined && <span class="note">{row.note}</span>}
@@ -1130,7 +482,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class="pills"
                 onClick={(event) => {
                   if (event.target === event.currentTarget) {
-                    startTyping();
+                    typing.startTyping();
                   }
                 }}
               >
@@ -1141,7 +493,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   </Fragment>
                 ))}
 
-                <button ref={addRef} type="button" class="add" onClick={startTyping}>
+                <button ref={typing.addRef} type="button" class="add" onClick={typing.startTyping}>
                   Type to add…
                 </button>
               </div>
@@ -1158,7 +510,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
              * The node *Copy*'s clipboard fallback selects from, hidden. Holds `query` whatever the box is showing.
              * `aria-hidden` stops the screen reader naming it a second time — the live region above says it already.
              */}
-            <code ref={copyRef} class="sr" aria-hidden="true">
+            <code ref={copying.ref} class="sr" aria-hidden="true">
               {query}
             </code>
             <span class="buttons">
@@ -1168,13 +520,17 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                */}
               <button
                 type="button"
-                class={copyLabel === 'Copy' ? 'copy' : 'copy done'}
-                aria-label={copyLabel}
-                title={copyLabel}
+                class={copying.label === 'Copy' ? 'copy' : 'copy done'}
+                aria-label={copying.label}
+                title={copying.label}
                 disabled={!copyable({ query, error, localOnly, unknown })}
-                onClick={copy}
+                onClick={copying.copy}
               >
-                {copyLabel === 'Copy' ? icon(COPY_ICON) : copyLabel === 'Copied' ? icon(DONE_ICON) : copyLabel}
+                {copying.label === 'Copy'
+                  ? icon(COPY_ICON)
+                  : copying.label === 'Copied'
+                    ? icon(DONE_ICON)
+                    : copying.label}
               </button>
 
               <button
