@@ -113,9 +113,11 @@ const live = (use: Pick<Use, 'pid' | 'started'>) => stat(use.pid)?.[STARTED] ===
  * The lease database, somewhere only this user can write. Where `XDG_RUNTIME_DIR` is unset, as under `sudo -u` or an
  * ssh login without pam_systemd, that is the home directory rather than the temporary one, which every user shares, so
  * another could make the directory first, to keep this one out of it or to fill it with leases that refuse the phone.
+ * An empty one counts as unset, since it would otherwise put the database in each command's working directory, apart
+ * from every other worktree's.
  */
 function open(): DatabaseSync {
-  const dir = join(process.env.XDG_RUNTIME_DIR ?? join(homedir(), '.cache'), 'pogo-utils');
+  const dir = join(process.env.XDG_RUNTIME_DIR || join(homedir(), '.cache'), 'pogo-utils');
   mkdirSync(dir, { recursive: true });
   const db = new DatabaseSync(join(dir, 'adb-lease.sqlite'), { timeout: 10_000 });
 
