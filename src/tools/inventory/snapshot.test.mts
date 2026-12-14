@@ -380,8 +380,8 @@ test('a background is a location’s or an event’s by the game master, and unk
       DATA,
     )[0]?.backgroundArt;
 
-  expect(art(224)).toBe('backgrounds/gotour2026mega.webp');
-  expect(art(66)).toBeNull();
+  expect(art(224)).toBe('backgrounds/sb-go-tour-2026-mega.webp');
+  expect(art(424)).toBeNull();
   expect(art(100_000)).toBeNull();
   expect(shown({ locationCard: 7 })).toBe('location');
   expect(shown({ locationCard: 108 })).toBe('special');
