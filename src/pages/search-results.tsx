@@ -1232,12 +1232,15 @@ export function Results({
 
       {/*
        * The Pokémon the game data does not know yet, which the search could not judge and the cards leave out. Said
-       * outside the fold, since a reader counting on the cards needs it whether or not they are shown.
+       * outside the fold, since a reader counting on the cards needs it whether or not they are shown. A search the
+       * game cannot read is not sent there, and the stand-in finds the cards alone, so neither finds them.
        */}
       {found.unknown.length > 0 && (
         <p class="empty">
-          Not checked: {counted(found.unknown.length)} the site doesn't know yet. Run this search in the game to include{' '}
-          {found.unknown.length === 1 ? 'it' : 'them'}.
+          Not checked: {counted(found.unknown.length)} the site doesn't know yet.{' '}
+          {local
+            ? `${found.unknown.length === 1 ? "It isn't" : "They aren't"} among these.`
+            : `Run this search in the game to include ${found.unknown.length === 1 ? 'it' : 'them'}.`}
         </p>
       )}
 
