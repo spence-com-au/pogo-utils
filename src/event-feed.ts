@@ -163,8 +163,12 @@ export function vendable(raw: unknown, previous: ReadonlyMap<string, FeedDates> 
  * the feed carries no published date of its own. Optional because `data/events.json` is written by hand and an entry
  * arrives there without one, until the Vend workflow's next run stamps it; a reader treats an unstamped event the way
  * it treated every event before there were stamps, by its ID.
+ *
+ * `adopted` marks an entry `scripts/vend-feed.mts` copied into `data/events.json` when the feed dropped it, as opposed
+ * to one written by hand. A hand-written entry overrides the feed for good, but an adopted one only stands in while
+ * the feed lacks it, so the vend removes it once the feed lists its `eventID` again, and upstream's corrections show.
  */
-export type StampedEvent = FeedEvent & { added?: string };
+export type StampedEvent = FeedEvent & { added?: string; adopted?: true };
 
 /** The `added` each stamped entry carries, by `eventID`. */
 export function stampsOf(events: readonly Pick<StampedEvent, 'eventID' | 'added'>[]) {
