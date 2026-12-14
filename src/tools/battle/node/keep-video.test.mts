@@ -5,11 +5,11 @@
  * `failing` says so, and are the real ones otherwise.
  */
 
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { keepVideo } from './keep-video.mts';
 import { type Recording } from './stream.mts';
 
@@ -41,6 +41,8 @@ vi.mock('node:fs', async (importOriginal) => {
 /** An IDR slice's NAL unit, whose first macroblock is the picture's first. */
 const PICTURE = Uint8Array.of(0, 0, 0, 1, 0x65, 0x88, 0x84, 0);
 
+const made: string[] = [];
+
 const told = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
 beforeEach(() => {
@@ -48,9 +50,23 @@ beforeEach(() => {
   told.mockClear();
 });
 
-/** A video kept at `file` in a directory of its own, the run having begun at 1000 and the clock reading 12345. */
+afterEach(() => {
+  for (const dir of made.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** Makes a directory in the system temp directory, removed after the test. */
+function scratch() {
+  const dir = mkdtempSync(join(tmpdir(), 'keep-video-'));
+  made.push(dir);
+
+  return dir;
+}
+
+/** A video kept at `file` in a temp directory of its own, the run having begun at 1000 and the clock reading 12345. */
 function keep(file = 'video.ts') {
-  const path = join(mkdtempSync(join(tmpdir(), 'keep-video-')), file);
+  const path = join(scratch(), file);
 
   return { path, kept: keepVideo(path, 1000, () => 12_345) };
 }
@@ -146,7 +162,7 @@ test('tells a failed write and a failed close apart', async () => {
 });
 
 test('throws for a file that cannot be opened, before anything is kept', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'keep-video-'));
+  const dir = scratch();
   writeFileSync(join(dir, 'file'), '');
 
   expect(() => keepVideo(join(dir, 'file', 'video.ts'), 1000, () => 12_345)).toThrow(/ENOTDIR|EEXIST/);
