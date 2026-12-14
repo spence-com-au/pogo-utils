@@ -61,7 +61,7 @@ jobs:
           - name: 'Game Master'
             vend: 'game-master'
             message: 'Update the game master'
-            files: 'data/game-master.json data/pictures data/silhouettes.json src/pokemon/evolutions.json'
+            files: 'data/backgrounds data/game-master.json data/silhouettes.json src/pokemon/evolutions.json'
           - name: 'PGSharp'
             vend: 'pgsharp'
             message: 'Update the PGSharp release'

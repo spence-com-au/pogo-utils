@@ -66,7 +66,7 @@ export const SILHOUETTES = 'data/silhouettes.json';
  * as it draws a card. In Git LFS, being some 110 MB, and under `data/`, which the build publishes whole. It ends in a
  * slash, being the directory a picture's file name is appended to.
  */
-export const PICTURES = 'data/pictures/';
+export const PICTURES = 'data/backgrounds/';
 
 /**
  * The artifact each step of `pnpm build` writes its part of the site into, and the one tree `pnpm serve` serves.
