@@ -8,6 +8,7 @@
 
 import tzlookup from 'tz-lookup';
 
+import { byCodeUnit } from '../code-unit.js';
 import COUNTRIES from '../countries.js';
 import { eachTrack, entryCoords, entryCountry, entryName, extText } from '../gpx.js';
 import { NOTHING_HIDDEN, type Hidden } from '../hidden-entries.js';
@@ -227,13 +228,5 @@ export function byName(a: { name: string }, b: { name: string }) {
   const ka = sortKey(a.name),
     kb = sortKey(b.name);
 
-  if (ka !== kb) {
-    return ka < kb ? -1 : 1;
-  }
-
-  if (a.name !== b.name) {
-    return a.name < b.name ? -1 : 1;
-  }
-
-  return 0;
+  return byCodeUnit(ka, kb) || byCodeUnit(a.name, b.name);
 }
