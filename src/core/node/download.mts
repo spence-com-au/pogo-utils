@@ -593,6 +593,15 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'TBRAYS': 'Tampa Bay Rays',
 };
 
+/**
+ * The cards whose name is given whole rather than read off the card, where the card's own words say too little:
+ * `LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001` reads `Global GO Fest DD 2025`, and its picture and effect are
+ * Eternatus's.
+ */
+const CARD_NAMES: Readonly<Record<string, string>> = {
+  LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001: 'Dark Skies',
+};
+
 /** One word of a card's name: `CARD_WORDS`'s spelling, initials kept, a count without its zeros and the rest titled. */
 function cardWord(word: string): string {
   const spelled = CARD_WORDS[word];
@@ -627,7 +636,8 @@ function yearLast(name: string): string {
  * Every background's name by its number in the `LocationCard` enum, read off the enum's own name since nothing else
  * names one: `LC_2024_MLB_008` is `MLB 8 2024`, and `LC_SPECIALBACKGROUND_2025_SEASON19` is `Season 19 2025`, the year
  * last wherever the card puts it. A card numbered `1` that no other card shares the rest of its name with drops the
- * number, which says nothing there: `LC_2023_NYC_GOFEST_001` is `NYC GO Fest 2023`.
+ * number, which says nothing there: `LC_2023_NYC_GOFEST_001` is `NYC GO Fest 2023`. A card in `CARD_NAMES` takes its
+ * name from there instead.
  *
  * Every name is one card's alone, so Search can tell the backgrounds apart by name: a name read off two cards is given
  * the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` both read `Season 18 2025`, and the
@@ -637,6 +647,12 @@ function yearLast(name: string): string {
  */
 export function backgroundNamesOf(typings: string): Record<number, string> {
   const named = [...locationCardsOf(typings)].map(([card, number]) => {
+    const whole = CARD_NAMES[card];
+
+    if (whole !== undefined) {
+      return [number, whole] as const;
+    }
+
     const bare = card.replace(/^LC_(SPECIAL_?BACKGROUND_)?/, '');
 
     // A `LATW` card ends in a species, spelled as the species is: `2026_LATW_HO_OH` is `2026 LATW Ho-Oh`.

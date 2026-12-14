@@ -378,7 +378,8 @@ test('a background is named off its card, its numbering, run-together words and 
       '    LC_POKELID_MIE = 8,',
       '    LC_SPECIALBACKGROUND_S24_SEP_2026 = 9,',
       '    LC_SPECIALBACKGROUND_2025_S19 = 10,',
-      '    LC_SPECIALBACKGROUND_CHA_2026 = 11',
+      '    LC_SPECIALBACKGROUND_CHA_2026 = 11,',
+      '    LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001 = 12',
       '  }',
       '}',
     ].join('\n'),
@@ -395,6 +396,7 @@ test('a background is named off its card, its numbering, run-together words and 
     8: 'Poké Lid Mie',
     9: 'Season 24 Sep 2026',
     11: 'World Championships 2026',
+    12: 'Dark Skies',
 
     // Read off another card's name too, so given its number.
     10: 'Season 19 2025 (#10)',
