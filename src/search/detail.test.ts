@@ -49,7 +49,7 @@ test('lays out what the export holds of a Pokémon, section by section', () => {
       'Types: Fire / Ghost',
       'Background: 2023 Barcelona City Safari',
     ],
-    History: ['Caught: 13 Sept 2020', 'Traded: Yes', 'Party Play: Caught in a party'],
+    History: ['Caught: 13 Sept 2020', 'Origin: Raid', 'Traded: Yes', 'Party Play: Caught in a party'],
     Status: ['Tags: [Trade]'],
   });
 });
@@ -65,6 +65,8 @@ test('leaves out a row with nothing to say, and a section with no rows left', ()
     size: null,
     tags: [],
     moves: { fast: null, charged: [] },
+    origin: 'none',
+    events: [],
   };
 
   const sections = dialog(bare);
@@ -84,6 +86,28 @@ test('names the background, or its kind where the game data has no name for it',
   expect(background({ background: 'location', backgroundName: null })).toBe('Background: Location background');
   expect(background({ background: null, backgroundName: null })).toBe('Background: Unknown background');
   expect(background({ background: 'none', backgroundName: null })).toBeUndefined();
+});
+
+test('says how it was caught, and the events it was caught under', () => {
+  const history = (over: Partial<Row>) => dialog({ ...row(1), ...over })['History'];
+
+  expect(history({ origin: 'wild', events: [] })).toEqual(['Caught: 14 Nov 2023', 'Origin: Wild']);
+  expect(history({ origin: 'invasion', events: ['gofest2026'] })).toContain('Origin: Team GO Rocket');
+  expect(history({ origin: 'none', events: ['safari_city_2026_munich_title'] })).toEqual([
+    'Caught: 14 Nov 2023',
+    'Event: Safari City 2026 Munich',
+  ]);
+  expect(history({ origin: null, events: ['gofest2021_day1', 'badge_gotour2022'] })).toEqual([
+    'Caught: 14 Nov 2023',
+    'Events: GO Fest 2021 Day 1, GO Tour 2022',
+  ]);
+});
+
+test('says it hatched once, from its origin where the game recorded one', () => {
+  const history = (over: Partial<Row>) => dialog({ ...row(1), events: [], ...over })['History'];
+
+  expect(history({ origin: 'egg', hatched: true })).toEqual(['Caught: 14 Nov 2023', 'Origin: Egg']);
+  expect(history({ origin: 'none', hatched: true })).toEqual(['Caught: 14 Nov 2023', 'Hatched: Yes']);
 });
 
 test('names the nickname beside the species it stands in for', () => {
