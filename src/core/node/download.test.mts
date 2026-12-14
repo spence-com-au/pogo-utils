@@ -15,7 +15,6 @@ import { DATA } from '../../testing/game-master.mts';
 import { type GameData } from '../game-master.mts';
 import { encodePng } from '../png.mts';
 import {
-  BACKGROUND_CACHE,
   backgroundEffectsOf,
   backgroundImagesOf,
   backgroundNamesOf,
@@ -24,11 +23,10 @@ import {
   cachedAs,
   cachedIcon,
   costumesOf,
-  GAME_MASTER_CACHE,
-  ICON_CACHE,
   loadGameData,
   UNNUMBERED_CARDS,
 } from './download.mts';
+import { seedCache, type Seed } from './test-cache.mts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -235,27 +233,13 @@ const PLAYER_LEVEL = {
   data: { playerLevel: { cpMultiplier: Array.from({ length: 100 }, (_, i) => 0.1 + i / 100) } },
 };
 
-interface Seed {
-  /** The string table, as alternating names and texts. */
-  strings?: string[];
-
-  /** The artwork listing. */
-  listing?: object;
-
-  /** The listing of the backgrounds' pictures. */
-  pictures?: object;
-}
-
 /**
  * What `loadGameData` makes of a game master of exactly `templates`, with the cache seeded so nothing is downloaded.
  */
-async function load(templates: object[], { strings = [], listing = { tree: [] }, pictures = { tree: [] } }: Seed = {}) {
+async function load(templates: object[], seed?: Seed) {
   const dir = mkdtempSync(join(tmpdir(), 'download-'));
 
-  writeFileSync(join(dir, GAME_MASTER_CACHE), JSON.stringify(templates));
-  writeFileSync(join(dir, 'english.json'), JSON.stringify({ data: strings }));
-  writeFileSync(join(dir, ICON_CACHE), JSON.stringify(listing));
-  writeFileSync(join(dir, BACKGROUND_CACHE), JSON.stringify(pictures));
+  seedCache(dir, templates, seed);
 
   return loadGameData(dir);
 }
