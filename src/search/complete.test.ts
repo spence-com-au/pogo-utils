@@ -526,7 +526,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
       tags: ['Keepers'],
       events: ['gofest2026', 'gofest2026_tag'],
       ball: 'Great Ball',
-      backgroundName: '2025 Season 19',
+      backgroundName: 'Season 19 2025',
     },
     {
       costume: ['Holiday 2022'],
@@ -535,7 +535,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
       tags: ['Trade', 'Keepers'],
       events: ['gofest2026'],
       ball: 'Poké Ball',
-      backgroundName: '2023 Barcelona City Safari',
+      backgroundName: 'Barcelona City Safari 2023',
     },
     {
       costume: ['Holiday 2022'],
@@ -544,7 +544,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
       tags: [],
       events: ['community_day_snivy_event_name'],
       ball: 'Poké Ball',
-      backgroundName: '2023 Barcelona City Safari',
+      backgroundName: 'Barcelona City Safari 2023',
     },
     {
       costume: null,
@@ -566,16 +566,16 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
     tag: ['Keepers', 'PvP:Great', 'Trade'],
     event: ['GO Fest 2026', 'Community Day Snivy'],
     ball: ['Poké Ball', 'Great Ball'],
-    background: ['2023 Barcelona City Safari', '2025 Season 19'],
+    background: ['Barcelona City Safari 2023', 'Season 19 2025'],
   });
 
   // A background's name is written as the game master's, but for the brackets of a name made unique, which an atom
   // would end at.
-  expect(take('background(bar|)', '2023 Barcelona City Safari', owned)).toBe('background(2023 Barcelona City Safari)|');
-  expect(take('background(18|)', '2025 Season 18 #110', { background: ['2025 Season 18 (#110)'] })).toBe(
-    'background(2025 Season 18 #110)|',
+  expect(take('background(bar|)', 'Barcelona City Safari 2023', owned)).toBe('background(Barcelona City Safari 2023)|');
+  expect(take('background(18|)', 'Season 18 2025 #110', { background: ['Season 18 2025 (#110)'] })).toBe(
+    'background(Season 18 2025 #110)|',
   );
-  expect(read('background(2025 Season 18 #110)').error).toBeNull();
+  expect(read('background(Season 18 2025 #110)').error).toBeNull();
 
   // A ball is written as the export spells it, capitals and accent kept, which `ball(…)` folds away as it matches.
   expect(take('ball(po|)', 'Poké Ball', owned)).toBe('ball(Poké Ball)|');
@@ -635,10 +635,10 @@ test('with no export open, the atoms are offered every costume, form, ball and b
   expect(labels('ball(|')).toEqual(owned.ball);
 
   // Every background the game master names, whatever the rest of the query asks, a guise having none.
-  expect(owned.background).toContain('2023 Barcelona City Safari');
+  expect(owned.background).toContain('Barcelona City Safari 2023');
   expect(owned.background).toHaveLength(Object.keys(DATA.backgroundNames).length);
   expect(possible(DATA, read('pikachu').tree).background).toEqual(owned.background);
-  expect(labels('background(barcelona|)')).toEqual(['2023 Barcelona City Safari']);
+  expect(labels('background(barcelona|)')).toEqual(['Barcelona City Safari 2023']);
 
   // Only an export names nicknames, tags and events, and the costumes and forms wait for the game master.
   expect(labels('nickname(|')).toEqual([]);

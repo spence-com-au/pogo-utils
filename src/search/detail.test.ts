@@ -47,7 +47,7 @@ test('lays out what the export holds of a Pokémon, section by section', () => {
       'Species: Alolan Marowak',
       'Gender: Female',
       'Types: Fire / Ghost',
-      'Background: 2023 Barcelona City Safari',
+      'Background: Barcelona City Safari 2023',
     ],
     History: ['Caught: 13 Sept 2020', 'Origin: Raid', 'Traded: 15 Apr 2022', 'Party Play: Caught in a party'],
     Status: ['Tags: [Trade]'],
@@ -82,7 +82,7 @@ test('names the background, or its kind where the game data has no name for it',
   const background = (over: Partial<Row>) =>
     dialog({ ...row(1), ...over })['Identity']?.find((line) => line.startsWith('Background'));
 
-  expect(background({ background: 'special', backgroundName: '2025 Season 19' })).toBe('Background: 2025 Season 19');
+  expect(background({ background: 'special', backgroundName: 'Season 19 2025' })).toBe('Background: Season 19 2025');
   expect(background({ background: 'location', backgroundName: null })).toBe('Background: Location background');
   expect(background({ background: null, backgroundName: null })).toBe('Background: Unknown background');
   expect(background({ background: 'none', backgroundName: null })).toBeUndefined();
