@@ -5,8 +5,10 @@
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import type { Process } from '../core/browser/webusb.js';
 import { fixture } from '../testing/fixture.mts';
 import { create, report, write } from '../core/touchscreen.mts';
+import { answeringShell, stream } from './demo.js';
 import { battlePhone, heldShell } from './phone.js';
 import { FakeChunk, FakeDecoder, fakeConnection } from './test-phone.js';
 
@@ -22,6 +24,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+/** A shell process for `heldShell`, its streams as given: `answeringShell`'s, where one is left out. */
+function shellWith(streams: Partial<Pick<Process, 'stdin' | 'stdout' | 'stderr'>>): Process {
+  return { ...answeringShell(), ...streams };
+}
 
 test('holds one shell, its stderr sent to stdout, and writes each command and its marker in one write', async () => {
   const phone = fakeConnection('pixel', H264);
@@ -52,6 +59,73 @@ test('fails every command once the shell is gone, as when the phone is unplugged
 
   await expect(held.shell(['echo', 'into nothing'])).rejects.toThrow(/exited; is the phone still connected\?/);
   await expect(held.shell(['echo', 'nor this'])).rejects.toThrow(/is the phone still connected\?/);
+});
+
+test('fails every command, naming why, once its stdout errors, as on an unplug', async () => {
+  const stdout = new ReadableStream<Uint8Array>({ start: (controller) => controller.error(new Error('usb gone')) });
+  const held = await heldShell({ spawn: () => Promise.resolve(shellWith({ stdout })) });
+
+  await expect(held.ended).resolves.toBe('usb gone');
+  await expect(held.shell(['echo', 'into nothing'])).rejects.toThrow(/usb gone; is the phone still connected\?/);
+});
+
+test('fails every command, naming why, once a write to the shell fails', async () => {
+  const stdin = new WritableStream<Uint8Array>({ write: () => Promise.reject(new Error('transfer failed')) });
+  const held = await heldShell({ spawn: () => Promise.resolve(shellWith({ stdin })) });
+
+  await expect(held.shell(['echo', 'into nothing'])).rejects.toThrow(/transfer failed; is the phone still connected\?/);
+});
+
+test('says what the shell wrote to stderr before its stdout ended', async () => {
+  const stderr = stream();
+  const stdout = stream();
+  const held = await heldShell({
+    spawn: () => Promise.resolve(shellWith({ stdout: stdout.readable, stderr: stderr.readable })),
+  });
+
+  stderr.send(new TextEncoder().encode('sh: killed\n'));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  stdout.end();
+
+  await expect(held.ended).resolves.toBe('sh: killed');
+  await expect(held.shell(['echo', 'into nothing'])).rejects.toThrow(
+    /exited: sh: killed; is the phone still connected\?/,
+  );
+});
+
+test('lets go of what it started when its setup fails, as a screenshot that cannot be taken does', async () => {
+  const phone = fakeConnection('pixel', H264);
+  const transport = { ...phone.connection.transport, screencap: () => Promise.reject(new Error('screencap failed')) };
+
+  await expect(battlePhone({ ...phone.connection, transport })).rejects.toThrow('screencap failed');
+  await vi.waitFor(() => expect(phone.killed).toEqual(['sh']));
+});
+
+test('fails with why the shell ended, where it said, once the phone stops answering', async () => {
+  const phone = fakeConnection('pixel', H264);
+  const stderr = stream();
+
+  const connection = {
+    ...phone.connection,
+    spawn: async (command: readonly string[]) => {
+      const process = await phone.connection.spawn(command);
+      return command[0] === 'sh' ? { ...process, stderr: stderr.readable } : process;
+    },
+  };
+
+  const battle = await battlePhone(connection);
+
+  try {
+    stderr.send(new TextEncoder().encode('sh: killed\n'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    phone.processes[0]?.kill();
+
+    await expect(battle.failed).resolves.toEqual(
+      new Error("the phone's shell ended: sh: killed; is the phone still connected?"),
+    );
+  } finally {
+    battle.close();
+  }
 });
 
 test('makes the touchscreen through the held shell, taps through it, and answers frames once they come', async () => {
