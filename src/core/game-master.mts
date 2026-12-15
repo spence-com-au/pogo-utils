@@ -305,7 +305,7 @@ export interface GameData {
   backgrounds: Record<number, Background>;
 
   /**
-   * Every background's name, by the same number, read off its name in the game's `LocationCard` enum: `2024 MLB 8`.
+   * Every background's name, by the same number, read off its name in the game's `LocationCard` enum: `MLB 8 2024`.
    * The game names none in its own text, and shows only the picture.
    */
   backgroundNames: Record<number, string>;

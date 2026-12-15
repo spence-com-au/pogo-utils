@@ -646,14 +646,14 @@ function yearLast(name: string): string {
 
 /**
  * Every background's name by its number in the `LocationCard` enum, read off the enum's own name since nothing else
- * names one: `LC_2024_MLB_008` is `MLB 8 2024`, and `LC_SPECIALBACKGROUND_2025_SEASON19` is `Season 19 2025`, the year
- * last wherever the card puts it. A card numbered `1` that no other card shares the rest of its name with drops the
- * number, which says nothing there: `LC_2023_NYC_GOFEST_001` is `NYC GO Fest 2023`. A card in `CARD_NAMES` takes its
- * name from there instead.
+ * names one: `LC_2024_MLB_008` is `MLB 8 2024`, and `LC_SPECIALBACKGROUND_2026_COMMUNITYDAY` is `Community Day 2026`,
+ * the year last wherever the card puts it. A card numbered `1` that no other card shares the rest of its name with
+ * drops the number, which says nothing there: `LC_2023_NYC_GOFEST_001` is `NYC GO Fest 2023`. A card in `CARD_NAMES`
+ * takes its name from there instead.
  *
  * Every name is one card's alone, so Search can tell the backgrounds apart by name: a name read off two cards is given
- * the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` both read `Season 18 2025`, and the
- * second is `Season 18 2025 (#110)`.
+ * the later card's number, as `LC_SPECIALBACKGROUND_10ANI2026` and `…_2026_10TH_ANNIVERSARY_001` both read
+ * `10th Anniversary 2026`, and the second is `10th Anniversary 2026 (#407)`.
  *
  * Exported for `download.test.mts`.
  */
@@ -667,7 +667,7 @@ export function backgroundNamesOf(typings: string): Record<number, string> {
 
     const bare = card.replace(/^LC_(SPECIAL_?BACKGROUND_)?/, '');
 
-    // A `LATW` card ends in a species, spelled as the species is: `2026_LATW_HO_OH` is `2026 LATW Ho-Oh`.
+    // A `LATW` card ends in a species, spelled as the species is: `2026_LATW_HO_OH` comes out `LATW Ho-Oh 2026`.
     const [, before = bare, species] = /^(.*_LATW)_(.+)$/.exec(bare) ?? [];
     const words = before.split('_').map(cardWord);
 
