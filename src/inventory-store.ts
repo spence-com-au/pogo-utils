@@ -123,6 +123,12 @@ export class InventoryStore extends Store {
    */
   #pendingResolve: ((approved: boolean) => void) | null = null;
 
+  /**
+   * The failure a restore last put in `status`, so a later one that parses clears it, and only it: a check of the
+   * kept folder or a read may have put its own reason there since, which is theirs to clear.
+   */
+  #restoreFailure: Status | null = null;
+
   /** Reads each phone `phones` comes to hold, unless it is the one last read. */
   constructor(phones: PhoneStore) {
     super();
@@ -173,7 +179,8 @@ export class InventoryStore extends Store {
 
   /**
    * `restore()`, saying why a kept export no longer parses only where `sayWhy`. A failed read falls back on the kept
-   * export without it, so the read's own reason, the phone's hint among them, stays on screen.
+   * export without it, so the read's own reason, the phone's hint among them, stays on screen. One that parses clears
+   * what an earlier restore said, as after a site backup is restored over a kept export that failed on load.
    */
   async #restore(sayWhy: boolean): Promise<void> {
     const token = this.#token;
@@ -193,8 +200,12 @@ export class InventoryStore extends Store {
       this.rows = landed.rows;
       this.trainer = landed.trainer;
       this.readAt = kept.at;
+
+      if (this.status === this.#restoreFailure) {
+        this.status = { state: 'idle' };
+      }
     } else if (sayWhy) {
-      this.status = { state: 'failed', reason: landed.reason };
+      this.status = this.#restoreFailure = { state: 'failed', reason: landed.reason };
     }
 
     this.emit();
