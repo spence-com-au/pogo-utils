@@ -51,12 +51,23 @@ test('the species is reached for before anything that only happens to tell them 
 });
 
 test('CP, HP and age are taken only where nothing that lasts will do', () => {
-  // Two costumed Pikachu, told apart by nothing but their CP.
+  // Two costumed Pikachu, told apart by nothing but one of what moves: the first of each pair is the one wanted.
   const [pikachu] = found('costume(gofest)').map((row) => ({ ...row, index: ROWS.length }));
   const twin = only(pikachu);
-  const rows = [...ROWS, { ...twin, cp: twin.cp + 40 }];
-  const by = judging({ rows, data: DATA, now: NOW });
-  expect(written(`cp${twin.cp}`, rows, by)).toBe(`25&cp${twin.cp}`);
+  const age = Math.floor((NOW - twin.caught) / 86_400_000);
+
+  const cases = [
+    [{ cp: twin.cp + 40 }, `cp${twin.cp}`],
+    [{ hp: twin.hp + 1 }, `hp${twin.hp}`],
+    [{ caught: twin.caught - 86_400_000 }, `age${age}`],
+  ] as const;
+
+  for (const [apart, term] of cases) {
+    const rows = [...ROWS, { ...twin, ...apart }];
+    const by = judging({ rows, data: DATA, now: NOW });
+
+    expect(written(term, rows, by)).toBe(`25&${term}`);
+  }
 });
 
 test('a Pokémon in a Gym is told apart by what lasts rather than by the Gym it can leave at any time', () => {
@@ -90,6 +101,37 @@ test('what a stand-in finds, read back as the game reads it, is what the search 
     const query = only(standIn(ROWS, wanted, judge)?.query);
 
     expect(found(query), `${search} as ${query}`).toEqual(wanted);
+  }
+});
+
+test('no clause is kept that the others make unnecessary', () => {
+  // Over every set of one to three Pokémon of the export: dropping any clause but the species leaves a search finding
+  // more than was wanted, so none was left in that the clauses after it made redundant.
+  const species = /^[\d,-]+$/;
+  const sets = ROWS.flatMap((first, at) => [
+    [first],
+    ...ROWS.slice(at + 1).flatMap((second, after) => [
+      [first, second],
+      ...ROWS.slice(at + after + 2).map((third) => [first, second, third]),
+    ]),
+  ]);
+
+  for (const wanted of sets) {
+    const query = standIn(ROWS, wanted, judge)?.query;
+
+    if (query === undefined) {
+      continue;
+    }
+
+    const clauses = query.split('&');
+
+    for (const [at, clause] of clauses.entries()) {
+      const rest = clauses.filter((_, other) => other !== at).join('&');
+
+      if (!species.test(clause) && rest !== '') {
+        expect(found(rest).length, `${clauses.join('&')} without ${clause}`).toBeGreaterThan(wanted.length);
+      }
+    }
   }
 });
 
