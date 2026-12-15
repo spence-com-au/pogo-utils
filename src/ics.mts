@@ -9,7 +9,7 @@ import { byCodeUnit } from './code-unit.ts';
 import { HAS_ZONE, routeSummary, webLink } from './event-feed.ts';
 import { DIST, CALENDAR_FEED } from './generated.ts';
 import { toHash } from './page-table.ts';
-import RECURRING_TYPES from './recurring-types.ts';
+import RECURRING_TYPES, { RECURRING_NAMES } from './recurring-types.ts';
 import type { FeedEvent, RouteIndex } from './types.js';
 import { join } from 'node:path';
 
@@ -31,10 +31,12 @@ const REFRESH = 'PT6H';
 
 const RECURRING = new Set(RECURRING_TYPES);
 
+const LEFT_OUT = new Intl.ListFormat('en-AU', { type: 'disjunction' }).format(RECURRING_NAMES);
+
 export const FEED = {
   file: join(DIST, CALENDAR_FEED),
   name: 'Pokémon GO Events',
-  description: 'Current and upcoming Pokémon GO events, without Spotlight Hours, Raid Hours, Max Mondays or seasons.',
+  description: `Current and upcoming Pokémon GO events, without ${LEFT_OUT}.`,
 };
 
 /**
@@ -170,7 +172,10 @@ export function vevent(ev: FeedEvent, index: RouteIndex): string[] {
 
   const lines = [`UID:${ev.eventID}@${UID_DOMAIN}`, `DTSTAMP:${utcStamp(from)}`, `DTSTART:${from}`];
 
-  if (start && end) {
+  // RFC 5545 §3.8.2.2 has `DTEND` float exactly when `DTSTART` does, and `icsDate` writes a zoned end in UTC and a
+  // naive one floating, so an end in the other form is left out: the event stays a point at its start, as for one with
+  // no end at all, rather than an invalid VEVENT.
+  if (start && end && start.endsWith('Z') === end.endsWith('Z')) {
     lines.push(`DTEND:${end}`);
   }
 

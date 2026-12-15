@@ -6,7 +6,7 @@
 
 import { DEMO_STATS } from '../../generated.ts';
 import { Device } from '../../core/adb.mts';
-import { demoTransport } from './demo.mts';
+import { demoTransport } from '../../core/demo.mts';
 import { readExport } from './pgstats.mts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
