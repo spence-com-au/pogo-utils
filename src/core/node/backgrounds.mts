@@ -3,6 +3,7 @@
  * Search page draws its own copy of a picture rather than fetching it from GitHub as it draws a card.
  */
 
+import { byCodeUnit } from '../../code-unit.ts';
 import { said } from '../../errors.ts';
 import { FETCH_BATCH } from '../../pokedex/icons.ts';
 import { createHash } from 'node:crypto';
@@ -91,8 +92,7 @@ export async function vendPictures(
     stale = stale.filter(([name]) => failed.includes(name));
   }
 
-  // By code unit rather than locale, so the order is the same on every machine; no two names are the same.
-  const sorted = [...index].sort(([a], [b]) => (a < b ? -1 : 1));
+  const sorted = [...index].sort(([a], [b]) => byCodeUnit(a, b));
 
   writeFileSync(indexed, `${JSON.stringify(Object.fromEntries(sorted), null, 2)}\n`);
 

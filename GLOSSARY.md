@@ -108,7 +108,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   `safari_city_2026_munich_title`, from the export's `originEvents`. Its **event title** is how Search offers it, such
   as `Safari City 2026 Munich`, made from the key's own letters so `event(…)` still finds it.
 - **Held shell:** One `adb shell` kept open for many commands.
-- **Kept export:** On Android, the export file the reader picked, kept as a file handle and read again each visit.
+- **Kept folder:** On Android, the folder the reader picked that PGSharp writes the export to, kept as a folder handle.
+  The export in it is found by name and read again whenever it changes, since PGSharp writes each one as a new file.
 - **Origin:** How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …). Search's origin terms
   name the same things in the game's words: `hatched`, `research`, `rocket`.
 - **Pokédex walk:** `pnpm inventory dex`, which pages through the game's Pokédex by screenshot and OCR. Each **tile** is

@@ -10,8 +10,8 @@
  * touchscreen gets.
  */
 
-import { BACKGROUND_CACHE, GAME_MASTER_CACHE, ICON_CACHE } from '../../../core/node/download.mts';
 import { tesseractCli } from '../../../core/node/ocr-cli.mts';
+import { seedCache } from '../../../core/node/test-cache.mts';
 import { remembered } from '../../../core/node/test-reads.mts';
 import { useEngine } from '../../../core/ocr.mts';
 import { DATA } from '../../../testing/game-master.mts';
@@ -144,10 +144,9 @@ function seed(cwd: string, species: readonly string[], icons: readonly string[] 
   const moves = [...new Set(forms.flatMap((form) => form.moves.map(id)))];
   const type = (name: string) => `POKEMON_TYPE_${name.toUpperCase()}`;
 
-  mkdirSync(cache, { recursive: true });
-  writeFileSync(
-    join(cache, GAME_MASTER_CACHE),
-    JSON.stringify([
+  seedCache(
+    cache,
+    [
       {
         templateId: 'PLAYER_LEVEL_SETTINGS',
         data: {
@@ -175,11 +174,9 @@ function seed(cwd: string, species: readonly string[], icons: readonly string[] 
           templateId: `SPAWN_${key(form)}`,
           data: { genderSettings: { gender: { genderlessPercent: 1 } } },
         })),
-    ]),
+    ],
+    { listing: { tree: icons.map((path) => ({ path })) } },
   );
-  writeFileSync(join(cache, 'english.json'), JSON.stringify({ data: [] }));
-  writeFileSync(join(cache, ICON_CACHE), JSON.stringify({ tree: icons.map((path) => ({ path })) }));
-  writeFileSync(join(cache, BACKGROUND_CACHE), JSON.stringify({ tree: [] }));
   mkdirSync(join(cache, 'icons'), { recursive: true });
 
   for (const icon of icons) {

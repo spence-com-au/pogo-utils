@@ -11,6 +11,7 @@
  * window but the game's own surface is taken for the overlay, so a panel PGSharp adds is found as well as these.
  */
 
+import { GAME_PACKAGE } from '../../core/adb.mts';
 import { areas as healthAreas } from './health.mts';
 import { tall, type Area, type Box, type Point, type Size } from './layout.mts';
 import { FINGER, areas as menuAreas } from './menus.mts';
@@ -37,13 +38,12 @@ const PANEL = { name: 'panel', clear: 'close it or hide the overlay' };
 
 /** The game's own view, which everything else in its window is drawn over. */
 const GAME = ':id/unitySurfaceView';
-const GAME_PACKAGE = 'com.nianticlabs.pokemongo';
 
 /** What `uiautomator dump` writes of the game's window with no overlay over it: the game's surface alone. */
 export const GAME_ALONE =
   "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation=\"0\">" +
-  '<node index="0" text="" resource-id="com.nianticlabs.pokemongo:id/unitySurfaceView" class="android.view.View" ' +
-  'package="com.nianticlabs.pokemongo" content-desc="Game view" bounds="[0,0][1440,2956]" /></hierarchy>' +
+  `<node index="0" text="" resource-id="${GAME_PACKAGE}${GAME}" class="android.view.View" ` +
+  `package="${GAME_PACKAGE}" content-desc="Game view" bounds="[0,0][1440,2956]" /></hierarchy>` +
   'UI hierchary dumped to: /dev/tty\n';
 
 const attribute = (node: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(node)?.[1] ?? '';
@@ -106,8 +106,7 @@ export function covered(panels: readonly Panel[], all: readonly Area[]): Map<str
   return by;
 }
 
-const list = (names: readonly string[]) =>
-  names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 
 /** Thrown where PGSharp's overlay covers what a run reads or taps, saying what covers what and how to clear it. */
 export class Covered extends Error {
@@ -117,7 +116,7 @@ export class Covered extends Error {
         .map(([name, names]) => {
           const { clear } = PANELS.find((panel) => panel.name === name) ?? PANEL;
 
-          return `PGSharp's ${name} covers ${list([...new Set(names)])}: ${clear}.`;
+          return `PGSharp's ${name} covers ${LIST.format(new Set(names))}: ${clear}.`;
         })
         .join(' '),
     );

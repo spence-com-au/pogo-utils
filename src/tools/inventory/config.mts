@@ -3,7 +3,7 @@
  * drives, which takes a `--config` file over `DEFAULTS`.
  */
 
-import { launchable } from '../../core/adb.mts';
+import { GAME_PACKAGE, launchable } from '../../core/adb.mts';
 
 export type Point = [number, number];
 
@@ -48,7 +48,7 @@ export interface Config {
 }
 
 export const DEFAULTS: Config = {
-  package: 'com.nianticlabs.pokemongo',
+  package: GAME_PACKAGE,
   taps: {
     mainMenu: [0.5, 0.91],
     closeDetail: [0.5, 0.93],

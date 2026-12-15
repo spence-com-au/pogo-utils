@@ -8,7 +8,7 @@
 import { expect, test } from 'vitest';
 
 import { all, any, named, no, shape, treeOf, yes } from '../testing/search.js';
-import { asLayout, layoutOf } from './layout.js';
+import { asLayout, laidOut, layoutOf } from './layout.js';
 import { compose, emptyState, fromFragment, toFragment } from './query.js';
 import { CLAUSES, clausesOf } from './clauses.js';
 import { isGroup, update, type Group, type Leaf, type Node } from './tree.js';
@@ -77,6 +77,32 @@ test('a tree spreading past what a search box takes has no layout', () => {
   expect(asLayout(any(...pairs))).toBeNull();
   expect(shape(layoutOf(any(...pairs)))).toEqual({ all: [] });
   expect(shape(layoutOf(all(yes('shiny'))))).toEqual({ all: ['shiny'] });
+});
+
+test('a bracket the box takes out does not hide a pill every alternative shares from the cap', () => {
+  // Ten alternatives spread past the cap unless the `shiny` each asks for is lifted out of them, and the first one's
+  // extra brackets would keep it from being seen as shared: a bracket inside it, or a group of one around it, which a
+  // link's `O1` token restores.
+  const types = ['water', 'grass', 'electric', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic'];
+  const alternatives = types.map((type) => `(shiny&${type})`).join(',');
+  const others = types.map((type) => all(yes('shiny'), yes(type)));
+  const first = all(yes('shiny'), yes('fire'), yes('lucky'));
+  const plain = written(layout(any(first, ...others)));
+
+  expect(written(layout(treeOf(`((shiny&fire)&lucky),${alternatives}`)))).toBe(plain);
+  expect(written(layout(any(any(first), ...others)))).toBe(plain);
+});
+
+test('a search that fits only by a bracket the box takes out is refused, and the tree laid out says why', () => {
+  // The nine pills two alternatives share are lifted out of the bracket holding them, which fits beside a third of
+  // eleven pills. Laid out, the bracket is gone and the three alternatives share nothing, which spreads past the cap.
+  const shared = Array.from({ length: 9 }, (_, at) => `s${at}`).join('&');
+  const third = Array.from({ length: 11 }, (_, at) => `c${at}`).join('&');
+  const tree = treeOf(`((${shared}&a),(${shared}&b)),(${third})`);
+
+  expect(asLayout(tree)).toBeNull();
+  expect(clausesOf(tree).error).toBeNull();
+  expect(clausesOf(laidOut(tree)).error).toMatch(/spreads past/);
 });
 
 test('filling in an empty span can spread a search past what a search box takes, which the page refuses', () => {

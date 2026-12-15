@@ -39,7 +39,7 @@ import {
   storeCollapsed,
   toggled,
 } from '../search/filters.js';
-import { asLayout, layoutOf } from '../search/layout.js';
+import { asLayout, laidOut, layoutOf } from '../search/layout.js';
 import { current } from '../search/optimise.js';
 import { copyable, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
@@ -74,16 +74,16 @@ const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
  * The state a link describes, laid out as the box draws it.
  *
  * A tree spreading past what a search box takes — the one shape a hand-made link can arrive in, the box's parser
- * refusing to send one — is kept as it stands rather than lost to `layoutOf`'s empty-tree fallback, so the refusal says
- * why the box is empty and the fragment stays in the address bar rather than being written back out as an empty query.
- * `importTyped` likewise refuses to swap an over-cap tree for an empty box, though it keeps the pills it had rather
- * than the tree.
+ * refusing to send one — is laid out all the same rather than lost to `layoutOf`'s empty-tree fallback, so the refusal
+ * says why the box is empty and the fragment stays in the address bar rather than being written back out as an empty
+ * query. Laid out rather than as it stands, since the box measures the cap on the tree as laid out, and one can fit
+ * only before tidying takes a bracket out. `importTyped` likewise refuses to swap an over-cap tree for an empty box,
+ * though it keeps the pills it had rather than the tree.
  */
 function arrived(fragment: string): State {
   const state = fromFragment(fragment);
-  const laid = asLayout(state.tree);
 
-  return laid === null ? state : { ...state, tree: laid };
+  return { ...state, tree: laidOut(state.tree) };
 }
 
 /** The text of the box with each word wrapped in a tint, the spaces and punctuation between them left as they are. */
@@ -217,9 +217,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    *
    * `view` is the grouping and order to lay the results out in, which one of the reader's filters always carries and a
    * built-in only sometimes does (`builtInView`); without one, the reader's own stays.
+   *
+   * A filter spreading past what a search box takes, as one in a list restored from elsewhere can, is laid out all the
+   * same, as `arrived` lays out a link, so the refusal says why the box is empty.
    */
   function arrange(tree: Node, view?: View, text = '') {
-    setState((was) => settled({ ...was, ...view, tree: layoutOf(tree) }));
+    setState((was) => settled({ ...was, ...view, tree: laidOut(tree) }));
     bounds.dropTyped();
     bounds.dropHeld();
     typing.setRaw(text);
@@ -250,7 +253,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * An edit that spreads the search past what a search box takes leaves it as it was, and the refusal under the box
    * says why, as it does for a typed query: filling in a span's empty end turns a pill that wrote nothing into a
    * clause, which inside a group can multiply the rest. The refusal is worked out from this render's tree rather than
-   * inside the update, which has to stay a function of the tree it is handed.
+   * inside the update, which has to stay a function of the tree it is handed, and from that tree laid out, the one the
+   * cap is measured on: a removal can leave a bracket the edit fits by only until tidying takes it out.
    */
   const edit = (change: (tree: Group) => Node) => {
     setState((was) => ({ ...was, tree: asLayout(change(layoutOf(was.tree))) ?? was.tree }));
@@ -258,7 +262,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
     const tried = change(layoutOf(state.tree));
 
-    typing.setRawError(asLayout(tried) === null ? clausesOf(tried, known).error : null);
+    typing.setRawError(asLayout(tried) === null ? clausesOf(laidOut(tried), known).error : null);
   };
 
   /**

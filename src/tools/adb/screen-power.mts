@@ -36,6 +36,6 @@ export async function screenPower(
     ])
     .catch((error: unknown) => {
       // A transport's error repeats the command, whose dex would bury what the phone said under 4 KB of base64.
-      throw error instanceof Error ? new Error(error.message.replace(encoded, '…'), { cause: error }) : error;
+      throw error instanceof Error ? new Error(error.message.replaceAll(encoded, '…'), { cause: error }) : error;
     });
 }

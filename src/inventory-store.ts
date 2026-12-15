@@ -5,20 +5,21 @@
  * starts, so the Pokédex is marked before a phone is connected; Forget drops it, and so does letting the demo phone go,
  * whose made-up export is kept nowhere. Never published — the export is the account itself, so it stays in the browser.
  *
- * On Android, where the browser can keep the file the reader opened, as Chrome can, it is read again as each visit
- * starts and as the page comes back into view, wherever it has changed since: `export-file.ts` says why only there,
- * and how and when the browser lets it.
+ * On Android, where the browser can keep a folder the reader picked, as Chrome can, the export in the folder PGSharp
+ * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since:
+ * `export-file.ts` says why only there, why the folder rather than the file, and how and when the browser lets it.
  */
 
 import { loadChunk } from './chunks.js';
 import type { Phone } from './core/browser/webusb.js';
 import { said } from './errors.js';
-import { allowed, canKeep, keepFile, keptFile, pickFile, type Picked } from './export-file.js';
+import { allowed, canKeep, exportIn, keepFolder, keptFolder, pickFolder, type Picked } from './export-file.js';
 import { inStore } from './indexed-db.js';
 import type { Result } from './inventory-read.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { Store, useStore } from './store.js';
+import { PGSTATS } from './tools/inventory/pgstats.mts';
 import type { Row, Trainer } from './tools/inventory/snapshot.mts';
 
 /** Whether a read is under way, or why the last one failed. */
@@ -52,8 +53,11 @@ const reader = (read: (module: typeof import('./inventory-read.js')) => Promise<
     .then(read)
     .catch((error: unknown) => ({ reason: `could not read the inventory: ${said(error)}` }));
 
-/** The file kept to read again, by its name, and whether the browser asks before reading it, which only a press can. */
-export interface KeptFile {
+/**
+ * The folder kept to read the export in again, by its name, and whether the browser asks before reading it, which only
+ * a press can.
+ */
+export interface KeptFolder {
   name: string;
   asks: boolean;
 }
@@ -87,13 +91,13 @@ export class InventoryStore extends Store {
    */
   pendingReplace: PendingReplace | null = null;
 
-  /** The file kept to read again on each visit, or null with none, as in a browser that cannot keep one. */
-  file: KeptFile | null = null;
+  /** The folder whose export is read again each visit, or null with none, as where the browser cannot keep one. */
+  folder: KeptFolder | null = null;
 
-  /** The file kept and when it last changed, or undefined until `checkFile` has looked for one. */
+  /** The folder kept and when its export last changed, or undefined until `checkFile` has looked for one. */
   #picked: Picked | null | undefined;
 
-  /** Which pick or check of the kept file is current, so one a newer one or a clear overtook changes nothing. */
+  /** Which pick or check of the kept folder is current, so one a newer one or a clear overtook changes nothing. */
   #fileToken = 0;
 
   /**
@@ -205,30 +209,36 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Opens the browser's own picker for the export, from a press, and reads the file picked, keeping it to read again.
-   * A browser that cannot keep a file has the plain file input and `open` in its place.
+   * Opens the browser's own folder picker, from a press, and reads the export in the folder picked, keeping the folder
+   * to read it again. A browser that cannot keep a folder has the plain file input and `open` in its place.
    */
   async pick(): Promise<void> {
     await this.#press(async (token) => {
-      let handle: FileSystemFileHandle | null;
+      let folder: FileSystemDirectoryHandle | null;
 
       try {
-        handle = await pickFile();
+        folder = await pickFolder();
       } catch (error) {
-        this.status = { state: 'failed', reason: `could not open that file: ${said(error)}` };
+        this.status = { state: 'failed', reason: `could not open that folder: ${said(error)}` };
         this.emit();
         return;
       }
 
-      if (handle !== null && this.#fileToken === token) {
-        await this.#readFile({ handle, modified: Number.NaN }, token, true);
+      if (folder !== null && this.#fileToken === token) {
+        // Kept as it is picked rather than once its export is read, so a folder PGSharp has not written one to yet is
+        // still kept for the next visit.
+        const picked = { folder, modified: Number.NaN };
+        void keepFolder(picked);
+
+        await this.#readFile(picked, token, true);
       }
     });
   }
 
   /**
-   * Reads the kept file again where it has changed since it was last read and the browser allows it without asking;
-   * where it would ask, the file waits for Refresh. Run as each visit starts and as the page comes back into view.
+   * Reads the export in the kept folder again where it has changed since it was last read and the browser allows it
+   * without asking; where it would ask, the folder waits for Refresh. Run as each visit starts and as the page comes
+   * back into view.
    */
   async checkFile(): Promise<void> {
     if (!canKeep() || this.#presses > 0) {
@@ -236,7 +246,7 @@ export class InventoryStore extends Store {
     }
 
     const token = ++this.#fileToken;
-    const picked = this.#picked === undefined ? await keptFile() : this.#picked;
+    const picked = this.#picked === undefined ? await keptFolder() : this.#picked;
 
     if (this.#fileToken !== token) {
       return;
@@ -249,7 +259,7 @@ export class InventoryStore extends Store {
     }
   }
 
-  /** Reads the kept file again, changed or not, from a press, which lets the browser ask first where it would. */
+  /** Reads the kept folder's export again, changed or not, from a press, which lets the browser ask first. */
   async refreshFile(): Promise<void> {
     const picked = this.#picked;
 
@@ -270,20 +280,24 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Reads `picked` where the browser allows it. A press reads it changed or not, and lets the browser ask first where
-   * it would; a check reads it only where it has changed since it was last read, and asks nothing.
+   * Reads the export in `picked` where the browser allows it. A press reads it changed or not, and lets the browser ask
+   * first where it would; a check reads it only where it has changed since it was last read, and asks nothing.
    */
   async #readFile(picked: Picked, token: number, pressed: boolean): Promise<void> {
-    const { handle } = picked;
+    const { folder } = picked;
     let granted = false;
     let file: File | null = null;
     let reason: string | null = null;
 
     try {
-      granted = await allowed(handle, pressed);
-      file = granted ? await handle.getFile() : null;
+      granted = await allowed(folder, pressed);
+      file = granted ? await exportIn(folder) : null;
+
+      if (granted && file === null) {
+        reason = `found no ${PGSTATS} in ${folder.name}`;
+      }
     } catch (error) {
-      reason = `could not read ${handle.name}: ${said(error)}`;
+      reason = `could not read ${PGSTATS}: ${said(error)}`;
     }
 
     if (this.#fileToken !== token) {
@@ -292,13 +306,13 @@ export class InventoryStore extends Store {
 
     // A check that finds nothing new says nothing, since it runs each time the page comes back into view and every
     // reader of the store would be redrawn for it.
-    let changed = this.file?.name !== handle.name || this.file.asks === granted;
+    let changed = this.folder?.name !== folder.name || this.folder.asks === granted;
 
     this.#picked = picked;
-    this.file = { name: handle.name, asks: !granted };
+    this.folder = { name: folder.name, asks: !granted };
 
     if (reason === null && !granted && pressed) {
-      reason = `the browser did not allow reading ${handle.name}`;
+      reason = `the browser did not allow reading ${folder.name}`;
     }
 
     // A read under way off a phone keeps its status: it says what is happening now, and its own outcome follows.
@@ -308,7 +322,7 @@ export class InventoryStore extends Store {
     }
 
     // A check leaves a read under way, and the prompt over a different trainer, to finish rather than overtake them.
-    // The file is not marked read, so the next check reads it.
+    // The export is not marked read, so the next check reads it.
     const busy = this.status.state === 'reading' || this.pendingReplace !== null;
 
     if (file === null || (!pressed && (busy || file.lastModified === picked.modified))) {
@@ -319,10 +333,10 @@ export class InventoryStore extends Store {
       return;
     }
 
-    // Kept as it is read rather than once it lands, so a version that does not parse, or whose trainer the reader
-    // turned down, is not read again on every visit until it changes again.
-    this.#picked = { handle, modified: file.lastModified };
-    void keepFile(this.#picked);
+    // When the export last changed is kept as it is read rather than once it lands, so a version that does not parse,
+    // or whose trainer the reader turned down, is not read again on every visit until it changes again.
+    this.#picked = { folder, modified: file.lastModified };
+    void keepFolder(this.#picked);
 
     await this.open(file);
   }
@@ -486,16 +500,16 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Forgets what was read, back to before any read, the kept copy and the kept file included, and drops a read still
+   * Forgets what was read, back to before any read, the kept copy and the kept folder included, and drops a read still
    * under way. Answers once both are gone.
    */
   async clear(): Promise<void> {
     this.#fileToken++;
     this.#picked = null;
-    this.file = null;
+    this.folder = null;
     this.#forget();
 
-    await Promise.all([this.#keep((store) => store.delete(LATEST)), canKeep() ? keepFile(null) : undefined]);
+    await Promise.all([this.#keep((store) => store.delete(LATEST)), canKeep() ? keepFolder(null) : undefined]);
   }
 
   /**

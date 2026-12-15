@@ -21,6 +21,8 @@ import {
   possible,
   restOf,
   startsClause,
+  stepped,
+  tabbed,
   taken,
   wordAt,
   type Completion,
@@ -28,10 +30,9 @@ import {
   type Word,
 } from '../search/complete.js';
 import { expanded, type Lookup } from '../search/filters.js';
-import { asLayout, layoutOf } from '../search/layout.js';
+import { asLayout, laidOut, layoutOf } from '../search/layout.js';
 import { read } from '../search/parse.js';
 import { emptyState } from '../search/query.js';
-import { stepped, tabbed } from '../search/species.js';
 import type { Judge } from '../search/stand-in.js';
 import type { Node } from '../search/tree.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -279,7 +280,8 @@ export function useTypeahead({
     const laid = tree === null ? null : asLayout(tree);
 
     // A tree that parsed but will not lay out is one spreading past what a search box takes, which the composer says.
-    setRawError(tree === null ? readError : laid === null ? clausesOf(tree, known).error : null);
+    // Of the tree as laid out, the one measured: tidying can take out a bracket the tree as typed fits by.
+    setRawError(tree === null ? readError : laid === null ? clausesOf(laidOut(tree), known).error : null);
 
     if (laid !== null) {
       setTree(layoutOf(laid));

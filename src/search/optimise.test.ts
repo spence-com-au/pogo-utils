@@ -387,7 +387,8 @@ test('a compacted search finds the tagged Pokémon the arranged one does, or say
   const found = (tree: Node, row: Row) => JUDGE(tree, row);
   const copied = (tree: Node) => optimise(shortening(tree)).state.tree;
 
-  // The two strays #1617 found, by the judge reading a word as a tag's whole name. The category's is no longer taken.
+  // A word is read as a tag's whole name too, which two of Compact's rewrites would stray on (#1617). The category's is
+  // refused: `shadow&!purified` is not cut to `shadow`, which would find a Shadow tagged `Purified`.
   const refused = all(yes('shadow'), no('purified'));
 
   expect([found(refused, shadow), found(copied(refused), shadow)]).toEqual(['no', 'no']);

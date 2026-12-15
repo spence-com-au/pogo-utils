@@ -227,19 +227,14 @@ export const oneSpecies = ({ rows: [first, ...rest] }: ResultsGroup) => rest.eve
 /**
  * The Pokémon a group's card is drawn as: its first, with what the fields picked do not share taken off, so the picture
  * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even
- * when a shiny one sorts first, and one not grouped by costume wears none. A family grouped without its species is
- * drawn as the species it is named after, whichever of it sorts first.
+ * when a shiny one sorts first, and one not grouped by costume wears none.
  */
 export function sampleOf({ rows: [first] }: ResultsGroup, fields: readonly GroupField[]): Row {
   const has = (field: GroupField) => fields.includes(field);
-  const asFamily = has('family') && !has('species') && first.family !== null;
 
   return {
     ...first,
-    ...(asFamily && first.family !== null
-      ? { species: first.family.name, dex: first.family.dex, number: first.family.dex }
-      : {}),
-    form: has('form') && !asFamily ? first.form : null,
+    form: has('form') ? first.form : null,
     costume: has('costume') ? first.costume : [],
     shiny: has('shiny') && first.shiny,
     lucky: has('lucky') && first.lucky,

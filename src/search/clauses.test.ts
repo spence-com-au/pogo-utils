@@ -180,6 +180,22 @@ test('a pill every part of an any asks for is written once rather than in every 
   expect(clausesFor(shinyTypes(40))).toHaveLength(2);
 });
 
+test('a pill shared from inside a bracket of its own is lifted out all the same', () => {
+  // Ten alternatives each asking for `shiny`, spreading past the cap unless it is lifted, with the first one's held in
+  // a bracket of its own: a redundant one, as a link can carry, or the search a `filter(…)` beside another pill holds.
+  const types = ['water', 'grass', 'electric', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic'];
+  const others = types.map((type) => all(yes('shiny'), yes(type), yes('lucky')));
+  const lifted = ['shiny', `fire,${types.join(',')}`, 'lucky'];
+
+  expect(clausesFor(any(all(all(yes('shiny'), yes('fire')), yes('lucky')), ...others))).toEqual(lifted);
+
+  const filters = new Map([['flames', all(yes('shiny'), yes('fire'))]]);
+  const { clauses, error } = clausesOf(any(all(treeOf('filter(Flames)'), yes('lucky')), ...others), filters);
+
+  expect(error).toBeNull();
+  expect(clauses).toEqual(lifted);
+});
+
 test('a part asking for nothing beyond what is shared is the whole of what the any asks', () => {
   // `any(shiny, all(shiny, fire))` is `shiny`: every other part is shiny and then some.
   expect(clausesFor(any(yes('shiny'), all(yes('shiny'), yes('fire'))))).toEqual(['shiny']);
@@ -210,35 +226,35 @@ test('a name that spells a group is not that group', () => {
    * What a part asks for is compared as text, so a pill and a group have to be told apart by more than what they say.
    * The box reads `PUNCTUATION` between names, but a shared `#q=` fragment carries whatever text it likes, so every
    * character `key` builds a group out of is one a name can hold. Read as one shared part, the name is lifted out of
-   * both branches and the group's own search is dropped with it: `shiny&lucky` stops being asked at all and the literal
+   * both branches and the group's own search is dropped with it: `shiny,lucky` stops being asked at all and the literal
    * text is demanded instead, which is a different search rather than a missed reduction.
+   *
+   * The groups are `any`s because those are the ones compared whole: an `all` held in a part's `all` is laid into it
+   * before anything is compared, so its pills are compared one by one instead.
    */
-  const spelled = named('all(shiny|lucky)');
-  const tree = any(all(spelled, yes('fire')), all(all(yes('shiny'), yes('lucky')), yes('water')));
+  const spelled = named('any(shiny|lucky)');
+  const tree = any(all(spelled, yes('fire')), all(any(yes('shiny'), yes('lucky')), yes('water')));
 
-  agrees(tree, ['all(shiny|lucky)', 'shiny', 'lucky', 'fire', 'water']);
+  agrees(tree, ['any(shiny|lucky)', 'shiny', 'lucky', 'fire', 'water']);
   expect(clausesFor(tree)).toEqual([
-    'all(shiny|lucky),shiny',
-    'all(shiny|lucky),lucky',
-    'all(shiny|lucky),water',
-    'fire,shiny',
-    'fire,lucky',
+    'any(shiny|lucky),shiny,lucky',
+    'any(shiny|lucky),water',
+    'fire,shiny,lucky',
     'fire,water',
   ]);
 
   /*
    * And the separator between siblings, which a first character cannot guard: each of these spells the key of the
-   * `all(a, b)` beside it under one of the schemes this has carried — the bare text, the `=` that replaced it, and the
-   * quoting that replaced that. The group of one around the name is what an `A1` token in a fragment restores, and
-   * what the top input makes of a bracket holding one pill.
+   * `any(a, b)` beside it under one of the schemes this has carried — the bare text, the `=` that replaced it, and the
+   * quoting that replaced that. The group of one around the name is what an `O1` token in a fragment restores.
    */
   for (const text of ['a|=b', '"a"|"b"']) {
-    const forged = any(all(all(named(text)), yes('fire')), all(all(named('a'), named('b')), yes('water')));
+    const forged = any(all(any(named(text)), yes('fire')), all(any(named('a'), named('b')), yes('water')));
 
     agrees(forged, [text, 'a', 'b', 'fire', 'water']);
     expect({ text, clauses: clausesFor(forged) }).toEqual({
       text,
-      clauses: [`${text},a`, `${text},b`, `${text},water`, 'fire,a', 'fire,b', 'fire,water'],
+      clauses: [`${text},a,b`, `${text},water`, 'fire,a,b', 'fire,water'],
     });
   }
 });
@@ -275,6 +291,7 @@ test('factoring never changes the answer, over every arrangement the sweep can b
             all(one, any(all(two, three), all(two, four))),
             any(one, all(two, three), all(two, four)),
             any(all(one, any(two, three)), all(one, four)),
+            any(all(all(one, two), three), all(one, four)),
           ]) {
             agrees(tree, terms);
             swept += 1;
@@ -284,7 +301,7 @@ test('factoring never changes the answer, over every arrangement the sweep can b
     }
   }
 
-  expect(swept).toBe(pills.length ** 4 * 5);
+  expect(swept).toBe(pills.length ** 4 * 6);
 });
 
 /*
@@ -443,8 +460,8 @@ test('the cap bounds the whole tree rather than the one node it is checked in', 
 /*
  * The terms the game mishandles behind a `!`. Nothing between the layout and the string negates one of these — the
  * pills carry their own, the reductions only ever drop things and `bySpecies` rules out species alone — so one
- * arrives only as a name a reader typed and turned round themselves. They are named anyway, this page's output ending
- * up in a mass transfer.
+ * arrives only as a pill the reader turned round themselves, a range or a name they typed. Each is named, this page's
+ * output ending up in a mass transfer.
  */
 
 test('a negation the game ignores is named, however the number was spelled', () => {
@@ -455,12 +472,10 @@ test('a negation the game ignores is named, however the number was spelled', () 
   }
 });
 
-test('a negated IV span is named, which is the pill a range now makes', () => {
+test('a negated IV range is named, whichever of the four shapes its span takes', () => {
   /*
-   * The note above it was written against names alone, there being no IV range when it was: `{N}hp` puts its phrase
-   * behind the span, which no `prefix` could write, so the pattern it matches was unreachable from the catalogue and
-   * only a reader typing `!1hp` by hand ever saw the caveat. Both halves are worth pinning now — that a span pill
-   * reaches it, and that it reaches it through whichever of the four shapes the boxes were filled in.
+   * `{N}hp` puts its phrase behind the span, which no `prefix` could write, so no term reaches the caveat. A typed name
+   * does, as the test above shows, and so does an IV range, in each of the four shapes its span takes.
    */
   const spans: [string, Leaf][] = [
     ['!4hp', { kind: 'range', id: 'ivhp', from: 4, to: 4, negated: true }],
@@ -619,9 +634,9 @@ test('a word a shortcut phrase swallows is named, with the span the game reads i
 test('a swallowed phrase is named as the reader will see it, negation and all', () => {
   /*
    * `Mishandled.term` is the text as it appears in the string, which is what `mishandling` honours by putting the `!`
-   * back. This stripped it to find the phrase and then reported the stripped form, so a query reading `!counter&shiny`
-   * carried a caveat pointing at `counter` — a string it does not contain. A negated nickname is also the case where a
-   * swallowed phrase is hardest to spot, the reader believing they have ruled something out.
+   * back, so a query reading `!counter&shiny` carries a caveat pointing at `!counter` and not at `counter`, a string
+   * it does not contain. A negated nickname is also the case where a swallowed phrase is hardest to spot, the reader
+   * believing they have ruled something out.
    */
   expect(clausesOf(all(named('counter', true), yes('shiny')))).toEqual({
     clauses: ['!counter', 'shiny'],

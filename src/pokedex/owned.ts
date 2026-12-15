@@ -44,7 +44,7 @@ function tokensOf(pokemon: Pokemon, parent = ''): [Pokemon, string][] {
  * flower spellings are (`alola` of `alolan`, `blue` of `blueflower`). An exact match goes first because it is a prefix
  * as well: Unown's `E` begins `EXCLAMATION_MARK` too. A null form is the game master's ordinary form, which the dex
  * lists as a `NORMAL` form for the species declared as forms that have one (Deoxys, Castform, Kyurem) — `DEOXYS_NORMAL`
- * is the game master's null, as `ORDINARY` in `core/node/download.mts` reads it.
+ * is the game master's null, as `ORDINARY` in `core/node/templates.mts` reads it.
  *
  * A form that is a bare number is one of Spinda's patterns, which the game master counts from `00` and the dex from
  * `PATTERN_1`.

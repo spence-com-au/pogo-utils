@@ -18,7 +18,7 @@ import { chargedOf, formsOf, heldOf, STAB, stage, type Pick, type Shown } from '
 
 /**
  * What a charged move's damage is multiplied by in a trainer battle and not in a raid: the game master's
- * `COMBAT_SETTINGS.chargeAttackBonusMultiplier`, which `download.mts` does not keep.
+ * `COMBAT_SETTINGS.chargeAttackBonusMultiplier`, which `templates.mts` does not read.
  */
 const PVP_BONUS = 1.3;
 
