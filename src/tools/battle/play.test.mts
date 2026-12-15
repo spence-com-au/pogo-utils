@@ -5,7 +5,7 @@ import { BOTTOM, place, type Point } from './layout.mts';
 import { bubbleSwipes, typeColour, type Bubble } from './minigame.mts';
 import { swipeAround, type Panel } from './overlay.mts';
 import { ahead, BENCH, BENCH_ANCHOR, Player, TAPS, type Action } from './play.mts';
-import { LAYOUTS, readyButtons, recognise, type State } from './recognise.mts';
+import { LAYOUTS, readyButtons, recognise, type FrameKind } from './recognise.mts';
 import { streamSize } from './record-command.mts';
 import { decodeFrames } from './node/stream.mts';
 import { fixture } from './node/test-fixture.mts';
@@ -22,11 +22,13 @@ const CENTRE = button(centreX);
 const RIGHT = button(rightX);
 
 /**
- * The actions for a run of states, a frame every 33ms — 30 a second, as the stream sends them — with the one button of
- * a Pokémon with one charged move lit on every `charged` frame.
+ * The actions for a run of frame kinds, a frame every 33ms — 30 a second, as the stream sends them — with the one
+ * button of a Pokémon with one charged move lit on every `charged` frame.
  */
-function play(states: readonly State[], player = new Player(SIZE), from = 0): Action[] {
-  return states.map((state, i) => player.next(state, from + i * 33, { ready: state === 'charged' ? [CENTRE] : [] }));
+function play(frameKinds: readonly FrameKind[], player = new Player(SIZE), from = 0): Action[] {
+  return frameKinds.map((frameKind, i) =>
+    player.next(frameKind, from + i * 33, { ready: frameKind === 'charged' ? [CENTRE] : [] }),
+  );
 }
 
 const taps = (actions: readonly Action[]) => actions.filter((action) => action.kind === 'tap');
@@ -53,7 +55,7 @@ test('swipes through the fight, clear of the bench and the charged-move buttons'
 });
 
 test('touches nothing through a charged move under way that is not ours, and fights once the buttons are back', () => {
-  const actions = play(['battle', ...Array<State>(30).fill('playing'), 'battle']);
+  const actions = play(['battle', ...Array<FrameKind>(30).fill('playing'), 'battle']);
 
   expect(actions.slice(1, -1).every((action) => action.kind === 'wait')).toBe(true);
   expect(actions.at(-1)).toMatchObject({ kind: 'swipe', from: [0.7, 0.5] });
@@ -131,8 +133,8 @@ test('forgets when a button lit once it goes out', () => {
 test('swipes the lower field after a charged move, until the throw plays', () => {
   const player = new Player(SIZE);
   const fight = swipes(play(Array(4).fill('battle'), player));
-  const minigame = swipes(play(['charged', 'charged', ...Array<State>(40).fill('playing')], player, 1000));
-  const after = swipes(play(['other', ...Array<State>(4).fill('battle')], player, 7000));
+  const minigame = swipes(play(['charged', 'charged', ...Array<FrameKind>(40).fill('playing')], player, 1000));
+  const after = swipes(play(['other', ...Array<FrameKind>(4).fill('battle')], player, 7000));
 
   const lowest = (actions: readonly { from: Point; to: Point }[]) =>
     Math.max(...actions.flatMap(({ from, to }) => [from[1], to[1]]));
@@ -187,7 +189,7 @@ test.each([
   const held = Math.round(lit / 33);
   const dark = held * 33;
 
-  play(Array<State>(held).fill('charged'), player);
+  play(Array<FrameKind>(held).fill('charged'), player);
 
   const before = Array.from({ length: 90 }, (_, i) =>
     player.next('playing', dark + i * 33, { minigame: i === 45, bubbles: [] }),
@@ -808,7 +810,7 @@ test('waits out the opponent’s move, then swipes a minigame that no tap here b
 test('swipes nothing for a moment after a charged move is tapped', () => {
   const player = new Player(SIZE);
   const tapped = play(['charged', 'charged'], player);
-  const after = play(Array<State>(30).fill('battle'), player, 66);
+  const after = play(Array<FrameKind>(30).fill('battle'), player, 66);
   const waited = after.findIndex((action) => action.kind === 'swipe');
 
   expect(taps(tapped)).toHaveLength(1);
@@ -819,11 +821,11 @@ test('swipes nothing for a moment after a charged move is tapped', () => {
 test.each([
   ['shield', 3],
   ['switch', 3],
-] as const)('answers the %s prompt once it has held for %i frames', (state, held) => {
-  const actions = play(Array(20).fill(state));
+] as const)('answers the %s prompt once it has held for %i frames', (frameKind, held) => {
+  const actions = play(Array(20).fill(frameKind));
 
   expect(actions.slice(0, held - 1).every((action) => action.kind === 'wait')).toBe(true);
-  expect(taps(actions)).toEqual([{ kind: 'tap', at: place(TAPS[state], BOTTOM, SIZE), what: state }]);
+  expect(taps(actions)).toEqual([{ kind: 'tap', at: place(TAPS[frameKind], BOTTOM, SIZE), what: frameKind }]);
 });
 
 test('sends in the card it is told to', () => {
@@ -869,21 +871,21 @@ test('does nothing on any other screen', () => {
  */
 test('throws the charged move in a recorded battle as soon as it is ready', async () => {
   const player = new Player(SIZE);
-  const timed: { action: Action; state: State; at: number }[] = [];
+  const timed: { action: Action; frameKind: FrameKind; at: number }[] = [];
   let i = 0;
 
   for await (const frame of decodeFrames(
     createReadStream(fileURLToPath(new URL('fixtures/charge.h264', import.meta.url))),
     SIZE,
   )) {
-    const state = recognise(frame);
+    const frameKind = recognise(frame);
     const at = i++ * 33;
 
-    timed.push({ action: player.next(state, at, { ready: readyButtons(frame) }), state, at });
+    timed.push({ action: player.next(frameKind, at, { ready: readyButtons(frame) }), frameKind, at });
   }
 
   const tapped = timed.filter(({ action }) => action.kind === 'tap');
-  const lit = timed.filter(({ state }) => state === 'charged');
+  const lit = timed.filter(({ frameKind }) => frameKind === 'charged');
 
   expect(new Set(tapped.map(({ action }) => JSON.stringify(action)))).toEqual(
     new Set([JSON.stringify({ kind: 'tap', at: CENTRE, what: 'charged' })]),

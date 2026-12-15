@@ -1,6 +1,6 @@
 /**
- * The species whose 100% is still wanted. It starts as the whole dex and shrinks as one is caught, so a feed at 10
- * metres is spent on what is missing rather than on a species already had.
+ * The species whose 100% is still wanted. It starts as the whole dex and shrinks as one is caught, so a feed filter at
+ * 10 metres is spent on what is missing rather than on a species already had.
  *
  * One entry per species rather than per form, the IVs belonging to the catch rather than the form.
  */

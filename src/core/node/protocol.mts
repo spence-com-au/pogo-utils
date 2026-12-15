@@ -222,7 +222,7 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
 
 /**
  * The cards whose name is given whole rather than read off the card, where the card's own words say too little:
- * `LC_SPECIALBACKGROUND_PTR_001` reads `PTR`, and its effect is Duolingo's. A year goes where the card puts it, and a
+ * `LC_SPECIALBACKGROUND_PTR_001` reads `PTR`, and its effect is Duolingo's. A year still goes last, and a
  * name two cards share still takes the second card's number.
  */
 const CARD_NAMES: Readonly<Record<string, string>> = {
@@ -279,15 +279,24 @@ function cardWord(word: string): string {
   return word.length <= 3 ? word : titleise(word);
 }
 
+/** A name with its year moved to the end, wherever the card put it: `2026 Community Day` is `Community Day 2026`. */
+function yearLast(name: string): string {
+  const words = name.split(' ');
+  const at = words.findIndex((word) => /^20\d\d$/.test(word));
+
+  return at === -1 ? name : [...words.toSpliced(at, 1), words[at]].join(' ');
+}
+
 /**
  * Every background's name by its number in the `LocationCard` enum, read off the enum's own name since nothing else
- * names one: `LC_2024_MLB_008` is `2024 MLB 8`, and `LC_SPECIALBACKGROUND_2026_COMMUNITYDAY` is `2026 Community Day`.
- * A card numbered `1` that no other card shares the rest of its name with drops the number, which says nothing there:
- * `LC_2023_NYC_GOFEST_001` is `2023 NYC GO Fest`. A card in `CARD_NAMES` takes its name from there instead.
+ * names one: `LC_2024_MLB_008` is `MLB 8 2024`, and `LC_SPECIALBACKGROUND_2026_COMMUNITYDAY` is `Community Day 2026`,
+ * the year last wherever the card puts it. A card numbered `1` that no other card shares the rest of its name with
+ * drops the number, which says nothing there: `LC_2023_NYC_GOFEST_001` is `NYC GO Fest 2023`. A card in `CARD_NAMES`
+ * takes its name from there instead, its year moved last too.
  *
  * Every name is one card's alone, so Search can tell the backgrounds apart by name: a name read off two cards is given
- * the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` both read `2025 Season 18 Might and
- * Mastery`, and the second is `2025 Season 18 Might and Mastery (#110)`.
+ * the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` both read `Season 18 Might and Mastery
+ * 2025`, and the second is `Season 18 Might and Mastery 2025 (#110)`.
  */
 export function backgroundNamesOf(typings: string): Record<number, string> {
   const named = [...locationCardsOf(typings)].map(([card, number]) => {
@@ -299,14 +308,14 @@ export function backgroundNamesOf(typings: string): Record<number, string> {
 
     const bare = card.replace(/^LC_(SPECIAL_?BACKGROUND_)?/, '');
 
-    // A `LATW` card ends in a species, spelled as the species is: `2026_LATW_HO_OH` is `2026 LATW Ho-Oh`.
+    // A `LATW` card ends in a species, spelled as the species is: `2026_LATW_HO_OH` comes out `LATW Ho-Oh 2026`.
     const [, before = bare, species] = /^(.*_LATW)_(.+)$/.exec(bare) ?? [];
     const words = before.split('_').map(cardWord);
 
     return [number, [...words, ...(species === undefined ? [] : [nameOf(species)])].join(' ')] as const;
   });
 
-  // How many cards share each name but its last number, `2024 MLB` thirty of them.
+  // How many cards share each name but its last number, `2024 MLB` thirty of them, before the year moves.
   const stems = new Map<string, number>();
 
   for (const [, name] of named) {
@@ -321,7 +330,7 @@ export function backgroundNamesOf(typings: string): Record<number, string> {
 
   for (const [number, name] of named.toSorted(([one], [two]) => one - two)) {
     const stem = name.slice(0, -2);
-    const short = name.endsWith(' 1') && stems.get(stem) === 1 ? stem : name;
+    const short = yearLast(name.endsWith(' 1') && stems.get(stem) === 1 ? stem : name);
     const own = taken.has(short) ? `${short} (#${number})` : short;
 
     taken.add(own);

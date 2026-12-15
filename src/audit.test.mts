@@ -91,6 +91,11 @@ describe('parseNewsPage', () => {
     expect(() => parseNewsPage(html, 'url')).toThrow('exit');
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining('expected one schema.org ItemList'));
   });
+
+  test('a list without its items fails rather than throwing a TypeError', () => {
+    expect(() => parseNewsPage(ld({ '@type': 'ItemList' }), 'url')).toThrow('exit');
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('no itemListElement array'));
+  });
 });
 
 describe('walkNews', () => {
@@ -208,6 +213,27 @@ describe('candidatesFor', () => {
     ).toEqual([
       ['local', 'harvest', 1],
       ['feed', 'harvest', 1],
+    ]);
+  });
+
+  test('keeps a score at the floor and drops one just under it', () => {
+    const scored: Candidate[] = [
+      { source: 'feed', eventID: 'four-ninths', name: 'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota' },
+      { source: 'feed', eventID: 'half', name: 'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta' },
+      { source: 'feed', eventID: 'four-fifths', name: 'Alpha Beta Gamma Delta Epsilon' },
+    ];
+
+    expect(candidatesFor('Alpha Beta Gamma Delta', scored).map(({ eventID, score }) => [eventID, score])).toEqual([
+      ['four-fifths', 4 / 5],
+      ['half', 0.5],
+    ]);
+  });
+
+  test('keeps the singular event a plural headline names, the pair the floor is set to admit', () => {
+    const marseille: Candidate = { source: 'feed', eventID: 'marseille', name: 'City Safari: Marseille' };
+
+    expect(candidatesFor('City Safaris in Europe', [marseille]).map(({ eventID, score }) => [eventID, score])).toEqual([
+      ['marseille', 2 / 3],
     ]);
   });
 

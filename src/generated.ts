@@ -1,7 +1,7 @@
 /**
  * The files this repository generates for something outside it to read, by name. Static hosting cannot list a
  * directory, so the first two hand a page what it could otherwise only learn by fetching every GPX file, and
- * `EVENTS_FEED` is the iCalendar feed a calendar app subscribes to.
+ * `CALENDAR_FEED` is the calendar feed a calendar app subscribes to.
  *
  * Named here because several scripts and pages read them. Renaming the pair once already broke the calendar generator,
  * which spelled the old name in a script `pnpm lint` does not run: the build was dead for a commit and nothing said so.
@@ -14,7 +14,7 @@ export const GPX_PATHS = 'data/gpx-paths.json';
 export const ENTRIES_BY_EVENT = 'data/entries-by-event.json';
 export const POKEMON_ICONS = 'data/pokemon-icons.json';
 export const POKEMON_TYPES = 'data/pokemon-types.json';
-export const EVENTS_FEED = 'events.ics';
+export const CALENDAR_FEED = 'events.ics';
 
 /**
  * The pages' two fetches, which the build has to publish where the pages ask for them: the game master that
@@ -28,8 +28,8 @@ export const GAME_MASTER = 'data/game-master.json';
 export const TESSERACT_VENDOR = 'vendor/tesseract/';
 
 /**
- * What the demo phone in `src/tools/inventory/demo.mts` serves: a made-up PGSharp export the Search page judges and the
- * Pokédex marks owned species against. It is invented and holds no account.
+ * What the demo phone in `src/core/demo.mts` serves: a made-up PGSharp export the Search page judges and the Pokédex
+ * marks owned species against. It is invented and holds no account.
  */
 export const DEMO_STATS = 'src/tools/inventory/fixtures/snapshot.json';
 

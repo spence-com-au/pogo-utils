@@ -121,7 +121,8 @@ export function leafText(leaf: Leaf): string | null {
 /**
  * The tree as a reader would type it, with the brackets the game has none of: `(pikachu & shiny), lucky`. A comma binds
  * tighter than `&` here as it does in the game, so only an `all` inside an `any` wants them, and `parse.ts` reads the
- * text back as the tree it came from. A pill with nothing written yet is left out, as it is from the clauses.
+ * text back as the tree it came from. A pill with nothing written yet asks nothing, as it does in the clauses and the
+ * judge: an `all` leaves it out, and an `any` holding one asks nothing at all, so it is left out whole.
  *
  * An `any` of pills is written tight, `fire,water`, the way a clause is, and one holding a group is spaced so each
  * bracketed part reads on its own.
@@ -131,7 +132,13 @@ export function arranged(node: Node, within?: Junction): string {
     return leafText(node) ?? '';
   }
 
-  const parts = node.parts.map((part) => arranged(part, node.junction)).filter((part) => part !== '');
+  const written = node.parts.map((part) => arranged(part, node.junction));
+
+  if (node.junction === 'any' && written.includes('')) {
+    return '';
+  }
+
+  const parts = written.filter((part) => part !== '');
   const joint = node.junction === 'all' ? ' & ' : node.parts.some(isGroup) ? ', ' : ',';
   const joined = parts.join(joint);
 

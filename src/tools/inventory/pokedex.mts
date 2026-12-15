@@ -334,13 +334,15 @@ export type Category = keyof typeof CATEGORIES;
 
 const KEYS = Object.keys(CATEGORIES) as Category[];
 
+/** Whether text reads as `★ 100%`, which comes out as `* 100%` and `*& 100%`, so it is the number that names it. */
+export const readsPerfect = (text: string) => /(?<!\d)100(?!\d)/.test(fold(text));
+
 /**
- * The category a label names, or null for text that is none. `★ 100%` reads as `* 100%` and `*& 100%`, so it is the
- * number that names it; the rest go to the nearest name, and a reading as near two of them — `XXI`, one letter off both
- * `XXL` and `XXS` — names neither.
+ * The category a label names, or null for text that is none: `perfect` by `readsPerfect`, and the rest by the nearest
+ * name, where a reading as near two of them — `XXI`, one letter off both `XXL` and `XXS` — names neither.
  */
 function categoryOf(text: string): Category | null {
-  if (/(?<!\d)100(?!\d)/.test(fold(text))) {
+  if (readsPerfect(text)) {
     return 'perfect';
   }
 
@@ -455,7 +457,7 @@ const tiled = (image: Image, x: number, y: number) =>
 const MARGIN = 0.02;
 
 /** The rows of tiles down the first column between `from` and `to`, as their tops. */
-export function rowsBetween(image: Image, from: number, to: number): number[] {
+function rowsBetween(image: Image, from: number, to: number): number[] {
   const inside = image.width * (COLUMNS[0] - TILE.width / 2 + MARGIN);
   const tall = image.width * TILE.height;
   const tops: number[] = [];

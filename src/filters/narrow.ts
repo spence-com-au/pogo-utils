@@ -3,9 +3,9 @@
  * up and collapsed to one entry per dex number.
  *
  * The Sets beside this file are checklists of what is still wanted, which is not the same question as what a tool can
- * alert on. The Live PokeMap display filter and the PGSharp feed list (kept for #1198) want the same narrowing and
- * the same collapse, so `species` lives here rather than in whichever of them was written first. The Pokédex page
- * shares the narrowing through `allOf`.
+ * alert on. The Live PokeMap display filter and the PGSharp feed filters want the same narrowing and the same collapse,
+ * so `species` lives here rather than in whichever of them was written first. The Pokédex page shares the narrowing
+ * through `allOf`.
  */
 
 import Pokemon from '../pokemon/pokemon.js';
@@ -65,7 +65,7 @@ const filterReleased: Predicate = (pokemon) => pokemon.released;
 // What a scanner can ever show: both tools report wild spawns, so a species not in the game yet or one the wild never
 // turns up is a line neither would ever alert on. Every narrowing built on this module starts from these. `readonly`
 // because the callers spread them rather than hold them, so a `push` into either export would be an extra predicate on
-// every PGSharp feed and the display filter at once.
+// every PGSharp feed filter and the display filter at once.
 export const WILD_SPAWN_FILTERS: readonly Predicate[] = [filterReleased, filterWildSpawns];
 
 // The predicates every shiny hunt shares. Shared as a list of predicates rather than a computed species list because

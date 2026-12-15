@@ -17,6 +17,7 @@ import { said } from '../../errors.ts';
 import { type GameData } from '../../core/game-master.mts';
 import { fold } from '../../core/ocr.mts';
 import { type Download } from './assets.mts';
+import { CAPS, LEAGUES } from './menus.mts';
 
 const PVPOKE = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data';
 
@@ -82,11 +83,14 @@ export interface PvPokeData {
   moves: readonly { moveId: string; name: string }[];
 }
 
-/** The open leagues, which PvPoke ranks under the cup `all` and which its formats leave out. */
-const OPEN: Record<string, number> = { little: 500, great: 1500, ultra: 2500, master: 10000 };
-
 /** What PvPoke's CP of 10000 stands for: no cap. */
 const NO_CAP = 10000;
+
+/** The open leagues, which PvPoke ranks under the cup `all` and its formats leave out: Little Cup and Training's. */
+const OPEN: Record<string, number> = {
+  little: 500,
+  ...Object.fromEntries(LEAGUES.map((league) => [league, CAPS[league] ?? NO_CAP])),
+};
 
 const words = (text: string) => fold(text).split(' ').filter(Boolean);
 

@@ -7,9 +7,9 @@
 
 import { byCodeUnit } from './code-unit.ts';
 import { HAS_ZONE, routeSummary, webLink } from './event-feed.ts';
-import { DIST, EVENTS_FEED } from './generated.ts';
+import { DIST, CALENDAR_FEED } from './generated.ts';
 import { toHash } from './page-table.ts';
-import RECURRING_TYPES from './recurring-types.ts';
+import RECURRING_TYPES, { RECURRING_NAMES } from './recurring-types.ts';
 import type { FeedEvent, RouteIndex } from './types.js';
 import { join } from 'node:path';
 
@@ -31,10 +31,12 @@ const REFRESH = 'PT6H';
 
 const RECURRING = new Set(RECURRING_TYPES);
 
+const LEFT_OUT = new Intl.ListFormat('en-AU', { type: 'disjunction' }).format(RECURRING_NAMES);
+
 export const FEED = {
-  file: join(DIST, EVENTS_FEED),
+  file: join(DIST, CALENDAR_FEED),
   name: 'Pokémon GO Events',
-  description: 'Current and upcoming Pokémon GO events, without Spotlight Hours, Raid Hours, Max Mondays or seasons.',
+  description: `Current and upcoming Pokémon GO events, without ${LEFT_OUT}.`,
 };
 
 /**
@@ -170,7 +172,10 @@ export function vevent(ev: FeedEvent, index: RouteIndex): string[] {
 
   const lines = [`UID:${ev.eventID}@${UID_DOMAIN}`, `DTSTAMP:${utcStamp(from)}`, `DTSTART:${from}`];
 
-  if (start && end) {
+  // RFC 5545 §3.8.2.2 has `DTEND` float exactly when `DTSTART` does, and `icsDate` writes a zoned end in UTC and a
+  // naive one floating, so an end in the other form is left out: the event stays a point at its start, as for one with
+  // no end at all, rather than an invalid VEVENT.
+  if (start && end && start.endsWith('Z') === end.endsWith('Z')) {
     lines.push(`DTEND:${end}`);
   }
 
@@ -224,17 +229,17 @@ export function calendar({ name, description }: typeof FEED, events: FeedEvent[]
 /**
  * The events the calendar carries, in the order it carries them.
  *
- * Keyed by eventID with the local pass last, so a repo entry overrides a feed event of the same ID rather than
+ * Keyed by eventID with the local pass last, so a repo entry overrides an event feed entry of the same ID rather than
  * duplicating it — the merge `mergeEvents` in `src/event-schedule.ts` does for the page, in the same order.
  *
  * An event with no date at all has nothing to put on a calendar. Sorted by start so the file reads in order and a diff
  * between two runs stays local to what moved, over the raw strings rather than through a `Date` — a zoned time and a
  * floating one have no shared instant to sort by. The eventID breaks a tie so the order is total.
  */
-export function calendarEvents(feed: readonly FeedEvent[], local: readonly FeedEvent[]): FeedEvent[] {
+export function calendarEvents(eventFeed: readonly FeedEvent[], local: readonly FeedEvent[]): FeedEvent[] {
   const byId = new Map<string, FeedEvent>();
 
-  for (const ev of [...feed, ...local]) {
+  for (const ev of [...eventFeed, ...local]) {
     byId.set(ev.eventID, ev);
   }
 

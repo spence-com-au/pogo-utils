@@ -78,9 +78,9 @@ const NUMBERED = Object.entries(POKEMON).map(([constant, species]) => ({
  * (`clauses.ts`).
  *
  * Two readings of a partial name are in play and the sources do not agree on which the game uses. The wiki's table says
- * `T` "Returns all Pokémon that begins with T (including nicknames)", where this page's own help has a partial name
- * matching anywhere in it. `char` reaches Charmander under both readings; `saur` reaches Bulbasaur under one and
- * nothing under the other. So a fragment whose two readings disagree is refused rather than guessed at. That costs
+ * `T` "Returns all Pokémon that begins with T (including nicknames)", where other sources have a partial name matching
+ * anywhere in it. `char` reaches Charmander under both readings; `saur` reaches Bulbasaur under one and nothing under
+ * the other. So a fragment whose two readings disagree is refused rather than guessed at. That costs
  * `saur` and `mime` their reductions and leaves every reduction that is taken true whichever reading is right.
  *
  * The community phrase list looks like it settles this and does not: both its rows saying a name matches "anywhere"

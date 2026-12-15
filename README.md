@@ -26,8 +26,8 @@ rewrites: a path would need every deep link served by `404.html`, which answers 
 already had: [`src/pokedex/state.ts`](src/pokedex/state.ts) and [`src/search/query.ts`](src/search/query.ts) parse a
 query string and have no opinion about which page they are on.
 
-Each page is reached through `import()`, so the chunk holding Leaflet and the one holding the Java serialization codec
-are fetched only by the tabs that need them rather than by every reader of the events calendar.
+Each page is reached through `import()`, so the chunk holding Leaflet is fetched only by the tabs that need it rather
+than by every reader of the events calendar.
 
 The one exception is the notifications control in the top bar, which every tab shows: it lists the events the Events
 page would mark **New**, so it reads the two event files — `data/events-feed.json` and `data/events.json` — and the
@@ -228,13 +228,13 @@ generator reads no clock and makes no request, which is why it can sit inside `p
 _is_ `pnpm build`, so a generator that fetched would put somebody else's server in front of every lint. A local run
 therefore produces exactly the bytes a deploy does.
 
-Nothing is on a timer. The [Pages workflow](.github/workflows/pages.yaml) deploys on a push, and the Vend and Prune
-workflows commit with a GitHub App's installation token rather than the default `GITHUB_TOKEN` — which raises no
-workflow run at all, and so would leave the site at whatever a human push last built. So a quiet stretch upstream
-deploys nothing rather than republishing identical bytes, and the page and the subscription are always siblings of one
-deploy. Two things follow: data on the page is as old as the last Vend run where it had been live, and a deploy lost to
-a failed run waits for the next change to the feed rather than for the next tick — **Run workflow** on any of the three
-closes that by hand.
+The deploy follows pushes, not a timer. The [Pages workflow](.github/workflows/pages.yaml) deploys on a push, and the
+Vend and Prune workflows commit with a GitHub App's installation token rather than the default `GITHUB_TOKEN` — which
+raises no workflow run at all, and so would leave the site at whatever a human push last built. So a quiet stretch
+upstream deploys nothing rather than republishing identical bytes, and the page and the subscription are always siblings
+of one deploy. Two things follow: data on the page is as old as the last Vend run where it had been live, and a deploy
+lost to a failed run waits for the next change to the feed rather than for the next tick — **Run workflow** on any of
+the three closes that by hand.
 
 An event's times are carried the way Leek Duck gives them. Most are _local_ events — 6am wherever you are — which is
 exactly an iCalendar floating time: a `DTSTART` carrying neither a `TZID` nor a trailing `Z`. The ones that are a single

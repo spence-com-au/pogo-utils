@@ -35,6 +35,13 @@ const readEvents = (path: string): StampedEvent[] => (existsSync(path) ? JSON.pa
 
 const previous = readEvents(VENDED_EVENTS);
 const local = readEvents(LOCAL_EVENTS);
+
+// Read before anything is written, since a GPX file that will not parse throws. Thrown after the event feed copy was
+// rewritten, it would lose the only list adoption can take a dropped event from, and no later run could adopt it.
+const referenced = new Set(
+  gpxSources().flatMap(({ contents }) => eventRefs(parseGpx(contents)).map((ref) => ref.eventID)),
+);
+
 const now = new Date();
 
 const res = await fetch(UPSTREAM_URL);
@@ -67,7 +74,8 @@ console.log(`${VENDED_EVENTS}: ${events.length} events`);
  * event neither list has, so leaving one behind would fail every deploy until the file was edited by hand. Adopted
  * into `data/events.json` instead, the event is the prune's like any other: gone once it is over, and its references
  * with it, a temporary entry whole. The previous copy's dates are what `vendable` carries forward when upstream blanks
- * them, so the adopted entry is taken with the dates it ran.
+ * them, so the adopted entry is taken with the dates it ran — or none, for an event the feed never dated, which
+ * `prunable` reads as over already.
  *
  * Marked `adopted` so that it is released, removed again, once the feed lists it anew: left in place it would override
  * the feed's entry for the rest of the event's life, hiding any reschedule or rename upstream makes.
@@ -76,9 +84,6 @@ const vendedNow = new Map(events.map((event) => [event.eventID, event]));
 const released = local.filter((ev) => ev.adopted && vendedNow.has(ev.eventID)).map((ev) => ev.eventID);
 const kept = local.filter((ev) => !released.includes(ev.eventID));
 const localIds = new Set(kept.map(({ eventID }) => eventID));
-const referenced = new Set(
-  gpxSources().flatMap(({ contents }) => eventRefs(parseGpx(contents)).map((ref) => ref.eventID)),
-);
 const adopted = previous
   .filter(({ eventID }) => referenced.has(eventID) && !localIds.has(eventID) && !vendedNow.has(eventID))
   .map((ev): StampedEvent => ({ ...ev, adopted: true }));

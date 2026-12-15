@@ -218,6 +218,23 @@ test('an optional Mon field is checked when present, left alone when absent', ()
   expect(pathFor(bad)).toBe('$.pokemons[0].originDetail.originDetailCase');
 });
 
+test('every optional Mon field is held to its type when present', () => {
+  const retyped: [string, unknown, string][] = [
+    ['originEvents', ['EVENT', 7], '[1]'],
+    ['originEvents', 'EVENT', ''],
+    ['megaEvolvedForms', [1, 'MEGA'], '[1]'],
+    ['megaEvolvedForms', 1, ''],
+    ['preBoostedCp', '500', ''],
+    ['preBoostedAdditionalCpMultiplier', '0.1', ''],
+  ];
+
+  for (const [key, value, suffix] of retyped) {
+    const bad = sample();
+    firstMon(bad)[key] = value;
+    expect(pathFor(bad)).toBe(`$.pokemons[0].${key}${suffix}`);
+  }
+});
+
 test('breadMoves is a list of Max moves, each a kind and a level by number', () => {
   const notList = sample();
   firstMon(notList).breadMoves = { moveType: 1, moveLevel: 2 };

@@ -45,7 +45,7 @@ export interface Status {
   battles: number;
   count: number;
 
-  /** What the screen was last recognised as: a battle's state, a menu, or `other`. */
+  /** What the screen was last recognised as: a battle's frame kind, a menu, or `other`. */
   screen: string;
 
   /** How long nothing may still go unrecognised before the run stops, in milliseconds, and how long in all. */

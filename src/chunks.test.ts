@@ -95,6 +95,14 @@ test('the entries the document names are fetched past the cache before the reloa
   ]);
 });
 
+test('entries that cannot be fetched do not stop the reload', async () => {
+  // A flaky network or a 5xx is no reason to leave the reader the raw failure: the reload is still the best try left.
+  vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+
+  expect(await settled((await load())(gone))).toBe(false);
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
 test('a document after the reloaded one may reload for the next deploy', async () => {
   await settled((await load())(gone));
   await load();

@@ -12,7 +12,7 @@ import { NO_STAGES, afterThrow } from './damage.mts';
 import { hudUp } from './hud.mts';
 import { type Card } from './party.mts';
 import { merge, readBanner, readBattle, readGetReady, settle } from './read.mts';
-import { type State } from './recognise.mts';
+import { type FrameKind } from './recognise.mts';
 import { type Reporter } from './reporter.mts';
 import { type Clock } from './run.mts';
 import { readTypes } from './typing.mts';
@@ -51,14 +51,14 @@ const STALE_MS = 3_000;
 export function lookForBanner(
   battle: Battle,
   frame: Image,
-  state: State,
+  frameKind: FrameKind,
   countingDown: boolean,
   data: GameData,
   clock: Clock,
   log: Reporter['event'],
 ): void {
   // The banner is drawn over the battle and over the frames that read as neither, so it is looked for on both.
-  if (state === 'shield' || countingDown) {
+  if (frameKind === 'shield' || countingDown) {
     battle.bannerUntil = clock.now() + BANNER_MS;
   } else if (
     battle.seen.opponent &&
@@ -101,7 +101,13 @@ export function lookForBanner(
  * Looks for the `Get Ready!` of a throw of ours held behind the opponent's, which begins its minigame with no tap of
  * its own, `Get Ready!` the first sign of it.
  */
-export function lookForReady(battle: Battle, frame: Image, state: State, clock: Clock, log: Reporter['event']): void {
+export function lookForReady(
+  battle: Battle,
+  frame: Image,
+  frameKind: FrameKind,
+  clock: Clock,
+  log: Reporter['event'],
+): void {
   // Our HP bar is none, the minigame's zoomed camera hiding it as Charizard's Overheat did for 1.4s in a kept run, and
   // nor are bubbles of our move's colour, which Zamazenta's red body showed under Garchomp's Sand Tomb. Looked for on
   // the frames of a charged move under way that `Player` is not swiping as our minigame, which a throw not held back
@@ -110,7 +116,7 @@ export function lookForReady(battle: Battle, frame: Image, state: State, clock: 
 
   if (
     pending &&
-    state === 'playing' &&
+    frameKind === 'playing' &&
     !battle.player.minigame &&
     !battle.readyReading &&
     clock.now() - battle.readyAt >= BANNER_EVERY_MS
@@ -216,14 +222,14 @@ export function mergeRead(battle: Battle, party: readonly Card[], clock: Clock, 
 export function beginRead(
   battle: Battle,
   frame: Image,
-  state: State,
+  frameKind: FrameKind,
   data: GameData,
   badges: Readonly<Record<string, Colour>>,
   clock: Clock,
 ): void {
   if (
     battle.sighting?.from === battle.seen ||
-    !hudUp(state) ||
+    !hudUp(frameKind) ||
     battle.player.minigame ||
     clock.now() - battle.readAt < READ_MS
   ) {

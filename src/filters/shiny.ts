@@ -2,7 +2,7 @@
  * The species worth hunting for a shiny — the roll fed to the "Shiny Hunting" feed filter.
  *
  * Two forms sharing a dex number are distinct members here, and collapsing them stays `narrow.js`'s job — both the
- * PGSharp feed and the Live PokeMap display filter reach it through there.
+ * PGSharp feed filter and the Live PokeMap display filter reach it through there.
  */
 
 import type Pokemon from '../pokemon/pokemon.js';

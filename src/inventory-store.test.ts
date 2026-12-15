@@ -651,6 +651,25 @@ test('a kept export that no longer parses says why', async () => {
   expect(next.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Unexpected token' });
 });
 
+test('a restore that parses clears what an earlier one said', async () => {
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.parseSnapshot.mockImplementationOnce(() => {
+    throw new Error('Unexpected token');
+  });
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+  expect(next.status.state).toBe('failed');
+
+  await next.restore();
+
+  expect(next.rows).toStrictEqual([{ dex: 25 }]);
+  expect(next.status).toStrictEqual({ state: 'idle' });
+});
+
 test('a browser that refuses storage keeps nothing, and tells only the console', async () => {
   vi.stubGlobal('indexedDB', undefined);
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -908,8 +927,17 @@ test('a restore does not prompt, the kept copy being its own trainer', async () 
   expect(next.trainer).toEqual({ name: 'Alice' });
 });
 
+/** Rows told apart by the account they came from, the demo's having none. */
+function rowsByAccount() {
+  mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) => {
+    const name = snapshot.account?.name;
+    return [{ dex: name === 'Alice' ? 1 : name === 'Bob' ? 25 : 999 }];
+  });
+}
+
 test('a newer read supersedes an open prompt, so no stale prompt is left over', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
+  rowsByAccount();
 
   const store = new InventoryStore(phones);
   await store.read(phone(async () => bytes('alice')).phone);
@@ -919,17 +947,26 @@ test('a newer read supersedes an open prompt, so no stale prompt is left over', 
   await prompted(store);
   expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
 
-  // Demo takes over before the user has answered: its read supersedes the prompt rather than letting it sit.
+  // Demo takes over before the user has answered: its read supersedes the prompt rather than letting it sit. Watched
+  // from here, since the stranded Bob read gives up as the prompt is dropped, inside this read.
+  const restoring = vi.spyOn(store, 'restore');
   await store.read(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
 
   expect(store.pendingReplace).toBeNull();
 
-  // And the stranded Bob read discards itself once its own resolve returns.
+  // And the stranded Bob read discards itself once its own resolve returns, rather than restoring Alice's rows over
+  // the demo's or landing Bob's.
   await opening;
+
+  expect(restoring).not.toHaveBeenCalled();
+  expect(store.rows).toStrictEqual([{ dex: 999 }]);
+  expect(store.trainer).toBeNull();
+  expect(store.status).toStrictEqual({ state: 'idle' });
 });
 
 test('letting the demo go while a prompt is pending drops the prompt', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
+  rowsByAccount();
 
   const store = new InventoryStore(phones);
   await store.read(phone(async () => bytes('alice')).phone);
@@ -941,11 +978,18 @@ test('letting the demo go while a prompt is pending drops the prompt', async () 
   const opening = store.open(new Blob(['bob']));
   await prompted(store);
 
-  // Letting the demo go must clear the prompt, since the state it belonged to has moved on.
+  // Letting the demo go must clear the prompt, since the state it belonged to has moved on. Letting it go restores the
+  // kept copy once, so a second restore is the stranded Bob read failing to discard itself: the rows alone could not
+  // tell the two apart, both landing Alice's.
+  const restoring = vi.spyOn(store, 'restore');
   phones.release();
   await vi.waitFor(() => expect(store.pendingReplace).toBeNull());
 
   await opening;
+  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
+  expect(restoring).toHaveBeenCalledTimes(1);
+  expect(store.trainer).toEqual({ name: 'Alice' });
+  expect(store.status).toStrictEqual({ state: 'idle' });
 });
 
 test('clear forgets an open prompt and resolves it as declined', async () => {
@@ -1353,4 +1397,22 @@ test("a computer's browser keeps no folder, even one that could: no game there u
   expect(mocks.keptFolder).not.toHaveBeenCalled();
   expect(mocks.keepFolder).not.toHaveBeenCalled();
   expect(store.folder).toBeNull();
+});
+
+test("a restore that lands after a check of the kept folder failed leaves the check's reason", async () => {
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
+  file.fails = new Error('the file is gone');
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.checkFile();
+  await next.restore();
+
+  expect(next.rows).toStrictEqual([{ dex: 25 }]);
+  expect(next.status).toStrictEqual({ state: 'failed', reason: 'could not read PGSStats.json: the file is gone' });
 });

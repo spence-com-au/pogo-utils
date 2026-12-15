@@ -1,10 +1,11 @@
 /**
  * What PGSharp's nearby feed is told to look for. `filters.ts`'s default export lands straight in the PGSharp backup's
  * `personal.sections.pokemon`, and `entries.test.ts` cross-checks each hunt against the filter named for it — so a
- * drift in this list moves both a feed PGSharp will carry and a test here that expects it.
+ * drift in this list moves both a feed filter PGSharp will carry and a test here that expects it.
  *
- * The species lists fail the same way round — a feed filter naming a species the wild never turns up is a feed that
- * will never alert, indistinguishable from one simply waiting. So these weigh every feed filter rather than sampling.
+ * The species lists fail the same way round — a feed filter naming a species the wild never turns up is a feed filter
+ * that will never alert, indistinguishable from one simply waiting. So these weigh every feed filter rather than
+ * sampling.
  */
 
 import { expect, test } from 'vitest';
@@ -14,7 +15,8 @@ import SHINY_POKEMON from '../filters/shiny.js';
 import type Pokemon from '../pokemon/pokemon.js';
 
 /**
- * One feed filter by the name PGSharp shows it under. It throws rather than narrowing: a feed gone is a precondition.
+ * One feed filter by the name PGSharp shows it under. It throws rather than narrowing: a feed filter gone is a
+ * precondition.
  */
 function feed(name: string) {
   const found = FILTERS.find((filter) => filter.name === name);
@@ -71,9 +73,10 @@ test("an override sets a field's value without moving it, which is why the base 
   expect(Object.keys(hundred).indexOf('distance')).toBe(2);
   expect([hundred.distance, hundred.minIV, hundred.notif, hundred.priority]).toEqual([10, 100, true, 0]);
 
-  // `onlyShiny` is the field that proves the rule, declared false in the base for no reason but this: the shiny feeds
-  // set it true, and had it been declared only there it would have appended itself past `size` in half the file. Which
-  // shiny feeds are written moves with the hunt list, so this reads them by name rather than counting them.
+  // `onlyShiny` is the field that proves the rule, declared false in the base for no reason but this: the shiny feed
+  // filters set it true, and had it been declared only there it would have appended itself past `size` in half the
+  // file. Which shiny feed filters are written moves with the hunt list, so this reads them by name rather than
+  // counting them.
   expect(Object.keys(hundred).indexOf('onlyShiny')).toBe(16);
   expect(feed('Shiny Hunting').onlyShiny).toBe(true);
   expect(
@@ -81,9 +84,9 @@ test("an override sets a field's value without moving it, which is why the base 
   ).toEqual([]);
 });
 
-test("each filter carries the values that tell it from the others, which is what PGSharp's feed alerts on", () => {
-  // The key order above would survive a swapped `size`, which would build a backup whose XXL feed alerts on XXS. A
-  // filter whose hunt list has shrunk to nothing is left out of the file, so this reads what is written by name.
+test('each filter carries the values that tell it from the others, which is what a feed filter alerts on', () => {
+  // The key order above would survive a swapped `size`, which would build a backup whose XXL feed filter alerts on
+  // XXS. A filter whose hunt list has shrunk to nothing is left out of the file, so this reads what is written by name.
   const distinguishing = {
     'Shiny Hunting': { distance: 80, notif: false, onlyShiny: true, priority: 1, size: 0 },
     '100%': { distance: 10, notif: true, onlyShiny: false, priority: 0, size: 0 },
@@ -115,9 +118,10 @@ test('no filter names something the nearby feed could never show, and none of th
 
   expect(impossible).toEqual([]);
 
-  // A feed filter whose every species was dropped is the worst of them: a feed watching for nothing, written into a
-  // PGSharp backup that loads cleanly and alerts never. `filters.js` leaves such a filter out rather than writing it,
-  // so this holds however far the hunt lists shrink — and there is no count here that would not move with them.
+  // A feed filter whose every species was dropped is the worst of them: a feed filter watching for nothing, written
+  // into a PGSharp backup that loads cleanly and alerts never. `filters.js` leaves such a filter out rather than
+  // writing it, so this holds however far the hunt lists shrink — and there is no count here that would not move with
+  // them.
   expect(FILTERS.filter((filter) => filter.pokemons.length === 0).map((filter) => filter.name)).toEqual([]);
 });
 

@@ -344,9 +344,8 @@
 
 /**
  * The phone panel's prompt over replacing the kept export with one for another trainer. A modal <dialog> over the
- * document so the choice interrupts whatever else is open, styled the same way the search page's naming dialog is: the
- * padding is the form's rather than the box's so a click on the box itself (its border strip) counts as a backdrop
- * click, which closes it as a decline.
+ * document so the choice interrupts whatever else is open, and a backdrop click closes it as a decline. The box comes
+ * from `.modal` in `chrome.css`; this adds the width.
  */
 .replace {
   width: min(400px, calc(100vw - 32px));

@@ -204,7 +204,7 @@ test.each(fixtures(BATTLE))('tells %s apart as it does whole with all but its ar
   const image = fixture(name);
   const painted = masked(image, recogniseAreas(image)).image;
   const told = (on: Image) => ({
-    state: recognise(on),
+    frameKind: recognise(on),
     left: pokemonLeft(on),
     theirs: opponentShields(on),
     ours: ownShields(on),

@@ -209,10 +209,13 @@ test('a tree is written back with brackets only round an `all` inside an `any`, 
   expect(arranged(pairs)).toBe('(pikachu & shiny), (grimer,muk & lucky)');
   expect(arranged(all(any(yes('fire'), yes('water')), yes('shiny')))).toBe('fire,water & shiny');
 
-  // A pill with nothing written yet is left out, and so is a pair it leaves empty or one pill.
+  // A pill with nothing written yet is left out of an `all`, which drops the brackets round a pair it leaves one pill.
+  // An `any` holding one asks nothing, as the clauses read it, so it is left out whole rather than as the rest.
   const unfinished: Leaf = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
 
-  expect(arranged(any(all(unfinished), all(yes('shiny'), unfinished), yes('lucky')))).toBe('shiny, lucky');
+  expect(arranged(any(all(yes('shiny'), unfinished), yes('lucky')))).toBe('shiny, lucky');
+  expect(arranged(any(all(unfinished), all(yes('shiny'), unfinished), yes('lucky')))).toBe('');
+  expect(arranged(all(yes('shiny'), any(unfinished, yes('lucky'))))).toBe('shiny');
 
   for (const builtIn of BUILT_IN_FILTERS.filter((one) => 'query' in one)) {
     const tree = builtInTree(builtIn);

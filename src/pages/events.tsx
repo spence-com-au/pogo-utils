@@ -42,7 +42,7 @@ import {
   type Reveals,
 } from '../event-store.js';
 import { fetchOk } from '../core/fetch-ok.mts';
-import { ENTRIES_BY_EVENT, EVENTS_FEED } from '../generated.js';
+import { ENTRIES_BY_EVENT, CALENDAR_FEED } from '../generated.js';
 import { toHash } from '../router.js';
 
 import type { RouteIndex } from '../types.js';
@@ -583,9 +583,18 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     }
   }, [newly]);
 
-  // Counted over the feed rather than the stored set, which keeps the ID of every event ever dismissed: one that has
-  // since left the feed is nothing "Hidden" could bring back.
-  const dismissedCount = events.filter((ev) => prefs.dismissed.has(ev.eventID)).length;
+  /**
+   * Counted over the feed rather than the stored set, which keeps the ID of every event ever dismissed: one that has
+   * since left the feed is nothing "Hidden" could bring back. And only the ones the cards would draw once narrowed to
+   * them, for the reason `isRevealed` gives: a dismissed event that has since ended, or whose type is now hidden, would
+   * otherwise leave the count pressing through to "No events to show".
+   */
+  const dismissedCount = events.filter(
+    (ev) =>
+      prefs.dismissed.has(ev.eventID) &&
+      admits(ev, prefs, hiddenFor(prefs, 'cards'), { ...filter, reveals: { ...reveals, showHidden: true } }) &&
+      isRevealed(ev),
+  ).length;
 
   /**
    * In force on the cards alone, the only view whose summary carries the count that turns it off, and for the same
@@ -1228,7 +1237,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           <a href="https://github.com/bigfoott/ScrapedDuck" target="_blank" rel="noopener">
             ScrapedDuck
           </a>
-          , plus some of our own. Times are in your timezone. <a href={EVENTS_FEED}>Subscribe in your calendar</a>.
+          , plus some of our own. Times are in your timezone. <a href={CALENDAR_FEED}>Subscribe in your calendar</a>.
         </p>
       </footer>
     </>

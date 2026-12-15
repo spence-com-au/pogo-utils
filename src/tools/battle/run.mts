@@ -24,7 +24,7 @@ import {
   pokemonLeft,
   readyButtons,
   recognise,
-  type State,
+  type FrameKind,
 } from './recognise.mts';
 import { iconColour } from './typing.mts';
 import { type Meta } from './meta.mts';
@@ -248,7 +248,7 @@ function keeper(keep: Options['keep'], clock: Clock) {
  * Keeps the stretch the battle is off its field for, part by part — the minigame, a prompt, a charged move playing —
  * and once the field is back, tells how long and what showed where it ran `OFF_MS`.
  */
-function tellOff(battle: Battle, state: State, clock: Clock, log: Reporter['event']): void {
+function tellOff(battle: Battle, frameKind: FrameKind, clock: Clock, log: Reporter['event']): void {
   const now = clock.now();
 
   // A button lit is the fight, whatever `Player` waits on: the minigame draws none, and a throw tapped and still lit is
@@ -263,7 +263,7 @@ function tellOff(battle: Battle, state: State, clock: Clock, log: Reporter['even
       switch: 'switch',
       other: 'other',
     } as const
-  )[state];
+  )[frameKind];
   const [start] = battle.off;
 
   if (!part) {
@@ -277,12 +277,12 @@ function tellOff(battle: Battle, state: State, clock: Clock, log: Reporter['even
     }
 
     battle.off = [];
-  } else if (part !== battle.off.at(-1)?.state) {
+  } else if (part !== battle.off.at(-1)?.part) {
     // What the screen shows besides the battle and its prompts says nothing of itself, so is named by what came before
     // it: with nothing before it, the HUD up is a throw on its way or a faint, and the HUD hidden with no shield of
     // ours left most likely the opponent's charged move, which puts up no prompt once there is no shield to answer it
     // with.
-    const before = battle.off.at(-1)?.state;
+    const before = battle.off.at(-1)?.part;
     const what = {
       minigame: `the minigame for our ${(battle.pending ? battle.pending.move : battle.thrown) ?? 'charged move'}`,
       shield: 'the shield prompt',
@@ -292,14 +292,14 @@ function tellOff(battle: Battle, state: State, clock: Clock, log: Reporter['even
           ? 'the next of ours coming in'
           : before
             ? 'the charged move playing'
-            : state === 'playing'
+            : frameKind === 'playing'
               ? 'our charged moves hidden'
               : battle.ourShields === 0
                 ? `likely ${battle.theirName}'s charged move, none of our shields left to prompt for`
                 : 'neither the battle nor a prompt',
     }[part];
 
-    battle.off.push({ state: part, what, from: now });
+    battle.off.push({ part, what, from: now });
   }
 }
 
@@ -474,8 +474,8 @@ export async function run(
   // frames' size, which every frame of a run shares.
   let battle = new Battle(first, data, menus.meta, menus.party, log);
 
-  // The state of the frame before, which the shield prompt's showing is told from: the opponent's charged move.
-  let last: State = 'other';
+  // The frame kind of the frame before, which the shield prompt's showing is told from: the opponent's charged move.
+  let last: FrameKind = 'other';
 
   // When `recognise` last read the fight, which a frame with none of our buttons' names drawn within `FLASH_MS` of is
   // taken to go on, unless anything else came between.
@@ -529,29 +529,29 @@ export async function run(
     }
 
     const flash = recognised === 'playing' && clock.now() - foughtAt < FLASH_MS && !battle.player.minigame;
-    const state = recognised === 'switch' && !owed ? 'other' : flash ? 'battle' : recognised;
+    const frameKind = recognised === 'switch' && !owed ? 'other' : flash ? 'battle' : recognised;
 
     // A battle begins afresh on its first frame, before anything that frame shows is counted to it.
-    if (state !== 'other' && !battling) {
+    if (frameKind !== 'other' && !battling) {
       log(`battle ${battles + 1} started`);
       battle = new Battle(frame, data, menus.meta, party, log);
     }
 
-    if (state === 'shield' && last !== 'shield') {
+    if (frameKind === 'shield' && last !== 'shield') {
       log(`${battle.theirName} threw a charged move`, 'opponent');
       keeping.around('shield');
     }
 
     // The switch prompt is our faint as surely as a Poké Ball gone, and may show where the HUD's are not read.
-    if (state === 'switch' && last !== 'switch') {
+    if (frameKind === 'switch' && last !== 'switch') {
       keeping.around('faint-own');
     }
 
-    last = state;
-    battle.unlit = state === 'battle' || state === 'playing' ? (battle.unlit ?? clock.now()) : undefined;
+    last = frameKind;
+    battle.unlit = frameKind === 'battle' || frameKind === 'playing' ? (battle.unlit ?? clock.now()) : undefined;
 
     if (battling) {
-      tellOff(battle, state, clock, log);
+      tellOff(battle, frameKind, clock, log);
     }
 
     // With none of our shields left, the opponent's throw puts up no prompt, only its countdown: counted once it has
@@ -560,7 +560,7 @@ export async function run(
     // what was recognised as `other`, not of a switch prompt taken for `other` above, which carries one of its own.
     const countingDown = battling && recognised === 'other' && battle.ourShields === 0 && reads.countdown(frame);
 
-    countThrows(battle, state, countingDown, log);
+    countThrows(battle, frameKind, countingDown, log);
 
     // The countdown hides the HUD, so it and the animation after it read as `other`: it is the battle going on, however
     // many throws in a row, and each of its frames holds off `LOST_MS` as the fight's do.
@@ -577,7 +577,7 @@ export async function run(
       known = clock.now();
     }
 
-    if (battle.offered && state !== 'shield') {
+    if (battle.offered && frameKind !== 'shield') {
       if (!battle.offered.taken) {
         log('kept shield', 'own', battle.offered.why);
       }
@@ -585,15 +585,15 @@ export async function run(
       battle.offered = undefined;
     }
 
-    lookForBanner(battle, frame, state, countingDown, data, clock, log);
-    lookForReady(battle, frame, state, clock, log);
+    lookForBanner(battle, frame, frameKind, countingDown, data, clock, log);
+    lookForReady(battle, frame, frameKind, clock, log);
 
-    if (state !== 'other') {
-      countHud(battle, frame, state, reads, clock, log, keeping.around);
+    if (frameKind !== 'other') {
+      countHud(battle, frame, frameKind, reads, clock, log, keeping.around);
       mergeRead(battle, party, clock, log);
 
       // A throw of the one before's still to play never will, and a switch of ours under way is overtaken by the faint.
-      if (state === 'switch') {
+      if (frameKind === 'switch') {
         battle.drop(`${battle.seen.own ?? 'ours'} fainted first`);
         battle.undefer('ours fainted');
         battle.forgetOwn();
@@ -602,15 +602,15 @@ export async function run(
         battle.bench.fainted();
       }
 
-      const bars = readBars(battle, frame, state, reads);
-      beginRead(battle, frame, state, data, badges, clock);
-      countFaints(battle, data, party, state, clock, log);
+      const bars = readBars(battle, frame, frameKind, reads);
+      beginRead(battle, frame, frameKind, data, badges, clock);
+      countFaints(battle, data, party, frameKind, clock, log);
 
       const out = outOf(battle, data, party, cap);
       battle.matchup = out.facing;
-      const fighting = countEnergy(battle, state, bars, out, clock);
-      const ready = state === 'charged' ? reads.readyButtons(frame) : [];
-      const choice = choose(battle, data, menus.meta, { state, out, ready, cap, fighting, frames }, clock, log);
+      const fighting = countEnergy(battle, frameKind, bars, out, clock);
+      const ready = frameKind === 'charged' ? reads.readyButtons(frame) : [];
+      const choice = choose(battle, data, menus.meta, { frameKind, out, ready, cap, fighting, frames }, clock, log);
       const { lit, best, throwing, shield, playing, held, naming, estimate, counted } = choice;
       const health = battle.steady.health;
 
@@ -638,7 +638,7 @@ export async function run(
       };
       battling = true;
       known = clock.now();
-      screen = state;
+      screen = frameKind;
       status();
       menus.leave();
 
@@ -669,7 +669,7 @@ export async function run(
         seen: battle.theirSeenMoves,
       };
 
-      if (state === 'switch' && !battle.prompt) {
+      if (frameKind === 'switch' && !battle.prompt) {
         answerSwitch(battle, field, frame);
       }
 
@@ -684,7 +684,7 @@ export async function run(
           ? reads.bubbleSwipes(frame, battle.bubbleColour)
           : undefined;
 
-      const played = battle.player.next(state, clock.now(), {
+      const played = battle.player.next(frameKind, clock.now(), {
         ready: !held && !naming && !flying && !fading ? ready : [],
         best,
         shield,
@@ -701,7 +701,7 @@ export async function run(
       // With none of ours left to send in, by the Poké Balls or the faints counted, what reads as the switch prompt is
       // not one: after the last faint, a run took the result coming in for one and tapped it.
       const nobody =
-        state === 'switch' && (battle.left.own === 0 || (party.length > 0 && battle.prompt?.next === undefined));
+        frameKind === 'switch' && (battle.left.own === 0 || (party.length > 0 && battle.prompt?.next === undefined));
       const action = nobody ? ({ kind: 'wait' } as const) : played;
 
       // A swipe is begun clear of PGSharp's overlay, which would take one begun on it for its own, and is not made at
@@ -719,7 +719,7 @@ export async function run(
       continue;
     }
 
-    battle.player.next(state, clock.now());
+    battle.player.next(frameKind, clock.now());
     battle.energy.pause();
     battle.energy.stood();
     battle.hits.pause();

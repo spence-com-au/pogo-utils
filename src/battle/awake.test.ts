@@ -6,6 +6,7 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { LOCAL_PREFIX } from '../storage-namespace.js';
 import { keepAwake, putBack } from './awake.js';
 
 /**
@@ -51,7 +52,7 @@ function phone(serial: string, before = '1') {
  * back fails to do if they drift.
  */
 async function store(serial: string, value: unknown) {
-  const opening = indexedDB.open('pogo-utils-battle', 1);
+  const opening = indexedDB.open(`${LOCAL_PREFIX}battle`, 1);
   opening.onupgradeneeded = () => opening.result.createObjectStore('stay-on-while-plugged-in');
 
   const database = await new Promise<IDBDatabase>((resolve, reject) => {
