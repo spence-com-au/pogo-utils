@@ -372,6 +372,22 @@ test('the shell and the Events page opening together fetch once', async () => {
   expect(fetchList).toHaveBeenCalledTimes(4);
 });
 
+test('a first load that failed is tried again by the next ensureLoaded', async () => {
+  const { store, fetchList } = storeOver([feedEvent('a')]);
+
+  fetchList.mockRejectedValue(new Error('offline'));
+  await store.ensureLoaded();
+  expect(store.failed).toBe('offline');
+  expect(fetchList).toHaveBeenCalledTimes(2);
+
+  fetchList.mockReset();
+  fetchList.mockResolvedValue([feedEvent('a')]);
+  await store.ensureLoaded();
+
+  expect(store.failed).toBeNull();
+  expect(fetchList).toHaveBeenCalledTimes(2);
+});
+
 test('reloading the preferences keeps the object every reader holds', () => {
   const store = new EventStore(async () => []);
   const held = store.prefs;
