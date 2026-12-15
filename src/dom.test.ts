@@ -1,11 +1,12 @@
 /**
  * `copyWhenReady` asks the clipboard while the press is fresh and hands it the text once it is worked out, and copies
- * the text once it is ready where the browser cannot take it that way.
+ * the text once it is ready where the browser cannot take it that way. `copyText` falls back to a hidden textarea and
+ * `execCommand` where the async Clipboard API is missing or refuses.
  */
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { copyWhenReady } from './dom.js';
+import { copyText, copyWhenReady } from './dom.js';
 
 /** What reached the clipboard, through either way of writing to it. */
 let copied: string[];
@@ -71,4 +72,83 @@ test('a browser that cannot take text still to come is given it once it is ready
   expect(await copyWhenReady(Promise.resolve('25&costume'))).toBe(true);
   expect(calls).toEqual(['writeText']);
   expect(copied).toEqual(['25&costume']);
+});
+
+test('a clipboard write the browser refuses is copied again once the text is ready', async () => {
+  vi.stubGlobal('navigator', {
+    clipboard: {
+      async write() {
+        calls.push('write');
+        throw new DOMException('gesture expired', 'NotAllowedError');
+      },
+      async writeText(text: string) {
+        calls.push('writeText');
+        copied.push(text);
+      },
+    },
+  });
+
+  expect(await copyWhenReady(Promise.resolve('25&costume'))).toBe(true);
+  expect(calls).toEqual(['write', 'writeText']);
+  expect(copied).toEqual(['25&costume']);
+});
+
+/** A `document` whose `execCommand('copy')` answers `result`, and what it saw. */
+function stubLegacyCopy(result: boolean | Error) {
+  const seen = { value: undefined as string | undefined, attached: false, removed: false };
+
+  vi.stubGlobal('document', {
+    body: {
+      appendChild() {
+        seen.attached = true;
+      },
+      removeChild() {
+        seen.removed = true;
+      },
+    },
+    createElement: () => ({ focus() {}, select() {}, style: {}, value: '' }),
+    execCommand(command: string) {
+      expect(command).toBe('copy');
+
+      if (result instanceof Error) {
+        throw result;
+      }
+
+      return result;
+    },
+  });
+
+  return seen;
+}
+
+test.each([
+  ['an insecure origin', { isSecureContext: false }, undefined],
+  ['a rejected `writeText`', { isSecureContext: true }, new Error('denied')],
+])('%s copies through a hidden textarea', async (_name, window, rejection) => {
+  vi.stubGlobal('window', window);
+  vi.stubGlobal('navigator', {
+    clipboard: {
+      async writeText() {
+        if (rejection) {
+          throw rejection;
+        }
+      },
+    },
+  });
+
+  const seen = stubLegacyCopy(true);
+
+  expect(await copyText('25&costume')).toBe(true);
+  expect(seen.attached && seen.removed).toBe(true);
+});
+
+test('a legacy copy that is refused or throws copies nothing', async () => {
+  vi.stubGlobal('window', { isSecureContext: false });
+  vi.stubGlobal('navigator', {});
+
+  stubLegacyCopy(false);
+  expect(await copyText('25&costume')).toBe(false);
+
+  stubLegacyCopy(new Error('unsupported'));
+  expect(await copyText('25&costume')).toBe(false);
 });
