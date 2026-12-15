@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useSession, session, type Told } from '../battle/session.js';
 import { DEMO_BATTLE } from '../generated.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
+import { capitalise } from '../pokemon/names.js';
 import { LEADERS, LEAGUES, type Mode } from '../tools/battle/menus.mts';
 import { OptionError, readOptions, type Asked } from '../tools/battle/options.mts';
 import { energyOf, PARTY, summary, type Fight, type Side } from '../tools/battle/reporter.mts';
@@ -336,7 +337,7 @@ export default function BattlePage() {
                   <select value={shown.leader} disabled={busy || demo} title={recorded} onChange={field('leader')}>
                     {LEADERS.map((leader) => (
                       <option key={leader} value={leader}>
-                        {leader[0]?.toUpperCase() + leader.slice(1)}
+                        {capitalise(leader)}
                       </option>
                     ))}
                   </select>
@@ -346,7 +347,7 @@ export default function BattlePage() {
                   <select value={shown.league} disabled={busy || demo} title={recorded} onChange={field('league')}>
                     {LEAGUES.map((league) => (
                       <option key={league} value={league}>
-                        {league[0]?.toUpperCase() + league.slice(1)} League
+                        {capitalise(league)} League
                       </option>
                     ))}
                   </select>
