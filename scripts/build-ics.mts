@@ -17,10 +17,10 @@ import type { RouteIndex } from '../src/types.js';
 import { calendar, calendarEvents, FEED } from '../src/ics.mts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const feed: StampedEvent[] = JSON.parse(readFileSync(VENDED_EVENTS, 'utf8'));
+const eventFeed: StampedEvent[] = JSON.parse(readFileSync(VENDED_EVENTS, 'utf8'));
 const local: StampedEvent[] = JSON.parse(readFileSync(LOCAL_EVENTS, 'utf8'));
 const index: RouteIndex = JSON.parse(readFileSync(ENTRIES_BY_EVENT, 'utf8'));
-const events = calendarEvents(feed, local);
+const events = calendarEvents(eventFeed, local);
 
 // Made here rather than taken for granted: of the steps `pnpm build` runs before this one, only esbuild in
 // `scripts/bundle.mts` creates `dist/`, and `pnpm build:ics` on its own does not run it, so without this it would fail
