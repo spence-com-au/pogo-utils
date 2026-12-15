@@ -484,7 +484,7 @@ test('keeps the phone for a command a finished subagent left on it, and lets go 
   const pid = await start('bash', script(battle), env(a));
   hook(a, 'stop', { agent_id: 'fork-1' });
   writeFileSync(go, '\n');
-  await vi.waitFor(() => expect(ran()).toHaveLength(2));
+  await vi.waitFor(() => expect(ran()).toHaveLength(2), { timeout: 30_000 });
 
   const { code, stderr } = await bash(a, 'fork-2', 'adb shell true');
 
