@@ -174,37 +174,50 @@ export const backgroundEffectsOf = (typings: string, templates: readonly Templat
  * for any background, so a card's name is all there is to go by.
  */
 const CARD_WORDS: Readonly<Record<string, string>> = {
-  '9THANNIVERSARY': '9th Anniversary',
   '10ANI2026': '10th Anniversary 2026',
+  '9THANNIVERSARY': '9th Anniversary',
   'AIRADVENTURES': 'Air Adventures',
   'BUENOSAIRES': 'Buenos Aires',
   'CAR': 'Car',
+  'CHA': 'World Championships',
   'CITYSAFARI': 'City Safari',
   'COMICCON': 'Comic Con',
   'COMMUNITYDAY': 'Community Day',
+  'CON': 'Concierge',
   'DAY': 'Day',
   'DE': 'de',
   'DECEMBERCDRECAP': 'December Community Day Recap',
   'DIA': 'Día',
   'DIADELOSMUERTOS': 'Día de los Muertos',
   'EMEA': 'EMEA',
+  'FOL': 'Festival of Lights',
+  'GG': '10th Anniversary Coin',
   'GOFEST': 'GO Fest',
   'GOTOUR': 'GO Tour',
   'GOWA': 'GO Wild Area',
   'HONGKONG': 'Hong Kong',
   'JERSEYCITY': 'Jersey City',
+  'JP': 'Japan',
+  'KR': 'South Korea',
   'LASVEGAS': 'Las Vegas',
   'LATAM': 'LATAM',
   'LATW': 'LATW',
   'LEGO': 'LEGO',
   'LOS': 'los',
   'LOSANGELES': 'Los Angeles',
+  'LOTTE': 'Lotte Giants',
   'MEXICOCITY': 'Mexico City',
   'MIDAUTUMN': 'Mid-Autumn',
   'MIE': 'Mie',
+  'MY': 'Malaysia',
   'NEWTAIPEICITY': 'New Taipei City',
+  'NO': 'Night Out',
+  'NT': 'National Trust',
   'NUI': 'Nui',
+  'PH': 'Philippines',
+  'POK': 'Pokopia',
   'POKELID': 'Poké Lid',
+  'PPK': 'PokéPark KANTO',
   'RDJ': 'Rio de Janeiro',
   'RED': 'Red',
   'RIODEJANEIRO': 'Rio de Janeiro',
@@ -214,9 +227,96 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'SAOPAULO': 'São Paulo',
   'SDPADRES': 'San Diego Padres',
   'SEP': 'Sep',
+  'SG': 'Singapore',
   'SUN': 'Sun',
   'TAIPEICITY': 'Taipei City',
   'TBRAYS': 'Tampa Bay Rays',
+  'TH': 'Thailand',
+  'TPC30': 'Pokémon 30th Anniversary',
+  'TW': 'Taiwan',
+  'WCS': 'World Championships',
+};
+
+/**
+ * The cards whose name is given whole rather than read off the card, where the card's own words say too little:
+ * `LC_SPECIALBACKGROUND_PTR_001` reads `PTR`, and its effect is Duolingo's. A year still goes last, and a
+ * name two cards share still takes the second card's number.
+ */
+const CARD_NAMES: Readonly<Record<string, string>> = {
+  // PGT's background list calls this one, the Eternatus picture `sb_GoFest2025_Eternatus`, the Dark Skies Background.
+  LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001: 'Global GO Fest Dark Skies 2025',
+
+  // Read `Extra 2025 1` off the card, but its picture and effect are both 2026's.
+  LC_SPECIALBACKGROUND_EXTRA_2025_01: 'Festival of Colors 2026',
+  LC_SPECIALBACKGROUND_PTR_001: 'Duolingo',
+
+  // Each team by the name the game gives it, rather than its colour: `sb_TeamLeader_blue` is Blanche's.
+  LC_SPECIALBACKGROUND_TEAM_BLUE: 'Team Mystic',
+  LC_SPECIALBACKGROUND_TEAM_RED: 'Team Valor',
+  LC_SPECIALBACKGROUND_TEAM_YELLOW: 'Team Instinct',
+
+  // The National Trust's places, each the one its card's picture names: `lc_nationalTrust_angleseyAbbey`.
+  LC_NT_1: 'National Trust Anglesey Abbey',
+  LC_NT_2: 'National Trust Attingham Park',
+  LC_NT_3: 'National Trust Belton House',
+  LC_NT_4: 'National Trust Calke Abbey',
+  LC_NT_5: 'National Trust Chirk Castle',
+  LC_NT_6: 'National Trust Cliveden',
+  LC_NT_7: 'National Trust Clumber Park',
+  LC_NT_8: 'National Trust Dunham Massey',
+  LC_NT_9: 'National Trust Fountains Abbey',
+  LC_NT_10: 'National Trust Gibside',
+  LC_NT_11: 'National Trust Hanbury Hall',
+  LC_NT_12: 'National Trust Hardwick',
+  LC_NT_13: 'National Trust Killerton',
+  LC_NT_14: 'National Trust Kingston Lacy',
+  LC_NT_15: 'National Trust Lacock',
+  LC_NT_16: 'National Trust Lyme Park',
+  LC_NT_17: 'National Trust Mottisfont',
+  LC_NT_18: 'National Trust Mount Stewart',
+  LC_NT_19: 'National Trust Nymans',
+  LC_NT_20: 'National Trust Polesden Lacey',
+  LC_NT_21: 'National Trust Scotney Castle',
+  LC_NT_22: 'National Trust Stourhead',
+  LC_NT_23: 'National Trust Stowe',
+  LC_NT_24: 'National Trust Tredegar House',
+  LC_NT_25: 'National Trust Trelissick',
+  LC_NT_26: 'National Trust Tyntesfield',
+  LC_NT_27: 'National Trust Wimpole',
+
+  // Nippon Professional Baseball's teams and grounds, each the one its card's picture names:
+  // `lc_2026_NPB_yomiuriGiants`.
+  LC_2026_NPB_001: 'Yokohama Stadium 2026',
+  LC_2026_NPB_002: 'Yomiuri Giants 2026',
+  LC_2026_NPB_003: 'Tokyo Yakult Swallows 2026',
+  LC_2026_NPB_004: 'Hanshin Tigers 2026',
+  LC_2026_NPB_005: 'Rakuten Eagles 2026',
+  LC_2026_NPB_006: 'Hiroshima Carp 2026',
+  LC_2026_NPB_007: 'Toyama All-Stars 2026',
+  LC_2026_NPB_008: 'SoftBank Hawks 2026',
+  LC_2026_NPB_009: 'Kyocera Dome 2026',
+  LC_2026_NPB_010: 'Belluna Dome 2026',
+  LC_2026_NPB_011: 'ZOZO Marine Stadium 2026',
+  LC_2026_NPB_012: 'Chunichi Dragons 2026',
+  LC_2026_NPB_013: 'Hokkaido Fighters 2026',
+
+  // The Carnival cards name a country, `BR` and `FR`, where the 2026 ones named a city.
+  LC_2027_BR_CARNIVAL: 'Brazil Carnival 2027',
+  LC_2027_FR_CARNIVAL: 'France Carnival 2027',
+
+  // Read `World Championships 2026` off `WCS` too, as the CHA card does. Its picture is `sb_WorldSpecial_Blue`.
+  LC_SPECIALBACKGROUND_2026_WCS: 'World Championships Special 2026',
+};
+
+/**
+ * Each season's title by its number, as the game names the season. Its picture runs the words together,
+ * `sb_Season19_DelightfulDays`, and spells season 17's `DuelDestiny`.
+ */
+const SEASON_TITLES: Readonly<Record<number, string>> = {
+  17: 'Dual Destiny',
+  18: 'Might and Mastery',
+  19: 'Delightful Days',
+  20: 'Tales of Transformation',
 };
 
 /** One word of a card's name: `CARD_WORDS`'s spelling, initials kept, a count without its zeros and the rest titled. */
@@ -231,11 +331,20 @@ function cardWord(word: string): string {
     return String(Number(word));
   }
 
-  // A word run into its number, `SEASON17`, `S18` and `KR2025`, is two words, and an `S` alone is a season.
+  // A word run into its number, `SEASON17`, `S18` and `KR2025`, is two words, and an `S` alone is a season, named with
+  // its title where `SEASON_TITLES` has one.
   const [, letters, digits] = /^([A-Z]+)(\d+)$/.exec(word) ?? [];
 
   if (letters !== undefined && digits !== undefined) {
-    return `${letters === 'S' ? 'Season' : cardWord(letters)} ${Number(digits)}`;
+    const number = Number(digits);
+
+    if (letters === 'S' || letters === 'SEASON') {
+      const title = SEASON_TITLES[number];
+
+      return title === undefined ? `Season ${number}` : `Season ${number} ${title}`;
+    }
+
+    return `${cardWord(letters)} ${number}`;
   }
 
   return word.length <= 3 ? word : titleise(word);
@@ -251,16 +360,23 @@ function yearLast(name: string): string {
 
 /**
  * Every background's name by its number in the `LocationCard` enum, read off the enum's own name since nothing else
- * names one: `LC_2024_MLB_008` is `MLB 8 2024`, and `LC_SPECIALBACKGROUND_2025_SEASON19` is `Season 19 2025`, the year
- * last wherever the card puts it. A card numbered `1` that no other card shares the rest of its name with drops the
- * number, which says nothing there: `LC_2023_NYC_GOFEST_001` is `NYC GO Fest 2023`.
+ * names one: `LC_2024_MLB_008` is `MLB 8 2024`, and `LC_SPECIALBACKGROUND_2026_COMMUNITYDAY` is `Community Day 2026`,
+ * the year last wherever the card puts it. A card numbered `1` that no other card shares the rest of its name with
+ * drops the number, which says nothing there: `LC_2023_NYC_GOFEST_001` is `NYC GO Fest 2023`. A card in `CARD_NAMES`
+ * takes its name from there instead, its year moved last too.
  *
  * Every name is one card's alone, so Search can tell the backgrounds apart by name: a name read off two cards is given
- * the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` both read `Season 18 2025`, and the
- * second is `Season 18 2025 (#110)`.
+ * the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` both read `Season 18 Might and Mastery
+ * 2025`, and the second is `Season 18 Might and Mastery 2025 (#110)`.
  */
 export function backgroundNamesOf(typings: string): Record<number, string> {
   const named = [...locationCardsOf(typings)].map(([card, number]) => {
+    const whole = CARD_NAMES[card];
+
+    if (whole !== undefined) {
+      return [number, whole] as const;
+    }
+
     const bare = card.replace(/^LC_(SPECIAL_?BACKGROUND_)?/, '');
 
     // A `LATW` card ends in a species, spelled as the species is: `2026_LATW_HO_OH` comes out `LATW Ho-Oh 2026`.
