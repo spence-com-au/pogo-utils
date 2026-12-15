@@ -22,9 +22,10 @@ import type { FeedEvent } from './types.js';
  * datetime with no seconds, which the page takes, and one whose fields roll over (`"2026-04-31T…"`, `"T24:00:00"`),
  * zoned or not, which the page reads as a real instant on the next day or month. An `end` is held to `ended`'s
  * reading as well, which refuses what `Date.parse` cannot take once it is read as UTC−12. A reversed pair — `start`
- * after `end` — is refused too, since the calendar drops the VEVENT and the page draws a negative span. And `name`
- * is held to a non-empty string, which `escape(ev.name)` in `build-ics` and `ev.name.toLowerCase()` in the page's
- * search both take for granted.
+ * after `end` — is refused too, since the calendar drops the VEVENT and the page draws a negative span, and so is a
+ * pair that mixes a zoned and a floating datetime, whose end the calendar leaves out. And `name` is held to a
+ * non-empty string, which `escape(ev.name)` in `build-ics` and `ev.name.toLowerCase()` in the page's search both take
+ * for granted.
  */
 export function eventProblems(events: readonly FeedEvent[]): string[] {
   const problems: string[] = [];
@@ -69,18 +70,15 @@ export function eventProblems(events: readonly FeedEvent[]): string[] {
     }
 
     // DTEND before DTSTART makes the calendar refuse the VEVENT and the page draws it as a negative span, so a
-    // reversed pair is refused here rather than after the merge. Compared as instants when both ends carry a zone and
-    // when both float, since that is what `Date.parse` is on the same footing for; a pair that mixes the two is left
-    // alone, no shared offset placing them.
-    if (
-      event.start !== null &&
-      event.end !== null &&
-      readable(event.start) &&
-      readable(event.end) &&
-      HAS_ZONE.test(event.start) === HAS_ZONE.test(event.end) &&
-      Date.parse(event.start) > Date.parse(event.end)
-    ) {
-      problems.push(`${eventID}: start "${event.start}" is after end "${event.end}"`);
+    // reversed pair is refused here rather than after the merge. Compared as instants only when both ends carry a zone
+    // or both float, since that is what `Date.parse` is on the same footing for. A pair that mixes the two is refused
+    // on its own account: RFC 5545 has `DTEND` float exactly when `DTSTART` does, so the calendar drops such an end.
+    if (event.start !== null && event.end !== null && readable(event.start) && readable(event.end)) {
+      if (HAS_ZONE.test(event.start) !== HAS_ZONE.test(event.end)) {
+        problems.push(`${eventID}: start "${event.start}" and end "${event.end}" mix a zoned and a floating time`);
+      } else if (Date.parse(event.start) > Date.parse(event.end)) {
+        problems.push(`${eventID}: start "${event.start}" is after end "${event.end}"`);
+      }
     }
   }
 

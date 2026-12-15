@@ -66,13 +66,55 @@ export const DEFAULTS: Config = {
 /** Whether `value` names an Android user, which is a whole number: 0, 10, 11 and on. */
 const isUser = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
 
+/** Whether `value` is a place on the screen, as fractions of its width and height. */
+const isPoint = (value: unknown): value is Point =>
+  Array.isArray(value) && value.length === 2 && value.every((n) => typeof n === 'number' && n >= 0 && n <= 1);
+
+/** What each setting in a group must be, checked by `test` and named in the refusal by `is`. */
+const SETTINGS = {
+  taps: { test: isPoint, is: 'a tap is two fractions of the screen, across and down' },
+  swipes: {
+    test: (value: unknown) => Array.isArray(value) && value.length === 2 && value.every(isPoint),
+    is: 'a swipe is two taps, from and to',
+  },
+  waits: {
+    test: (value: unknown) => Number.isFinite(value) && (value as number) >= 0,
+    is: 'a wait is a number of milliseconds',
+  },
+};
+
+/** The settings `overrides` gives in one group, each refused unless it is one of that group's and of its kind. */
+function group<K extends keyof typeof SETTINGS>(name: K, overrides: unknown): Partial<Config[K]> {
+  if (overrides === undefined) {
+    return {};
+  }
+
+  if (typeof overrides !== 'object' || overrides === null || Array.isArray(overrides)) {
+    throw new Error(`refusing "${name}" ${JSON.stringify(overrides)}: it is not an object of settings`);
+  }
+
+  for (const [key, value] of Object.entries(overrides)) {
+    if (!Object.hasOwn(DEFAULTS[name], key)) {
+      throw new Error(`refusing "${name}.${key}": it is not one of ${Object.keys(DEFAULTS[name]).join(', ')}`);
+    }
+
+    if (!SETTINGS[name].test(value)) {
+      throw new Error(`refusing "${name}.${key}" ${JSON.stringify(value)}: ${SETTINGS[name].is}`);
+    }
+  }
+
+  return overrides as Partial<Config[K]>;
+}
+
 /**
  * `DEFAULTS` with a JSON file laid over it one level deep, so a file can change one tap and restate nothing else. A
- * package that is not a package name is refused here, before the phone is driven, rather than by `launch` partway in.
+ * setting that is not of its kind is refused here, before the phone is driven, rather than partway in.
  */
 export function configWith(overrides: Partial<Record<keyof Config, object | string | number>>): Config {
-  if (typeof overrides.package === 'string' && !launchable(overrides.package)) {
-    throw new Error(`refusing "package" ${JSON.stringify(overrides.package)}: it is not an Android package name`);
+  const { package: name = DEFAULTS.package } = overrides;
+
+  if (typeof name !== 'string' || !launchable(name)) {
+    throw new Error(`refusing "package" ${JSON.stringify(name)}: it is not an Android package name`);
   }
 
   if (overrides.user !== undefined && !isUser(overrides.user)) {
@@ -80,10 +122,10 @@ export function configWith(overrides: Partial<Record<keyof Config, object | stri
   }
 
   return {
-    package: typeof overrides.package === 'string' ? overrides.package : DEFAULTS.package,
+    package: name,
     user: isUser(overrides.user) ? overrides.user : DEFAULTS.user,
-    taps: { ...DEFAULTS.taps, ...(overrides.taps as Partial<Config['taps']>) },
-    swipes: { ...DEFAULTS.swipes, ...(overrides.swipes as Partial<Config['swipes']>) },
-    waits: { ...DEFAULTS.waits, ...(overrides.waits as Partial<Config['waits']>) },
+    taps: { ...DEFAULTS.taps, ...group('taps', overrides.taps) },
+    swipes: { ...DEFAULTS.swipes, ...group('swipes', overrides.swipes) },
+    waits: { ...DEFAULTS.waits, ...group('waits', overrides.waits) },
   };
 }
