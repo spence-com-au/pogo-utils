@@ -226,6 +226,7 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
  * name two cards share still takes the second card's number.
  */
 const CARD_NAMES: Readonly<Record<string, string>> = {
+  // PGT's background list calls this one, the Eternatus picture `sb_GoFest2025_Eternatus`, the Dark Skies Background.
   LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001: 'Dark Skies',
   LC_SPECIALBACKGROUND_2025_S18: '2025 Season 18 Might and Mastery',
   LC_SPECIALBACKGROUND_2025_SEASON17: '2025 Season 17 Dual Destiny',
