@@ -3,9 +3,9 @@
  * up and collapsed to one entry per dex number.
  *
  * The Sets beside this file are checklists of what is still wanted, which is not the same question as what a tool can
- * alert on. The Live PokeMap display filter and the PGSharp feed filters (kept for #1198) want the same narrowing and
- * the same collapse, so `species` lives here rather than in whichever of them was written first. The Pokédex page
- * shares the narrowing through `allOf`.
+ * alert on. The Live PokeMap display filter and the PGSharp feed filters want the same narrowing and the same collapse,
+ * so `species` lives here rather than in whichever of them was written first. The Pokédex page shares the narrowing
+ * through `allOf`.
  */
 
 import Pokemon from '../pokemon/pokemon.js';
