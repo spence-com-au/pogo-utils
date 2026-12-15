@@ -60,9 +60,35 @@ import { touchscreen } from '../src/core/touchscreen.mts';
 import { usageOf } from '../src/core/node/usage.mts';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseArgs } from 'node:util';
+import { parseArgs, type ParseArgsConfig } from 'node:util';
 
-const { values: options, positionals } = parseArgs({
+/**
+ * The synopsis out of this file's own header. Read once rather than where it is printed, because an argument error
+ * wants it as much as `help` does: a complaint about a flag is most useful beside the list the flag was not on.
+ */
+const USAGE = usageOf(import.meta.url);
+
+/** Fails with the usage before the phone is reached, for a flag or an argument a command cannot take. */
+function fail(message: string): never {
+  console.error(`${message}\n`);
+  console.error(USAGE);
+  process.exit(1);
+}
+
+/**
+ * `parseArgs`, with a flag it refuses — one it does not know, or one without its value — handed to `fail` rather than
+ * thrown as a stack trace. A function rather than a `try` around the call, so that the options stay the literal at the
+ * top level that `cli.test.mts` reads.
+ */
+function parsed<T extends ParseArgsConfig>(config: T) {
+  try {
+    return parseArgs(config);
+  } catch (error) {
+    return fail(said(error));
+  }
+}
+
+const { values: options, positionals } = parsed({
   allowPositionals: true,
   options: {
     'out': { type: 'string' },
@@ -80,12 +106,6 @@ const { values: options, positionals } = parseArgs({
 // `--help` stands in for the command rather than going beside it, so `scan --help` prints the usage instead of being
 // refused as a flag `scan` does not act on.
 const [command = 'help', ...stray] = options.help ? [] : positionals;
-
-/**
- * The synopsis out of this file's own header. Read once rather than where it is printed, because an argument error
- * wants it as much as `help` does: a complaint about a flag is most useful beside the list the flag was not on.
- */
-const USAGE = usageOf(import.meta.url);
 
 /**
  * Which flags each command acts on. `parseArgs` takes one flat set of options, so nothing else says where a flag
@@ -109,17 +129,13 @@ const ignored = honoured ? Object.keys(options).filter((flag) => !honoured.inclu
 
 // Only for a command that has a list: `help` and a typo fall through to the usage below, which says more than this can.
 if (ignored.length > 0) {
-  console.error(`${command} does not act on ${ignored.map((flag) => `--${flag}`).join(', ')}\n`);
-  console.error(USAGE);
-  process.exit(1);
+  fail(`${command} does not act on ${ignored.map((flag) => `--${flag}`).join(', ')}`);
 }
 
 // Refused for the reason a flag is: `scan backup.jsonl` would write `inventory.jsonl` and `dex 150 151` walk the whole
 // Pokédex, each looking like it did what was asked.
 if (honoured && stray.length > 0) {
-  console.error(`${command} takes no arguments, only flags: ${stray.join(' ')}\n`);
-  console.error(USAGE);
-  process.exit(1);
+  fail(`${command} takes no arguments, only flags: ${stray.join(' ')}`);
 }
 
 /**

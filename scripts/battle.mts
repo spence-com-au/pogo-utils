@@ -83,9 +83,32 @@ import { constants } from 'node:os';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { parseArgs } from 'node:util';
+import { parseArgs, type ParseArgsConfig } from 'node:util';
 
-const { values: options, positionals } = parseArgs({
+/** The synopsis out of this file's own header. */
+const USAGE = usageOf(import.meta.url);
+
+/** Fails with the usage rather than driving the phone, for anything a command cannot take. */
+function fail(message: string): never {
+  console.error(`${message}\n`);
+  console.error(USAGE);
+  process.exit(1);
+}
+
+/**
+ * `parseArgs`, with a flag it refuses — one it does not know, or one without its value — handed to `fail` rather than
+ * thrown as a stack trace. A function rather than a `try` around the call, so that the options stay the literal at the
+ * top level that `cli.test.mts` reads.
+ */
+function parsed<T extends ParseArgsConfig>(config: T) {
+  try {
+    return parseArgs(config);
+  } catch (error) {
+    return fail(said(error));
+  }
+}
+
+const { values: options, positionals } = parsed({
   allowPositionals: true,
   options: {
     'mode': { type: 'string', default: 'training' },
@@ -107,9 +130,6 @@ const { values: options, positionals } = parseArgs({
 // refused as a flag `run` does not act on.
 const [command = 'help', ...rest] = options.help ? [] : positionals;
 
-/** The synopsis out of this file's own header. */
-const USAGE = usageOf(import.meta.url);
-
 /** Which flags each command acts on, for the reason `inventory.mts` gives beside its own. */
 const HONOURED: Record<string, readonly string[]> = {
   run: ['mode', 'leader', 'league', 'party', 'count', 'serial', 'keep-frames', 'keep-video', 'no-graphics', 'verbose'],
@@ -119,13 +139,6 @@ const HONOURED: Record<string, readonly string[]> = {
 const passed = process.argv.slice(2).flatMap((arg) => /^--([a-z-]+)/.exec(arg)?.[1] ?? []);
 const honoured = Object.hasOwn(HONOURED, command) ? HONOURED[command] : undefined;
 const ignored = honoured ? passed.filter((flag) => !honoured.includes(flag)) : [];
-
-/** Fails with the usage rather than driving the phone, for anything a command cannot take. */
-function fail(message: string): never {
-  console.error(`${message}\n`);
-  console.error(USAGE);
-  process.exit(1);
-}
 
 if (ignored.length > 0) {
   fail(`${command} does not act on ${ignored.map((flag) => `--${flag}`).join(', ')}`);

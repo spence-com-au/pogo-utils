@@ -55,11 +55,17 @@ test('an unknown command prints the usage to stderr and fails', async () => {
   expect(stdout).toBe('');
 });
 
-test('refuses a flag it does not know', async () => {
-  const { code, stderr } = await battle('record', '--seconds=5', '--loud', 'out.h264');
+// What `parseArgs` cannot read is refused in the first line, above the usage as a flag a command does not act on is,
+// rather than thrown as a stack trace.
+test.each([
+  [['record', '--seconds=5', '--loud', 'out.h264'], /^Unknown option '--loud'[^\n]*\n\nUsage/],
+  [['run', '--leader'], /^Option '--leader <value>' argument missing\n\nUsage/],
+])('refuses %j in a line, not a stack trace', async (args, refusal) => {
+  const { code, stderr } = await battle(...args);
 
   expect(code).toBe(1);
-  expect(stderr).toContain("Unknown option '--loud'");
+  expect(stderr).toMatch(refusal);
+  expect(stderr).not.toContain('    at ');
 });
 
 const SOURCE = readFileSync(SCRIPT, 'utf8');
