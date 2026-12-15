@@ -9,7 +9,7 @@
 import { fetchBytes } from './core/browser/fetch.js';
 import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL } from './phone-store.js';
-import { demoTransport } from './tools/inventory/demo.mts';
+import { demoTransport } from './core/demo.mts';
 
 export function demoPhone(): Phone {
   let hangUp = () => {};
