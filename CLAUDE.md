@@ -28,10 +28,11 @@
   the stylesheets and `index.html`. A branch that changes `package.json` or `vitest.config.mjs` skips `--changed`, which
   runs every test file for those. Leave the rest to its checks rather than a local run of the full suite, in the
   foreground or the background:
-  `gh api 'repos/{owner}/{repo}/commits/<sha>/check-runs?per_page=100' --jq '.check_runs[] | "\(.conclusion // .status) \(.name)"'`
+  `gh api "repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/check-runs?per_page=100" --jq '.check_runs[] | "\(.conclusion // .status) \(.name) \(.details_url)"'`
   rather than `gh pr checks`, which goes through GitHub's GraphQL API and so gets a 403 in a Claude Code cloud session
-  ([anthropics/claude-code#101282](https://github.com/anthropics/claude-code/issues/101282)), then
-  `gh run view <id> --log-failed` for what failed.
+  ([anthropics/claude-code#101282](https://github.com/anthropics/claude-code/issues/101282)). Then
+  `gh run view <run id> --log-failed` for what failed, taking the run id from the `/actions/runs/<run id>/` in the
+  failed check's URL.
 - **Run `pnpm lint` before pushing.** CI's `Lint` runs the same `lint:*` scripts off the same configs plus `lint:dex`,
   which `pnpm lint` skips because it wants a specific JDK release's `javac` CI sets up for it. So a rule `pnpm lint`
   catches that the push ignored comes back as a red check minutes later and costs another push to clear. The whole lint
