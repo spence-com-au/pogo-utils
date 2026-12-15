@@ -79,15 +79,18 @@ test('a tree spreading past what a search box takes has no layout', () => {
   expect(shape(layoutOf(all(yes('shiny'))))).toEqual({ all: ['shiny'] });
 });
 
-test('a redundant bracket does not hide a pill every alternative shares from the cap', () => {
+test('a bracket the box takes out does not hide a pill every alternative shares from the cap', () => {
   // Ten alternatives spread past the cap unless the `shiny` each asks for is lifted out of them, and the first one's
-  // extra brackets would keep it from being seen as shared.
+  // extra brackets would keep it from being seen as shared: a bracket inside it, or a group of one around it, which a
+  // link's `O1` token restores.
   const types = ['water', 'grass', 'electric', 'ice', 'fighting', 'poison', 'ground', 'flying', 'psychic'];
   const alternatives = types.map((type) => `(shiny&${type})`).join(',');
+  const others = types.map((type) => all(yes('shiny'), yes(type)));
+  const first = all(yes('shiny'), yes('fire'), yes('lucky'));
+  const plain = written(layout(any(first, ...others)));
 
-  expect(written(layout(treeOf(`((shiny&fire)&lucky),${alternatives}`)))).toBe(
-    written(layout(treeOf(`(shiny&fire&lucky),${alternatives}`))),
-  );
+  expect(written(layout(treeOf(`((shiny&fire)&lucky),${alternatives}`)))).toBe(plain);
+  expect(written(layout(any(any(first), ...others)))).toBe(plain);
 });
 
 test('filling in an empty span can spread a search past what a search box takes, which the page refuses', () => {
