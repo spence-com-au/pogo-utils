@@ -277,14 +277,14 @@ export function useTypeahead({
     }
 
     const { tree, error: readError } = read(done);
-    const laid = tree === null ? null : asLayout(tree);
+    const laid = tree === null ? null : asLayout(tree, known);
 
     // A tree that parsed but will not lay out is one spreading past what a search box takes, which the composer says.
     // Of the tree as laid out, the one measured: tidying can take out a bracket the tree as typed fits by.
     setRawError(tree === null ? readError : laid === null ? clausesOf(laidOut(tree), known).error : null);
 
     if (laid !== null) {
-      setTree(layoutOf(laid));
+      setTree(layoutOf(laid, known));
       dropTyped();
     }
   }

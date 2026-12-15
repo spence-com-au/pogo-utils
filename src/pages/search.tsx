@@ -141,7 +141,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const [helping, setHelping] = useState(false);
 
   const { query, unshortened, rewrites, lossy, error, localOnly, unknown, mishandled } = current(state, known);
-  const root = layoutOf(state.tree);
+  const root = layoutOf(state.tree, known);
 
   const typing = useTypeahead({
     editing,
@@ -258,12 +258,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * cap is measured on: a removal can leave a bracket the edit fits by only until tidying takes it out.
    */
   const edit = (change: (tree: Group) => Node) => {
-    setState((was) => ({ ...was, tree: asLayout(change(layoutOf(was.tree))) ?? was.tree }));
+    setState((was) => ({ ...was, tree: asLayout(change(layoutOf(was.tree, known)), known) ?? was.tree }));
     typing.setRaw('');
 
-    const tried = change(layoutOf(state.tree));
+    const tried = change(layoutOf(state.tree, known));
 
-    typing.setRawError(asLayout(tried) === null ? clausesOf(laidOut(tried), known).error : null);
+    typing.setRawError(asLayout(tried, known) === null ? clausesOf(laidOut(tried), known).error : null);
   };
 
   /**

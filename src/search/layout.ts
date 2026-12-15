@@ -9,6 +9,7 @@
  */
 
 import { fits } from './clauses.js';
+import { lookup, type Lookup } from './filters.js';
 import { emptyTree, group, isGroup, type Group, type Node } from './tree.js';
 
 /**
@@ -51,15 +52,19 @@ export function laidOut(tree: Node): Group {
  * on the tidied tree, the one the box keeps, and tidying can move it either way. A group of one around an alternative
  * can hide a pill every alternative shares from `factored`, so a search can fit only once it is gone. An `any` held in
  * an `any` can let a pill be lifted out of some of the alternatives, so a search can fit only while it is there.
+ *
+ * A `filter(…)` is measured by the search `filters` holds under its name, as `clausesOf` writes it, so the box refuses
+ * a search the filter's search would spread past the cap rather than accepting it and having Copy refuse it.
  */
-export function asLayout(tree: Node): Group | null {
+export function asLayout(tree: Node, filters: Lookup = lookup()): Group | null {
   const laid = laidOut(tree);
 
-  return fits(laid) ? laid : null;
+  return fits(laid, filters) ? laid : null;
 }
 
 /**
- * A tree as the box draws it. One spreading past what a search box takes has nothing to draw: only a hand-made link can
- * arrive like that, the top input refusing such a query before it reaches here.
+ * A tree as the box draws it. One spreading past what a search box takes has nothing to draw: the top input refuses
+ * such a query before it reaches here, but a hand-made link can arrive like that, and so can a search naming a filter
+ * that has been saved with a wider search since.
  */
-export const layoutOf = (tree: Node): Group => asLayout(tree) ?? emptyTree();
+export const layoutOf = (tree: Node, filters: Lookup = lookup()): Group => asLayout(tree, filters) ?? emptyTree();
