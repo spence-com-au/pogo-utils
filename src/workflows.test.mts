@@ -15,12 +15,14 @@
  * `vend.yaml` and `prune.yaml` name files by hand: the `paths:` that trigger them, the `files:` each leg of `vend.yaml`
  * commits and the `file_pattern` `prune.yaml` commits. A name left behind by a rename merges clean and fails only on a
  * scheduled run, where `git add` refuses a path that matches nothing, so each is held to match a tracked file. Each
- * leg's `vend:` value is held to a `vend:*` script for the same reason.
+ * leg's `vend:` value is held to a `vend:*` script for the same reason. The other way round, a file the `vend:*` or
+ * `prune:*` scripts come to load without its `paths:` entry changes what they write without running them, leaving the
+ * change to the next scheduled run, so every file they load is held to match a trigger.
  */
 
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 
 import { expect, test } from 'vitest';
 
@@ -84,6 +86,38 @@ const committed = (workflow: string) =>
 const untracked = (specs: string[]) =>
   specs.filter((spec) => execFileSync('git', ['ls-files', '--', spec], { cwd: ROOT, encoding: 'utf8' }) === '');
 
+/** The files `package.json`'s `<prefix>:*` scripts run, each of which is `node <file>`. */
+const entriesOf = (prefix: string) =>
+  Object.entries(scripts)
+    .filter(([script]) => script.startsWith(`${prefix}:`))
+    .map(([, command]) => command.replace(/^node /, ''));
+
+/**
+ * The files `entries` load as they run, following every relative `import` and `export … from` but an `import type`,
+ * which loads nothing.
+ */
+function loaded(entries: string[]): string[] {
+  const seen = new Set<string>();
+
+  const visit = (path: string) => {
+    if (seen.has(path)) {
+      return;
+    }
+
+    seen.add(path);
+
+    for (const [, from, dynamic] of read(path).matchAll(
+      /^(?:import(?!\s+type\s)|export)\s[^;]*?\sfrom\s+'(\.{1,2}\/[^']+)'|\bimport\('(\.{1,2}\/[^']+)'\)/gm,
+    )) {
+      visit(posix.join(posix.dirname(path), from ?? dynamic ?? ''));
+    }
+  };
+
+  entries.forEach(visit);
+
+  return [...seen];
+}
+
 test('`lint.yaml` runs every `lint:*` check `package.json` defines', () => {
   expect(new Set(matrix('.github/workflows/lint.yaml', 'check'))).toStrictEqual(new Set(scriptsOf('lint')));
 });
@@ -119,6 +153,15 @@ test.each(['vend', 'prune'])('`%s.yaml` names only paths that match a tracked fi
 
   expect(specs.length).toBeGreaterThan(0);
   expect(untracked(specs)).toStrictEqual([]);
+});
+
+test.each(['vend', 'prune'])('`%s.yaml` runs when a file its scripts load changes', (name) => {
+  const workflow = `.github/workflows/${name}.yaml`;
+  const covered = execFileSync('git', ['ls-files', '--', ...triggers(workflow)], { cwd: ROOT, encoding: 'utf8' });
+  const entries = entriesOf(name);
+
+  expect(entries.length).toBeGreaterThan(0);
+  expect(loaded(entries).filter((path) => !covered.split('\n').includes(path))).toStrictEqual([]);
 });
 
 test('`vend.yaml` runs only `vend:*` scripts `package.json` defines', () => {
