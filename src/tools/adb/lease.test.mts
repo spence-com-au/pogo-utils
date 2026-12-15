@@ -41,9 +41,9 @@ const running: ChildProcess[] = [];
 
 /**
  * An `adb` that answers `get-serialno` with the phone `-s` names, `USB` or `LOCAL` for `-d` or `-e`, `PHONE` where it
- * names none, and nothing for `GONE` or while `away` is there, and writes every other command it is given to `ran`. A
- * `wait-for-*` is held up while `away` is there, until `comeBack` lets it go, and `wait-for-nothing` fails as an
- * unknown state does.
+ * names none, and nothing for `GONE`, while `away` is there or for the phone `away-<serial>` is there for, and writes
+ * every other command it is given to `ran`. A `wait-for-*` is held up while either is there for the phone it waits
+ * for, until `comeBack` lets it go, and `wait-for-nothing` fails as an unknown state does.
  */
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'adb-lease-'));
@@ -57,9 +57,15 @@ beforeEach(() => {
       'serial=PHONE',
       'case "$1" in -s) serial=$2 ;; -d) serial=USB ;; -e) serial=LOCAL ;; esac',
       'case "$*" in',
-      `  *get-serialno) [ "$serial" != GONE ] && [ ! -e "${dir}/away" ] && echo "$serial" ;;`,
+      `  *get-serialno) [ "$serial" != GONE ] && [ ! -e "${dir}/away" ] && [ ! -e "${dir}/away-$serial" ] &&`,
+      '    echo "$serial" ;;',
       `  *wait-for-nothing) echo "$*" >> "${dir}/ran"; echo 'adb: unknown state nothing' >&2; exit 1 ;;`,
-      `  *wait-for-*) echo "$*" >> "${dir}/ran"; if [ -p "${dir}/away" ]; then read -r _ < "${dir}/away"; fi ;;`,
+      '  *wait-for-*)',
+      `    echo "$*" >> "${dir}/ran"`,
+      '    case "$*" in *wait-for-usb-*) serial=USB ;; *wait-for-local-*) serial=LOCAL ;; esac',
+      `    for away in "${dir}/away" "${dir}/away-$serial"; do`,
+      '      if [ -p "$away" ]; then read -r _ < "$away"; fi',
+      '    done ;;',
       `  *) echo "$*" >> "${dir}/ran" ;;`,
       'esac',
     ].join('\n'),
@@ -75,15 +81,18 @@ afterEach(() => {
 
 const ran = () => (existsSync(join(dir, 'ran')) ? readFileSync(join(dir, 'ran'), 'utf8').trimEnd().split('\n') : []);
 
-/** Sends every phone away, until `comeBack` brings them back. */
-const goAway = () => execFileSync('mkfifo', [join(dir, 'away')]);
+/** Where the fake `adb` is told that `phone` is away, or every phone where it names none. */
+const awayAt = (phone?: string) => join(dir, phone ? `away-${phone}` : 'away');
+
+/** Sends `phone` away, or every phone where it names none, until `comeBack` brings it back. */
+const goAway = (phone?: string) => execFileSync('mkfifo', [awayAt(phone)]);
 
 /**
- * Brings every phone back once a wait for one is held up, resolving with what lets that wait go. Until then the phone
- * is back and the wait still held, as a phone is between coming back and `adb` seeing it.
+ * Brings `phone` back, or every phone where it names none, once a wait for it is held up, resolving with what lets that
+ * wait go. Until then the phone is back and the wait still held, as a phone is between coming back and `adb` seeing it.
  */
-async function comeBack(): Promise<() => void> {
-  const away = join(dir, 'away');
+async function comeBack(phone?: string): Promise<() => void> {
+  const away = awayAt(phone);
   const fd = await vi.waitFor(() => openSync(away, constants.O_WRONLY | constants.O_NONBLOCK));
   rmSync(away);
 
@@ -276,6 +285,26 @@ test.each([
     expect(await waiting).toMatchObject({ code: 0 });
     expect(await adb(a, '-s', phone, 'shell', 'true')).toMatchObject({ code: 1 });
     expect(ran()).toStrictEqual(['-s OTHER shell true', wait, `${wait} shell input tap 1 1`]);
+  },
+);
+
+test.each([
+  ['wait-for-usb-device', 'USB'],
+  ['wait-for-local-device', 'LOCAL'],
+])(
+  'runs `%s` first while only a phone of the other kind is there, and leases %s once it comes',
+  async (wait, phone) => {
+    const a = await session('pogo-utils-a');
+    const b = await session('pogo-utils-b');
+    goAway(phone);
+
+    const waiting = adb(a, wait, 'shell', 'input', 'tap', '1', '1');
+    (await comeBack(phone))();
+
+    expect(await waiting).toMatchObject({ code: 0 });
+    expect(await adb(b, '-s', phone, 'shell', 'true')).toMatchObject({ code: 1 });
+    expect(await adb(b, 'shell', 'true')).toMatchObject({ code: 0 });
+    expect(ran()).toStrictEqual([wait, `${wait} shell input tap 1 1`, 'shell true']);
   },
 );
 

@@ -233,22 +233,27 @@ function reached(adb: string, options: string[]): string | undefined {
 }
 
 /**
+ * What has `get-serialno` name the phone of the kind the command `verb` waits for: `-d` for a USB one and `-e` for a
+ * wireless one, so that a phone of the other kind, there alone or beside it, is not taken for it. Nothing for any
+ * other command.
+ */
+function kindOf(verb: string): string[] {
+  const transport = /^wait-for-(usb|local)-/.exec(verb)?.[1];
+  return transport === 'usb' ? ['-d'] : transport === 'local' ? ['-e'] : [];
+}
+
+/**
  * The phone the `WAIT` command `wait` reaches given `options`, once `adb` has waited for it. The wait runs before the
  * lease database is opened, since inside its lock it would hold every other session's `adb` up for as long as it
  * lasts, and the command run in this one's place waits again, returning at once with the phone back. A wait `adb` fails
  * ends this one with its status, having said why, rather than run it again to fail a second time or, the phone having
- * come back meanwhile, get through unleased. One for a USB or a wireless phone asks with `-d` or `-e` which it reached,
- * since a phone of the other kind would leave `get-serialno` unable to tell. Nothing for a wait for a disconnect, which
- * reaches no phone, or where `get-serialno` cannot name the phone after `WAITS` waits.
+ * come back meanwhile, get through unleased. Nothing for a wait for a disconnect, which reaches no phone, or where
+ * `get-serialno` cannot name the phone after `WAITS` waits.
  */
 function waited(adb: string, options: string[], wait: string): string | undefined {
-  const [, transport, state] = /^wait-for-(?:(usb|local|any)-)?(.*)$/.exec(wait) ?? [];
-
-  if (state === 'disconnect') {
+  if (/^wait-for-(?:(?:usb|local|any)-)?disconnect$/.test(wait)) {
     return undefined;
   }
-
-  const kind = transport === 'usb' ? ['-d'] : transport === 'local' ? ['-e'] : [];
 
   for (let i = 0; i < WAITS; i++) {
     const { status } = spawnSync(adb, [...options, wait], { stdio: ['ignore', 'inherit', 'inherit'] });
@@ -257,7 +262,7 @@ function waited(adb: string, options: string[], wait: string): string | undefine
       process.exit(status ?? 1);
     }
 
-    const serial = reached(adb, [...options, ...kind]);
+    const serial = reached(adb, [...options, ...kindOf(wait)]);
 
     if (serial) {
       return serial;
@@ -385,7 +390,8 @@ switch (process.argv[2]) {
     const every = EVERY.has(verb);
     const wait = WAIT.test(verb);
     const reaches = started && at !== -1 && !HOST.has(verb) && !every;
-    const serial = reaches ? (reached(adb, options) ?? (wait ? waited(adb, options, verb) : undefined)) : undefined;
+    const asked = [...options, ...kindOf(verb)];
+    const serial = reaches ? (reached(adb, asked) ?? (wait ? waited(adb, options, verb) : undefined)) : undefined;
     const any = every || (!serial && wait);
 
     if (started && (any || serial)) {
