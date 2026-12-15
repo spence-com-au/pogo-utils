@@ -119,9 +119,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Battle
 
-- **Battle mode:** **Training** (Team Leader training) or **GBL** (GO Battle League).
 - **Bait:** A cheap charged move thrown to draw a shield that the move worth the most per energy would otherwise be
   thrown into.
+- **Battle mode:** **Training** (Team Leader training) or **GBL** (GO Battle League).
 - **Battle silhouette:** A form icon's outline matched against a party card.
 - **Charge-move priority (CMP):** Who throws first when both sides throw a charged move on the same turn: the higher
   attack stat.

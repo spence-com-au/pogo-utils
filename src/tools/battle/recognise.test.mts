@@ -206,10 +206,10 @@ test('follows a charged move coming ready and being thrown through the decoder',
     createReadStream(FIXTURES + 'charge.h264'),
     streamSize({ width: 1440, height: 3040 }),
   )) {
-    const kind = recognise(frame);
+    const frameKind = recognise(frame);
 
-    if (runs.at(-1) !== kind) {
-      runs.push(kind);
+    if (runs.at(-1) !== frameKind) {
+      runs.push(frameKind);
     }
   }
 
