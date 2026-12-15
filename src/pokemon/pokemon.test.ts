@@ -68,7 +68,7 @@ test('a regional variant keeps its species’ Regional flag unless it hands it b
     ),
   ).toEqual([true, true, true, true]);
 
-  // Galarian Mr. Mime turns up anywhere, which `isNotRegional` after the descent says.
+  // Galarian Mr. Mime turns up anywhere, which the `isNotRegional` after `addRegion` says.
   expect([POKEMON.MR_MIME.regional, POKEMON.MR_MIME.region(GALAR).regional]).toEqual([true, false]);
 });
 
