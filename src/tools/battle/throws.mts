@@ -19,7 +19,7 @@ import { holding, spare, untilTheirsLands, wornDown, type Estimate, type Hold, t
 import { type Out } from './hud.mts';
 import { type Point } from './layout.mts';
 import { type Meta } from './meta.mts';
-import { type State } from './recognise.mts';
+import { type FrameKind } from './recognise.mts';
 import { type Reporter } from './reporter.mts';
 import { type Clock } from './run.mts';
 import { beforeFainting, bestButton, typesOf, type Pick } from './strategy.mts';
@@ -46,7 +46,7 @@ const RELIT_MS = 1_000;
 
 /** What a frame of the battle under way hands the decision, besides the battle itself. */
 export interface Turn {
-  state: State;
+  frameKind: FrameKind;
   out: Out;
 
   /** The frame's lit charged-move buttons, as `readyButtons` finds them. */
@@ -366,7 +366,7 @@ export function choose(
   clock: Clock,
   log: Reporter['event'],
 ): Choice {
-  const { state, ready, out, cap } = turn;
+  const { frameKind, ready, out, cap } = turn;
   const { slot, ours, us, them, facing } = out;
   const health = battle.steady.health;
   const threat = threatOf(battle, data, meta, facing, cap);
@@ -516,7 +516,7 @@ export function choose(
     battle.mirrored = baiting;
   }
 
-  if (state === 'shield' && !battle.offered?.taken) {
+  if (frameKind === 'shield' && !battle.offered?.taken) {
     battle.offered = { why: shielding.why, taken: false };
   }
 

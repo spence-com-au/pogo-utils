@@ -22,7 +22,7 @@ import { around, BOTTOM, down, spanning, TOP, type AnchoredBox, type Area, type 
  * - `switch`: the prompt choosing the next Pokémon after one has fainted.
  * - `other`: anything else.
  */
-export type State = 'battle' | 'charged' | 'playing' | 'shield' | 'switch' | 'other';
+export type FrameKind = 'battle' | 'charged' | 'playing' | 'shield' | 'switch' | 'other';
 
 /** Where a box `top` to `bottom` widths from `anchor` runs down `image`, in pixels. */
 const rows = (image: Image, top: number, bottom: number, anchor: number) =>
@@ -729,7 +729,7 @@ export function banner(image: Image): boolean {
   return false;
 }
 
-export function recognise(image: Image): State {
+export function recognise(image: Image): FrameKind {
   if (
     SWITCH_PANEL.every((box) => near(mean(image, box, BOTTOM), SLATE, 12)) &&
     whiteIn(image, SWITCH_TITLE) >= TITLE_WHITE

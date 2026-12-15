@@ -120,11 +120,24 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Battle
 
+- **Bait:** A cheap charged move thrown to draw a shield that the move worth the most per energy would otherwise be
+  thrown into.
 - **Battle mode:** **Training** (Team Leader training) or **GBL** (GO Battle League).
 - **Battle silhouette:** A form icon's outline matched against a party card.
+- **Charge-move priority (CMP):** Who throws first when both sides throw a charged move on the same turn: the higher
+  attack stat.
 - **Counted energy:** The opponent's energy, worked out from the steps its fast moves take off our HP bar.
+- **Counter, refuge, resister and stripper:** The four kinds of benched Pokémon a switch goes to. A counter is safe from
+  every move the opponent's newcomer may hold and hits it super effectively, a refuge is only safe from them, a resister
+  resists the charged move the opponent is about to throw, and a stripper has energy banked and goes in to draw the
+  shield the opponent would take against our finish.
+- **Finish:** A charged move that would faint the opponent once its shields are gone, thrown at once.
 - **Frame feed:** The stream of frames a battle reader takes.
 - **Frame kind:** What a frame shows: `battle`, `charged`, `playing`, `shield`, `switch` or `other`.
+- **Hold:** Not throwing a charged move yet: waiting for the button worth the most per energy to light rather than
+  throwing a lit one worth less, keeping a move that lowers our defense until the opponent's charged move has landed
+  (`Hold`), keeping a bait in a mirror until the move it stands in for has lit beside it (`Pick.held`), or keeping every
+  move for the opponent's next Pokémon (`spare`).
 - **HUD, banner and band:** The battle screen's names, CP, shields and HP bars; the "X used Y!" line; the strip read by
   OCR.
 - **Lead and bench:** The Pokémon in play, and the two waiting to switch in.
@@ -133,6 +146,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Party card:** One of the three Pokémon on the party screen.
 - **Run:** One invocation of the battle bot, playing battle after battle until stopped.
 - **Set:** A GBL set of battles.
+- **Stat stages:** How far charged moves have moved a Pokémon's attack or defense, until it leaves the field.
+- **Switch timer:** The wait before a side can switch again, spent by a switch but not by a faint.
 - **Throw:** Firing a charged move.
 - **Worth:** Power × STAB × effectiveness, used to choose a throw; **worth per energy** divides by its cost.
 

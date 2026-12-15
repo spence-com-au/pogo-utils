@@ -11,7 +11,7 @@ import { type Battle } from './battle.mts';
 import { type Matchup } from './energy.mts';
 import { type Health } from './health.mts';
 import { type Card } from './party.mts';
-import { type State } from './recognise.mts';
+import { type FrameKind } from './recognise.mts';
 import { type Reporter } from './reporter.mts';
 import { type Clock, type Reads } from './run.mts';
 import { activeOf, type Shown } from './strategy.mts';
@@ -44,20 +44,21 @@ export const fewer = (was: number | null, read: number | null) =>
   read === null ? was : was === null ? read : Math.min(was, read);
 
 /** Whether a frame shows the HUD: the fight, or a charged move under way. */
-export const hudUp = (state: State) => state === 'battle' || state === 'charged' || state === 'playing';
+export const hudUp = (frameKind: FrameKind) =>
+  frameKind === 'battle' || frameKind === 'charged' || frameKind === 'playing';
 
 /**
  * Counts the opponent's charged moves into its energy, each once it has shown for `THROWN` frames: a shield prompt as
  * it goes, or with none of our shields left, the countdown a throw puts up instead, which `countingDown` says this
  * frame shows.
  */
-export function countThrows(battle: Battle, state: State, countingDown: boolean, log: Reporter['event']): void {
-  if (state !== 'shield' && battle.prompted >= THROWN && battle.matchup) {
+export function countThrows(battle: Battle, frameKind: FrameKind, countingDown: boolean, log: Reporter['event']): void {
+  if (frameKind !== 'shield' && battle.prompted >= THROWN && battle.matchup) {
     battle.energy.threw(battle.matchup, battle.theirMoves.get(battle.matchup.opponent.species ?? ''));
   }
 
-  battle.prompted = state === 'shield' ? battle.prompted + 1 : 0;
-  battle.unprompted = hudUp(state) ? 0 : battle.unprompted + (countingDown ? 1 : 0);
+  battle.prompted = frameKind === 'shield' ? battle.prompted + 1 : 0;
+  battle.unprompted = hudUp(frameKind) ? 0 : battle.unprompted + (countingDown ? 1 : 0);
 
   if (countingDown && battle.unprompted === THROWN) {
     log(`${battle.theirName} threw a charged move`, 'opponent', 'none of our shields left to prompt for');
@@ -75,7 +76,7 @@ export function countThrows(battle: Battle, state: State, countingDown: boolean,
 export function countHud(
   battle: Battle,
   frame: Image,
-  state: State,
+  frameKind: FrameKind,
   reads: Reads,
   clock: Clock,
   log: Reporter['event'],
@@ -83,7 +84,7 @@ export function countHud(
 ): void {
   // Never more than the last count, a shield once spent staying spent: a banner over the HUD reads as one of theirs
   // held, and leaves ours unread.
-  if (hudUp(state)) {
+  if (hudUp(frameKind)) {
     const held = Math.min(battle.theirShields, reads.opponentShields(frame));
 
     if (held < battle.theirShields) {
@@ -95,7 +96,7 @@ export function countHud(
   }
 
   // The switch prompt leaves the Poké Balls in view, ours already showing the faint it follows.
-  if (state === 'shield') {
+  if (frameKind === 'shield') {
     return;
   }
 
@@ -131,9 +132,9 @@ export function countHud(
  * Reads each side's HP bar into the battle's steady HP, answering the bars as this frame read them, and forgets the
  * opponent read where its bar shows a newcomer.
  */
-export function readBars(battle: Battle, frame: Image, state: State, reads: Reads): Health | undefined {
+export function readBars(battle: Battle, frame: Image, frameKind: FrameKind, reads: Reads): Health | undefined {
   // Read at the shield prompt as well as through the fight: the prompt hides the HUD, but not the bars.
-  const bars = state !== 'switch' && !battle.player.minigame ? reads.readHealth(frame) : undefined;
+  const bars = frameKind !== 'switch' && !battle.player.minigame ? reads.readHealth(frame) : undefined;
   const theirs = battle.steady.health.opponent;
 
   if (bars) {
@@ -165,7 +166,7 @@ export function countFaints(
   battle: Battle,
   data: GameData,
   party: readonly Card[],
-  state: State,
+  frameKind: FrameKind,
   clock: Clock,
   log: Reporter['event'],
 ): void {
@@ -206,10 +207,10 @@ export function countFaints(
     battle.player.forget();
     battle.fainted.add(gone);
     battle.faintAt = clock.now();
-    battle.caught = battle.prompt ? battle.caught : { slot: gone, told: state !== 'switch' };
+    battle.caught = battle.prompt ? battle.caught : { slot: gone, told: frameKind !== 'switch' };
 
     // The prompt forgot it already; with none, as for the last one sent in, nothing else does.
-    if (state !== 'switch') {
+    if (frameKind !== 'switch') {
       log(`${battle.seen.own ?? party[gone]?.species ?? '?'} fainted`, 'own', 'one fewer of our Poké Balls');
       battle.undefer('ours fainted');
       battle.forgetOwn();
@@ -254,7 +255,7 @@ export function outOf(battle: Battle, data: GameData, party: readonly Card[], ca
  */
 export function countEnergy(
   battle: Battle,
-  state: State,
+  frameKind: FrameKind,
   bars: Health | undefined,
   { slot, ours, facing }: Out,
   clock: Clock,
@@ -269,9 +270,9 @@ export function countEnergy(
   const health = battle.steady.health;
   const bar = bars && bars.own !== null ? health.own : null;
   const theirBar = bars && bars.opponent !== null ? health.opponent : null;
-  const fighting = (state === 'battle' || state === 'charged') && !battle.player.minigame;
+  const fighting = (frameKind === 'battle' || frameKind === 'charged') && !battle.player.minigame;
 
-  if (!hudUp(state) || battle.player.minigame) {
+  if (!hudUp(frameKind) || battle.player.minigame) {
     battle.energy.pause();
   } else if (bar !== null) {
     battle.energy.read(clock.now(), bar, facing);

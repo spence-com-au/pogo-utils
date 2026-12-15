@@ -355,8 +355,8 @@ function covered(image: Image, strip: Strip): boolean {
  * either side, among them our bar at 99% read 26% on 9 pictures in a row; 92 lay within 3 points of it, where in the 6
  * looked at the bar's end was split by noise or an effect, or had a hit's orange trail just past it, red at its near
  * end, as at a real 4% at 304.753s of `2026-11-08-minigame-over-2`; and 1 lay above it. Fed only the pictures in a
- * state `run.mts` reads bars in, `Steady` decides differently in 4 spans, holding in each what both settle on after,
- * and takes one fewer rise in the opponent's HP for a newcomer.
+ * frame kind `run.mts` reads bars in, `Steady` decides differently in 4 spans, holding in each what both settle on
+ * after, and takes one fewer rise in the opponent's HP for a newcomer.
  */
 function cut(image: Image, strip: Strip, all: readonly Strip[]): boolean {
   const unit = image.width / 360;
@@ -391,9 +391,9 @@ const CARD = 0.139;
  * As a charged move plays, the camera can carry a bar across the top card's rows: at 384.069s of the kept run
  * `2026-11-01-master-screen-off` our Dragonite's bar at 80% lay at x 240, the card over it from 60%, and read as
  * Groudon's at 60%. Of the 546,449 pictures of the 27 GO Battle League runs kept with video, this leaves 255 readings
- * of the opponent at 59–78% unread, and `Steady`, fed only the pictures in a state `run.mts` reads bars in, takes 42
- * fewer rises in the opponent's HP for a newcomer. A bar lies at x 240 on the rows just below the card too, where its
- * fill ending under the card's left edge is what it has left: Kabutops's at 59% in `2026-10-28-master`.
+ * of the opponent at 59–78% unread, and `Steady`, fed only the pictures in a frame kind `run.mts` reads bars in, takes
+ * 42 fewer rises in the opponent's HP for a newcomer. A bar lies at x 240 on the rows just below the card too, where
+ * its fill ending under the card's left edge is what it has left: Kabutops's at 59% in `2026-10-28-master`.
  */
 function benched(image: Image, strip: Strip): boolean {
   const unit = image.width / 360;
@@ -573,8 +573,8 @@ export const JUMP = 0.1;
  * screen, which `readHealth` cannot tell from theirs: at 759.844s of the kept run `2026-11-04-debuff-switch-6` it read
  * our Kyogre's 36% as Metagross's twice in a row, where theirs had read 84–85%. Held through the minigame, that had
  * Metagross's next reading, 7 seconds later, taken for a newcomer. Fed only the pictures of the 27 GO Battle League
- * runs kept with video in a state `run.mts` reads bars in, setting such readings aside spares 9 rises in the opponent's
- * HP that `run.mts` takes for a newcomer, each after a reading of ours, and delays 7 others by 32ms–1.9s.
+ * runs kept with video in a frame kind `run.mts` reads bars in, setting such readings aside spares 9 rises in the
+ * opponent's HP that `run.mts` takes for a newcomer, each after a reading of ours, and delays 7 others by 32ms–1.9s.
  */
 const SWEPT = 0.02;
 
