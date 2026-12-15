@@ -8,7 +8,9 @@ on:
       - '.github/actions/committer/action.yaml'
       - '.github/workflows/prune.yaml'
       - 'scripts/prune-events.mts'
+      - 'src/code-unit.ts'
       - 'src/event-feed.ts'
+      - 'src/gpx-dialect.ts'
       - 'src/gpx-source.mts'
 
   schedule:
