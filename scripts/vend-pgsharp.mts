@@ -9,10 +9,9 @@
  * released.
  */
 
-import { httpStatus } from '../src/core/fetch-ok.mts';
-import { stampRelease } from '../src/release.ts';
+import { redirectOf } from '../src/core/fetch-ok.mts';
+import { writeRelease } from '../src/core/node/vended-release.mts';
 import { DOWNLOAD_URL, releaseFromApk, VENDED_RELEASE } from '../src/pgsharp/release.ts';
-import { readFileSync, writeFileSync } from 'node:fs';
 
 let url = DOWNLOAD_URL;
 
@@ -21,20 +20,7 @@ for (let hops = 0; !new URL(url).pathname.endsWith('.apk'); hops++) {
     throw new Error(`${DOWNLOAD_URL}: no APK after ${hops} redirects`);
   }
 
-  const res = await fetch(url, { redirect: 'manual' });
-  const location = res.headers.get('location');
-
-  if (res.status < 300 || res.status >= 400 || location === null) {
-    throw new Error(`${url}: ${httpStatus(res)}, not a redirect`);
-  }
-
-  url = new URL(location, url).href;
+  url = await redirectOf(url);
 }
 
-const release = releaseFromApk(url);
-const previous = JSON.parse(readFileSync(VENDED_RELEASE, 'utf8'));
-const vended = stampRelease(previous, release, () => new Date().toISOString());
-
-// Two-space and newline-terminated for `prettier --check .`, as `vend-feed.mts` explains.
-writeFileSync(VENDED_RELEASE, `${JSON.stringify(vended, null, 2)}\n`);
-console.log(`${VENDED_RELEASE}: PGSharp ${release.version}`);
+writeRelease(VENDED_RELEASE, releaseFromApk(url), 'PGSharp');

@@ -10,22 +10,8 @@
  * released.
  */
 
-import { httpStatus } from '../src/core/fetch-ok.mts';
-import { stampRelease } from '../src/release.ts';
+import { redirectOf } from '../src/core/fetch-ok.mts';
+import { writeRelease } from '../src/core/node/vended-release.mts';
 import { LATEST_URL, releaseFromTagPage, VENDED_RELEASE } from '../src/coin-bag/release.ts';
-import { readFileSync, writeFileSync } from 'node:fs';
 
-const res = await fetch(LATEST_URL, { redirect: 'manual' });
-const location = res.headers.get('location');
-
-if (res.status < 300 || res.status >= 400 || location === null) {
-  throw new Error(`${LATEST_URL}: ${httpStatus(res)}, not a redirect`);
-}
-
-const release = releaseFromTagPage(new URL(location, LATEST_URL).href);
-const previous = JSON.parse(readFileSync(VENDED_RELEASE, 'utf8'));
-const vended = stampRelease(previous, release, () => new Date().toISOString());
-
-// Two-space and newline-terminated for `prettier --check .`, as `vend-feed.mts` explains.
-writeFileSync(VENDED_RELEASE, `${JSON.stringify(vended, null, 2)}\n`);
-console.log(`${VENDED_RELEASE}: Coin Bag ${release.version}`);
+writeRelease(VENDED_RELEASE, releaseFromTagPage(await redirectOf(LATEST_URL)), 'Coin Bag');

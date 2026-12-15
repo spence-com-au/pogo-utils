@@ -23,3 +23,18 @@ export async function fetchOk(url: string, init?: RequestInit): Promise<Response
 
   return response;
 }
+
+/**
+ * Where `url` redirects to, as an absolute URL, without following it: the one hop, read off the `Location` header, so
+ * a script can stop at the destination without fetching it. Throws on anything that is not a redirect.
+ */
+export async function redirectOf(url: string): Promise<string> {
+  const response = await fetch(url, { redirect: 'manual' });
+  const location = response.headers.get('location');
+
+  if (response.status < 300 || response.status >= 400 || location === null) {
+    throw new Error(`${url}: ${httpStatus(response)}, not a redirect`);
+  }
+
+  return new URL(location, url).href;
+}
