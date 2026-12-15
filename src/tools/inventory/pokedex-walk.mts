@@ -40,6 +40,7 @@ import {
   ownBeside,
   placedForm,
   pokedexLines,
+  readsPerfect,
   regionsButtonOf,
   seeAllOf,
   silhouettesNamed,
@@ -316,7 +317,7 @@ async function toList(w: Walker) {
 
 /** The tab a label in the strip names, by its place in `TABS`, or -1 for one that names none. */
 export const tabOf = (text: string) =>
-  TABS.findIndex(({ label }) => fold(text) === fold(label) || (label === '100%' && /(?<!\d)100(?!\d)/.test(text)));
+  TABS.findIndex(({ label }) => fold(text) === fold(label) || (label === CATEGORIES.perfect && readsPerfect(text)));
 
 /** The labels of the tab strip along the foot of a screen `height` high, left to right. */
 export const stripOf = (lines: readonly Line[], height: number) =>
