@@ -70,7 +70,7 @@ const filters = [
   },
 ];
 
-// A feed filter whose every species has been caught or narrowed away is left out rather than written: a feed watching
-// for nothing loads cleanly and never alerts, which reads on the device as a feed still waiting. Dropping it here means
-// the hunt lists can shrink to nothing without anything to unpick.
+// A feed filter whose every species has been caught or narrowed away is left out rather than written: a feed filter
+// watching for nothing loads cleanly and never alerts, which reads on the device as a feed filter still waiting.
+// Dropping it here means the hunt lists can shrink to nothing without anything to unpick.
 export default filters.filter((filter) => filter.pokemons.length > 0);
