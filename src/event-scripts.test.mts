@@ -223,6 +223,36 @@ test.each([
   }
 });
 
+test('prune writes nothing at all when `git rm` refuses a file it would delete', async () => {
+  // `data/a.gpx` would be edited and `data/b.gpx` and `data/c.gpx` deleted, which `git rm` refuses for `data/c.gpx`
+  // once the tree's copy has changes of its own, as a hand run's might.
+  const files = {
+    'data/events.json': json([ended('over-2020'), event('live-2999')]),
+    'data/events-feed.json': json([]),
+    'data/a.gpx': waypoint('over-2020', 'live-2999'),
+    'data/b.gpx': gpx(temporary('Goes', 'over-2020')),
+    'data/c.gpx': gpx(temporary('Goes too', 'over-2020')),
+  };
+  const directory = repository(files);
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: directory, encoding: 'utf8' });
+
+  git('-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '--quiet', '--message', 'fixture');
+
+  const edited = { ...files, 'data/c.gpx': `${files['data/c.gpx']}<!-- edited -->\n` };
+
+  writeFileSync(join(directory, 'data/c.gpx'), edited['data/c.gpx']);
+
+  const { code, stderr } = await run(directory, [PRUNE]);
+
+  expect(code).not.toBe(0);
+  expect(stderr).toMatch(/local modifications/);
+  expect(git('ls-files', '*.gpx')).toBe('data/a.gpx\ndata/b.gpx\ndata/c.gpx\n');
+
+  for (const [path, contents] of Object.entries(edited)) {
+    expect(read(directory, path), path).toBe(contents);
+  }
+});
+
 /** The vend run in `files`, answering its `fetch` with `upstream`, and the window the clock was read within. */
 async function vend(files: Record<string, string>, upstream: StampedEvent[]) {
   const directory = repository(files);
