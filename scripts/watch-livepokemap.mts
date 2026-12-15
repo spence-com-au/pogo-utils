@@ -43,13 +43,20 @@ import { parseArgs } from 'node:util';
  */
 const USAGE = usageOf(import.meta.url);
 
-const { values: options, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    verbose: { type: 'boolean', default: false },
-    help: { type: 'boolean', short: 'h', default: false },
-  },
-});
+// A bad flag is reported in one line, as every other mistake below is, rather than as `parseArgs`'s stack trace.
+const { values: options, positionals } = (() => {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        verbose: { type: 'boolean', default: false },
+        help: { type: 'boolean', short: 'h', default: false },
+      },
+    });
+  } catch (error) {
+    return fail(messageOf(error));
+  }
+})();
 
 if (options.help || positionals[0] === 'help') {
   console.log(USAGE);
