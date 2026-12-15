@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, onTestFinished, test } from 'vitest';
 import { reads } from '../../core/node/test-cache.mts';
+import { cliSource, offered } from '../../core/node/test-cli-source.mts';
 import { tessdata } from '../../core/node/test-wasm.mts';
 
 const SCRIPT = fileURLToPath(new URL('../../../scripts/battle.mts', import.meta.url));
@@ -63,56 +64,32 @@ test('refuses a flag it does not know', async () => {
 
 const SOURCE = readFileSync(SCRIPT, 'utf8');
 
-/**
- * The flag names in the `parseArgs` options of `battle.mts` and the commands of its `HONOURED` table with the flags
- * each lists, read off the source because both are literals at the top level of a script a test cannot import without
- * running it. Each block is captured first and its entries matched inside it, naming no command, so one added to the
- * table is compared rather than skipped.
- */
-const OPTIONS = /\n {2}options: \{\n([\s\S]*?)\n {2}\},\n/.exec(SOURCE)?.[1] ?? '';
-const FLAGS = [...OPTIONS.matchAll(/^ {4}'([a-z-]+)':/gm)].map(([, flag]) => flag as string);
-const TABLE = /\nconst HONOURED[^=]*= \{\n([\s\S]*?)\n\};\n/.exec(SOURCE)?.[1] ?? '';
-const HONOURED = new Map(
-  [...TABLE.matchAll(/^ {2}([a-z-]+): \[([\s\S]*?)\],$/gm)].map(([, command, list]) => [
-    command as string,
-    [...(list ?? '').matchAll(/'([a-z-]+)'/g)].map(([, flag]) => flag as string).sort(),
-  ]),
-);
+const { options: OPTIONS, flags: FLAGS, entries: ENTRIES, honoured: HONOURED } = cliSource(SOURCE);
 
-/** The flags the usage offers each command on its option lines, those indented under the command's own line. */
-async function advertised() {
-  const { stdout } = await battle('help');
-
-  return new Map(
-    stdout
-      .split(/^ {2}pnpm battle /m)
-      .slice(1)
-      .map((chunk) => [
-        /^([a-z]+)/.exec(chunk)?.[1] ?? '',
-        [...chunk.matchAll(/^ {4}--([a-z-]+)/gm)].map(([, flag]) => flag as string).sort(),
-      ]),
-  );
-}
+test('the flags are read off `parseArgs` whole, not some readable subset of it', () => {
+  expect(OPTIONS, 'the `options` block was not found, so every claim about flags below is vacuous').not.toBe('');
+  expect(FLAGS.length, 'an option is declared in a form the flag pattern cannot read').toBe(ENTRIES);
+  expect(FLAGS).toContain('serial');
+});
 
 test('`HONOURED` accounts for every flag `parseArgs` accepts, and no others', () => {
-  expect(FLAGS, 'the `options` block was not read, so the comparisons here are vacuous').toContain('serial');
   expect(HONOURED.size, 'the `HONOURED` table was not read, so the comparisons here are vacuous').toBeGreaterThan(0);
 
   // `--help` stands in for the `help` command rather than being acted on by one.
-  expect([...new Set([...HONOURED.values()].flat())].sort()).toStrictEqual(
+  expect([...new Set([...HONOURED.values()].flatMap((flags) => [...flags]))].sort()).toStrictEqual(
     FLAGS.filter((flag) => flag !== 'help').sort(),
   );
 });
 
 test('the usage lists each command the flags it acts on, and only those', async () => {
-  const offered = await advertised();
+  const usage = offered((await battle('help')).stdout, 'battle');
 
-  expect([...offered.keys()].sort(), 'a command is in the table or the usage but not both').toStrictEqual(
+  expect([...usage.keys()].sort(), 'a command is in the table or the usage but not both').toStrictEqual(
     [...HONOURED.keys()].sort(),
   );
 
   for (const [command, flags] of HONOURED) {
-    expect(offered.get(command), `the ${command} usage disagrees with what ${command} acts on`).toStrictEqual(flags);
+    expect(usage.get(command), `the ${command} usage disagrees with what ${command} acts on`).toStrictEqual(flags);
   }
 });
 
