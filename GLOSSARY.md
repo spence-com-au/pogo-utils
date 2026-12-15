@@ -13,6 +13,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Export:** PGSharp's whole-account dump, `PGSStats.json`, read off the phone or opened as a file. Everything local
   search and the Pokédex know about the reader's Pokémon comes from it. Not the site backup, though its code also calls
   that an export.
+- **Fragment route:** The page and the query string a fragment names, as in `#/pokedex?q=pika`. The router's `Route`,
+  `Arrival` and `route.query` are this, so its query string is the page's own state, not a Search query. Not a GPX
+  route, which is on the Map.
 - **Game master:** The game's data file of every species, form, move and costume.
 - **Lease:** A Claude session's turn on the shared phone, taken and refused by `bin/adb`. Development tooling only.
 - **Phone:** The one Android phone the site or a CLI talks to over ADB. The page _holds_ it through `phoneStore`; a
@@ -175,7 +178,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Hidden entry:** An entry left out of the PGSharp backup with the eye toggle on the Map.
 - **`pgr` dialect:** The GPX extension fields `country`, `city`, `variant` and `event`. Here `variant` is short or long,
   not a regional variant.
-- **Route:** A GPX track (`<trk>`) drawn on the Map.
+- **Route:** A GPX track (`<trk>`) drawn on the Map. Not a fragment route.
 - **Waypoint:** A GPX `<wpt>`, a single place to teleport to.
 
 ## Pokédex and game data
