@@ -369,6 +369,27 @@ test('vend releases an adopted event the feed lists again blanked with the dates
   expect([vended?.start, vended?.end]).toEqual(['2026-11-06T16:00:00.000Z', '2026-11-09T00:00:00.000Z']);
 });
 
+test('vend writes nothing at all when it cannot read a GPX file', async () => {
+  // `dropped` is gone from the feed, so the previous copy is the only list it can be adopted from: rewritten ahead of
+  // the throw, it would leave the reference to `dropped` one that `validate-gpx.mts` refuses on every later run.
+  const files = {
+    'data/events-feed.json': json([event('dropped')]),
+    'data/events.json': json([]),
+    'data/a.gpx': waypoint('dropped'),
+    'data/b.gpx': '<gpx><wpt></gpx>',
+  };
+  const directory = repository(files);
+
+  const { code, stderr } = await run(directory, ['--import', FETCH_STUB, VEND], JSON.stringify([event('live')]));
+
+  expect(code).not.toBe(0);
+  expect(stderr).toMatch(/Opening and ending tag mismatch/);
+
+  for (const [path, contents] of Object.entries(files)) {
+    expect(read(directory, path), path).toBe(contents);
+  }
+});
+
 test('vend carries the previous copy’s dates into an event upstream has just blanked', async () => {
   // ScrapedDuck blanks an event's dates between a few hours and a day after it ends, well before dropping it. Writing
   // the blanks would file the event under "Date unknown" on the page and withdraw it from the calendar during that
