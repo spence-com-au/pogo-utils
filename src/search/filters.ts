@@ -18,7 +18,7 @@
 import { fold } from '../pokemon/names.js';
 import { atomsIn, unquoted } from './atoms.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
-import { loadChoice } from '../stored-choice.js';
+import { loadChoice, storeChoice } from '../stored-choice.js';
 import { load, store } from '../stored-list.js';
 import { read } from './parse.js';
 import { builtInTree, fromFragment } from './query.js';
@@ -120,7 +120,7 @@ export const loadCollapsed = (): string[] | null => {
  * the next visit arrives on it: a refused write therefore costs only the saved choice, not the press itself, and is
  * silently ignored.
  */
-export const storeCollapsed = (ids: readonly string[]): boolean => store(COLLAPSED_KEY, ids);
+export const storeCollapsed = (ids: readonly string[]): boolean => storeChoice(COLLAPSED_KEY, ids);
 
 /**
  * A filter's name as `filter(…)` reads it: folded, so `Nundo` and `nundo` are one. A name of nothing but symbols or
