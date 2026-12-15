@@ -1,5 +1,5 @@
 /**
- * Serves the built site over HTTP, which is how it is run locally: the pages reach `data/*.gpx` and the events feed
+ * Serves the built site over HTTP, which is how it is run locally: the pages reach `data/*.gpx` and the event feed
  * through `fetch`, and a browser denies a `file://` document those requests.
  *
  * A handler of its own rather than esbuild's `servedir`, which knows the types of the assets it bundles and offers no
