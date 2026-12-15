@@ -276,6 +276,7 @@ if (command === 'run') {
       frames = keepFrames(dir, started, clock.now);
     } catch (error) {
       console.error(`could not keep frames in ${dir}: ${said(error)}`);
+      drawn?.close();
       process.exit(1);
     }
   }
@@ -288,6 +289,7 @@ if (command === 'run') {
       kept = keepVideo(videoFile, started, clock.now);
     } catch (error) {
       console.error(`could not write ${videoFile}: ${said(error)}`);
+      drawn?.close();
       process.exit(1);
     }
   }
