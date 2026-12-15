@@ -569,7 +569,7 @@ export function baseForm(candidates: readonly Form[], costume: string | null): F
  * master does not have, noted rather than filed silently under the base. Megas are left out: a Pokémon sits in storage
  * as its base form.
  */
-function resolveForm(data: GameData, mon: Mon): Resolved {
+function resolveForm(data: GameData, mon: Mon, display: Display): Resolved {
   const candidates = data.forms.filter((form) => form.dex === mon.pokemonId);
 
   if (candidates.length === 0) {
@@ -577,7 +577,7 @@ function resolveForm(data: GameData, mon: Mon): Resolved {
   }
 
   const species = squash(candidates[0]?.species ?? '');
-  const spelt = squash(mon.pokemonDisplay?.formName ?? '');
+  const spelt = squash(display.formName);
   const suffix = spelt.startsWith(species) ? spelt.slice(species.length) : spelt;
 
   const match = candidates.find((form) => squash(form.form ?? '') === suffix);
@@ -595,7 +595,7 @@ function resolveForm(data: GameData, mon: Mon): Resolved {
     : {
         form: baseForm(candidates, null),
         costume: null,
-        note: `form ${mon.pokemonDisplay?.formName ?? ''} is not in the game master`,
+        note: `form ${display.formName} is not in the game master`,
       };
 }
 
@@ -720,19 +720,19 @@ function named<Name extends string>(table: Readonly<Record<number, Name>>, numbe
 /** The row for one stored Pokémon. */
 function rowOf(
   mon: Mon,
+  display: Display,
   index: number,
   data: GameData,
   tags: ReadonlyMap<string, string>,
   families: ReadonlyMap<string, FamilyName>,
 ): Row {
-  const display = mon.pokemonDisplay;
-  const { form, costume: worn, note } = resolveForm(data, mon);
-  const card = display?.locationCard?.locationCard ?? 0;
-  const temporary = display?.currentTempEvolution ?? 0;
+  const { form, costume: worn, note } = resolveForm(data, mon, display);
+  const card = display.locationCard?.locationCard ?? 0;
+  const temporary = display.currentTempEvolution;
 
   // A form-named costume (`worn`) is exact, and so is one the game's costume enum numbers. One numbered past the vended
   // enum is every costume the dex could be wearing, and the empty list is a Pokémon wearing none.
-  const number = display?.costume ?? 0;
+  const number = display.costume;
   const numbered = worn === null && number !== 0 ? data.costumes[number] : undefined;
   const costume =
     worn !== null
@@ -753,7 +753,7 @@ function rowOf(
   // The game clears them once the Best Buddy is swapped out, as far as the exports show: the user's Best Buddy Dialga,
   // out for 1,275 km before, read 0 in both while swapped out from 2 to 10 December 2026 (#1598).
   const preBoosted =
-    (mon.preBoostedCp ?? 0) > 0 && display?.pokemonBadge === BEST_BUDDY
+    (mon.preBoostedCp ?? 0) > 0 && display.pokemonBadge === BEST_BUDDY
       ? levelOf(data, mon.cpMultiplier + (mon.preBoostedAdditionalCpMultiplier ?? 0))
       : null;
   const unboostedLevel = preBoosted !== null && preBoosted + 1 === level ? preBoosted : level;
@@ -766,7 +766,7 @@ function rowOf(
     number: mon.pokemonId,
     form: form?.form ?? null,
     family: form === null ? null : (families.get(form.family) ?? null),
-    gender: genderOf(display?.gender ?? 0, form),
+    gender: genderOf(display.gender, form),
     favourite: mon.favorite,
 
     // In-game search reads its own Remote Trade tag as one more tag, as `Mon` says, so it joins the reader's under
@@ -782,13 +782,13 @@ function rowOf(
 
     costume,
     costumeEvolves: numbered?.evolves ?? null,
-    shiny: display?.shiny ?? false,
+    shiny: display.shiny,
     lucky: mon.isLucky,
-    bestBuddy: display?.pokemonBadge === BEST_BUDDY,
+    bestBuddy: display.pokemonBadge === BEST_BUDDY,
     size: sizeOf(form, mon),
-    shadow: display?.alignment === 1,
-    purified: display?.alignment === 2,
-    max: display?.breadModeEnum === 1 ? 'dynamax' : display?.breadModeEnum === 2 ? 'gigantamax' : null,
+    shadow: display.alignment === 1,
+    purified: display.alignment === 2,
+    max: display.breadModeEnum === 1 ? 'dynamax' : display.breadModeEnum === 2 ? 'gigantamax' : null,
     cp: mon.cp,
     hp: mon.maxStamina,
     level,
@@ -813,8 +813,8 @@ function rowOf(
     backgroundEffect: card === 0 ? null : (data.backgroundEffects[card] ?? null),
     profileBackground:
       background === 'none' ? false : background === null ? null : data.profileBackgrounds.includes(card),
-    megaLevel: display?.megaEvolutionLevel?.level ?? null,
-    tempEvolution: temporary === 0 ? null : { kind: temporary, until: display?.temporaryEvolutionFinishMs ?? 0 },
+    megaLevel: display.megaEvolutionLevel?.level ?? null,
+    tempEvolution: temporary === 0 ? null : { kind: temporary, until: display.temporaryEvolutionFinishMs },
     megaEvolved: mon.megaEvolvedForms ?? [],
     ball: named(BALLS, mon.pokeball),
     origin: named(ORIGINS, mon.originDetail?.originDetailCase ?? 0),
@@ -823,13 +823,13 @@ function rowOf(
     raw: {
       id: mon.id,
       pokemonId: mon.pokemonId,
-      form: display?.form ?? 0,
-      formName: display?.formName ?? '',
-      costume: display?.costume ?? 0,
-      gender: display?.gender ?? 0,
+      form: display.form,
+      formName: display.formName,
+      costume: display.costume,
+      gender: display.gender,
       size: mon.size,
-      alignment: display?.alignment ?? 0,
-      breadMode: display?.breadModeEnum ?? 0,
+      alignment: display.alignment,
+      breadMode: display.breadModeEnum,
       move1: mon.move1,
       move2: mon.move2,
       move3: mon.move3,
@@ -858,11 +858,13 @@ export function rowsOf(snapshot: Snapshot, data: GameData): Row[] {
   const rows: Row[] = [];
 
   for (const mon of snapshot.pokemons) {
-    if (mon.isEgg || mon.pokemonDisplay === null) {
+    const display = mon.pokemonDisplay;
+
+    if (mon.isEgg || display === null) {
       continue;
     }
 
-    rows.push(rowOf(mon, rows.length + 1, data, tags, families));
+    rows.push(rowOf(mon, display, rows.length + 1, data, tags, families));
   }
 
   return rows;
