@@ -2,8 +2,9 @@
  * The owned Pokémon this document holds, read from PGSharp's export rather than fetched: the whole account, decoded,
  * which the Pokédex marks against. Read off each phone the `phoneStore` comes to hold, or from a copy of the export the
  * reader opens. The export itself is kept in IndexedDB, the latest read alone, and parsed again as the next visit
- * starts, so the Pokédex is marked before a phone is connected; Forget drops it, and so does letting the demo phone go,
- * whose made-up export is kept nowhere. Never published — the export is the account itself, so it stays in the browser.
+ * starts, so the Pokédex is marked before a phone is connected; only Forget deletes it. Letting the demo phone go drops
+ * the demo's made-up rows, which are kept nowhere, and brings back the kept copy. Never published — the export is the
+ * account itself, so it stays in the browser.
  *
  * On Android, where the browser can keep a folder the reader picked, as Chrome can, the export in the folder PGSharp
  * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since:
