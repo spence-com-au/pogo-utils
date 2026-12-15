@@ -158,10 +158,6 @@ const POKEMON = {
   ELECTABUZZ: new Pokemon(125),
   MAGMAR: new Pokemon(126),
   PINSIR: new Pokemon(127),
-
-  // Paldean Tauros keeps the species' Regional flag, unlike Galarian Mr. Mime: each breed has been region-locked since
-  // Stunning Styles (April 2025), Combat to the Iberian Peninsula, Blaze to the Eastern Hemisphere and Aqua to the
-  // Western.
   TAUROS: new Pokemon(128)
     .isRegional()
     .withRegion(PALDEA)
