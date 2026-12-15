@@ -71,7 +71,7 @@ test('an ordinary value says nothing unless the card would say nothing at all', 
   expect(cards(['alignment'])).toEqual(['Not shadow or purified ×10', 'Purified ×1', 'Shadow ×1']);
   expect(cards(['max'])).toEqual(['Not Dynamax or Gigantamax ×10', 'Dynamax ×1', 'Gigantamax ×1']);
   expect(cards(['lucky'])).toEqual(['Not lucky ×11', 'Lucky ×1']);
-  expect(cards(['background'])).toEqual(['No background ×10', '2025 Season 19 ×1', '2023 Barcelona City Safari ×1']);
+  expect(cards(['background'])).toEqual(['No background ×10', 'Season 19 2025 ×1', 'Barcelona City Safari 2023 ×1']);
 
   // Every ordinary value picked is named where none of them says anything.
   expect(named(['costume', 'shiny'])).toBe('No costume · Not shiny');
@@ -123,7 +123,7 @@ test('each field is read off the Pokémon in the words the card can hold', () =>
     'Charmander · ♂ · XL · Shadow',
   );
   expect(named(['species', 'gender', 'lucky'], row(4))).toBe('Deoxys · Lucky');
-  expect(named(['species', 'background'], row(2))).toBe('Marowak · 2023 Barcelona City Safari');
+  expect(named(['species', 'background'], row(2))).toBe('Marowak · Barcelona City Safari 2023');
 
   // Dynamax and Gigantamax are cards apart, and a Pokémon that is neither says nothing of it.
   expect(named(['species', 'max'], { max: 'dynamax' })).toBe('Pikachu · Dynamax');
@@ -152,7 +152,7 @@ test('each background is a card of its own, even where two share a kind or a nam
     backgroundName: DATA.backgroundNames[number] ?? null,
   });
 
-  // Cards 76 and 110 both read `2025 Season 18` off `S18` and `SEASON18`, and the game data names the second apart.
+  // Cards 76 and 110 both read `Season 18 2025` off `S18` and `SEASON18`, and the game data names the second apart.
   expect(
     groupsOf(
       [showing(7, 20), showing(7, 21), showing(8, 22), showing(76, 23), showing(110, 24)],
@@ -162,10 +162,10 @@ test('each background is a card of its own, even where two share a kind or a nam
       .map(card)
       .toSorted(),
   ).toEqual([
-    '2023 Barcelona City Safari ×2',
-    '2023 Mexico City City Safari ×1',
-    '2025 Season 18 (#110) ×1',
-    '2025 Season 18 ×1',
+    'Barcelona City Safari 2023 ×2',
+    'Mexico City City Safari 2023 ×1',
+    'Season 18 2025 (#110) ×1',
+    'Season 18 2025 ×1',
   ]);
 });
 

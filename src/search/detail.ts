@@ -119,7 +119,7 @@ function costumeOf(costume: Row['costume']): string | null {
 }
 
 /**
- * Which background it shows, `2024 MLB 8`, or its kind where the game data has no name for the card, as its results
+ * Which background it shows, `MLB 8 2024`, or its kind where the game data has no name for the card, as its results
  * group names it. Nothing for no background.
  */
 const backgroundOf = (row: Row): string | null =>

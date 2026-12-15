@@ -240,7 +240,7 @@ Once the proposal is approved:
    it, so keep them that way by hand — including after correcting an existing entry's dates, which can move it. Any
    `adopted` entries trail them where the vend appended them; leave those be, since the vend removes them.
 2. **Add each waypoint to its country's file**, and add a new file and the `src/countries.ts` row it needs.
-3. **Run `npx prettier --write data/events.json`.** `pnpm lint` checks this file's formatting and will fail on it
+3. **Run `pnpm exec prettier --write data/events.json`.** `pnpm lint` checks this file's formatting and will fail on it
    otherwise.
 4. **Stage the GPX files and run `pnpm lint`** to confirm nothing else broke. It reads the `eventID`s and dates in
    `data/events.json` too, so an `end` that is a date with no time, which would fail the daily prune for every entry, is
