@@ -28,8 +28,8 @@ export const GAME_MASTER = 'data/game-master.json';
 export const TESSERACT_VENDOR = 'vendor/tesseract/';
 
 /**
- * What the demo phone in `src/tools/inventory/demo.mts` serves: a made-up PGSharp export the Search page judges and the
- * Pokédex marks owned species against. It is invented and holds no account.
+ * What the demo phone in `src/core/demo.mts` serves: a made-up PGSharp export the Search page judges and the Pokédex
+ * marks owned species against. It is invented and holds no account.
  */
 export const DEMO_STATS = 'src/tools/inventory/fixtures/snapshot.json';
 
