@@ -731,6 +731,21 @@ test("each tab's region list counts its regions", async () => {
 });
 
 /**
+ * The top of the seven other tabs' lists, their five regions in sight each. `agreeing()` in `node/test-pokedex.mts`
+ * builds the record the walk is checked against from what `countsOn` reads off these, so a misread here would be
+ * agreed with there: each number is what the card shows, checked by eye.
+ */
+test("the top of a tab's region list counts its first five regions", async () => {
+  expect(await counted('tab-lucky-0')).toStrictEqual({ Kanto: 71, Johto: 35, Hoenn: 54, Sinnoh: 35, Unova: 5 });
+  expect(await counted('tab-xxl-0')).toStrictEqual({ Kanto: 14, Johto: 6, Hoenn: 14, Sinnoh: 7, Unova: 10 });
+  expect(await counted('tab-xxs-0')).toStrictEqual({ Kanto: 55, Johto: 14, Hoenn: 23, Sinnoh: 18, Unova: 14 });
+  expect(await counted('tab-mega-0')).toStrictEqual({ Kanto: 1, Johto: 0, Hoenn: 0, Sinnoh: 1, Unova: 0 });
+  expect(await counted('tab-shadow-0')).toStrictEqual({ Kanto: 20, Johto: 5, Hoenn: 3, Sinnoh: 0, Unova: 4 });
+  expect(await counted('tab-purified-0')).toStrictEqual({ Kanto: 13, Johto: 3, Hoenn: 1, Sinnoh: 0, Unova: 0 });
+  expect(await counted('tab-perfect-0')).toStrictEqual({ Kanto: 23, Johto: 9, Hoenn: 11, Sinnoh: 8, Unova: 3 });
+});
+
+/**
  * The foot of five more tabs' lists, every card in sight counted: the last fades towards the tabs, and PGSharp's star
  * button hides Galar's `G`.
  */
