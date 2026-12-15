@@ -173,7 +173,7 @@ export class Battle {
 
   // Each part of the stretch the battle has been off its field for, if it is: what showed, and from when. Told once the
   // field is back, if it ran `OFF_MS`.
-  off: { frameKind: FrameKind | 'minigame'; what: string; from: number }[] = [];
+  off: { part: FrameKind | 'minigame'; what: string; from: number }[] = [];
 
   readonly #log: Reporter['event'];
 

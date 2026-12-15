@@ -277,12 +277,12 @@ function tellOff(battle: Battle, frameKind: FrameKind, clock: Clock, log: Report
     }
 
     battle.off = [];
-  } else if (part !== battle.off.at(-1)?.frameKind) {
+  } else if (part !== battle.off.at(-1)?.part) {
     // What the screen shows besides the battle and its prompts says nothing of itself, so is named by what came before
     // it: with nothing before it, the HUD up is a throw on its way or a faint, and the HUD hidden with no shield of
     // ours left most likely the opponent's charged move, which puts up no prompt once there is no shield to answer it
     // with.
-    const before = battle.off.at(-1)?.frameKind;
+    const before = battle.off.at(-1)?.part;
     const what = {
       minigame: `the minigame for our ${(battle.pending ? battle.pending.move : battle.thrown) ?? 'charged move'}`,
       shield: 'the shield prompt',
@@ -299,7 +299,7 @@ function tellOff(battle: Battle, frameKind: FrameKind, clock: Clock, log: Report
                 : 'neither the battle nor a prompt',
     }[part];
 
-    battle.off.push({ frameKind: part, what, from: now });
+    battle.off.push({ part, what, from: now });
   }
 }
 
