@@ -126,9 +126,10 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Charge-move priority (CMP):** Who throws first when both sides throw a charged move on the same turn: the higher
   attack stat.
 - **Counted energy:** The opponent's energy, worked out from the steps its fast moves take off our HP bar.
-- **Counter, refuge and resister:** The three kinds of benched Pokémon a switch goes to. A counter is safe from every
-  move the opponent's newcomer may hold and hits it super effectively, a refuge is only safe from them, and a resister
-  resists the charged move the opponent is about to throw.
+- **Counter, refuge, resister and stripper:** The four kinds of benched Pokémon a switch goes to. A counter is safe from
+  every move the opponent's newcomer may hold and hits it super effectively, a refuge is only safe from them, a resister
+  resists the charged move the opponent is about to throw, and a stripper has energy banked and goes in to draw the
+  shield the opponent would take against our finish.
 - **Finish:** A charged move that would faint the opponent once its shields are gone, thrown at once.
 - **Frame feed:** The stream of frames a battle reader takes.
 - **Frame kind:** What a frame shows: `battle`, `charged`, `playing`, `shield`, `switch` or `other`.
