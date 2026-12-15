@@ -44,7 +44,8 @@ const running: ChildProcess[] = [];
  * names none, and nothing for `GONE`, while `away` is there or for the phone `away-<serial>` is there for, and writes
  * every other command it is given to `ran`. A `wait-for-*` is held up while either is there for the phone it waits
  * for, until `comeBack` lets it go, and `wait-for-nothing` fails as an unknown state does. An option that takes a
- * value fails without one, as `adb -P get-serialno` does, so a command read as that value goes unleased.
+ * value fails without one, as `adb -P get-serialno` does, so a command read as that value goes unleased. Every phone is
+ * on USB but one named by an address or an mDNS name, as over wireless debugging, which is `PHONE` asked its serial.
  */
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'adb-lease-'));
@@ -61,6 +62,8 @@ beforeEach(() => {
       'case "$*" in',
       `  *get-serialno) [ "$serial" != GONE ] && [ ! -e "${dir}/away" ] && [ ! -e "${dir}/away-$serial" ] &&`,
       '    echo "$serial" ;;',
+      '  *get-devpath) case "$serial" in *:*|*._tcp) echo unknown ;; *) echo usb:1-1 ;; esac ;;',
+      '  *"getprop ro.serialno") echo PHONE ;;',
       `  *wait-for-nothing) echo "$*" >> "${dir}/ran"; echo 'adb: unknown state nothing' >&2; exit 1 ;;`,
       '  *wait-for-*)',
       `    echo "$*" >> "${dir}/ran"`,
@@ -256,6 +259,27 @@ test('leases each phone apart', async () => {
 
   expect(await adb(b, '-s', 'OTHER', 'shell', 'true')).toMatchObject({ code: 0 });
   expect(await adb(a, '-s', 'OTHER', 'shell', 'true')).toMatchObject({ code: 1 });
+});
+
+test.each([
+  ['its address', '192.168.1.20:41235'],
+  ['the name it advertises over mDNS', 'adb-PHONE-AbC123._adb-tls-connect._tcp'],
+])('leases a phone on Wi-Fi as well as USB as one, reached over wireless debugging by %s', async (_, name) => {
+  const a = await session('pogo-utils-a');
+  const b = await session('pogo-utils-b');
+  await adb(a, 'shell', 'true');
+
+  const { code, stderr } = await adb(b, '-s', name, 'shell', 'true');
+
+  expect(code).toBe(1);
+  expect(stderr).toContain('the phone PHONE is in use by the Claude session pogo-utils-a');
+  expect(stderr).toContain(`\`until adb -s ${name} get-state`);
+
+  settingsHooks(a, 'SessionEnd');
+
+  expect(await adb(b, '-s', name, 'shell', 'true')).toMatchObject({ code: 0 });
+  expect(await adb(a, 'shell', 'true')).toMatchObject({ code: 1 });
+  expect(ran()).toStrictEqual(['shell true', `-s ${name} shell true`]);
 });
 
 test.each([
