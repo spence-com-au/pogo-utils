@@ -34,6 +34,7 @@
     "lint:xml": "node scripts/validate-gpx.mts",
     "prune:events": "node scripts/prune-events.mts",
     "serve": "node scripts/serve.mts",
+    "shot": "node scripts/shot.mts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "vend:coin-bag": "node scripts/vend-coin-bag.mts",

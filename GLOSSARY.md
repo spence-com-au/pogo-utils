@@ -20,6 +20,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Lease:** A Claude session's turn on the shared phone, taken and refused by `bin/adb`. Development tooling only.
 - **Phone:** The one Android phone the site or a CLI talks to over ADB. The page _holds_ it through `phoneStore`; a
   Worker borrows it by _lend_.
+- **Shot:** A screenshot `pnpm shot` takes of the site for a pull request: _before_ off `master` as deployed, _after_
+  off the branch's build. Development tooling only.
 - **Site backup:** Settings' file of everything the site keeps in storage under the `pogo-utils:` namespace.
 - **Vend:** To fetch something on a schedule and commit it under `data/` (`pnpm vend:*`), so the site serves it rather
   than fetching it at runtime. What it writes is _vended_.

@@ -39,6 +39,13 @@
   takes under a minute on this machine; `pnpm lint:fix` first handles what `prettier` and `eslint --fix` can rewrite on
   their own, and the rest — `preserve-caught-error` wanting `{ cause }` on a wrapped throw, `html-validate` on a dropped
   attribute — want hand edits. Push green rather than push and chase.
+- **Take a pull request's screenshots with `pnpm shot`.** After `pnpm build` it serves `dist/`, shoots a fragment route
+  at 1280 and 390 wide in en-AU, and stops the server and the browser however the run ends:
+  `pnpm shot search --demo --search 'shiny & 4*'` for the branch, the same with `--before` for `master` as deployed.
+  `--demo` holds the demo phone, so there are Pokémon to show and no account to cover, and `--search` types into the
+  Search box. Files are named `NAME-before|after-desktop|phone.png`, so a pair never overwrites itself, and go to
+  `--out`, a temporary directory by default rather than the checkout. `--name`, `--dark` and `--full` cover the rest,
+  and `--help` says it all.
 - **Light alone is enough for a pull request's screenshots.** Take a dark set as well only when dark draws the change
   meaningfully differently: a change that only follows the theme's colours gains nothing from a second set.
 - **File an issue for what a change leaves behind.** A defect met on the way to something else, or a follow-up a change
