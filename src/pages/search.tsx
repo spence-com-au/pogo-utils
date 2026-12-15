@@ -138,6 +138,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   const namingRef = useRef<HTMLDialogElement>(null);
   const helpRef = useRef<HTMLDialogElement>(null);
+  const [helping, setHelping] = useState(false);
 
   const { query, unshortened, rewrites, lossy, error, localOnly, unknown, mishandled } = current(state, known);
   const root = layoutOf(state.tree);
@@ -553,7 +554,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class="guide"
                 aria-label="How to write a search"
                 title="How to write a search"
-                onClick={() => helpRef.current?.showModal()}
+                onClick={() => {
+                  setHelping(true);
+                  helpRef.current?.showModal();
+                }}
               >
                 {icon(HELP_ICON)}
               </button>
@@ -664,7 +668,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         />
       </main>
 
-      <SearchHelp dialogRef={helpRef} />
+      <SearchHelp dialogRef={helpRef} open={helping} onClose={() => setHelping(false)} />
       <SavingDialog dialogRef={namingRef} filters={filters} fragment={keeping} />
     </>
   );
