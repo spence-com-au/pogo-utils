@@ -233,9 +233,9 @@ function reached(adb: string, options: string[]): string | undefined {
 }
 
 /**
- * What has `get-serialno` name the phone of the kind the command `verb` waits for: `-d` for a USB one and `-e` for a
- * wireless one, so that a phone of the other kind, there alone or beside it, is not taken for it. Nothing for any
- * other command.
+ * The options that have `get-serialno` name only a phone of the kind the command `verb` waits for: `-d` for a USB one
+ * and `-e` for a wireless one, so that a phone of the other kind, there alone or beside it, is not taken for it.
+ * Nothing for any other command.
  */
 function kindOf(verb: string): string[] {
   const transport = /^wait-for-(usb|local)-/.exec(verb)?.[1];
