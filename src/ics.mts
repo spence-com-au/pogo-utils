@@ -170,7 +170,10 @@ export function vevent(ev: FeedEvent, index: RouteIndex): string[] {
 
   const lines = [`UID:${ev.eventID}@${UID_DOMAIN}`, `DTSTAMP:${utcStamp(from)}`, `DTSTART:${from}`];
 
-  if (start && end) {
+  // RFC 5545 §3.8.2.2 has `DTEND` float exactly when `DTSTART` does, and `icsDate` writes a zoned end in UTC and a
+  // naive one floating, so an end in the other form is left out: the event stays a point at its start, as for one with
+  // no end at all, rather than an invalid VEVENT.
+  if (start && end && start.endsWith('Z') === end.endsWith('Z')) {
     lines.push(`DTEND:${end}`);
   }
 

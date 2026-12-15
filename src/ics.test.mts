@@ -66,6 +66,16 @@ test('a date-only end is not read as a time, leaving a point at the start', () =
   expect(lines.some((line) => line.startsWith('DTEND'))).toBe(false);
 });
 
+test.for([
+  ['2026-05-01T10:00:00', '2026-05-01T12:00:00Z'],
+  ['2026-05-01T10:00:00Z', '2026-05-01T12:00:00'],
+])('an end in the other time form from the start is left out, RFC 5545 forbidding the mix', ([start, end]) => {
+  const lines = vevent(event({ start, end }), {});
+
+  expect(lines.some((line) => line.startsWith('DTSTART'))).toBe(true);
+  expect(lines.some((line) => line.startsWith('DTEND'))).toBe(false);
+});
+
 test('an event with only an end is a point at its end', () => {
   const lines = vevent(event({ start: null }), {});
 
