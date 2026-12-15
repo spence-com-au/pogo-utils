@@ -15,9 +15,11 @@ export const PAGE_SIZE = 30;
 // stop condition has stopped working rather than that the archive is deep.
 const MAX_PAGES = 20;
 
-// How much of a candidate's name has to appear in the headline before it is worth putting in front of a reader. Set by
-// what the real data does: a true pair usually scores 1.0 and the weakest genuine one seen (a Wild Area ticketing
-// update against the Wild Area itself) scores 0.86, while unrelated events sharing only "City" or "Safari" sit at 0.6.
+// How much of a candidate's name has to appear in the headline before it is worth putting in front of a reader. Set low
+// on purpose, to keep a plural headline that names a series rather than one event: "City Safaris in Europe" against
+// "City Safari: Marseille" shares two of three words and scores 0.67. A true pair usually scores 1.0 and the weakest
+// genuine one seen (a Wild Area ticketing update against the Wild Area itself) scores 0.86, while unrelated events
+// sharing only "City" or "Safari" sit at 0.6, so the tail is weak by design and the reader sorts it.
 const CANDIDATE_FLOOR = 0.5;
 
 export interface Article {

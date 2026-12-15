@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, onTestFinished, test } from 'vitest';
 import { reads } from '../../core/node/test-cache.mts';
+import { cliSource, offered } from '../../core/node/test-cli-source.mts';
 import { tessdata } from '../../core/node/test-wasm.mts';
 
 const SCRIPT = fileURLToPath(new URL('../../../scripts/battle.mts', import.meta.url));
@@ -59,6 +60,37 @@ test('refuses a flag it does not know', async () => {
 
   expect(code).toBe(1);
   expect(stderr).toContain("Unknown option '--loud'");
+});
+
+const SOURCE = readFileSync(SCRIPT, 'utf8');
+
+const { options: OPTIONS, flags: FLAGS, entries: ENTRIES, honoured: HONOURED } = cliSource(SOURCE);
+
+test('the flags are read off `parseArgs` whole, not some readable subset of it', () => {
+  expect(OPTIONS, 'the `options` block was not found, so every claim about flags below is vacuous').not.toBe('');
+  expect(FLAGS.length, 'an option is declared in a form the flag pattern cannot read').toBe(ENTRIES);
+  expect(FLAGS).toContain('serial');
+});
+
+test('`HONOURED` accounts for every flag `parseArgs` accepts, and no others', () => {
+  expect(HONOURED.size, 'the `HONOURED` table was not read, so the comparisons here are vacuous').toBeGreaterThan(0);
+
+  // `--help` stands in for the `help` command rather than being acted on by one.
+  expect([...new Set([...HONOURED.values()].flatMap((flags) => [...flags]))].sort()).toStrictEqual(
+    FLAGS.filter((flag) => flag !== 'help').sort(),
+  );
+});
+
+test('the usage lists each command the flags it acts on, and only those', async () => {
+  const usage = offered((await battle('help')).stdout, 'battle');
+
+  expect([...usage.keys()].sort(), 'a command is in the table or the usage but not both').toStrictEqual(
+    [...HONOURED.keys()].sort(),
+  );
+
+  for (const [command, flags] of HONOURED) {
+    expect(usage.get(command), `the ${command} usage disagrees with what ${command} acts on`).toStrictEqual(flags);
+  }
 });
 
 test.each([
