@@ -63,7 +63,7 @@ test('a background is named off its card, its numbering, run-together words and 
     11: 'World Championships 2026',
 
     // `CARD_NAMES`, where the card says too little.
-    12: 'Dark Skies',
+    12: 'Global GO Fest Dark Skies 2025',
 
     // A season with its title, the second card to read it taking its number.
     13: 'Season 18 Might and Mastery 2025',

@@ -230,7 +230,7 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
  */
 const CARD_NAMES: Readonly<Record<string, string>> = {
   // PGT's background list calls this one, the Eternatus picture `sb_GoFest2025_Eternatus`, the Dark Skies Background.
-  LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001: 'Dark Skies',
+  LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001: 'Global GO Fest Dark Skies 2025',
 
   // Read `Extra 2025 1` off the card, but its picture and effect are both 2026's.
   LC_SPECIALBACKGROUND_EXTRA_2025_01: 'Festival of Colors 2026',
