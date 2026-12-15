@@ -928,7 +928,9 @@ test('a newer read supersedes an open prompt, so no stale prompt is left over', 
   await prompted(store);
   expect(store.pendingReplace).toEqual({ previous: { name: 'Alice' }, next: { name: 'Bob' } });
 
-  // Demo takes over before the user has answered: its read supersedes the prompt rather than letting it sit.
+  // Demo takes over before the user has answered: its read supersedes the prompt rather than letting it sit. Watched
+  // from here, since the stranded Bob read gives up as the prompt is dropped, inside this read.
+  const restoring = vi.spyOn(store, 'restore');
   await store.read(phone(async () => bytes('demo'), DEMO_SERIAL).phone);
 
   expect(store.pendingReplace).toBeNull();
@@ -936,8 +938,8 @@ test('a newer read supersedes an open prompt, so no stale prompt is left over', 
   // And the stranded Bob read discards itself once its own resolve returns, rather than restoring Alice's rows over
   // the demo's or landing Bob's.
   await opening;
-  await new Promise((resolve) => setTimeout(resolve));
 
+  expect(restoring).not.toHaveBeenCalled();
   expect(store.rows).toStrictEqual([{ dex: 999 }]);
   expect(store.trainer).toBeNull();
   expect(store.status).toStrictEqual({ state: 'idle' });
