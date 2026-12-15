@@ -10,8 +10,7 @@
  * released.
  */
 
-import { redirectOf } from '../src/core/fetch-ok.mts';
-import { writeRelease } from '../src/core/node/vended-release.mts';
+import { redirectOf, writeRelease } from '../src/core/node/vended-release.mts';
 import { LATEST_URL, releaseFromTagPage, VENDED_RELEASE } from '../src/coin-bag/release.ts';
 
 writeRelease(VENDED_RELEASE, releaseFromTagPage(await redirectOf(LATEST_URL)), 'Coin Bag');

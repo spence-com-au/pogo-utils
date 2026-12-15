@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { writeRelease } from './vended-release.mts';
+import { redirectOf, writeRelease } from './vended-release.mts';
 
 const release = { version: 'r9', url: 'https://github.com/example/releases/tag/r9' };
 const FIRST_SEEN = '2026-10-12T16:00:59.536Z';
@@ -18,6 +18,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   rmSync(dir, { recursive: true });
 });
 
@@ -37,4 +38,26 @@ test('a release the file does not hold is stamped with the clock', () => {
   );
   writeRelease(file, release, 'Coin Bag');
   expect(JSON.parse(readFileSync(file, 'utf8')).firstSeen).not.toBe(FIRST_SEEN);
+});
+
+test('a redirect is answered with where it goes, made absolute against the URL asked', async () => {
+  const fetch = vi.fn(async () => new Response(null, { status: 302, headers: { location: '/download64' } }));
+
+  vi.stubGlobal('fetch', fetch);
+  await expect(redirectOf('https://www.pgsharp.com/download')).resolves.toBe('https://www.pgsharp.com/download64');
+  expect(fetch).toHaveBeenCalledWith('https://www.pgsharp.com/download', { redirect: 'manual' });
+});
+
+test('a response that is not a redirect names its status', async () => {
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 200, statusText: 'OK' }));
+  await expect(redirectOf('https://example.com/latest')).rejects.toThrow(
+    /^https:\/\/example\.com\/latest: 200 OK, not a redirect$/,
+  );
+});
+
+test('a redirect without a `Location` is not one', async () => {
+  vi.stubGlobal('fetch', async () => new Response(null, { status: 302 }));
+  await expect(redirectOf('https://example.com/latest')).rejects.toThrow(
+    /^https:\/\/example\.com\/latest: 302, not a redirect$/,
+  );
 });

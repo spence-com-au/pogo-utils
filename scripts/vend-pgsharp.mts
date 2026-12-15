@@ -9,8 +9,7 @@
  * released.
  */
 
-import { redirectOf } from '../src/core/fetch-ok.mts';
-import { writeRelease } from '../src/core/node/vended-release.mts';
+import { redirectOf, writeRelease } from '../src/core/node/vended-release.mts';
 import { DOWNLOAD_URL, releaseFromApk, VENDED_RELEASE } from '../src/pgsharp/release.ts';
 
 let url = DOWNLOAD_URL;

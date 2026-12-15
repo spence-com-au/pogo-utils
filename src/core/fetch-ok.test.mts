@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { fetchOk, httpStatus, redirectOf } from './fetch-ok.mts';
+import { fetchOk, httpStatus } from './fetch-ok.mts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -46,26 +46,4 @@ test('a status is named with its reason phrase, or as the bare number where the 
     '503 Service Unavailable',
   );
   expect(httpStatus(new Response(null, { status: 302 }))).toBe('302');
-});
-
-test('a redirect is answered with where it goes, made absolute against the URL asked', async () => {
-  const fetch = vi.fn(async () => new Response(null, { status: 302, headers: { location: '/download64' } }));
-
-  vi.stubGlobal('fetch', fetch);
-  await expect(redirectOf('https://www.pgsharp.com/download')).resolves.toBe('https://www.pgsharp.com/download64');
-  expect(fetch).toHaveBeenCalledWith('https://www.pgsharp.com/download', { redirect: 'manual' });
-});
-
-test('a response that is not a redirect names its status', async () => {
-  vi.stubGlobal('fetch', async () => new Response(null, { status: 200, statusText: 'OK' }));
-  await expect(redirectOf('https://example.com/latest')).rejects.toThrow(
-    /^https:\/\/example\.com\/latest: 200 OK, not a redirect$/,
-  );
-});
-
-test('a redirect without a `Location` is not one', async () => {
-  vi.stubGlobal('fetch', async () => new Response(null, { status: 302 }));
-  await expect(redirectOf('https://example.com/latest')).rejects.toThrow(
-    /^https:\/\/example\.com\/latest: 302, not a redirect$/,
-  );
 });
