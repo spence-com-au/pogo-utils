@@ -13,7 +13,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { ICON_BASE, STILL_DIR, STILLS } from '../../pokedex/icons.ts';
 import { DATA, siteGameMaster } from '../../testing/game-master.mts';
 import { encodePng } from '../png.mts';
-import { cached, cachedAs, cachedIcon, loadGameData } from './download.mts';
+import { BACKGROUND_CACHE, backgroundBlobs, cached, cachedAs, cachedIcon, loadGameData } from './download.mts';
 import { backgroundsOf, costumesOf, UNNUMBERED_CARDS } from './protocol.mts';
 import { seedCache, type Seed } from './test-cache.mts';
 
@@ -1331,4 +1331,36 @@ test('a Gigantamax render is read off the listing alone, by dex number, with its
     6: { icon: 'pm6.fGIGANTAMAX.icon.png', shiny: 'pm6.fGIGANTAMAX.s.icon.png' },
     849: { icon: 'pm849.fGIGANTAMAX.icon.png', shiny: null },
   });
+});
+
+test('the backgrounds listing names its blobs by path, leaving out the directories', () => {
+  const dir = scratch();
+
+  writeFileSync(
+    join(dir, BACKGROUND_CACHE),
+    JSON.stringify({
+      tree: [
+        { path: 'lc_CitySafari2025_amsterdam.png', type: 'blob', sha: 'aaa' },
+        { path: 'nested', type: 'tree', sha: 'bbb' },
+        { path: 'plain.png', type: 'blob', sha: 'ccc' },
+      ],
+    }),
+  );
+
+  expect(backgroundBlobs(dir)).toStrictEqual(
+    new Map([
+      ['lc_CitySafari2025_amsterdam.png', 'aaa'],
+      ['plain.png', 'ccc'],
+    ]),
+  );
+});
+
+test('a backgrounds listing that was never cached is null, and one with no tree names nothing', () => {
+  const dir = scratch();
+
+  expect(backgroundBlobs(dir)).toBeNull();
+
+  writeFileSync(join(dir, BACKGROUND_CACHE), '{}');
+
+  expect(backgroundBlobs(dir)).toStrictEqual(new Map());
 });
