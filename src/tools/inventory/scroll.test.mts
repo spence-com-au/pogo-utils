@@ -15,6 +15,19 @@ const shade = (grey: number): Image => ({
   data: new Uint8Array(10 * 100 * 4).map((_, i) => (i % 4 === 3 ? 255 : grey)),
 });
 
+/** A screen of one shade but for its rows `from` up to `to` of 100, which are `grey` instead. */
+const streaked = (from: number, to: number, grey: number): Image => {
+  const base = shade(100);
+
+  for (let row = from; row < to; row++) {
+    for (let i = 0; i < 10 * 4; i++) {
+      base.data[row * 10 * 4 + i] = i % 4 === 3 ? 255 : grey;
+    }
+  }
+
+  return base;
+};
+
 /** A phone that answers each screenshot with the next of `shots`, the last again once they run out. */
 function photographed(shots: readonly Image[]) {
   const pngs = shots.map((shot) => encodePng(shot));
@@ -53,4 +66,15 @@ test('a screen that only shimmers settles by a coarser measure, and never by the
   await settled(panel.device);
   expect(await settled(coarse.device, { by: 32, share: 0.005 })).toStrictEqual(shimmering[1]);
   expect([panel.taken(), coarse.taken()]).toStrictEqual([SETTLE_ATTEMPTS, 2]);
+});
+
+test.each([
+  ['above', 0, 30],
+  ['below', 96, 100],
+])('a change %s the band it watches is not movement', async (_, from, to) => {
+  const shots = [streaked(from, to, 0), streaked(from, to, 255)];
+  const { device, taken } = photographed(shots);
+
+  expect(await settled(device)).toStrictEqual(shots[1]);
+  expect(taken()).toBe(2);
 });

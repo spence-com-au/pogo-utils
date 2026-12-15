@@ -116,11 +116,14 @@ test('a start after its end is named when both ends carry a zone', () => {
   ]);
 });
 
-test('a pair mixing a zoned and a floating datetime is left alone, no shared offset placing them', () => {
-  // Two days apart, so the pair reads as reversed whichever zone the machine is in: only the guard keeps it from being
-  // named.
-  expect(eventProblems([event({ start: '2026-07-20T00:00:00.000', end: '2026-07-18T00:00:00.000Z' })])).toEqual([]);
-  expect(eventProblems([event({ start: '2026-07-20T00:00:00.000Z', end: '2026-07-18T00:00:00.000' })])).toEqual([]);
+test('a pair mixing a zoned and a floating datetime is named, the calendar leaving out its end', () => {
+  // Two days apart, so the pair reads as reversed whichever zone the machine is in: it is named for the mix alone.
+  expect(eventProblems([event({ start: '2026-07-20T00:00:00.000', end: '2026-07-18T00:00:00.000Z' })])).toEqual([
+    'an-event: start "2026-07-20T00:00:00.000" and end "2026-07-18T00:00:00.000Z" mix a zoned and a floating time',
+  ]);
+  expect(eventProblems([event({ start: '2026-07-20T00:00:00.000Z', end: '2026-07-18T00:00:00.000' })])).toEqual([
+    'an-event: start "2026-07-20T00:00:00.000Z" and end "2026-07-18T00:00:00.000" mix a zoned and a floating time',
+  ]);
 });
 
 test('a start and an end that share an instant pass, the calendar drawing a point in time', () => {
