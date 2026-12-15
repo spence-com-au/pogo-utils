@@ -464,7 +464,7 @@ switch (process.argv[2]) {
 
     const { agent_id: agent = '', tool_input: input } = JSON.parse(readFileSync(0, 'utf8')) as {
       agent_id?: string;
-      tool_input: { command: string };
+      tool_input: { command?: string };
     };
 
     const db = open();
@@ -477,7 +477,10 @@ switch (process.argv[2]) {
         db.prepare('DELETE FROM bash WHERE pid = ? AND started = ?').run(gone.pid, gone.started);
       }
 
-      db.prepare('INSERT INTO bash VALUES (?, ?, ?, ?, ?)').run(claudePid, started, agent, Number(at), input.command);
+      // A Monitor watching a WebSocket rather than a command runs nothing for `adb` to find among these.
+      if (input.command !== undefined) {
+        db.prepare('INSERT INTO bash VALUES (?, ?, ?, ?, ?)').run(claudePid, started, agent, Number(at), input.command);
+      }
 
       // A finished subagent runs no more commands of its own unless `SendMessage` resumes it, which this one has.
       db.prepare('DELETE FROM finished WHERE agent = ?').run(agent);
