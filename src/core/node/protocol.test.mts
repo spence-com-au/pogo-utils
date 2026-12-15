@@ -62,8 +62,10 @@ test('a background is named off its card, its numbering, run-together words and 
     9: 'Season 24 Sep 2026',
     11: 'World Championships 2026',
 
-    // `CARD_NAMES`, where the card says too little, the second of a name two cards are given taking its number.
+    // `CARD_NAMES`, where the card says too little.
     12: 'Dark Skies',
+
+    // A season with its title, the second card to read it taking its number.
     13: '2025 Season 18 Might and Mastery',
     14: '2025 Season 18 Might and Mastery (#14)',
 

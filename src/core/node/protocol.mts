@@ -228,11 +228,6 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
 const CARD_NAMES: Readonly<Record<string, string>> = {
   // PGT's background list calls this one, the Eternatus picture `sb_GoFest2025_Eternatus`, the Dark Skies Background.
   LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001: 'Dark Skies',
-  LC_SPECIALBACKGROUND_2025_S18: '2025 Season 18 Might and Mastery',
-  LC_SPECIALBACKGROUND_2025_SEASON17: '2025 Season 17 Dual Destiny',
-  LC_SPECIALBACKGROUND_2025_SEASON18: '2025 Season 18 Might and Mastery',
-  LC_SPECIALBACKGROUND_2025_SEASON19: '2025 Season 19 Delightful Days',
-  LC_SPECIALBACKGROUND_2025_SEASON20: '2025 Season 20 Tales of Transformation',
   LC_SPECIALBACKGROUND_CON2025: 'Concierge 2025',
 
   // Read `Extra 2025 1` off the card, but its picture and effect are both 2026's.
@@ -240,6 +235,14 @@ const CARD_NAMES: Readonly<Record<string, string>> = {
   LC_SPECIALBACKGROUND_FOL_2026: 'Festival of Lights 2026',
   LC_SPECIALBACKGROUND_GG2026: '10th Anniversary Coin 2026',
   LC_SPECIALBACKGROUND_PTR_001: 'Duolingo',
+};
+
+/** Each season's title by its number, as its picture names it: `sb_Season19_DelightfulDays`. */
+const SEASON_TITLES: Readonly<Record<number, string>> = {
+  17: 'Dual Destiny',
+  18: 'Might and Mastery',
+  19: 'Delightful Days',
+  20: 'Tales of Transformation',
 };
 
 /** One word of a card's name: `CARD_WORDS`'s spelling, initials kept, a count without its zeros and the rest titled. */
@@ -254,11 +257,20 @@ function cardWord(word: string): string {
     return String(Number(word));
   }
 
-  // A word run into its number, `SEASON17`, `S18` and `KR2025`, is two words, and an `S` alone is a season.
+  // A word run into its number, `SEASON17`, `S18` and `KR2025`, is two words, and an `S` alone is a season, named with
+  // its title where `SEASON_TITLES` has one.
   const [, letters, digits] = /^([A-Z]+)(\d+)$/.exec(word) ?? [];
 
   if (letters !== undefined && digits !== undefined) {
-    return `${letters === 'S' ? 'Season' : cardWord(letters)} ${Number(digits)}`;
+    const number = Number(digits);
+
+    if (letters === 'S' || letters === 'SEASON') {
+      const title = SEASON_TITLES[number];
+
+      return title === undefined ? `Season ${number}` : `Season ${number} ${title}`;
+    }
+
+    return `${cardWord(letters)} ${number}`;
   }
 
   return word.length <= 3 ? word : titleise(word);
@@ -270,9 +282,9 @@ function cardWord(word: string): string {
  * A card numbered `1` that no other card shares the rest of its name with drops the number, which says nothing there:
  * `LC_2023_NYC_GOFEST_001` is `2023 NYC GO Fest`. A card in `CARD_NAMES` takes its name from there instead.
  *
- * Every name is one card's alone, so Search can tell the backgrounds apart by name: a name two cards are given goes
- * with the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` are both `2025 Season 18 Might and
- * Mastery` in `CARD_NAMES`, and the second is `2025 Season 18 Might and Mastery (#110)`.
+ * Every name is one card's alone, so Search can tell the backgrounds apart by name: a name read off two cards is given
+ * the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` both read `2025 Season 18 Might and
+ * Mastery`, and the second is `2025 Season 18 Might and Mastery (#110)`.
  */
 export function backgroundNamesOf(typings: string): Record<number, string> {
   const named = [...locationCardsOf(typings)].map(([card, number]) => {
