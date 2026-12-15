@@ -78,17 +78,19 @@ export function ended({ end }: Pick<FeedEvent, 'end'>, now: Date) {
  * The second half is what a reading of `ended` alone gets wrong: `local` *overrides* a feed entry of the same ID rather
  * than being the only source of one, so dropping an entry `vended` also carries uncovers upstream's copy — usually an
  * undated card with no route count, ScrapedDuck having joined the dates in from a feed that drops them first.
+ *
+ * An adopted entry with no `end` counts as over too. It is one the feed never dated, and the feed dropping it is the
+ * only end it will ever get, so reading it through `ended` alone would keep it, and every reference to it, for good.
  */
 export function prunable(
-  local: readonly Pick<FeedEvent, 'end' | 'eventID'>[],
+  local: readonly Pick<StampedEvent, 'adopted' | 'end' | 'eventID'>[],
   vended: readonly Pick<FeedEvent, 'eventID'>[],
   now: Date,
 ) {
   const carried = new Set(vended.map((event) => event.eventID));
+  const over = (event: (typeof local)[number]) => (event.adopted && !event.end) || ended(event, now);
 
-  return new Set(
-    local.filter((event) => ended(event, now) && !carried.has(event.eventID)).map((event) => event.eventID),
-  );
+  return new Set(local.filter((event) => over(event) && !carried.has(event.eventID)).map((event) => event.eventID));
 }
 
 /** A previous vend's `start` and `end` for one event, as `datesOf` gathers them for `vendable` to carry forward. */

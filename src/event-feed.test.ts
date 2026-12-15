@@ -276,6 +276,15 @@ test('an ended entry the feed also carries is kept, removing it being no removal
   expect(prunable([over], [{ eventID: 'patterns-of-the-wild-2026' }], AFTER)).toEqual(new Set());
 });
 
+test('an adopted entry the feed never dated is prunable, and a hand-written undated one is not', () => {
+  // `lego-pokemon-go-2026` sat in the feed with `start: null, end: null`, so adopted it carries no `end` for `ended` to
+  // read; the feed dropping it is the only end it gets. Read at a `now` before any date, so no clock decides it.
+  const adopted = { eventID: 'lego-pokemon-go-2026', end: null, adopted: true as const };
+  const written = { eventID: 'written-2026', end: null };
+
+  expect(prunable([adopted, written], [], new Date(0))).toEqual(new Set(['lego-pokemon-go-2026']));
+});
+
 test('a feed entry that is not in the local list is nothing to prune', () => {
   // Only `data/events.json` is written, so an upstream event is never a candidate however long over it is — the vend
   // overwrites that file wholesale on the next scrape and would put it straight back.

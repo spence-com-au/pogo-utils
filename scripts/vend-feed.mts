@@ -67,7 +67,8 @@ console.log(`${VENDED_EVENTS}: ${events.length} events`);
  * event neither list has, so leaving one behind would fail every deploy until the file was edited by hand. Adopted
  * into `data/events.json` instead, the event is the prune's like any other: gone once it is over, and its references
  * with it, a temporary entry whole. The previous copy's dates are what `vendable` carries forward when upstream blanks
- * them, so the adopted entry is taken with the dates it ran.
+ * them, so the adopted entry is taken with the dates it ran — or none, for an event the feed never dated, which
+ * `prunable` reads as over already.
  *
  * Marked `adopted` so that it is released, removed again, once the feed lists it anew: left in place it would override
  * the feed's entry for the rest of the event's life, hiding any reschedule or rename upstream makes.
