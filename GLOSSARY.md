@@ -133,7 +133,10 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Finish:** A charged move that would faint the opponent once its shields are gone, thrown at once.
 - **Frame feed:** The stream of frames a battle reader takes.
 - **Frame kind:** What a frame shows: `battle`, `charged`, `playing`, `shield`, `switch` or `other`.
-- **Hold:** Waiting for a charged move's button to light, rather than throwing a weaker one that is already lit.
+- **Hold:** Not throwing a charged move yet: waiting for the button worth the most per energy to light rather than
+  throwing a lit one worth less, keeping a move that lowers our defense until the opponent's charged move has landed
+  (`Hold`), keeping a bait in a mirror until the move it stands in for has lit beside it (`Pick.held`), or keeping every
+  move for the opponent's next Pokémon (`spare`).
 - **HUD, banner and band:** The battle screen's names, CP, shields and HP bars; the "X used Y!" line; the strip read by
   OCR.
 - **Lead and bench:** The Pokémon in play, and the two waiting to switch in.
