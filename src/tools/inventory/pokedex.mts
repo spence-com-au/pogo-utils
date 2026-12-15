@@ -457,7 +457,7 @@ const tiled = (image: Image, x: number, y: number) =>
 const MARGIN = 0.02;
 
 /** The rows of tiles down the first column between `from` and `to`, as their tops. */
-export function rowsBetween(image: Image, from: number, to: number): number[] {
+function rowsBetween(image: Image, from: number, to: number): number[] {
   const inside = image.width * (COLUMNS[0] - TILE.width / 2 + MARGIN);
   const tall = image.width * TILE.height;
   const tops: number[] = [];
