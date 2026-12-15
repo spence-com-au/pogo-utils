@@ -58,7 +58,7 @@ There is no output to capture and nothing to redact. Where a failure is what pro
 Two searches, both shown to the user rather than acted on:
 
 ```bash
-gh api -X GET search/issues -f q='repo:spence-com-au/pogo-utils is:issue <keywords from the title>' -f per_page=10 \
+gh api -X GET search/issues -F q='repo:{owner}/{repo} is:issue <keywords from the title>' -F per_page=10 \
   --jq '.items[] | "#\(.number) \(.state) \(.state_reason // "") \(.title)"'
 ```
 
@@ -86,9 +86,8 @@ for a later `git add` to pick up. Then:
 gh api 'repos/{owner}/{repo}/issues' -f title='<title>' -f 'labels[]=<label>' -F body=@'<path>' --jq .html_url
 ```
 
-One `-f 'labels[]=…'` per label on the form. `{owner}/{repo}` is left for `gh` to fill from the checkout's remote, which
-is the one place it is written down. The search's `q` is a value, not a path, so `gh` fills nothing in there and it
-names the repository itself.
+One `-f 'labels[]=…'` per label on the form. `gh` fills `{owner}/{repo}` from the checkout's remote, which is the one
+place it is written down, in the path and in the `-F` values alike. A `-f` value is sent as it stands.
 
 These are `gh api`'s REST forms rather than `gh issue list` and `gh issue create`, which go through GitHub's GraphQL API
 and so get a 403 in a Claude Code cloud session
