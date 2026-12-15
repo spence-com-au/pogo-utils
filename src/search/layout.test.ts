@@ -105,6 +105,33 @@ test('a search that fits only by a bracket the box takes out is refused, and the
   expect(clausesOf(laidOut(tree)).error).toMatch(/spreads past/);
 });
 
+test('a filter is measured by the search it holds, so one spreading a search past the cap is refused', () => {
+  // Nine OR'd pairs beside a `filter(…)` pill spread to 2⁹ clauses with the pill as one, which fits, and to twice that
+  // with the pill as the two clauses its filter holds, which does not.
+  const pairs = Array.from({ length: 9 }, (_, at) => all(named(`a${at}`), named(`b${at}`)));
+  const tree = any(treeOf('filter(Two)'), ...pairs);
+  const two = new Map([['two', all(named('x'), named('y'))]]);
+  const one = new Map([['two', any(named('x'), named('y'))]]);
+
+  expect(asLayout(tree, two)).toBeNull();
+  expect(shape(layoutOf(tree, two))).toEqual({ all: [] });
+  expect(clausesOf(laidOut(tree), two).error).toMatch(/spreads past/);
+
+  expect(asLayout(tree, one)).not.toBeNull();
+  expect(clausesOf(laidOut(tree), one).error).toBeNull();
+});
+
+test('a filter is measured as the one pill it is as well, the top input being written with it', () => {
+  // Every alternative asks for the same ten pills once the filter is its search, which lifts them out into 11 clauses.
+  // With the filter one pill they are not shared by every alternative, so three alternatives of eleven spread to 11³.
+  const shared = Array.from({ length: 10 }, (_, at) => named(`s${at}`));
+  const tree = any(treeOf('filter(Wide)'), ...['b', 'c', 'd'].map((last) => all(...shared, named(last))));
+  const wide = new Map([['wide', all(...shared, named('a'))]]);
+
+  expect(asLayout(tree, wide)).toBeNull();
+  expect(clausesOf(laidOut(tree), wide).error).toMatch(/spreads past/);
+});
+
 test('filling in an empty span can spread a search past what a search box takes, which the page refuses', () => {
   // Three OR'd groups of `side` pills multiply to `side`³ clauses, which fits; one pill more in a group does not. A
   // span with neither end set writes nothing, so it is that one pill more only once an end is filled in.

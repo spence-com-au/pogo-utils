@@ -779,8 +779,14 @@ export function readsAsSpecies(node: Node, filters: Lookup = lookup()): boolean 
   return loose && size(tree) <= CLAUSES;
 }
 
-/** Whether a query can be written at all, inside `CLAUSES` once rewritten: what `layout.js` lets into the box. */
-export const fits = (node: Node): boolean => size(fitted(node).tree) <= CLAUSES;
+/**
+ * Whether a query can be written at all, inside `CLAUSES` once rewritten: what `layout.js` lets into the box. Measured
+ * on both trees `clausesOf` writes and refuses over, the one the reader arranged and the one the game is sent. A
+ * `filter(…)` is one pill in the first and the search it holds in the second, so a wide one can take only the second
+ * past the cap.
+ */
+export const fits = (node: Node, filters: Lookup = lookup()): boolean =>
+  [node, inGameTerms(node, filters)].every((tree) => size(fitted(tree).tree) <= CLAUSES);
 
 /** The pills of each clause a query comes to, or null where it spreads past `CLAUSES`. */
 function spreadOut(node: Node): readonly (readonly Leaf[])[] | null {
