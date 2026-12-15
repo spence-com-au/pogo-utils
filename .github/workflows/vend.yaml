@@ -18,6 +18,7 @@ on:
       - 'src/core/node/download.mts'
       - 'src/core/node/protocol.mts'
       - 'src/core/node/templates.mts'
+      - 'src/core/node/vended-release.mts'
       - 'src/core/ocr.mts'
       - 'src/core/png.mts'
       - 'src/errors.ts'
