@@ -216,6 +216,27 @@ describe('candidatesFor', () => {
     ]);
   });
 
+  test('keeps a score at the floor and drops one just under it', () => {
+    const scored: Candidate[] = [
+      { source: 'feed', eventID: 'four-ninths', name: 'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota' },
+      { source: 'feed', eventID: 'half', name: 'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta' },
+      { source: 'feed', eventID: 'four-fifths', name: 'Alpha Beta Gamma Delta Epsilon' },
+    ];
+
+    expect(candidatesFor('Alpha Beta Gamma Delta', scored).map(({ eventID, score }) => [eventID, score])).toEqual([
+      ['four-fifths', 4 / 5],
+      ['half', 0.5],
+    ]);
+  });
+
+  test('keeps the singular event a plural headline names, the pair the floor is set to admit', () => {
+    const marseille: Candidate = { source: 'feed', eventID: 'marseille', name: 'City Safari: Marseille' };
+
+    expect(candidatesFor('City Safaris in Europe', [marseille]).map(({ eventID, score }) => [eventID, score])).toEqual([
+      ['marseille', 2 / 3],
+    ]);
+  });
+
   test('offers nothing for a headline close to no event', () => {
     expect(candidatesFor('A feature note about nothing', events)).toEqual([]);
   });
