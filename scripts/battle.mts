@@ -193,11 +193,11 @@ if (command === 'run') {
   await ready(device.check());
 
   // OCR in long-lived tesseract.js workers rather than a `tesseract` started for each read, which spent most of its
-  // 100ms of CPU loading the model: a worker reads a battle's band for about 30ms. Two, so the names and moves, the
-  // banner and the `Get Ready!` read, each at most one at a time, rarely need more than two at once and a third queues
-  // behind them for a few tens of milliseconds. The model is the one the pages read with, cached for a week beside the
-  // game master and checked as it is read off disk, so a copy cut short fails here and is fetched again next run rather
-  // than failing the first read mid-run.
+  // 100ms of CPU loading the model: a worker reads a battle's band for about 30ms. Two, so the banner and the
+  // `Get Ready!` read, each at most one at a time, and the names and moves, one at a time but for a dropped read still
+  // finishing, rarely need more than two at once, and a third queues behind them for a few tens of milliseconds. The
+  // model is the one the pages read with, cached for a week beside the game master and checked as it is read off disk,
+  // so a copy cut short fails here and is fetched again next run rather than failing the first read mid-run.
   const tessdata = join(CACHE, 'tessdata');
   await ready(
     cachedAs(tessdata, 'eng.traineddata', `${MODEL}/eng.traineddata`, false, (bytes) => {
