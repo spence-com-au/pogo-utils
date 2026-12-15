@@ -237,7 +237,10 @@ const CARD_NAMES: Readonly<Record<string, string>> = {
   LC_SPECIALBACKGROUND_PTR_001: 'Duolingo',
 };
 
-/** Each season's title by its number, as its picture names it: `sb_Season19_DelightfulDays`. */
+/**
+ * Each season's title by its number, as the game names the season. Its picture runs the words together,
+ * `sb_Season19_DelightfulDays`, and spells season 17's `DuelDestiny`.
+ */
 const SEASON_TITLES: Readonly<Record<number, string>> = {
   17: 'Dual Destiny',
   18: 'Might and Mastery',
