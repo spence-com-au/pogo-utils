@@ -292,7 +292,7 @@ function Detail({
                 {entry.hunts.map(({ id, watched }) => (
                   <li key={id} class={watched ? 'watched' : 'unwatched'}>
                     {HUNT_LABELS.get(id)}
-                    {!watched && <span class="note"> — the feed cannot alert on it</span>}
+                    {!watched && <span class="note"> — the nearby feed cannot alert on it</span>}
                   </li>
                 ))}
               </ul>
