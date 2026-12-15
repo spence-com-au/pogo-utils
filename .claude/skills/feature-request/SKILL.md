@@ -35,8 +35,8 @@ it:
   heading. Match the label exactly — the heading is what a later search looks for.
 - `validations.required: true` marks what cannot go up empty. If you cannot fill a required section, ask; do not file
   around it.
-- The top-level `labels` list is what the issue must be created with. `gh issue create` does not read this file, so a
-  label that is not passed on the command line is a label the issue does not get.
+- The top-level `labels` list is what the issue must be created with. The API call to create it does not read this file,
+  so a label that is not passed on the command line is a label the issue does not get.
 
 Two paths reach the same issue — the web form, and this skill — and only the web form reads that YAML on its own.
 
@@ -58,8 +58,8 @@ There is no output to capture and nothing to redact. Where a failure is what pro
 Two searches, both shown to the user rather than acted on:
 
 ```bash
-gh issue list --search '<keywords from the title>' --state all --limit 10 \
-  --json number,state,stateReason,title --jq '.[] | "#\(.number) \(.state) \(.stateReason // "") \(.title)"'
+gh api -X GET search/issues -F q='repo:{owner}/{repo} is:issue <keywords from the title>' -F per_page=10 \
+  --jq '.items[] | "#\(.number) \(.state) \(.state_reason // "") \(.title)"'
 ```
 
 Then read [README.md](../../../README.md) for the same ground. Past the tour of the pages it is a design record: why the
@@ -83,11 +83,15 @@ Write the body to a file outside the working tree — the session scratchpad —
 for a later `git add` to pick up. Then:
 
 ```bash
-gh issue create --title '<title>' --label '<each label from the form>' --body-file '<path>'
+gh api 'repos/{owner}/{repo}/issues' -f title='<title>' -f 'labels[]=<label>' -F body=@'<path>' --jq .html_url
 ```
 
-No `--repo`: `gh` takes it from the checkout's remote, which is the one place it is written down, and a second copy on
-the command line is a copy that can disagree with it.
+One `-f 'labels[]=…'` per label on the form. `gh` fills `{owner}/{repo}` from the checkout's remote, which is the one
+place it is written down, in the path and in the `-F` values alike. A `-f` value is sent as it stands.
+
+These are `gh api`'s REST forms rather than `gh issue list` and `gh issue create`, which go through GitHub's GraphQL API
+and so get a 403 in a Claude Code cloud session
+([anthropics/claude-code#101282](https://github.com/anthropics/claude-code/issues/101282)).
 
 Print the URL it returns, and stop. Do not open a browser, and do not comment `@claude` on the issue: no workflow here
 answers a mention, so it reaches nobody.
