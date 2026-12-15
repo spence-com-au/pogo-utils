@@ -38,7 +38,9 @@
   catches that the push ignored comes back as a red check minutes later and costs another push to clear. The whole lint
   takes under a minute on this machine; `pnpm lint:fix` first handles what `prettier` and `eslint --fix` can rewrite on
   their own, and the rest — `preserve-caught-error` wanting `{ cause }` on a wrapped throw, `html-validate` on a dropped
-  attribute — want hand edits. Push green rather than push and chase.
+  attribute — want hand edits. Push green rather than push and chase. Run a package's own tool with `pnpm exec`, as
+  `pnpm exec prettier`, not `npx`: `package.json`'s `devEngines` asks for Node 24, which pnpm fetches for itself, and
+  `npx` stops with `EBADDEVENGINES` under an older `node` on the PATH.
 - **Light alone is enough for a pull request's screenshots.** Take a dark set as well only when dark draws the change
   meaningfully differently: a change that only follows the theme's colours gains nothing from a second set.
 - **File an issue for what a change leaves behind.** A defect met on the way to something else, or a follow-up a change
