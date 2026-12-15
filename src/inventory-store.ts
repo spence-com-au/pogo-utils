@@ -2,9 +2,9 @@
  * The owned Pokémon this document holds, read from PGSharp's export rather than fetched: the whole account, decoded,
  * which the Pokédex marks against. Read off each phone the `phoneStore` comes to hold, or from a copy of the export the
  * reader opens. The export itself is kept in IndexedDB, the latest read alone, and parsed again as the next visit
- * starts, so the Pokédex is marked before a phone is connected; only Forget deletes it. Letting the demo phone go drops
- * the demo's made-up rows, which are kept nowhere, and brings back the kept copy. Never published — the export is the
- * account itself, so it stays in the browser.
+ * starts, so the Pokédex is marked before a phone is connected; only Forget, or restoring a site backup, deletes it.
+ * Letting the demo phone go drops the demo's made-up rows, which are kept nowhere, and brings back the kept copy. Never
+ * published — the export is the account itself, so it stays in the browser.
  *
  * On Android, where the browser can keep a folder the reader picked, as Chrome can, the export in the folder PGSharp
  * writes to is read again as each visit starts and as the page comes back into view, wherever it has changed since:
@@ -525,10 +525,10 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Drops the demo phone's made-up rows and whatever came with it, then reads the kept copy back off IndexedDB — a
-   * real export the reader had opened or read off a real phone before trying the demo. Nothing kept leaves the panel
-   * reading as it did before the demo. The write side is left alone, so `clear`'s delete is the only thing that takes
-   * a kept copy out of IndexedDB.
+   * Drops the demo phone's made-up rows and whatever came with it, then reads the kept copy back off IndexedDB — a real
+   * export the reader had opened or read off a real phone before trying the demo. Nothing kept leaves the panel reading
+   * as it did before the demo. The write side is left alone, so within this store only `clear`'s delete takes a kept
+   * copy out of IndexedDB.
    */
   #dropDemo(): void {
     this.#forget();
