@@ -197,6 +197,7 @@ test("a background draws its effect's still, else its picture, unless the pictur
   expect(backgroundArt('sb_GoTour2026_mega', 'bgfx_Mega')).toBe(`${STILL_DIR}sb-go-tour-2026-mega.webp`);
   expect(backgroundArt('sb_GoTour2026_mega', 'bgfx_MegaPlus')).toBe(`${STILL_DIR}sb-go-tour-2026-mega.webp`);
   expect(backgroundArt('sb_PTR_001', 'bgfx_Duolingo')).toBe(`${STILL_DIR}sb-duolingo-2026.webp`);
+  expect(backgroundArt('sb_GoTour2025_black', 'bgfx_10thAnniGlobe')).toBe(`${STILL_DIR}sb-10th-anniversary-globe.webp`);
 
   // The site's copy of the picture where the effect has no still, or there is no effect, its name encoded as a path
   // segment.
