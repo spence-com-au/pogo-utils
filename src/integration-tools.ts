@@ -1,6 +1,6 @@
 /**
- * The Integrations page's tools, and which of them it opens on. Apart from the page so a test can read this without the
- * Java codec.
+ * The Integrations page's tools, and which of them it opens on. Apart from the page so a test can read this without
+ * loading the page.
  */
 
 import { KEY_PREFIX } from './storage-namespace.js';
