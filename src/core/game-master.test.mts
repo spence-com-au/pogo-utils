@@ -29,7 +29,7 @@ const multiplierOf = (level: number) => DATA.cpm.find(([at]) => at === level)?.[
 /**
  * The fixture's own shape, pinned because every assertion below is read out of it and a truncated or swapped file
  * would otherwise surface as arithmetic that has stopped agreeing with the game. `JSON.parse` answers `any`, so the
- * cast above is unchecked and this is the only thing standing behind it.
+ * `as GameData` cast in `src/testing/game-master.mts` is unchecked and this is the only thing standing behind it.
  *
  * They move only when the tests' copy is refreshed from `data/game-master.json`, whose re-vend prints these six
  * figures as `pnpm vend:game-master` writes it: read a change here as the refresh being reviewed.
