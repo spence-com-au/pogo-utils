@@ -84,9 +84,7 @@ export const ICON_CACHE = `icons-${ICON_DIR.toLowerCase().replaceAll(/[^a-z0-9]+
 const BACKGROUND_INDEX =
   'https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master:' + encodeURIComponent(BACKGROUND_DIR);
 
-/**
- * Where that listing is cached, derived from `BACKGROUND_DIR` as `ICON_CACHE` is, and exported for the same tests.
- */
+/** Where that listing is cached, derived from `BACKGROUND_DIR` and exported for `seedCache` as `ICON_CACHE` is. */
 export const BACKGROUND_CACHE = `pictures-${BACKGROUND_DIR.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}.json`;
 
 /**
