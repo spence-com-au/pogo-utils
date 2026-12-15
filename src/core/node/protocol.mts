@@ -174,8 +174,8 @@ export const backgroundEffectsOf = (typings: string, templates: readonly Templat
  * for any background, so a card's name is all there is to go by.
  */
 const CARD_WORDS: Readonly<Record<string, string>> = {
-  '9THANNIVERSARY': '9th Anniversary',
   '10ANI2026': '10th Anniversary 2026',
+  '9THANNIVERSARY': '9th Anniversary',
   'AIRADVENTURES': 'Air Adventures',
   'BUENOSAIRES': 'Buenos Aires',
   'CAR': 'Car',
@@ -197,18 +197,26 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'GOWA': 'GO Wild Area',
   'HONGKONG': 'Hong Kong',
   'JERSEYCITY': 'Jersey City',
+  'JP': 'Japan',
   'LASVEGAS': 'Las Vegas',
   'LATAM': 'LATAM',
   'LATW': 'LATW',
   'LEGO': 'LEGO',
   'LOS': 'los',
   'LOSANGELES': 'Los Angeles',
+  'LOTTE': 'Lotte Giants',
   'MEXICOCITY': 'Mexico City',
   'MIDAUTUMN': 'Mid-Autumn',
   'MIE': 'Mie',
+  'MY': 'Malaysia',
   'NEWTAIPEICITY': 'New Taipei City',
+  'NO': 'Night Out',
+  'NT': 'National Trust',
   'NUI': 'Nui',
+  'PH': 'Philippines',
+  'POK': 'Pokopia',
   'POKELID': 'Poké Lid',
+  'PPK': 'PokéPark KANTO',
   'RDJ': 'Rio de Janeiro',
   'RED': 'Red',
   'RIODEJANEIRO': 'Rio de Janeiro',
@@ -218,9 +226,14 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'SAOPAULO': 'São Paulo',
   'SDPADRES': 'San Diego Padres',
   'SEP': 'Sep',
+  'SG': 'Singapore',
   'SUN': 'Sun',
   'TAIPEICITY': 'Taipei City',
   'TBRAYS': 'Tampa Bay Rays',
+  'TH': 'Thailand',
+  'TPC30': 'Pokémon 30th Anniversary',
+  'TW': 'Taiwan',
+  'WCS': 'World Championships',
 };
 
 /**
@@ -235,6 +248,58 @@ const CARD_NAMES: Readonly<Record<string, string>> = {
   // Read `Extra 2025 1` off the card, but its picture and effect are both 2026's.
   LC_SPECIALBACKGROUND_EXTRA_2025_01: 'Festival of Colors 2026',
   LC_SPECIALBACKGROUND_PTR_001: 'Duolingo',
+
+  // The National Trust's places, each the one its card's picture names: `lc_nationalTrust_angleseyAbbey`.
+  LC_NT_1: 'National Trust Anglesey Abbey',
+  LC_NT_2: 'National Trust Attingham Park',
+  LC_NT_3: 'National Trust Belton House',
+  LC_NT_4: 'National Trust Calke Abbey',
+  LC_NT_5: 'National Trust Chirk Castle',
+  LC_NT_6: 'National Trust Cliveden',
+  LC_NT_7: 'National Trust Clumber Park',
+  LC_NT_8: 'National Trust Dunham Massey',
+  LC_NT_9: 'National Trust Fountains Abbey',
+  LC_NT_10: 'National Trust Gibside',
+  LC_NT_11: 'National Trust Hanbury Hall',
+  LC_NT_12: 'National Trust Hardwick',
+  LC_NT_13: 'National Trust Killerton',
+  LC_NT_14: 'National Trust Kingston Lacy',
+  LC_NT_15: 'National Trust Lacock',
+  LC_NT_16: 'National Trust Lyme Park',
+  LC_NT_17: 'National Trust Mottisfont',
+  LC_NT_18: 'National Trust Mount Stewart',
+  LC_NT_19: 'National Trust Nymans',
+  LC_NT_20: 'National Trust Polesden Lacey',
+  LC_NT_21: 'National Trust Scotney Castle',
+  LC_NT_22: 'National Trust Stourhead',
+  LC_NT_23: 'National Trust Stowe',
+  LC_NT_24: 'National Trust Tredegar House',
+  LC_NT_25: 'National Trust Trelissick',
+  LC_NT_26: 'National Trust Tyntesfield',
+  LC_NT_27: 'National Trust Wimpole',
+
+  // Nippon Professional Baseball's teams and grounds, each the one its card's picture names:
+  // `lc_2026_NPB_yomiuriGiants`.
+  LC_2026_NPB_001: 'Yokohama Stadium 2026',
+  LC_2026_NPB_002: 'Yomiuri Giants 2026',
+  LC_2026_NPB_003: 'Tokyo Yakult Swallows 2026',
+  LC_2026_NPB_004: 'Hanshin Tigers 2026',
+  LC_2026_NPB_005: 'Rakuten Eagles 2026',
+  LC_2026_NPB_006: 'Hiroshima Carp 2026',
+  LC_2026_NPB_007: 'Toyama All-Stars 2026',
+  LC_2026_NPB_008: 'SoftBank Hawks 2026',
+  LC_2026_NPB_009: 'Kyocera Dome 2026',
+  LC_2026_NPB_010: 'Belluna Dome 2026',
+  LC_2026_NPB_011: 'ZOZO Marine Stadium 2026',
+  LC_2026_NPB_012: 'Chunichi Dragons 2026',
+  LC_2026_NPB_013: 'Hokkaido Fighters 2026',
+
+  // The Carnival cards name a country, `BR` and `FR`, where the 2026 ones named a city.
+  LC_2027_BR_CARNIVAL: 'Brazil Carnival 2027',
+  LC_2027_FR_CARNIVAL: 'France Carnival 2027',
+
+  // Read `World Championships 2026` off `WCS` too, as the CHA card does. Its picture is `sb_WorldSpecial_Blue`.
+  LC_SPECIALBACKGROUND_2026_WCS: 'World Championships Special 2026',
 };
 
 /**

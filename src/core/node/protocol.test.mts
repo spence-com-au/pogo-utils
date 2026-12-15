@@ -56,7 +56,7 @@ test('a background is named off its card, its numbering, run-together words and 
     3: 'MLB 8 2024',
     4: 'Season 21 2025',
     5: 'Global GO Fest Sun Ultra Wormhole 2024',
-    6: 'KR Lotte 2025',
+    6: 'KR Lotte Giants 2025',
     7: 'LATW Ho-Oh 2026',
     8: 'Poké Lid Mie',
     9: 'Season 24 Sep 2026',
