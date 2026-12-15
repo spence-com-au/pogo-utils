@@ -325,13 +325,22 @@ const asks = (node: Node) => new Set((isGroup(node) && node.junction === 'all' ?
  * A part asking for *nothing but* what is shared needs no case of its own — it is left an `all` of nothing, which the
  * arithmetic below reads as the search for everything, and an `any` holding everything is everything. The branch that
  * noticed was another no mutation could kill.
+ *
+ * An `all` held in an `all` is laid into it first, `a & (b & c)` being `a & b & c` and spreading to the same clauses in
+ * the same order. Otherwise a pill every part shares is hidden from the lift by a bracket around it, and the tree
+ * arrives here with such brackets two ways: a link can carry a redundant one, and `expanded` puts a filter's search,
+ * an `all`, where the `filter(…)` beside another pill stood.
  */
 function factored(node: Node): Node {
   if (!isGroup(node)) {
     return node;
   }
 
-  const parts = node.parts.map(factored);
+  const parts = node.parts.flatMap((part) => {
+    const one = factored(part);
+
+    return node.junction === 'all' && isGroup(one) && one.junction === 'all' ? one.parts : [one];
+  });
 
   if (node.junction !== 'any' || parts.length < 2) {
     return { ...node, parts };
