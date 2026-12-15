@@ -33,6 +33,10 @@
   ([anthropics/claude-code#101282](https://github.com/anthropics/claude-code/issues/101282)). Then
   `gh run view <run id> --log-failed` for what failed, taking the run id from the `/actions/runs/<run id>/` in the
   failed check's URL.
+- **Install Tesseract before running the tests that read captures.** The battle and Pokédex tests run the `tesseract`
+  CLI, which CI's `Unit Test` installs and a cloud session's container lacks, so there they fail with
+  `spawnSync tesseract ENOENT` — a red that says nothing about the change.
+  `apt-get install -y tesseract-ocr tesseract-ocr-eng` first, as CI does.
 - **Run `pnpm lint` before pushing.** CI's `Lint` runs the same `lint:*` scripts off the same configs plus `lint:dex`,
   which `pnpm lint` skips because it wants a specific JDK release's `javac` CI sets up for it. So a rule `pnpm lint`
   catches that the push ignored comes back as a red check minutes later and costs another push to clear. The whole lint
