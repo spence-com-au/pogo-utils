@@ -36,7 +36,7 @@ const readEvents = (path: string): StampedEvent[] => (existsSync(path) ? JSON.pa
 const previous = readEvents(VENDED_EVENTS);
 const local = readEvents(LOCAL_EVENTS);
 
-// Read before anything is written, since a GPX file that will not parse throws. Thrown after the feed copy was
+// Read before anything is written, since a GPX file that will not parse throws. Thrown after the event feed copy was
 // rewritten, it would lose the only list adoption can take a dropped event from, and no later run could adopt it.
 const referenced = new Set(
   gpxSources().flatMap(({ contents }) => eventRefs(parseGpx(contents)).map((ref) => ref.eventID)),

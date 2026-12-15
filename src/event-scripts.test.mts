@@ -370,8 +370,9 @@ test('vend releases an adopted event the feed lists again blanked with the dates
 });
 
 test('vend writes nothing at all when it cannot read a GPX file', async () => {
-  // `dropped` is gone from the feed, so the previous copy is the only list it can be adopted from: rewritten ahead of
-  // the throw, it would leave the reference to `dropped` one that `validate-gpx.mts` refuses on every later run.
+  // `dropped` is gone from the event feed, so the previous copy is the only list it can be adopted from: rewritten
+  // ahead of the throw, it would leave the reference to `dropped` one that `validate-gpx.mts` refuses on every later
+  // run.
   const files = {
     'data/events-feed.json': json([event('dropped')]),
     'data/events.json': json([]),
