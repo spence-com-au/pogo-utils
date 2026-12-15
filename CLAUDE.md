@@ -10,12 +10,14 @@
   local `master` happens to be at. Nothing to fast-forward, and nothing carried in from a `master` somebody forgot to
   pull. The cost is that a worktree cannot build on an unmerged branch, so stacked work waits for the branch beneath it
   to land.
-- **Fill a new worktree's Git LFS files before anything reads them.** A worktree from `EnterWorktree` or
-  `isolation: "worktree"` checks out every file in LFS as its pointer — `file` calls it `ASCII text` — so a test that
-  reads one fails there, and a change checked against that suite is checked against one already red. `git lfs checkout`
-  writes them out of the store the worktrees share with the main checkout, in a second or two and without the network.
-  It leaves a pointer for an object the store lacks, as one vended since the main checkout last pulled; `git lfs pull`
-  fetches those, though it reaches GitHub even when there is nothing to fetch.
+- **Fill Git LFS files before anything reads them.** A worktree from `EnterWorktree` or `isolation: "worktree"` checks
+  out every file in LFS as its pointer — `file` calls it `ASCII text` — so a test that reads one fails there, and a
+  change checked against that suite is checked against one already red. `git lfs checkout` writes them out of the store
+  the worktrees share with the main checkout, in a second or two and without the network. It leaves a pointer for an
+  object the store lacks, as one vended since the main checkout last pulled; `git lfs pull` fetches those, though it
+  reaches GitHub even when there is nothing to fetch. A cloud session's main checkout starts with pointers too, and an
+  empty store, so there `git lfs pull` comes first: without it `pnpm build`, and `pnpm lint` through `lint:types`, stop
+  at `build:assemble` with "In the artifact as Git LFS pointers, not pulled".
 - **An unresolved conversation can block the merge.** When the rulesets require review threads resolved, green checks
   are not enough, and clearing an open thread falls to the pull request's author: fix what it raises or reply with why
   not, then resolve it.
