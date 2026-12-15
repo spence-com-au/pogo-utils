@@ -213,13 +213,13 @@ describe('candidatesFor', () => {
 
   test('keeps a score at the floor and drops one just under it', () => {
     const scored: Candidate[] = [
-      { source: 'feed', eventID: 'third', name: 'Alpha Beta Gamma' },
-      { source: 'feed', eventID: 'half', name: 'Alpha Beta' },
-      { source: 'feed', eventID: 'two-thirds', name: 'Alpha Delta Epsilon' },
+      { source: 'feed', eventID: 'four-ninths', name: 'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota' },
+      { source: 'feed', eventID: 'half', name: 'Alpha Beta Gamma Delta Epsilon Zeta Eta Theta' },
+      { source: 'feed', eventID: 'four-fifths', name: 'Alpha Beta Gamma Delta Epsilon' },
     ];
 
-    expect(candidatesFor('Alpha Delta', scored).map(({ eventID, score }) => [eventID, score])).toEqual([
-      ['two-thirds', 2 / 3],
+    expect(candidatesFor('Alpha Beta Gamma Delta', scored).map(({ eventID, score }) => [eventID, score])).toEqual([
+      ['four-fifths', 4 / 5],
       ['half', 0.5],
     ]);
   });
