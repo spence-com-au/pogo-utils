@@ -111,3 +111,42 @@ test("runs `screenrecord` at the size asked, and says why it stopped in the reco
   recording.stop();
   await vi.waitFor(() => expect(kill).toHaveBeenCalledOnce());
 });
+
+test('closes the decoder and stops reading the recording once nobody is iterating', async () => {
+  const cancel = vi.fn();
+
+  // Every picture is there, but the stream never ends: only the consumer stopping can finish it.
+  const stdout = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(H264);
+    },
+    cancel,
+  });
+
+  for await (const frame of decodeFrames(stdout)) {
+    expect(frame.width).toBe(360);
+    break;
+  }
+
+  expect(FakeDecoder.made[0]?.state).toBe('closed');
+  await vi.waitFor(() => expect(cancel).toHaveBeenCalledOnce());
+});
+
+test('reads and decodes nothing from a recording stopped before it had started', async () => {
+  type Process = Awaited<ReturnType<Parameters<typeof feed>[0]['spawn']>>;
+
+  const kill = vi.fn();
+  const stdout = chunked(H264);
+  let started: (process: Process) => void = () => {};
+  const spawn = vi.fn(() => new Promise<Process>((resolve) => (started = resolve)));
+  const recording = feed({ spawn }, { width: 360, height: 760 });
+  const taken = all(recording.frames);
+
+  recording.stop();
+  started({ stdin: new WritableStream(), stdout, stderr: new ReadableStream(), kill });
+
+  expect(await taken).toEqual([]);
+  expect(FakeDecoder.made).toEqual([]);
+  expect(stdout.locked).toBe(false);
+  await vi.waitFor(() => expect(kill).toHaveBeenCalledOnce());
+});
