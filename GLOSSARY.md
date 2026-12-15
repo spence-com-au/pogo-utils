@@ -119,6 +119,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   name the same things in the game's words: `hatched`, `research`, `rocket`.
 - **Pokédex walk:** `pnpm inventory dex`, which pages through the game's Pokédex by screenshot and OCR. Each **tile** is
   an icon if caught, a **silhouette** if not.
+- **Read bar:** The line under the top bar, on every page, while the kept folder waits for a press, as each new visit on
+  Android does: a button there reads the export at one tap, as Refresh in the phone panel does.
 - **Settled screen:** A screenshot taken once the screen has stopped moving.
 - **Snapshot:** The parsed export. Not the GO Snapshot catch origin, which Search also has a term for.
 - **Your Pokémon:** The reader's own Pokémon in the export.
