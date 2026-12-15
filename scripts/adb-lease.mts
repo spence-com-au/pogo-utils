@@ -38,7 +38,7 @@
  * macOS among them, `adb` takes no lease and runs the real one unchecked, and the hooks have nothing to let go of.
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -89,10 +89,18 @@ const EVERY = new Set(['disconnect', 'kill-server']);
 
 /**
  * The commands that wait for a phone and then run the rest on it, `wait-for-device` among them. One whose phone is away
- * as it is checked, off USB for a moment or rebooting, has none to lease yet and reaches it all the same once it comes
- * back, so it is refused as `EVERY`'s are.
+ * as it is checked, off USB for a moment or rebooting, has none to lease yet, so `waited` waits for it first and the
+ * phone that comes back is leased before the rest runs on it. One that reaches no phone even so, as a wait for a
+ * disconnect does, is refused as `EVERY`'s are.
  */
 const WAIT = /^wait-for-/;
+
+/**
+ * How many times `waited` waits for a phone `get-serialno` cannot name once the wait is over. A phone can drop off
+ * again in between, but one in a state `get-serialno` refuses, as an unauthorized one is, satisfies a wait for any
+ * state at once, every time.
+ */
+const WAITS = 5;
 
 /** The options `adb` takes ahead of its command that take the next argument as their value. */
 const VALUED = new Set(['-s', '-t', '-H', '-P', '-L', '--one-device']);
@@ -225,6 +233,41 @@ function reached(adb: string, options: string[]): string | undefined {
 }
 
 /**
+ * The phone the `WAIT` command `wait` reaches given `options`, once `adb` has waited for it. The wait runs before the
+ * lease database is opened, since inside its lock it would hold every other session's `adb` up for as long as it
+ * lasts, and the command run in this one's place waits again, returning at once with the phone back. A wait `adb` fails
+ * ends this one with its status, having said why, rather than run it again to fail a second time or, the phone having
+ * come back meanwhile, get through unleased. One for a USB or a wireless phone asks with `-d` or `-e` which it reached,
+ * since a phone of the other kind would leave `get-serialno` unable to tell. Nothing for a wait for a disconnect, which
+ * reaches no phone, or where `get-serialno` cannot name the phone after `WAITS` waits.
+ */
+function waited(adb: string, options: string[], wait: string): string | undefined {
+  const [, transport, state] = /^wait-for-(?:(usb|local|any)-)?(.*)$/.exec(wait) ?? [];
+
+  if (state === 'disconnect') {
+    return undefined;
+  }
+
+  const kind = transport === 'usb' ? ['-d'] : transport === 'local' ? ['-e'] : [];
+
+  for (let i = 0; i < WAITS; i++) {
+    const { status } = spawnSync(adb, [...options, wait], { stdio: ['ignore', 'inherit', 'inherit'] });
+
+    if (status !== 0) {
+      process.exit(status ?? 1);
+    }
+
+    const serial = reached(adb, [...options, ...kind]);
+
+    if (serial) {
+      return serial;
+    }
+  }
+
+  return undefined;
+}
+
+/**
  * The name other sessions message the one with process `pid` by, from the file Claude Code keeps for each session it
  * runs. That file is its own rather than anything it documents, so a refusal does without the name where it is missing
  * or reads differently.
@@ -337,12 +380,13 @@ switch (process.argv[2]) {
     const adb = realAdb();
     const at = args.findIndex((arg, i) => !arg.startsWith('-') && !VALUED.has(args[i - 1] ?? ''));
     const started = stat(claudePid)?.[STARTED];
-    const every = EVERY.has(args[at] ?? '');
-
-    const serial =
-      started && at !== -1 && !HOST.has(args[at] ?? '') && !every ? reached(adb, args.slice(0, at)) : undefined;
-
-    const any = every || (!serial && WAIT.test(args[at] ?? ''));
+    const verb = args[at] ?? '';
+    const options = args.slice(0, at);
+    const every = EVERY.has(verb);
+    const wait = WAIT.test(verb);
+    const reaches = started && at !== -1 && !HOST.has(verb) && !every;
+    const serial = reaches ? (reached(adb, options) ?? (wait ? waited(adb, options, verb) : undefined)) : undefined;
+    const any = every || (!serial && wait);
 
     if (started && (any || serial)) {
       const db = open();

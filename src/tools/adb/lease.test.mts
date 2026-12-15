@@ -7,7 +7,19 @@
  */
 
 import { type ChildProcess, execFile, execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  writeSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,8 +40,10 @@ let dir: string;
 const running: ChildProcess[] = [];
 
 /**
- * An `adb` that answers `get-serialno` with the phone `-s` names, `PHONE` where it names none and nothing for `GONE`,
- * and writes every other command it is given to `ran`.
+ * An `adb` that answers `get-serialno` with the phone `-s` names, `USB` or `LOCAL` for `-d` or `-e`, `PHONE` where it
+ * names none, and nothing for `GONE` or while `away` is there, and writes every other command it is given to `ran`. A
+ * `wait-for-*` is held up while `away` is there, until `comeBack` lets it go, and `wait-for-nothing` fails as an
+ * unknown state does.
  */
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'adb-lease-'));
@@ -41,9 +55,11 @@ beforeEach(() => {
     [
       '#!/bin/sh',
       'serial=PHONE',
-      '[ "$1" = -s ] && serial=$2',
+      'case "$1" in -s) serial=$2 ;; -d) serial=USB ;; -e) serial=LOCAL ;; esac',
       'case "$*" in',
-      '  *get-serialno) [ "$serial" != GONE ] && echo "$serial" ;;',
+      `  *get-serialno) [ "$serial" != GONE ] && [ ! -e "${dir}/away" ] && echo "$serial" ;;`,
+      `  *wait-for-nothing) echo "$*" >> "${dir}/ran"; echo 'adb: unknown state nothing' >&2; exit 1 ;;`,
+      `  *wait-for-*) echo "$*" >> "${dir}/ran"; if [ -p "${dir}/away" ]; then read -r _ < "${dir}/away"; fi ;;`,
       `  *) echo "$*" >> "${dir}/ran" ;;`,
       'esac',
     ].join('\n'),
@@ -58,6 +74,24 @@ afterEach(() => {
 });
 
 const ran = () => (existsSync(join(dir, 'ran')) ? readFileSync(join(dir, 'ran'), 'utf8').trimEnd().split('\n') : []);
+
+/** Sends every phone away, until `comeBack` brings them back. */
+const goAway = () => execFileSync('mkfifo', [join(dir, 'away')]);
+
+/**
+ * Brings every phone back once a wait for one is held up, resolving with what lets that wait go. Until then the phone
+ * is back and the wait still held, as a phone is between coming back and `adb` seeing it.
+ */
+async function comeBack(): Promise<() => void> {
+  const away = join(dir, 'away');
+  const fd = await vi.waitFor(() => openSync(away, constants.O_WRONLY | constants.O_NONBLOCK));
+  rmSync(away);
+
+  return () => {
+    writeSync(fd, '\n');
+    closeSync(fd);
+  };
+}
 
 /**
  * Runs `command` in a process session of its own until the test ends or `kill` ends it, resolving with its pid once it
@@ -224,26 +258,77 @@ test('refuses what acts on every phone while another session holds any, taking n
   expect(ran()).toStrictEqual(['-s OTHER shell true', 'kill-server', 'disconnect', 'shell true']);
 });
 
-test('refuses waiting for an away phone while another session holds any, and leases one that is there', async () => {
+test.each([
+  ['wait-for-device', 'PHONE'],
+  ['wait-for-usb-device', 'USB'],
+  ['wait-for-local-device', 'LOCAL'],
+])(
+  'runs `%s` for an away phone first and leases the one it reaches, %s, whoever holds another',
+  async (wait, phone) => {
+    const a = await session('pogo-utils-a');
+    const b = await session('pogo-utils-b');
+    await adb(a, '-s', 'OTHER', 'shell', 'true');
+    goAway();
+
+    const waiting = adb(b, wait, 'shell', 'input', 'tap', '1', '1');
+    (await comeBack())();
+
+    expect(await waiting).toMatchObject({ code: 0 });
+    expect(await adb(a, '-s', phone, 'shell', 'true')).toMatchObject({ code: 1 });
+    expect(ran()).toStrictEqual(['-s OTHER shell true', wait, `${wait} shell input tap 1 1`]);
+  },
+);
+
+test('refuses a wait whose phone another session took as it came back', async () => {
+  const a = await session('pogo-utils-a');
+  const b = await session('pogo-utils-b');
+  goAway();
+
+  const waiting = adb(b, 'wait-for-device', 'shell', 'input', 'tap', '1', '1');
+  const go = await comeBack();
+
+  expect(await adb(a, 'shell', 'true')).toMatchObject({ code: 0 });
+
+  go();
+  const { code, stderr } = await waiting;
+
+  expect(code).toBe(1);
+  expect(stderr).toContain('the phone PHONE is in use by the Claude session pogo-utils-a');
+  expect(ran()).toStrictEqual(['wait-for-device', 'shell true']);
+});
+
+test.each([
+  ['a disconnect, which reaches no phone', 'wait-for-disconnect'],
+  ['a phone gone again each time it is asked for', 'wait-for-device'],
+])('refuses waiting for %s while another session holds any, taking none itself', async (_, wait) => {
   const a = await session('pogo-utils-a');
   const b = await session('pogo-utils-b');
   await adb(a, '-s', 'OTHER', 'shell', 'true');
 
-  const { code, stderr } = await adb(b, '-s', 'GONE', 'wait-for-device', 'shell', 'input', 'tap', '1', '1');
+  const { code, stderr } = await adb(b, '-s', 'GONE', wait, 'shell', 'true');
 
   expect(code).toBe(1);
   expect(stderr).toContain('the phone OTHER is in use by the Claude session pogo-utils-a');
-  expect(await adb(b, 'wait-for-device', 'shell', 'true')).toMatchObject({ code: 0 });
-  expect(await adb(a, 'shell', 'true')).toMatchObject({ code: 1 });
 
   settingsHooks(a, 'SessionEnd');
 
-  expect(await adb(b, '-s', 'GONE', 'wait-for-device', 'shell', 'true')).toMatchObject({ code: 0 });
-  expect(ran()).toStrictEqual([
+  expect(await adb(b, '-s', 'GONE', wait, 'shell', 'true')).toMatchObject({ code: 0 });
+  expect(await adb(a, 'shell', 'true')).toMatchObject({ code: 0 });
+  expect(ran().filter((command) => command.endsWith(' true'))).toStrictEqual([
     '-s OTHER shell true',
-    'wait-for-device shell true',
-    '-s GONE wait-for-device shell true',
+    `-s GONE ${wait} shell true`,
+    'shell true',
   ]);
+});
+
+test('ends a wait adb fails as adb does, running none of the rest', async () => {
+  const a = await session('pogo-utils-a');
+
+  const { code, stderr } = await adb(a, '-s', 'GONE', 'wait-for-nothing', 'shell', 'true');
+
+  expect(code).toBe(1);
+  expect(stderr).toContain('adb: unknown state nothing');
+  expect(ran()).toStrictEqual(['-s GONE wait-for-nothing']);
 });
 
 test('leaves alone what reaches no phone, and a shell outside any session', async () => {
