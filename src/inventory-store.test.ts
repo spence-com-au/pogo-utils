@@ -908,8 +908,17 @@ test('a restore does not prompt, the kept copy being its own trainer', async () 
   expect(next.trainer).toEqual({ name: 'Alice' });
 });
 
+/** Rows told apart by the account they came from, the demo's having none. */
+function rowsByAccount() {
+  mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) => {
+    const name = snapshot.account?.name;
+    return [{ dex: name === 'Alice' ? 1 : name === 'Bob' ? 25 : 999 }];
+  });
+}
+
 test('a newer read supersedes an open prompt, so no stale prompt is left over', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
+  rowsByAccount();
 
   const store = new InventoryStore(phones);
   await store.read(phone(async () => bytes('alice')).phone);
@@ -924,12 +933,19 @@ test('a newer read supersedes an open prompt, so no stale prompt is left over', 
 
   expect(store.pendingReplace).toBeNull();
 
-  // And the stranded Bob read discards itself once its own resolve returns.
+  // And the stranded Bob read discards itself once its own resolve returns, rather than restoring Alice's rows over
+  // the demo's or landing Bob's.
   await opening;
+  await new Promise((resolve) => setTimeout(resolve));
+
+  expect(store.rows).toStrictEqual([{ dex: 999 }]);
+  expect(store.trainer).toBeNull();
+  expect(store.status).toStrictEqual({ state: 'idle' });
 });
 
 test('letting the demo go while a prompt is pending drops the prompt', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
+  rowsByAccount();
 
   const store = new InventoryStore(phones);
   await store.read(phone(async () => bytes('alice')).phone);
@@ -946,6 +962,9 @@ test('letting the demo go while a prompt is pending drops the prompt', async () 
   await vi.waitFor(() => expect(store.pendingReplace).toBeNull());
 
   await opening;
+  await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
+  expect(store.trainer).toEqual({ name: 'Alice' });
+  expect(store.status).toStrictEqual({ state: 'idle' });
 });
 
 test('clear forgets an open prompt and resolves it as declined', async () => {
