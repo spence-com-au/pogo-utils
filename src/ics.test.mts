@@ -198,6 +198,12 @@ test('the calendar carries the headers a subscriber needs, then each event, then
   expect(lines.slice(-2)).toEqual(['END:VCALENDAR', '']);
 });
 
+test('the description names each recurring type the calendar leaves out', () => {
+  expect(FEED.description).toBe(
+    'Current and upcoming Pokémon GO events, without Spotlight Hours, Raid Hours, Max Mondays or seasons.',
+  );
+});
+
 test('a local event overrides a feed event of the same ID rather than duplicating it', () => {
   const chosen = calendarEvents([event({ name: 'feed' })], [event({ name: 'local' })]);
 

@@ -9,7 +9,7 @@ import { byCodeUnit } from './code-unit.ts';
 import { HAS_ZONE, routeSummary, webLink } from './event-feed.ts';
 import { DIST, EVENTS_FEED } from './generated.ts';
 import { toHash } from './page-table.ts';
-import RECURRING_TYPES from './recurring-types.ts';
+import RECURRING_TYPES, { RECURRING_NAMES } from './recurring-types.ts';
 import type { FeedEvent, RouteIndex } from './types.js';
 import { join } from 'node:path';
 
@@ -31,10 +31,12 @@ const REFRESH = 'PT6H';
 
 const RECURRING = new Set(RECURRING_TYPES);
 
+const LEFT_OUT = new Intl.ListFormat('en-AU', { type: 'disjunction' }).format(RECURRING_NAMES);
+
 export const FEED = {
   file: join(DIST, EVENTS_FEED),
   name: 'Pokémon GO Events',
-  description: 'Current and upcoming Pokémon GO events, without Spotlight Hours, Raid Hours, Max Mondays or seasons.',
+  description: `Current and upcoming Pokémon GO events, without ${LEFT_OUT}.`,
 };
 
 /**
