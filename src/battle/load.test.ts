@@ -81,3 +81,24 @@ test('a league card tapped fetches nothing the page loaded for `--league`, and o
   ]);
   expect(warned).toStrictEqual([]);
 });
+
+test.each([
+  ['the game master', 'gamemaster.json', []],
+  ['the rankings', 'rankings/fantasy/overall/rankings-1500.json', ['gamemaster.json']],
+])(
+  'a body of PvPoke’s %s that will not decode is named by its URL and kept for no later tap',
+  async (_what, file, keptFiles) => {
+    const { data } = await loadBattle(null);
+    const upstream = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data';
+    const pvpoke = new Map<string, Uint8Array>();
+    const warned: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) =>
+      url === `${upstream}/${file}` ? new Response('not JSON') : new Response(SERVED[url]),
+    );
+
+    expect(await metaOf(data, pvpoke)('Fantasy Cup: Great League Edition', (line) => warned.push(line))).toBe(null);
+    expect(warned).toHaveLength(1);
+    expect(warned[0]).toContain(`${upstream}/${file}: `);
+    expect([...pvpoke.keys()]).toStrictEqual(keptFiles.map((kept) => `${upstream}/${kept}`));
+  },
+);
