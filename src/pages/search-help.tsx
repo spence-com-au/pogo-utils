@@ -10,6 +10,10 @@
  * dialog cannot promise a copy the page will not make, and `atoms.test.ts` holds every function the game can copy any
  * value of to an example that shows one.
  *
+ * The examples are worked out only while the dialog is open. Each one reads the reader's filters and parses what they
+ * hold, which is work the page would otherwise repeat on every keystroke for a dialog that is closed nearly all the
+ * time.
+ *
  * The examples are text, not buttons. A press that put one in the box would have to either throw away the search
  * already there or join onto it, and a reader can type the few characters an example takes.
  */
@@ -38,13 +42,25 @@ function Example({ example }: { example: string }) {
   );
 }
 
-/** The dialog, closed until the page calls `showModal()` on `dialogRef`. */
-export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | null> }) {
+/**
+ * The dialog, closed until the page calls `showModal()` on `dialogRef`. The page says whether it is `open` and hears
+ * when it closes, so the examples are drawn only for as long as it is showing.
+ */
+export function SearchHelp({
+  dialogRef,
+  open,
+  onClose,
+}: {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  open: boolean;
+  onClose: () => void;
+}) {
   return (
     <dialog
       ref={dialogRef}
       class="modal syntax"
       aria-labelledby="syntaxLabel"
+      onClose={onClose}
 
       // A click on the backdrop lands on the dialog itself, as the naming dialog tells the two apart.
       onClick={(event) => {
@@ -165,7 +181,7 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
                 <code>{name}(…)</code>
               </dt>
               <dd>
-                {ticked(description)} <Example example={example} />
+                {ticked(description)} {open && <Example example={example} />}
               </dd>
             </Fragment>
           ))}
