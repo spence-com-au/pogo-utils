@@ -124,6 +124,21 @@ test('a flag its command does not act on is refused, not ignored', async () => {
 });
 
 /**
+ * A flag `parseArgs` cannot read — one no command lists, or one without its value — is refused the same way, in the
+ * first line and above the usage, rather than thrown as a stack trace.
+ */
+test.each([
+  [['scan', '--bogus'], /^Unknown option '--bogus'[^\n]*\n\nUsage/],
+  [['dex', '--out'], /^Option '--out <value>' argument missing\n\nUsage/],
+])('`%j` is refused in a line, not a stack trace', async (args, refusal) => {
+  const failure = await run(process.execPath, [SCRIPT, ...args]).catch((error: unknown) => error);
+
+  expect(failure).toMatchObject({ code: 1 });
+  expect((failure as { stderr: string }).stderr).toMatch(refusal);
+  expect((failure as { stderr: string }).stderr).not.toContain('    at ');
+});
+
+/**
  * An argument after the command is refused for the same reason: `scan backup.jsonl` would replace `inventory.jsonl`
  * and `dex 150 151` walk the whole Pokédex, each looking like it did what was asked.
  */

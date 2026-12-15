@@ -8,6 +8,7 @@
  * Usage: `node scripts/build-dex.mts [--check]`
  */
 
+import { said } from '../src/errors.ts';
 import { CACHE, cachedAs } from '../src/core/node/download.mts';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -17,7 +18,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const { values: options } = parseArgs({ options: { check: { type: 'boolean', default: false } } });
+// Anything but `--check` is refused in a line, as `pnpm phone` refuses a flag, rather than thrown as a stack trace.
+const { values: options } = (() => {
+  try {
+    return parseArgs({ options: { check: { type: 'boolean', default: false } } });
+  } catch (error) {
+    console.error(said(error));
+    process.exit(1);
+  }
+})();
 
 const D8 = '8.13.25';
 const D8_SHA256 = '0d4f2f68c4fcbc9434eff122f41feb6fb1d98efd2faa530cec1abacab1cea03d';
