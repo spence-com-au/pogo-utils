@@ -1,8 +1,7 @@
 /**
  * The bug report form's Page dropdown against `PAGES`. GitHub reads the form out of
  * `.github/ISSUE_TEMPLATE/bug_report.yaml` as it is committed, so it cannot be written from the table the way the
- * manifest is, and its options are a second copy of the tab labels, which the Inventory and Battle tabs were once
- * missing from.
+ * manifest is, and its options are a second copy of the tab labels that must offer every tab.
  */
 
 import { readFileSync } from 'node:fs';
