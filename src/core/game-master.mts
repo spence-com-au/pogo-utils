@@ -289,8 +289,8 @@ export interface GameData {
   /**
    * Every move's name by the number the game names it, which is what PGSharp's export names a Pokémon's moves by: the
    * `V0219_MOVE_QUICK_ATTACK` template's number against `Quick Attack`. A table of its own rather than a field on
-   * `Move`, which the form pools repeat thousands of times over in the vended copy. Only `pnpm inventory scan`, turning
-   * the export into rows, reads it.
+   * `Move`, which the form pools repeat thousands of times over in the vended copy. Only `rowsOf`, turning the export
+   * into rows for the Search page and `pnpm inventory scan`, reads it.
    */
   moveNumbers: Record<number, string>;
 
