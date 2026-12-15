@@ -183,12 +183,15 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'CITYSAFARI': 'City Safari',
   'COMICCON': 'Comic Con',
   'COMMUNITYDAY': 'Community Day',
+  'CON': 'Concierge',
   'DAY': 'Day',
   'DE': 'de',
   'DECEMBERCDRECAP': 'December Community Day Recap',
   'DIA': 'Día',
   'DIADELOSMUERTOS': 'Día de los Muertos',
   'EMEA': 'EMEA',
+  'FOL': 'Festival of Lights',
+  'GG': '10th Anniversary Coin',
   'GOFEST': 'GO Fest',
   'GOTOUR': 'GO Tour',
   'GOWA': 'GO Wild Area',
@@ -228,12 +231,9 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
 const CARD_NAMES: Readonly<Record<string, string>> = {
   // PGT's background list calls this one, the Eternatus picture `sb_GoFest2025_Eternatus`, the Dark Skies Background.
   LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001: 'Dark Skies',
-  LC_SPECIALBACKGROUND_CON2025: 'Concierge 2025',
 
   // Read `Extra 2025 1` off the card, but its picture and effect are both 2026's.
   LC_SPECIALBACKGROUND_EXTRA_2025_01: 'Festival of Colors 2026',
-  LC_SPECIALBACKGROUND_FOL_2026: 'Festival of Lights 2026',
-  LC_SPECIALBACKGROUND_GG2026: '10th Anniversary Coin 2026',
   LC_SPECIALBACKGROUND_PTR_001: 'Duolingo',
 };
 
