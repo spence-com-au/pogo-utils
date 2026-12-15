@@ -42,7 +42,7 @@ import {
   type Reveals,
 } from '../event-store.js';
 import { fetchOk } from '../core/fetch-ok.mts';
-import { ENTRIES_BY_EVENT, EVENTS_FEED } from '../generated.js';
+import { ENTRIES_BY_EVENT, CALENDAR_FEED } from '../generated.js';
 import { toHash } from '../router.js';
 
 import type { RouteIndex } from '../types.js';
@@ -1228,7 +1228,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           <a href="https://github.com/bigfoott/ScrapedDuck" target="_blank" rel="noopener">
             ScrapedDuck
           </a>
-          , plus some of our own. Times are in your timezone. <a href={EVENTS_FEED}>Subscribe in your calendar</a>.
+          , plus some of our own. Times are in your timezone. <a href={CALENDAR_FEED}>Subscribe in your calendar</a>.
         </p>
       </footer>
     </>
