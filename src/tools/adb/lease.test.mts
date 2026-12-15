@@ -43,7 +43,8 @@ const running: ChildProcess[] = [];
  * An `adb` that answers `get-serialno` with the phone `-s` names, `USB` or `LOCAL` for `-d` or `-e`, `PHONE` where it
  * names none, and nothing for `GONE`, while `away` is there or for the phone `away-<serial>` is there for, and writes
  * every other command it is given to `ran`. A `wait-for-*` is held up while either is there for the phone it waits
- * for, until `comeBack` lets it go, and `wait-for-nothing` fails as an unknown state does.
+ * for, until `comeBack` lets it go, and `wait-for-nothing` fails as an unknown state does. An option that takes a
+ * value fails without one, as `adb -P get-serialno` does, so a command read as that value goes unleased.
  */
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'adb-lease-'));
@@ -55,6 +56,7 @@ beforeEach(() => {
     [
       '#!/bin/sh',
       'serial=PHONE',
+      `case "$1$#" in -[sHLPt]2|--one-device2) echo 'adb: option requires an argument' >&2; exit 1 ;; esac`,
       'case "$1" in -s) serial=$2 ;; -d) serial=USB ;; -e) serial=LOCAL ;; esac',
       'case "$*" in',
       `  *get-serialno) [ "$serial" != GONE ] && [ ! -e "${dir}/away" ] && [ ! -e "${dir}/away-$serial" ] &&`,
@@ -256,6 +258,21 @@ test('leases each phone apart', async () => {
   expect(await adb(a, '-s', 'OTHER', 'shell', 'true')).toMatchObject({ code: 1 });
 });
 
+test.each([
+  ['-t', '1'],
+  ['-H', 'localhost'],
+  ['-P', '5037'],
+  ['-L', 'tcp:5037'],
+  ['--one-device', 'PHONE'],
+])('takes the value of `%s` for its own, not the command, refusing what it leases', async (...option) => {
+  const a = await session('pogo-utils-a');
+  const b = await session('pogo-utils-b');
+  await adb(a, 'shell', 'true');
+
+  expect(await adb(b, ...option, 'shell', 'true')).toMatchObject({ code: 1 });
+  expect(ran()).toStrictEqual(['shell true']);
+});
+
 test('refuses what acts on every phone while another session holds any, taking none itself', async () => {
   const a = await session('pogo-utils-a');
   const b = await session('pogo-utils-b');
@@ -374,10 +391,20 @@ test('leaves alone what reaches no phone, and a shell outside any session', asyn
   await adb(a, 'shell', 'true');
 
   expect(await adb(b, 'devices')).toMatchObject({ code: 0 });
+  expect(await adb(b, 'help')).toMatchObject({ code: 0 });
+  expect(await adb(b, 'version')).toMatchObject({ code: 0 });
   expect(await adb(b, '--version')).toMatchObject({ code: 0 });
   expect(await adb(b, '-s', 'GONE', 'shell', 'true')).toMatchObject({ code: 0 });
   expect(await adb(undefined, 'shell', 'true')).toMatchObject({ code: 0 });
-  expect(ran()).toStrictEqual(['shell true', 'devices', '--version', '-s GONE shell true', 'shell true']);
+  expect(ran()).toStrictEqual([
+    'shell true',
+    'devices',
+    'help',
+    'version',
+    '--version',
+    '-s GONE shell true',
+    'shell true',
+  ]);
 });
 
 test('frees the phone of a session that has gone', async () => {
