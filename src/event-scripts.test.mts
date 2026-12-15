@@ -318,8 +318,55 @@ test('vend adopts a GPX entry’s feed event, dates and all, once the feed drops
     [event('kept')],
   );
 
-  expect(read(directory, 'data/events.json')).toBe(json([local, dropped]));
+  expect(read(directory, 'data/events.json')).toBe(json([local, { ...dropped, adopted: true }]));
   expect(stdout).toContain('adopted dropped from the previous feed');
+});
+
+test('vend releases an adopted event once the feed lists it again, so upstream’s corrections show', async () => {
+  // `back` was adopted when the feed dropped it and is listed again, rescheduled; `local` is written by hand, so it
+  // overrides the feed for good. The feed entry keeps the stamp the adopted copy carried.
+  const back = event('back', { added: '2026-01-01T00:00:00.000Z', adopted: true });
+  const local = event('local', { added: '2026-02-02T00:00:00.000Z' });
+  const { directory, stdout } = await vend(
+    {
+      'data/events-feed.json': json([]),
+      'data/events.json': json([back, local]),
+      'data/one.gpx': waypoint('back', 'local'),
+    },
+    [event('back', { start: '2027-03-01T00:00:00.000Z' }), event('local')],
+  );
+
+  expect(read(directory, 'data/events.json')).toBe(json([local]));
+  expect(events(directory, 'data/events-feed.json')[0]).toMatchObject({
+    eventID: 'back',
+    start: '2027-03-01T00:00:00.000Z',
+    added: '2026-01-01T00:00:00.000Z',
+  });
+  expect(stdout).toContain('released back back to the feed');
+});
+
+test('vend releases an adopted event the feed lists again blanked with the dates it was adopted with', async () => {
+  // The previous copy lacks an adopted event, so its dates come from the adopted entry. Released dateless, it would
+  // never read as ended, and the prune would never take it or the references to it.
+  const back = event('back', {
+    added: '2026-01-01T00:00:00.000Z',
+    adopted: true,
+    start: '2026-11-06T16:00:00.000Z',
+    end: '2026-11-09T00:00:00.000Z',
+  });
+  const { directory } = await vend(
+    {
+      'data/events-feed.json': json([]),
+      'data/events.json': json([back]),
+      'data/one.gpx': waypoint('back'),
+    },
+    [event('back', { start: null, end: null })],
+  );
+
+  const [vended] = events(directory, 'data/events-feed.json');
+
+  expect(read(directory, 'data/events.json')).toBe(json([]));
+  expect([vended?.start, vended?.end]).toEqual(['2026-11-06T16:00:00.000Z', '2026-11-09T00:00:00.000Z']);
 });
 
 test('vend carries the previous copy’s dates into an event upstream has just blanked', async () => {

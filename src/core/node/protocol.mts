@@ -1,0 +1,367 @@
+/**
+ * What the game's protocol, as its typings give it, says of the backgrounds and the costumes: the numbers the export
+ * gives each by, and the kinds, names, pictures and effects read against them. The protocol is the only place that
+ * numbers a background or a costume, and the game master names them by their enums' names alone.
+ */
+
+import { said } from '../../errors.ts';
+import { nameOf, titleise } from '../../pokemon/names.ts';
+import { type Background, type Costume } from '../game-master.mts';
+import { type Template } from './templates.mts';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+/**
+ * The game's protocol as the community decodes it, from the `@na-ji/pogo-protos` dev dependency. Its `LocationCard`
+ * and `Costume` enums are the only place that names the numbers the export gives a background and a costume by. A
+ * package rather than a download, so the lockfile pins it, Dependabot proposes each new one for CI to test, and a scan
+ * or a test reads it off the disk. Its typings, read as text, rather than its module, which is six times the size and
+ * would have to be run to be read, and cannot run here: `pnpm-workspace.yaml` drops the `protobufjs` it loads, whose
+ * 6.x carries advisories no patched release of that line fixes.
+ */
+const PROTOS = '@na-ji/pogo-protos/compiled.d.ts';
+
+/**
+ * Each name in one enum of the protocol's typings against its number, leaving out the 0 every enum opens with for
+ * unset, which the export writes for none at all.
+ *
+ * Throws on typings it cannot read a value out of, rather than giving an empty table, which the vend would publish and
+ * the Search page would read as everything the enum numbers unknown.
+ */
+function enumOf(typings: string, name: string): Map<string, number> {
+  const body = new RegExp(`\\benum ${name} \\{([^}]*)\\}`).exec(typings)?.[1];
+
+  if (body === undefined) {
+    throw new Error(`they hold no \`${name}\` enum`);
+  }
+
+  const values = new Map<string, number>();
+
+  for (const [, key = '', number] of body.matchAll(/(\w+) = (\d+)/g)) {
+    if (number !== '0') {
+      values.set(key, Number(number));
+    }
+  }
+
+  if (values.size === 0) {
+    throw new Error(`their \`${name}\` enum names nothing as \`NAME = 1\``);
+  }
+
+  return values;
+}
+
+/**
+ * Backgrounds the protocol package does not number yet, each by the number the export gives it, matched by hand. 340 is
+ * the one card number the user's export gives that the package's `LocationCard` enum (2.270.0) lacks, on 7 Cubone
+ * caught from 28 to 31 October 2026, in Día de Muertos 2026, whose Cubone came with a special background. That card is
+ * the one the game master lists that the enum does not name.
+ *
+ * Checked in the game on 2026-12-10: `104&specialbackground` found those 7 Cubone, and `104&profilebackground` none.
+ *
+ * Read only where the package names neither the card nor its number, so the package's own numbering wins once it has
+ * one, and `download.test.mts` fails once it does: either the entry can go, or the match was wrong.
+ */
+export const UNNUMBERED_CARDS: Readonly<Record<string, number>> = {
+  LC_SPECIALBACKGROUND_DIA_DE_LOS_MUERTOS_2026: 340,
+};
+
+/** Every card's name against its number: the `LocationCard` enum, and `UNNUMBERED_CARDS` in the gaps it leaves. */
+function locationCardsOf(typings: string): Map<string, number> {
+  const cards = enumOf(typings, 'LocationCard');
+  const numbers = new Set(cards.values());
+
+  for (const [name, number] of Object.entries(UNNUMBERED_CARDS)) {
+    if (!cards.has(name) && !numbers.has(number)) {
+      cards.set(name, number);
+    }
+  }
+
+  return cards;
+}
+
+/**
+ * Every background's kind by its number in the `LocationCard` enum of the protocol's typings. The game master states
+ * the kind of 80 of the 281 cards it lists, and lists none of the other 154 the enum names (on 2026-12-09). So a card
+ * it does not state goes by its name, as every special background it states is named `LC_SPECIAL…` and no location
+ * card is.
+ *
+ * `protocol.test.mts` hands it the ways a new version of the package could break it.
+ */
+export function backgroundsOf(typings: string, templates: readonly Template[] = []): Record<number, Background> {
+  const stated = new Map<string, string | undefined>();
+
+  for (const { data } of templates) {
+    if (data.locationCardSettings) {
+      stated.set(data.locationCardSettings.locationCard, data.locationCardSettings.cardType);
+    }
+  }
+
+  const cards: Record<number, Background> = {};
+
+  for (const [name, number] of locationCardsOf(typings)) {
+    const type = stated.get(name);
+
+    cards[number] =
+      type === 'SPECIAL_BACKGROUND' || (type !== 'LOCATION_CARD' && name.startsWith('LC_SPECIAL'))
+        ? 'special'
+        : 'location';
+  }
+
+  return cards;
+}
+
+/** One of the game master's `locationCardSettings`, by the `LocationCard` number of each card it is set on. */
+function settingOf(
+  typings: string,
+  templates: readonly Template[],
+  field: 'imageUrl' | 'vfxAddress',
+): Record<number, string> {
+  const set = new Map(
+    templates.flatMap(({ data }) => {
+      const { locationCard, [field]: value } = data.locationCardSettings ?? {};
+
+      return locationCard === undefined || value === undefined || value === '' ? [] : [[locationCard, value]];
+    }),
+  );
+
+  const cards: Record<number, string> = {};
+
+  for (const [card, number] of locationCardsOf(typings)) {
+    const value = set.get(card);
+
+    if (value !== undefined) {
+      cards[number] = value;
+    }
+  }
+
+  return cards;
+}
+
+/**
+ * Every background's picture by its number in the `LocationCard` enum: the name the game master's `imageUrl` gives it,
+ * spelt as `files`, the listing of `BACKGROUND_DIR`, spells its file, which `backgroundArt` finds it by. Only the cards
+ * the game master lists have one, 281 of the 435 the enum names on 2026-12-13. `pogo_assets` held 263 distinct
+ * pictures for them, 249 spelt as the game master spells them, 9 in other capitals and 5 not at all. One the listing
+ * lacks is vended as the game master spells it: it draws nothing rather than a broken image, and fills in once
+ * `pogo_assets` has it under that name.
+ */
+export function backgroundImagesOf(
+  typings: string,
+  templates: readonly Template[],
+  files: ReadonlySet<string> = new Set(),
+): Record<number, string> {
+  const spelt = new Map([...files].map((file) => [file.toLowerCase(), file.replace(/[.]png$/u, '')]));
+
+  return Object.fromEntries(
+    Object.entries(settingOf(typings, templates, 'imageUrl')).map(([number, image]) => [
+      number,
+      spelt.get(`${image.toLowerCase()}.png`) ?? image,
+    ]),
+  );
+}
+
+/**
+ * Every background's effect by its number in the `LocationCard` enum: the animation the game master's `vfxAddress`
+ * names, which the game plays over the picture and `STILLS` in `pokedex/icons.ts` has stills of. 56 of the 281 cards
+ * had one on 2026-12-13, all of them special backgrounds.
+ */
+export const backgroundEffectsOf = (typings: string, templates: readonly Template[]): Record<number, string> =>
+  settingOf(typings, templates, 'vfxAddress');
+
+/**
+ * The words of a card's name that do not read right lower-cased, as they come between the underscores: run-together
+ * place and event names, and the few short words that are words rather than initials. The game's own text has no name
+ * for any background, so a card's name is all there is to go by.
+ */
+const CARD_WORDS: Readonly<Record<string, string>> = {
+  '9THANNIVERSARY': '9th Anniversary',
+  '10ANI2026': '10th Anniversary 2026',
+  'AIRADVENTURES': 'Air Adventures',
+  'BUENOSAIRES': 'Buenos Aires',
+  'CAR': 'Car',
+  'CHA': 'World Championships',
+  'CITYSAFARI': 'City Safari',
+  'COMICCON': 'Comic Con',
+  'COMMUNITYDAY': 'Community Day',
+  'DAY': 'Day',
+  'DE': 'de',
+  'DECEMBERCDRECAP': 'December Community Day Recap',
+  'DIA': 'Día',
+  'DIADELOSMUERTOS': 'Día de los Muertos',
+  'EMEA': 'EMEA',
+  'GOFEST': 'GO Fest',
+  'GOTOUR': 'GO Tour',
+  'GOWA': 'GO Wild Area',
+  'HONGKONG': 'Hong Kong',
+  'JERSEYCITY': 'Jersey City',
+  'LASVEGAS': 'Las Vegas',
+  'LATAM': 'LATAM',
+  'LATW': 'LATW',
+  'LEGO': 'LEGO',
+  'LOS': 'los',
+  'LOSANGELES': 'Los Angeles',
+  'MEXICOCITY': 'Mexico City',
+  'MIDAUTUMN': 'Mid-Autumn',
+  'MIE': 'Mie',
+  'NEWTAIPEICITY': 'New Taipei City',
+  'NUI': 'Nui',
+  'POKELID': 'Poké Lid',
+  'RDJ': 'Rio de Janeiro',
+  'RED': 'Red',
+  'RIODEJANEIRO': 'Rio de Janeiro',
+  'RIODEJANIERO': 'Rio de Janeiro',
+  'ROADTRIP': 'Road Trip',
+  'SANFRANCISCO': 'San Francisco',
+  'SAOPAULO': 'São Paulo',
+  'SDPADRES': 'San Diego Padres',
+  'SEP': 'Sep',
+  'SUN': 'Sun',
+  'TAIPEICITY': 'Taipei City',
+  'TBRAYS': 'Tampa Bay Rays',
+};
+
+/**
+ * The cards whose name is given whole rather than read off the card, where the card's own words say too little:
+ * `LC_SPECIALBACKGROUND_PTR_001` reads `PTR`, and its effect is Duolingo's. A year goes where the card puts it, and a
+ * name two cards share still takes the second card's number.
+ */
+const CARD_NAMES: Readonly<Record<string, string>> = {
+  LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001: 'Dark Skies',
+  LC_SPECIALBACKGROUND_2025_S18: '2025 Season 18 Might and Mastery',
+  LC_SPECIALBACKGROUND_2025_SEASON17: '2025 Season 17 Dual Destiny',
+  LC_SPECIALBACKGROUND_2025_SEASON18: '2025 Season 18 Might and Mastery',
+  LC_SPECIALBACKGROUND_2025_SEASON19: '2025 Season 19 Delightful Days',
+  LC_SPECIALBACKGROUND_2025_SEASON20: '2025 Season 20 Tales of Transformation',
+  LC_SPECIALBACKGROUND_CON2025: 'Concierge 2025',
+
+  // Read `Extra 2025 1` off the card, but its picture and effect are both 2026's.
+  LC_SPECIALBACKGROUND_EXTRA_2025_01: 'Festival of Colors 2026',
+  LC_SPECIALBACKGROUND_FOL_2026: 'Festival of Lights 2026',
+  LC_SPECIALBACKGROUND_GG2026: '10th Anniversary Coin 2026',
+  LC_SPECIALBACKGROUND_PTR_001: 'Duolingo',
+};
+
+/** One word of a card's name: `CARD_WORDS`'s spelling, initials kept, a count without its zeros and the rest titled. */
+function cardWord(word: string): string {
+  const spelled = CARD_WORDS[word];
+
+  if (spelled !== undefined) {
+    return spelled;
+  }
+
+  if (/^\d+$/.test(word)) {
+    return String(Number(word));
+  }
+
+  // A word run into its number, `SEASON17`, `S18` and `KR2025`, is two words, and an `S` alone is a season.
+  const [, letters, digits] = /^([A-Z]+)(\d+)$/.exec(word) ?? [];
+
+  if (letters !== undefined && digits !== undefined) {
+    return `${letters === 'S' ? 'Season' : cardWord(letters)} ${Number(digits)}`;
+  }
+
+  return word.length <= 3 ? word : titleise(word);
+}
+
+/**
+ * Every background's name by its number in the `LocationCard` enum, read off the enum's own name since nothing else
+ * names one: `LC_2024_MLB_008` is `2024 MLB 8`, and `LC_SPECIALBACKGROUND_2026_COMMUNITYDAY` is `2026 Community Day`.
+ * A card numbered `1` that no other card shares the rest of its name with drops the number, which says nothing there:
+ * `LC_2023_NYC_GOFEST_001` is `2023 NYC GO Fest`. A card in `CARD_NAMES` takes its name from there instead.
+ *
+ * Every name is one card's alone, so Search can tell the backgrounds apart by name: a name two cards are given goes
+ * with the later card's number, as `LC_SPECIALBACKGROUND_2025_S18` and `…_SEASON18` are both `2025 Season 18 Might and
+ * Mastery` in `CARD_NAMES`, and the second is `2025 Season 18 Might and Mastery (#110)`.
+ */
+export function backgroundNamesOf(typings: string): Record<number, string> {
+  const named = [...locationCardsOf(typings)].map(([card, number]) => {
+    const whole = CARD_NAMES[card];
+
+    if (whole !== undefined) {
+      return [number, whole] as const;
+    }
+
+    const bare = card.replace(/^LC_(SPECIAL_?BACKGROUND_)?/, '');
+
+    // A `LATW` card ends in a species, spelled as the species is: `2026_LATW_HO_OH` is `2026 LATW Ho-Oh`.
+    const [, before = bare, species] = /^(.*_LATW)_(.+)$/.exec(bare) ?? [];
+    const words = before.split('_').map(cardWord);
+
+    return [number, [...words, ...(species === undefined ? [] : [nameOf(species)])].join(' ')] as const;
+  });
+
+  // How many cards share each name but its last number, `2024 MLB` thirty of them.
+  const stems = new Map<string, number>();
+
+  for (const [, name] of named) {
+    const stem = name.replace(/ \d+$/, '');
+
+    stems.set(stem, (stems.get(stem) ?? 0) + 1);
+  }
+
+  const names: Record<number, string> = {};
+
+  const taken = new Set<string>();
+
+  for (const [number, name] of named.toSorted(([one], [two]) => one - two)) {
+    const stem = name.slice(0, -2);
+    const short = name.endsWith(' 1') && stems.get(stem) === 1 ? stem : name;
+    const own = taken.has(short) ? `${short} (#${number})` : short;
+
+    taken.add(own);
+    names[number] = own;
+  }
+
+  return names;
+}
+
+/**
+ * The number of every background a trainer's profile can show, in order: the cards the game master gives
+ * `cardTreatment: CROP_BLEED`. That is every location card it lists and 3 of its 65 special backgrounds on 2026-12-10,
+ * among them GO Wild Area 2026's. Checked in the game that day on a box of 877 Pokémon with a background:
+ * `profilebackground` found 286, the 202 with a location card and the 84 with GO Wild Area 2026's, which no other
+ * template field sets apart from the special backgrounds it did not find. `backgroundEligibilityStatus: ELIGIBLE`, read
+ * here before, marks only 105 of the 216 location cards, and the game found the other 111 all the same.
+ *
+ * A card it gives that the protocol's typings do not name yet is left out, which leaves a Pokémon with it as unsure as
+ * its kind is. Empty where the game master gives none, which `vend-game-master.mts` refuses to publish.
+ */
+export function profileBackgroundsOf(typings: string, templates: readonly Template[]): number[] {
+  const cropped = new Set(
+    templates.flatMap(({ data }) =>
+      data.locationCardSettings?.cardTreatment === 'CROP_BLEED' ? [data.locationCardSettings.locationCard] : [],
+    ),
+  );
+
+  return [...locationCardsOf(typings)]
+    .filter(([name]) => cropped.has(name))
+    .map(([, number]) => number)
+    .sort((a, b) => a - b);
+}
+
+/**
+ * Every costume by its number in the `Costume` enum of the protocol's typings, named as `CostumeIcon` names the same
+ * one off its icon, so the two meet: `JAN_2020_NOEVOLVE = 11` is `Jan 2020`, unable to evolve.
+ */
+export function costumesOf(typings: string): Record<number, Costume> {
+  const costumes: Record<number, Costume> = {};
+
+  for (const [name, number] of enumOf(typings, 'Costume')) {
+    const [, base = name, noEvolve] = /^(.+?)(_NOEVOLVE)?$/.exec(name) ?? [];
+
+    costumes[number] = { name: titleise(base), evolves: noEvolve === undefined };
+  }
+
+  return costumes;
+}
+
+/** What `read` makes of the installed protocol package's typings, naming the file where it cannot. */
+export function fromProtocol<T>(read: (typings: string) => T): T {
+  const path = createRequire(import.meta.url).resolve(PROTOS);
+
+  try {
+    return read(readFileSync(path, 'utf8'));
+  } catch (error) {
+    throw new Error(`${path}: ${said(error)}`, { cause: error });
+  }
+}

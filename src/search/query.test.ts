@@ -58,8 +58,8 @@ test('an empty layout composes nothing', () => {
 
 test('a comma binds tighter than an ampersand, which is the one thing the string is read against', () => {
   /*
-   * Stated rather than proved — Niantic's list never combines the two operators in an example — and the page no longer
-   * warns about it, a warning that would be on for every arrangement holding an `any` being furniture. So it is pinned
+   * Stated rather than proved — Niantic's list never combines the two operators in an example — and the page does not
+   * warn about it, a warning that would be on for every arrangement holding an `any` being furniture. So it is pinned
    * here instead: an `any` nested in the root composes one clause of alternatives, and that is only the search the
    * layout drew if the comma binds first.
    */
@@ -359,16 +359,31 @@ test("a built-in filter sets the grouping and order it names, and leaves the rea
 test('a name carries the characters the token stream uses for itself', () => {
   // `_` separates the tokens and `encodeURIComponent` leaves it alone, so a nickname holding one would otherwise end
   // its token early and the rest of the name would read as a pill of its own. `#` is both the game's "has any tag"
-  // and the character a fragment begins with, and `&` separates the fragment's own parts. `!` at a token's head rules
-  // the pill out, so a name typed as `!pikachu` would otherwise come back as a ruled-out `pikachu`, and a lone `!` as
-  // no pill at all.
-  for (const text of ['my_shiny', 'a_b_c', '#', 'tag&more', 'half%', 'é 50%_x', '!pikachu', '!', 'a!b']) {
+  // and the character a fragment begins with, and `%` is what the encoding escapes with.
+  for (const text of ['my_shiny', 'a_b_c', '#', 'half%', 'é 50%_x', '#a=b']) {
     for (const negated of [false, true]) {
       const chosen = state(all(named(text, negated)));
 
       expect({ text, negated, back: roundTrip(chosen).tree }).toEqual({ text, negated, back: chosen.tree });
     }
   }
+});
+
+test('a link holds no pill whose text the game would read as more than one', () => {
+  // A name holding an operator draws as one pill and goes to the game as several terms: `x,4*` is `x` OR `4*`.
+  for (const text of ['x,4*', 'tag&more', 'a|b', 'a;b', 'type: null', '!pikachu', 'a!b', 'Mr. Mime (shiny)']) {
+    expect({ text, back: shape(fromFragment(toFragment(state(all(named(text), yes('shiny'))))).tree) }).toEqual({
+      text,
+      back: { all: ['shiny'] },
+    });
+  }
+
+  // An atom's value refuses the operators, and a stray bracket is refused as well: `tag(a)b` is not the one pill.
+  expect(shape(fromFragment('q=A2_Xtag.a)b_Tshiny').tree)).toEqual({ all: ['shiny'] });
+  expect(shape(fromFragment('q=A2_Xtag.a(b_Tshiny').tree)).toEqual({ all: ['shiny'] });
+  expect(fromFragment('q=A1_Xtag.keep').tree).toEqual(
+    all({ kind: 'atom', name: 'tag', value: 'keep', negated: false }),
+  );
 });
 
 test('an empty arrangement is carried by no key at all', () => {
@@ -437,7 +452,7 @@ test('a link nested deeper than the limit is refused on the way down rather than
   /*
    * The reader recurses once per group, so a link claiming ten thousand of them would exhaust the stack before
    * anything could refuse it — which is why the depth is checked before descending rather than measured afterwards.
-   * The layout cannot reach this, being no deeper than `NESTING`: only a hand-made link can.
+   * Neither the layout nor the box can reach this, each holding a tree to `NESTING` groups: only a hand-made link can.
    */
   const deep = (count: number) => `q=${Array.from({ length: count }, () => 'A1').join('_')}_Tshiny`;
 
@@ -446,6 +461,39 @@ test('a link nested deeper than the limit is refused on the way down rather than
   expect(depth(fromFragment(deep(NESTING)).tree)).toBe(NESTING);
   expect(depth(fromFragment(deep(10_000)).tree)).toBeLessThanOrEqual(NESTING);
   expect(compose(fromFragment(deep(10_000))).error).toBeNull();
+
+  // The group dropped for its depth takes its own group's parts with it, so the root's second part is still `lucky`.
+  const dropped = ['A2', ...Array.from({ length: NESTING - 1 }, () => 'A1'), 'A2', 'A1', 'Tshiny', 'Tshiny', 'Tlucky'];
+  const { tree } = fromFragment(`q=${dropped.join('_')}`);
+  const parts = isGroup(tree) ? tree.parts : [];
+
+  expect(parts).toHaveLength(2);
+  expect(parts[1]).toEqual({ kind: 'term', id: 'lucky', negated: false });
+});
+
+test('a tree nested exactly as deep as the limit survives the round trip, with the siblings after each group', () => {
+  // Levels count out from the innermost group, which is level 0, and the junction alternates with them.
+  const junction = (level: number) => (level % 2 === 0 ? 'all' : 'any');
+
+  // A `lucky` after the group at every level, so a group dropped or misread anywhere would hand its parts to a sibling.
+  const wrap = (node: Node, from: number, to: number): Node => {
+    let wrapped = node;
+
+    for (let level = from; level < to; level += 1) {
+      wrapped = group(junction(level), [wrapped, no('lucky')]);
+    }
+
+    return wrapped;
+  };
+
+  const exact = wrap(yes('shiny'), 0, NESTING);
+
+  expect(roundTrip(state(exact)).tree).toEqual(exact);
+
+  // One level over the limit drops the innermost group and the `shiny` in it, and keeps every sibling after it.
+  const { tree } = roundTrip(state(wrap(yes('shiny'), 0, NESTING + 1)));
+
+  expect(tree).toEqual(wrap(group(junction(1), [no('lucky')]), 2, NESTING + 1));
 });
 
 /** Every tree of up to `size` nodes over two pills and both junctions, which is enough shapes to sweep. */

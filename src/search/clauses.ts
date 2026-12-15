@@ -325,13 +325,22 @@ const asks = (node: Node) => new Set((isGroup(node) && node.junction === 'all' ?
  * A part asking for *nothing but* what is shared needs no case of its own — it is left an `all` of nothing, which the
  * arithmetic below reads as the search for everything, and an `any` holding everything is everything. The branch that
  * noticed was another no mutation could kill.
+ *
+ * An `all` held in an `all` is laid into it first, `a & (b & c)` being `a & b & c` and spreading to the same clauses in
+ * the same order. Otherwise a pill every part shares is hidden from the lift by a bracket around it, and the tree
+ * arrives here with such brackets two ways: a link can carry a redundant one, and `expanded` puts a filter's search,
+ * an `all`, where the `filter(…)` beside another pill stood.
  */
 function factored(node: Node): Node {
   if (!isGroup(node)) {
     return node;
   }
 
-  const parts = node.parts.map(factored);
+  const parts = node.parts.flatMap((part) => {
+    const one = factored(part);
+
+    return node.junction === 'all' && isGroup(one) && one.junction === 'all' ? one.parts : [one];
+  });
 
   if (node.junction !== 'any' || parts.length < 2) {
     return { ...node, parts };
@@ -411,12 +420,16 @@ function reached(node: Node, loose: boolean): Span[] | null {
 
 /**
  * A part of an `any` split into the species pills it is confined to and the rest of what it asks, or null where it
- * names no species. The species are the first of its parts that `reached` reads, or an `any` of nothing else.
+ * names no species. The species are the first of its parts that `reached` reads, or an `any` of nothing else. An empty
+ * `any`, which the optimiser leaves where a group asks nothing, names no species: read as one, it would confine its
+ * part to none, and the part would drop out of the string.
  */
 function confined(part: Node, loose: boolean) {
   const within = isGroup(part) && part.junction === 'all' ? part.parts : [part];
   const reads = (one: Node) => reached(one, loose) !== null;
-  const at = within.findIndex((one) => (isGroup(one) ? one.junction === 'any' && one.parts.every(reads) : reads(one)));
+  const at = within.findIndex((one) =>
+    isGroup(one) ? one.junction === 'any' && one.parts.length > 0 && one.parts.every(reads) : reads(one),
+  );
   const species = within[at];
 
   if (species === undefined) {
@@ -465,7 +478,7 @@ function runs(own: readonly Span[], others: readonly Span[]): Span[] {
  * `@1acid`, there being no span to join it into.
  *
  * Here beside `factored` for the same reason: it decides whether an arrangement can be written at all. Spread as a
- * product, the Legacy moves filter's eleven pairs of species and move are 2¹¹ clauses and past the cap.
+ * product, the Legacy moves filter doubles the clauses with each move it names, which takes it past the cap.
  */
 function bySpecies(node: Node, loose: boolean): Node {
   if (!isGroup(node)) {

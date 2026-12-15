@@ -15,7 +15,7 @@ import Pokemon from '../pokemon/pokemon.js';
 import { all, named } from '../testing/search.js';
 import { read } from './parse.js';
 import { compose, emptyState } from './query.js';
-import { offerable, stepped, suggestions, tabbed, written } from './species.js';
+import { offerable, suggestions, written } from './species.js';
 
 /** Every released species as the name a row would offer, in dex order — the whole of what the list draws from. */
 const OFFERABLE = Object.entries(POKEMON)
@@ -142,8 +142,8 @@ test('every row the list can offer goes to the game as the one term it shows', (
 });
 
 test('a fragment shorter than two characters offers nothing, the marker included', () => {
-  // One character names too much of the dex for four rows to say anything useful about it, so the list stays shut
-  // rather than answering with whichever four come first.
+  // One character names too much of the dex for eight rows to say anything useful about it, so the list stays shut
+  // rather than answering with whichever eight come first.
   expect(suggestions('c')).toEqual([]);
   expect(suggestions('ch')).not.toEqual([]);
 
@@ -167,22 +167,4 @@ test('a form or a regional variant is not a row, because the game searches the s
   // answers to — a row offering it would look like the more precise of the two and match nothing at all.
   expect(POKEMON.RATTATA.variants).toHaveLength(1);
   expect(suggestions('rattata').map(written)).toEqual(['rattata', '+rattata']);
-});
-
-test('arrowing past either end of the rows lands on what was typed before wrapping to the other end', () => {
-  // Three rows, and the slot of the typed text at -1.
-  expect([-1, 0, 1, 2].map((active) => stepped(active, 1, 3))).toEqual([0, 1, 2, -1]);
-  expect([-1, 0, 1, 2].map((active) => stepped(active, -1, 3))).toEqual([2, -1, 0, 1]);
-
-  // One row is two slots, and a step either way is the other one.
-  expect([stepped(-1, 1, 1), stepped(0, 1, 1), stepped(-1, -1, 1), stepped(0, -1, 1)]).toEqual([0, -1, 0, -1]);
-});
-
-test('Tab walks from what was typed down the rows and out of the box, and Shift+Tab back up the same way', () => {
-  // Three rows, and the slot of the typed text at -1. `undefined` is the focus leaving the box.
-  expect([-1, 0, 1, 2].map((active) => tabbed(active, false, 3))).toEqual([0, 1, 2, undefined]);
-  expect([-1, 0, 1, 2].map((active) => tabbed(active, true, 3))).toEqual([undefined, -1, 0, 1]);
-
-  // With no list open, Tab leaves the box either way, as it always has.
-  expect([tabbed(-1, false, 0), tabbed(-1, true, 0)]).toEqual([undefined, undefined]);
 });

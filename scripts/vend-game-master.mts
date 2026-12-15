@@ -101,6 +101,12 @@ for (const image of new Set(Object.values(data.backgroundImages))) {
   }
 }
 
+// `vendPictures` removes every picture not wanted, so none wanted is the field renamed or spelt another way rather than
+// every background withdrawn, and publishing that would leave every Search card without its background.
+if (wanted.size === 0) {
+  throw new Error(`no background the game master names is in the listing of ${BACKGROUND_DIR}`);
+}
+
 const pictures = await vendPictures(PICTURES, wanted, async (image) => {
   const url = `${BACKGROUND_BASE}${encodeURIComponent(image)}.png`;
 

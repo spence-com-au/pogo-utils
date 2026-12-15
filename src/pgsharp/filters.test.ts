@@ -81,6 +81,30 @@ test("an override sets a field's value without moving it, which is why the base 
   ).toEqual([]);
 });
 
+test("each filter carries the values that tell it from the others, which is what PGSharp's feed alerts on", () => {
+  // The key order above would survive a swapped `size`, which would build a backup whose XXL feed alerts on XXS. A
+  // filter whose hunt list has shrunk to nothing is left out of the file, so this reads what is written by name.
+  const distinguishing = {
+    'Shiny Hunting': { distance: 80, notif: false, onlyShiny: true, priority: 1, size: 0 },
+    '100%': { distance: 10, notif: true, onlyShiny: false, priority: 0, size: 0 },
+    'XXL': { distance: 80, notif: false, onlyShiny: false, priority: 1, size: 5 },
+    'XXS': { distance: 80, notif: false, onlyShiny: false, priority: 1, size: 1 },
+  };
+
+  expect(
+    Object.fromEntries(
+      FILTERS.map(({ name, distance, notif, onlyShiny, priority, size }) => [
+        name,
+        { distance, notif, onlyShiny, priority, size },
+      ]),
+    ),
+  ).toEqual(
+    Object.fromEntries(
+      Object.entries(distinguishing).filter(([name]) => FILTERS.some((filter) => filter.name === name)),
+    ),
+  );
+});
+
 test('no filter names something the nearby feed could never show, and none of them is empty', () => {
   // The nearby feed reports wild spawns, so a species not in the game or one the wild never turns up is a line PGSharp
   // cannot alert on. Weighed over every entry of every filter, since one such species is one quiet row rather than a

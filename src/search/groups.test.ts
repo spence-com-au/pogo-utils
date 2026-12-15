@@ -73,8 +73,8 @@ test('an ordinary value says nothing unless the card would say nothing at all', 
   expect(cards(['lucky'])).toEqual(['Not lucky ×11', 'Lucky ×1']);
   expect(cards(['background'])).toEqual([
     'No background ×10',
-    'Season 19 Delightful Days 2025 ×1',
-    'Barcelona City Safari 2023 ×1',
+    '2025 Season 19 Delightful Days ×1',
+    '2023 Barcelona City Safari ×1',
   ]);
 
   // Every ordinary value picked is named where none of them says anything.
@@ -99,10 +99,10 @@ test('a family is one card for every species in it, named after the species its 
   expect(named(['family', 'shiny'], pichu)).toBe('Pikachu family');
   expect(named(['family'], { family: null })).toBe('Unknown family');
 
-  // Its card is drawn as the species it is named after, in its ordinary form, whichever of it sorts first.
+  // A card of one species is drawn as that species, not the one the family is named after.
   const [group] = groupsOf([raichu], ['family', 'form'], 'recent');
 
-  expect(group && sampleOf(group, ['family', 'form'])).toMatchObject({ species: 'Pikachu', dex: 25, form: null });
+  expect(group && sampleOf(group, ['family', 'form'])).toMatchObject({ species: 'Raichu', dex: 26, form: 'Alola' });
 });
 
 test('a form is worked into the name beside the species, and is a word of its own without it', () => {
@@ -127,7 +127,7 @@ test('each field is read off the Pokémon in the words the card can hold', () =>
     'Charmander · ♂ · XL · Shadow',
   );
   expect(named(['species', 'gender', 'lucky'], row(4))).toBe('Deoxys · Lucky');
-  expect(named(['species', 'background'], row(2))).toBe('Marowak · Barcelona City Safari 2023');
+  expect(named(['species', 'background'], row(2))).toBe('Marowak · 2023 Barcelona City Safari');
 
   // Dynamax and Gigantamax are cards apart, and a Pokémon that is neither says nothing of it.
   expect(named(['species', 'max'], { max: 'dynamax' })).toBe('Pikachu · Dynamax');
@@ -156,7 +156,8 @@ test('each background is a card of its own, even where two share a kind or a nam
     backgroundName: DATA.backgroundNames[number] ?? null,
   });
 
-  // Cards 76 and 110 both read `Season 18 Might and Mastery 2025`, and the game data names the second apart.
+  // Cards 76 and 110, `S18` and `SEASON18`, are both named `2025 Season 18 Might and Mastery`, and the game data names
+  // the second apart.
   expect(
     groupsOf(
       [showing(7, 20), showing(7, 21), showing(8, 22), showing(76, 23), showing(110, 24)],
@@ -166,10 +167,10 @@ test('each background is a card of its own, even where two share a kind or a nam
       .map(card)
       .toSorted(),
   ).toEqual([
-    'Barcelona City Safari 2023 ×2',
-    'Mexico City City Safari 2023 ×1',
-    'Season 18 Might and Mastery 2025 (#110) ×1',
-    'Season 18 Might and Mastery 2025 ×1',
+    '2023 Barcelona City Safari ×2',
+    '2023 Mexico City City Safari ×1',
+    '2025 Season 18 Might and Mastery (#110) ×1',
+    '2025 Season 18 Might and Mastery ×1',
   ]);
 });
 

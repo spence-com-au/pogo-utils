@@ -104,13 +104,15 @@ const near = (target: Point, at: Point) => Math.abs(target[0] - at[0]) < 0.05 &&
 
 /**
  * A phone playing `scenes` from `start`, and the clock it runs on. Each OCR read takes `ocrMs` of it, given the time
- * the read began: `OCR_MS` unless a test slows it.
+ * the read began: `OCR_MS` unless a test slows it. A read fails where `fails` says so, given its page segmentation mode
+ * and the scene on show: `ocrLine`'s reads are mode 7 and `ocr`'s mode 11.
  */
 export function scripted(
   scenes: Record<string, Scene>,
   start: string,
   ocrMs: (at: number) => number = () => OCR_MS,
   viewsMs = 0,
+  fails: (psm: number, scene: string) => boolean = () => false,
 ): {
   phone: Phone;
   clock: Clock;
@@ -175,7 +177,7 @@ export function scripted(
 
   useEngine({
     tsv: (...args) => {
-      const read = engine.tsv(...args);
+      const read = fails(args[1], current) ? Promise.reject(new Error('OCR failed')) : engine.tsv(...args);
       const due = time + ocrMs(time);
 
       // Failing before it is due, a read fails where it is handed back rather than as a rejection nothing handles.

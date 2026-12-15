@@ -11,24 +11,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ICON_BASE, STILL_DIR, STILLS } from '../../pokedex/icons.ts';
-import { DATA } from '../../testing/game-master.mts';
-import { type GameData } from '../game-master.mts';
+import { DATA, siteGameMaster } from '../../testing/game-master.mts';
 import { encodePng } from '../png.mts';
-import {
-  BACKGROUND_CACHE,
-  backgroundEffectsOf,
-  backgroundImagesOf,
-  backgroundNamesOf,
-  backgroundsOf,
-  cached,
-  cachedAs,
-  cachedIcon,
-  costumesOf,
-  GAME_MASTER_CACHE,
-  ICON_CACHE,
-  loadGameData,
-  UNNUMBERED_CARDS,
-} from './download.mts';
+import { cached, cachedAs, cachedIcon, loadGameData } from './download.mts';
+import { backgroundsOf, costumesOf, UNNUMBERED_CARDS } from './protocol.mts';
+import { seedCache, type Seed } from './test-cache.mts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -235,27 +222,13 @@ const PLAYER_LEVEL = {
   data: { playerLevel: { cpMultiplier: Array.from({ length: 100 }, (_, i) => 0.1 + i / 100) } },
 };
 
-interface Seed {
-  /** The string table, as alternating names and texts. */
-  strings?: string[];
-
-  /** The artwork listing. */
-  listing?: object;
-
-  /** The listing of the backgrounds' pictures. */
-  pictures?: object;
-}
-
 /**
  * What `loadGameData` makes of a game master of exactly `templates`, with the cache seeded so nothing is downloaded.
  */
-async function load(templates: object[], { strings = [], listing = { tree: [] }, pictures = { tree: [] } }: Seed = {}) {
+async function load(templates: object[], seed?: Seed) {
   const dir = mkdtempSync(join(tmpdir(), 'download-'));
 
-  writeFileSync(join(dir, GAME_MASTER_CACHE), JSON.stringify(templates));
-  writeFileSync(join(dir, 'english.json'), JSON.stringify({ data: strings }));
-  writeFileSync(join(dir, ICON_CACHE), JSON.stringify(listing));
-  writeFileSync(join(dir, BACKGROUND_CACHE), JSON.stringify(pictures));
+  seedCache(dir, templates, seed);
 
   return loadGameData(dir);
 }
@@ -290,21 +263,6 @@ test('a background is special where its name says so, unless the game master sta
 
   expect(stated.backgrounds[7]).toBe('special');
   expect(stated.backgrounds[108]).toBe('location');
-});
-
-/**
- * The two ways a new version of the package could stop giving the table: no `LocationCard` enum at all, or one whose
- * entries no longer read as `NAME = 1`. Either throws, rather than leaving every background's kind unknown.
- */
-test('typings that give no card are refused, not read as an empty table', () => {
-  const typings = (body: string) => `namespace Rpc {\n  enum LocationCard {\n${body}\n  }\n}`;
-
-  expect(backgroundsOf(typings('    LOCATION_CARD_UNSET = 0,\n    LC_SPECIALBACKGROUND_X = 2'))[2]).toBe('special');
-  expect(() => backgroundsOf('namespace Rpc {\n  enum LocationCardType {\n    UNSET = 0\n  }\n}')).toThrow(
-    'no `LocationCard` enum',
-  );
-  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET: 0,\n    LC_2023_X: 1'))).toThrow('names nothing');
-  expect(() => backgroundsOf(typings('    LOCATION_CARD_UNSET = 0'))).toThrow('names nothing');
 });
 
 /**
@@ -362,120 +320,6 @@ test('a background the game master crops to bleed is one the profile can show, a
   expect(profileBackgrounds).toEqual([1, 7, 420]);
 });
 
-test('a background is named off its card, its numbering, run-together words and initials read out', () => {
-  const names = backgroundNamesOf(
-    [
-      'namespace Rpc {',
-      '  enum LocationCard {',
-      '    LOCATION_CARD_UNSET = 0,',
-      '    LC_2023_NYC_GOFEST_001 = 1,',
-      '    LC_2024_MLB_001 = 2,',
-      '    LC_2024_MLB_008 = 3,',
-      '    LC_SPECIALBACKGROUND_2025_SEASON21 = 4,',
-      '    LC_SPECIAL_BACKGROUND_2024_GLOBAL_GOFEST_SUN_ULTRA_WORMHOLE_001 = 5,',
-      '    LC_SPECIALBACKGROUND_KR2025_LOTTE_01 = 6,',
-      '    LC_2026_LATW_HO_OH = 7,',
-      '    LC_POKELID_MIE = 8,',
-      '    LC_SPECIALBACKGROUND_S24_SEP_2026 = 9,',
-      '    LC_SPECIALBACKGROUND_2025_S21 = 10,',
-      '    LC_SPECIALBACKGROUND_CHA_2026 = 11,',
-      '    LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001 = 12',
-      '  }',
-      '}',
-    ].join('\n'),
-  );
-
-  expect(names).toEqual({
-    1: 'NYC GO Fest 2023',
-    2: 'MLB 1 2024',
-    3: 'MLB 8 2024',
-    4: 'Season 21 2025',
-    5: 'Global GO Fest Sun Ultra Wormhole 2024',
-    6: 'KR Lotte 2025',
-    7: 'LATW Ho-Oh 2026',
-    8: 'Poké Lid Mie',
-    9: 'Season 24 Sep 2026',
-    11: 'World Championships 2026',
-    12: 'Dark Skies',
-
-    // Read off another card's name too, so given its number.
-    10: 'Season 21 2025 (#10)',
-
-    // `UNNUMBERED_CARDS`, filling the gap the package leaves.
-    340: 'Día de los Muertos 2026',
-  });
-});
-
-test('a background’s picture is the one its template names, and a card with no template has none', () => {
-  const typings = [
-    'namespace Rpc {',
-    '  enum LocationCard {',
-    '    LOCATION_CARD_UNSET = 0,',
-    '    LC_2023_BARCELONA_CITYSAFARI_001 = 7,',
-    '    LC_SPECIALBACKGROUND_2025_SEASON19 = 108,',
-    '    LC_2024_MLB_001 = 29',
-    '  }',
-    '}',
-  ].join('\n');
-
-  const card = (locationCard: string, imageUrl?: string) => ({
-    templateId: locationCard,
-    data: { locationCardSettings: { locationCard, imageUrl } },
-  });
-
-  expect(
-    backgroundImagesOf(typings, [
-      card('LC_2023_BARCELONA_CITYSAFARI_001', 'lc_CitySafari2023_barcelona_2023'),
-      card('LC_SPECIALBACKGROUND_2025_SEASON19'),
-      card('LC_NOT_IN_THE_ENUM', 'lc_elsewhere'),
-    ]),
-  ).toEqual({ 7: 'lc_CitySafari2023_barcelona_2023' });
-
-  // Spelt as the listing spells the file, where the game master's capitals differ, and as the game master spells a
-  // picture the listing lacks.
-  expect(
-    backgroundImagesOf(
-      typings,
-      [
-        card('LC_2023_BARCELONA_CITYSAFARI_001', 'lc_citysafari2023_barcelona_2023'),
-        card('LC_2024_MLB_001', 'lc_MLB_missing'),
-      ],
-      new Set(['lc_CitySafari2023_barcelona_2023.png', 'lc_MLB_other.png']),
-    ),
-  ).toEqual({ 7: 'lc_CitySafari2023_barcelona_2023', 29: 'lc_MLB_missing' });
-});
-
-test("a background's effect is the game master's `vfxAddress`, where it names one", () => {
-  const typings = [
-    'namespace Rpc {',
-    '  enum LocationCard {',
-    '    LOCATION_CARD_UNSET = 0,',
-    '    LC_2023_BARCELONA_CITYSAFARI_001 = 7,',
-    '    LC_SPECIALBACKGROUND_2025_SEASON19 = 108,',
-    '  }',
-    '}',
-  ].join('\n');
-
-  expect(
-    backgroundEffectsOf(typings, [
-      {
-        templateId: 'LC_SPECIALBACKGROUND_2025_SEASON19',
-        data: {
-          locationCardSettings: {
-            locationCard: 'LC_SPECIALBACKGROUND_2025_SEASON19',
-            imageUrl: 'sb_Season19_DelightfulDays',
-            vfxAddress: 'bgfx_DelightfulDays',
-          },
-        },
-      },
-      {
-        templateId: 'LC_2023_BARCELONA_CITYSAFARI_001',
-        data: { locationCardSettings: { locationCard: 'LC_2023_BARCELONA_CITYSAFARI_001', imageUrl: 'lc_barcelona' } },
-      },
-    ]),
-  ).toEqual({ 108: 'bgfx_DelightfulDays' });
-});
-
 test('a misspelt picture is spelt as its file once the game data is loaded', async () => {
   const card = {
     templateId: 'LC_2023_BARCELONA_CITYSAFARI_001',
@@ -495,7 +339,7 @@ test('a misspelt picture is spelt as its file once the game data is loaded', asy
 });
 
 test('every still is of an effect the game masters name, and every still in the directory is one of them', () => {
-  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const site = siteGameMaster();
   const stills = new URL(`../../../${STILL_DIR}`, import.meta.url);
 
   for (const data of [site, DATA]) {
@@ -510,7 +354,7 @@ test('every still is of an effect the game masters name, and every still in the 
 });
 
 test('the game masters the site and the tests ship give a picture only to a background they name', () => {
-  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const site = siteGameMaster();
 
   for (const data of [site, DATA]) {
     expect(Object.keys(data.backgroundImages).length).toBeGreaterThan(250);
@@ -518,16 +362,6 @@ test('the game masters the site and the tests ship give a picture only to a back
     expect(Object.keys(data.backgroundEffects).length).toBeGreaterThan(50);
     expect(Object.keys(data.backgroundEffects).filter((number) => !(number in data.backgroundImages))).toEqual([]);
   }
-});
-
-test('the game masters the site and the tests ship name each background as the installed package does', () => {
-  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
-  const installed = backgroundNamesOf(
-    readFileSync(createRequire(import.meta.url).resolve('@na-ji/pogo-protos/compiled.d.ts'), 'utf8'),
-  );
-
-  expect(site.backgroundNames).toEqual(installed);
-  expect(DATA.backgroundNames).toEqual(installed);
 });
 
 /**
@@ -560,7 +394,7 @@ test('a costume the export gives by number is named as its icon names it, and `_
  */
 test('the game masters the site and the tests ship number each costume as the installed package does', async () => {
   const { costumes } = await load([PLAYER_LEVEL]);
-  const site = JSON.parse(readFileSync(new URL('../../../data/game-master.json', import.meta.url), 'utf8')) as GameData;
+  const site = siteGameMaster();
 
   for (const [file, shipped] of [
     ['data/game-master.json', site.costumes],

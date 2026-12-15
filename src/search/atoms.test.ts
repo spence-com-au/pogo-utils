@@ -950,13 +950,9 @@ test('`background(…)` finds part of the background’s name, folded as the oth
   expect(judged('background', 'season 19', byForm('DragoniteNormal'))).toBe(true);
 
   // A name the game master made unique keeps its number, which is found with or without the `#`.
-  expect(judged('background', '2025 #110', onBackground('special', 'Season 18 Might and Mastery 2025 (#110)'))).toBe(
-    true,
-  );
-  expect(judged('background', '2025 110', onBackground('special', 'Season 18 Might and Mastery 2025 (#110)'))).toBe(
-    true,
-  );
-  expect(judged('background', '2025 #110', onBackground('special', 'Season 18 Might and Mastery 2025'))).toBe(false);
+  expect(judged('background', '18 #110', onBackground('special', '2025 Season 18 (#110)'))).toBe(true);
+  expect(judged('background', '18 110', onBackground('special', '2025 Season 18 (#110)'))).toBe(true);
+  expect(judged('background', '18 #110', onBackground('special', '2025 Season 18'))).toBe(false);
 });
 
 test('`background(…)` is no without a background, and unsure only of a card too new to name', () => {
@@ -1012,8 +1008,8 @@ test('`clausesOf` carries atoms into the clauses and names them in `localOnly`',
   expect(localOnly).toEqual(['costume(gofest 2026)', 'form(alola)', 'costume(holiday)']);
 });
 
-test('`clausesOf` composes clauses as before and reports no localOnly when no atom is present', () => {
-  // Regression guard: adding atom detection must not change the normal path or flag anything local-only.
+test('`clausesOf` reports no localOnly when no atom is present', () => {
+  // With no atom in the tree, each pill of an `all` is a clause of its own and nothing is flagged local-only.
   const tree: Node = group('all', [
     { kind: 'term', id: 'shiny', negated: false },
     { kind: 'term', id: 'lucky', negated: false },
@@ -1078,10 +1074,9 @@ test('a fragment holding a value its atom refuses drops that pill', () => {
 
 test('the whole-tree `judge` does not short-circuit atom pills to `yes`', () => {
   /*
-   * Regression against a bug where `tree.ts::text` returned null for atoms: `judge()`'s own fast path reads a null-
-   * text leaf as "asks nothing" and answers `yes` for every row, so `costume(gofest 2026)` would have matched every
-   * Pokémon in the export. The fix is that an atom's text is `name(value)` — non-null — so `judge()` descends into
-   * the leaf and reaches the registered judge function.
+   * `judge()`'s own fast path reads a null-text leaf as "asks nothing" and answers `yes` for every row, so an atom
+   * whose `tree.ts::text` were null would make `costume(gofest 2026)` match every Pokémon in the export. An atom's text
+   * is `name(value)`, non-null, so `judge()` descends into the leaf and reaches the registered judge function.
    */
   const tree = group('all', [{ kind: 'atom', name: 'costume', value: 'gofest 2026', negated: false }]);
 
@@ -1090,8 +1085,8 @@ test('the whole-tree `judge` does not short-circuit atom pills to `yes`', () => 
 });
 
 test('an atom pill has non-null text so `spread` and `size` carry it', () => {
-  // Second half of the same regression: `spread()` and `size()` both read a null text as "nothing to write" and
-  // drop the pill, so `layout.ts` laying out a typed query with brackets would lose the atom from the layout.
+  // `spread()` and `size()` both read a null text as "nothing to write" and drop the pill, so an atom whose text were
+  // null would vanish from the layout of a typed query with brackets.
   const atom: Leaf = { kind: 'atom', name: 'costume', value: 'Gofest 2026', negated: false };
 
   expect(leafText(atom)).toBe('costume(Gofest 2026)');

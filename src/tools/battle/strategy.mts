@@ -9,9 +9,10 @@
  * Galarian Moltres is Dark and Flying where a Kantonian one is Fire and Flying — is the form its type icons show, and
  * counts as whichever of them a move does worst against where the icons were not read.
  *
- * And when to shield, which the prompt does not say: it never names the move coming, so a shield is spent unless every
- * charged move the opponent's species can have is known to be no better than neutral against ours. Which moves it can
- * have is narrowed, in a league PvPoke ranks, to those its players run.
+ * And whom to switch to and send in: ours is threatened unless every charged move the opponent's species can have is
+ * known to be no better than neutral against it. Which moves it can have is narrowed, in a league PvPoke ranks, to
+ * those its players run. Whether to take a shield is `wouldShield`'s, in `damage.mts`, which weighs the hit rather than
+ * only its type.
  */
 
 import { effectiveness, type Form, type GameData } from '../../core/game-master.mts';
@@ -30,7 +31,7 @@ const MOVES_HELD = 2;
  * The charged moves only a shadow (Frustration) or a purified (Return) Pokémon holds, which every species with a shadow
  * form lists. By name, as `GameData` keys every move: the vended copy keeps no template ids.
  */
-export const SHADOW_AND_PURIFIED = new Set(['Frustration', 'Return']);
+const SHADOW_AND_PURIFIED = new Set(['Frustration', 'Return']);
 
 /** The types of one form, the one or two of them. */
 export type Typing = readonly string[];
@@ -332,8 +333,8 @@ interface Benched {
 
 /**
  * The cards not fainted nor `out`, each with whether it is safe from every charged move the opponent is allowed for, as
- * `shouldShield` judges, and how hard it hits, as `hardestHit` does. A card whose species is not known is never safe,
- * its types unknown.
+ * `threatened` judges, and how hard it hits, as `hardestHit` does. A card whose species is not known is never safe, its
+ * types unknown.
  */
 function benched(
   data: GameData,
@@ -350,7 +351,7 @@ function benched(
           {
             slot,
             card,
-            safe: card.species !== null && !shouldShield(data, { species: card.species }, opponent, meta),
+            safe: card.species !== null && !threatened(data, { species: card.species }, opponent, meta),
             ...hardestHit(data, card, opponent),
           },
         ],
@@ -361,8 +362,8 @@ function benched(
  * Which slot to switch to, of the bench, once the opponent has switched in a Pokémon that threatens ours: only where
  * one benched counters it outright, safe from every charged move it is allowed for and holding one that hits it super
  * effectively, against whichever typing its forms have that takes it worst. The hardest-hitting of those, and between
- * equals the first card. Undefined where ours is not threatened, as by `shouldShield`'s rule, or where either species
- * is not known: a switch spends the switch timer, so it is made only where it is clearly better.
+ * equals the first card. Undefined where ours is not `threatened`, or where either species is not known: a switch
+ * spends the switch timer, so it is made only where it is clearly better.
  *
  * Super effective out of the moves `judgedBy` gives it, as `nextOut` judges: its own two where both were read, and
  * otherwise every one its species can hold bar Frustration and Return, unless one of those was read.
@@ -376,7 +377,7 @@ export function counterOf(
   opponent: Shown,
   meta?: Meta | null,
 ): { slot: number; why: string } | undefined {
-  if (own.species === null || opponent.species === null || !shouldShield(data, own, opponent, meta)) {
+  if (own.species === null || opponent.species === null || !threatened(data, own, opponent, meta)) {
     return undefined;
   }
 
@@ -413,8 +414,8 @@ export interface Switch {
  * Which slot to switch to, of the bench, for ours threatened by the opponent just switched in: one safe from every
  * charged move the opponent is allowed for, so that ours keeps a move it has ready on the bench rather than spend it
  * into a shield or faint with it. The hardest-hitting of those, and between equals the first card. Undefined where ours
- * is not threatened, as by `shouldShield`'s rule, or where either species is not known. Whether a counter is benched
- * instead, and whether ours has a move ready, are the caller's to say, what is lit being read off the frame.
+ * is not `threatened`, or where either species is not known. Whether a counter is benched instead, and whether ours
+ * has a move ready, are the caller's to say, what is lit being read off the frame.
  *
  * Live, a Galarian Moltres facing a Granbull switched in, Fly ready and nothing benched hitting Granbull super
  * effectively, gave way to a Snorlax, which drew both its shields; Moltres came back to finish a Milotic with the
@@ -429,7 +430,7 @@ export function refugeOf(
   opponent: Shown,
   meta?: Meta | null,
 ): Switch | undefined {
-  if (own.species === null || opponent.species === null || !shouldShield(data, own, opponent, meta)) {
+  if (own.species === null || opponent.species === null || !threatened(data, own, opponent, meta)) {
     return undefined;
   }
 
@@ -444,9 +445,9 @@ export function refugeOf(
 }
 
 /**
- * The benched slot safe from every charged move the opponent is allowed for, as `shouldShield` judges, that hits it
- * hardest, and between equals the first card; undefined where none is. A card whose species is not known is never
- * safe, its types unknown.
+ * The benched slot safe from every charged move the opponent is allowed for, as `threatened` judges, that hits it
+ * hardest, and between equals the first card; undefined where none is. A card whose species is not known is never safe,
+ * its types unknown.
  */
 function safest(
   data: GameData,
@@ -648,12 +649,12 @@ export function resisterOf(
 }
 
 /**
- * Whether to take a shield offered against `opponent` while `own` is out: unless both species are known and none of
- * the opponent's charged moves would be super effective against any typing ours could have. Every move its forms are
- * allowed for by `chargedOf`, since which two this one has is never shown: legacy and elite ones among them, or in a
- * league PvPoke ranks, those its players run.
+ * Whether `opponent` threatens `own`: unless both species are known and none of the opponent's charged moves would be
+ * super effective against any typing ours could have. Every move its forms are allowed for by `chargedOf`, since which
+ * two this one has is never shown: legacy and elite ones among them, or in a league PvPoke ranks, those its players
+ * run. Which switch to make and who to send in turn on it; whether to shield does not, being `wouldShield`'s.
  */
-export function shouldShield(data: GameData, own: Shown, opponent: Shown, meta?: Meta | null): boolean {
+export function threatened(data: GameData, own: Shown, opponent: Shown, meta?: Meta | null): boolean {
   const typings = typesOf(data, own);
 
   if (typings.length === 0 || opponent.species === null) {

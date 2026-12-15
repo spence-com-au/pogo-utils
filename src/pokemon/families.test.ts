@@ -1,16 +1,14 @@
 import { expect, test } from 'vitest';
 
-import { familiesOf, type GameData } from '../core/game-master.mts';
-import { fixture } from '../testing/fixture.mts';
+import { familiesOf } from '../core/game-master.mts';
+import { siteGameMaster } from '../testing/game-master.mts';
 import FAMILIES from './evolutions.json' with { type: 'json' };
 
 /**
  * The site's game master rather than the tests' copy in `testing/game-master.mts`: the families are vended from it, so
  * they are held to the file they came from, which a re-vend writes together with them.
  */
-const DATA = JSON.parse(
-  new TextDecoder().decode(fixture(new URL('../../data/game-master.json', import.meta.url))),
-) as GameData;
+const DATA = siteGameMaster();
 
 test('the families are the vended game master’s', () => {
   // Written by the same script, so apart they are a hand edit or half a re-vend, and `pnpm vend:game-master` mends it.

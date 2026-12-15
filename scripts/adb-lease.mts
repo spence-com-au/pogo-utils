@@ -38,7 +38,7 @@
  * macOS among them, `adb` takes no lease and runs the real one unchecked, and the hooks have nothing to let go of.
  */
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { accessSync, appendFileSync, constants, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -87,6 +87,21 @@ const HOST = new Set(['devices', 'help', 'version']);
  */
 const EVERY = new Set(['disconnect', 'kill-server']);
 
+/**
+ * The commands that wait for a phone and then run the rest on it, `wait-for-device` among them. One whose phone is away
+ * as it is checked, off USB for a moment or rebooting, has none to lease yet, so `waited` waits for it first and the
+ * phone that comes back is leased before the rest runs on it. One that reaches no phone even so, as a wait for a
+ * disconnect does, is refused as `EVERY`'s are.
+ */
+const WAIT = /^wait-for-/;
+
+/**
+ * How many times `waited` waits for a phone `get-serialno` cannot name once the wait is over. A phone can drop off
+ * again in between, but one in a state `get-serialno` refuses, as an unauthorized one is, satisfies a wait for any
+ * state at once, every time.
+ */
+const WAITS = 5;
+
 /** The options `adb` takes ahead of its command that take the next argument as their value. */
 const VALUED = new Set(['-s', '-t', '-H', '-P', '-L', '--one-device']);
 
@@ -113,9 +128,11 @@ const live = (use: Pick<Use, 'pid' | 'started'>) => stat(use.pid)?.[STARTED] ===
  * The lease database, somewhere only this user can write. Where `XDG_RUNTIME_DIR` is unset, as under `sudo -u` or an
  * ssh login without pam_systemd, that is the home directory rather than the temporary one, which every user shares, so
  * another could make the directory first, to keep this one out of it or to fill it with leases that refuse the phone.
+ * An empty one counts as unset, since it would otherwise put the database in each command's working directory, apart
+ * from every other worktree's.
  */
 function open(): DatabaseSync {
-  const dir = join(process.env.XDG_RUNTIME_DIR ?? join(homedir(), '.cache'), 'pogo-utils');
+  const dir = join(process.env.XDG_RUNTIME_DIR || join(homedir(), '.cache'), 'pogo-utils');
   mkdirSync(dir, { recursive: true });
   const db = new DatabaseSync(join(dir, 'adb-lease.sqlite'), { timeout: 10_000 });
 
@@ -204,7 +221,7 @@ function realAdb(): string {
 /**
  * The phone `adb` would reach given `options`, which `adb` answers itself: `-s`, `-d`, `-t` and `ANDROID_SERIAL`, or
  * the only phone attached. Nothing where it would reach none, or cannot tell which, which is a command that fails
- * without reaching a phone either.
+ * without reaching a phone either, but for one of `WAIT`'s.
  */
 function reached(adb: string, options: string[]): string | undefined {
   try {
@@ -215,6 +232,46 @@ function reached(adb: string, options: string[]): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The options that have `get-serialno` name only a phone of the kind the command `verb` waits for: `-d` for a USB one
+ * and `-e` for a wireless one, so that a phone of the other kind, there alone or beside it, is not taken for it.
+ * Nothing for any other command.
+ */
+function kindOf(verb: string): string[] {
+  const transport = /^wait-for-(usb|local)-/.exec(verb)?.[1];
+  return transport === 'usb' ? ['-d'] : transport === 'local' ? ['-e'] : [];
+}
+
+/**
+ * The phone the `WAIT` command `wait` reaches given `options`, once `adb` has waited for it. The wait runs before the
+ * lease database is opened, since inside its lock it would hold every other session's `adb` up for as long as it
+ * lasts, and the command run in this one's place waits again, returning at once with the phone back. A wait `adb` fails
+ * ends this one with its status, having said why, rather than run it again to fail a second time or, the phone having
+ * come back meanwhile, get through unleased. Nothing for a wait for a disconnect, which reaches no phone, or where
+ * `get-serialno` cannot name the phone after `WAITS` waits.
+ */
+function waited(adb: string, options: string[], wait: string): string | undefined {
+  if (/^wait-for-(?:(?:usb|local|any)-)?disconnect$/.test(wait)) {
+    return undefined;
+  }
+
+  for (let i = 0; i < WAITS; i++) {
+    const { status } = spawnSync(adb, [...options, wait], { stdio: ['ignore', 'inherit', 'inherit'] });
+
+    if (status !== 0) {
+      process.exit(status ?? 1);
+    }
+
+    const serial = reached(adb, [...options, ...kindOf(wait)]);
+
+    if (serial) {
+      return serial;
+    }
+  }
+
+  return undefined;
 }
 
 /**
@@ -330,12 +387,16 @@ switch (process.argv[2]) {
     const adb = realAdb();
     const at = args.findIndex((arg, i) => !arg.startsWith('-') && !VALUED.has(args[i - 1] ?? ''));
     const started = stat(claudePid)?.[STARTED];
-    const every = EVERY.has(args[at] ?? '');
+    const verb = args[at] ?? '';
+    const options = args.slice(0, at);
+    const every = EVERY.has(verb);
+    const wait = WAIT.test(verb);
+    const reaches = started && at !== -1 && !HOST.has(verb) && !every;
+    const asked = [...options, ...kindOf(verb)];
+    const serial = reaches ? (reached(adb, asked) ?? (wait ? waited(adb, options, verb) : undefined)) : undefined;
+    const any = every || (!serial && wait);
 
-    const serial =
-      started && at !== -1 && !HOST.has(args[at] ?? '') && !every ? reached(adb, args.slice(0, at)) : undefined;
-
-    if (started && (every || serial)) {
+    if (started && (any || serial)) {
       const db = open();
       const command = Number(stat('self')?.[SESSION]);
       const agent = agentOf(db, command);
@@ -356,7 +417,7 @@ switch (process.argv[2]) {
           )
           .all() as unknown as Held[];
 
-        const holder = uses.find((use) => (every || use.serial === serial) && theirs(use));
+        const holder = uses.find((use) => (any || use.serial === serial) && theirs(use));
 
         if (holder || !serial) {
           return holder;

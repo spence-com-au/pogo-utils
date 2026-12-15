@@ -7,12 +7,18 @@
  * Refresh it by copying `data/game-master.json` over it when a test needs something newer, and fix whatever pins move
  * in the same commit. A table the copy predates can be copied in on its own, which moves no pin, as `backgrounds` was.
  * A test of the site's file itself — that every form has a silhouette, that a legacy move reaches only itself — reads
- * that file instead, since its point is to fail when upstream moves.
+ * that file instead, through `siteGameMaster`, since its point is to fail when upstream moves.
  */
 
 import { type GameData } from '../core/game-master.mts';
+import { GAME_MASTER } from '../generated.ts';
 import { fixture } from './fixture.mts';
+
+const read = (url: URL) => JSON.parse(new TextDecoder().decode(fixture(url))) as GameData;
 
 export const GAME_MASTER_FIXTURE = new URL('game-master.json', import.meta.url);
 
-export const DATA = JSON.parse(new TextDecoder().decode(fixture(GAME_MASTER_FIXTURE))) as GameData;
+export const DATA = read(GAME_MASTER_FIXTURE);
+
+/** The site's file, read on call rather than on import, since most tests importing `DATA` never want it. */
+export const siteGameMaster = () => read(new URL(`../../${GAME_MASTER}`, import.meta.url));

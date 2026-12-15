@@ -103,10 +103,10 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
   () => (['none', ...Object.values(BALLS)] as const).map((ball) => ({ ball })),
   () => [
     { background: 'none', backgroundName: null, profileBackground: false },
-    { background: 'location', backgroundName: 'Barcelona City Safari 2023', profileBackground: false },
-    { background: 'location', backgroundName: 'Barcelona City Safari 2023', profileBackground: true },
-    { background: 'special', backgroundName: 'Season 19 Delightful Days 2025', profileBackground: false },
-    { background: 'special', backgroundName: 'Season 19 Delightful Days 2025', profileBackground: true },
+    { background: 'location', backgroundName: '2023 Barcelona City Safari', profileBackground: false },
+    { background: 'location', backgroundName: '2023 Barcelona City Safari', profileBackground: true },
+    { background: 'special', backgroundName: '2025 Season 19', profileBackground: false },
+    { background: 'special', backgroundName: '2025 Season 19', profileBackground: true },
   ],
   () => [{ bestBuddy: false }, { bestBuddy: true }],
   (row) => [
@@ -136,7 +136,7 @@ const CHANGES: readonly ((row: Row) => readonly Partial<Row>[])[] = [
     { lucky: !row.lucky },
     { shadow: !row.shadow },
     { purified: !row.purified },
-    { traded: !row.traded },
+    { tradedAt: row.tradedAt === null ? 1650000000000 : null },
     { hatched: !row.hatched },
     { party: !row.party },
     { defender: !row.defender },

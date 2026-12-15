@@ -2,10 +2,10 @@
  * The inventory store's own wiring: that a read reaches the phone for the export at its path, hands the bytes to the
  * converter and the fetched game master, and lands the rows — that a failed read keeps the underlying reason — and
  * that each phone the phone store comes to hold is read, but not the one a battle hands back, and that the latest read
- * is kept in IndexedDB for the next visit, as is a file picked where the browser can keep one, read again once it has
- * changed. The converter and the game master are stood in for, since `snapshot.test.mts` holds the conversion itself,
- * and so are the browser's file picker and where the picked file is kept, a file handle being no value fake-indexeddb
- * can hold.
+ * is kept in IndexedDB for the next visit, as is a folder picked where the browser can keep one, its export read again
+ * once it has changed. The converter and the game master are stood in for, since `snapshot.test.mts` holds the
+ * conversion itself, and so are the browser's folder picker and where the picked folder is kept, a folder handle being
+ * no value fake-indexeddb can hold.
  */
 
 import { IDBFactory } from 'fake-indexeddb';
@@ -19,18 +19,18 @@ const mocks = vi.hoisted(() => ({
   gameData: vi.fn(),
   parseSnapshot: vi.fn(),
   rowsOf: vi.fn(),
-  pickFile: vi.fn(),
-  keptFile: vi.fn(),
-  keepFile: vi.fn(),
+  pickFolder: vi.fn(),
+  keptFolder: vi.fn(),
+  keepFolder: vi.fn(),
 }));
 
 vi.mock('./chunks.js', () => ({ loadChunk: mocks.loadChunk }));
 vi.mock('./core/browser/fetch.js', () => ({ gameData: mocks.gameData }));
 vi.mock('./export-file.js', async (actual) => ({
   ...(await actual<typeof import('./export-file.js')>()),
-  pickFile: mocks.pickFile,
-  keptFile: mocks.keptFile,
-  keepFile: mocks.keepFile,
+  pickFolder: mocks.pickFolder,
+  keptFolder: mocks.keptFolder,
+  keepFolder: mocks.keepFolder,
 }));
 vi.mock('./tools/inventory/snapshot.mts', async (actual) => ({
   ...(await actual<typeof import('./tools/inventory/snapshot.mts')>()),
@@ -99,7 +99,7 @@ const kept = (rows: unknown) =>
     return next;
   });
 
-/** The picked file kept for the next visit, as `keepFile` left it. */
+/** The picked folder kept for the next visit, as `keepFolder` left it. */
 let keptPick: unknown = null;
 
 beforeEach(() => {
@@ -110,8 +110,8 @@ beforeEach(() => {
   mocks.parseSnapshot.mockReturnValue({});
   mocks.gameData.mockResolvedValue({});
   mocks.rowsOf.mockReturnValue([{ dex: 25 }]);
-  mocks.keptFile.mockImplementation(() => Promise.resolve(keptPick));
-  mocks.keepFile.mockImplementation((value: unknown) => {
+  mocks.keptFolder.mockImplementation(() => Promise.resolve(keptPick));
+  mocks.keepFolder.mockImplementation((value: unknown) => {
     keptPick = value;
 
     return Promise.resolve();
@@ -971,59 +971,87 @@ test('a visit with nothing kept leaves no database behind', async () => {
 });
 
 /**
- * A file handle as Chrome's picker hands one out: its file holds `text`, last changed at `modified`, and the browser
- * answers `permission` when asked whether it may be read, then `answer` when a press asks the reader. Each read of the
- * file waits for `gate` where it is set, and throws `fails` where that is.
+ * A folder handle as Chrome's picker hands one out, holding PGSharp's export: `text`, last changed at `modified`, or
+ * none where `present` is false. The browser answers `permission` when asked whether the folder may be read, then
+ * `answer` when a press asks the reader. Each read of the export waits for `gate` where it is set, and throws `fails`
+ * where that is. `write` exports again as PGSharp does, a new file in place of the last, which a handle to the last
+ * can no longer read.
  */
-function picked(name = 'PGSStats.json') {
+function picked() {
   const file = {
     text: 'the export',
     modified: 1,
+    present: true,
+    written: 0,
     permission: 'granted' as PermissionState,
     answer: 'granted' as PermissionState,
     gate: null as Promise<void> | null,
     fails: null as Error | null,
   };
 
-  const handle = {
-    kind: 'file',
-    name,
-    getFile: async () => {
-      await file.gate;
+  const gone = () => new DOMException('A requested file or directory could not be found.', 'NotFoundError');
 
-      if (file.fails !== null) {
-        throw file.fails;
+  const folder = {
+    kind: 'directory',
+    name: 'PGSharp',
+    getFileHandle: async (name: string) => {
+      if (!file.present || name !== 'PGSStats.json') {
+        throw gone();
       }
 
-      return new File([file.text], name, { lastModified: file.modified });
+      const { written } = file;
+
+      return {
+        kind: 'file',
+        name,
+        getFile: async () => {
+          await file.gate;
+
+          if (file.fails !== null) {
+            throw file.fails;
+          }
+
+          if (file.written !== written) {
+            throw gone();
+          }
+
+          return new File([file.text], name, { lastModified: file.modified });
+        },
+      };
     },
     queryPermission: async () => file.permission,
     requestPermission: async () => (file.permission = file.answer),
-  } as unknown as FileSystemFileHandle;
+  } as unknown as FileSystemDirectoryHandle;
 
-  return { file, handle };
+  const write = (text: string, modified: number) => {
+    file.text = text;
+    file.modified = modified;
+    file.written++;
+  };
+
+  return { file, folder, write };
 }
 
-/** Chrome on Android, whose own picker hands back `handle`, so a picked file can be kept. */
-function picker(handle: FileSystemFileHandle | null) {
+/** Chrome on Android, whose own picker hands back `folder`, so a picked folder can be kept. */
+function picker(folder: FileSystemDirectoryHandle | null) {
   vi.stubGlobal('navigator', { userAgent: ANDROID, maxTouchPoints: 5 });
-  vi.stubGlobal('showOpenFilePicker', () => {});
-  mocks.pickFile.mockResolvedValue(handle);
+  vi.stubGlobal('showDirectoryPicker', () => {});
+  mocks.pickFolder.mockResolvedValue(folder);
 }
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile';
 
-test('a file picked is read, and kept to read again on the next visit', async () => {
-  const { handle } = picked();
-  picker(handle);
+test('a folder picked has its export read, and is kept to read again on the next visit', async () => {
+  const { folder } = picked();
+  picker(folder);
 
   const store = new InventoryStore(phones);
   await store.pick();
 
   expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
-  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: false });
-  expect(keptPick).toStrictEqual({ handle, modified: 1 });
+  expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
+  expect(keptPick).toStrictEqual({ folder, modified: 1 });
 });
 
 test('a picker dismissed reads nothing and keeps nothing', async () => {
@@ -1034,30 +1062,30 @@ test('a picker dismissed reads nothing and keeps nothing', async () => {
 
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
   expect(store.status).toStrictEqual({ state: 'idle' });
-  expect(store.file).toBeNull();
+  expect(store.folder).toBeNull();
   expect(keptPick).toBeNull();
 });
 
 test('a picker that fails says why', async () => {
   picker(null);
-  mocks.pickFile.mockRejectedValue(new Error('not from a press'));
+  mocks.pickFolder.mockRejectedValue(new Error('not from a press'));
 
   const store = new InventoryStore(phones);
   await store.pick();
 
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not open that file: not from a press' });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not open that folder: not from a press' });
 });
 
-test('the next visit reads the kept file again only once it has changed', async () => {
-  const { file, handle } = picked();
-  picker(handle);
-  keptPick = { handle, modified: 1 };
+test("the next visit reads the kept folder's export again only once it has changed", async () => {
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
 
   const store = new InventoryStore(phones);
   await store.checkFile();
 
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
-  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: false });
+  expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
 
   file.text = 'the newer export';
   file.modified = 2;
@@ -1065,15 +1093,15 @@ test('the next visit reads the kept file again only once it has changed', async 
 
   expect(mocks.parseSnapshot).toHaveBeenCalledWith('the newer export');
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
-  expect(keptPick).toStrictEqual({ handle, modified: 2 });
+  expect(keptPick).toStrictEqual({ folder, modified: 2 });
 
   // Looked for once a visit: the second check asked the file, not IndexedDB.
-  expect(mocks.keptFile).toHaveBeenCalledTimes(1);
+  expect(mocks.keptFolder).toHaveBeenCalledTimes(1);
 });
 
-test('a check that finds the kept file unchanged redraws nothing', async () => {
-  const { handle } = picked();
-  picker(handle);
+test('a check that finds the export unchanged redraws nothing', async () => {
+  const { folder } = picked();
+  picker(folder);
 
   const store = new InventoryStore(phones);
   await store.pick();
@@ -1084,29 +1112,66 @@ test('a check that finds the kept file unchanged redraws nothing', async () => {
   expect(store.emits).toBe(emits);
 });
 
-test('a kept file the browser would ask about waits for Refresh, which asks', async () => {
-  const { file, handle } = picked();
-  picker(handle);
-  keptPick = { handle, modified: 1 };
+test('an export PGSharp writes anew is found in the folder, though the file first read is gone', async () => {
+  const { folder, write } = picked();
+  picker(folder);
+
+  const store = new InventoryStore(phones);
+  await store.pick();
+  write('the newer export', 2);
+  await store.checkFile();
+
+  expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('the newer export');
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(keptPick).toStrictEqual({ folder, modified: 2 });
+});
+
+test('a folder picked with no export says so, and is kept for when there is one', async () => {
+  const { file, folder } = picked();
+  picker(folder);
+  file.present = false;
+
+  const store = new InventoryStore(phones);
+  await store.pick();
+
+  expect(mocks.parseSnapshot).not.toHaveBeenCalled();
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'found no PGSStats.json in PGSharp' });
+  expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
+  expect(keptPick).toStrictEqual({ folder, modified: Number.NaN });
+
+  // The next visit, once PGSharp has written one.
+  file.present = true;
+  const next = new InventoryStore(new PhoneStore());
+  await next.checkFile();
+
+  expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
+  expect(next.status).toStrictEqual({ state: 'idle' });
+  expect(keptPick).toStrictEqual({ folder, modified: 1 });
+});
+
+test('a kept folder the browser would ask about waits for Refresh, which asks', async () => {
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
   file.permission = 'prompt';
 
   const store = new InventoryStore(phones);
   await store.checkFile();
 
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
-  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: true });
+  expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: true });
 
   await store.refreshFile();
 
   // Read though it has not changed, Refresh being asked for.
   expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
-  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: false });
+  expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
 });
 
 test('a Refresh the browser does not allow says so, and reads nothing', async () => {
-  const { file, handle } = picked();
-  picker(handle);
-  keptPick = { handle, modified: 1 };
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
   file.permission = 'prompt';
   file.answer = 'denied';
 
@@ -1115,13 +1180,13 @@ test('a Refresh the browser does not allow says so, and reads nothing', async ()
   await store.refreshFile();
 
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
-  expect(store.status).toStrictEqual({ state: 'failed', reason: 'the browser did not allow reading PGSStats.json' });
-  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: true });
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'the browser did not allow reading PGSharp' });
+  expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: true });
 });
 
-test('a kept file that can no longer be read says why, and the rows stay', async () => {
-  const { file, handle } = picked();
-  picker(handle);
+test('an export that can no longer be read says why, and the rows stay', async () => {
+  const { file, folder } = picked();
+  picker(folder);
 
   const store = new InventoryStore(phones);
   await store.pick();
@@ -1133,15 +1198,15 @@ test('a kept file that can no longer be read says why, and the rows stay', async
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
 });
 
-test('Forget drops the kept file with the rows, so the next visit reads nothing', async () => {
-  const { handle } = picked();
-  picker(handle);
+test('Forget drops the kept folder with the rows, so the next visit reads nothing', async () => {
+  const { folder } = picked();
+  picker(folder);
 
   const store = new InventoryStore(phones);
   await store.pick();
   await store.clear();
 
-  expect(store.file).toBeNull();
+  expect(store.folder).toBeNull();
   expect(keptPick).toBeNull();
 
   mocks.parseSnapshot.mockClear();
@@ -1149,13 +1214,13 @@ test('Forget drops the kept file with the rows, so the next visit reads nothing'
   await next.checkFile();
 
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
-  expect(next.file).toBeNull();
+  expect(next.folder).toBeNull();
 });
 
-test('a check that a Forget overtook neither reads the file nor keeps it', async () => {
-  const { file, handle } = picked();
-  picker(handle);
-  keptPick = { handle, modified: 1 };
+test('a check that a Forget overtook neither reads the export nor keeps the folder', async () => {
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
   file.modified = 2;
 
   let release = () => {};
@@ -1164,49 +1229,49 @@ test('a check that a Forget overtook neither reads the file nor keeps it', async
   const store = new InventoryStore(phones);
   const checking = store.checkFile();
 
-  await vi.waitFor(() => expect(mocks.keptFile).toHaveBeenCalled());
+  await vi.waitFor(() => expect(mocks.keptFolder).toHaveBeenCalled());
   await store.clear();
   release();
   await checking;
 
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
-  expect(store.file).toBeNull();
+  expect(store.folder).toBeNull();
   expect(keptPick).toBeNull();
 });
 
-test('a browser that cannot keep a file never looks for one', async () => {
+test('a browser that cannot keep a folder never looks for one', async () => {
   const store = new InventoryStore(phones);
   await store.checkFile();
   await store.clear();
 
-  expect(mocks.keptFile).not.toHaveBeenCalled();
-  expect(mocks.keepFile).not.toHaveBeenCalled();
+  expect(mocks.keptFolder).not.toHaveBeenCalled();
+  expect(mocks.keepFolder).not.toHaveBeenCalled();
 });
 
-test('a check while the picker is open leaves the pick to read the file', async () => {
-  const { handle } = picked();
-  picker(handle);
+test('a check while the picker is open leaves the pick to read the export', async () => {
+  const { folder } = picked();
+  picker(folder);
 
-  let choose: (picked: FileSystemFileHandle) => void = () => {};
-  mocks.pickFile.mockReturnValue(new Promise((resolve) => (choose = resolve)));
+  let choose: (picked: FileSystemDirectoryHandle) => void = () => {};
+  mocks.pickFolder.mockReturnValue(new Promise((resolve) => (choose = resolve)));
 
   const store = new InventoryStore(phones);
   const picking = store.pick();
 
   // Closing Android's picker brings the page back into view before the pick has its file.
   await store.checkFile();
-  choose(handle);
+  choose(folder);
   await picking;
 
   expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
-  expect(keptPick).toStrictEqual({ handle, modified: 1 });
+  expect(keptPick).toStrictEqual({ folder, modified: 1 });
 });
 
-test('a check while Refresh asks the browser leaves the Refresh to read the file', async () => {
-  const { file, handle } = picked();
-  picker(handle);
-  keptPick = { handle, modified: 1 };
+test('a check while Refresh asks the browser leaves the Refresh to read the export', async () => {
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
   file.permission = 'prompt';
 
   const store = new InventoryStore(phones);
@@ -1221,13 +1286,13 @@ test('a check while Refresh asks the browser leaves the Refresh to read the file
   await refreshing;
 
   expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
-  expect(store.file).toStrictEqual({ name: 'PGSStats.json', asks: false });
+  expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
 });
 
-test('a check leaves a phone read under way to finish, and the next check reads the changed file', async () => {
-  const { file, handle } = picked();
-  picker(handle);
-  keptPick = { handle, modified: 1 };
+test('a check leaves a phone read under way to finish, and the next check reads the changed export', async () => {
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
   file.modified = 2;
 
   const store = new InventoryStore(phones);
@@ -1246,15 +1311,15 @@ test('a check leaves a phone read under way to finish, and the next check reads 
   await store.checkFile();
 
   expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('the export');
-  expect(keptPick).toStrictEqual({ handle, modified: 2 });
+  expect(keptPick).toStrictEqual({ folder, modified: 2 });
 });
 
 test('a check leaves an open prompt over a different trainer for the reader to answer', async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
 
-  const { file, handle } = picked();
-  picker(handle);
-  keptPick = { handle, modified: 1 };
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
   file.modified = 2;
 
   const store = new InventoryStore(phones);
@@ -1273,19 +1338,19 @@ test('a check leaves an open prompt over a different trainer for the reader to a
   expect(store.trainer).toEqual({ name: 'Bob' });
 });
 
-test("a computer's browser keeps no file, even one that could: no game there updates it", async () => {
-  picker(picked().handle);
+test("a computer's browser keeps no folder, even one that could: no game there updates it", async () => {
+  picker(picked().folder);
   vi.stubGlobal('navigator', {
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0',
     maxTouchPoints: 0,
   });
-  keptPick = { handle: picked().handle, modified: 1 };
+  keptPick = { folder: picked().folder, modified: 1 };
 
   const store = new InventoryStore(phones);
   await store.checkFile();
   await store.clear();
 
-  expect(mocks.keptFile).not.toHaveBeenCalled();
-  expect(mocks.keepFile).not.toHaveBeenCalled();
-  expect(store.file).toBeNull();
+  expect(mocks.keptFolder).not.toHaveBeenCalled();
+  expect(mocks.keepFolder).not.toHaveBeenCalled();
+  expect(store.folder).toBeNull();
 });

@@ -129,10 +129,10 @@ test('a pill names the category of a term that says little on its own', () => {
 });
 
 test('a pill says in words what the mark in front of the reader’s own text asks for', () => {
-  expect(leafLabel(named('@1acid'))).toBe('Fast move: acid');
-  expect(leafLabel(named('@2Hydro Pump'))).toBe('First charged move: Hydro Pump');
-  expect(leafLabel(named('@3crunch'))).toBe('Second charged move: crunch');
-  expect(leafLabel(named('@4future'))).toBe('Plus move: future');
+  expect(leafLabel(named('@1acid'))).toBe('Fast Move: acid');
+  expect(leafLabel(named('@2Hydro Pump'))).toBe('First Charged Move: Hydro Pump');
+  expect(leafLabel(named('@3crunch'))).toBe('Second Charged Move: crunch');
+  expect(leafLabel(named('@4future'))).toBe('Plus Move: future');
   expect(leafLabel(named('@grass knot'))).toBe('Move: grass knot');
   expect(leafLabel(named('#keepers'))).toBe('Tag: keepers');
   expect(leafLabel(named('+eevee'))).toBe('Family: eevee');

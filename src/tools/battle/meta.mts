@@ -26,7 +26,7 @@ const PVPOKE = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data'
  * all at 52% or more of Rock Slide's uses, and Marowak drops Return at 19.5% of Bone Club's. A starting point, to be
  * tuned against what logged battles show opponents throwing.
  */
-export const PLAUSIBLE = 0.2;
+const PLAUSIBLE = 0.2;
 
 /** What a species is allowed for having in a league, by the game master's names. */
 export interface Moveset {

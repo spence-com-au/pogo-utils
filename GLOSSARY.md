@@ -96,7 +96,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Inventory and phone
 
-- **Background name:** Which background a Pokémon shows, such as `MLB 8 2024`, read off the card's name in the game's
+- **Background name:** Which background a Pokémon shows, such as `2024 MLB 8`, read off the card's name in the game's
   `LocationCard` enum, since the game's own text names none. Its _kind_ is Location or Event, its _picture_ is the one
   the game master's `imageUrl` names, and its _effect_ is the animation its `vfxAddress` names, which the game plays
   over the picture. Its _art_ is what the site draws behind the Pokémon on its card: a still of the effect where the
@@ -108,7 +108,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   `safari_city_2026_munich_title`, from the export's `originEvents`. Its **event title** is how Search offers it, such
   as `Safari City 2026 Munich`, made from the key's own letters so `event(…)` still finds it.
 - **Held shell:** One `adb shell` kept open for many commands.
-- **Kept export:** On Android, the export file the reader picked, kept as a file handle and read again each visit.
+- **Kept folder:** On Android, the folder the reader picked that PGSharp writes the export to, kept as a folder handle.
+  The export in it is found by name and read again whenever it changes, since PGSharp writes each one as a new file.
 - **Origin:** How a Pokémon was obtained, from the export's `ORIGINS` (wild, egg, raid, quest, …). Search's origin terms
   name the same things in the game's words: `hatched`, `research`, `rocket`.
 - **Pokédex walk:** `pnpm inventory dex`, which pages through the game's Pokédex by screenshot and OCR. Each **tile** is

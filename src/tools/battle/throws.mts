@@ -84,7 +84,7 @@ export interface Threat {
 }
 
 /** What the opponent threatens us with as `facing` it, under the league's CP `cap`, `undefined` while it is unread. */
-export function threatOf(
+function threatOf(
   battle: Battle,
   data: GameData,
   meta: Meta | null | undefined,
@@ -112,7 +112,7 @@ export function threatOf(
       ? { faints: true, why: "the league's cap unread" }
       : wouldFaint(data, facing.own, facing.opponent, health.own, cap, {
           meta,
-          seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
+          seen: battle.theirSeenMoves,
           affordable,
           stages: battle.stages,
         });
@@ -144,7 +144,7 @@ export function threatOf(
     !(verdict.faints && verdict.afforded !== undefined)
       ? wouldFaint(data, facing.own, facing.opponent, health.own, cap ?? null, {
           meta,
-          seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
+          seen: battle.theirSeenMoves,
           affordable: affordable + estimate.gain,
           stages: battle.stages,
         })
@@ -173,7 +173,7 @@ export function threatOf(
  * Settles the throw tapped and not yet seen to play, `lit` the buttons lit on this frame: played, its stages moved and
  * its energy spent, or dropped, its button lit again. Answers whether it is taken to be playing.
  */
-export function settleThrow(
+function settleThrow(
   battle: Battle,
   data: GameData,
   lit: readonly number[],
@@ -482,7 +482,7 @@ export function choose(
             left: battle.left.opponent,
             steps: { ours: battle.hits.step, theirs: battle.energy.step },
             estimate: raised,
-            seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
+            seen: battle.theirSeenMoves,
             fast: ours?.fast,
           },
           meta,

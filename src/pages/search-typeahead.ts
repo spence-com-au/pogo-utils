@@ -1,0 +1,508 @@
+/**
+ * The Search page's box as text: what the reader types, what it is offered at the caret, and when it is read.
+ *
+ * The page holds the pills; this holds the other form of the box. While the reader types it keeps their own text
+ * (`raw`), offers the word at the caret what it could become (`complete.js`) and reads the text back into the tree once
+ * they pause or leave. Nothing here draws: the page draws the box from what this hands back.
+ */
+
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+
+import type { GameData } from '../core/game-master.mts';
+import { clausesOf } from '../search/clauses.js';
+import {
+  awaiting,
+  browse,
+  finished,
+  hint,
+  joined,
+  keptBy,
+  offers,
+  possible,
+  restOf,
+  startsClause,
+  stepped,
+  tabbed,
+  taken,
+  wordAt,
+  type Completion,
+  type Owned,
+  type Word,
+} from '../search/complete.js';
+import { expanded, type Lookup } from '../search/filters.js';
+import { asLayout, laidOut, layoutOf } from '../search/layout.js';
+import { read } from '../search/parse.js';
+import { emptyState } from '../search/query.js';
+import type { Judge } from '../search/stand-in.js';
+import type { Node } from '../search/tree.js';
+import type { Row } from '../tools/inventory/snapshot.mts';
+
+/**
+ * How long a reader has to stop typing in the box before what is there is read, in milliseconds. Long enough to sit
+ * between the keys of a word, short enough that a pause to look at the results finds them up to date.
+ */
+const IDLE = 800;
+
+/** What the space under the box says once a row is taken: how to go on to another term. */
+const NEXT = 'Type `&` to add another term, or `,` to match either.';
+
+/** What the box offers names from, and what it is told about the page it sits in. */
+export interface TypeaheadInputs {
+  /** Whether the box is being typed in, which is the text field rather than the pills. */
+  editing: boolean;
+  setEditing: (editing: boolean) => void;
+
+  /** The tree a typed query reads as, put in place of the one there. */
+  setTree: (tree: Node) => void;
+
+  /** The digits being typed in a span's box, which a read of the text leaves behind. */
+  dropTyped: () => void;
+
+  /** What each filter's name holds. */
+  known: Lookup;
+
+  /** Each filter's name a search can hold: what the box offers inside the brackets of `filter(…)`. */
+  named: readonly string[];
+
+  /** The arrangement spelled out, which the box starts from where the reader has no text of their own. */
+  unshortened: string;
+
+  /** The export's Pokémon, the game data and the judge over them, and the names the box offers from them. */
+  rows: readonly Row[] | null;
+  data: GameData | null;
+  judge: Judge | null;
+  owned: Owned;
+}
+
+export function useTypeahead({
+  editing,
+  setEditing,
+  setTree,
+  dropTyped,
+  known,
+  named,
+  unshortened,
+  rows,
+  data,
+  judge,
+  owned,
+}: TypeaheadInputs) {
+  /**
+   * The reader's own text in the box: what they are typing, or what they typed last and want kept for next time where
+   * that is a different thing from what the game sees. Why a piece of state is worth it: the composed string has any
+   * brackets rewritten out, and this keeps them, so the next time the box is typed in it shows them again. A pill
+   * edit, `arrange` or a fragment load is the only thing that replaces it, since the typed form no longer describes the
+   * tree: `arrange` with a built-in filter's own text, the others with nothing.
+   */
+  const [raw, setRaw] = useState('');
+
+  /** Why the text in the box cannot be read as a query. Null while it reads cleanly. */
+  const [rawError, setRawError] = useState<string | null>(null);
+
+  /** The rows offered for the word at the caret, which word that is, and the row the arrow keys or Tab are on. */
+  const [offered, setOffered] = useState<readonly Completion[]>([]);
+  const [word, setWord] = useState<Word | null>(null);
+  const [active, setActive] = useState(-1);
+
+  /**
+   * Whether a row was just taken and nothing typed since, when the space under the box says how to add another term:
+   * the list has closed, and a reader who has not met `&` has nothing on screen to tell them what comes next.
+   */
+  const [picked, setPicked] = useState(false);
+
+  /** Where the caret goes once the box has drawn the text it belongs in: into a box just opened, or after a row. */
+  const [caretAt, setCaretAt] = useState<number | null>(null);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const tintsRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  /** *Type to add*, which a keyboard reader leaving the box with Enter or Escape lands back on. */
+  const addRef = useRef<HTMLButtonElement>(null);
+  const refocusRef = useRef(false);
+
+  /** The pause `IDLE` is waiting out in the box, if one is running. */
+  const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /**
+   * The names the last atom was offered from, and what narrowed them: typing a value changes nothing beside the atom,
+   * so the export is judged again only once the caret is in another atom or the rest of the query changes.
+   */
+  const keptRef = useRef<{ judge: Judge; rest: string; owned: Owned } | null>(null);
+
+  useEffect(() => {
+    document.getElementById(`suggestion-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+
+  /**
+   * An atom's values offered again once what they come from changes under the caret: the game master landing after the
+   * reader has already typed `costume(`, or an export opened while they type.
+   */
+  useEffect(() => {
+    const input = inputRef.current;
+
+    if (input !== null && word?.atom !== undefined) {
+      offer(input.value, input.selectionStart ?? input.value.length, false);
+    }
+  }, [owned]);
+
+  /**
+   * The caret put where it was asked for, once the text it belongs in is in the box. A layout effect, so the reader
+   * never sees a frame with the caret at the end of a word it was meant to sit in front of.
+   */
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+
+    if (caretAt !== null && input !== null) {
+      input.focus();
+      input.setSelectionRange(caretAt, caretAt);
+      setCaretAt(null);
+    }
+  }, [caretAt]);
+
+  /** The tints held under the words they tint, however far the box has scrolled along a string longer than itself. */
+  useLayoutEffect(() => {
+    if (tintsRef.current !== null && inputRef.current !== null) {
+      tintsRef.current.scrollLeft = inputRef.current.scrollLeft;
+    }
+  });
+
+  /** A keyboard reader who left the box with Enter or Escape put back on *Type to add*, rather than on the page. */
+  useEffect(() => {
+    if (!editing && refocusRef.current) {
+      refocusRef.current = false;
+      addRef.current?.focus();
+    }
+  }, [editing]);
+
+  // A pause outliving the page would read a query into a box nobody is looking at.
+  useEffect(() => settle, []);
+
+  function closeList() {
+    setOffered([]);
+    setWord(null);
+    setActive(-1);
+    setPicked(false);
+  }
+
+  /**
+   * The rows for the word at the caret. A word not yet started is offered the kinds where the reader asked — opening
+   * the box, an arrow key, emptying the box, or a joiner just typed (`startsClause`) — and not elsewhere, or a caret
+   * moved back into the spaces of a query would cover the page with them.
+   */
+  function offer(text: string, caret: number, asked: boolean) {
+    const at = wordAt(text, caret);
+
+    setWord(at);
+    setOffered(offers(at, { ...ownedAround(text, at), filter: named }, asked || startsClause(text, caret)));
+    setActive(-1);
+    setPicked(false);
+  }
+
+  /**
+   * The names an atom at the caret is offered from: those on the Pokémon the rest of the query finds, where it narrows
+   * the atom, and the whole export's where it does not. A Pokémon the judge cannot answer for is kept, as the search
+   * may find it. With no export open, those of the game master's that the rest allows.
+   */
+  function ownedAround(text: string, at: Word | null): Owned {
+    const rest = at === null ? null : restOf(text, at);
+
+    if (rest !== null && rows === null) {
+      return possible(data, expanded(rest, known));
+    }
+
+    if (rest === null || rows === null || judge === null) {
+      return owned;
+    }
+
+    const asked = expanded(rest, known);
+    const key = JSON.stringify(asked);
+    const was = keptRef.current;
+
+    if (was?.judge === judge && was.rest === key) {
+      return was.owned;
+    }
+
+    const kept = keptBy(rows.filter((row) => judge(asked, row) !== 'no'));
+
+    keptRef.current = { judge, rest: key, owned: kept };
+
+    return kept;
+  }
+
+  /**
+   * A kind's rows in place of the list of kinds, or the kinds back in place of a kind's rows, the word at the caret
+   * left as it is. Opened from the keyboard, the arrow keys go on from where they were: on a kind's first row going in,
+   * and on the kind just left coming back out. A pointer has nothing for the keyboard to go on from.
+   */
+  function show(kind: string, keyed: boolean) {
+    const left = offered[1]?.kind;
+    const next = browse(kind);
+
+    setOffered(next);
+    setActive(!keyed ? -1 : kind === '' ? next.findIndex((row) => row.opens === left) : 1);
+
+    if (listRef.current !== null) {
+      listRef.current.scrollTop = 0;
+    }
+  }
+
+  /**
+   * A typed query put in the box in place of whatever was there, once the reader stops typing or leaves the box.
+   * Replacing rather than merging, because a reader writing a whole search means that search. `replaceQuery` is
+   * `replaceState` (`router.js`), so the link in the address bar follows along and the browser's Back button leaves the
+   * page rather than stepping back through every query.
+   *
+   * **Not on every keystroke**, because nearly every keystroke is a query half written: `(pika` is a refusal. Said as
+   * each key landed, the refusal was under the box from the first character a reader typed, telling them off for a
+   * query they had not finished. So the box waits for a pause or a blur before it reads anything, a keystroke takes the
+   * last refusal away, and a joiner left at the end is read as the start of another clause rather than a mistake.
+   *
+   * **A query that does not read leaves the pills as they were**, the refusal said under the box and the results going
+   * on showing the last query that read. An emptied box clears the pills, since that is the only way the box has to say
+   * it wants nothing.
+   *
+   * Not through `arrange`, which would wipe `raw` — the reader is the one driving the tree, so their typed form stays
+   * as it is and the next time they type it shows again.
+   */
+  function importTyped(text: string) {
+    const done = finished(text);
+
+    if (done.trim() === '') {
+      setRawError(null);
+      setTree(emptyState().tree);
+      dropTyped();
+
+      return;
+    }
+
+    const { tree, error: readError } = read(done);
+    const laid = tree === null ? null : asLayout(tree);
+
+    // A tree that parsed but will not lay out is one spreading past what a search box takes, which the composer says.
+    // Of the tree as laid out, the one measured: tidying can take out a bracket the tree as typed fits by.
+    setRawError(tree === null ? readError : laid === null ? clausesOf(laidOut(tree), known).error : null);
+
+    if (laid !== null) {
+      setTree(layoutOf(laid));
+      dropTyped();
+    }
+  }
+
+  /** Calls off the pause before the box is read, if one is running. */
+  function settle() {
+    if (idleRef.current !== null) {
+      clearTimeout(idleRef.current);
+      idleRef.current = null;
+    }
+  }
+
+  /**
+   * New text in the box, read once the reader pauses. A pause with the caret between the brackets of an empty atom
+   * waits for the next one, the reader having taken an atom's row and not yet typed its value; leaving the box reads it
+   * all the same.
+   */
+  function typeText(text: string) {
+    setRaw(text);
+    setRawError(null);
+    settle();
+
+    const pause = () => {
+      idleRef.current = setTimeout(() => {
+        if (awaiting(text, inputRef.current?.selectionStart ?? text.length)) {
+          pause();
+        } else {
+          idleRef.current = null;
+          importTyped(text);
+        }
+      }, IDLE);
+    };
+
+    pause();
+  }
+
+  /**
+   * The box turned to text, with the caret at the end of an `&` waiting for the next clause and the catalogue offered
+   * for it. Seeded from the arrangement spelled out only where the reader has no text of their own, so brackets they
+   * typed last time come back with them. *Compact*'s rewrites are deliberately left out — seeding from `query` with it
+   * on would hand `charmander` → `4` back to the next read and replace the pill.
+   *
+   * Text that was refused gets no `&`: the reader is coming back to mend it, and one after an open `(pika` would land
+   * inside the bracket.
+   */
+  function startTyping() {
+    const seed = raw === '' ? unshortened : raw;
+    const text = rawError === null ? joined(seed) : seed;
+
+    setRaw(text);
+    setEditing(true);
+    setCaretAt(text.length);
+    offer(text, text.length, true);
+  }
+
+  /**
+   * The box back to pills: whatever is still waiting to be read is read now, and the `&` that was waiting for a clause
+   * that never came is dropped, as is a `cp` or an `@1` left without its number or its move.
+   */
+  function stopTyping() {
+    if (idleRef.current !== null) {
+      settle();
+      importTyped(raw);
+    }
+
+    setRaw(finished(raw));
+    setEditing(false);
+    closeList();
+  }
+
+  /**
+   * A row taken in place of the word it was offered for, or the list a kind's row opens. An atom's row leaves the caret
+   * between its brackets, where the list goes straight on to the values it could hold, or says what goes there, and a
+   * range's or a move slot's leaves it where the number or the move goes, and says what that looks like.
+   */
+  function take(row: Completion, keyed = false) {
+    if (row.opens !== undefined) {
+      show(row.opens, keyed);
+
+      return;
+    }
+
+    if (word === null) {
+      closeList();
+
+      return;
+    }
+
+    const after = taken(raw, word, row);
+    const next = wordAt(after.text, after.caret);
+
+    typeText(after.text);
+    setCaretAt(after.caret);
+
+    if (next?.atom !== undefined) {
+      offer(after.text, after.caret, true);
+    } else if (hint(after.text, next) !== undefined) {
+      // A range or a move slot, which wants its number or its move next: no rows, and what goes there said under them.
+      setOffered([]);
+      setWord(next);
+      setActive(-1);
+      setPicked(false);
+    } else {
+      closeList();
+      setPicked(true);
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+
+    if (step !== 0) {
+      event.preventDefault();
+
+      if (offered.length === 0) {
+        offer(raw, inputRef.current?.selectionStart ?? raw.length, true);
+      } else {
+        setActive(stepped(active, step, offered.length));
+      }
+
+      return;
+    }
+
+    // Into the rows and down them, or back up with Shift; past either end the focus leaves the box as Tab would.
+    if (event.key === 'Tab') {
+      const next = tabbed(active, event.shiftKey, offered.length);
+
+      if (next !== undefined) {
+        event.preventDefault();
+        setActive(next);
+      } else if (idleRef.current !== null) {
+        /*
+         * Leaving the box: whatever is still waiting to be read is read now rather than on the blur, since the browser
+         * picks the next button as the key lands, and *Copy* and *Save* are off until there is a search to copy or
+         * save. Preact draws the change in a microtask, which runs before the browser moves the focus.
+         */
+        settle();
+        importTyped(raw);
+      }
+
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+
+      const row = offered[active];
+
+      if (row) {
+        take(row, true);
+      } else {
+        refocusRef.current = true;
+        inputRef.current?.blur();
+      }
+
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+
+      // Out of a kind's rows and back to the kinds, before the list closes and the box is left.
+      if (offered[0]?.opens === '') {
+        show('', true);
+      } else if (offered.length > 0) {
+        closeList();
+      } else {
+        refocusRef.current = true;
+        inputRef.current?.blur();
+      }
+
+      return;
+    }
+
+    // A caret moved off the word the list was offered for would have a row replace the wrong text.
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      closeList();
+    }
+  }
+
+  const activeRow = offered[active];
+
+  return {
+    raw,
+    setRaw,
+    rawError,
+    setRawError,
+    offered,
+    active,
+    activeRow,
+
+    /**
+     * What is said under the list: the help of the row the keyboard is on, or, with no row to offer between an atom's
+     * brackets or after a range's phrase, what goes there.
+     */
+    footer: activeRow?.help ?? (offered.length === 0 ? (hint(raw, word) ?? (picked ? NEXT : undefined)) : undefined),
+
+    inputRef,
+    tintsRef,
+    listRef,
+    addRef,
+    closeList,
+    offer,
+    take,
+    onKeyDown,
+    typeText,
+    startTyping,
+    stopTyping,
+
+    /**
+     * The box emptied, its list closed and the pause before it is read called off. A pasted link and Clear each want
+     * all of it, or the box would go on holding what it held before.
+     */
+    reset() {
+      setRaw('');
+      setRawError(null);
+      closeList();
+      settle();
+    },
+  };
+}
