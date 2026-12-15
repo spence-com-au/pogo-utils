@@ -66,17 +66,6 @@
     "added": "2026-11-30T23:38:07.976Z"
   },
   {
-    "eventID": "december-communityday2026",
-    "name": "December Community Day 2026",
-    "eventType": "community-day",
-    "heading": "Community Day",
-    "link": "https://leekduck.com/events/december-communityday2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-12-12-december-communityday2026/december-2026-community-day.jpg",
-    "start": "2026-12-12T14:00:00.000",
-    "end": "2026-12-13T17:00:00.000",
-    "added": "2026-11-10T04:18:09.675Z"
-  },
-  {
     "eventID": "duolingo-timed-research-2026",
     "name": "Pokémon GO and Duolingo Timed Research",
     "eventType": "timed-research",
@@ -242,6 +231,17 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
+    "eventID": "gone-fishing-2027",
+    "name": "Gone Fishing",
+    "eventType": "event",
+    "heading": "Event",
+    "link": "https://leekduck.com/events/gone-fishing-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
+    "start": "2027-01-19T10:00:00.000",
+    "end": "2027-01-25T20:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
     "eventID": "ho-oh-in-5-star-raid-battles-december-2026",
     "name": "Ho-Oh in 5-star Raid Battles",
     "eventType": "raid-battles",
@@ -330,6 +330,50 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
+    "eventID": "max-mondays-2027-01-04",
+    "name": "Dynamax Roggenrola during Max Monday",
+    "eventType": "max-mondays",
+    "heading": "Max Mondays",
+    "link": "https://leekduck.com/events/max-mondays-2027-01-04/",
+    "image": "https://cdn.leekduck.com/assets/img/events/max-battles-kanto.jpg",
+    "start": "2027-01-04T06:00:00.000",
+    "end": "2027-01-04T21:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "max-mondays-2027-01-11",
+    "name": "Dynamax Slowpoke during Max Monday",
+    "eventType": "max-mondays",
+    "heading": "Max Mondays",
+    "link": "https://leekduck.com/events/max-mondays-2027-01-11/",
+    "image": "https://cdn.leekduck.com/assets/img/events/max-battles-kanto.jpg",
+    "start": "2027-01-11T06:00:00.000",
+    "end": "2027-01-11T21:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "max-mondays-2027-01-18",
+    "name": "Dynamax Mareanie during Max Monday",
+    "eventType": "max-mondays",
+    "heading": "Max Mondays",
+    "link": "https://leekduck.com/events/max-mondays-2027-01-18/",
+    "image": "https://cdn.leekduck.com/assets/img/events/max-battles-kanto.jpg",
+    "start": "2027-01-18T06:00:00.000",
+    "end": "2027-01-18T21:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "max-mondays-2027-01-25",
+    "name": "Dynamax Trapinch during Max Monday",
+    "eventType": "max-mondays",
+    "heading": "Max Mondays",
+    "link": "https://leekduck.com/events/max-mondays-2027-01-25/",
+    "image": "https://cdn.leekduck.com/assets/img/events/max-battles-kanto.jpg",
+    "start": "2027-01-25T06:00:00.000",
+    "end": "2027-01-25T21:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
     "eventID": "mega-falinks-in-mega-raids-december-2026",
     "name": "Mega Falinks in Mega Raids",
     "eventType": "raid-battles",
@@ -363,6 +407,39 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
+    "eventID": "mega-latias-in-mega-raids-january-2027",
+    "name": "Mega Latias in Mega Raids",
+    "eventType": "raid-battles",
+    "heading": "Raid Battles",
+    "link": "https://leekduck.com/events/mega-latias-in-mega-raids-january-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/mega-latios-mega-latias.jpg",
+    "start": "2027-01-13T06:00:00.000",
+    "end": "2027-01-19T22:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "mega-latios-in-mega-raids-january-2027",
+    "name": "Mega Latios in Mega Raids",
+    "eventType": "raid-battles",
+    "heading": "Raid Battles",
+    "link": "https://leekduck.com/events/mega-latios-in-mega-raids-january-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/mega-latios-mega-latias.jpg",
+    "start": "2027-01-06T06:00:00.000",
+    "end": "2027-01-12T22:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "mega-mawile-in-mega-raids-january-2027",
+    "name": "Mega Mawile in Mega Raids",
+    "eventType": "raid-battles",
+    "heading": "Raid Battles",
+    "link": "https://leekduck.com/events/mega-mawile-in-mega-raids-january-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/mega-default.jpg",
+    "start": "2027-01-20T06:00:00.000",
+    "end": "2027-01-26T22:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
     "eventID": "mega-skarmory-in-mega-raids-december-2026",
     "name": "Mega Skarmory in Mega Raids",
     "eventType": "raid-battles",
@@ -372,6 +449,17 @@
     "start": "2026-12-16T06:00:00.000",
     "end": "2026-12-22T22:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
+  },
+  {
+    "eventID": "mega-steelix-in-mega-raids-january-2027",
+    "name": "Mega Steelix in Mega Raids",
+    "eventType": "raid-battles",
+    "heading": "Raid Battles",
+    "link": "https://leekduck.com/events/mega-steelix-in-mega-raids-january-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/mega-default.jpg",
+    "start": "2027-01-27T06:00:00.000",
+    "end": "2027-02-02T22:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
   },
   {
     "eventID": "minior-showers-eta-aquariids-2027",
@@ -528,6 +616,50 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
+    "eventID": "pokemonspotlighthour2027-01-07",
+    "name": "Machop Spotlight Hour",
+    "eventType": "pokemon-spotlight-hour",
+    "heading": "Pokémon Spotlight Hour",
+    "link": "https://leekduck.com/events/pokemonspotlighthour2027-01-07/",
+    "image": "https://cdn.leekduck.com/assets/img/events/pokemonspotlighthour.jpg",
+    "start": "2027-01-07T18:00:00.000",
+    "end": "2027-01-07T19:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "pokemonspotlighthour2027-01-14",
+    "name": "Shroomish Spotlight Hour",
+    "eventType": "pokemon-spotlight-hour",
+    "heading": "Pokémon Spotlight Hour",
+    "link": "https://leekduck.com/events/pokemonspotlighthour2027-01-14/",
+    "image": "https://cdn.leekduck.com/assets/img/events/pokemonspotlighthour.jpg",
+    "start": "2027-01-14T18:00:00.000",
+    "end": "2027-01-14T19:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "pokemonspotlighthour2027-01-21",
+    "name": "Goldeen, Remoraid, and Finneon Spotlight Hour",
+    "eventType": "pokemon-spotlight-hour",
+    "heading": "Pokémon Spotlight Hour",
+    "link": "https://leekduck.com/events/pokemonspotlighthour2027-01-21/",
+    "image": "https://cdn.leekduck.com/assets/img/events/pokemonspotlighthour.jpg",
+    "start": "2027-01-21T18:00:00.000",
+    "end": "2027-01-21T19:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "pokemonspotlighthour2027-01-28",
+    "name": "Stunky Spotlight Hour",
+    "eventType": "pokemon-spotlight-hour",
+    "heading": "Pokémon Spotlight Hour",
+    "link": "https://leekduck.com/events/pokemonspotlighthour2027-01-28/",
+    "image": "https://cdn.leekduck.com/assets/img/events/pokemonspotlighthour.jpg",
+    "start": "2027-01-28T18:00:00.000",
+    "end": "2027-01-28T19:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
     "eventID": "raid-day-february-2027",
     "name": "Raid Day",
     "eventType": "raid-day",
@@ -572,6 +704,72 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
+    "eventID": "raidhour20270106",
+    "name": "Mega Latios Raid Hour",
+    "eventType": "raid-hour",
+    "heading": "Raid Hour",
+    "link": "https://leekduck.com/events/raidhour20270106/",
+    "image": "https://cdn.leekduck.com/assets/img/events/raidhour.jpg",
+    "start": "2027-01-06T18:00:00.000",
+    "end": "2027-01-06T19:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "raidhour20270113",
+    "name": "Mega Latias Raid Hour",
+    "eventType": "raid-hour",
+    "heading": "Raid Hour",
+    "link": "https://leekduck.com/events/raidhour20270113/",
+    "image": "https://cdn.leekduck.com/assets/img/events/raidhour.jpg",
+    "start": "2027-01-13T18:00:00.000",
+    "end": "2027-01-13T19:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "raidhour20270120",
+    "name": "Raikou, Entei, and Suicune Raid Hour",
+    "eventType": "raid-hour",
+    "heading": "Raid Hour",
+    "link": "https://leekduck.com/events/raidhour20270120/",
+    "image": "https://cdn.leekduck.com/assets/img/events/raidhour.jpg",
+    "start": "2027-01-20T18:00:00.000",
+    "end": "2027-01-20T19:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "raidhour20270127",
+    "name": "Reshiram Raid Hour",
+    "eventType": "raid-hour",
+    "heading": "Raid Hour",
+    "link": "https://leekduck.com/events/raidhour20270127/",
+    "image": "https://cdn.leekduck.com/assets/img/events/raidhour.jpg",
+    "start": "2027-01-27T18:00:00.000",
+    "end": "2027-01-27T19:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "raikou-entei-suicune-in-5-star-raid-battles-january-2027",
+    "name": "Raikou, Entei, and Suicune in 5-star Raid Battles",
+    "eventType": "raid-battles",
+    "heading": "Raid Battles",
+    "link": "https://leekduck.com/events/raikou-entei-suicune-in-5-star-raid-battles-january-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/ultrabonusbeasts.jpg",
+    "start": "2027-01-20T06:00:00.000",
+    "end": "2027-01-26T22:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
+    "eventID": "reshiram-in-5-star-raid-battles-january-2027",
+    "name": "Reshiram in 5-star Raid Battles",
+    "eventType": "raid-battles",
+    "heading": "Raid Battles",
+    "link": "https://leekduck.com/events/reshiram-in-5-star-raid-battles-january-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/reshiram.jpg",
+    "start": "2027-01-27T06:00:00.000",
+    "end": "2027-02-02T22:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
+  },
+  {
     "eventID": "season-25-daydream-destinations",
     "name": "Daydream Destinations",
     "eventType": "season",
@@ -592,6 +790,17 @@
     "start": "2026-12-02T06:00:00.000",
     "end": "2027-01-05T22:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
+  },
+  {
+    "eventID": "shadow-palkia-in-shadow-raids-january-2027",
+    "name": "Shadow Palkia in Shadow Raids",
+    "eventType": "raid-battles",
+    "heading": "Raid Battles",
+    "link": "https://leekduck.com/events/shadow-palkia-in-shadow-raids-january-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/palkiaraid.jpg",
+    "start": "2027-01-06T06:00:00.000",
+    "end": "2027-02-02T22:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
   },
   {
     "eventID": "super-mega-raid-day-january-2027",
@@ -658,5 +867,16 @@
     "start": "2026-12-22T10:00:00.000",
     "end": "2026-12-28T20:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
+  },
+  {
+    "eventID": "winter-marathon-warming-up-2027",
+    "name": "Winter Marathon: Warming Up",
+    "eventType": "event",
+    "heading": "Event",
+    "link": "https://leekduck.com/events/winter-marathon-warming-up-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
+    "start": "2027-01-05T10:00:00.000",
+    "end": "2027-01-11T20:00:00.000",
+    "added": "2026-12-15T22:09:30.375Z"
   }
 ]
