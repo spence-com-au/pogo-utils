@@ -198,6 +198,7 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
   'HONGKONG': 'Hong Kong',
   'JERSEYCITY': 'Jersey City',
   'JP': 'Japan',
+  'KR': 'South Korea',
   'LASVEGAS': 'Las Vegas',
   'LATAM': 'LATAM',
   'LATW': 'LATW',
@@ -248,6 +249,11 @@ const CARD_NAMES: Readonly<Record<string, string>> = {
   // Read `Extra 2025 1` off the card, but its picture and effect are both 2026's.
   LC_SPECIALBACKGROUND_EXTRA_2025_01: 'Festival of Colors 2026',
   LC_SPECIALBACKGROUND_PTR_001: 'Duolingo',
+
+  // Each team by the name the game gives it, rather than its colour: `sb_TeamLeader_blue` is Blanche's.
+  LC_SPECIALBACKGROUND_TEAM_BLUE: 'Team Mystic',
+  LC_SPECIALBACKGROUND_TEAM_RED: 'Team Valor',
+  LC_SPECIALBACKGROUND_TEAM_YELLOW: 'Team Instinct',
 
   // The National Trust's places, each the one its card's picture names: `lc_nationalTrust_angleseyAbbey`.
   LC_NT_1: 'National Trust Anglesey Abbey',
