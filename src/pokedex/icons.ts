@@ -44,8 +44,9 @@ export const STILL_DIR = 'backgrounds/';
  * measured against them, their pictures being missing from `pogo_assets`.
  *
  * The one that is not is `bgfx_10thAnniGlobe`'s, the 10th Anniversary's globe over a `DARK` picture, which Dittobase
- * has no still of. It is Serebii's (`serebii.net/pokemongo/locationcard/10thanniversarycelebration.jpg`), a phone's
- * screenshot, copied on 2026-12-16 with the status bar, the game's logo and the preview's close button painted out.
+ * has no still of. It is Bulbagarden Archives' `GO 10th Anniversary Celebration Mewtwo background.png`, a screenshot of
+ * the game's preview, saved by hand on 2026-12-16 since the site blocks automated downloads, and copied with the game's
+ * logo and the preview's close button painted out.
  */
 export const STILLS: Readonly<Record<string, string>> = {
   bgfx_Mega: 'sb-go-tour-2026-mega',
