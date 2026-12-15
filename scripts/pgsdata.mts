@@ -35,20 +35,21 @@ process.stdout.on('error', (error: NodeJS.ErrnoException) => {
   throw error;
 });
 
-const { values: options, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    password: { type: 'string' },
-    help: { type: 'boolean', default: false },
-  },
-});
-
-const [command = 'help', file, ...rest] = options.help ? [] : positionals;
-
 /** The synopsis out of this file's own header. */
 const USAGE = usageOf(import.meta.url);
 
+// Everything that can throw, `parseArgs` on a bad flag included, runs in here so the one `catch` below reports it.
 async function run() {
+  const { values: options, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      password: { type: 'string' },
+      help: { type: 'boolean', default: false },
+    },
+  });
+
+  const [command = 'help', file, ...rest] = options.help ? [] : positionals;
+
   if ((command !== 'to-json' && command !== 'to-dat') || file === undefined || rest.length) {
     (command === 'help' ? console.log : console.error)(USAGE);
     process.exitCode = command === 'help' ? 0 : 1;
