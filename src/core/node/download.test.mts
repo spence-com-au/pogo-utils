@@ -5,11 +5,11 @@
  * master the cache is seeded with, the week's grace reading each file without a word.
  */
 
-import { existsSync, mkdtempSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { ICON_BASE, STILL_DIR, STILLS } from '../../pokedex/icons.ts';
 import { DATA, siteGameMaster } from '../../testing/game-master.mts';
 import { encodePng } from '../png.mts';
@@ -23,13 +23,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** A directory of its own, so a test's files are the only ones in it, removed once the test finishes. */
+const scratch = () => {
+  const dir = mkdtempSync(join(tmpdir(), 'download-'));
+
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+
+  return dir;
+};
+
 /** The `Authorization` header `cached` sent for `url`, or null for none. */
 async function authorisation(url: string): Promise<string | null> {
   const fetch = vi.fn(async () => new Response('{}'));
   vi.stubGlobal('fetch', fetch);
   vi.spyOn(console, 'error').mockImplementation(() => {});
 
-  await cached(mkdtempSync(join(tmpdir(), 'download-')), 'file', url, true);
+  await cached(scratch(), 'file', url, true);
 
   const [[, init]] = fetch.mock.calls as unknown as [[string, RequestInit]];
 
@@ -64,9 +73,6 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** A decode that refuses an error page, as the two downloads of JSON do. */
 const json = (bytes: Buffer) => JSON.parse(String(bytes)) as unknown;
-
-/** A directory of its own, so a test's files are the only ones in it. */
-const scratch = () => mkdtempSync(join(tmpdir(), 'download-'));
 
 /** `file` in `dir` holding `text`, as it would be where it was last written `days` ago. */
 function aged(dir: string, file: string, text: string, days: number) {
@@ -226,7 +232,7 @@ const PLAYER_LEVEL = {
  * What `loadGameData` makes of a game master of exactly `templates`, with the cache seeded so nothing is downloaded.
  */
 async function load(templates: object[], seed?: Seed) {
-  const dir = mkdtempSync(join(tmpdir(), 'download-'));
+  const dir = scratch();
 
   seedCache(dir, templates, seed);
 
