@@ -16,10 +16,12 @@ The Events page merges two sources, and this skill audits the gap between them a
   page and needs no help. The page reads it from `data/events-feed.json`, a copy the Vend workflow refreshes on a
   schedule, where `compare-sources.mts` below reads the live mirror — which is the right source for an audit, the copy
   lagging it by hours.
-- **`data/events.json`** is the repository's own list, for events the feed does not carry. Every entry in it is a
-  `regional-event` — a type ScrapedDuck never emits, registered locally in `src/pages/events.tsx` — because what Leek
-  Duck systematically omits is the region-locked, in-person kind: City Safari, a campus festival, a mall tour, a
-  national partnership.
+- **`data/events.json`** is the repository's own list, for events the feed does not carry. Every entry written in it by
+  hand is a `regional-event` — a type ScrapedDuck never emits, registered locally in `src/pages/events.tsx` — because
+  what Leek Duck systematically omits is the region-locked, in-person kind: City Safari, a campus festival, a mall tour,
+  a national partnership. The exception is an entry marked `"adopted": true`, a feed event a waypoint still names that
+  the Vend workflow copied in, feed `eventType` and all, when the feed dropped it, and that it removes again once the
+  feed lists it anew.
 - **`pokemongo.com`** is the source of truth for what has been announced, and is what this skill reads: the news
   archive, and the in-person events index beside it.
 
@@ -162,7 +164,7 @@ An entry takes this shape, and only `name`, `start` and `end` are yours to judge
   that lands the entry. One written now would predate whatever the workflow vends before this lands, and a browser that
   had already seen past that would never mark the event New.
 - **`eventType` and `heading` are always `regional-event` and `Regional Event`.** They are what gives the event its
-  colour and its filter chip on the page, and this file holds nothing else.
+  colour and its filter chip on the page, and nothing else is written into this file by hand.
 - **`eventID` is yours to choose and is not the article slug.** It is a short, stable name ending in the event's year:
   `citysafari-brisbane-2026` for an article slugged `brisbane`, `30th-anniversary-kuala-lumpur-2026` for one slugged
   `event-kuala-lumpur-30th-anniversary-2026`. Group siblings under a shared prefix so a family of events sorts and reads
@@ -234,8 +236,9 @@ calendar draws an extra day: `2027-04-30T23:59:59.000`.
 
 Once the proposal is approved:
 
-1. **Insert each entry in `start` order.** The file is sorted by `start` ascending and nothing enforces it, so keep it
-   that way by hand — including after correcting an existing entry's dates, which can move it.
+1. **Insert each entry in `start` order.** The hand-written entries are sorted by `start` ascending and nothing enforces
+   it, so keep them that way by hand — including after correcting an existing entry's dates, which can move it. Any
+   `adopted` entries trail them where the vend appended them; leave those be, since the vend removes them.
 2. **Add each waypoint to its country's file**, and add a new file and the `src/countries.ts` row it needs.
 3. **Run `npx prettier --write data/events.json`.** `pnpm lint` checks this file's formatting and will fail on it
    otherwise.
