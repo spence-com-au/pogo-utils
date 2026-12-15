@@ -58,6 +58,20 @@ test('a Regional still spawns where the four rarity markers stop it', () => {
   expect([POKEMON.MELTAN.mythical, POKEMON.MELTAN.spawns]).toEqual([true, true]);
 });
 
+test('a regional variant keeps its species’ Regional flag unless it hands it back', () => {
+  // Every breed of Paldean Tauros is region-locked, so the species' `isRegional` reaches all of them.
+  const paldean = POKEMON.TAUROS.region(PALDEA);
+
+  expect(
+    [paldean, ...['COMBAT_BREED', 'BLAZE_BREED', 'AQUA_BREED'].map((breed) => paldean.form(breed))].map(
+      (variant) => variant.regional,
+    ),
+  ).toEqual([true, true, true, true]);
+
+  // Galarian Mr. Mime turns up anywhere, which `isNotRegional` after the descent says.
+  expect([POKEMON.MR_MIME.regional, POKEMON.MR_MIME.region(GALAR).regional]).toEqual([true, false]);
+});
+
 test('a form starts from where the species stood when it was declared', () => {
   const species = new Pokemon(999).addForm('EARLY').isNotReleased().addForm('LATE');
 
