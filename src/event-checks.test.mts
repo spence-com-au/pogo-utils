@@ -58,7 +58,7 @@ test('a datetime the calendar cannot read is named although the prune could', ()
   ]);
 });
 
-test('a datetime the calendar reads but the prune cannot is named once', () => {
+test('a datetime the calendar reads but `Date.parse` cannot is named once', () => {
   // The calendar takes a naive datetime on the strength of its first nineteen characters, and the prune and the page
   // hand all of it to `Date.parse`.
   const problems = eventProblems([event({ end: '2026-12-31T23:59:59.000Q' })]);

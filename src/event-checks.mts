@@ -4,7 +4,7 @@
  * loaded.
  */
 
-import { ended, HAS_ZONE } from './event-feed.ts';
+import { HAS_ZONE } from './event-feed.ts';
 import { icsDate } from './ics.mts';
 import type { FeedEvent } from './types.js';
 
@@ -20,12 +20,10 @@ import type { FeedEvent } from './types.js';
  *
  * Dates are held to the calendar's reading and the page's both, since neither is the stricter: `icsDate` refuses a
  * datetime with no seconds, which the page takes, and one whose fields roll over (`"2026-04-31T…"`, `"T24:00:00"`),
- * zoned or not, which the page reads as a real instant on the next day or month. An `end` is held to `ended`'s
- * reading as well, which refuses what `Date.parse` cannot take once it is read as UTC−12. A reversed pair — `start`
- * after `end` — is refused too, since the calendar drops the VEVENT and the page draws a negative span, and so is a
- * pair that mixes a zoned and a floating datetime, whose end the calendar leaves out. And `name` is held to a
- * non-empty string, which `escape(ev.name)` in `build-ics` and `ev.name.toLowerCase()` in the page's search both take
- * for granted.
+ * zoned or not, which the page reads as a real instant on the next day or month. A reversed pair — `start` after
+ * `end` — is refused too, since the calendar drops the VEVENT and the page draws a negative span, and so is a pair that
+ * mixes a zoned and a floating datetime, whose end the calendar leaves out. And `name` is held to a non-empty string,
+ * which `escape(ev.name)` in `build-ics` and `ev.name.toLowerCase()` in the page's search both take for granted.
  */
 export function eventProblems(events: readonly FeedEvent[]): string[] {
   const problems: string[] = [];
@@ -56,16 +54,6 @@ export function eventProblems(events: readonly FeedEvent[]): string[] {
         problems.push(
           `${eventID}: ${field} "${value}" is not a datetime — expected one like "2026-12-31T23:59:59.000" or "…Z"`,
         );
-      }
-    }
-
-    // Whether `ended` can read an `end` does not turn on the clock, so any instant will do. Skipped for one already
-    // refused above, which would only say the same thing twice.
-    if (event.end !== null && readable(event.end)) {
-      try {
-        ended(event, new Date(0));
-      } catch (error) {
-        problems.push(`${eventID}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
 
