@@ -83,6 +83,39 @@ test('Tesseract is held to one thread, whatever limit the shell exports', async 
   }
 });
 
+/** What `ocr` makes of a 1×1 image with `PATH` holding only a `tesseract` that runs `script`, or nothing at all. */
+async function readWithStub(script?: string): Promise<Line[]> {
+  const bin = mkdtempSync(join(tmpdir(), 'tesseract-'));
+
+  if (script !== undefined) {
+    writeFileSync(join(bin, 'tesseract'), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  }
+
+  // Only the stub, so a missing one is a `PATH` with nothing to find; its shebang names `/bin/sh` by path.
+  vi.stubEnv('PATH', bin);
+
+  try {
+    return await ocr({ width: 1, height: 1, data: new Uint8Array(4) });
+  } finally {
+    vi.unstubAllEnvs();
+    rmSync(bin, { recursive: true });
+  }
+}
+
+test('a Tesseract that dies of a floating-point exception reads nothing, rather than failing the scan', async () => {
+  expect(await readWithStub('kill -s FPE $$')).toStrictEqual([]);
+});
+
+test('a Tesseract killed by any other signal is a rejection naming it', async () => {
+  await expect(readWithStub('kill -s SEGV $$')).rejects.toThrow(/^tesseract killed by SIGSEGV: $/);
+});
+
+test('a missing Tesseract is a rejection that says to install it', async () => {
+  await expect(readWithStub()).rejects.toThrow(
+    /^could not run tesseract \(.*ENOENT.*\); install Tesseract and put it on PATH$/,
+  );
+});
+
 test('an empty image holds no text, rather than being a PNG Tesseract refuses', async () => {
   for (const [width, height] of [
     [0, 0],
