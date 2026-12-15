@@ -17,31 +17,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, test } from 'vitest';
+import { cliSource, offered } from '../../core/node/test-cli-source.mts';
 
 const run = promisify(execFile);
 
 const SCRIPT = fileURLToPath(new URL('../../../scripts/inventory.mts', import.meta.url));
 const SOURCE = readFileSync(SCRIPT, 'utf8');
 
-/**
- * The `options` block of the script's own `parseArgs` call, and the flag names in it. Read off the source because the
- * options are a literal inside a top-level call, which a test cannot import without running the script. Matched as the
- * block first and its keys second rather than as whole option lines, a pattern wanting `{ type:` on the key's own line
- * stopping at the first option `prettier` has wrapped.
- *
- * That failure is the one to design against, because a check inspecting its own source fails *open*: a flag that drops
- * out of this list is one the comparisons below then agree about. So it is cross-checked against a count that does not
- * read the names at all.
- */
-const OPTIONS = /\n {2}options: \{\n([\s\S]*?)\n {2}\},\n/.exec(SOURCE)?.[1] ?? '';
-const FLAGS = [...OPTIONS.matchAll(/^ {4}'([a-z-]+)':/gm)].map(([, flag]) => flag as string);
-
-/**
- * Every top-level entry of that block, counted without reading its name, so that a key written in a form the name
- * pattern does not recognise makes the two disagree. A line opening with `}` is a wrapped option's own close rather
- * than an entry of its own.
- */
-const ENTRIES = OPTIONS.split('\n').filter((line) => /^ {4}[^\s}]/.test(line)).length;
+const { options: OPTIONS, flags: FLAGS, entries: ENTRIES, table: TABLE, honoured: HONOURED } = cliSource(SOURCE);
 
 test('the flags are read off `parseArgs` whole, not some readable subset of it', () => {
   expect(OPTIONS, 'the `options` block was not found, so every claim about flags below is vacuous').not.toBe('');
@@ -49,46 +32,7 @@ test('the flags are read off `parseArgs` whole, not some readable subset of it',
   expect(FLAGS).toEqual(expect.arrayContaining(['out', 'refresh', 'serial']));
 });
 
-/**
- * Which flags the script says each command acts on, read off its `HONOURED` table. The block is captured first and its
- * keys matched inside it for the reasons the options block above is, and the key pattern names no command, so a command
- * this test has never heard of is read rather than skipped.
- *
- * Naming the commands would fail open: a `watch:` entry added to the table would be checked by nothing, the pattern not
- * seeing it and the union below being taken over only what the pattern read. A reader that matches less is compared
- * against less.
- */
-const TABLE = /\nconst HONOURED[^=]*= \{\n([\s\S]*?)\n\};\n/.exec(SOURCE)?.[1] ?? '';
-const HONOURED = new Map(
-  [...TABLE.matchAll(/^ {2}([a-z-]+): \[([\s\S]*?)\],$/gm)].map(([, command, list]) => [
-    command as string,
-    new Set([...(list ?? '').matchAll(/'([a-z-]+)'/g)].map(([, flag]) => flag as string)),
-  ]),
-);
-
-/**
- * The flags the synopsis offers each command, parsed once out of one `help` run. Split on the command lines rather than
- * read whole, which is what makes the comparison per command rather than a flat set, which would pass a `--serial`
- * offered on the `scan` line alone while `dex` honoured it.
- */
-const ADVERTISED = run(process.execPath, [SCRIPT, 'help']).then(
-  ({ stdout }) =>
-    new Map(
-      stdout
-        .split(/^ {2}pnpm inventory /m)
-        .slice(1)
-        .map((chunk) => {
-          // A command's own lines are indented past it; one at the margin or two in is the shared options or the prose
-          // beneath them, and the flags it names are not an offer to the last command listed.
-          const lines = chunk.split('\n').filter((line, i) => i === 0 || !/^ {0,2}\S/.test(line));
-
-          return [
-            /^([a-z]+)/.exec(chunk)?.[1] ?? '',
-            new Set([...lines.join('\n').matchAll(/--([a-z-]+)/g)].map(([, flag]) => flag as string)),
-          ];
-        }),
-    ),
-);
+const ADVERTISED = run(process.execPath, [SCRIPT, 'help']).then(({ stdout }) => offered(stdout, 'inventory'));
 
 /**
  * That `help` answers at all, which is less obvious than it looks: the synopsis is cut out of the script's own source
@@ -155,10 +99,10 @@ test('the synopsis lists each command the flags it acts on, and only those', asy
   const advertised = await ADVERTISED;
 
   for (const [command, honoured] of HONOURED) {
-    const offered = advertised.get(command) ?? new Set<string>();
+    const usage = advertised.get(command) ?? new Set<string>();
 
     expect([...honoured].sort(), `the ${command} synopsis disagrees with what ${command} acts on`).toStrictEqual(
-      [...offered].sort(),
+      [...usage].sort(),
     );
   }
 });

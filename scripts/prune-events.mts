@@ -62,15 +62,23 @@ const edits = gpxSources().flatMap(({ fileName, contents }) => {
   ];
 });
 
+const deleted = edits.filter(({ pruned }) => pruned === null).map(({ fileName }) => fileName);
+
+/*
+ * `git rm` rather than an unlink, `gpxSources` listing the index: a file gone only from the tree is one the workflow's
+ * `pnpm lint:xml` still lists, and then fails to read. One call ahead of every write, because `git rm` refuses a file
+ * with changes of its own, and then removes none of those it was given, so its refusal still leaves the tree untouched.
+ */
+if (deleted.length > 0) {
+  execFileSync('git', ['rm', '--quiet', '--', ...deleted]);
+}
+
 // Written the way `scripts/vend-feed.mts` writes its copy, for the same reason: it is already what `prettier` would.
 writeFileSync(LOCAL_EVENTS, `${JSON.stringify(kept, null, 2)}\n`);
 console.log(`${LOCAL_EVENTS}: removed ${[...gone].join(', ')}`);
 
 for (const { fileName, entries, references, pruned } of edits) {
-  // `git rm` rather than an unlink, `gpxSources` listing the index: a file gone only from the tree is one the
-  // workflow's `pnpm lint:xml` still lists, and then fails to read.
   if (pruned === null) {
-    execFileSync('git', ['rm', '--quiet', '--', fileName]);
     console.log(`${fileName}: deleted, every entry in it having been there for an event that has ended`);
     continue;
   }
