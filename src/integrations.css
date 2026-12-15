@@ -86,9 +86,9 @@ body[data-page='integrations'] {
   }
 
   /**
-   * The nearby feed's notes (Live PokeMap's `Press Import under Live PokeMap's display filters`, the Coin Bag's
-   * `Showing builds for` and the iOS sideload note) read as footnotes to the paragraph above. The panel's own column
-   * spaces them, so only the type matters.
+   * A panel's notes (Live PokeMap's `Press Import under Live PokeMap's display filters`, the Coin Bag's `Showing builds
+   * for` and the iOS sideload note) read as footnotes to the paragraph above. The panel's own column spaces them, so
+   * only the type matters.
    */
 
   .backup .note {
@@ -138,7 +138,7 @@ body[data-page='integrations'] {
     color: var(--track);
   }
 
-  /* The rest of `.status` is chrome.css's; a PGSharp backup that built is the one place a status reads as success. */
+  /* The rest of `.status` is chrome.css's; a built PGSharp backup or a copied filter reads as success. */
 
   .backup .status.ok {
     color: var(--start);
