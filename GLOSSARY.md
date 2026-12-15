@@ -156,12 +156,15 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Events
 
+- **Adopt:** Copying an event-feed entry that the feed has dropped into `data/events.json`, marked `adopted`, while a
+  GPX entry still names it. It is released, removed again, once the feed lists the event anew.
 - **Calendar feed:** `events.ics`, the calendar subscription built from the event feed and the local events.
 - **Dismiss:** Hiding one event.
 - **Event feed:** Leek Duck's event list by way of ScrapedDuck, vended into `data/events-feed.json`.
 - **Events view:** **Cards**, **Calendar** or **Tracks**.
 - **Lane:** A sub-row within a track. Events that overlap in time go in separate lanes.
-- **Local events:** `data/events.json`, hand-kept events that override event-feed entries with the same `eventID`.
+- **Local events:** `data/events.json`, hand-kept events and adopted ones, which override event-feed entries with the
+  same `eventID`.
 - **New and seen:** An event is new until the reader has seen it; the record is shared with Notifications.
 - **Notifications:** New events and new PGSharp and Coin Bag releases.
 - **Prune:** Dropping events that are over everywhere, and the `<pgr:event>` references to them, along with entries that
