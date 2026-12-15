@@ -959,12 +959,16 @@ test('letting the demo go while a prompt is pending drops the prompt', async () 
   const opening = store.open(new Blob(['bob']));
   await prompted(store);
 
-  // Letting the demo go must clear the prompt, since the state it belonged to has moved on.
+  // Letting the demo go must clear the prompt, since the state it belonged to has moved on. Letting it go restores the
+  // kept copy once, so a second restore is the stranded Bob read failing to discard itself: the rows alone could not
+  // tell the two apart, both landing Alice's.
+  const restoring = vi.spyOn(store, 'restore');
   phones.release();
   await vi.waitFor(() => expect(store.pendingReplace).toBeNull());
 
   await opening;
   await vi.waitFor(() => expect(store.rows).toStrictEqual([{ dex: 1 }]));
+  expect(restoring).toHaveBeenCalledTimes(1);
   expect(store.trainer).toEqual({ name: 'Alice' });
   expect(store.status).toStrictEqual({ state: 'idle' });
 });
