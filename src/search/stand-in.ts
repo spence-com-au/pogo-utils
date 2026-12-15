@@ -41,8 +41,8 @@ export interface Judge {
   reading: (id: string, row: Row) => readonly [number, number] | null;
 }
 
-/** The ranges a span is built from: every one the export settles, but for the Mega level, which it only narrows. */
-const SPANS = RANGES.filter((range) => range.leftToGame === undefined && range.id !== 'megalevel');
+/** The ranges a span is built from: every one the export settles, so none with something `leftToGame`. */
+const SPANS = RANGES.filter((range) => range.leftToGame === undefined);
 
 /** One alternative, with what it answers of each Pokémon, by its place in the rows: 1 for true and 0 for false. */
 interface Literal {
