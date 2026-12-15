@@ -12,6 +12,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { loadChunk } from './chunks.js';
 import { said } from './errors.js';
 import { Nav } from './nav.js';
+import { ReadBar } from './phone.js';
 import { arrive, fromHash, pageOf, UNDER_CONSTRUCTION, type Arrival, type Page } from './router.js';
 
 /** What every page exports: a component handed the query string it is to read its own state out of. */
@@ -125,6 +126,9 @@ export function Shell() {
   return (
     <>
       <Nav current={page} />
+
+      {/* The read bar, on every page as the phone control it belongs to is. Nothing until a read waits for a press. */}
+      <ReadBar />
 
       {UNDER_CONSTRUCTION.has(page) && (
         <div class="construction" role="note">

@@ -15,7 +15,8 @@
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
  * it is held, and offers to read it again or open a copy of the export instead. On Android, where the browser can keep
  * a folder picked, as Chrome can, it offers to choose the folder PGSharp writes the export to in place of the file, and
- * the export there is read again as the page loads and each time it comes back into view, if it has changed.
+ * the export there is read again as the page loads and each time it comes back into view, if it has changed. A visit
+ * the browser makes wait for a press says so under the bar as well, with a button that reads it: `ReadBar`.
  */
 
 import { Fragment } from 'preact';
@@ -147,6 +148,63 @@ function Yours({ held }: { held: Held | null }) {
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * The read bar: a line under the top bar, on every page, while the kept folder waits for a press, so a visit that
+ * cannot read the export by itself says so where the reader looks, and reads it at one tap without the panel. On
+ * Android that is each new visit, the home screen's included: `export-file.ts` says why. Not now hides it for the rest
+ * of the visit, and Refresh in the panel still does the same.
+ *
+ * It stays while the read its press started is under way, and says why where that read failed. A read the page starts
+ * by itself, as it comes back into view, shows in the panel alone.
+ */
+export function ReadBar() {
+  const phone = usePhone();
+  const { rows: owned, readAt, status, folder } = useInventory();
+
+  /** What came of the last press here: a read under way, one that failed, or nothing to show. */
+  const [press, setPress] = useState<'none' | 'reading' | 'failed'>('none');
+  const [dismissed, setDismissed] = useState(false);
+
+  // A held phone is read in the folder's place, so Refresh in the panel reads the phone and this has nothing to offer.
+  const shown =
+    !dismissed &&
+    phone === null &&
+    folder !== null &&
+    (folder.asks || press === 'reading' || (press === 'failed' && status.state === 'failed'));
+
+  if (!shown) {
+    return null;
+  }
+
+  async function read() {
+    setPress('reading');
+    await inventoryStore.refreshFile();
+    setPress(inventoryStore.status.state === 'failed' ? 'failed' : 'none');
+  }
+
+  return (
+    <div class="read-bar">
+      <p aria-live="polite">
+        {status.state === 'reading'
+          ? 'Reading your Pokémon…'
+          : status.state === 'failed'
+            ? status.reason
+            : owned !== null && readAt !== null
+              ? `Your Pokémon were read ${ago(readAt)}.`
+              : 'Your Pokémon have not been read yet.'}
+      </p>
+      <div class="read-bar-actions">
+        <button type="button" disabled={status.state === 'reading'} onClick={() => void read()}>
+          Read {PGSTATS}
+        </button>
+        <button type="button" onClick={() => setDismissed(true)}>
+          Not now
+        </button>
+      </div>
+    </div>
   );
 }
 

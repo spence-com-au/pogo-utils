@@ -14,9 +14,12 @@
  * nothing in another browser, and it is not JSON. A file handle kept there before is not read, and the next pick
  * replaces it.
  *
- * A handle is read only while the browser allows it. Chrome allows it for the visit the folder was picked in and asks
- * again on a later one: on Android it offers no way to allow it on every visit. Only a press can ask, so a visit that
- * finds it not allowed reads nothing until Refresh.
+ * A handle is read only while the browser allows it. Chrome allows it until every tab of the site has closed and asks
+ * again on the next visit: on Android its prompt offers no way to allow it on every visit. Nor does adding the site to
+ * the home screen keep it there, going by Chromium's source as of December 2026: it gives an installed app lasting
+ * access on a computer alone, and on Android its `OriginHasExtendedPermission` answers false until crbug.com/40101963
+ * is done. Only a press can ask, so a visit that finds it not allowed reads nothing until one, on the read bar or on
+ * Refresh in the phone panel.
  */
 
 import { said } from './errors.js';

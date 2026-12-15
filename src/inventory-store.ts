@@ -249,8 +249,8 @@ export class InventoryStore extends Store {
 
   /**
    * Reads the export in the kept folder again where it has changed since it was last read and the browser allows it
-   * without asking; where it would ask, the folder waits for Refresh. Run as each visit starts and as the page comes
-   * back into view.
+   * without asking; where it would ask, the folder waits for a press, which `folder.asks` says. Run as each visit
+   * starts and as the page comes back into view.
    */
   async checkFile(): Promise<void> {
     if (!canKeep() || this.#presses > 0) {

@@ -157,6 +157,34 @@
   overflow-wrap: anywhere;
 }
 
+/**
+ * The read bar, under the bar on every page while the kept folder waits for a press: what it says, then its two
+ * buttons, which wrap under it together where the line is too narrow for all three. Lined up with the pages' content,
+ * as the banner over a page still being built is, and 22px in on the Map, which sets no content width. Its buttons are
+ * the panel's, by the rules below that name both.
+ */
+.read-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px max(22px, calc((100% - var(--content-w, 100%)) / 2 + 22px));
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--track) 10%, var(--panel));
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.read-bar p {
+  flex: 1 1 14em;
+  margin: 0;
+}
+
+.read-bar-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .notices-count {
   position: absolute;
   top: 7px;
@@ -302,7 +330,8 @@
   gap: 8px;
 }
 
-.menu-actions button {
+.menu-actions button,
+.read-bar button {
   padding: 6px 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -314,12 +343,15 @@
 }
 
 .menu-actions button:hover:not(:disabled),
-.menu-actions button:focus-visible {
+.menu-actions button:focus-visible,
+.read-bar button:hover:not(:disabled),
+.read-bar button:focus-visible {
   border-color: var(--track);
   color: var(--track);
 }
 
-.menu-actions button:disabled {
+.menu-actions button:disabled,
+.read-bar button:disabled {
   opacity: 0.5;
   cursor: default;
 }
