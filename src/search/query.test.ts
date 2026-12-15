@@ -58,8 +58,8 @@ test('an empty layout composes nothing', () => {
 
 test('a comma binds tighter than an ampersand, which is the one thing the string is read against', () => {
   /*
-   * Stated rather than proved — Niantic's list never combines the two operators in an example — and the page no longer
-   * warns about it, a warning that would be on for every arrangement holding an `any` being furniture. So it is pinned
+   * Stated rather than proved — Niantic's list never combines the two operators in an example — and the page does not
+   * warn about it, a warning that would be on for every arrangement holding an `any` being furniture. So it is pinned
    * here instead: an `any` nested in the root composes one clause of alternatives, and that is only the search the
    * layout drew if the comma binds first.
    */
