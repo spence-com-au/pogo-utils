@@ -26,8 +26,8 @@ rewrites: a path would need every deep link served by `404.html`, which answers 
 already had: [`src/pokedex/state.ts`](src/pokedex/state.ts) and [`src/search/query.ts`](src/search/query.ts) parse a
 query string and have no opinion about which page they are on.
 
-Each page is reached through `import()`, so the chunk holding Leaflet and the one holding the Java serialization codec
-are fetched only by the tabs that need them rather than by every reader of the events calendar.
+Each page is reached through `import()`, so the chunk holding Leaflet is fetched only by the tabs that need it rather
+than by every reader of the events calendar.
 
 The one exception is the notifications control in the top bar, which every tab shows: it lists the events the Events
 page would mark **New**, so it reads the two event files — `data/events-feed.json` and `data/events.json` — and the

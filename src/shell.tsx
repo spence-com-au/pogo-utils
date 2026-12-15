@@ -2,8 +2,8 @@
  * The one document's shell: the tab bar, and whichever page the fragment names below it.
  *
  * Each page is reached through `import()` rather than imported outright, which is what keeps the six off each other's
- * download — Leaflet is 164KB and the Java serialization codec another 152KB, and imported statically both would land
- * in the bundle every reader fetches to look at the events calendar. A dynamic import is a split point to esbuild.
+ * download — Leaflet is 164KB, and imported statically it would land in the bundle every reader fetches to look at the
+ * events calendar. A dynamic import is a split point to esbuild.
  */
 
 import type { FunctionComponent } from 'preact';
