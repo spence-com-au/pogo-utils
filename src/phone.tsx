@@ -14,8 +14,8 @@
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
  * it is held, and offers to read it again or open a copy of the export instead. On Android, where the browser can keep
- * the copy opened, as Chrome can, it is read again as the page loads and each time it comes back into view, if it has
- * changed.
+ * a folder picked, as Chrome can, it offers to choose the folder PGSharp writes the export to in place of the file, and
+ * the export there is read again as the page loads and each time it comes back into view, if it has changed.
  */
 
 import { Fragment } from 'preact';
@@ -30,7 +30,7 @@ import type { Phone as Held } from './core/browser/webusb.js';
 import { said } from './errors.js';
 import { relative } from './event-schedule.js';
 import { canKeep } from './export-file.js';
-import { inventoryStore, useInventory, type KeptFile } from './inventory-store.js';
+import { inventoryStore, useInventory, type KeptFolder } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from './phone-store.js';
 import { useDismiss } from './popover.js';
@@ -64,16 +64,19 @@ const autoHold = new AutoHold({
 /** How long ago `at` was, "just now" inside a minute, where Intl would say "now" and read as the read still going. */
 const ago = (at: number) => (Date.now() - at < 60_000 ? 'just now' : relative(new Date(at), new Date()));
 
-/** What the panel says of the file kept to read again: that it keeps the Pokémon up to date, or that it waits. */
-const fileNote = ({ name, asks }: KeptFile) =>
-  asks ? `Press Refresh to read ${name} again.` : `Updates from ${name} each time you open this page.`;
+/**
+ * What the panel says of the folder kept to read the export in again: that it keeps the Pokémon up to date, or that it
+ * waits, as it does on each new visit on Android.
+ */
+const folderNote = ({ asks }: KeptFolder) =>
+  asks ? `Press Refresh to read ${PGSTATS} again.` : `Updates from ${PGSTATS} each time you come back to this page.`;
 
 /**
- * What was read of the reader's Pokémon and how long ago, with buttons to read the held phone or the kept file again,
- * open the export and forget what was read.
+ * What was read of the reader's Pokémon and how long ago, with buttons to read the held phone or the kept folder again,
+ * open the export or choose its folder, and forget what was read.
  */
 function Yours({ held }: { held: Held | null }) {
-  const { rows: owned, trainer, readAt, status, file } = useInventory();
+  const { rows: owned, trainer, readAt, status, folder } = useInventory();
   const reading = status.state === 'reading';
 
   // The trainer name leads the line so it reads as whose Pokémon these are; where the export carries no name — an older
@@ -97,10 +100,19 @@ function Yours({ held }: { held: Held | null }) {
           <>
             {landed}
             {!held &&
-              (file !== null ? ` ${fileNote(file)}` : unsupported === null && ' Connect a phone to read them again.')}
+              (folder !== null
+                ? ` ${folderNote(folder)}`
+                : canKeep()
+                  ? ` Choose the folder PGSharp saves ${PGSTATS} in to keep them up to date.`
+                  : unsupported === null && ' Connect a phone to read them again.')}
           </>
-        ) : file !== null ? (
-          fileNote(file)
+        ) : folder !== null ? (
+          folderNote(folder)
+        ) : canKeep() ? (
+          <>
+            {unsupported === null ? 'Connect a phone or choose' : 'Choose'} the folder PGSharp saves{' '}
+            <code>{PGSTATS}</code> in.
+          </>
         ) : (
           <>
             {unsupported === null ? 'Connect a phone or open' : 'Open'} PGSharp’s <code>{PGSTATS}</code>.
@@ -108,8 +120,8 @@ function Yours({ held }: { held: Held | null }) {
         )}
       </p>
       <div class="menu-actions">
-        {/* Reads the held phone where there is one, and the kept file otherwise. */}
-        {(held || file) && (
+        {/* Reads the held phone where there is one, and the kept folder otherwise. */}
+        {(held || folder) && (
           <button
             type="button"
             disabled={reading}
@@ -120,7 +132,7 @@ function Yours({ held }: { held: Held | null }) {
         )}
         {canKeep() ? (
           <button type="button" disabled={reading} onClick={() => void inventoryStore.pick()}>
-            Open {PGSTATS}
+            Choose folder
           </button>
         ) : (
           <JsonFileButton disabled={reading} onFile={(picked) => void inventoryStore.open(picked)}>
@@ -128,7 +140,7 @@ function Yours({ held }: { held: Held | null }) {
           </JsonFileButton>
         )}
         {/* On a failure too: a kept export that no longer parses fails as the page loads, with no rows to show. */}
-        {(owned !== null || status.state === 'failed' || file !== null) && (
+        {(owned !== null || status.state === 'failed' || folder !== null) && (
           <button type="button" onClick={() => void inventoryStore.clear()}>
             Forget
           </button>
@@ -259,8 +271,8 @@ export function Phone() {
     }
   }, [open, phone]);
 
-  // Look at the kept file as the page loads and each time it comes back into view, which on a phone is each time the
-  // reader switches back to the browser, as from PGSharp after exporting again.
+  // Look at the kept folder's export as the page loads and each time the page comes back into view, which on a phone is
+  // each time the reader switches back to the browser, as from PGSharp after exporting again.
   useEffect(() => {
     const check = () => {
       if (document.visibilityState === 'visible') {
