@@ -18,7 +18,7 @@
  * `help`, or `--help` beside any command, prints this.
  */
 
-import { encrypt, read, sectionHash } from '../src/core/hlxbkup.mts';
+import { encrypt, read, sectionHash, WrongPassword } from '../src/core/hlxbkup.mts';
 import { said } from '../src/errors.ts';
 import { DEFAULT_BACKUP_PASSWORD } from '../src/pgsharp/password.ts';
 import { usageOf } from '../src/core/node/usage.mts';
@@ -70,7 +70,7 @@ async function run() {
     try {
       process.stdout.write(await read(input, options.password ?? DEFAULT_BACKUP_PASSWORD));
     } catch (error) {
-      if (options.password === undefined && said(error) === 'the password is wrong, or the backup is corrupt') {
+      if (options.password === undefined && error instanceof WrongPassword) {
         throw new Error('this backup is password-protected: pass --password with the password it was sealed under', {
           cause: error,
         });

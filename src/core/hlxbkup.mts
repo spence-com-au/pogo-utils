@@ -114,6 +114,14 @@ export async function encrypt(payload: Uint8Array, password: string): Promise<Ui
   return out;
 }
 
+/** A sealed backup that would not open: a wrong password or a damaged backup, which AES-GCM cannot tell apart. */
+export class WrongPassword extends Error {
+  constructor(options?: ErrorOptions) {
+    super('the password is wrong, or the backup is corrupt', options);
+    this.name = 'WrongPassword';
+  }
+}
+
 /** Whether these bytes open with the `HLXBKUP` magic. */
 export const isBackup = (bytes: Uint8Array): boolean =>
   bytes.length >= PLAIN_PREFIX_LEN && MAGIC.every((b, i) => bytes[i] === b);
@@ -171,9 +179,9 @@ export async function read(bytes: Uint8Array, password?: string): Promise<Uint8A
         ab(bytes.subarray(SEALED_PREFIX_LEN)),
       ),
     );
-  } catch {
+  } catch (error) {
     // AES-GCM rejects a wrong key or a tampered backup by failing the tag rather than by returning anything.
-    throw new Error('the password is wrong, or the backup is corrupt');
+    throw new WrongPassword({ cause: error });
   }
 
   return new Uint8Array(gunzipSync(gz));
