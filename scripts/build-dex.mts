@@ -18,54 +18,73 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-// Anything but `--check` is refused in a line, as `pnpm phone` refuses a flag, rather than thrown as a stack trace.
-const { values: options } = (() => {
-  try {
-    return parseArgs({ options: { check: { type: 'boolean', default: false } } });
-  } catch (error) {
-    console.error(said(error));
-    process.exit(1);
-  }
-})();
-
 const D8 = '8.13.25';
 const D8_SHA256 = '0d4f2f68c4fcbc9434eff122f41feb6fb1d98efd2faa530cec1abacab1cea03d';
 
 const source = fileURLToPath(new URL('../src/tools/adb/screen-power/ScreenPower.java', import.meta.url));
 const dex = fileURLToPath(new URL('../src/tools/adb/screen-power/ScreenPower.dex', import.meta.url));
 
-const jar = join(CACHE, 'd8', `r8-${D8}.jar`);
-await cachedAs(
-  join(CACHE, 'd8'),
-  `r8-${D8}.jar`,
-  `https://maven.google.com/com/android/tools/r8/${D8}/r8-${D8}.jar`,
-  false,
-  (bytes) => {
-    if (createHash('sha256').update(bytes).digest('hex') !== D8_SHA256) {
-      throw new Error(`not D8 ${D8}`);
+/**
+ * One of the JDK's tools, its output passed through, so a compile error reads as `javac` wrote it and the line below it
+ * says only which command failed. One that is not on the PATH says so, rather than `spawnSync javac ENOENT`.
+ */
+function jdk(tool: 'javac' | 'java', args: string[]) {
+  try {
+    execFileSync(tool, args, { stdio: 'inherit' });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new Error(`${tool} is not on the PATH; install a JDK`, { cause: error });
     }
-  },
-);
 
-const work = mkdtempSync(join(tmpdir(), 'build-dex-'));
+    throw error;
+  }
+}
+
+// Everything that can throw, `parseArgs` on a bad flag and a D8 download that fails included, runs in here so the one
+// `catch` below reports it.
+async function build() {
+  const { values: options } = parseArgs({ options: { check: { type: 'boolean', default: false } } });
+
+  const jar = join(CACHE, 'd8', `r8-${D8}.jar`);
+  await cachedAs(
+    join(CACHE, 'd8'),
+    `r8-${D8}.jar`,
+    `https://maven.google.com/com/android/tools/r8/${D8}/r8-${D8}.jar`,
+    false,
+    (bytes) => {
+      if (createHash('sha256').update(bytes).digest('hex') !== D8_SHA256) {
+        throw new Error(`not D8 ${D8}`);
+      }
+    },
+  );
+
+  const work = mkdtempSync(join(tmpdir(), 'build-dex-'));
+
+  try {
+    // Java 8's class files, which join strings without the `invokedynamic` later releases use and D8 would rewrite;
+    // `-Xlint:-options` hushes the JDK's warning that 8 is old.
+    jdk('javac', ['--release', '8', '-Xlint:-options', '-d', work, source]);
+
+    // Android 8 and later, well short of any phone a battle has been played on.
+    const d8 = ['-cp', jar, 'com.android.tools.r8.D8', '--release', '--min-api', '26'];
+    jdk('java', [...d8, '--output', work, join(work, 'ScreenPower.class')]);
+
+    const built = readFileSync(join(work, 'classes.dex'));
+
+    if (!options.check) {
+      writeFileSync(dex, built);
+    } else if (!built.equals(readFileSync(dex))) {
+      console.error(`${dex} is not what ScreenPower.java builds to; run node scripts/build-dex.mts and commit it`);
+      process.exitCode = 1;
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
 
 try {
-  // Java 8's class files, which join strings without the `invokedynamic` later releases use and D8 would rewrite;
-  // `-Xlint:-options` hushes the JDK's warning that 8 is old.
-  execFileSync('javac', ['--release', '8', '-Xlint:-options', '-d', work, source], { stdio: 'inherit' });
-
-  // Android 8 and later, well short of any phone a battle has been played on.
-  const d8 = ['-cp', jar, 'com.android.tools.r8.D8', '--release', '--min-api', '26'];
-  execFileSync('java', [...d8, '--output', work, join(work, 'ScreenPower.class')], { stdio: 'inherit' });
-
-  const built = readFileSync(join(work, 'classes.dex'));
-
-  if (!options.check) {
-    writeFileSync(dex, built);
-  } else if (!built.equals(readFileSync(dex))) {
-    console.error(`${dex} is not what ScreenPower.java builds to; run node scripts/build-dex.mts and commit it`);
-    process.exitCode = 1;
-  }
-} finally {
-  rmSync(work, { recursive: true, force: true });
+  await build();
+} catch (error) {
+  console.error(said(error));
+  process.exitCode = 1;
 }
