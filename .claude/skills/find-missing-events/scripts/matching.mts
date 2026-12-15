@@ -3,8 +3,8 @@
  * already says.
  */
 
-// Words too common across Pokémon GO event names to carry any matching signal: every second name contains "Pokémon GO"
-// or "event", so counting them inflates every score equally and separates nothing.
+// Words too common across Pokémon GO event names to carry any matching signal: every second name contains "Pokémon GO",
+// so counting them inflates every score equally and separates nothing.
 const STOPWORDS = new Set(['a', 'and', 'during', 'for', 'go', 'in', 'of', 'pokemon', 'the', 'to', 'with']);
 
 /**
