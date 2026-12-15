@@ -91,6 +91,11 @@ describe('parseNewsPage', () => {
     expect(() => parseNewsPage(html, 'url')).toThrow('exit');
     expect(console.error).toHaveBeenCalledWith(expect.stringContaining('expected one schema.org ItemList'));
   });
+
+  test('a list without its items fails rather than throwing a TypeError', () => {
+    expect(() => parseNewsPage(ld({ '@type': 'ItemList' }), 'url')).toThrow('exit');
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('no itemListElement array'));
+  });
 });
 
 describe('walkNews', () => {

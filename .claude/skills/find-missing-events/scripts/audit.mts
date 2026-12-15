@@ -60,7 +60,13 @@ export function parseNewsPage(html: string, url: string): Article[] {
     fail(`${url}: expected one schema.org ItemList, found ${lists.length}`);
   }
 
-  const items = lists[0]?.itemListElement as { url: string; name: string; position: number }[];
+  const listed = lists[0]?.itemListElement;
+
+  if (!Array.isArray(listed)) {
+    fail(`${url}: the schema.org ItemList has no itemListElement array — the page layout has changed`);
+  }
+
+  const items = listed as { url: string; name: string; position: number }[];
   const stamps = [...html.matchAll(/<pg-date-format[^>]*timestamp="(\d+)"/g)].map(([, stamp]) => Number(stamp));
 
   if (items.length !== stamps.length) {
