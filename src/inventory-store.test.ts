@@ -651,6 +651,25 @@ test('a kept export that no longer parses says why', async () => {
   expect(next.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Unexpected token' });
 });
 
+test('a restore that parses clears what an earlier one said', async () => {
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.parseSnapshot.mockImplementationOnce(() => {
+    throw new Error('Unexpected token');
+  });
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+  expect(next.status.state).toBe('failed');
+
+  await next.restore();
+
+  expect(next.rows).toStrictEqual([{ dex: 25 }]);
+  expect(next.status).toStrictEqual({ state: 'idle' });
+});
+
 test('a browser that refuses storage keeps nothing, and tells only the console', async () => {
   vi.stubGlobal('indexedDB', undefined);
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -1353,4 +1372,22 @@ test("a computer's browser keeps no folder, even one that could: no game there u
   expect(mocks.keptFolder).not.toHaveBeenCalled();
   expect(mocks.keepFolder).not.toHaveBeenCalled();
   expect(store.folder).toBeNull();
+});
+
+test("a restore that lands after a check of the kept folder failed leaves the check's reason", async () => {
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  const { file, folder } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
+  file.fails = new Error('the file is gone');
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.checkFile();
+  await next.restore();
+
+  expect(next.rows).toStrictEqual([{ dex: 25 }]);
+  expect(next.status).toStrictEqual({ state: 'failed', reason: 'could not read PGSStats.json: the file is gone' });
 });
