@@ -37,10 +37,14 @@
     shows the new state alone.
   - **Where to put them.** Upload them through the [uploads.sh](https://uploads.sh/docs/mcp) MCP server, whose GitHub
     App lists them in one comment on the PR and keeps it current. Call `sign_upload_url` with `repo`, the filenames and
-    either `branch` before the PR exists or `pr` after, and run the `curl` line it returns for each file. Pass `state`
-    as `before` for `master`'s and `after` for the branch's, so the comment pairs them, and upload a retaken one under
-    the same filename, which replaces it in place. Then call `promote` when the PR opens, to move the staged ones onto
-    it, or `comment` after uploading to an open one, to list the new ones.
+    either `branch` before the PR exists or `pr` after, and run the `curl` line it returns for each file. uploads.sh
+    keys a file by its name alone, so give the two states different names, as `search-before.png` and
+    `search-after.png`, and pass `state` as `before` for `master`'s and `after` for the branch's so the comment pairs
+    them: one name uploaded under both states keeps only the last. Upload a retaken one under the same filename, which
+    replaces it in place, and once the PR is open upload it a second time with `branch` as well as with `pr`, the one
+    exception to that either-or, or the next push copies the branch's older one back over it. Keep `sign_upload_url`'s
+    `caption` to plain ASCII, since `…` or `é` is refused. Then call `promote` when the PR opens, to move the staged
+    ones onto it, or `comment` after uploading to an open one, to list the new ones.
   - **When the check never appears.** The App only reports `Check for visuals` on a repository linked to an uploads.sh
     workspace, and the organization's ruleset requires it, so a pull request in an unlinked one waits on it until
     someone merges it past the rules. `repo_link_status` answers `none` for an unlinked repository. A workspace links
