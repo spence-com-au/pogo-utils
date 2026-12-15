@@ -641,9 +641,9 @@ const RANGE_TABLE = [
   { id: 'cp', prefix: 'cp', label: 'CP', max: 99999 },
   { id: 'hp', prefix: 'hp', label: 'HP', max: 500 },
   { id: 'dex', prefix: '', label: 'Dex Number', min: 1, max: LAST_DEX },
-  { id: 'ivattack', prefix: '', suffix: 'attack', label: 'Attack IV', max: 4 },
-  { id: 'ivdefense', prefix: '', suffix: 'defense', label: 'Defence IV', max: 4 },
-  { id: 'ivhp', prefix: '', suffix: 'hp', label: 'HP IV', max: 4 },
+  { id: 'ivattack', prefix: '', suffix: 'attack', label: 'Attack IV Bars', max: 4 },
+  { id: 'ivdefense', prefix: '', suffix: 'defense', label: 'Defence IV Bars', max: 4 },
+  { id: 'ivhp', prefix: '', suffix: 'hp', label: 'HP IV Bars', max: 4 },
   {
     id: 'buddylevel',
     prefix: 'buddy',
@@ -1009,10 +1009,10 @@ export const IDS_BY_TERM: ReadonlyMap<string, string> = new Map(
  * slot, and the name a pill holding one gives it.
  */
 export const SLOTS: readonly (readonly [string, string])[] = [
-  ['1', 'Fast move'],
-  ['2', 'First charged move'],
-  ['3', 'Second charged move'],
-  ['4', 'Plus move'],
+  ['1', 'Fast Move'],
+  ['2', 'First Charged Move'],
+  ['3', 'Second Charged Move'],
+  ['4', 'Plus Move'],
 ];
 
 const SLOT_NAMES = new Map(SLOTS);
@@ -1026,7 +1026,7 @@ const MARKS = new Map([
 /**
  * What a pill holding the reader's own text says: the text, after what its mark asks for in words where it opens with
  * one, as `PILLS_BY_ID` names a term's category. A pill reading `@1acid` leans on the reader knowing `@1` is the fast
- * slot, where `Fast move: acid` says so; `@hydro pump` is `Move: hydro pump`, `#keepers` is `Tag: keepers` and
+ * slot, where `Fast Move: acid` says so; `@hydro pump` is `Move: hydro pump`, `#keepers` is `Tag: keepers` and
  * `+eevee` is `Family: eevee`. What follows the mark is the reader's own, so it stays as typed.
  *
  * Text the game reads as a term is that term, as `judge.ts` has it: a link can carry `@fire` as a name rather than

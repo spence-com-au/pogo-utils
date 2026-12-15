@@ -228,7 +228,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'species',
-      label: 'Species (contains)',
+      label: 'Species Name Contains',
       description: 'Part of a species name, anywhere in it. Nicknames are left out.',
       example: 'species(saur)',
     },
@@ -249,7 +249,7 @@ const REGISTRY: readonly Atom[] = [
     ...atom(
       {
         name: 'family',
-        label: 'Family',
+        label: 'Evolution Family',
         description: 'A species and everything it evolves from or into, by the start of any of their names.',
         example: 'family(pikachu)',
       },
@@ -267,7 +267,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'form',
-      label: 'Form (specific)',
+      label: 'Form by Name',
       description: 'A form such as Alola or Origin, by part of its name.',
       example: 'form(alola)',
     },
@@ -284,7 +284,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'costume',
-      label: 'Costume (specific)',
+      label: 'Costume by Name',
       description: 'A costume, by part of its name.',
       example: 'costume(holiday)',
     },
@@ -304,7 +304,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'nickname',
-      label: 'Nickname (contains)',
+      label: 'Nickname Contains',
       description:
         'Part of a nickname, anywhere in it. Leave the brackets empty for any nickname, so `!nickname()` finds Pokémon with none.',
       example: 'nickname(pvp)',
@@ -328,7 +328,7 @@ const REGISTRY: readonly Atom[] = [
     ...atom(
       {
         name: 'tag',
-        label: 'Tag (specific)',
+        label: 'Tag by Name',
         description: 'A tag you gave it, by the start of its name.',
         example: 'tag(keep)',
       },
@@ -370,7 +370,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'iv',
-      label: 'IV total',
+      label: 'IV Total',
       description: `The three IVs added up, from 0 to ${3 * MOST_IV}.`,
       example: 'iv(37-45)',
     },
@@ -380,7 +380,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'attack',
-      label: 'Attack IV (exact)',
+      label: 'Attack IV',
       description: `The Attack IV, from 0 to ${MOST_IV}.`,
       example: 'attack(0)',
     },
@@ -390,7 +390,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'defense',
-      label: 'Defence IV (exact)',
+      label: 'Defence IV',
       description: `The Defence IV, from 0 to ${MOST_IV}.`,
       example: 'defense(15)',
     },
@@ -400,7 +400,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'stamina',
-      label: 'HP IV (exact)',
+      label: 'HP IV',
       description: `The HP IV, from 0 to ${MOST_IV}.`,
       example: 'stamina(15)',
     },
@@ -419,7 +419,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'caught',
-      label: 'Catch date',
+      label: 'Catch Date',
       description: 'When you caught it: a year, a month or a day. Put `..` between two dates for a span.',
       example: 'caught(2024)',
     },
@@ -439,7 +439,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'event',
-      label: 'Catch event',
+      label: 'Catch Event',
       description: 'An event it was caught during, by part of the name your export gives it.',
       example: 'event(community day)',
     },
@@ -459,7 +459,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'ball',
-      label: 'Catch ball',
+      label: 'Catch Ball',
       description: 'The ball it was caught in, by part of its name.',
       example: 'ball(master)',
     },
@@ -477,7 +477,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'background',
-      label: 'Background (specific)',
+      label: 'Background by Name',
       description: 'A background, by part of its name.',
       example: 'background(barcelona)',
     },
@@ -499,7 +499,7 @@ const REGISTRY: readonly Atom[] = [
   atom(
     {
       name: 'filter',
-      label: 'Filter',
+      label: 'Search Filter',
       description:
         'One of the filters in the Filters panel, by its name. Copy writes its search in its place, and saving the filter again changes every search that names it.',
       example: 'filter(Nundo)',
