@@ -211,6 +211,19 @@ describe('candidatesFor', () => {
     ]);
   });
 
+  test('keeps a score at the floor and drops one just under it', () => {
+    const scored: Candidate[] = [
+      { source: 'feed', eventID: 'third', name: 'Alpha Beta Gamma' },
+      { source: 'feed', eventID: 'half', name: 'Alpha Beta' },
+      { source: 'feed', eventID: 'two-thirds', name: 'Alpha Delta Epsilon' },
+    ];
+
+    expect(candidatesFor('Alpha Delta', scored).map(({ eventID, score }) => [eventID, score])).toEqual([
+      ['two-thirds', 2 / 3],
+      ['half', 0.5],
+    ]);
+  });
+
   test('offers nothing for a headline close to no event', () => {
     expect(candidatesFor('A feature note about nothing', events)).toEqual([]);
   });
