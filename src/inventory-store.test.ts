@@ -1126,7 +1126,7 @@ test('an export PGSharp writes anew is found in the folder, though the file firs
   expect(keptPick).toStrictEqual({ folder, modified: 2 });
 });
 
-test('a folder with no export says so, and keeps the folder for when there is one', async () => {
+test('a folder picked with no export says so, and is kept for when there is one', async () => {
   const { file, folder } = picked();
   picker(folder);
   file.present = false;
@@ -1137,12 +1137,16 @@ test('a folder with no export says so, and keeps the folder for when there is on
   expect(mocks.parseSnapshot).not.toHaveBeenCalled();
   expect(store.status).toStrictEqual({ state: 'failed', reason: 'found no PGSStats.json in PGSharp' });
   expect(store.folder).toStrictEqual({ name: 'PGSharp', asks: false });
+  expect(keptPick).toStrictEqual({ folder, modified: Number.NaN });
 
+  // The next visit, once PGSharp has written one.
   file.present = true;
-  await store.checkFile();
+  const next = new InventoryStore(new PhoneStore());
+  await next.checkFile();
 
   expect(mocks.parseSnapshot).toHaveBeenCalledWith('the export');
-  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(next.status).toStrictEqual({ state: 'idle' });
+  expect(keptPick).toStrictEqual({ folder, modified: 1 });
 });
 
 test('a kept folder the browser would ask about waits for Refresh, which asks', async () => {

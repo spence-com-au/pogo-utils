@@ -225,7 +225,12 @@ export class InventoryStore extends Store {
       }
 
       if (folder !== null && this.#fileToken === token) {
-        await this.#readFile({ folder, modified: Number.NaN }, token, true);
+        // Kept as it is picked rather than once its export is read, so a folder PGSharp has not written one to yet is
+        // still kept for the next visit.
+        const picked = { folder, modified: Number.NaN };
+        void keepFolder(picked);
+
+        await this.#readFile(picked, token, true);
       }
     });
   }
@@ -328,8 +333,8 @@ export class InventoryStore extends Store {
       return;
     }
 
-    // Kept as it is read rather than once it lands, so a version that does not parse, or whose trainer the reader
-    // turned down, is not read again on every visit until it changes again.
+    // When the export last changed is kept as it is read rather than once it lands, so a version that does not parse,
+    // or whose trainer the reader turned down, is not read again on every visit until it changes again.
     this.#picked = { folder, modified: file.lastModified };
     void keepFolder(this.#picked);
 
