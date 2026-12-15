@@ -153,6 +153,9 @@ export class Pokedex {
   /** How many of the swipes on to the next entry carry the phone two entries on, as one made too hard can. */
   skips = 0;
 
+  /** Where `adb get-devpath` puts the phone: on USB, or `unknown` for one reached over wireless debugging. */
+  devpath = 'usb:1-1\n';
+
   /** The capture a tap on the main menu's button opened instead of it, or a dialog `open`ed at the start. */
   #other = '';
 
@@ -208,6 +211,10 @@ export class Pokedex {
 
     if (command === 'get-state') {
       return text('device\n');
+    }
+
+    if (command === 'get-devpath') {
+      return text(this.devpath);
     }
 
     if (command === 'shell' && rest[0] === 'dumpsys' && rest[1] === 'window') {

@@ -140,7 +140,7 @@ test.each([['0'], ['181'], ['2.5'], ['ten']])('refuses --seconds %s', async (sec
 
 // Said in a line, with no stack trace or `Node.js` banner behind it.
 test.each([
-  [['record', '--seconds', '1', devNull], "could not read the screen's size: adb shell wm size: spawn adb ENOENT"],
+  [['record', '--seconds', '1', devNull], 'adb get-devpath: spawn adb ENOENT'],
   [['run', '--leader', 'spark', '--league', 'great'], 'adb get-state: spawn adb ENOENT'],
 ])('%j reports an adb it cannot find rather than throwing', async (args, message) => {
   const { code, stderr } = await promisify(execFile)('node', [SCRIPT, ...args], {
@@ -166,8 +166,12 @@ function fakeAdb(body: (dir: string) => string) {
   return dir;
 }
 
-/** A fake `adb`'s first line, answering `wm size` with `answer`, so that what else it is asked is the recording. */
-const sized = (answer: string) => `[ "$*" = "shell wm size" ] && echo '${answer}' && exit\n`;
+/**
+ * A fake `adb`'s first lines, answering `get-devpath` as a phone on USB and `wm size` with `answer`, so that what else
+ * it is asked is the recording.
+ */
+const sized = (answer: string) =>
+  `[ "$*" = get-devpath ] && echo usb:1-1 && exit\n[ "$*" = "shell wm size" ] && echo '${answer}' && exit\n`;
 
 /** `record` to `out` for a second, with the `adb` in `bin` the first on the PATH. */
 function record(bin: string, out: string) {
@@ -278,6 +282,32 @@ test.each([
   expect(stderr).toBe(`recording 1s to ${out}\n${failure}`);
 });
 
+test.each([[['run', '--leader', 'spark', '--league', 'great']], [['record', '--seconds', '1', 'out.h264']]])(
+  '%j refuses a phone reached other than over USB, before it changes or records anything',
+  async (args) => {
+    const bin = fakeAdb(
+      (dir) =>
+        `echo "$*" >> ${join(dir, 'calls')}\ncase "$*" in get-state) echo device ;; get-devpath) echo unknown ;; esac\n`,
+    );
+
+    const { code, stderr } = await promisify(execFile)('node', [SCRIPT, ...args], {
+      cwd: bin,
+      env: { ...process.env, PATH: `${bin}:${dirname(process.execPath)}:${process.env.PATH}` },
+      timeout: 10_000,
+    }).then(
+      () => ({ code: 0, stderr: '' }),
+      (error: { code: number; stderr: string }) => error,
+    );
+
+    expect(code).toBe(1);
+    expect(stderr).toBe(
+      'the phone is reached other than over USB, and only `pnpm inventory scan`, `pnpm phone find` and ' +
+        '`pnpm phone pull` run without it: plug it in, and where it is on Wi-Fi as well, pass --serial its USB serial\n',
+    );
+    expect(readFileSync(join(bin, 'calls'), 'utf8')).not.toMatch(/^shell ./m);
+  },
+);
+
 test('refuses a recording with nowhere to go', async () => {
   const { code, stderr } = await battle('record');
 
@@ -315,6 +345,7 @@ const ADB = `#!/bin/sh
 echo "$*" >> "$LOG"
 case "$*" in
   get-state) echo device ;;
+  get-devpath) echo usb:1-1 ;;
   'shell settings get '*) echo "$SETTING" ;;
   'shell settings put '*) sleep 0.3 ;;
   shell) cat > /dev/null ;;

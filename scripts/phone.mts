@@ -3,7 +3,8 @@
 /**
  * Things done to an Android phone over `adb` that neither `pnpm inventory` nor `pnpm battle` does for itself.
  *
- * Usage, from the repository root, with the phone plugged in and USB debugging on:
+ * Usage, from the repository root, with the phone plugged in and USB debugging on, or for `find` and `pull` alone
+ * connected over wireless debugging:
  *
  *   pnpm phone about [OPTIONS]
  *     Print what the phone says of itself — maker, model, Android version, screen size and battery charge — one
@@ -45,7 +46,7 @@
 import { Device } from '../src/core/adb.mts';
 import { said } from '../src/errors.ts';
 import { screenPower } from '../src/tools/adb/screen-power.mts';
-import { adbCli } from '../src/core/node/adb-cli.mts';
+import { adbCli, usbOnly } from '../src/core/node/adb-cli.mts';
 import { usageOf } from '../src/core/node/usage.mts';
 import { execFile } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
@@ -71,8 +72,10 @@ async function run() {
   if (power && rest.length === 0) {
     const dex = readFileSync(new URL('../src/tools/adb/screen-power/ScreenPower.dex', import.meta.url));
 
+    await usbOnly(options.serial);
     await screenPower(adbCli(options.serial), dex, power);
   } else if (command === 'about' && rest.length === 0) {
+    await usbOnly(options.serial);
     const { maker, model, android, screen, battery } = await new Device(adbCli(options.serial)).about();
 
     // One line per field the phone named, in the order a reader skims; a field it did not name — as the demo phone

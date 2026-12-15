@@ -22,7 +22,9 @@
  * Automating input breaks Niantic's terms of service, and unlike `pnpm inventory` this does not only read: it taps
  * through battles. Run it on an account whose loss you would accept.
  *
- * Usage, from the repository root, with the phone plugged in, USB debugging on and Pokémon GO in English:
+ * Usage, from the repository root, with the phone plugged in, USB debugging on and Pokémon GO in English. A phone
+ * reached over wireless debugging is refused, since the screen stays awake only while USB powers it and comes too
+ * slowly over Wi-Fi to play by:
  *
  *   pnpm battle record [OPTIONS] OUT
  *     Save the screen to OUT as the raw H.264 a battle decodes, which is what the recognition fixtures are cut from.
@@ -69,7 +71,7 @@ import { RECORD_LIMIT_S, streamSize } from '../src/tools/battle/record-command.m
 import { Screen } from '../src/tools/battle/screen.mts';
 import { putStayOn, readStayOn, stayOnUsb } from '../src/tools/battle/stay-on.mts';
 import { feed, screenrecord } from '../src/tools/battle/node/stream.mts';
-import { adbCli, adbHeld } from '../src/core/node/adb-cli.mts';
+import { adbCli, adbHeld, usbOnly } from '../src/core/node/adb-cli.mts';
 import { Device } from '../src/core/adb.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
 import { CACHE, cachedAs, loadGameData } from '../src/core/node/download.mts';
@@ -191,6 +193,7 @@ if (command === 'run') {
     });
 
   await ready(device.check());
+  await ready(usbOnly(options.serial));
 
   // OCR in long-lived tesseract.js workers rather than a `tesseract` started for each read, which spent most of its
   // 100ms of CPU loading the model: a worker reads a battle's band for about 30ms. Two, so the banner and the
@@ -379,6 +382,11 @@ if (command === 'run') {
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > RECORD_LIMIT_S) {
     fail(`--seconds takes a whole number from 1 to ${RECORD_LIMIT_S}, screenrecord's own limit`);
   }
+
+  await usbOnly(options.serial).catch((error: unknown) => {
+    console.error(said(error));
+    process.exit(1);
+  });
 
   // The size `screenrecord` records at, an override where one is set and the screen's own otherwise, for the stream's
   // shape: what a battle would decode.
