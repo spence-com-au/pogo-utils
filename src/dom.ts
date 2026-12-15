@@ -1,6 +1,6 @@
 /**
- * The DOM helpers every page needs: one to build an element, one to find one, one to put text on the clipboard and one
- * to hand a file over. An id matching nothing is a broken page rather than a case to handle, so `byId` throws where the
+ * The DOM helpers pages share: two to put text on the clipboard, one to hand a file over, one to build an element and
+ * one to find one. An id matching nothing is a broken page rather than a case to handle, so `byId` throws where the
  * disagreement is instead of letting a `null` travel until something further along trips over it.
  */
 
