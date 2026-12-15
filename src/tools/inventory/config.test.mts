@@ -18,16 +18,32 @@ test('one tap changed leaves the rest of the taps, and every other group, as the
   expect({ ...config, taps: DEFAULTS.taps }).toEqual(DEFAULTS);
 });
 
-test.for(['swipes', 'waits'] as const)('one setting in `%s` is laid over the rest of it', (group) => {
-  const [field] = Object.keys(DEFAULTS[group]);
-  const changed = { [field as string]: 'changed' };
+test('one swipe or wait changed leaves the rest of its group as it was', () => {
+  const swipe = [
+    [0.9, 0.5],
+    [0.1, 0.5],
+  ];
 
-  expect(configWith({ [group]: changed })[group]).toStrictEqual({ ...DEFAULTS[group], ...changed });
+  expect(configWith({ swipes: { next: swipe } }).swipes).toStrictEqual({ ...DEFAULTS.swipes, next: swipe });
+  expect(configWith({ waits: { launch: 5000 } }).waits).toStrictEqual({ ...DEFAULTS.waits, launch: 5000 });
 });
 
-test('a package is taken only as a string', () => {
+test.for([
+  [{ taps: { mainMenu: [0.5] } }, 'a tap is two fractions of the screen'],
+  [{ taps: { mainMenu: [540, 2100] } }, 'a tap is two fractions of the screen'],
+  [{ swipes: { next: [0.85, 0.3] } }, 'a swipe is two taps'],
+  [{ waits: { launch: '30s' } }, 'a wait is a number of milliseconds'],
+  [{ waits: { launch: -1 } }, 'a wait is a number of milliseconds'],
+  [{ waits: { lanuch: 30000 } }, 'it is not one of launch, tap'],
+  [{ waits: 30000 }, 'it is not an object of settings'],
+] as const)('%j is refused', ([overrides, reason]) => {
+  expect(() => configWith(overrides)).toThrow(reason);
+});
+
+test('a package is refused unless it is a string', () => {
   expect(configWith({ package: 'com.example.game' }).package).toBe('com.example.game');
-  expect(configWith({ package: { name: 'com.example.game' } }).package).toBe(DEFAULTS.package);
+  expect(() => configWith({ package: { name: 'com.example.game' } })).toThrow('not an Android package name');
+  expect(() => configWith({ package: 5 })).toThrow('not an Android package name');
 });
 
 test('a package that is not an Android package name is refused', () => {

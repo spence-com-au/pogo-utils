@@ -1,8 +1,9 @@
 /**
- * `scripts/prune-events.mts` and `scripts/vend-feed.mts` driven as subprocesses. Both keep their orchestration at the
- * top level, so importing one runs it, and both commit what they write to `master` unattended — the Prune and Vend
- * workflows — so the order they do things in is the behaviour. `src/event-feed.test.ts` and `src/gpx-source.test.mts`
- * pin the pieces; this pins how they are put together, which nothing else reaches.
+ * `scripts/prune-events.mts`, `scripts/vend-feed.mts` and `scripts/validate-gpx.mts` driven as subprocesses. All keep
+ * their orchestration at the top level, so importing one runs it, and the first two commit what they write to `master`
+ * unattended — the Prune and Vend workflows — so the order they do things in is the behaviour.
+ * `src/event-feed.test.ts`, `src/gpx-source.test.mts` and `src/gpx-checks.test.mts` pin the pieces; this pins how they
+ * are put together, which nothing else reaches.
  *
  * Hermetic for the same reason `src/serve.test.mts` is: the paths in `src/event-feed.ts` are relative, so the
  * directory a subprocess runs in decides which `data/` it reads and writes. Each test gets a git repository of its own,
@@ -25,6 +26,9 @@ import type { StampedEvent } from './event-feed.ts';
 
 const PRUNE = fileURLToPath(new URL('../scripts/prune-events.mts', import.meta.url));
 const VEND = fileURLToPath(new URL('../scripts/vend-feed.mts', import.meta.url));
+const VALIDATE = fileURLToPath(new URL('../scripts/validate-gpx.mts', import.meta.url));
+
+const SCHEMA = readFileSync(new URL('../resources/gpx.xsd', import.meta.url), 'utf8');
 
 const ANSWER = 'globalThis.fetch = async () => new Response(process.env.UPSTREAM)';
 
@@ -369,6 +373,28 @@ test('vend releases an adopted event the feed lists again blanked with the dates
   expect([vended?.start, vended?.end]).toEqual(['2026-11-06T16:00:00.000Z', '2026-11-09T00:00:00.000Z']);
 });
 
+test('vend writes nothing at all when it cannot read a GPX file', async () => {
+  // `dropped` is gone from the event feed, so the previous copy is the only list it can be adopted from: rewritten
+  // ahead of the throw, it would leave the reference to `dropped` one that `validate-gpx.mts` refuses on every later
+  // run.
+  const files = {
+    'data/events-feed.json': json([event('dropped')]),
+    'data/events.json': json([]),
+    'data/a.gpx': waypoint('dropped'),
+    'data/b.gpx': '<gpx><wpt></gpx>',
+  };
+  const directory = repository(files);
+
+  const { code, stderr } = await run(directory, ['--import', FETCH_STUB, VEND], JSON.stringify([event('live')]));
+
+  expect(code).not.toBe(0);
+  expect(stderr).toMatch(/Opening and ending tag mismatch/);
+
+  for (const [path, contents] of Object.entries(files)) {
+    expect(read(directory, path), path).toBe(contents);
+  }
+});
+
 test('vend carries the previous copy’s dates into an event upstream has just blanked', async () => {
   // ScrapedDuck blanks an event's dates between a few hours and a day after it ends, well before dropping it. Writing
   // the blanks would file the event under "Date unknown" on the page and withdraw it from the calendar during that
@@ -385,4 +411,72 @@ test('vend carries the previous copy’s dates into an event upstream has just b
   const [vended] = events(directory, 'data/events-feed.json');
 
   expect([vended?.start, vended?.end]).toEqual(['2026-11-06T16:00:00.000Z', '2026-11-09T00:00:00.000Z']);
+});
+
+/** A waypoint a file validates with, in Japan and naming each of `ids`. */
+const place = (...ids: string[]) =>
+  gpx(
+    [
+      '  <wpt lat="0" lon="0">',
+      '    <name>Somewhere</name>',
+      '    <extensions>',
+      '      <pgr:country>Japan</pgr:country>',
+      ...ids.map((id) => `      <pgr:event>${id}</pgr:event>`),
+      '    </extensions>',
+      '  </wpt>',
+    ].join('\n'),
+  );
+
+/** The repository the validator runs in: the schema it reads from `resources/` and the two event lists. */
+const validated = (gpxContents: string) =>
+  repository({
+    'resources/gpx.xsd': SCHEMA,
+    'data/events.json': json([event('local-2999')]),
+    'data/events-feed.json': json([event('vended-2999')]),
+    'data/one.gpx': gpxContents,
+  });
+
+test('validate writes both indexes for files that pass, an event from either list counting as known', async () => {
+  const directory = repository({
+    'resources/gpx.xsd': SCHEMA,
+    'data/events.json': json([event('local-2999')]),
+    'data/events-feed.json': json([event('vended-2999')]),
+    'data/one.gpx': place('local-2999'),
+    'data/two.gpx': place('vended-2999'),
+  });
+
+  const { code, stdout } = await run(directory, [VALIDATE, '--write']);
+
+  expect(code).toBe(0);
+  expect(stdout).toContain('Wrote data/entries-by-event.json');
+  expect(JSON.parse(read(directory, 'data/gpx-paths.json'))).toEqual(['data/one.gpx', 'data/two.gpx']);
+  expect(JSON.parse(read(directory, 'data/entries-by-event.json'))).toEqual({
+    'local-2999': { routes: 0, waypoints: 1 },
+    'vended-2999': { routes: 0, waypoints: 1 },
+  });
+});
+
+test('validate writes the paths but refuses the event index when a file does not validate', async () => {
+  // An index naming an event that does not exist is worse than none, where the paths come from `git ls-files` and
+  // cannot be wrong for want of a good file.
+  const directory = validated(place('nowhere-2999'));
+
+  const { code, stderr } = await run(directory, [VALIDATE, '--write']);
+
+  expect(code).toBe(1);
+  expect(stderr).toContain('"nowhere-2999" — not an eventID');
+  expect(stderr).toContain('Refusing to write data/entries-by-event.json from files that do not validate.');
+  expect(JSON.parse(read(directory, 'data/gpx-paths.json'))).toEqual(['data/one.gpx']);
+  expect(existsSync(join(directory, 'data/entries-by-event.json'))).toBe(false);
+});
+
+test('validate writes nothing without --write, and exits 0 on files that pass', async () => {
+  const directory = validated(place('local-2999'));
+
+  const { code, stdout } = await run(directory, [VALIDATE]);
+
+  expect(code).toBe(0);
+  expect(stdout).toContain('1 entries carry the pgr fields the viewer needs.');
+  expect(existsSync(join(directory, 'data/gpx-paths.json'))).toBe(false);
+  expect(existsSync(join(directory, 'data/entries-by-event.json'))).toBe(false);
 });

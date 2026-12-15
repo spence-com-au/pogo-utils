@@ -1,7 +1,8 @@
 /**
  * The demo phone's side of ADB: a `Transport` rather than a phone, which the phone button holds in
  * `src/demo-phone.ts` for a reader with no phone to see what the phone tabs do. Here rather than there so a test
- * can drive it under Node, through the same `Device` the pages drive it through.
+ * can drive it under Node, through the same `Device` the pages drive it through, and in `src/core/` because Battle
+ * holds it as well as the inventory's pages.
  *
  * A read of PGSharp's export answers a made-up one, which the Search page judges and the Pokédex marks owned species
  * against. It has no screen to show: nothing the pages read off the inventory takes a screenshot, and the Battle tab's
@@ -12,9 +13,8 @@
  * it.
  */
 
-import { DEMO_STATS } from '../../generated.ts';
-import { type Transport } from '../../core/adb.mts';
-import { DEFAULTS } from './config.mts';
+import { DEMO_STATS } from '../generated.ts';
+import { GAME_PACKAGE, type Transport } from './adb.mts';
 
 const PROPS = [
   '[ro.build.version.release]: [17]',
@@ -64,7 +64,7 @@ export function demoTransport(read: (path: string) => Promise<Uint8Array>): Tran
       }
 
       if (command === 'dumpsys') {
-        return Promise.resolve(encode(`mCurrentFocus=Window{0 u0 ${DEFAULTS.package}/.Main}`));
+        return Promise.resolve(encode(`mCurrentFocus=Window{0 u0 ${GAME_PACKAGE}/.Main}`));
       }
 
       return Promise.resolve(new Uint8Array());
