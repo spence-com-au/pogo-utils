@@ -39,10 +39,10 @@ on:
       - 'src/tools/battle/recognise.mts'
       - 'src/tools/battle/strategy.mts'
 
-  # Every three hours, since the hourly cron started only about three runs a day: GitHub appeared to fold the slots it
-  # missed into one late run (#1330, read from this repository's runs alone).
+  # Hourly, though GitHub runs hours behind and folds the slots it missed into one late run, so the gap between runs
+  # follows that lag rather than this cron (#1330). Hourly still gets the most runs whenever the lag is short.
   schedule:
-    - cron: '40 */3 * * *'
+    - cron: '40 * * * *'
 
   workflow_dispatch: {}
 
