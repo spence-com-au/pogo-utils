@@ -29932,7 +29932,8 @@
       ],
       "family": "FAMILY_WISHIWASHI",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "battleOnly": true
     },
     {
       "dex": 746,
