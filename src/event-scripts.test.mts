@@ -227,6 +227,36 @@ test.each([
   }
 });
 
+test('prune writes nothing at all when `git rm` refuses a file it would delete', async () => {
+  // `data/a.gpx` would be edited and `data/b.gpx` and `data/c.gpx` deleted, which `git rm` refuses for `data/c.gpx`
+  // once the tree's copy has changes of its own, as a hand run's might.
+  const files = {
+    'data/events.json': json([ended('over-2020'), event('live-2999')]),
+    'data/events-feed.json': json([]),
+    'data/a.gpx': waypoint('over-2020', 'live-2999'),
+    'data/b.gpx': gpx(temporary('Goes', 'over-2020')),
+    'data/c.gpx': gpx(temporary('Goes too', 'over-2020')),
+  };
+  const directory = repository(files);
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: directory, encoding: 'utf8' });
+
+  git('-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '--quiet', '--message', 'fixture');
+
+  const edited = { ...files, 'data/c.gpx': `${files['data/c.gpx']}<!-- edited -->\n` };
+
+  writeFileSync(join(directory, 'data/c.gpx'), edited['data/c.gpx']);
+
+  const { code, stderr } = await run(directory, [PRUNE]);
+
+  expect(code).not.toBe(0);
+  expect(stderr).toMatch(/local modifications/);
+  expect(git('ls-files', '*.gpx')).toBe('data/a.gpx\ndata/b.gpx\ndata/c.gpx\n');
+
+  for (const [path, contents] of Object.entries(edited)) {
+    expect(read(directory, path), path).toBe(contents);
+  }
+});
+
 /** The vend run in `files`, answering its `fetch` with `upstream`, and the window the clock was read within. */
 async function vend(files: Record<string, string>, upstream: StampedEvent[]) {
   const directory = repository(files);
@@ -371,6 +401,28 @@ test('vend releases an adopted event the feed lists again blanked with the dates
 
   expect(read(directory, 'data/events.json')).toBe(json([]));
   expect([vended?.start, vended?.end]).toEqual(['2026-11-06T16:00:00.000Z', '2026-11-09T00:00:00.000Z']);
+});
+
+test('vend writes nothing at all when it cannot read a GPX file', async () => {
+  // `dropped` is gone from the event feed, so the previous copy is the only list it can be adopted from: rewritten
+  // ahead of the throw, it would leave the reference to `dropped` one that `validate-gpx.mts` refuses on every later
+  // run.
+  const files = {
+    'data/events-feed.json': json([event('dropped')]),
+    'data/events.json': json([]),
+    'data/a.gpx': waypoint('dropped'),
+    'data/b.gpx': '<gpx><wpt></gpx>',
+  };
+  const directory = repository(files);
+
+  const { code, stderr } = await run(directory, ['--import', FETCH_STUB, VEND], JSON.stringify([event('live')]));
+
+  expect(code).not.toBe(0);
+  expect(stderr).toMatch(/Opening and ending tag mismatch/);
+
+  for (const [path, contents] of Object.entries(files)) {
+    expect(read(directory, path), path).toBe(contents);
+  }
 });
 
 test('vend carries the previous copy’s dates into an event upstream has just blanked', async () => {

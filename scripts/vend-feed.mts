@@ -35,6 +35,13 @@ const readEvents = (path: string): StampedEvent[] => (existsSync(path) ? JSON.pa
 
 const previous = readEvents(VENDED_EVENTS);
 const local = readEvents(LOCAL_EVENTS);
+
+// Read before anything is written, since a GPX file that will not parse throws. Thrown after the event feed copy was
+// rewritten, it would lose the only list adoption can take a dropped event from, and no later run could adopt it.
+const referenced = new Set(
+  gpxSources().flatMap(({ contents }) => eventRefs(parseGpx(contents)).map((ref) => ref.eventID)),
+);
+
 const now = new Date();
 
 const res = await fetch(UPSTREAM_URL);
@@ -76,9 +83,6 @@ const vendedNow = new Map(events.map((event) => [event.eventID, event]));
 const released = local.filter((ev) => ev.adopted && vendedNow.has(ev.eventID)).map((ev) => ev.eventID);
 const kept = local.filter((ev) => !released.includes(ev.eventID));
 const localIds = new Set(kept.map(({ eventID }) => eventID));
-const referenced = new Set(
-  gpxSources().flatMap(({ contents }) => eventRefs(parseGpx(contents)).map((ref) => ref.eventID)),
-);
 const adopted = previous
   .filter(({ eventID }) => referenced.has(eventID) && !localIds.has(eventID) && !vendedNow.has(eventID))
   .map((ev): StampedEvent => ({ ...ev, adopted: true }));
