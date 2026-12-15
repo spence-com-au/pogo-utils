@@ -3,12 +3,12 @@
  */
 
 import { execFile } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 
 const SCRIPT = fileURLToPath(new URL('../../../scripts/phone.mts', import.meta.url));
 
@@ -18,6 +18,7 @@ const SCRIPT = fileURLToPath(new URL('../../../scripts/phone.mts', import.meta.u
  */
 async function adb(then: string, ...args: string[]) {
   const bin = mkdtempSync(join(tmpdir(), 'adb-'));
+  onTestFinished(() => rmSync(bin, { recursive: true, force: true }));
   writeFileSync(join(bin, 'adb'), `#!/bin/sh\nprintf '%s\\n' "$@" > "${bin}/args"\n${then}\n`, { mode: 0o755 });
   const env = { ...process.env, PATH: `${bin}:${dirname(process.execPath)}` };
 
@@ -39,6 +40,7 @@ async function adb(then: string, ...args: string[]) {
  */
 async function adbMulti(then: string, ...args: string[]) {
   const bin = mkdtempSync(join(tmpdir(), 'adb-'));
+  onTestFinished(() => rmSync(bin, { recursive: true, force: true }));
   const shim = `#!/bin/sh
 { for arg in "$@"; do printf '%s\\n' "$arg"; done; printf '\\n'; } >> "${bin}/args"
 ${then}
@@ -241,6 +243,7 @@ test('pull prints LOCAL/basename(remote) when LOCAL names an existing directory'
   // `adb pull` writes a directory destination as `<dir>/basename(remote)`; the printed path tracks that so the caller
   // can act on the real file rather than the folder it asked for.
   const dir = mkdtempSync(join(tmpdir(), 'pull-dest-'));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
   const { code, stdout } = await adbMulti(LOCATED_AND_PULLED, 'pull', 'foo.bin', dir);
 
   expect(code).toBe(0);

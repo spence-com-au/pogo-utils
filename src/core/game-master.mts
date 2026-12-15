@@ -324,7 +324,7 @@ export interface GameData {
 
   /**
    * The backgrounds a trainer's profile can show, by number: the cards the game master gives `cardTreatment:
-   * CROP_BLEED`, which `profilebackground` finds. `profileBackgroundsOf` in `node/download.mts` says how the game
+   * CROP_BLEED`, which `profilebackground` finds. `profileBackgroundsOf` in `node/protocol.mts` says how the game
    * showed it.
    */
   profileBackgrounds: number[];

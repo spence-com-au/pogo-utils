@@ -641,9 +641,9 @@ const RANGE_TABLE = [
   { id: 'cp', prefix: 'cp', label: 'CP', max: 99999 },
   { id: 'hp', prefix: 'hp', label: 'HP', max: 500 },
   { id: 'dex', prefix: '', label: 'Dex Number', min: 1, max: LAST_DEX },
-  { id: 'ivattack', prefix: '', suffix: 'attack', label: 'Attack IV', max: 4 },
-  { id: 'ivdefense', prefix: '', suffix: 'defense', label: 'Defence IV', max: 4 },
-  { id: 'ivhp', prefix: '', suffix: 'hp', label: 'HP IV', max: 4 },
+  { id: 'ivattack', prefix: '', suffix: 'attack', label: 'Attack IV Bars', max: 4 },
+  { id: 'ivdefense', prefix: '', suffix: 'defense', label: 'Defence IV Bars', max: 4 },
+  { id: 'ivhp', prefix: '', suffix: 'hp', label: 'HP IV Bars', max: 4 },
   {
     id: 'buddylevel',
     prefix: 'buddy',
@@ -804,7 +804,7 @@ const EVER_BUDDIED = 1;
  * No form is named, the search having no way to ask for one. That costs nothing for Dialga and Palkia: the game master
  * teaches no form of either Roar of Time or Spacial Rend, by a TM, an Elite TM or a change of form, so every one that
  * holds it is legacy. `data/game-master.json` lists both on the Origin Formes only because `GRANTED` in
- * `src/core/node/download.mts` adds what those in storage hold. But a Therian Tornadus, Thundurus or Landorus taught
+ * `src/core/node/templates.mts` adds what those in storage hold. But a Therian Tornadus, Thundurus or Landorus taught
  * its storm by an Elite TM shows beside the Incarnate ones that are legacy.
  */
 export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
@@ -878,7 +878,7 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a species, each a
  * name typed by hand. Apex is two species and three terms that no label on the page puts together, the community
  * phrase list's own `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow Lugia or
- * Ho-Oh caught in a raid. Legacy moves is seventeen species each with a move of its own, a list nobody keeps in their
+ * Ho-Oh caught in a raid. Legacy moves is a run of species each with a move of its own, a list nobody keeps in their
  * head. A start a reader could have clicked together out of two terms they can find by name saves them nothing and
  * costs every reader a button to read past, so the terms carry those.
  *
@@ -1009,10 +1009,10 @@ export const IDS_BY_TERM: ReadonlyMap<string, string> = new Map(
  * slot, and the name a pill holding one gives it.
  */
 export const SLOTS: readonly (readonly [string, string])[] = [
-  ['1', 'Fast move'],
-  ['2', 'First charged move'],
-  ['3', 'Second charged move'],
-  ['4', 'Plus move'],
+  ['1', 'Fast Move'],
+  ['2', 'First Charged Move'],
+  ['3', 'Second Charged Move'],
+  ['4', 'Plus Move'],
 ];
 
 const SLOT_NAMES = new Map(SLOTS);
@@ -1026,7 +1026,7 @@ const MARKS = new Map([
 /**
  * What a pill holding the reader's own text says: the text, after what its mark asks for in words where it opens with
  * one, as `PILLS_BY_ID` names a term's category. A pill reading `@1acid` leans on the reader knowing `@1` is the fast
- * slot, where `Fast move: acid` says so; `@hydro pump` is `Move: hydro pump`, `#keepers` is `Tag: keepers` and
+ * slot, where `Fast Move: acid` says so; `@hydro pump` is `Move: hydro pump`, `#keepers` is `Tag: keepers` and
  * `+eevee` is `Family: eevee`. What follows the mark is the reader's own, so it stays as typed.
  *
  * Text the game reads as a term is that term, as `judge.ts` has it: a link can carry `@fire` as a name rather than

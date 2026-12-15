@@ -666,7 +666,7 @@ export async function run(
         lastHit: choice.lastHit,
         estimate,
         affordable: choice.affordable,
-        seen: battle.theirMoves.get(battle.seen.opponent ?? ''),
+        seen: battle.theirSeenMoves,
       };
 
       if (state === 'switch' && !battle.prompt) {

@@ -128,13 +128,6 @@ export function SearchHelp({ dialogRef }: { dialogRef: RefObject<HTMLDialogEleme
             A move. The game finishes the name, so this finds Hydro Pump, and <code>@fire</code> finds any Fire move.
           </dd>
           <dt>
-            <code>@3crunch</code>
-          </dt>
-          <dd>
-            A move in one slot: <code>@1</code> fast, <code>@2</code> and <code>@3</code> charged, <code>@4</code> a
-            Mega’s plus move.
-          </dd>
-          <dt>
             <code>#keep</code>
           </dt>
           <dd>

@@ -55,6 +55,8 @@ afterEach(() => {
   for (const child of running.splice(0)) {
     child.kill();
   }
+
+  rmSync(dir, { recursive: true, force: true });
 });
 
 const ran = () => (existsSync(join(dir, 'ran')) ? readFileSync(join(dir, 'ran'), 'utf8').trimEnd().split('\n') : []);
@@ -174,15 +176,21 @@ test.each([
   expect(stderr).toContain('or find that session with ListAgents and ask it with SendMessage.');
 });
 
-test('keeps the leases under the home directory where `XDG_RUNTIME_DIR` is unset, not the temporary one', async () => {
-  const a = await session('pogo-utils-a');
-  const environment = { ...env(a), XDG_RUNTIME_DIR: undefined, HOME: dir, TMPDIR: join(dir, 'tmp') };
+test.each([
+  ['unset', undefined],
+  ['empty', ''],
+])(
+  'keeps the leases under the home directory where `XDG_RUNTIME_DIR` is %s, not the temporary one',
+  async (_, runtime) => {
+    const a = await session('pogo-utils-a');
+    const environment = { ...env(a), XDG_RUNTIME_DIR: runtime, HOME: dir, TMPDIR: join(dir, 'tmp') };
 
-  await promisify(execFile)('setsid', ['-w', 'adb', 'shell', 'true'], { env: environment });
+    await promisify(execFile)('setsid', ['-w', 'adb', 'shell', 'true'], { env: environment, cwd: dir });
 
-  expect(existsSync(join(dir, '.cache', 'pogo-utils', 'adb-lease.sqlite'))).toBe(true);
-  expect(existsSync(join(dir, 'tmp'))).toBe(false);
-});
+    expect(existsSync(join(dir, '.cache', 'pogo-utils', 'adb-lease.sqlite'))).toBe(true);
+    expect(existsSync(join(dir, 'tmp'))).toBe(false);
+  },
+);
 
 test('fails where no adb is on the PATH besides the wrapper', async () => {
   const { code, stderr } = await promisify(execFile)(process.execPath, [SCRIPT, 'adb', 'shell', 'true'], {
