@@ -152,26 +152,21 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
   /**
    * Put the display filter on the clipboard, which is where Live PokeMap's own filter import reads one from — it offers
-   * no file picker for this format. `shinyHuntFilter` reads the shiny list, which `species` throws on if the list holds
-   * something `pokemon.js` does not define, and the clipboard can refuse on an insecure origin, so both show in the
-   * status line rather than reaching Chrome's console.
+   * no file picker for this format. `copyText` reports a refusal, as on an insecure origin, as `false` rather than
+   * throwing, so it shows in the status line rather than reaching Chrome's console.
    *
    * The count comes off the list that was actually copied, as the backup's summary does.
    */
   async function runFilter() {
-    try {
-      const filter = shinyHuntFilter();
-      const listed = filter.config.speciesFilterList.length;
-      const copied = await copyText(displayFilterText(filter));
+    const filter = shinyHuntFilter();
+    const listed = filter.config.speciesFilterList.length;
+    const copied = await copyText(displayFilterText(filter));
 
-      setFilterStatus(
-        copied
-          ? { message: `Copied ${listed} species.`, kind: 'ok' }
-          : { message: 'Could not copy. This page needs HTTPS, or a browser that allows copying.', kind: 'err' },
-      );
-    } catch (e) {
-      setFilterStatus({ message: `Could not build the filter: ${said(e)}`, kind: 'err' });
-    }
+    setFilterStatus(
+      copied
+        ? { message: `Copied ${listed} species.`, kind: 'ok' }
+        : { message: 'Could not copy. This page needs HTTPS, or a browser that allows copying.', kind: 'err' },
+    );
   }
 
   /**
@@ -265,7 +260,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
             </p>
 
             <p class="note">
-              Press <strong>Import</strong> under Live PokeMap&apos;s display filters to paste it. This replaces every
+              Press <strong>Import</strong> under Live PokeMap’s display filters to paste it. This replaces every
               display filter and resets everything else, IV and level bounds included.
             </p>
 
