@@ -35,8 +35,9 @@ gh api "repos/{owner}/{repo}/commits/<head sha>/check-runs?per_page=100" \
 A `check_suite.completed` event for any other sha is stale: the push after it has its own run. For a failure, take the
 run id from `/actions/runs/<run id>/` in its `details_url` and read the log with `gh run view <run id> --log-failed`.
 
-The rulesets require `Lint`, `Unit Test` and `Check for visuals`, the last from uploads.sh. `Check for visuals` reads
-`skipped` on a pull request that touches no UI files, and skipped counts as passing.
+Which checks are required is read from `gh api repos/{owner}/{repo}/branches/master/protection` and
+`gh api repos/{owner}/{repo}/rulesets`, not restated here. `Check for visuals`, from uploads.sh, reads `skipped` on a
+pull request that touches no UI files, and skipped counts as passing.
 
 ### Review threads
 
