@@ -224,6 +224,14 @@ describe('candidatesFor', () => {
     ]);
   });
 
+  test('keeps the singular event a plural headline names, the pair the floor is set to admit', () => {
+    const marseille: Candidate = { source: 'feed', eventID: 'marseille', name: 'City Safari: Marseille' };
+
+    expect(candidatesFor('City Safaris in Europe', [marseille]).map(({ eventID, score }) => [eventID, score])).toEqual([
+      ['marseille', 2 / 3],
+    ]);
+  });
+
   test('offers nothing for a headline close to no event', () => {
     expect(candidatesFor('A feature note about nothing', events)).toEqual([]);
   });
