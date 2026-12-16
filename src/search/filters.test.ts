@@ -18,12 +18,17 @@ import {
   allFilters,
   COLLAPSED_KEY,
   expanded,
+  filterKey,
   HIDDEN_KEY,
   loadCollapsed,
   loadHidden,
+  loadOrder,
   loadOwnFilters,
   lookup,
+  moved,
   opened,
+  ORDER_KEY,
+  ownKey,
   OWN_FILTERS_KEY,
   referable,
   referenceTo,
@@ -31,6 +36,7 @@ import {
   sameName,
   storeCollapsed,
   storeHidden,
+  storeOrder,
   storeOwnFilters,
   toggled,
   withoutOwnFilter,
@@ -241,6 +247,122 @@ test("the built-in filters and the reader's own are one list by name, whatever t
 
   // One of the reader's saved under a built-in's name sits after that built-in rather than taking its place.
   expect(allFilters([builtIn('Apex')], [saved('Apex')]).map((one) => 'builtIn' in one)).toEqual([true, false]);
+});
+
+test('the reader’s order is kept under the namespace a site backup sweeps, and a refusal says so', () => {
+  expect(ORDER_KEY).toBe('pogo-utils:search:order');
+  expect(loadOrder()).toEqual([]);
+  expect(storeOrder(['builtin:nundo', 'own:shinies'])).toBe(true);
+  expect(loadOrder()).toEqual(['builtin:nundo', 'own:shinies']);
+
+  storage.setItem(ORDER_KEY, JSON.stringify(['builtin:apex', 7, null, { key: 'own:shinies' }]));
+
+  expect(loadOrder()).toEqual(['builtin:apex']);
+
+  storage.throws = true;
+
+  expect(storeOrder(['builtin:apex'])).toBe(false);
+  expect(loadOrder()).toEqual([]);
+});
+
+test('a built-in moved under an id since renamed stays where it was put under the one it became', () => {
+  storage.setItem(ORDER_KEY, JSON.stringify(['own:legacymovesets', 'builtin:legacymovesets', 'builtin:apex']));
+
+  // Only a built-in's id is read through: one of the reader's own named alike is theirs to keep.
+  expect(loadOrder()).toEqual(['own:legacymovesets', 'builtin:legacymoves', 'builtin:apex']);
+});
+
+test('a filter stands in the order by its id or its name folded, so one of the reader’s and a built-in never mix', () => {
+  const [apex] = allFilters(
+    BUILT_IN_FILTERS.filter(({ id }) => id === 'apex'),
+    [],
+  );
+  const [saved] = allFilters([], [{ label: 'Apex', fragment: '' }]);
+
+  expect(apex && filterKey(apex)).toBe('builtin:apex');
+  expect(saved && filterKey(saved)).toBe('own:apex');
+
+  // Saving `apex` over `Apex` keeps its place, as saving it keeps its place in the list.
+  expect(ownKey('APEX ')).toBe(ownKey('Apex'));
+  expect(ownKey('🦄')).not.toBe(ownKey('🐉'));
+});
+
+/** Three built-ins and two of the reader's own, which the order tests put in every order. */
+const ordering: BuiltInFilter[] = ['Apex', 'Nundo', 'Tradeable'].map((label) => ({
+  id: label.toLowerCase(),
+  label,
+  note: '',
+  exclude: [],
+}));
+const mine: OwnFilter[] = [
+  { label: 'Trade bait', fragment: '' },
+  { label: 'Big ones', fragment: '' },
+];
+const ordered = (order: readonly string[]) => allFilters(ordering, mine, order).map(({ label }) => label);
+
+test('the filters are in order by name before the reader moves any', () => {
+  expect(ordered([])).toEqual(['Apex', 'Big ones', 'Nundo', 'Trade bait', 'Tradeable']);
+});
+
+test('the filters are in the reader’s order once they move one, with any it does not hold after the rest by name', () => {
+  expect(ordered(['builtin:tradeable', 'own:tradebait', 'own:gone', 'builtin:apex'])).toEqual([
+    'Tradeable',
+    'Trade bait',
+    'Apex',
+    'Big ones',
+    'Nundo',
+  ]);
+});
+
+test('a filter the order holds twice is where it was first put', () => {
+  expect(ordered(['builtin:nundo', 'builtin:apex', 'builtin:nundo'])).toEqual([
+    'Nundo',
+    'Apex',
+    'Big ones',
+    'Trade bait',
+    'Tradeable',
+  ]);
+});
+
+test('a filter moves just before another or just after it, and the order keeps every filter’s key', () => {
+  const drawn = allFilters(ordering, mine);
+
+  expect(moved(drawn, 'builtin:apex', 'own:tradebait', false)).toEqual([
+    'own:bigones',
+    'builtin:nundo',
+    'builtin:apex',
+    'own:tradebait',
+    'builtin:tradeable',
+  ]);
+  expect(moved(drawn, 'builtin:tradeable', 'builtin:apex', true)).toEqual([
+    'builtin:apex',
+    'builtin:tradeable',
+    'own:bigones',
+    'builtin:nundo',
+    'own:tradebait',
+  ]);
+
+  // To the end, past the last, and to the start, before the first.
+  expect(moved(drawn, 'builtin:apex', 'builtin:tradeable', true).at(-1)).toBe('builtin:apex');
+  expect(moved(drawn, 'builtin:tradeable', 'builtin:apex', false)[0]).toBe('builtin:tradeable');
+});
+
+test('a filter moved beside itself or beside one not there leaves the order as it is', () => {
+  const drawn = allFilters(ordering, mine);
+  const keys = drawn.map(filterKey);
+
+  expect(moved(drawn, 'builtin:nundo', 'builtin:nundo', true)).toEqual(keys);
+  expect(moved(drawn, 'builtin:nundo', 'own:gone', true)).toEqual(keys);
+});
+
+test('a move stored draws the filters in the order it moved them to, and one saved after goes on the end', () => {
+  const order = moved(allFilters(ordering, mine), 'own:bigones', 'builtin:tradeable', true);
+
+  expect(ordered(order)).toEqual(['Apex', 'Nundo', 'Trade bait', 'Tradeable', 'Big ones']);
+
+  expect(
+    allFilters(ordering, [...mine, { label: 'Aardvarks', fragment: '' }], order).map(({ label }) => label),
+  ).toEqual(['Apex', 'Nundo', 'Trade bait', 'Tradeable', 'Big ones', 'Aardvarks']);
 });
 
 test('a filter saved from an arrangement composes the string that arrangement did', () => {
