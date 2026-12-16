@@ -22,9 +22,12 @@ import { pokedexLines } from '../inventory/pokedex.mts';
 import { settled } from '../inventory/scroll.mts';
 import { toFront, towardsMenu } from '../inventory/screen.mts';
 
-/** The game's favourite searches: every one's full string, and saving one more under a name or none. */
+/**
+ * The game's favourite searches: every one's full string, and saving one more under a name or none. A read takes
+ * seconds a favourite on a phone, so it looks at `signal` between them and throws once it is aborted.
+ */
 export interface Favourites {
-  read(): Promise<string[]>;
+  read(signal?: AbortSignal): Promise<string[]>;
   save(query: string, name: string | null): Promise<void>;
 }
 
@@ -415,11 +418,13 @@ export function phoneFavourites(
   };
 
   return {
-    async read() {
+    async read(signal) {
       const count = (await favourites()).length;
       const queries: string[] = [];
 
       for (let i = 0; i < count; i++) {
+        signal?.throwIfAborted();
+
         const tiles = await favourites();
         const tile = tiles[i];
 

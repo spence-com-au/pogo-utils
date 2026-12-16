@@ -103,3 +103,22 @@ test('a cancel pressed during a save lets that save finish and starts no other',
   expect(sent).toEqual({ added: 1, already: 0, cancelled: true });
   expect(held.saved).toEqual([['a', null]]);
 });
+
+test('a cancel pressed while the favourites are read sends nothing and says it was cancelled', async () => {
+  const controller = new AbortController();
+  const held = game([]);
+  const phone = {
+    ...held,
+    read: (signal?: AbortSignal) => {
+      controller.abort();
+      signal?.throwIfAborted();
+
+      return held.read();
+    },
+  };
+
+  const sent = await sendSearches(phone, [{ query: 'xxl', name: null }], { signal: controller.signal });
+
+  expect(sent).toEqual({ added: 0, already: 0, cancelled: true });
+  expect(held.saved).toEqual([]);
+});

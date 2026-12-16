@@ -72,14 +72,27 @@ export function same(query: string): string {
  * renamed. Both sides are compared as `same` writes them. The game saves a duplicate without a word, which is why this
  * reads first, and why two of `searches` writing alike save once.
  *
- * `signal` is looked at between saves, never during one, so a cancel leaves no search half-saved.
+ * `signal` is looked at between saves, never during one, so a cancel leaves no search half-saved, and between the
+ * favourites the read reads, a cancel there sending nothing.
  */
 export async function sendSearches(
   favourites: Favourites,
   searches: readonly Outgoing[],
   { progress, signal }: { progress?: (done: number, of: number) => void; signal?: AbortSignal } = {},
 ): Promise<Sent> {
-  const held = new Set((await favourites.read()).map(same));
+  let inGame: string[];
+
+  try {
+    inGame = await favourites.read(signal);
+  } catch (error) {
+    if (signal?.aborted) {
+      return { added: 0, already: 0, cancelled: true };
+    }
+
+    throw error;
+  }
+
+  const held = new Set(inGame.map(same));
   const toSave = searches.filter(({ query }) => {
     const key = same(query);
     const fresh = !held.has(key);
