@@ -27,6 +27,13 @@ const ROW = [157, 388, 619, 850];
 
 test.each([
   ['compact-1.png', [[504, 632]]],
+  [
+    'compact-2.png',
+    [
+      [388, 632],
+      [619, 632],
+    ],
+  ],
   ['compact-5.png', [...ROW.map((x) => [x, 632]), [157, 1016]]],
   ['compact-7.png', [...ROW.map((x) => [x, 632]), ...ROW.slice(0, 3).map((x) => [x, 1016])]],
 ])("the compact view's favourites on %s, and none of Recommended's search tiles", async (file, tiles) => {

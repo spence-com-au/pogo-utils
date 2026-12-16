@@ -233,13 +233,14 @@ export function barOf(xml: string, pkg: string): Bar | null {
 
 /**
  * Where the walk taps with nothing on the screen to find the control by, as fractions of the screen's width and height
- * on the Pixel 8 Pro's 1008x2244 it was measured on. Storage's search box, the `×` that clears it and the `<` back to
- * the map sit in the bar at the top whatever the panel below shows.
+ * on the Pixel 8 Pro's 1008x2244 it was measured on. Storage's search box, the `×` that clears it and the `<` that
+ * shuts its panel sit in the bar at the top whatever the panel below shows; the `×` at the foot closes storage.
  */
 const AT = {
   box: [0.595, 0.157],
   clear: [0.917, 0.156],
   back: [0.096, 0.157],
+  close: [0.5, 0.94],
 } as const satisfies Record<string, Point>;
 
 /**
@@ -307,7 +308,11 @@ export function phoneFavourites(
 
   const bar = async () => barOf(await device.views(), config.package);
 
-  /** Types `text` into the input bar in place of whatever it holds, and submits it. */
+  /**
+   * Types `text` into the input bar in place of whatever it holds, and submits it once the bar holds exactly that.
+   * `input text` goes through the phone's keyboard, whose autocorrect once made a sent Apex `lugia,no-one & …`, so
+   * what landed is read back rather than trusted, and a send stops rather than save what was not asked for.
+   */
   const enter = async (text: string) => {
     const before = await bar();
 
@@ -315,10 +320,31 @@ export function phoneFavourites(
       throw new Error('the game raised no keyboard for its search box');
     }
 
-    await inFront();
-    await device.key(KEY.MOVE_END, ...Array<number>(CLEAR_KEYS).fill(KEY.DEL));
-    await device.type(text);
+    // Typed twice at most: the correction came and went between runs of the same walk, so a second go mostly lands.
+    for (let attempt = 0; ; attempt++) {
+      await inFront();
+      await device.key(KEY.MOVE_END, ...Array<number>(CLEAR_KEYS).fill(KEY.DEL));
+      await device.type(text);
+
+      if (attempt === 1 || (await bar())?.text === text) {
+        break;
+      }
+    }
+
+    await typed(text);
     await tap(before.ok);
+  };
+
+  /** Fails unless the input bar, or the search box reopened on it, holds `text`. */
+  const typed = async (text: string) => {
+    const got = (await bar())?.text;
+
+    if (got !== text) {
+      throw new Error(
+        `the phone's keyboard typed ${JSON.stringify(got ?? '')} for ${JSON.stringify(text)}, so it was not saved. ` +
+          'Turn off its autocorrect and send again.',
+      );
+    }
   };
 
   /** Gets to storage with its search box focused, from the map or from storage itself. */
@@ -334,9 +360,13 @@ export function phoneFavourites(
     const { lines } = await look();
 
     if (findLine(lines, /^eggs$/) === undefined) {
-      await tap(at(DEFAULTS.taps.mainMenu));
+      let menu: Line | undefined;
 
-      const menu = findLine((await look()).lines, /^pokedex$/);
+      // Tapped twice at most, since the phone drops a tap now and then and the map then shows as it was.
+      for (let attempt = 0; attempt < 2 && menu === undefined; attempt++) {
+        await tap(at(DEFAULTS.taps.mainMenu));
+        menu = findLine((await look()).lines, /^pokedex$/);
+      }
 
       if (menu === undefined) {
         throw new Error('the main menu did not open. Leave Pokémon GO on the map and send again.');
@@ -431,6 +461,10 @@ export function phoneFavourites(
       await tap(at(AT.box));
       await enter(query);
 
+      // What the box ran is what Recent keeps, so it is read back once more before it is saved.
+      await tap(at(AT.box));
+      await typed(query);
+
       const [recent] = (await panel('expanded')).tiles;
 
       if (recent === undefined) {
@@ -481,6 +515,7 @@ export function phoneFavourites(
       await device.key(ESCAPE);
       await sleep(STEP_MS);
       await tap(at(AT.back));
+      await tap(at(AT.close));
     },
   };
 }
