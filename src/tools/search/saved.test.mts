@@ -45,13 +45,17 @@ test.each([
   );
 });
 
-test("the expanded view's recent searches, newest first, end at Special", async () => {
-  const found = await panel('expanded.png');
+// `expanded-dimmed.png` is the game drawn 12% darker, as this phone sometimes draws it: the tiles at 44,125,130.
+test.each(['expanded.png', 'expanded-dimmed.png'])(
+  "the expanded view's recent searches, newest first, end at Special, on %s",
+  async (file) => {
+    const found = await panel(file);
 
-  expect(found?.view).toBe('expanded');
-  expect(found?.tiles).toHaveLength(4);
-  expect(found?.tiles[0]?.[0]).toBeLessThan(200);
-});
+    expect(found?.view).toBe('expanded');
+    expect(found?.tiles).toHaveLength(4);
+    expect(found?.tiles[0]?.[0]).toBeLessThan(200);
+  },
+);
 
 test.each(['manage.png', 'menu.png', 'rename.png'])('no panel on %s', async (file) => {
   expect(await panel(file)).toBeNull();

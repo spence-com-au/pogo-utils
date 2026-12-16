@@ -43,8 +43,25 @@ const TILE_SLACK = 16;
  */
 const TILE_WIDTH = 0.08;
 
-const isTile = (image: Image, x: number, y: number) =>
-  rgb(image, x, y).every((channel, i) => Math.abs(channel - (TILE[i] as number)) <= TILE_SLACK);
+/**
+ * How much darker or lighter than `TILE` a tile may be drawn. The Pixel 8 Pro sometimes draws the whole game 12%
+ * darker, its tiles at 44,125,130 in `fixtures/expanded-dimmed.png`, so the teal is matched at the brightness it is
+ * drawn at.
+ */
+const TILE_SHADE = { least: 0.8, most: 1.1 } as const;
+
+const TILE_SUM = TILE.reduce((sum, channel) => sum + channel, 0);
+
+const isTile = (image: Image, x: number, y: number) => {
+  const colour = rgb(image, x, y);
+  const shade = colour.reduce((sum, channel) => sum + channel, 0) / TILE_SUM;
+
+  return (
+    shade >= TILE_SHADE.least &&
+    shade <= TILE_SHADE.most &&
+    colour.every((channel, i) => Math.abs(channel - (TILE[i] as number) * shade) <= TILE_SLACK)
+  );
+};
 
 /**
  * The centres of the search tiles between `top` and `bottom`, in rows from the top and left to right within a row, the
