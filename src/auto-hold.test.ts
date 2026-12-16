@@ -1,13 +1,14 @@
 /**
- * The auto-hold's races: a replug during an attempt, a disconnect or a battle's lend part-way through one, and a press
- * that waits on one.
+ * The auto-hold's races: a replug during an attempt, a disconnect, auto-hold turned off or a battle's lend part-way
+ * through one, and a press that waits on one. And the choice to turn it off, kept for the next visit.
  */
 
 import { expect, test, vi } from 'vitest';
 
-import { AutoHold } from './auto-hold.js';
+import { AUTO_HOLD_KEY, AutoHold, loadAutoHold, storeAutoHold } from './auto-hold.js';
 import type { Phone } from './core/browser/webusb.js';
 import { PhoneStore } from './phone-store.js';
+import { installFakeStorage } from './testing/storage.js';
 
 /** A phone that stays held until something else replaces it. */
 function fake(name: string): Phone {
@@ -79,6 +80,33 @@ test('nothing is tried without WebUSB, after a disconnect or while a phone is he
 
   expect(usb.getDevices).not.toHaveBeenCalled();
   expect(taken).not.toHaveBeenCalled();
+});
+
+test('nothing is tried while auto-hold is turned off, and turning it on again lets the next attempt through', async () => {
+  const { auto, store, taken, usb } = setup(() => Promise.resolve(devices(1)));
+
+  auto.enabled = false;
+  await auto.run();
+
+  expect(usb.getDevices).not.toHaveBeenCalled();
+  expect(taken).not.toHaveBeenCalled();
+
+  auto.enabled = true;
+  await auto.run();
+
+  expect(store.phone?.serial).toBe('serial0');
+});
+
+test('turning auto-hold off leaves a phone already held alone', async () => {
+  const { auto, store } = setup(() => Promise.resolve(devices(1)));
+
+  await auto.run();
+  const phone = store.phone;
+  auto.enabled = false;
+  await auto.run();
+
+  expect(store.phone).toBe(phone);
+  expect(phone?.close).not.toHaveBeenCalled();
 });
 
 test('a failure to list or open a phone is silent and lets the next attempt through', async () => {
@@ -153,6 +181,26 @@ test('a disconnect during the open lets the opened phone go unheld', async () =>
   expect(held).not.toHaveBeenCalled();
 });
 
+test('auto-hold turned off during the open lets the opened phone go unheld', async () => {
+  const opened = gate<Phone>();
+  const { auto, store, held } = setup(
+    () => Promise.resolve(devices(1)),
+    () => opened.opened,
+  );
+  const phone = fake('late');
+
+  const run = auto.run();
+
+  await vi.waitFor(() => expect(auto.inFlight).not.toBeNull());
+  auto.enabled = false;
+  opened.open(phone);
+  await run;
+
+  expect(phone.close).toHaveBeenCalledOnce();
+  expect(store.phone).toBeNull();
+  expect(held).not.toHaveBeenCalled();
+});
+
 test('a battle lending a phone back during the open is not clobbered', async () => {
   const opened = gate<Phone>();
   const { auto, store, held } = setup(
@@ -204,4 +252,24 @@ test('a failure after the phone is held is swallowed and the phone stays held', 
   await auto.run();
 
   expect(store.phone?.serial).toBe('serial0');
+});
+
+test('auto-hold is on until turned off, and stays as last turned', () => {
+  const storage = installFakeStorage();
+
+  expect(loadAutoHold()).toBe(true);
+
+  expect(storeAutoHold(false)).toBe(true);
+  expect(loadAutoHold()).toBe(false);
+
+  storeAutoHold(true);
+  expect(loadAutoHold()).toBe(true);
+
+  // Anything else kept there, and storage that will not answer, read as on, which is how the site was before.
+  storage.setItem(AUTO_HOLD_KEY, '"off"');
+  expect(loadAutoHold()).toBe(true);
+
+  storage.throws = true;
+  expect(storeAutoHold(false)).toBe(false);
+  expect(loadAutoHold()).toBe(true);
 });

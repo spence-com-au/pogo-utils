@@ -10,7 +10,8 @@
  * A phone this site was allowed before, plugged in on its own, is held without the chooser or the panel — at the
  * document's load and as a phone is plugged in later. Pressing Disconnect blocks that for the rest of the tab, so a
  * phone let go of once is not taken back without another press; the Connect button lifts the block again, and a reload
- * clears it.
+ * clears it. Connect automatically in the panel turns it off for good, in every tab, until it is turned on again: for a
+ * reader who wants the phone left to an `adb` server on this computer, which cannot reach it while the site holds it.
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
  * it is held, and offers to read it again or open a copy of the export instead. On Android, where the browser can keep
@@ -22,7 +23,7 @@
 import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import { AutoHold } from './auto-hold.js';
+import { AUTO_HOLD_KEY, AutoHold, loadAutoHold, storeAutoHold } from './auto-hold.js';
 import { putBack } from './battle/awake.js';
 import { loadChunk } from './chunks.js';
 import type { About } from './core/adb.mts';
@@ -61,6 +62,8 @@ const autoHold = new AutoHold({
     await putBack(picked);
   },
 });
+
+autoHold.enabled = loadAutoHold();
 
 /** How long ago `at` was, "just now" inside a minute, where Intl would say "now" and read as the read still going. */
 const ago = (at: number) => (Date.now() - at < 60_000 ? 'just now' : relative(new Date(at), new Date()));
@@ -291,6 +294,9 @@ export function Phone() {
   const [connecting, setConnecting] = useState(false);
   const plugged = usePluggedIn(open, connecting);
 
+  /** Whether auto-hold is on, which Connect automatically shows and `autoHold.enabled` acts on. */
+  const [autoOn, setAutoOn] = useState(autoHold.enabled);
+
   /**
    * What a phone said of itself, or why it could not, kept with the phone it was asked of, so the panel never lists one
    * phone's details under the next one's name.
@@ -358,6 +364,20 @@ export function Phone() {
     return () => navigator.usb.removeEventListener('connect', check);
   }, []);
 
+  // Follow Connect automatically as another tab turns it on or off, so a tab left open does not take a phone the reader
+  // turned it off for elsewhere. `storage` fires in every tab but the one that wrote, and with no key for a clear.
+  useEffect(() => {
+    const follow = (event: StorageEvent) => {
+      if (event.key === AUTO_HOLD_KEY || event.key === null) {
+        autoHold.enabled = loadAutoHold();
+        setAutoOn(autoHold.enabled);
+      }
+    };
+
+    addEventListener('storage', follow);
+    return () => removeEventListener('storage', follow);
+  }, []);
+
   /**
    * Says `message` in the panel, opening it again where it was closed meanwhile: the page is live again once the
    * chooser has gone, while the phone waits for USB debugging to be allowed, and why it did not connect is worth
@@ -419,6 +439,22 @@ export function Phone() {
       tell(`Could not connect: ${said(e)}`);
     } finally {
       setConnecting(false);
+    }
+  }
+
+  /**
+   * Turn auto-hold on or off, in this tab at once and in the rest through storage, which keeps it for the next visit
+   * too. Turned on, it tries at once, so a phone plugged in already need not be plugged in again; turned off, it leaves
+   * a phone already held alone, Disconnect being how that goes. Storage that will not take it still turns it in this
+   * tab, and says the choice will not last.
+   */
+  function turnAutoHold(on: boolean) {
+    autoHold.enabled = on;
+    setAutoOn(on);
+    setStatus(storeAutoHold(on) ? null : 'This browser could not save that, so it lasts until you close the page.');
+
+    if (on) {
+      void autoHold.run();
     }
   }
 
@@ -543,6 +579,18 @@ export function Phone() {
                 </>
               )}
             </div>
+
+            {/* Left out with Connect, there being nothing to take where the browser cannot reach a phone. */}
+            {unsupported === null && (
+              <label class="menu-check" title="Connect a phone you have connected before as soon as it is plugged in">
+                <input
+                  type="checkbox"
+                  checked={autoOn}
+                  onChange={(event) => turnAutoHold(event.currentTarget.checked)}
+                />
+                Connect automatically
+              </label>
+            )}
 
             {/*
              * Added with its message rather than waiting empty: an alert is announced as it arrives, and `tell` can

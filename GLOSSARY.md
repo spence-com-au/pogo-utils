@@ -101,6 +101,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Inventory and phone
 
+- **Auto-hold:** Holding a phone this site was allowed before as it is plugged in, without the chooser. Disconnect stops
+  it for the rest of the tab, and Connect automatically in the phone panel turns it off in every tab until it is turned
+  on again.
 - **Background name:** Which background a Pokémon shows, such as `MLB 8 2024`, read off the card's name in the game's
   `LocationCard` enum, since the game's own text names none. Its _kind_ is Location or Event, its _picture_ is the one
   the game master's `imageUrl` names, and its _effect_ is the animation its `vfxAddress` names, which the game plays
