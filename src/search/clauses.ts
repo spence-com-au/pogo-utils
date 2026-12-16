@@ -104,7 +104,7 @@ const IGNORES_NEGATION = 'the game ignores a negation on an IV term, so this ask
  * The buddy level is the third and the one that is not a quirk of the term itself: the same reference records that a
  * level search "will only return current buddy" where the game has failed to load, citing `https://redd.it/1hdfboq`.
  * That is a state rather than a spelling, so it reaches the positive form too — it is named here because the negative
- * is where it costs something, *Safe to transfer* ruling out the one Pokémon in hand instead of all with a buddy level.
+ * is where it costs something, *Safe to transfer* ruling out the one Pokémon in hand instead of every Best Buddy.
  *
  * Which is a choice rather than an oversight, and the asymmetry is in what the reader can see. A positive `buddy2-`
  * under that state answers with the one Pokémon in hand, and a list of one where a reader expected their Good Buddies

@@ -1122,33 +1122,56 @@ test('the Legacy moves built-in filter finds a species holding its own legacy mo
   expect(faults).toEqual([]);
 });
 
-test('the Safe to transfer built-in filter rules out what it names, and is unsure of one that may have been a buddy', () => {
-  // The fixture's Pikachu is a favourite and tagged, and this one is neither, which leaves it nothing worth keeping.
-  const ordinary: Row = { ...PIKACHU, favourite: false, tags: [] };
+test('the Safe to transfer built-in filter rules out what it names, and is unsure of the rest for want of a language tag', () => {
+  const ivs = (attack: number, defense: number, stamina: number) => ({ iv: { attack, defense, stamina } });
+
+  // The fixture's Pikachu is a favourite and tagged, and this one is neither, and a 2★ besides, which leaves it nothing
+  // worth keeping. The fixture holds more than one Pikachu, so it is not the only one of its species either.
+  const ordinary: Row = { ...PIKACHU, favourite: false, tags: [], ...ivs(10, 10, 10) };
 
   // A Mew holding moves a TM teaches it, so that being Mythical is all that rules it out.
   const mew = holding({ ...ordinary, dex: 151, species: 'Mew' }, 'Pound', 'Psychic');
 
+  // The fixture holds one Marowak, and this one holds moves a TM teaches it, so being the only one is all that rules it
+  // out. The fixture's own Marowak holds Discharge, which is special.
+  const { dex, species, form } = MAROWAK;
+  const only = holding({ ...ordinary, dex, species, form }, 'Fire Spin', 'Bone Club');
+
   judgesBuiltIn('transfer', [
-    // Unsure rather than yes. The export carries the Best Buddy badge but no buddy level short of Best, so `!buddy1-`
-    // is unsure of it, and this built-in filter finds no Pokémon for certain.
+    // Unsure rather than yes. The export carries no language tag, so `!languagetag` is unsure of every Pokémon, and
+    // this built-in filter finds none for certain.
     ['a Pikachu with nothing worth keeping', ordinary, 'unsure'],
     ['a shiny', { ...ordinary, shiny: true }, 'no'],
-    ['a Lucky', { ...ordinary, lucky: true }, 'no'],
-    ['a Shadow', { ...ordinary, shadow: true }, 'no'],
-    ['a purified Pokémon', { ...ordinary, purified: true }, 'no'],
+    ['an XXL', { ...ordinary, size: 'XXL' }, 'no'],
+    ['an XXS', { ...ordinary, size: 'XXS' }, 'no'],
+    ['a Best Buddy', { ...ordinary, bestBuddy: true }, 'no'],
+    ['one in Hyper Training', { ...ordinary, training: true }, 'no'],
+    ['one powered up past 40', { ...ordinary, unboostedLevel: 41 }, 'no'],
     ['Mew', mew, 'no'],
-    ['a Pikachu in a costume', { ...ordinary, costume: ['Gofest 2026 Cap Red'] }, 'no'],
     ['a Pikachu with Surf', holding(ordinary, 'Quick Attack', 'Surf'), 'no'],
     ['one with a background', { ...ordinary, background: 'location' }, 'no'],
-    ['a favourite', { ...ordinary, favourite: true }, 'no'],
-    ['a Best Buddy', { ...ordinary, bestBuddy: true }, 'no'],
-    ['a tagged one', { ...ordinary, tags: ['Keepers'] }, 'no'],
+    ['a Pikachu in a costume', { ...ordinary, costume: ['Gofest 2026 Cap Red'] }, 'no'],
     ['a defender', { ...ordinary, defender: true }, 'no'],
-    ['a 3★', { ...ordinary, iv: { attack: 12, defense: 12, stamina: 13 } }, 'no'],
-    ['a 4★', { ...ordinary, iv: { attack: 15, defense: 15, stamina: 15 } }, 'no'],
-    ['an XXS', { ...ordinary, size: 'XXS' }, 'no'],
-    ['an XXL', { ...ordinary, size: 'XXL' }, 'no'],
+    ['a Gigantamax', { ...ordinary, max: 'gigantamax' }, 'no'],
+    ['a Dynamax', { ...ordinary, max: 'dynamax' }, 'unsure'],
+    ['the only Marowak', only, 'no'],
+    ['a tagged one', { ...ordinary, tags: ['Keepers'] }, 'no'],
+    ['a favourite', { ...ordinary, favourite: true }, 'no'],
+
+    // A Shadow from 3★ up, where any other 3★ goes unless two of its IVs are 15 and the third is 11 or more.
+    ['a 2★ Shadow', { ...ordinary, shadow: true }, 'unsure'],
+    ['a 3★ Shadow', { ...ordinary, shadow: true, ...ivs(15, 14, 10) }, 'no'],
+    ['a 3★', { ...ordinary, ...ivs(15, 14, 10) }, 'unsure'],
+    ['a 3★ Lucky', { ...ordinary, lucky: true, ...ivs(14, 14, 12) }, 'unsure'],
+    ['a 3★ Purified', { ...ordinary, purified: true, ...ivs(14, 14, 12) }, 'unsure'],
+    ['15/15/12', { ...ordinary, ...ivs(15, 15, 12) }, 'no'],
+    ['15/12/15', { ...ordinary, ...ivs(15, 12, 15) }, 'no'],
+    ['12/15/15', { ...ordinary, ...ivs(12, 15, 15) }, 'no'],
+    ['a hundo', { ...ordinary, ...ivs(15, 15, 15) }, 'no'],
+    ['a Purified hundo', { ...ordinary, purified: true, ...ivs(15, 15, 15) }, 'no'],
+    ['15/15/10', { ...ordinary, ...ivs(15, 15, 10) }, 'unsure'],
+    ['15/10/15', { ...ordinary, ...ivs(15, 10, 15) }, 'unsure'],
+    ['10/15/15', { ...ordinary, ...ivs(10, 15, 15) }, 'unsure'],
   ]);
 });
 

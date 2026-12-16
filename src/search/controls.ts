@@ -33,8 +33,8 @@ export type Edge = 'from' | 'to';
  * **A span covering the whole range says nothing, and three picks reach one.** A `from` on the floor with the other
  * end open writes `buddy0-`, which the phrase list reads as values at or above nought; a `to` on the ceiling with the
  * lowest open writes `buddy-5`, values at or below five; and the two of them picked the other way round — lowest five,
- * highest nought — is inverted, which `leafText` swaps into `buddy0-5`. All three are the whole of storage, and on a
- * *Safe to transfer* search the negated form of one excludes every Pokémon the reader owns from the string.
+ * highest nought — is inverted, which `leafText` swaps into `buddy0-5`. All three are the whole of storage, and the
+ * negated form of one, which a reader ruling out their buddies might reach for, rules out every Pokémon they own.
  *
  * So the floor goes from the lowest end while the highest is open or on the ceiling, and the ceiling from the highest
  * while the lowest is open or on the floor: those are the picks that cover the range. With the other end set inside
