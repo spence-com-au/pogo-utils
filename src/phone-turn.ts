@@ -237,7 +237,7 @@ export class PhoneTurn extends Store {
     this.emit();
     this.#line();
 
-    // Its letting go is told as the store changes, which sends the tab with the turn for the phone.
+    // Its letting go is told once the phone is closed, which sends the tab with the turn for it.
     this.#letGo();
 
     // A phone being opened by an auto-hold under way is let go of as it opens, with nothing in the store to change, so
@@ -277,12 +277,15 @@ export class PhoneTurn extends Store {
     }
   }
 
-  /** Hands the turn to the tab that asked for it, once this one has it, is out of view and has no battle running. */
+  /**
+   * Hands the turn to the tab that asked for it, once this one has it, is out of view and has no battle running on the
+   * phone: one on the demo phone holds no device, so is no reason to keep the turn.
+   */
   #offer(): void {
     const to = this.#wanted;
     const { page, store } = this.#options;
 
-    if (to === null || !this.mine || page.visible() || store.lent !== null) {
+    if (to === null || !this.mine || page.visible() || real(store.lent)) {
       return;
     }
 
@@ -290,15 +293,17 @@ export class PhoneTurn extends Store {
     this.#channel?.postMessage({ type: 'yield', to });
   }
 
-  /** Lets go of the real phone held, where there is one, so the tab with the turn can claim it. */
+  /**
+   * Lets go of the real phone held, where there is one, so the tab with the turn can claim it, and tells the others
+   * once it is closed. The store has told them already, as it let the phone go, but a claim then finds the phone still
+   * busy, and fails without a word, until the close is done.
+   */
   #letGo(): void {
     const { store } = this.#options;
+    const told = () => this.#tell();
 
     if (real(store.phone)) {
-      void store
-        .release()
-        ?.close()
-        .catch(() => undefined);
+      void store.release()?.close().then(told, told);
     }
   }
 

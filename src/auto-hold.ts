@@ -4,7 +4,7 @@
  */
 
 import type { Phone } from './core/browser/webusb.js';
-import type { PhoneStore } from './phone-store.js';
+import { DEMO_SERIAL, type PhoneStore } from './phone-store.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { loadChoice, storeChoice } from './stored-choice.js';
 
@@ -92,9 +92,11 @@ export class AutoHold {
    * button still says what went wrong on a press.
    *
    * Only where exactly one allowed phone is plugged in. Two is ambiguous — the chooser is the one way to say which —
-   * and none has nothing to try. Bails too while a phone is already held or lent to a battle, the reader has let one
-   * go in this tab or turned auto-hold off, or another browser tab has the phone turn: taking one back after a
-   * disconnect would mean nothing, taking one in place of what is held even less, and the turn's tab holds it or will.
+   * and none has nothing to try. Bails too while a phone is already held or a real one lent to a battle, the reader
+   * has let one go in this tab or turned auto-hold off, or another browser tab has the phone turn: taking one back
+   * after a disconnect would mean nothing, taking one in place of what is held even less, and the turn's tab holds it
+   * or will. A battle on the demo phone holds no device, so a phone plugged in during one is held, and the run leaves
+   * it held as it ends.
    * The checks run again after each await, so a battle's lend, a disconnect or the turn passing to another tab
    * part-way through is not clobbered;
    * `inFlight` serialises overlapping calls to one at a time, so a replug does not open the same device twice; and a
@@ -132,14 +134,15 @@ export class AutoHold {
   }
 
   /**
-   * Whether there is nothing for an attempt to do, or no longer anything: a phone held or lent to a battle, a
-   * disconnect in this tab, auto-hold turned off with no press of Use here waiting, or the phone turn another tab's.
+   * Whether there is nothing for an attempt to do, or no longer anything: a phone held or a real one lent to a battle,
+   * a disconnect in this tab, auto-hold turned off with no press of Use here waiting, or the phone turn another tab's.
    * Asked again after each await, since any of them can land during one.
    */
   get #stopped(): boolean {
     const { store, mine = () => true } = this.#options;
+    const lent = store.lent !== null && store.lent.serial !== DEMO_SERIAL;
 
-    return this.released || (!this.enabled && !this.asked) || store.phone !== null || store.lent !== null || !mine();
+    return this.released || (!this.enabled && !this.asked) || store.phone !== null || lent || !mine();
   }
 
   /** The body of one attempt: split out so `run` can hand its promise to `connectPhone` through `inFlight`. */

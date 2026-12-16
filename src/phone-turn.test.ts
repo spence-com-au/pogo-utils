@@ -24,16 +24,16 @@ afterEach(() => {
   opened = [];
 });
 
-/** A phone that closes as it is told and otherwise stays connected. */
+/** A phone that closes as it is told, a moment later, as a USB device does, and otherwise stays connected. */
 function phone(name: string, serial: string, close: () => void = () => undefined): Phone {
   return {
     name,
     serial,
     transport: { state: vi.fn(), shell: vi.fn(), screencap: vi.fn() },
     spawn: vi.fn(),
-    close: vi.fn(() => {
+    close: vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
       close();
-      return Promise.resolve();
     }),
     disconnected: new Promise<void>(() => undefined),
   };
@@ -378,6 +378,25 @@ test('a battle keeps the phone in its tab out of view until the run ends', async
 
   await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
   expect(first.store.phone).toBeNull();
+});
+
+test('a battle on the demo phone in a tab out of view lets the phone go to the tab in view', async () => {
+  const shared = site();
+  const first = tab('first', shared);
+
+  await vi.waitFor(() => expect(first.store.phone).not.toBeNull());
+
+  const second = tab('second', shared);
+
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual(PIXEL));
+
+  // The demo phone held in place of the real one, and lent to a battle.
+  await first.store.hold(phone('Demo phone', DEMO_SERIAL));
+  first.store.lend();
+  second.show();
+
+  await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+  expect(first.turn.mine).toBe(false);
 });
 
 test('with Connect automatically off, a tab coming into view leaves the phone where it is', async () => {

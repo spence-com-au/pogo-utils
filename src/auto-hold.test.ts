@@ -7,7 +7,7 @@ import { expect, test, vi } from 'vitest';
 
 import { AUTO_HOLD_KEY, AutoHold, loadAutoHold, storeAutoHold } from './auto-hold.js';
 import type { Phone } from './core/browser/webusb.js';
-import { PhoneStore } from './phone-store.js';
+import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
 import { installFakeStorage } from './testing/storage.js';
 
 /** A phone that stays held until something else replaces it. */
@@ -136,6 +136,17 @@ test('nothing is tried while another tab has the phone turn or a battle has the 
 
   expect(taken).not.toHaveBeenCalled();
   expect(store.phone).toBeNull();
+});
+
+test('a phone plugged in during a battle on the demo phone is held', async () => {
+  const { auto, store, taken } = setup(() => Promise.resolve(devices(1)));
+
+  await store.hold({ ...fake('Demo phone'), serial: DEMO_SERIAL });
+  store.lend();
+  await auto.run();
+
+  expect(taken).toHaveBeenCalledExactlyOnceWith('serial0');
+  expect(store.phone?.serial).toBe('serial0');
 });
 
 test('the turn passing to another tab during the open lets the opened phone go unheld', async () => {
