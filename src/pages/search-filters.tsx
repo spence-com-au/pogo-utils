@@ -6,7 +6,7 @@
  */
 
 import type { ComponentChildren, RefObject } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import {
@@ -232,6 +232,27 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
     setLift(null);
   }
 
+  // Escape puts a lifted card back wherever the focus is, which a press of the grip leaves where it was rather than
+  // ringing the grip as if the keyboard had moved it there.
+  const lifting = lift !== null;
+
+  useEffect(() => {
+    if (!lifting) {
+      return;
+    }
+
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        letGo();
+      }
+    };
+
+    document.addEventListener('keydown', escape);
+
+    return () => document.removeEventListener('keydown', escape);
+  }, [lifting]);
+
   // Moving a card in the DOM takes the focus off whatever was focused in it, so the grip it was moved by is focused
   // again once it is drawn where it landed.
   useLayoutEffect(() => {
@@ -266,7 +287,6 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
 
       // Not the press's own default, which would start selecting the page's text in place of the drag.
       event.preventDefault();
-      event.currentTarget.focus();
       event.currentTarget.setPointerCapture(event.pointerId);
       held.current = { key, pointer: event.pointerId, x: event.pageX, y: event.pageY, places: placesIn(grid.current) };
       setLift({ key, x: 0, y: 0, to: null });
@@ -305,13 +325,6 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
      * reads, left to right and then down.
      */
     step(key: string, label: string, event: KeyboardEvent) {
-      if (event.key === 'Escape' && held.current !== null) {
-        event.preventDefault();
-        letGo();
-
-        return;
-      }
-
       if (held.current !== null) {
         return;
       }
