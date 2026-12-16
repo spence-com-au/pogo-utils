@@ -182,6 +182,15 @@ export function barOf(xml: string, pkg: string): Bar | null {
 }
 
 /**
+ * `text` cut so that each piece ends on a word: `lugia`, `,ho`, `-oh`, ` & shadow`. The phone's keyboard corrects a
+ * word as the space, `&` or `-` after it is typed, as it once made `ho-oh` `no-one`, so the walk types these from the
+ * last, each at the start of what is there: no piece is ever typed behind a word.
+ */
+export function pieces(text: string): string[] {
+  return text.match(/[^a-z\d]*[a-z\d]+|[^a-z\d]+$/gi) ?? [];
+}
+
+/**
  * Where the walk taps with nothing on the screen to find the control by, as fractions of the screen's width and height
  * on the Pixel 8 Pro's 1008x2244 it was measured on. Storage's search box, the `×` that clears it and the `<` that
  * shuts its panel sit in the bar at the top whatever the panel below shows; the `×` at the foot closes storage.
@@ -273,15 +282,20 @@ export function phoneFavourites(
       throw new Error('the game raised no keyboard for its search box');
     }
 
-    // Typed twice at most: the correction came and went between runs of the same walk, so a second go mostly lands.
-    // Each clear is as long as what the bar holds, which before a second go is a whole search, Legacy moves' 600 and
-    // more.
+    // Typed twice at most, the second time back to front. Each clear is as long as what the bar holds, which before
+    // a second go is a whole search, Legacy moves' 600 and more.
     let held = before.text;
 
     for (let attempt = 0; ; attempt++) {
       await inFront();
       await device.key(KEY.MOVE_END, ...Array<number>(held.length + CLEAR_MARGIN).fill(KEY.DEL));
-      await device.type(text);
+
+      if (attempt === 0) {
+        await device.type(text);
+      } else {
+        await backwards(text);
+      }
+
       held = (await bar())?.text ?? '';
 
       if (attempt === 1 || held === text) {
@@ -291,6 +305,17 @@ export function phoneFavourites(
 
     await typed(text);
     await tap(before.ok);
+  };
+
+  /** Types `text` a piece at a time from its end, each piece at the start of the bar, so its keyboard corrects none. */
+  const backwards = async (text: string) => {
+    for (const [index, piece] of pieces(text).reverse().entries()) {
+      if (index > 0) {
+        await device.key(KEY.MOVE_HOME);
+      }
+
+      await device.type(piece);
+    }
   };
 
   /** Fails unless the input bar, or the search box reopened on it, holds `text`. */
