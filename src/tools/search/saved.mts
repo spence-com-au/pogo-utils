@@ -198,6 +198,23 @@ export function barOf(xml: string, pkg: string): Bar | null {
   };
 }
 
+/** The most a favourite's name holds: the game's Set Search Name box takes no 13th character. */
+const NAME_LENGTH = 12;
+
+/**
+ * `name` as the game can hold it: whole where it fits, else cut at the last word that does, `Safe to transfer` named
+ * `Safe to`, and cut short only where its first word is too long by itself.
+ */
+export function fitName(name: string): string {
+  if (name.length <= NAME_LENGTH) {
+    return name;
+  }
+
+  const cut = name.slice(0, NAME_LENGTH + 1).lastIndexOf(' ');
+
+  return (cut > 0 ? name.slice(0, cut) : name.slice(0, NAME_LENGTH)).trimEnd();
+}
+
 /**
  * `text` cut so that each piece ends on a word: `lugia`, `,ho`, `-oh`, ` & shadow`. The phone's keyboard corrects a
  * word as the space, `&` or `-` after it is typed, as it once made `ho-oh` `no-one`, so the walk types these from the
@@ -367,7 +384,7 @@ export function phoneFavourites(
     const [x, y] = centre(title);
 
     await tap([x, y + BELOW.nameBox * size[1]]);
-    await enter(name);
+    await enter(fitName(name));
     await tap([x, y + BELOW.nameOk * size[1]]);
   };
 
