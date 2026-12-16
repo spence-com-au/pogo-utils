@@ -460,8 +460,9 @@ test('the cap bounds the whole tree rather than the one node it is checked in', 
 /*
  * The terms the game mishandles behind a `!`. Nothing between the layout and the string negates one of these — the
  * pills carry their own, the reductions only ever drop things and `bySpecies` rules out species alone — so one
- * arrives only as a pill the reader turned round themselves, a range or a name they typed. Each is named, this page's
- * output ending up in a mass transfer.
+ * arrives only as a pill the reader turned round themselves. A ruled-out IV range is written as the spans left over,
+ * which the game reads as meant; a name spelling one, or a mega or buddy level, goes out as it is and is named, this
+ * page's output ending up in a mass transfer.
  */
 
 test('a negation the game ignores is named, however the number was spelled', () => {
@@ -472,28 +473,42 @@ test('a negation the game ignores is named, however the number was spelled', () 
   }
 });
 
-test('a negated IV range is named, whichever of the four shapes its span takes', () => {
+test('a ruled-out IV range is sent as the spans left over, whichever of the four shapes its span takes', () => {
   /*
-   * `{N}hp` puts its phrase behind the span, which no `prefix` could write, so no term reaches the caveat. A typed name
-   * does, as the test above shows, and so does an IV range, in each of the four shapes its span takes.
+   * The game ignores the `!` on an IV term, so `!4hp` would find exactly what it rules out. The box keeps the pill as
+   * the reader placed it, and the game is sent what is left of the range: the ends that meet its floor or ceiling as
+   * that one value, and the rest open, as a reader would type them.
    */
-  const spans: [string, Leaf][] = [
-    ['!4hp', { kind: 'range', id: 'ivhp', from: 4, to: 4, negated: true }],
-    ['!0-2hp', { kind: 'range', id: 'ivhp', from: 0, to: 2, negated: true }],
-    ['!3-defense', { kind: 'range', id: 'ivdefense', from: 3, to: null, negated: true }],
-    ['!-1attack', { kind: 'range', id: 'ivattack', from: null, to: 1, negated: true }],
+  const spans: [string, Leaf, string][] = [
+    ['!4hp', { kind: 'range', id: 'ivhp', from: 4, to: 4, negated: true }, '-3hp'],
+    ['!0-2hp', { kind: 'range', id: 'ivhp', from: 0, to: 2, negated: true }, '3-hp'],
+    ['!3-defense', { kind: 'range', id: 'ivdefense', from: 3, to: null, negated: true }, '-2defense'],
+    ['!-1attack', { kind: 'range', id: 'ivattack', from: null, to: 1, negated: true }, '2-attack'],
+    ['!3attack', { kind: 'range', id: 'ivattack', from: 3, to: 3, negated: true }, '-2attack,4attack'],
+    ['!1-3defense', { kind: 'range', id: 'ivdefense', from: 1, to: 3, negated: true }, '0defense,4defense'],
   ];
 
-  for (const [written, pill] of spans) {
+  for (const [typed, pill, sent] of spans) {
     expect(clausesOf(all(pill, yes('shiny')))).toEqual({
-      clauses: [written, 'shiny'],
-      typed: [written, 'shiny'],
+      clauses: [sent, 'shiny'],
+      typed: [typed, 'shiny'],
       error: null,
-      mishandled: [{ term: written, note: expect.stringContaining('ignores a negation') }],
+      mishandled: [],
       localOnly: [],
       unknown: [],
     });
   }
+
+  /*
+   * A span over the whole range rules out every Pokémon, and no span the game reads finds none, so it goes out as it
+   * came in, still named.
+   */
+  expect(clausesOf(all({ kind: 'range', id: 'ivhp', from: 0, to: 4, negated: true }, yes('shiny'))).mishandled).toEqual(
+    expect.arrayContaining([{ term: '!0-4hp', note: expect.stringContaining('ignores a negation') }]),
+  );
+
+  // Inside a ruled-out group, each span the negation reaches is sent as what is left of it.
+  expect(clausesOf(treeOf('!(4attack & 4defense & 3-hp)')).clauses).toEqual(['-3attack,-3defense,-2hp']);
 
   // The stat is a different range reading the same word, and the game handles a negation on it perfectly well.
   expect(clausesOf(all({ kind: 'range', id: 'hp', from: 4, to: 4, negated: true })).mishandled).toEqual([]);
