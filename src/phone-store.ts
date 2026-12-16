@@ -87,8 +87,15 @@ export class PhoneStore extends Store {
     return was;
   }
 
-  /** `release()`, for a battle's Worker to open again: kept in `lent` until it is held again or `returned` says. */
+  /**
+   * `release()`, for a battle's Worker to open again: kept in `lent` until it is held again or `returned` says. Refused
+   * while the phone is `busy`, since closing it here would close it under that work too.
+   */
   lend(): Phone | null {
+    if (this.busy > 0) {
+      throw new Error('the phone is busy sending filters to the game; wait for that to finish');
+    }
+
     const was = this.phone;
 
     if (was) {

@@ -119,3 +119,26 @@ test('a phone lent is kept as lent until it is held again or the run says it is 
   expect(store.lent).toBeNull();
   expect(heard, 'a lend, a hold, a lend and the one return that changed anything').toHaveBeenCalledTimes(4);
 });
+
+test('work the phone is busy with is counted until it ends however it ends, and no battle can borrow it meanwhile', async () => {
+  const store = new PhoneStore();
+  const heard = vi.fn();
+  const { phone } = fake('pixel');
+
+  await store.hold(phone);
+  store.subscribe(heard);
+
+  let fail: (error: Error) => void = () => {};
+  const work = store.using(() => new Promise<void>((_, reject) => (fail = reject)));
+
+  expect(store.busy).toBe(1);
+  expect(() => store.lend()).toThrow(/busy/);
+  expect(store.phone, 'still held for the work').toBe(phone);
+
+  fail(new Error('the walk failed'));
+  await expect(work).rejects.toThrow('the walk failed');
+
+  expect(store.busy).toBe(0);
+  expect(heard, 'busy, then free').toHaveBeenCalledTimes(2);
+  expect(store.lend()).toBe(phone);
+});

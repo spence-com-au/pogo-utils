@@ -1,16 +1,15 @@
 /**
  * Send to phone, in the Filters panel while a phone is held: each filter shown there saved as one of the game's
- * favourite searches, unless the game already has it. The walk and Tesseract are loaded only once it is pressed, so a
- * page that never sends loads neither.
+ * favourite searches, unless the game already has it. The walk and Tesseract are loaded only once it is pressed on a
+ * real phone, so a page that never sends loads neither, and the demo phone never does.
  */
 
-import { useRef, useState } from 'preact/hooks';
-
-import type { Favourites, Sent } from '../tools/search/saved.mts';
+import type { Favourites } from '../tools/search/saved.mts';
 import type { OwnFilter } from '../search/filters.js';
-import { outgoing, same } from '../search/send.js';
+import { outgoing, sendSearches, type Sent } from '../search/send.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import type { Phone } from '../core/browser/webusb.js';
+import { Store, useStore } from '../store.js';
 
 /**
  * The demo phone's favourites, kept for as long as the page is open, so a second send adds nothing there either. Each
@@ -68,6 +67,61 @@ function told({ added, already, cancelled }: Sent, skipped: number) {
 
 type Status = { sending: { done: number; of: number } } | { said: string } | null;
 
+/**
+ * The send under way, or what the last one said, for the document rather than the panel: a send outlives the Search
+ * page it was pressed on, and the page drawn again on coming back has to show its progress and its Cancel rather than
+ * a button that would start a second walk over the first.
+ */
+class SendStore extends Store {
+  status: Status = null;
+  cancel: AbortController | null = null;
+
+  set(status: Status) {
+    this.status = status;
+    this.emit();
+  }
+}
+
+const sends = new SendStore();
+
+/**
+ * Sends to `phone`, counted busy from the first read to the walk back to the map: so this tab keeps the phone's turn
+ * out of view, and a battle cannot borrow it from under the walk. One at a time, whichever page pressed it.
+ */
+async function send(phone: Phone, own: readonly OwnFilter[], hidden: readonly string[], order: readonly string[]) {
+  if (phoneStore.busy > 0) {
+    return;
+  }
+
+  await phoneStore.using(async () => {
+    const { searches, skipped } = outgoing(own, hidden, order);
+    const controller = new AbortController();
+
+    sends.cancel = controller;
+    sends.set({ sending: { done: 0, of: 0 } });
+
+    let close = () => Promise.resolve();
+
+    try {
+      const on = await favouritesOn(phone);
+
+      close = on.close;
+
+      const sent = await sendSearches(on.favourites, searches, {
+        signal: controller.signal,
+        progress: (done, of) => sends.set({ sending: { done, of } }),
+      });
+
+      sends.set({ said: told(sent, skipped) });
+    } catch (error) {
+      sends.set({ said: `Sending stopped: ${error instanceof Error ? error.message : String(error)}` });
+    } finally {
+      sends.cancel = null;
+      await close().catch(() => undefined);
+    }
+  });
+}
+
 export function SendToPhone({
   own,
   hidden,
@@ -78,57 +132,22 @@ export function SendToPhone({
   order: readonly string[];
 }) {
   const phone = usePhone();
-  const [status, setStatus] = useState<Status>(null);
-  const cancel = useRef<AbortController | null>(null);
+  const { status, cancel } = useStore(sends);
 
   if (phone === null) {
     return null;
   }
-
-  // Counted busy from the first read to the walk back to the map, so this tab keeps the phone's turn out of view: a tab
-  // switch would otherwise hand the phone on and close it under the walk.
-  const send = () => phoneStore.using(walk);
-
-  const walk = async () => {
-    const { searches, skipped } = outgoing(own, hidden, order);
-    const controller = new AbortController();
-
-    cancel.current = controller;
-    setStatus({ sending: { done: 0, of: 0 } });
-
-    let close = () => Promise.resolve();
-
-    try {
-      const on = await favouritesOn(phone);
-      const { sendSearches } = await import('../tools/search/saved.mts');
-
-      close = on.close;
-
-      const sent = await sendSearches(on.favourites, searches, {
-        same,
-        signal: controller.signal,
-        progress: (done, of) => setStatus({ sending: { done, of } }),
-      });
-
-      setStatus({ said: told(sent, skipped) });
-    } catch (error) {
-      setStatus({ said: `Sending stopped: ${error instanceof Error ? error.message : String(error)}` });
-    } finally {
-      cancel.current = null;
-      await close().catch(() => undefined);
-    }
-  };
 
   const sending = status !== null && 'sending' in status ? status.sending : null;
 
   return (
     <p class="send">
       {sending === null ? (
-        <button type="button" onClick={() => void send()}>
+        <button type="button" onClick={() => void send(phone, own, hidden, order)}>
           📱 Send to phone
         </button>
       ) : (
-        <button type="button" onClick={() => cancel.current?.abort()}>
+        <button type="button" onClick={() => cancel?.abort()}>
           Cancel
         </button>
       )}{' '}

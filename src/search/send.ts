@@ -1,15 +1,32 @@
 /**
- * What Send to phone sends: every filter in the Filters panel that is not hidden, as the string Copy would copy, named
- * as the panel names it. A filter Copy cannot copy cannot be sent either, and nor can one `adb` cannot type, since the
- * phone is typed into with `input text`, which passes `Flabébé` and `Nidoran♀` to no keyboard.
+ * What Send to phone sends and how: every filter in the Filters panel that is not hidden, as the string Copy would
+ * copy, named as the panel names it, and saved only where the game does not already hold it. A filter Copy cannot copy
+ * cannot be sent either, and nor can one `adb` cannot type, since the phone is typed into with `input text`, which
+ * passes `Flabébé` and `Nidoran♀` to no keyboard.
+ *
+ * The game's side is a `Favourites`, which the phone's walk in `src/tools/search/saved.mts` answers and the demo phone
+ * answers from memory, so nothing here loads the walk.
  */
 
 import { typeable } from '../core/adb.mts';
-import type { Outgoing } from '../tools/search/saved.mts';
+import type { Favourites } from '../tools/search/saved.mts';
 import { allFilters, lookup, type OwnFilter } from './filters.js';
 import { read } from './parse.js';
 import { builtInTree, compose, copyable, fromFragment } from './query.js';
 import { BUILT_IN_FILTERS } from './terms.js';
+
+/** One search to send: the string the game is to run, and the name its tile is to show. */
+export interface Outgoing {
+  query: string;
+  name: string | null;
+}
+
+/** What a send did: how many it added, how many the game already held, and whether it was cancelled partway. */
+export interface Sent {
+  added: number;
+  already: number;
+  cancelled: boolean;
+}
 
 /**
  * The searches to send, in the order the panel draws them, and how many filters could not be. The game lists its
@@ -48,4 +65,41 @@ export function same(query: string): string {
   const { tree } = read(query);
 
   return tree === null ? query.trim() : compose({ tree, optimise: false }).query;
+}
+
+/**
+ * Saves each of `searches` the game does not already hold, in order, and nothing else: no favourite is removed or
+ * renamed. Both sides are compared as `same` writes them. The game saves a duplicate without a word, which is why this
+ * reads first, and why two of `searches` writing alike save once.
+ *
+ * `signal` is looked at between saves, never during one, so a cancel leaves no search half-saved.
+ */
+export async function sendSearches(
+  favourites: Favourites,
+  searches: readonly Outgoing[],
+  { progress, signal }: { progress?: (done: number, of: number) => void; signal?: AbortSignal } = {},
+): Promise<Sent> {
+  const held = new Set((await favourites.read()).map(same));
+  const toSave = searches.filter(({ query }) => {
+    const key = same(query);
+    const fresh = !held.has(key);
+
+    held.add(key);
+
+    return fresh;
+  });
+
+  const sent: Sent = { added: 0, already: searches.length - toSave.length, cancelled: false };
+
+  for (const { query, name } of toSave) {
+    if (signal?.aborted) {
+      return { ...sent, cancelled: true };
+    }
+
+    progress?.(sent.added, toSave.length);
+    await favourites.save(query, name);
+    sent.added++;
+  }
+
+  return sent;
 }

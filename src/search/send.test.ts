@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
-import { outgoing, same } from './send.js';
+import { outgoing, same, sendSearches } from './send.js';
+import type { Favourites } from '../tools/search/saved.mts';
 import { toFragment, emptyState } from './query.js';
 import { read } from './parse.js';
 import { BUILT_IN_FILTERS } from './terms.js';
@@ -53,4 +54,52 @@ test('filters are sent in the order the panel draws them, so the game lists them
 test('a search the game holds is compared as Copy would write it', () => {
   expect(same('xxl&shiny')).toBe(same('xxl & shiny'));
   expect(same('  not a (search  ')).toBe('not a (search');
+});
+
+/** A game holding `held`, which records what it is asked to save. */
+function game(held: string[]): Favourites & { saved: [string, string | null][] } {
+  const saved: [string, string | null][] = [];
+
+  return {
+    saved,
+    read: () => Promise.resolve([...held]),
+    save: (query, name) => {
+      saved.push([query, name]);
+      held.push(query);
+
+      return Promise.resolve();
+    },
+  };
+}
+
+test('only what the game does not hold is saved, compared as Copy would write it, and a second send adds nothing', async () => {
+  const held = ['shiny&4*'];
+  const phone = game(held);
+  const searches = [
+    { query: 'shiny & 4*', name: 'Shiny hundos' },
+    { query: 'xxl', name: null },
+    { query: 'xxl ', name: 'Big again' },
+  ];
+
+  expect(await sendSearches(phone, searches)).toEqual({ added: 1, already: 2, cancelled: false });
+  expect(phone.saved).toEqual([['xxl', null]]);
+  expect(await sendSearches(phone, searches)).toEqual({ added: 0, already: 3, cancelled: false });
+});
+
+test('a cancel pressed during a save lets that save finish and starts no other', async () => {
+  const controller = new AbortController();
+  const held = game([]);
+  const phone = {
+    ...held,
+    save: async (query: string, name: string | null) => {
+      controller.abort();
+      await held.save(query, name);
+    },
+  };
+
+  const searches = ['a', 'b', 'c'].map((query) => ({ query, name: null }));
+  const sent = await sendSearches(phone, searches, { signal: controller.signal });
+
+  expect(sent).toEqual({ added: 1, already: 0, cancelled: true });
+  expect(held.saved).toEqual([['a', null]]);
 });

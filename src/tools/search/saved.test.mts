@@ -1,12 +1,11 @@
 /**
- * `saved.mts`'s reads of the game's search panel against captures of it on a Pixel 8 Pro, and `sendSearches` against a
- * game held in memory, which is all the demo phone is too.
+ * `saved.mts`'s reads of the game's search panel and its input bar against captures of them on a Pixel 8 Pro.
  */
 
 import { decodePng } from '../../core/png.mts';
 import { ocr } from '../../core/ocr.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
-import { barOf, panelOf, sendSearches, type Favourites } from './saved.mts';
+import { barOf, panelOf } from './saved.mts';
 import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
 
@@ -67,54 +66,4 @@ test("the input bar's whole string, escapes undone, and its OK", () => {
 
 test('no input bar while the search box is not focused, the game showing nothing to the dump', () => {
   expect(barOf(fixture('unfocused.xml').toString(), GAME)).toBeNull();
-});
-
-/** A game holding `held`, which records what it is asked to save. */
-function game(held: string[]): Favourites & { saved: [string, string | null][] } {
-  const saved: [string, string | null][] = [];
-
-  return {
-    saved,
-    read: () => Promise.resolve([...held]),
-    save: (query, name) => {
-      saved.push([query, name]);
-      held.push(query);
-
-      return Promise.resolve();
-    },
-  };
-}
-
-const same = (query: string) => query.replaceAll(' ', '');
-
-test('only what the game does not hold is saved, compared as `same` writes it, and a second send adds nothing', async () => {
-  const held = ['shiny&4*'];
-  const phone = game(held);
-  const searches = [
-    { query: 'shiny & 4*', name: 'Shiny hundos' },
-    { query: 'xxl', name: null },
-    { query: 'xx l', name: 'Big again' },
-  ];
-
-  expect(await sendSearches(phone, searches, { same })).toEqual({ added: 1, already: 2, cancelled: false });
-  expect(phone.saved).toEqual([['xxl', null]]);
-  expect(await sendSearches(phone, searches, { same })).toEqual({ added: 0, already: 3, cancelled: false });
-});
-
-test('a cancel pressed during a save lets that save finish and starts no other', async () => {
-  const controller = new AbortController();
-  const held = game([]);
-  const phone = {
-    ...held,
-    save: async (query: string, name: string | null) => {
-      controller.abort();
-      await held.save(query, name);
-    },
-  };
-
-  const searches = ['a', 'b', 'c'].map((query) => ({ query, name: null }));
-  const sent = await sendSearches(phone, searches, { same, signal: controller.signal });
-
-  expect(sent).toEqual({ added: 1, already: 0, cancelled: true });
-  expect(held.saved).toEqual([['a', null]]);
 });

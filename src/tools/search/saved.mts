@@ -1,7 +1,7 @@
 /**
- * The game's favourite searches, which the Search page's Send to phone adds its filters to. `sendSearches` decides
- * what to add and runs in the page alone; `phoneFavourites` is the game's side of it, walking Pokémon storage over a
- * `Device`, and the demo phone answers the same `Favourites` from a list it keeps in memory.
+ * The game's favourite searches, which the Search page's Send to phone adds its filters to. `src/search/send.ts`
+ * decides what to add; `phoneFavourites` is the game's side of it, walking Pokémon storage over a `Device`, and the
+ * demo phone answers the same `Favourites` from a list it keeps in memory.
  *
  * **The full string comes from the input bar, not the tile.** A favourite's tile cuts its label short (`costume & …`)
  * and Unity draws it, so `uiautomator dump` sees none of the panel. Tapping a tile runs its search and puts it in the
@@ -18,68 +18,14 @@ import { KEY, type Device } from '../../core/adb.mts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { rgb, type Image } from '../../core/png.mts';
 import { DEFAULTS, type Config, type Point } from '../inventory/config.mts';
-import { laterOf, pokedexLines } from '../inventory/pokedex.mts';
+import { pokedexLines } from '../inventory/pokedex.mts';
 import { settled } from '../inventory/scroll.mts';
-import { buttonKept, dialogOpen, toFront } from '../inventory/screen.mts';
+import { toFront, towardsMenu } from '../inventory/screen.mts';
 
 /** The game's favourite searches: every one's full string, and saving one more under a name or none. */
 export interface Favourites {
   read(): Promise<string[]>;
   save(query: string, name: string | null): Promise<void>;
-}
-
-/** One search to send: the string the game is to run, and the name its tile is to show. */
-export interface Outgoing {
-  query: string;
-  name: string | null;
-}
-
-/** What a send did: how many it added, how many the game already held, and whether it was cancelled partway. */
-export interface Sent {
-  added: number;
-  already: number;
-  cancelled: boolean;
-}
-
-/**
- * Saves each of `searches` the game does not already hold, in order, and nothing else: no favourite is removed or
- * renamed. `same` writes a string in the one form both sides are compared in, so `a&b` here is `a & b` there. The game
- * saves a duplicate without a word, which is why this reads first, and why two of `searches` writing alike save once.
- *
- * `signal` is looked at between saves, never during one, so a cancel leaves no search half-saved.
- */
-export async function sendSearches(
-  favourites: Favourites,
-  searches: readonly Outgoing[],
-  {
-    same,
-    progress,
-    signal,
-  }: { same: (query: string) => string; progress?: (done: number, of: number) => void; signal?: AbortSignal },
-): Promise<Sent> {
-  const held = new Set((await favourites.read()).map(same));
-  const toSave = searches.filter(({ query }) => {
-    const key = same(query);
-    const fresh = !held.has(key);
-
-    held.add(key);
-
-    return fresh;
-  });
-
-  const sent: Sent = { added: 0, already: searches.length - toSave.length, cancelled: false };
-
-  for (const { query, name } of toSave) {
-    if (signal?.aborted) {
-      return { ...sent, cancelled: true };
-    }
-
-    progress?.(sent.added, toSave.length);
-    await favourites.save(query, name);
-    sent.added++;
-  }
-
-  return sent;
 }
 
 /** The teal every search tile is drawn in, favourite or recent, sampled flat across `fixtures/compact-5.png`. */
@@ -382,9 +328,7 @@ export function phoneFavourites(
 
     await toFront(device, { ...config, waits: DEFAULTS.waits }, say);
 
-    // As the Pokédex walk's `toList` gets to the Pokédex: each tap made only on a screen known to be what it is for,
-    // since the main menu's Poké Ball is where a walking avatar can carry a stop, and a pop-up over the map takes the
-    // tap and does nothing with it.
+    // Six steps at most, as the Pokédex walk's `toList` takes, each tap made only on a screen known to be for it.
     for (let attempt = 0; attempt < 6; attempt++) {
       const { image, lines } = await look();
 
@@ -403,33 +347,20 @@ export function phoneFavourites(
         continue;
       }
 
-      const later = laterOf(await pokedexLines(image));
-
-      if (later !== undefined) {
-        say('a pop-up was over the map; putting it off with its LATER');
-        await tap(centre(later));
-        continue;
-      }
-
-      if (dialogOpen(lines, image)) {
-        say('a dialog was open; closing it with Back');
-        await inFront();
-        await device.key(KEY.BACK);
-        await sleep(STEP_MS);
-        continue;
-      }
-
-      const button = at(DEFAULTS.taps.mainMenu);
-
-      await tap(button);
-
-      const after = await device.screenshot();
-
-      // Tried again only where the button is drawn as it was, which is what a dropped tap leaves. A tap that opened
-      // something else, as the stop under the Poké Ball, leaves a screen whose controls nothing here knows.
-      if (findLine(await ocr(after), /^pokedex$/) === undefined && !buttonKept(image, after, DEFAULTS.taps.mainMenu)) {
-        throw new Error('the main menu did not open. Leave Pokémon GO on the map and send again.');
-      }
+      // The menu is known by POKÉDEX where the Pokédex walk knows it by POKÉMON: OCR reads no POKÉMON off it on the
+      // Pixel 8 Pro's `fixtures/menu.png`, where it reads POKÉDEX.
+      await towardsMenu(device, image, lines, await pokedexLines(image), {
+        mainMenu: DEFAULTS.taps.mainMenu,
+        isMenu: (read) => findLine(read, /^pokedex$/) !== undefined,
+        tap,
+        back: async () => {
+          await inFront();
+          await device.key(KEY.BACK);
+          await sleep(STEP_MS);
+        },
+        say,
+        refused: 'the main menu did not open. Leave Pokémon GO on the map and send again.',
+      });
     }
 
     throw new Error('Pokémon storage did not open. Leave Pokémon GO on the map and send again.');
