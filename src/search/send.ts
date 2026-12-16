@@ -57,6 +57,31 @@ export function outgoing(own: readonly OwnFilter[], hidden: readonly string[], o
   return { searches, skipped };
 }
 
+/** Seconds a send spends whatever it sends, walking into storage and back out. Timed on a Pixel 8 Pro, as below. */
+const WALK_SECONDS = 30;
+
+/**
+ * Seconds reading a favourite the game holds takes, counted for each filter sent, which the game may hold already: five
+ * took 94.
+ */
+const READ_SECONDS = 15;
+
+/**
+ * Seconds a save takes: typing the search, holding its Recent tile and naming it. Apex took 84, Nundo 79 and Legacy
+ * moves, the longest preset, 131.
+ */
+const SAVE_SECONDS = 90;
+
+/**
+ * How long sending `count` searches takes at most, as the Filters panel warns of it before a send: at most, since one
+ * the game already holds is not saved. Timed on a Pixel 8 Pro.
+ */
+export function howLong(count: number): string {
+  const minutes = Math.ceil((WALK_SECONDS + count * (READ_SECONDS + SAVE_SECONDS)) / 60);
+
+  return minutes === 1 ? 'about a minute' : `about ${minutes} minutes`;
+}
+
 /**
  * A search as Copy would write it, which is how one already in the game is told: `a&b` there is `a & b` here. One the
  * page cannot read, typed into the game by hand, is compared as it stands.

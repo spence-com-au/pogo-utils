@@ -5,7 +5,7 @@
 import { decodePng } from '../../core/png.mts';
 import { ocr } from '../../core/ocr.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
-import { barOf, panelOf } from './saved.mts';
+import { barOf, fitName, panelOf, pieces } from './saved.mts';
 import { readFileSync } from 'node:fs';
 import { afterAll, expect, test } from 'vitest';
 
@@ -45,13 +45,17 @@ test.each([
   );
 });
 
-test("the expanded view's recent searches, newest first, end at Special", async () => {
-  const found = await panel('expanded.png');
+// `expanded-dimmed.png` is the game drawn 12% darker, as this phone sometimes draws it: the tiles at 44,125,130.
+test.each(['expanded.png', 'expanded-dimmed.png'])(
+  "the expanded view's recent searches, newest first, end at Special, on %s",
+  async (file) => {
+    const found = await panel(file);
 
-  expect(found?.view).toBe('expanded');
-  expect(found?.tiles).toHaveLength(4);
-  expect(found?.tiles[0]?.[0]).toBeLessThan(200);
-});
+    expect(found?.view).toBe('expanded');
+    expect(found?.tiles).toHaveLength(4);
+    expect(found?.tiles[0]?.[0]).toBeLessThan(200);
+  },
+);
 
 test.each(['manage.png', 'menu.png', 'rename.png'])('no panel on %s', async (file) => {
   expect(await panel(file)).toBeNull();
@@ -66,4 +70,23 @@ test("the input bar's whole string, escapes undone, and its OK", () => {
 
 test('no input bar while the search box is not focused, the game showing nothing to the dump', () => {
   expect(barOf(fixture('unfocused.xml').toString(), GAME)).toBeNull();
+});
+
+test("a name is cut at the last word inside the game's 12 characters, and only cut mid-word where it must be", () => {
+  expect(fitName('Legacy moves')).toBe('Legacy moves');
+  expect(fitName('Safe to transfer')).toBe('Safe to');
+  expect(fitName('Special moves')).toBe('Special');
+  expect(fitName('Legacy moves too')).toBe('Legacy moves');
+  expect(fitName('Unbreakablestring')).toBe('Unbreakables');
+});
+
+test('a search is cut so each piece ends on a word, and the pieces make the search again', () => {
+  const apex = 'lugia,ho-oh & shadow,purified & research';
+
+  expect(pieces(apex)).toEqual(['lugia', ',ho', '-oh', ' & shadow', ',purified', ' & research']);
+  expect(pieces('!shiny & 4*')).toEqual(['!shiny', ' & 4', '*']);
+
+  for (const text of [apex, '!shiny & 4*', '@1acid & !muk', '']) {
+    expect(pieces(text).join('')).toBe(text);
+  }
 });
