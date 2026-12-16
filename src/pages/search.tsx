@@ -175,10 +175,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const keeping = toFragment({ ...state, optimise: false });
 
   /**
-   * Whether there is a search to keep. Save wants one: a grouping or an order on its own is a way of looking at the
-   * finds rather than a search, and a filter of nothing would copy nothing.
+   * Whether there is anything to keep: a search, a grouping or an order. A filter of a grouping or an order alone is a
+   * way of looking at every Pokémon: pressed in the Filters panel it empties the box and lays the finds out its way,
+   * and `filter(Name)` in a search asks nothing. One of none of the three would only put both back as they start.
    */
-  const searching = toFragment({ ...emptyState(), tree: state.tree }) !== '';
+  const keepable = keeping !== '';
 
   /**
    * A link pasted into the address bar of a page already open changes the fragment without reloading, and the shell
@@ -543,7 +544,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class="save"
                 aria-label="Save"
                 title="Save this search as a filter"
-                disabled={!searching || error !== null}
+                disabled={!keepable || error !== null}
                 onClick={openNaming}
               >
                 {icon(SAVE_ICON)}
