@@ -918,9 +918,6 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
    * `languagetag` is left to the game, the export carrying no language tag, so local search is unsure of every Pokémon
    * nothing else rules out and the Search page lists nothing for this filter. Those Pokémon cannot be caught again,
    * which is worth more than the list.
-   *
-   * No bracket sits straight inside another of its own kind, `xxl, xxs` rather than `(xxl,xxs)`: the reader keeps each
-   * bracket as a group, the box would draw it as one, and `tree.test.js` holds a built-in to the tree the box writes.
    */
   {
     id: 'transfer',
@@ -928,8 +925,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
     note: 'Rules out everything worth keeping.',
     query: `!(${[
       'shiny',
-      'xxl',
-      'xxs',
+      '(xxl,xxs)',
       'buddy5',
       'hypertraining',
       'candyxl',
@@ -944,9 +940,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
       '#',
       'favorite',
       '(shadow & 3*)',
-      '(4attack&4defense&3-hp)',
-      '(4attack&3-defense&4hp)',
-      '(3-attack&4defense&4hp)',
+      '((4attack&4defense&3-hp), (4attack&3-defense&4hp), (3-attack&4defense&4hp))',
     ].join(', ')})`,
   },
   {

@@ -97,6 +97,19 @@ test('a negation is pushed onto the pills, which is the only shape the layout ca
   ]);
 });
 
+test('a bracket joined the way the junction around it is goes into that junction, as the box lays it out', () => {
+  expect(shape(treeOf('shiny & (lucky & xxl)'))).toEqual({ all: ['shiny', 'lucky', 'xxl'] });
+  expect(shape(treeOf('(shiny & lucky) & xxl'))).toEqual({ all: ['shiny', 'lucky', 'xxl'] });
+  expect(shape(treeOf('shiny, (lucky, xxl)'))).toEqual({ any: ['shiny', 'lucky', 'xxl'] });
+
+  // Negated, a bracket turns as the junction around it does, so the two still match.
+  expect(shape(treeOf('!(shiny, (lucky, xxl))'))).toEqual({ all: ['!shiny', '!lucky', '!xxl'] });
+
+  // A bracket joined the other way is a group of its own.
+  expect(shape(treeOf('shiny & (lucky, xxl)'))).toEqual({ all: ['shiny', { any: ['lucky', 'xxl'] }] });
+  expect(shape(treeOf('!(shiny, (lucky & xxl))'))).toEqual({ all: ['!shiny', { any: ['!lucky', '!xxl'] }] });
+});
+
 test('a word the catalogue knows arrives as its own pill rather than as a name', () => {
   // Which is what gives the pill its category's colour.
   expect(TERMS_BY_ID.get('shiny')?.term).toBe('shiny');
