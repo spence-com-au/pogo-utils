@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { outgoing, same, sendSearches } from './send.js';
+import { howLong, outgoing, same, sendSearches } from './send.js';
 import type { Favourites } from '../tools/search/saved.mts';
 import { toFragment, emptyState } from './query.js';
 import { read } from './parse.js';
@@ -121,4 +121,12 @@ test('a cancel pressed while the favourites are read sends nothing and says it w
 
   expect(sent).toEqual({ added: 0, already: 0, cancelled: true });
   expect(held.saved).toEqual([]);
+});
+
+test('a send says how long it takes at most, longer the more it sends', () => {
+  const minutes = (count: number) => Number(/\d+/.exec(howLong(count))?.[0] ?? 1);
+
+  expect(howLong(1)).toBe('about a minute');
+  expect(howLong(10)).toMatch(/^about \d+ minutes$/);
+  expect(minutes(20)).toBeGreaterThan(minutes(10));
 });

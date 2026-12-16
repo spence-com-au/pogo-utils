@@ -4,9 +4,11 @@
  * real phone, so a page that never sends loads neither, and the demo phone never does.
  */
 
+import { useState } from 'preact/hooks';
+
 import type { Favourites } from '../tools/search/saved.mts';
 import type { OwnFilter } from '../search/filters.js';
-import { outgoing, sendSearches, type Sent } from '../search/send.js';
+import { howLong, outgoing, sendSearches, type Sent } from '../search/send.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import type { Phone } from '../core/browser/webusb.js';
 import { Store, useStore } from '../store.js';
@@ -142,6 +144,7 @@ export function SendToPhone({
 }) {
   const phone = usePhone();
   const { status, cancel } = useStore(sends);
+  const [asking, setAsking] = useState(false);
 
   if (phone === null) {
     return null;
@@ -149,10 +152,36 @@ export function SendToPhone({
 
   const sending = status !== null && 'sending' in status ? status.sending : null;
 
+  // Asked first, since a send takes the phone over for minutes.
+  if (asking && sending === null) {
+    const count = outgoing(own, hidden, order).searches.length;
+
+    return (
+      <p class="send">
+        <span>
+          Sends {plural(count, 'filter', 'filters')} to the game, which takes {howLong(count)}. Leave the phone alone
+          until it is done.
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setAsking(false);
+            void send(phone, own, hidden, order);
+          }}
+        >
+          Send
+        </button>
+        <button type="button" onClick={() => setAsking(false)}>
+          Not now
+        </button>
+      </p>
+    );
+  }
+
   return (
     <p class="send">
       {sending === null ? (
-        <button type="button" onClick={() => void send(phone, own, hidden, order)}>
+        <button type="button" onClick={() => setAsking(true)}>
           📱 Send to phone
         </button>
       ) : (
