@@ -77,6 +77,17 @@
     "added": "2026-11-17T04:44:15.674Z"
   },
   {
+    "eventID": "earn-xp-every-day",
+    "name": "Earn XP Every Day",
+    "eventType": "timed-research",
+    "heading": "Timed Research",
+    "link": "https://leekduck.com/events/earn-xp-every-day/",
+    "image": "https://cdn.leekduck.com/assets/img/events/winter-timed-research.jpg",
+    "start": "2026-12-15T10:00:00.000",
+    "end": "2027-01-03T10:00:00.000",
+    "added": "2026-12-16T10:18:21.236Z"
+  },
+  {
     "eventID": "february-communityday2027",
     "name": "February Community Day",
     "eventType": "community-day",
@@ -253,12 +264,23 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
+    "eventID": "holiday-gift-timed-research",
+    "name": "Holiday Gift Timed Research",
+    "eventType": "timed-research",
+    "heading": "Timed Research",
+    "link": "https://leekduck.com/events/holiday-gift-timed-research/",
+    "image": "https://cdn.leekduck.com/assets/img/events/winter-timed-research.jpg",
+    "start": "2026-12-25T00:00:00.000",
+    "end": "2026-12-28T20:00:00.000",
+    "added": "2026-12-16T10:18:21.236Z"
+  },
+  {
     "eventID": "january-communityday2027",
-    "name": "January Community Day",
+    "name": "Charcadet Community Day",
     "eventType": "community-day",
     "heading": "Community Day",
     "link": "https://leekduck.com/events/january-communityday2027/",
-    "image": "https://cdn.leekduck.com/assets/img/events/cd-default.jpg",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-01-16-january-communityday2027/charcadet-community-day.jpg",
     "start": "2027-01-16T14:00:00.000",
     "end": "2027-01-16T17:00:00.000",
     "added": "2026-11-10T04:18:09.675Z"
@@ -874,7 +896,7 @@
     "eventType": "event",
     "heading": "Event",
     "link": "https://leekduck.com/events/winter-marathon-warming-up-2027/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-01-05-winter-marathon-warming-up-2027/winter-marathon-warming-up-2027.jpg",
     "start": "2027-01-05T10:00:00.000",
     "end": "2027-01-11T20:00:00.000",
     "added": "2026-12-15T22:09:30.375Z"
