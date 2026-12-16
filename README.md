@@ -266,7 +266,7 @@ the end, and **Sort by name** puts them back.
 the game's favourite searches, named as the panel names it, cut to the 12 characters the game keeps. It only adds: a
 search the game already has is skipped, and nothing in the game is removed or renamed. A filter Copy cannot copy is
 skipped, and so is one with a character the phone cannot be sent, such as the é in Flabébé. The game saves a search from
-its recent searches, so sending replaces those. It says first how long it will take, about half a minute a filter, and
+its recent searches, so sending replaces those. It says first how long it will take, up to two minutes a filter, and
 sends once you press **Send**. Leave the game on the map and keep the phone unlocked while it runs. It reads the game's
 screens, so it works only where it was measured: a phone of the Pixel 8 Pro's shape, with up to one screen of
 favourites. [`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and

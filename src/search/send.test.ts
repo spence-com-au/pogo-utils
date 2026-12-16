@@ -126,7 +126,7 @@ test('a cancel pressed while the favourites are read sends nothing and says it w
 test('a send says how long it takes at most, longer the more it sends', () => {
   const minutes = (count: number) => Number(/\d+/.exec(howLong(count))?.[0] ?? 1);
 
-  expect(howLong(1)).toBe('about a minute');
+  expect(howLong(0)).toBe('about a minute');
   expect(howLong(10)).toMatch(/^about \d+ minutes$/);
   expect(minutes(20)).toBeGreaterThan(minutes(10));
 });
