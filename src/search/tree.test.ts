@@ -217,7 +217,7 @@ test('a tree is written back with brackets only round an `all` inside an `any`, 
   expect(arranged(any(all(unfinished), all(yes('shiny'), unfinished), yes('lucky')))).toBe('');
   expect(arranged(all(yes('shiny'), any(unfinished, yes('lucky'))))).toBe('shiny');
 
-  for (const builtIn of BUILT_IN_FILTERS.filter((one) => 'query' in one)) {
+  for (const builtIn of BUILT_IN_FILTERS) {
     const tree = builtInTree(builtIn);
 
     expect(read(arranged(tree)).tree, builtIn.label).toEqual(tree);

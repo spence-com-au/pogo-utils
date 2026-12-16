@@ -134,30 +134,25 @@ export interface Range {
 }
 
 /**
- * One thing a built-in filter rules out: a term by its id, or a span of one of the `RANGES` open above `from`, which is
- * the `{phrase}{N}-` the game reads as values at or above `{N}`. A filter carries the one bound it means and no
- * ceiling, there being no ceiling in what that writes.
+ * A starting point: a query read the way a typed one is, and where it wants its finds laid out a certain way, the
+ * fields to group them by and the order to put them in. A built-in that names neither leaves the reader's own
+ * (`builtInView` in `query.ts`).
  *
- * `RangeId` rather than `string`, so the range is one that exists; `query.js` clamps the bound, a built-in being the
- * fourth builder of a span pill and held to the same reading as the three `bounded` already names.
- */
-export type Excluded = string | { range: RangeId; from: number };
-
-/**
- * A starting point: the exclusions `builtInTree` builds pill by pill, or a query read the way a typed one is, and where
- * it wants its finds laid out a certain way, the fields to group them by and the order to put them in. A built-in that
- * names neither leaves the reader's own (`builtInView` in `query.ts`).
- *
- * Safe to transfer stays a list because a misspelt word in a query reads as a name pill, and the exclusion it meant
- * goes missing in silence. A misspelt id writes nothing, which `query.test.js` catches.
+ * A misspelt word in a query reads as a name pill rather than failing, and the exclusion it meant goes missing in
+ * silence, so `query.test.js` pins the names each built-in's query holds and fails on one nobody listed.
  *
  * `id` is what a reader's hidden built-ins and their order are stored by (`HIDDEN_KEY` and `ORDER_KEY` in
  * `filters.ts`), so a renamed one leaves its old id in `RENAMED_BUILT_INS` there, or it shows again to everyone who hid
  * it and goes to the end for everyone who moved it.
  */
-export type BuiltInFilter = { id: string; label: string; note: string; group?: readonly GroupField[]; sort?: Sort } & (
-  { exclude: readonly Excluded[] } | { query: string }
-);
+export type BuiltInFilter = {
+  id: string;
+  label: string;
+  note: string;
+  query: string;
+  group?: readonly GroupField[];
+  sort?: Sort;
+};
 
 /**
  * The eighteen types. Listed in the games' own order rather than alphabetically, which is the order a player has seen
@@ -787,13 +782,6 @@ export const wanted = (
 export const bounded = (value: number, range: Range) => Math.min(Math.max(value, range.min ?? 0), range.max);
 
 /**
- * The lowest buddy level that has been a buddy at all, which is the bound *Safe to transfer* rules out from: level 0 is
- * most of what was never buddied, so reaching down to it would exclude nearly all of storage and leave nothing to
- * transfer.
- */
-const EVER_BUDDIED = 1;
-
-/**
  * Each species with a legacy move, beside that move, as [p337](https://www.p337.info/pokemongo/pages/legacy-moves/)
  * listed them on 2026-11-13. A legacy move is one not even an Elite TM teaches any more, so only a Pokémon taught it
  * before then holds it. `@special` finds these and every Elite TM move besides, and the game master records what a
@@ -905,28 +893,58 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
     note: 'Attack, defence and HP IVs all 0.',
     query: '0attack & 0defense & 0hp',
   },
+
+  /**
+   * Everything worth keeping, ruled out, for a mass transfer to be run from. Most of it is a term apiece; the last four
+   * clauses keep a Pokémon only for what it has together.
+   *
+   * **High IVs.** Two IVs at 15 and the third at 11 or more is kept, and a hundo is that with all three at 15, so no
+   * `!4*` stands beside them. `!4attack` would do the opposite of what it says, the game ignoring a negation on an IV
+   * term (`clauses.ts`), so each of the three ways round is written as what lets a Pokémon go instead: Attack or
+   * Defence short of 15, or HP short of 11, `-3attack,-3defense,-2hp`. Nothing there is negated for the bug to reach.
+   * 15, 15 and 11 make 41, a 3★ at least, so a Lucky, a Purified, a Legendary or an Ultra Beast that good is kept by
+   * the same clauses and needs none of its own.
+   *
+   * **Shadows** are kept from 3★ up, `!shadow,!3*` taking the 3★ and the clauses above the hundo.
+   *
+   * **A Best Buddy** and no level below it: `buddy5` is the one level the export marks, so local search settles it.
+   * `clauses.ts` names the game's own failure, where a level search finds only the buddy out.
+   *
+   * **The only one of a species**, by Pokédex number as the game counts: `!count1`. With two or more, it keeps none of
+   * them, there being no search for the best of each.
+   *
+   * `hypertraining` finds a Pokémon only while it is in training, and `!candyxl` keeps one powered up past 40.
+   *
+   * `!languagetag` is left to the game, the export carrying no language tag, so local search is unsure of every Pokémon
+   * nothing else rules out and the Search page lists nothing for this filter. Those Pokémon cannot be caught again,
+   * which is worth more than the list.
+   */
   {
     id: 'transfer',
     label: 'Safe to transfer',
     note: 'Rules out everything worth keeping.',
-    exclude: [
-      'shiny',
-      'lucky',
-      'shadow',
-      'purified',
-      'mythical',
-      'costume',
-      'special',
-      'background',
-      'favorite',
-      { range: 'buddylevel', from: EVER_BUDDIED },
-      'tagged',
-      'defender',
-      'star3',
-      'star4',
-      'xxs',
-      'xxl',
-    ],
+    query: [
+      '!shiny',
+      '!xxl',
+      '!xxs',
+      '!buddy5',
+      '!hypertraining',
+      '!candyxl',
+      '!mythical',
+      '!@special',
+      '!background',
+      '!costume',
+      '!defender',
+      '!gigantamax',
+      '!languagetag',
+      '!count1',
+      '!#',
+      '!favorite',
+      '!shadow,!3*',
+      '-3attack,-3defense,-2hp',
+      '-3attack,-2defense,-3hp',
+      '-2attack,-3defense,-3hp',
+    ].join(' & '),
   },
   {
     id: 'specialmoves',
