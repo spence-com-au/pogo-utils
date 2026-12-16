@@ -529,10 +529,23 @@ export function phoneFavourites(
 
       await hold(recent);
 
-      const after = await favourites();
-      const saved = after.at(-1);
+      // Read without `favourites`' refusal of a list past the screen, which this save may have just made it. The list
+      // fit before, so one more tile in sight is the new one, last, however far the section now runs.
+      const after = await panel('compact');
+      const saved = after.tiles.length === before + 1 ? after.tiles.at(-1) : undefined;
 
-      if (after.length !== before + 1 || saved === undefined) {
+      if (saved === undefined && after.overflows) {
+        if (name === null) {
+          return;
+        }
+
+        throw new Error(
+          `${query} was saved but not named ${name}: its tile is past the foot of the screen. Rename it in the game. ` +
+            'The game now holds more favourite searches than fit on one screen, which Send to phone cannot read yet.',
+        );
+      }
+
+      if (saved === undefined) {
         throw new Error(`the game did not save ${query}`);
       }
 
