@@ -1,14 +1,14 @@
 /**
- * Send to phone, in the Filters panel while a phone is held: each filter shown there saved as one of the game's
- * favourite searches, unless the game already has it. The walk and Tesseract are loaded only once it is pressed on a
- * real phone, so a page that never sends loads neither, and the demo phone never does.
+ * Send to phone, in the Filters panel while a phone is held: each filter the reader picks from those shown there saved
+ * as one of the game's favourite searches, unless the game already has it. The walk and Tesseract are loaded only once
+ * Send is pressed on a real phone, so a page that never sends loads neither, and the demo phone never does.
  */
 
 import { useState } from 'preact/hooks';
 
 import type { Favourites } from '../tools/search/saved.mts';
-import type { OwnFilter } from '../search/filters.js';
-import { howLong, outgoing, sendSearches, type Sent } from '../search/send.js';
+import { loadPicked, storePicked, type OwnFilter } from '../search/filters.js';
+import { howLong, offers, picked, sendSearches, type Offer, type Outgoing, type Sent } from '../search/send.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import type { Phone } from '../core/browser/webusb.js';
 import { Store, useStore } from '../store.js';
@@ -62,15 +62,8 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** What a finished send says. */
-function told({ added, already, cancelled }: Sent, skipped: number) {
-  const parts = [`${added} added`, `${already} already there`];
-
-  if (skipped > 0) {
-    parts.push(`${plural(skipped, 'filter', 'filters')} the game cannot take`);
-  }
-
-  return `${cancelled ? 'Cancelled: ' : ''}${parts.join(', ')}.`;
-}
+const told = ({ added, already, cancelled }: Sent) =>
+  `${cancelled ? 'Cancelled: ' : ''}${added} added, ${already} already there.`;
 
 type Status = { sending: { done: number; of: number } } | { said: string } | null;
 
@@ -95,13 +88,12 @@ const sends = new SendStore();
  * Sends to `phone`, counted busy from the first read to the walk back to the map: so this tab keeps the phone's turn
  * out of view, and a battle cannot borrow it from under the walk. One at a time, whichever page pressed it.
  */
-async function send(phone: Phone, own: readonly OwnFilter[], hidden: readonly string[], order: readonly string[]) {
+async function send(phone: Phone, searches: readonly Outgoing[]) {
   if (phoneStore.busy > 0) {
     return;
   }
 
   await phoneStore.using(async () => {
-    const { searches, skipped } = outgoing(own, hidden, order);
     const controller = new AbortController();
 
     sends.cancel = controller;
@@ -120,7 +112,7 @@ async function send(phone: Phone, own: readonly OwnFilter[], hidden: readonly st
         progress: (done, of) => sends.set({ sending: { done, of } }),
       });
 
-      said = told(sent, skipped);
+      said = told(sent);
     } catch (error) {
       said = `Sending stopped: ${error instanceof Error ? error.message : String(error)}`;
     }
@@ -131,6 +123,58 @@ async function send(phone: Phone, own: readonly OwnFilter[], hidden: readonly st
     sends.cancel = null;
     sends.set({ said });
   });
+}
+
+/**
+ * The filters to pick from before a send, a pill apiece, with All ahead of them where there are two or more to pick.
+ * One the game cannot take is drawn dimmed and cannot be picked, so the reader sees which before sending rather than
+ * after. `picking` is every key ticked; `onPick` gets the new list.
+ */
+function Picker({
+  offered,
+  picking,
+  onPick,
+}: {
+  offered: readonly Offer[];
+  picking: readonly string[];
+  onPick: (keys: string[]) => void;
+}) {
+  const takeable = offered.flatMap(({ key, search }) => (search === null ? [] : [key]));
+  const { keys: ticked } = picked(offered, picking);
+  const all = takeable.length > 0 && ticked.length === takeable.length;
+
+  return (
+    <>
+      <fieldset class="picks">
+        <legend class="sr">Filters to send</legend>
+        {takeable.length > 1 && (
+          <label class="pick">
+            <input
+              type="checkbox"
+              checked={all}
+              indeterminate={ticked.length > 0 && !all}
+              onChange={(event) => onPick(event.currentTarget.checked ? takeable : [])}
+            />
+            All
+          </label>
+        )}
+        {offered.map(({ key, label, search }) => (
+          <label key={key} class="pick">
+            <input
+              type="checkbox"
+              checked={search !== null && picking.includes(key)}
+              disabled={search === null}
+              onChange={(event) =>
+                onPick(event.currentTarget.checked ? [...ticked, key] : ticked.filter((one) => one !== key))
+              }
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      {takeable.length < offered.length && <span class="dimmed">The game can’t take the dimmed ones.</span>}
+    </>
+  );
 }
 
 export function SendToPhone({
@@ -144,7 +188,9 @@ export function SendToPhone({
 }) {
   const phone = usePhone();
   const { status, cancel } = useStore(sends);
-  const [asking, setAsking] = useState(false);
+
+  // The keys ticked while the reader picks what to send, from the last send's pick, and null while they are not.
+  const [picking, setPicking] = useState<readonly string[] | null>(null);
 
   if (phone === null) {
     return null;
@@ -152,36 +198,42 @@ export function SendToPhone({
 
   const sending = status !== null && 'sending' in status ? status.sending : null;
 
-  // Asked first, since a send takes the phone over for minutes.
-  if (asking && sending === null) {
-    const count = outgoing(own, hidden, order).searches.length;
+  // Picked first, and asked, since a send takes the phone over for minutes.
+  if (picking !== null && sending === null) {
+    const offered = offers(own, hidden, order);
+    const { keys, searches } = picked(offered, picking);
+    const count = searches.length;
 
     return (
-      <p class="send">
+      <div class="send">
+        <Picker offered={offered} picking={picking} onPick={setPicking} />
         <span>
-          Sends {plural(count, 'filter', 'filters')} to the game, which takes {howLong(count)}. Leave the phone alone
-          until it is done.
+          {count === 0
+            ? 'Pick the filters to send.'
+            : `Sends ${plural(count, 'filter', 'filters')} to the game, which takes ${howLong(count)}. Leave the phone alone until it is done.`}
         </span>
         <button
           type="button"
+          disabled={count === 0}
           onClick={() => {
-            setAsking(false);
-            void send(phone, own, hidden, order);
+            storePicked(keys);
+            setPicking(null);
+            void send(phone, searches);
           }}
         >
           Send
         </button>
-        <button type="button" onClick={() => setAsking(false)}>
+        <button type="button" onClick={() => setPicking(null)}>
           Not now
         </button>
-      </p>
+      </div>
     );
   }
 
   return (
     <p class="send">
       {sending === null ? (
-        <button type="button" onClick={() => setAsking(true)}>
+        <button type="button" onClick={() => setPicking(loadPicked())}>
           📱 Send to phone
         </button>
       ) : (
