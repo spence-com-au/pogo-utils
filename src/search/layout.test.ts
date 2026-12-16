@@ -96,9 +96,10 @@ test('a bracket the box takes out does not hide a pill every alternative shares 
 test('a search that fits only by a bracket the box takes out is refused, and the tree laid out says why', () => {
   // The nine pills two alternatives share are lifted out of the bracket holding them, which fits beside a third of
   // eleven pills. Laid out, the bracket is gone and the three alternatives share nothing, which spreads past the cap.
-  const shared = Array.from({ length: 9 }, (_, at) => `s${at}`).join('&');
-  const third = Array.from({ length: 11 }, (_, at) => `c${at}`).join('&');
-  const tree = treeOf(`((${shared}&a),(${shared}&b)),(${third})`);
+  // Built by hand, as a link can carry it: typed, the reader lays the bracket into the `any` around it as the box does.
+  const shared = Array.from({ length: 9 }, (_, at) => named(`s${at}`));
+  const third = all(...Array.from({ length: 11 }, (_, at) => named(`c${at}`)));
+  const tree = any(any(all(...shared, named('a')), all(...shared, named('b'))), third);
 
   expect(asLayout(tree)).toBeNull();
   expect(clausesOf(tree).error).toBeNull();
