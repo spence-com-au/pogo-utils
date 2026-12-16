@@ -102,7 +102,7 @@ test('a query too wide to write says so and composes nothing', () => {
   expect(compose(state(all(yes('shiny')))).error).toBeNull();
 });
 
-test('Safe to transfer carries the buddy caveat and no other, so none of its IV spans is negated', () => {
+test('Safe to transfer carries the buddy caveat and no other, so each IV span it rules out goes as the bars left over', () => {
   const builtIn = BUILT_IN_FILTERS.find(({ id }) => id === 'transfer');
 
   if (!builtIn) {
@@ -111,8 +111,8 @@ test('Safe to transfer carries the buddy caveat and no other, so none of its IV 
 
   /*
    * The game ignores a negation on an IV term, so a `!4attack` keeping a high-IV Pokémon would put it on the list
-   * instead. Every such term is a caveat `clauses.js` names, so the caveats being the buddy level's alone is what says
-   * the high-IV clauses are still the spans that let a Pokémon go rather than ones that rule it out.
+   * instead. `clauses.js` sends each one as the bars left over and names any it cannot, so the caveats being the buddy
+   * level's alone is what says every IV span the high-IV groups rule out reached the game as bars it reads.
    *
    * And the buddy caveat pinned here rather than only where the pattern is: `clauses.test.js` drives the pattern
    * through names a reader typed, which leaves the spelling this built-in filter composes untested, and this is the one
@@ -166,11 +166,34 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
   };
 
   /*
-   * A built-in filter written with brackets the game has none of, and the clauses it goes out as: the species it names,
-   * then each of them ruled out unless it holds its move. Pinned to the character, so a string the reader pastes cannot
-   * grow for nothing.
+   * A built-in filter written with brackets the game has none of, and the clauses it goes out as. Legacy moves is the
+   * species it names, then each of them ruled out unless it holds its move. Safe to transfer is each thing worth
+   * keeping ruled out, with the shadows and each way round of the high IVs a clause apiece, the high IVs written as the
+   * bars left over. Pinned to the character, so a string the reader pastes cannot grow for nothing.
    */
   const species = 'pikachu,grimer,muk,koffing,weezing,chansey,staryu,starmie,porygon,pichu,shedinja,dialga,palkia';
+  const transfer = [
+    '!shiny',
+    '!xxl',
+    '!xxs',
+    '!buddy5',
+    '!hypertraining',
+    '!candyxl',
+    '!mythical',
+    '!@special',
+    '!background',
+    '!costume',
+    '!defender',
+    '!gigantamax',
+    '!languagetag',
+    '!count1',
+    '!#',
+    '!favorite',
+    '!shadow,!3*',
+    '0-3attack,0-3defense,0-2hp',
+    '0-3attack,0-2defense,0-3hp',
+    '0-2attack,0-3defense,0-3hp',
+  ];
   const sent: Record<string, string> = {
     legacymoves: [
       `${species},tornadus,thundurus,landorus,pawmi`,
@@ -192,6 +215,7 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
       '!landorus,@sandsear storm',
       '!pawmi,@brick break',
     ].join(' & '),
+    transfer: transfer.join(' & '),
   };
 
   /*
@@ -219,28 +243,7 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
       '!921,@brick break',
     ].join('&'),
     nundo: '0attack&0defense&0hp',
-    transfer: [
-      '!shiny',
-      '!xxl',
-      '!xxs',
-      '!buddy5',
-      '!hypertraining',
-      '!candyxl',
-      '!mythical',
-      '!@special',
-      '!background',
-      '!costume',
-      '!defender',
-      '!gigantamax',
-      '!languagetag',
-      '!count1',
-      '!#',
-      '!favorite',
-      '!shadow,!3*',
-      '-3attack,-3defense,-2hp',
-      '-3attack,-2defense,-3hp',
-      '-2attack,-3defense,-3hp',
-    ].join('&'),
+    transfer: transfer.join('&'),
     specialmoves: '@special&!@frustration&!@return&!sme',
     tradeable: '!shadow&!traded&!mythical,808-809',
   };
