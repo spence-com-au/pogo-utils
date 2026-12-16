@@ -101,6 +101,7 @@ async function send(phone: Phone, own: readonly OwnFilter[], hidden: readonly st
     sends.set({ sending: { done: 0, of: 0 } });
 
     let close = () => Promise.resolve();
+    let said: string;
 
     try {
       const on = await favouritesOn(phone);
@@ -112,13 +113,16 @@ async function send(phone: Phone, own: readonly OwnFilter[], hidden: readonly st
         progress: (done, of) => sends.set({ sending: { done, of } }),
       });
 
-      sends.set({ said: told(sent, skipped) });
+      said = told(sent, skipped);
     } catch (error) {
-      sends.set({ said: `Sending stopped: ${error instanceof Error ? error.message : String(error)}` });
-    } finally {
-      sends.cancel = null;
-      await close().catch(() => undefined);
+      said = `Sending stopped: ${error instanceof Error ? error.message : String(error)}`;
     }
+
+    // Said only once the game is back on the map, a few seconds on: the button comes back with it, and a press
+    // before then would find the phone still busy and do nothing.
+    await close().catch(() => undefined);
+    sends.cancel = null;
+    sends.set({ said });
   });
 }
 

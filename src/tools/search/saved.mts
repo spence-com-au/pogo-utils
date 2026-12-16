@@ -206,8 +206,11 @@ const STEP_MS = 1200;
 /** Android's Escape, which drops the keyboard and its input bar and leaves the panel beneath them up. */
 const ESCAPE = 111;
 
-/** How many backspaces clear the input bar, which a search may fill with hundreds of characters. */
-const CLEAR_KEYS = 400;
+/**
+ * How many backspaces past what the input bar was read to hold clear it, for whatever lands between the read and the
+ * clear. A backspace on an empty bar does nothing, so the margin costs nothing.
+ */
+const CLEAR_MARGIN = 50;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -268,12 +271,17 @@ export function phoneFavourites(
     }
 
     // Typed twice at most: the correction came and went between runs of the same walk, so a second go mostly lands.
+    // Each clear is as long as what the bar holds, which before a second go is a whole search, Legacy moves' 600 and
+    // more.
+    let held = before.text;
+
     for (let attempt = 0; ; attempt++) {
       await inFront();
-      await device.key(KEY.MOVE_END, ...Array<number>(CLEAR_KEYS).fill(KEY.DEL));
+      await device.key(KEY.MOVE_END, ...Array<number>(held.length + CLEAR_MARGIN).fill(KEY.DEL));
       await device.type(text);
+      held = (await bar())?.text ?? '';
 
-      if (attempt === 1 || (await bar())?.text === text) {
+      if (attempt === 1 || held === text) {
         break;
       }
     }
