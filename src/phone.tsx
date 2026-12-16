@@ -14,8 +14,9 @@
  * reader who wants the phone left to an `adb` server on this computer, which cannot reach it while the site holds it.
  *
  * Only one of the site's browser tabs can hold the phone, the one with the phone turn, in `phone-turn.ts`: the first
- * opened, and the next one as it closes. Another tab's panel names the phone and says it is connected there, or in a
- * battle there, with a Use here button that moves it, and its dot is an outline. Disconnect's block reaches every tab.
+ * opened, then the next one as it closes, and the one in view where the tab with it is out of view and has no battle
+ * running. Another tab's panel names the phone and says it is connected there, or in a battle there, with a Use here
+ * button that moves it, and its dot is an outline. Disconnect's block reaches every tab.
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
  * it is held, and offers to read it again or open a copy of the export instead. On Android, where the browser can keep

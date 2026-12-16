@@ -1,9 +1,9 @@
 /**
  * The phone turn between the site's browser tabs, each one here a `PhoneStore`, an `AutoHold` and a `PhoneTurn` of its
  * own over Node's own Web Locks and BroadcastChannel, which work across one process as a browser's do across an
- * origin's tabs: who holds the phone as tabs open, close and press, and what each says of the others. A tab closing
- * drops its locks and its channel, as the browser does. The phone is a stand-in that one tab at a time may claim, as
- * WebUSB lets one context.
+ * origin's tabs: who holds the phone as tabs open, close, press and come into view, and what each says of the others. A
+ * tab closing drops its locks and its channel, as the browser does. The phone is a stand-in that one tab at a time may
+ * claim, as WebUSB lets one context.
  */
 
 import { afterEach, expect, test, vi } from 'vitest';
@@ -63,11 +63,30 @@ function site() {
   return { device: new Device(), name: `pogo-utils:phone-${crypto.randomUUID()}` };
 }
 
+interface Opening {
+  /** Whether the tab opens in view, rather than behind another. */
+  visible?: boolean;
+
+  /** Opens the phone for its auto-hold, the phone claimed at once unless the test says otherwise. */
+  take?: () => Promise<Phone>;
+}
+
 /** A tab of the site, opened: its turn started, so it gets in line and takes the phone if the turn is its own. */
-function tab(id: string, { device, name }: ReturnType<typeof site>) {
+function tab(id: string, { device, name }: ReturnType<typeof site>, { visible = false, take }: Opening = {}) {
   const store = new PhoneStore();
   const closing = new AbortController();
+  const watching: (() => void)[] = [];
   let channel: BroadcastChannel | undefined;
+  let inView = visible;
+
+  /** Brings the tab into view or out of it, as a switch of tab or window does, telling its turn. */
+  const view = (now: boolean) => {
+    inView = now;
+
+    for (const listener of watching) {
+      listener();
+    }
+  };
 
   // `navigator.locks`, but with what this tab asks for dropped as it closes: what it holds let go of, and what it
   // waits for called off, as a browser does for a tab that has gone.
@@ -91,12 +110,13 @@ function tab(id: string, { device, name }: ReturnType<typeof site>) {
     locks,
     name,
     channel: () => (channel = new BroadcastChannel(name)) as Channel,
+    page: { visible: () => inView, watch: (listener) => watching.push(listener) },
   });
 
   const auto = new AutoHold({
     usb: { getDevices: () => Promise.resolve([{ serialNumber: 'pixel' }]) } as unknown as USB,
     store,
-    take: () => Promise.resolve().then(() => device.claim(id)),
+    take: take ?? (() => Promise.resolve().then(() => device.claim(id))),
     held: () => Promise.resolve(),
     mine: () => turn.mine,
   });
@@ -105,6 +125,8 @@ function tab(id: string, { device, name }: ReturnType<typeof site>) {
     store,
     turn,
     auto,
+    show: () => view(true),
+    hide: () => view(false),
 
     /** Closes the tab, which lets its phone and its lock go with it. */
     close() {
@@ -285,11 +307,143 @@ test('the demo phone needs no turn, and is told as no phone at all', async () =>
   expect(second.turn.elsewhere).toBeNull();
 });
 
+test('a tab coming into view takes the phone from one out of view, and two in view leave it where it is', async () => {
+  const shared = site();
+  const first = tab('first', shared, { visible: true });
+
+  await vi.waitFor(() => expect(first.store.phone).not.toBeNull());
+
+  const second = tab('second', shared);
+
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual(PIXEL));
+
+  // Side by side, as two windows are: the first stays in view, so keeps the phone.
+  second.show();
+  await settle();
+
+  expect(first.turn.mine).toBe(true);
+  expect(shared.device.by).toBe('first');
+
+  // The first goes out of view, and hands over what the second asked for.
+  first.hide();
+
+  await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+  await vi.waitFor(() => expect(first.turn.elsewhere).toEqual(PIXEL));
+  expect(first.store.phone).toBeNull();
+
+  // Back in view beside the second, the first asks again but is not answered.
+  first.show();
+  await settle();
+
+  expect(second.turn.mine).toBe(true);
+  expect(shared.device.by).toBe('second');
+});
+
+test('a tab that opens in view takes the phone from the one out of view', async () => {
+  const shared = site();
+  const first = tab('first', shared);
+
+  await vi.waitFor(() => expect(first.store.phone).not.toBeNull());
+
+  const second = tab('second', shared, { visible: true });
+
+  await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+  expect(first.turn.mine).toBe(false);
+  expect(first.store.phone).toBeNull();
+});
+
+test('a battle keeps the phone in its tab out of view until the run ends', async () => {
+  const shared = site();
+  const first = tab('first', shared);
+
+  await vi.waitFor(() => expect(first.store.phone).not.toBeNull());
+
+  const second = tab('second', shared);
+
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual(PIXEL));
+
+  // As `lend` in `battle/client.ts` does, the battle's Worker then claiming the phone.
+  await first.store.lend()?.close();
+  shared.device.claim('worker');
+  second.show();
+  await settle();
+
+  expect(first.turn.mine).toBe(true);
+  expect(shared.device.by).toBe('worker');
+
+  // The run ends, and its page takes the phone back, which frees it for the tab that asked.
+  shared.device.by = null;
+  await first.store.hold(shared.device.claim('first'));
+  first.store.returned();
+
+  await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+  expect(first.store.phone).toBeNull();
+});
+
+test('with Connect automatically off, a tab coming into view leaves the phone where it is', async () => {
+  const shared = site();
+  const first = tab('first', shared);
+
+  await vi.waitFor(() => expect(first.store.phone).not.toBeNull());
+
+  const second = tab('second', shared);
+
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual(PIXEL));
+
+  // As Connect automatically does, in every tab through storage.
+  first.auto.enabled = false;
+  second.auto.enabled = false;
+  second.show();
+  await settle();
+
+  expect(first.turn.mine).toBe(true);
+  expect(shared.device.by).toBe('first');
+
+  first.auto.enabled = true;
+  second.auto.enabled = true;
+  second.hide();
+  second.show();
+
+  await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+});
+
+test('a phone being opened as the turn moves is let go of once it opens, and goes to the tab with the turn', async () => {
+  const shared = site();
+  let through = () => {};
+  const gate = new Promise<void>((resolve) => (through = resolve));
+
+  // The phone claimed at once, as `reconnect` does before it authenticates, and handed over only once let through.
+  const first = tab('first', shared, {
+    take: async () => {
+      const claimed = shared.device.claim('first');
+
+      await gate;
+      return claimed;
+    },
+  });
+
+  await vi.waitFor(() => expect(first.auto.inFlight).not.toBeNull());
+
+  const second = tab('second', shared, { visible: true });
+
+  await vi.waitFor(() => expect(second.turn.mine).toBe(true));
+  await settle();
+
+  expect(second.store.phone).toBeNull();
+  expect(shared.device.by).toBe('first');
+
+  through();
+
+  await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+  expect(first.store.phone).toBeNull();
+});
+
 test('a browser with no Web Locks has every tab take a phone as it can, and tells the others nothing', () => {
   const channel = vi.fn<() => Channel>();
-  const turn = new PhoneTurn({ store: new PhoneStore(), locks: undefined, channel });
+  const page = { visible: () => true, watch: vi.fn() };
+  const turn = new PhoneTurn({ store: new PhoneStore(), locks: undefined, channel, page });
 
-  turn.start({ released: false, run: vi.fn() });
+  turn.start({ released: false, enabled: true, inFlight: null, run: vi.fn() });
 
   expect(turn.mine).toBe(true);
   expect(channel).not.toHaveBeenCalled();
