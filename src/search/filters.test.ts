@@ -20,6 +20,7 @@ import {
   expanded,
   filterKey,
   HIDDEN_KEY,
+  inNameOrder,
   loadCollapsed,
   loadHidden,
   loadOrder,
@@ -353,6 +354,25 @@ test('a filter moved beside itself or beside one not there leaves the order as i
 
   expect(moved(drawn, 'builtin:nundo', 'builtin:nundo', true)).toEqual(keys);
   expect(moved(drawn, 'builtin:nundo', 'own:gone', true)).toEqual(keys);
+});
+
+test('an order that lays the filters out by name says nothing, so it is stored as none', () => {
+  expect(inNameOrder(ordering, mine, [])).toBe(true);
+  expect(inNameOrder(ordering, mine, ['builtin:apex', 'own:bigones', 'builtin:nundo'])).toBe(true);
+  expect(inNameOrder(ordering, mine, ['builtin:tradeable'])).toBe(false);
+
+  // Big ones moved to the front, and then removed: what is left of the order is by name again.
+  const front = ['own:bigones', 'builtin:apex', 'builtin:nundo', 'own:tradebait', 'builtin:tradeable'];
+  const kept = mine.filter(({ label }) => label !== 'Big ones');
+
+  expect(inNameOrder(ordering, mine, front)).toBe(false);
+  expect(
+    inNameOrder(
+      ordering,
+      kept,
+      front.filter((key) => key !== 'own:bigones'),
+    ),
+  ).toBe(true);
 });
 
 test('a move stored draws the filters in the order it moved them to, and one saved after goes on the end', () => {

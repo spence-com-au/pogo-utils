@@ -236,6 +236,20 @@ export function allFilters(
 }
 
 /**
+ * Whether `order` lays the filters out as their names alone would, which says nothing an empty order would not. Such an
+ * order is stored as none, so a filter saved after it goes in by name as well rather than on the end.
+ */
+export function inNameOrder(
+  builtIns: readonly BuiltInFilter[],
+  own: readonly OwnFilter[],
+  order: readonly string[],
+): boolean {
+  const drawn = allFilters(builtIns, own, order).map(filterKey);
+
+  return allFilters(builtIns, own).every((filter, index) => filterKey(filter) === drawn[index]);
+}
+
+/**
  * The order with the filter under `key` taken out of `filters`, every filter in the order the panel draws them, and put
  * back just before the one under `target`, or just after it. What `storeOrder` keeps once the reader moves one, every
  * filter's key, so one saved later goes after them all rather than among them.

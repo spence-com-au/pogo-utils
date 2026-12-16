@@ -12,6 +12,7 @@ import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import {
   allFilters,
   filterKey,
+  inNameOrder,
   loadHidden,
   loadOrder,
   loadOwnFilters,
@@ -60,6 +61,10 @@ export function useFilters() {
   const hidden = loadHidden();
   const order = loadOrder();
 
+  /** An order written back, or none where it would lay the filters out by name anyway: see `inNameOrder`. */
+  const storeOrderOf = (keys: readonly string[]) =>
+    storeOrder(inNameOrder(BUILT_IN_FILTERS, loadOwnFilters(), keys) ? [] : keys);
+
   /**
    * A write of the reader's filters or the hidden built-ins told to the reader. Showing the hidden ones ends once none
    * is left hidden, whether the last was shown again, removed or saved over, as the toggle is taken away. Left on, it
@@ -102,12 +107,12 @@ export function useFilters() {
      */
     removeOwnFilter: (label: string) => {
       if (written(storeOwnFilters(withoutOwnFilter(loadOwnFilters(), label)))) {
-        storeOrder(loadOrder().filter((key) => key !== ownKey(label)));
+        storeOrderOf(loadOrder().filter((key) => key !== ownKey(label)));
       }
     },
 
     /** The filters put in a new order, every filter's key first to last, or back in order by name for none. */
-    rearrange: (keys: readonly string[]) => written(storeOrder(keys)),
+    rearrange: (keys: readonly string[]) => written(storeOrderOf(keys)),
   };
 }
 
@@ -349,10 +354,18 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
       const target = keys[to];
       const order = target === undefined ? null : landing(key, { key: target, after: to > at });
 
+      if (order === null) {
+        return;
+      }
+
+      // Set before the move redraws the panel, and only for a move that will: one left set by a key that moved
+      // nothing would pull the focus onto this grip at whatever redraws the panel next, typing in the box included.
       refocus.current = key;
 
-      if (order !== null && place(order)) {
+      if (place(order)) {
         setSaid(`${label} moved to ${to + 1} of ${keys.length}.`);
+      } else {
+        refocus.current = null;
       }
     },
   };
@@ -395,12 +408,8 @@ export function FiltersPanel({
 
   const every = allFilters(BUILT_IN_FILTERS, own, order);
   const shown = every.filter((entry) => showHidden || !isHidden(entry));
-  const byName = allFilters(BUILT_IN_FILTERS, own).map(filterKey);
-  const sameAsByName = (keys: readonly string[]) => keys.every((key, index) => key === byName[index]);
-  const arranged = !sameAsByName(every.map(filterKey));
-
-  // An order that comes out by name is stored as none, so one saved after it goes in by name as well.
-  const moving = useMoving(every, shown, (keys) => rearrange(sameAsByName(keys) ? [] : keys));
+  const arranged = !inNameOrder(BUILT_IN_FILTERS, own, order);
+  const moving = useMoving(every, shown, rearrange);
   const { lift } = moving;
 
   /** The card a filter is drawn on, with the grip it is moved by ahead of whatever else it holds. */
