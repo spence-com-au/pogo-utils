@@ -177,7 +177,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * Whether there is anything to keep: a search, a grouping or an order. A filter of a grouping or an order alone is a
    * way of looking at every Pokémon: pressed in the Filters panel it empties the box and lays the finds out its way,
-   * and `filter(Name)` in a search asks nothing. One of none of the three would only put both back as they start.
+   * and `filter(Name)` in a search asks nothing. With none of the three, a filter would only put the grouping and the
+   * order back as they start, so Save stays off.
    */
   const keepable = keeping !== '';
 
