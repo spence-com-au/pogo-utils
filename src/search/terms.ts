@@ -863,15 +863,14 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * a reader names with `filter(…)`. The point of pressing one is to land mid-way through a query rather than to hand
  * over a finished one.
  *
- * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer rules out every
- * kind of Pokémon worth keeping, each of which matters, and forgetting any single one of them is how a shiny ends up
- * as candy. Nundo
- * is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a species, each a
- * name typed by hand. Apex is two species and three terms that no label on the page puts together, the community
- * phrase list's own `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow Lugia or
- * Ho-Oh caught in a raid. Legacy moves is a run of species each with a move of its own, a list nobody keeps in their
- * head. A start a reader could have clicked together out of two terms they can find by name saves them nothing and
- * costs every reader a button to read past, so the terms carry those.
+ * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer rules out every kind
+ * of Pokémon worth keeping, each of which matters, and forgetting any single one of them is how a shiny ends up as
+ * candy. Nundo is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a
+ * species, each a name typed by hand. Apex is two species and three terms that no label on the page puts together, the
+ * community phrase list's own `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow
+ * Lugia or Ho-Oh caught in a raid. Legacy moves is a run of species each with a move of its own, a list nobody keeps in
+ * their head. A start a reader could have clicked together out of two terms they can find by name saves them nothing
+ * and costs every reader a button to read past, so the terms carry those.
  *
  * A species is named rather than numbered, so the pills a built-in filter lays out say what it is for: `lugia` reads as
  * the Pokémon where `249` reads as nothing. Compact writes the dex number where that is no longer.
