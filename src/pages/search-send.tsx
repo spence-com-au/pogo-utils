@@ -10,6 +10,7 @@ import { outgoing, sendSearches, type Sent } from '../search/send.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import type { Phone } from '../core/browser/webusb.js';
 import { Store, useStore } from '../store.js';
+import { loadChunk } from '../chunks.js';
 
 /**
  * The demo phone's favourites, kept for as long as the page is open, so a second send adds nothing there either. Each
@@ -31,12 +32,16 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
     return { favourites: demoFavourites, close: () => Promise.resolve() };
   }
 
-  const [{ Device }, { phoneFavourites }, { useEngine }, { wasmEngine }] = await Promise.all([
-    import('../core/adb.mts'),
-    import('../tools/search/saved.mts'),
-    import('../core/ocr.mts'),
-    import('../core/browser/ocr.js'),
-  ]);
+  // Through `loadChunk`, as every chunk the site fetches late is: a tab left open across a deploy reloads once onto the
+  // new build, before anything has touched the phone.
+  const [{ Device }, { phoneFavourites }, { useEngine }, { wasmEngine }] = await loadChunk(() =>
+    Promise.all([
+      import('../core/adb.mts'),
+      import('../tools/search/saved.mts'),
+      import('../core/ocr.mts'),
+      import('../core/browser/ocr.js'),
+    ]),
+  );
 
   const engine = wasmEngine(location.href);
 
