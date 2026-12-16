@@ -14,7 +14,7 @@
 import * as L from 'leaflet';
 
 import { Fragment } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import COUNTRIES from '../countries.js';
 import { byKey, fmtDist, gpxEntries, routeDistance, type Route, type Waypoint } from '../routes.js';
@@ -450,8 +450,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * Tell the layers what is selected. An effect rather than part of the click, selection being state several entries
    * can hold at once: every layer is either in the set or returned to its resting style, which is also what deselects
    * whatever the last selection held without anything having to remember it.
+   *
+   * A layout effect, so it runs in the task that changed the selection and before any zoom that task asked for, which
+   * Leaflet starts on the next frame. Restyling a waypoint's dot redraws it at the map's zoom, and once a zoom
+   * animation has begun that is the zoom it is heading for, while the SVG the dots are drawn in is still at the one it
+   * left and is only being scaled toward the new one. Run after the zoom began, as an ordinary effect is, every dot
+   * jumped ahead of the tiles, was carried further by the zoom and snapped back as it ended — on every page load, the
+   * fit to the entries having just begun when `loaded` arrived here.
    */
-  useEffect(() => {
+  useLayoutEffect(() => {
     const map = mapRef.current;
 
     if (map === null || loaded === null) {
