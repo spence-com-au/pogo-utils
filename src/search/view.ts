@@ -6,13 +6,14 @@
  */
 
 /**
- * The game's six orders, as its sort button lists them, and Count, which is the page's own: the biggest results group
- * first. Count orders results groups only, so the page offers it while the results are grouped and nowhere else.
+ * The game's six orders, as its sort button lists them save that its Number reads Pokédex here, and Count, which is the
+ * page's own: the biggest results group first. Count orders results groups only, so the page offers it while the
+ * results are grouped and nowhere else. Pokédex keeps the id `number`, which links already carry.
  */
 export const SORTS = [
   { id: 'recent', label: 'Recent' },
   { id: 'favourite', label: 'Favourite' },
-  { id: 'number', label: 'Number' },
+  { id: 'number', label: 'Pokédex' },
   { id: 'hp', label: 'HP' },
   { id: 'cp', label: 'CP' },
   { id: 'name', label: 'Name' },
