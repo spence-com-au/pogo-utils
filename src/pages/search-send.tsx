@@ -9,7 +9,7 @@ import { useRef, useState } from 'preact/hooks';
 import type { Favourites, Sent } from '../tools/search/saved.mts';
 import type { OwnFilter } from '../search/filters.js';
 import { outgoing, same } from '../search/send.js';
-import { DEMO_SERIAL, usePhone } from '../phone-store.js';
+import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import type { Phone } from '../core/browser/webusb.js';
 
 /**
@@ -85,7 +85,11 @@ export function SendToPhone({
     return null;
   }
 
-  const send = async () => {
+  // Counted busy from the first read to the walk back to the map, so this tab keeps the phone's turn out of view: a tab
+  // switch would otherwise hand the phone on and close it under the walk.
+  const send = () => phoneStore.using(walk);
+
+  const walk = async () => {
     const { searches, skipped } = outgoing(own, hidden, order);
     const controller = new AbortController();
 
