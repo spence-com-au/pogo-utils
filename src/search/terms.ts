@@ -151,8 +151,9 @@ export type Excluded = string | { range: RangeId; from: number };
  * Safe to transfer stays a list because a misspelt word in a query reads as a name pill, and the exclusion it meant
  * goes missing in silence. A misspelt id writes nothing, which `query.test.js` catches.
  *
- * `id` is what a reader's hidden built-ins are stored by (`HIDDEN_KEY` in `filters.ts`), so a renamed one leaves its
- * old id in `RENAMED_BUILT_INS` there, or it shows again to everyone who hid it.
+ * `id` is what a reader's hidden built-ins and their order are stored by (`HIDDEN_KEY` and `ORDER_KEY` in
+ * `filters.ts`), so a renamed one leaves its old id in `RENAMED_BUILT_INS` there, or it shows again to everyone who hid
+ * it and goes to the end for everyone who moved it.
  */
 export type BuiltInFilter = { id: string; label: string; note: string; group?: readonly GroupField[]; sort?: Sort } & (
   { exclude: readonly Excluded[] } | { query: string }
