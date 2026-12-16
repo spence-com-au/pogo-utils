@@ -543,6 +543,28 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
+  /* *Send to phone* above the filters it sends, and what the last send did, drawn as *Clear* is: a one-shot action. */
+
+  .send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .send button {
+    padding: 3px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+  }
+
   /**
    * *Clear* sits at the end of the meta row, with *Compact* left of it — one is a read-time setting, the other is a
    * one-shot destructive action, and `margin-inline-start: auto` is what pushes the button to the far end in a row
