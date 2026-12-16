@@ -68,7 +68,7 @@
     "leaflet": "^1.9.4",
     "npm-run-all2": "^9.1.0",
     "pogo-utils": "link:.",
-    "postcss": "8.5.34",
+    "postcss": "8.5.35",
     "preact": "^11.3.0",
     "prettier": "3.10.2",
     "stylelint": "17.16.0",
