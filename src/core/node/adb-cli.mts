@@ -11,26 +11,46 @@ import { NO_ANSWER, TIMEOUT_MS, type Transport } from '../adb.mts';
 import { holdShell } from '../held-shell.mts';
 import { execFile, spawn } from 'node:child_process';
 
+/** `adb args` for the phone `serial` names, or the only one attached where it names none, resolving with its stdout. */
+const run = (serial: string | undefined, args: readonly string[]): Promise<Buffer> =>
+  new Promise((resolve, reject) => {
+    execFile(
+      'adb',
+      [...(serial ? ['-s', serial] : []), ...args],
+      { encoding: 'buffer', maxBuffer: 256 * 1024 * 1024, timeout: TIMEOUT_MS },
+      (error, stdout, stderr) => {
+        if (error) {
+          const detail = error.killed ? NO_ANSWER : stderr.toString().trim() || error.message;
+          reject(new Error(`adb ${args.join(' ')}: ${detail}`));
+        } else {
+          resolve(stdout);
+        }
+      },
+    );
+  });
+
+/**
+ * Refuses the phone `serial` names, or the only one attached, unless `adb` reaches it over USB, which `get-devpath`
+ * says as `usb:` and the network as `unknown`. Over wireless debugging a Pixel 8 Pro's raw screenshot took a median 17s
+ * rather than USB's 0.44s, and a PNG 0.9s with stalls of 15s, too slow to read the screen by, and `pnpm battle` keeps
+ * the screen awake with `svc power stayon usb`, which holds only while USB powers the phone. So the cable is what the
+ * command line is built for, and only fetching the export is let off it: one file, which costs `pnpm inventory scan`
+ * seconds over Wi-Fi, and `pnpm phone find` and `pull` no more.
+ */
+export async function usbOnly(serial?: string): Promise<void> {
+  const path = (await run(serial, ['get-devpath'])).toString().trim();
+
+  if (!path.startsWith('usb:')) {
+    throw new Error(
+      'the phone is reached other than over USB, and only `pnpm inventory scan`, `pnpm phone find` and ' +
+        '`pnpm phone pull` run without it: plug it in, and where it is on Wi-Fi as well, pass --serial its USB serial',
+    );
+  }
+}
+
 /** The phone `serial` names, or the only one plugged in where it names none. */
 export function adbCli(serial?: string): Transport {
-  const prefix = serial ? ['-s', serial] : [];
-
-  const adb = (args: readonly string[]): Promise<Buffer> =>
-    new Promise((resolve, reject) => {
-      execFile(
-        'adb',
-        [...prefix, ...args],
-        { encoding: 'buffer', maxBuffer: 256 * 1024 * 1024, timeout: TIMEOUT_MS },
-        (error, stdout, stderr) => {
-          if (error) {
-            const detail = error.killed ? NO_ANSWER : stderr.toString().trim() || error.message;
-            reject(new Error(`adb ${args.join(' ')}: ${detail}`));
-          } else {
-            resolve(stdout);
-          }
-        },
-      );
-    });
+  const adb = (args: readonly string[]) => run(serial, args);
 
   return {
     state: async () => (await adb(['get-state'])).toString(),

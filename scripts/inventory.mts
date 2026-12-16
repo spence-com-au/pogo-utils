@@ -15,8 +15,9 @@
  * PGSharp is a modified client, and reading the game's data out of it — like driving the phone for `dex` — breaks
  * Niantic's terms of service. These only read, but the risk to the account is the user's to weigh.
  *
- * Usage, from the repository root, with the phone plugged in and USB debugging on; `dex` also wants Pokémon GO open and
- * in English:
+ * Usage, from the repository root, with the phone plugged in and USB debugging on, or for `scan` alone connected over
+ * wireless debugging; `dex` also wants Pokémon GO open and in English, and refuses a phone off USB, whose screen comes
+ * too slowly over Wi-Fi to read:
  *
  *   pnpm inventory dex [OPTIONS]
  *     Walk the Pokédex and write one line of JSON for each species, then check the record against the counts each
@@ -45,7 +46,7 @@
  */
 
 import { said } from '../src/errors.ts';
-import { adbCli, adbHeld } from '../src/core/node/adb-cli.mts';
+import { adbCli, adbHeld, usbOnly } from '../src/core/node/adb-cli.mts';
 import { Device, type Transport } from '../src/core/adb.mts';
 import { configWith, DEFAULTS, type Config, type Point } from '../src/tools/inventory/config.mts';
 import { CACHE, cachedIcon, loadGameData } from '../src/core/node/download.mts';
@@ -234,6 +235,7 @@ async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, c
   const out = options.out ?? 'pokedex.jsonl';
   const device = new Device(adbCli(options.serial));
   await device.check();
+  await usbOnly(options.serial);
   const data = await loadGameData(CACHE, options.refresh);
 
   // The touchscreen because `input swipe` drops a swipe in ten, and a dropped one reads here as the end of the Pokédex.

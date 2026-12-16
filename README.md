@@ -625,17 +625,19 @@ written as the costumes the dex could be wearing rather than guessed, and `null`
 all.
 
 Switch PGSharp's inventory export on in its settings and run it once so the file is there, then plug the phone in with
-USB debugging on and run the scan. It reads the one file and makes no other demand of the phone, and `--refresh`
-downloads the game master again rather than using the week-old cache, which the species, forms and move names are
-resolved against. The game master is found through GitHub, and `GITHUB_TOKEN=$(gh auth token)` in front of the command
-lifts the unauthenticated rate limit where it runs out. Reading the game's data out of PGSharp breaks Niantic's terms of
-service as surely as driving the phone does; the risk to the account is yours to weigh.
+USB debugging on, or connect it over wireless debugging, and run the scan. It reads the one file and makes no other
+demand of the phone, and `--refresh` downloads the game master again rather than using the week-old cache, which the
+species, forms and move names are resolved against. The game master is found through GitHub, and
+`GITHUB_TOKEN=$(gh auth token)` in front of the command lifts the unauthenticated rate limit where it runs out. Reading
+the game's data out of PGSharp breaks Niantic's terms of service as surely as driving the phone does; the risk to the
+account is yours to weigh.
 
 `dex` reads the screen instead — Pokémon GO is drawn by Unity, so Android cannot read its text and the script reads a
 screenshot with Tesseract, which has to be on `PATH` (`brew install tesseract`, or `apt install tesseract-ocr`). Every
-tap position, swipe and delay can be overridden from a JSON file passed as `--config`. `pnpm inventory help` lists the
-flags each command acts on, and a flag given to a command that does not act on it is refused rather than quietly
-ignored. The cache, `inventory*.jsonl` and `pokedex.jsonl` are git-ignored, since they describe a player's own account.
+tap position, swipe and delay can be overridden from a JSON file passed as `--config`. It needs the phone plugged in,
+since a screenshot over wireless debugging can take seconds. `pnpm inventory help` lists the flags each command acts on,
+and a flag given to a command that does not act on it is refused rather than quietly ignored. The cache,
+`inventory*.jsonl` and `pokedex.jsonl` are git-ignored, since they describe a player's own account.
 
 Automating input is against Niantic's terms of service, and `dex` drives the phone, if only at about a person's pace.
 The risk to the account is yours to weigh.
@@ -736,7 +738,8 @@ that `dialogOpen` takes for a dialog (#935).
 
 `pnpm battle` plays the game's Team Leader training battles one after another, driving the same phone over `adb` as
 [`pnpm inventory`](#pokémon-inventory). Unlike the inventory scanner it does not only read, and automating input breaks
-Niantic's terms of service, so run it on an account whose loss you would accept.
+Niantic's terms of service, so run it on an account whose loss you would accept. It needs the phone plugged in: it keeps
+the screen awake only while USB powers the phone, and over wireless debugging the screen comes too slowly to play by.
 
 ```sh
 pnpm battle run --leader spark --league great --count 5
@@ -837,7 +840,7 @@ pnpm phone find PGSStats.json
 `pnpm phone pull NAME [LOCAL]` runs that same search — one `adb` on its own cannot — and pulls the newest match to
 `LOCAL`, or to the current directory under its own name where `LOCAL` is left out, matching `adb pull`'s own default.
 `LOCAL` may name a directory, in which case the file is written inside it. The printed line is the path the file landed
-at.
+at. `find` and `pull` run with the phone connected over wireless debugging too; the other commands need it plugged in.
 
 ```sh
 pnpm phone pull PGSStats.json

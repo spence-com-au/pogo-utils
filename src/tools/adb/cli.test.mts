@@ -8,9 +8,15 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 const SCRIPT = fileURLToPath(new URL('../../../scripts/phone.mts', import.meta.url));
+
+/**
+ * The line of each `adb` below that answers `get-devpath` as `DEVPATH` says, or as a phone on USB where it is unset,
+ * ahead of writing down what it was asked, which leaves that out.
+ */
+const DEVPATH = 'case "$*" in *get-devpath) echo "${DEVPATH:-usb:1-1}"; exit ;; esac';
 
 /**
  * The script's exit code and output, with an `adb` on the path that writes the arguments it was given, one to a line,
@@ -19,7 +25,9 @@ const SCRIPT = fileURLToPath(new URL('../../../scripts/phone.mts', import.meta.u
 async function adb(then: string, ...args: string[]) {
   const bin = mkdtempSync(join(tmpdir(), 'adb-'));
   onTestFinished(() => rmSync(bin, { recursive: true, force: true }));
-  writeFileSync(join(bin, 'adb'), `#!/bin/sh\nprintf '%s\\n' "$@" > "${bin}/args"\n${then}\n`, { mode: 0o755 });
+  writeFileSync(join(bin, 'adb'), `#!/bin/sh\n${DEVPATH}\nprintf '%s\\n' "$@" > "${bin}/args"\n${then}\n`, {
+    mode: 0o755,
+  });
   const env = { ...process.env, PATH: `${bin}:${dirname(process.execPath)}` };
 
   const { code, stdout, stderr } = await promisify(execFile)('node', [SCRIPT, ...args], { env }).then(
@@ -42,6 +50,7 @@ async function adbMulti(then: string, ...args: string[]) {
   const bin = mkdtempSync(join(tmpdir(), 'adb-'));
   onTestFinished(() => rmSync(bin, { recursive: true, force: true }));
   const shim = `#!/bin/sh
+${DEVPATH}
 { for arg in "$@"; do printf '%s\\n' "$arg"; done; printf '\\n'; } >> "${bin}/args"
 ${then}
 `;
@@ -117,6 +126,33 @@ test.each([
   expect(said?.slice(0, 4)).toStrictEqual(['-s', 'PHONE', 'shell', 'echo']);
   expect(said?.slice(-3)).toStrictEqual(['/', 'ScreenPower', power]);
 });
+
+test.each([[['about']], [['screen-off']], [['screen-on']]])(
+  '%j refuses a phone reached other than over USB, asking it nothing',
+  async (args) => {
+    vi.stubEnv('DEVPATH', 'unknown');
+    onTestFinished(() => void vi.unstubAllEnvs());
+
+    const { code, stderr, said } = await adb('exit 0', ...args);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain('the phone is reached other than over USB');
+    expect(said).toBeUndefined();
+  },
+);
+
+test.each([[['find', 'PGSStats.json']], [['pull', 'PGSStats.json']]])(
+  '%j runs on a phone reached over wireless debugging',
+  async (args) => {
+    vi.stubEnv('DEVPATH', 'unknown');
+    onTestFinished(() => void vi.unstubAllEnvs());
+
+    const { stderr, said } = await adb('exit 1', ...args);
+
+    expect(stderr).not.toContain('other than over USB');
+    expect(said?.[0], 'the phone was asked nothing').toBe('shell');
+  },
+);
 
 test("reports adb's failure and exits 1", async () => {
   const { code, stderr } = await adb(

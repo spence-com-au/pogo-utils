@@ -61,6 +61,15 @@ interface Use {
   started: string;
 }
 
+/**
+ * A phone as a command reaches it: by the name `adb` knows the connection by, and its serial number, which the lease
+ * goes by.
+ */
+interface Phone {
+  name: string;
+  serial: string;
+}
+
 /** A use with the subagent whose command took it, or `''` where the session's own command or an older script did. */
 interface Held extends Use {
   agent: string;
@@ -74,15 +83,15 @@ const WRAPPER = fileURLToPath(new URL('../bin', import.meta.url));
 
 /**
  * The commands a session runs to look around, which reach no phone and so take no lease and are never refused. Any
- * other command but those of `EVERY` leases the phone `get-serialno` names, among them the host commands that reach
- * none — `connect`, `pair`, `start-server` — which are rare enough here to be held back with the rest.
+ * other command but those of `EVERY` leases the phone `reached` finds, among them the host commands that reach none —
+ * `connect`, `pair`, `start-server` — which are rare enough here to be held back with the rest.
  */
 const HOST = new Set(['devices', 'help', 'version']);
 
 /**
- * The commands that act on more phones than the one `get-serialno` names, whatever `-s` says, so that leasing it would
- * not hold them back: `kill-server` cuts every session's connection, and `disconnect` every wireless one or the one at
- * the address it is given. They take no lease, there being no one phone to take, and are refused while another session
+ * The commands that act on more phones than the one `reached` finds, whatever `-s` says, so that leasing it would not
+ * hold them back: `kill-server` cuts every session's connection, and `disconnect` every wireless one or the one at the
+ * address it is given. They take no lease, there being no one phone to take, and are refused while another session
  * holds any.
  */
 const EVERY = new Set(['disconnect', 'kill-server']);
@@ -222,16 +231,33 @@ function realAdb(): string {
  * The phone `adb` would reach given `options`, which `adb` answers itself: `-s`, `-d`, `-t` and `ANDROID_SERIAL`, or
  * the only phone attached. Nothing where it would reach none, or cannot tell which, which is a command that fails
  * without reaching a phone either, but for one of `WAIT`'s.
+ *
+ * `get-serialno` answers with the name `adb` knows the connection by. Over USB that is the phone's serial number,
+ * which Android gives USB as its own, but over wireless debugging it is the phone's address, as `192.168.1.20:41235`,
+ * or the name it advertises over mDNS, so that a phone plugged in and on Wi-Fi at once goes by two names, and by a new
+ * one each time wireless debugging is turned on. So a phone `get-devpath` puts anywhere but on USB is asked for its
+ * serial number, keeping the name where it gives none.
  */
-function reached(adb: string, options: string[]): string | undefined {
-  try {
-    return execFileSync(adb, [...options, 'get-serialno'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-  } catch {
+function reached(adb: string, options: string[]): Phone | undefined {
+  const ask = (...command: string[]) => {
+    try {
+      return execFileSync(adb, [...options, ...command], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim();
+    } catch {
+      return undefined;
+    }
+  };
+
+  const name = ask('get-serialno');
+
+  if (!name) {
     return undefined;
   }
+
+  const usb = ask('get-devpath')?.startsWith('usb:');
+  return { name, serial: (!usb && ask('shell', 'getprop', 'ro.serialno')) || name };
 }
 
 /**
@@ -252,7 +278,7 @@ function kindOf(verb: string): string[] {
  * come back meanwhile, get through unleased. Nothing for a wait for a disconnect, which reaches no phone, or where
  * `get-serialno` cannot name the phone after `WAITS` waits.
  */
-function waited(adb: string, options: string[], wait: string): string | undefined {
+function waited(adb: string, options: string[], wait: string): Phone | undefined {
   if (/^wait-for-(?:(?:usb|local|any)-)?disconnect$/.test(wait)) {
     return undefined;
   }
@@ -264,10 +290,10 @@ function waited(adb: string, options: string[], wait: string): string | undefine
       process.exit(status ?? 1);
     }
 
-    const serial = reached(adb, [...options, ...kindOf(wait)]);
+    const phone = reached(adb, [...options, ...kindOf(wait)]);
 
-    if (serial) {
-      return serial;
+    if (phone) {
+      return phone;
     }
   }
 
@@ -290,9 +316,13 @@ function sessionName(pid: number): string | undefined {
   }
 }
 
-/** What a command refused the phone is told: who has it, and how to wait for it or ask for it. */
-function refusal(held: Held): string {
-  const until = `until adb -s ${held.serial} get-state >/dev/null 2>&1; do sleep 30; done`;
+/**
+ * What a command refused the phone is told: who has it, and how to wait for it, by the name it was `called` where the
+ * command reached it, or ask for it. That name rather than the serial number the lease goes by, which `adb -s` finds no
+ * phone by over wireless debugging.
+ */
+function refusal(held: Held, called: string): string {
+  const until = `until adb -s ${called} get-state >/dev/null 2>&1; do sleep 30; done`;
   const wait = `Wait for it in the background with \`${until}\`, which takes the phone the moment it is free`;
 
   if (held.pid === claudePid) {
@@ -393,7 +423,8 @@ switch (process.argv[2]) {
     const wait = WAIT.test(verb);
     const reaches = started && at !== -1 && !HOST.has(verb) && !every;
     const asked = [...options, ...kindOf(verb)];
-    const serial = reaches ? (reached(adb, asked) ?? (wait ? waited(adb, options, verb) : undefined)) : undefined;
+    const phone = reaches ? (reached(adb, asked) ?? (wait ? waited(adb, options, verb) : undefined)) : undefined;
+    const serial = phone?.serial;
     const any = every || (!serial && wait);
 
     if (started && (any || serial)) {
@@ -444,7 +475,7 @@ switch (process.argv[2]) {
       });
 
       if (held) {
-        console.error(refusal(held));
+        console.error(refusal(held, phone?.name ?? held.serial));
         process.exit(1);
       }
     }

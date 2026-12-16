@@ -1,4 +1,7 @@
-/** `pnpm inventory dex` finding its way from the map into the Pokédex, on the phone `test-pokedex.mts` models. */
+/**
+ * `pnpm inventory dex` finding its way from the map into the Pokédex, on the phone `test-pokedex.mts` models, and
+ * refusing to where it reaches the phone other than over USB.
+ */
 
 import { harness, SLOW } from './node/test-phone.mts';
 import { ENTRIES, KANTO_ICONS, Pokedex, POPUPS } from './node/test-pokedex.mts';
@@ -6,6 +9,18 @@ import { KEY } from '../../core/adb.mts';
 import { describe, expect, test } from 'vitest';
 
 describe('dex', () => {
+  test('refuses a phone reached other than over USB before it taps anything', { timeout: SLOW }, async (context) => {
+    const phone = new Pokedex();
+    phone.devpath = 'unknown\n';
+    const { inventory } = await harness(context, phone, ['Bulbasaur']);
+
+    const { code, stderr } = await inventory('dex', '--from', '1', '--to', '3');
+
+    expect(code).toBe(1);
+    expect(stderr).toContain('the phone is reached other than over USB');
+    expect(phone.calls.filter((call) => call.startsWith('shell '))).toStrictEqual([]);
+  });
+
   /**
    * Two pop-ups over the map, each of which takes the main menu's tap and does nothing with it (#1046). Each is put off
    * with its LATER, which is the only tap the phone answers on one, and the walk goes on from the map beneath them over
