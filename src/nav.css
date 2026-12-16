@@ -356,6 +356,23 @@
   cursor: default;
 }
 
+/** A setting under a panel's buttons, as the phone panel's Connect automatically: its box and label on one line. */
+.menu-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.menu-check input {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 /**
  * What the last press in a panel had to say, under its buttons: what an import restored, or why a phone did not
  * connect.
