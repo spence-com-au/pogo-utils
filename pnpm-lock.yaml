@@ -21,8 +21,8 @@ importers:
         specifier: ^2.6.2
         version: 2.6.2
       '@stylistic/eslint-plugin':
-        specifier: 6.0.1
-        version: 6.0.1(eslint@10.16.0(supports-color@10.2.2))
+        specifier: 6.1.0
+        version: 6.1.0(eslint@10.16.0(supports-color@10.2.2))
       '@types/leaflet':
         specifier: ^1.9.23
         version: 1.9.23
@@ -645,8 +645,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@stylistic/eslint-plugin@6.0.1':
-    resolution: {integrity: sha512-7nyi2RmGIuzBYGq5C8cFaoQsh+COfo6oHMWCygzg2iaqJJ4RDThaKCMYRkkOUAQWv80R7sbBbpuKZfulH7bFcw==}
+  '@stylistic/eslint-plugin@6.1.0':
+    resolution: {integrity: sha512-U6X+5shXSFpniAR4Pi4O+ccDxscyky6obXKd+O5P8pGPkGwo4vTdsXynA0ldCi4lwpEPdDLtZbAsci+AnpMvXw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       eslint: ^9.0.0 || ^10.0.0
@@ -2271,7 +2271,7 @@ snapshots:
   '@standard-schema/spec@1.1.0':
     optional: true
 
-  '@stylistic/eslint-plugin@6.0.1(eslint@10.16.0(supports-color@10.2.2))':
+  '@stylistic/eslint-plugin@6.1.0(eslint@10.16.0(supports-color@10.2.2))':
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@10.16.0(supports-color@10.2.2))
       '@typescript-eslint/types': 8.74.0
