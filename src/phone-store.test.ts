@@ -91,3 +91,31 @@ test('a phone released is taken out at once, the listeners told, and its connect
   expect(heard).toHaveBeenCalledOnce();
   expect(phone.close).not.toHaveBeenCalled();
 });
+
+test('a phone lent is kept as lent until it is held again or the run says it is over, each told', async () => {
+  const store = new PhoneStore();
+  const heard = vi.fn();
+  const { phone } = fake('pixel');
+  const back = fake('pixel');
+
+  await store.hold(phone);
+  store.subscribe(heard);
+
+  expect(store.lend()).toBe(phone);
+  expect(store.phone).toBeNull();
+  expect(store.lent).toBe(phone);
+  expect(store.lend(), 'nothing left to lend').toBeNull();
+  expect(heard).toHaveBeenCalledOnce();
+
+  await store.hold(back.phone);
+
+  expect(store.lent).toBeNull();
+  expect(store.phone).toBe(back.phone);
+
+  store.lend();
+  store.returned();
+  store.returned();
+
+  expect(store.lent).toBeNull();
+  expect(heard, 'a lend, a hold, a lend and the one return that changed anything').toHaveBeenCalledTimes(4);
+});

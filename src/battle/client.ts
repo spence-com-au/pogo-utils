@@ -57,7 +57,7 @@ export async function lend(
       : (await loadChunk(() => import('../core/browser/webusb.js'))).reconnect(wanted),
 ): Promise<Run> {
   // Out of the store before anything is awaited, so that a second `lend` meanwhile finds none to lend.
-  const phone = store.release();
+  const phone = store.lend();
 
   if (!phone) {
     throw new Error('no phone is connected');
@@ -78,7 +78,7 @@ export async function lend(
    * Taken back, it is connected again as far as `awake.ts` is concerned: a setting the Worker could not put back, its
    * shell gone with the run, is put back now, and where that fails too it is told and kept for the connect after.
    */
-  const takeBack = async (error?: string) => {
+  const reopen = async (error?: string) => {
     if (another()) {
       return;
     }
@@ -107,8 +107,23 @@ export async function lend(
       });
   };
 
+  /** `reopen`, with the store told the run is over however it ends, so the site's other browser tabs stop saying so. */
+  const takeBack = async (error?: string) => {
+    try {
+      await reopen(error);
+    } finally {
+      store.returned();
+    }
+  };
+
   // Started only once the phone is let go of, which fails where it is already gone and leaves nothing to end.
-  await phone.close();
+  try {
+    await phone.close();
+  } catch (error) {
+    store.returned();
+    throw error;
+  }
+
   let worker: Endpoint;
 
   try {

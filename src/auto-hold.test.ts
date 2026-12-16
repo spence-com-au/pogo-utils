@@ -97,6 +97,16 @@ test('nothing is tried while auto-hold is turned off, and turning it on again le
   expect(store.phone?.serial).toBe('serial0');
 });
 
+test('a press of Use here waiting for the phone takes it with auto-hold turned off', async () => {
+  const { auto, store } = setup(() => Promise.resolve(devices(1)));
+
+  auto.enabled = false;
+  auto.asked = true;
+  await auto.run();
+
+  expect(store.phone?.serial).toBe('serial0');
+});
+
 test('turning auto-hold off leaves a phone already held alone', async () => {
   const { auto, store } = setup(() => Promise.resolve(devices(1)));
 
@@ -107,6 +117,51 @@ test('turning auto-hold off leaves a phone already held alone', async () => {
 
   expect(store.phone).toBe(phone);
   expect(phone?.close).not.toHaveBeenCalled();
+});
+
+test('nothing is tried while another tab has the phone turn or a battle has the phone lent', async () => {
+  const { auto, store, taken } = setup(() => Promise.resolve(devices(1)));
+  const turned = new AutoHold({
+    usb: { getDevices: () => Promise.resolve(devices(1)) } as unknown as USB,
+    store,
+    take: taken,
+    held: vi.fn(),
+    mine: () => false,
+  });
+
+  await turned.run();
+  await store.hold(fake('pixel'));
+  store.lend();
+  await auto.run();
+
+  expect(taken).not.toHaveBeenCalled();
+  expect(store.phone).toBeNull();
+});
+
+test('the turn passing to another tab during the open lets the opened phone go unheld', async () => {
+  const opened = gate<Phone>();
+  const store = new PhoneStore();
+  let mine = true;
+  const held = vi.fn(() => Promise.resolve());
+  const auto = new AutoHold({
+    usb: { getDevices: () => Promise.resolve(devices(1)) } as unknown as USB,
+    store,
+    take: () => opened.opened,
+    held,
+    mine: () => mine,
+  });
+  const phone = fake('late');
+
+  const run = auto.run();
+
+  await vi.waitFor(() => expect(auto.inFlight).not.toBeNull());
+  mine = false;
+  opened.open(phone);
+  await run;
+
+  expect(phone.close).toHaveBeenCalledOnce();
+  expect(store.phone).toBeNull();
+  expect(held).not.toHaveBeenCalled();
 });
 
 test('a failure to list or open a phone is silent and lets the next attempt through', async () => {

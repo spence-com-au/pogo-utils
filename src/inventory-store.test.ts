@@ -9,7 +9,7 @@
  */
 
 import { IDBFactory } from 'fake-indexeddb';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
@@ -39,6 +39,7 @@ vi.mock('./tools/inventory/snapshot.mts', async (actual) => ({
 }));
 
 const { InventoryStore } = await import('./inventory-store.js');
+type KeptChannel = import('./inventory-store.js').KeptChannel;
 const EXPORT = '/storage/emulated/0/Download/PGSharp/PGSStats.json';
 
 /** A phone whose shell answers each `cat` through `shell`, recording what it was asked to read. */
@@ -538,6 +539,79 @@ test('the demo phone export is not kept in IndexedDB, even while the demo is sti
 
   // Nothing was ever written, so the database is not left behind either.
   expect(await indexedDB.databases()).toEqual([]);
+});
+
+/** Two tabs' stores, each sharing what it keeps with the other over a channel of their own, as the page's do. */
+function tabs() {
+  const name = `pogo-utils:inventory-${crypto.randomUUID()}`;
+  const channels: BroadcastChannel[] = [];
+
+  const open = (store: InstanceType<typeof InventoryStore>) => {
+    const channel = new BroadcastChannel(name);
+
+    channels.push(channel);
+    store.share(channel as KeptChannel);
+    return store;
+  };
+
+  onTestFinished(() => channels.forEach((channel) => channel.close()));
+
+  return { first: open(new InventoryStore(phones)), second: open(new InventoryStore(new PhoneStore())) };
+}
+
+test('a read kept in one tab shows in another, and a Forget in one forgets in the other', async () => {
+  const { first, second } = tabs();
+
+  mocks.rowsOf.mockReturnValue([{ dex: 150 }]);
+  await first.read(phone(async () => bytes('the export')).phone);
+
+  await vi.waitFor(() => expect(second.rows).toStrictEqual([{ dex: 150 }]));
+  expect(second.readAt).toBe(first.readAt);
+
+  await second.clear();
+
+  await vi.waitFor(() => expect(first.rows).toBeNull());
+  expect(first.readAt).toBeNull();
+  expect(first.folder).toBeNull();
+});
+
+test('a tab holding the demo phone keeps its rows, and one partway through a read lets the read land', async () => {
+  const { first, second } = tabs();
+  const demo = phone(async () => bytes('the demo export'), DEMO_SERIAL).phone;
+
+  await phones.hold(demo);
+  await landed(first);
+  expect(first.rows).toStrictEqual([{ dex: 25 }]);
+
+  mocks.rowsOf.mockReturnValue([{ dex: 150 }]);
+  await second.open(new Blob(['the real export']));
+  await second.clear();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(first.rows, 'the demo phone’s rows, through a read and a Forget elsewhere').toStrictEqual([{ dex: 25 }]);
+
+  phones.release();
+  await vi.waitFor(() => expect(first.rows).toBeNull());
+
+  const slow = held();
+  const { asked, phone: device } = phone(slow.shell);
+  const reading = first.read(device);
+
+  await reached(asked);
+  mocks.rowsOf.mockReturnValue([{ dex: 1 }]);
+  await second.open(new Blob(['an export opened meanwhile']));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(first.rows, 'nothing read in over the read under way').toBeNull();
+
+  mocks.rowsOf.mockReturnValue([{ dex: 7 }]);
+  slow.release('the export off the phone');
+  await reading;
+
+  expect(first.rows, 'the read this tab started, not the copy the other kept meanwhile').toStrictEqual([{ dex: 7 }]);
+
+  // Which the other tab then shows in turn.
+  await vi.waitFor(() => expect(second.rows).toStrictEqual([{ dex: 7 }]));
 });
 
 test('the latest read is kept, and the next visit parses it again with when it was read', async () => {
