@@ -693,8 +693,9 @@ export const RANGES: readonly Range[] = RANGE_TABLE;
 
 /**
  * Whichever id the table above carries, as the union of the literals rather than `string` — the same reading
- * `router.js` takes of its own `PAGES`, and for the same reason: a built-in filter naming a range it has misspelled is
- * a type error rather than a pill that writes nothing and an exclusion that goes missing from a transfer-safe string.
+ * `router.js` takes of its own `PAGES`, and for the same reason: `SHORTCUTS` below, `spanOf` in `clauses.ts` and the
+ * IV bar rows in `atoms.ts` each name a range by its id, and one misspelled there is a type error rather than a pill
+ * that writes nothing or a caveat that never fires.
  *
  * Off the table before `RANGES` widens it, which is the whole of why there are two names for one list. `as const`
  * makes each row its own type, so a union of them has `min`, `suffix` and `levels` only where the row that reached it
@@ -774,10 +775,10 @@ export const wanted = (
 /**
  * A number inside a range's own limits, which is the whole of what `max` above bounds.
  *
- * Four builders make a span pill — the number boxes, a fragment a stranger wrote, a typed query and a built-in filter —
- * and a pill out of any of them has to be one the others could have made. Otherwise the bound changes under the reader:
- * a typed `9hp` composed `9hp`, and the link that string wrote read back as `4hp`. A built-in filter is this
- * repository's own writing rather than a stranger's, so what it is held to is that its string and its link agree.
+ * Three builders make a span pill — the number boxes, a fragment a stranger wrote and a typed query, which is also how
+ * a built-in filter's query is read — and a pill out of any of them has to be one the others could have made.
+ * Otherwise the bound changes under the reader: a typed `9hp` composed `9hp`, and the link that string wrote read back
+ * as `4hp`.
  */
 export const bounded = (value: number, range: Range) => Math.min(Math.max(value, range.min ?? 0), range.max);
 
@@ -862,8 +863,9 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * a reader names with `filter(…)`. The point of pressing one is to land mid-way through a query rather than to hand
  * over a finished one.
  *
- * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer is a long list of
- * exclusions, every one of which matters, and forgetting any single one of them is how a shiny ends up as candy. Nundo
+ * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer rules out every
+ * kind of Pokémon worth keeping, each of which matters, and forgetting any single one of them is how a shiny ends up
+ * as candy. Nundo
  * is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a species, each a
  * name typed by hand. Apex is two species and three terms that no label on the page puts together, the community
  * phrase list's own `249-250&shadow,purified&research`: `research` is what tells the Apex forms from a Shadow Lugia or
