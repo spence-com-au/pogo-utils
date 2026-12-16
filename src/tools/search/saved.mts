@@ -18,8 +18,9 @@ import { KEY, type Device } from '../../core/adb.mts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { rgb, type Image } from '../../core/png.mts';
 import { DEFAULTS, type Config, type Point } from '../inventory/config.mts';
+import { laterOf, pokedexLines } from '../inventory/pokedex.mts';
 import { settled } from '../inventory/scroll.mts';
-import { toFront } from '../inventory/screen.mts';
+import { buttonKept, dialogOpen, toFront } from '../inventory/screen.mts';
 
 /** The game's favourite searches: every one's full string, and saving one more under a name or none. */
 export interface Favourites {
@@ -341,10 +342,34 @@ export function phoneFavourites(
 
     if (got !== text) {
       throw new Error(
-        `the phone's keyboard typed ${JSON.stringify(got ?? '')} for ${JSON.stringify(text)}, so it was not saved. ` +
-          'Turn off its autocorrect and send again.',
+        `the phone's keyboard typed ${JSON.stringify(got ?? '')} for ${JSON.stringify(text)}; turn off its autocorrect`,
       );
     }
+  };
+
+  /** Names the favourite whose tile is at `tile`, through its Manage sheet's Rename. */
+  const rename = async (tile: Point, name: string) => {
+    await hold(tile);
+
+    const offered = findLine((await look()).lines, /^rename$/);
+
+    if (offered === undefined) {
+      throw new Error('the game offered no Rename');
+    }
+
+    await tap(centre(offered));
+
+    const title = findLine((await look()).lines, /^set search name$/);
+
+    if (title === undefined) {
+      throw new Error('the game did not ask for a name');
+    }
+
+    const [x, y] = centre(title);
+
+    await tap([x, y + BELOW.nameBox * size[1]]);
+    await enter(name);
+    await tap([x, y + BELOW.nameOk * size[1]]);
   };
 
   /** Gets to storage with its search box focused, from the map or from storage itself. */
@@ -357,31 +382,57 @@ export function phoneFavourites(
 
     await toFront(device, { ...config, waits: DEFAULTS.waits }, say);
 
-    const { lines } = await look();
+    // As the Pokédex walk's `toList` gets to the Pokédex: each tap made only on a screen known to be what it is for,
+    // since the main menu's Poké Ball is where a walking avatar can carry a stop, and a pop-up over the map takes the
+    // tap and does nothing with it.
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const { image, lines } = await look();
 
-    if (findLine(lines, /^eggs$/) === undefined) {
-      let menu: Line | undefined;
+      if (findLine(lines, /^eggs$/) !== undefined) {
+        reached = true;
 
-      // Tapped twice at most, since the phone drops a tap now and then and the map then shows as it was.
-      for (let attempt = 0; attempt < 2 && menu === undefined; attempt++) {
-        await tap(at(DEFAULTS.taps.mainMenu));
-        menu = findLine((await look()).lines, /^pokedex$/);
+        return;
       }
 
-      if (menu === undefined) {
+      const menu = findLine(lines, /^pokedex$/);
+
+      if (menu !== undefined) {
+        const [x, y] = centre(menu);
+
+        await tap([x, y + BELOW.pokemon * size[1]]);
+        continue;
+      }
+
+      const later = laterOf(await pokedexLines(image));
+
+      if (later !== undefined) {
+        say('a pop-up was over the map; putting it off with its LATER');
+        await tap(centre(later));
+        continue;
+      }
+
+      if (dialogOpen(lines, image)) {
+        say('a dialog was open; closing it with Back');
+        await inFront();
+        await device.key(KEY.BACK);
+        await sleep(STEP_MS);
+        continue;
+      }
+
+      const button = at(DEFAULTS.taps.mainMenu);
+
+      await tap(button);
+
+      const after = await device.screenshot();
+
+      // Tried again only where the button is drawn as it was, which is what a dropped tap leaves. A tap that opened
+      // something else, as the stop under the Poké Ball, leaves a screen whose controls nothing here knows.
+      if (findLine(await ocr(after), /^pokedex$/) === undefined && !buttonKept(image, after, DEFAULTS.taps.mainMenu)) {
         throw new Error('the main menu did not open. Leave Pokémon GO on the map and send again.');
-      }
-
-      const [x, y] = centre(menu);
-
-      await tap([x, y + BELOW.pokemon * size[1]]);
-
-      if (findLine((await look()).lines, /^eggs$/) === undefined) {
-        throw new Error('Pokémon storage did not open. Leave Pokémon GO on the map and send again.');
       }
     }
 
-    reached = true;
+    throw new Error('Pokémon storage did not open. Leave Pokémon GO on the map and send again.');
   };
 
   /** The panel in `view`, opened from an empty search box. */
@@ -459,11 +510,16 @@ export function phoneFavourites(
 
       await tap(at(AT.clear));
       await tap(at(AT.box));
-      await enter(query);
 
-      // What the box ran is what Recent keeps, so it is read back once more before it is saved.
-      await tap(at(AT.box));
-      await typed(query);
+      try {
+        await enter(query);
+
+        // What the box ran is what Recent keeps, so it is read back once more before it is saved.
+        await tap(at(AT.box));
+        await typed(query);
+      } catch (error) {
+        throw new Error(`${query} was not saved: ${(error as Error).message}, and send again`, { cause: error });
+      }
 
       const [recent] = (await panel('expanded')).tiles;
 
@@ -480,31 +536,16 @@ export function phoneFavourites(
         throw new Error(`the game did not save ${query}`);
       }
 
-      if (name === null) {
-        return;
+      if (name !== null) {
+        await rename(saved, name).catch((error: unknown) => {
+          // Saved by now, and a send skips a search the game holds, so sending again would not name it.
+          throw new Error(
+            `${query} was saved but not named ${name}: ${(error as Error).message}. Sending again will not name it, ` +
+              'so rename it in the game.',
+            { cause: error },
+          );
+        });
       }
-
-      await hold(saved);
-
-      const rename = findLine((await look()).lines, /^rename$/);
-
-      if (rename === undefined) {
-        throw new Error(`the game offered no Rename for ${query}`);
-      }
-
-      await tap(centre(rename));
-
-      const title = findLine((await look()).lines, /^set search name$/);
-
-      if (title === undefined) {
-        throw new Error(`the game did not ask for a name for ${query}`);
-      }
-
-      const [x, y] = centre(title);
-
-      await tap([x, y + BELOW.nameBox * size[1]]);
-      await enter(name);
-      await tap([x, y + BELOW.nameOk * size[1]]);
     },
 
     async close() {
