@@ -28,6 +28,7 @@ import {
 import { builtInTree, builtInView, fromFragment, type State } from '../search/query.js';
 import { BUILT_IN_FILTERS } from '../search/terms.js';
 import type { Node } from '../search/tree.js';
+import { SendToPhone } from './search-send.js';
 import type { View } from '../search/view.js';
 
 /**
@@ -139,6 +140,7 @@ export function FiltersPanel({
         </button>
       </h2>
       <div id="filtersBody" hidden={folded}>
+        <SendToPhone own={own} hidden={hidden} />
         <div class="filters">
           {allFilters(
             BUILT_IN_FILTERS.filter(({ id }) => showHidden || !hidden.includes(id)),

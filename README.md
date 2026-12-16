@@ -260,6 +260,15 @@ removed. Your own are searches you saved with the save button, each the same lin
 `pogo-utils:search:favourites` by [`src/search/filters.ts`](src/search/filters.ts); the key keeps the name it had when
 filters were called favourites, so those still load.
 
+**Send to phone** in the Filters panel, while a phone is connected with 📱, saves each filter the panel shows as one of
+the game's favourite searches, named as the panel names it. It only adds: a search the game already has is skipped, and
+nothing in the game is removed or renamed. A filter Copy cannot copy is skipped, and so is one with a character the
+phone cannot be sent, such as the é in Flabébé. The game saves a search from its recent searches, so sending replaces
+those. Leave the game on the map and keep the phone unlocked while it runs. It reads the game's screens, so it works
+only where it was measured: a phone of the Pixel 8 Pro's shape, with up to one screen of favourites.
+[`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
+[`src/search/send.ts`](src/search/send.ts) picks what to send.
+
 **`filter(Name)` uses one in a search**, so `filter(Apex) & filter(Nundo)` is Apex and Nundo together. It is a
 reference, not a copy: the pill keeps the name, in the box and in the link, and the filter's search is put in its place
 only when Copy writes the string and when the results are judged, multiplied into the rest as a bracketed group is. So
@@ -704,9 +713,12 @@ WebUSB to find out why; it is a hosted app rather than a library, which is why t
 
 The phone is connected with 📱 in the top bar rather than from any one page, and the connection outlives the tab it was
 made on: [`src/phone-store.ts`](src/phone-store.ts) holds it for the document until it is disconnected there or
-unplugged, so `adb` cannot reach the phone until then or until the site is closed. The Battle tab plays through it, and
+unplugged, so `adb` cannot reach the phone until then or until the site is closed. The Battle tab plays through it,
 [`src/inventory-store.ts`](src/inventory-store.ts) reads PGSharp's export off each phone it comes to hold, which the
-Pokédex marks and the Search page judges a search against.
+Pokédex marks and the Search page judges a search against, and the Search page's **Send to phone** walks the game's
+storage search to read its favourite searches and add to them. That walk taps the screen and reads it with the OCR
+below, finding each favourite's full text in the input bar the game raises over the keyboard, which `uiautomator dump`
+can see. The demo phone keeps its favourites in memory instead.
 
 With no phone to hand, **Try the demo phone** beside **Connect** in 📱's panel holds a demo phone instead, which answers
 from recorded screens rather than an account, so each tab can be tried without one; **Disconnect** puts it away. It is

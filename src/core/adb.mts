@@ -35,7 +35,7 @@ export const GAME_PACKAGE = 'com.nianticlabs.pokemongo';
  * `<` and `>` among them for the type-effectiveness searches, and `.` for Mr. Mime. `type` single-quotes the text, so
  * none of them reaches the shell as anything but itself; a `'` would end the quote, and is refused with the rest.
  */
-const typeable = (text: string) => /^[\w&,!@#*+<>.-]*$/.test(text.replaceAll(' ', ''));
+export const typeable = (text: string) => /^[\w&,!@#*+<>.-]*$/.test(text.replaceAll(' ', ''));
 
 /**
  * Whether `launch` would start this rather than refuse it: an Android package name, dot-separated segments that each
