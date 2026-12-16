@@ -626,7 +626,7 @@ test('Compact sends a ruled-out IV span as the spans left over, as the plain str
   // The game ignores the `!` on an IV term, so a Compact `!4attack` would find what it rules out.
   const ruledOut: Leaf = { kind: 'range', id: 'ivattack', from: 4, to: 4, negated: true };
 
-  expect(short(all(ruledOut, yes('shiny')))).toBe('-3attack&shiny');
+  expect(short(all(ruledOut, yes('shiny')))).toBe('0-3attack&shiny');
   expect(short(all(ruledOut, yes('shiny')))).toBe(
     compose(state(all(ruledOut, yes('shiny')))).query.replaceAll(' ', ''),
   );

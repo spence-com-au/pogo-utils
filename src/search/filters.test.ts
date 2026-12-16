@@ -468,7 +468,7 @@ const toTyped = (tree: Node) => compose({ tree, optimise: false }).typed;
 
 test('a filter ruled out is its search ruled out, as a bracketed group is', () => {
   expect(copied('!filter(Nundo)')).toBe(copied('!(0attack & 0defense & 0hp)'));
-  expect(copied('!filter(Nundo) & shiny')).toBe('1-attack,1-defense,1-hp & shiny');
+  expect(copied('!filter(Nundo) & shiny')).toBe('1-4attack,1-4defense,1-4hp & shiny');
 });
 
 test('a filter true of everything for a blank pill in an any matches nothing ruled out', () => {

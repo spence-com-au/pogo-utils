@@ -476,16 +476,19 @@ test('a negation the game ignores is named, however the number was spelled', () 
 test('a ruled-out IV range is sent as the spans left over, whichever of the four shapes its span takes', () => {
   /*
    * The game ignores the `!` on an IV term, so `!4hp` would find exactly what it rules out. The box keeps the pill as
-   * the reader placed it, and the game is sent what is left of the range: the ends that meet its floor or ceiling as
-   * that one value, and the rest open, as a reader would type them.
+   * the reader placed it, and the game is sent the bars left over, each run of them as one span, which is how a
+   * ruled-out `attack(15)` is sent too.
    */
   const spans: [string, Leaf, string][] = [
-    ['!4hp', { kind: 'range', id: 'ivhp', from: 4, to: 4, negated: true }, '-3hp'],
-    ['!0-2hp', { kind: 'range', id: 'ivhp', from: 0, to: 2, negated: true }, '3-hp'],
-    ['!3-defense', { kind: 'range', id: 'ivdefense', from: 3, to: null, negated: true }, '-2defense'],
-    ['!-1attack', { kind: 'range', id: 'ivattack', from: null, to: 1, negated: true }, '2-attack'],
-    ['!3attack', { kind: 'range', id: 'ivattack', from: 3, to: 3, negated: true }, '-2attack,4attack'],
+    ['!4hp', { kind: 'range', id: 'ivhp', from: 4, to: 4, negated: true }, '0-3hp'],
+    ['!0-2hp', { kind: 'range', id: 'ivhp', from: 0, to: 2, negated: true }, '3-4hp'],
+    ['!3-defense', { kind: 'range', id: 'ivdefense', from: 3, to: null, negated: true }, '0-2defense'],
+    ['!-1attack', { kind: 'range', id: 'ivattack', from: null, to: 1, negated: true }, '2-4attack'],
+    ['!3attack', { kind: 'range', id: 'ivattack', from: 3, to: 3, negated: true }, '0-2attack,4attack'],
     ['!1-3defense', { kind: 'range', id: 'ivdefense', from: 1, to: 3, negated: true }, '0defense,4defense'],
+
+    // Two ends filled the wrong way round are the span the boxes swap them into.
+    ['!1-3defense', { kind: 'range', id: 'ivdefense', from: 3, to: 1, negated: true }, '0defense,4defense'],
   ];
 
   for (const [typed, pill, sent] of spans) {
@@ -508,7 +511,7 @@ test('a ruled-out IV range is sent as the spans left over, whichever of the four
   );
 
   // Inside a ruled-out group, each span the negation reaches is sent as what is left of it.
-  expect(clausesOf(treeOf('!(4attack & 4defense & 3-hp)')).clauses).toEqual(['-3attack,-3defense,-2hp']);
+  expect(clausesOf(treeOf('!(4attack & 4defense & 3-hp)')).clauses).toEqual(['0-3attack,0-3defense,0-2hp']);
 
   // The stat is a different range reading the same word, and the game handles a negation on it perfectly well.
   expect(clausesOf(all({ kind: 'range', id: 'hp', from: 4, to: 4, negated: true })).mishandled).toEqual([]);

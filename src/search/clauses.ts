@@ -178,12 +178,41 @@ export interface Written {
 /** `NATIVE`'s rows for each atom, in the order the table lists them. */
 const NATIVE_BY_ATOM = new Map<string, Native[]>();
 
+/** `NATIVE`'s rows for each range their pills search, in the order the table lists them: the IV bars, 0 to 4. */
+const NATIVE_BY_RANGE = new Map<string, Native[]>();
+
 for (const row of NATIVE) {
   NATIVE_BY_ATOM.set(row.atom, [...(NATIVE_BY_ATOM.get(row.atom) ?? []), row]);
+
+  if (row.pill.kind === 'range') {
+    NATIVE_BY_RANGE.set(row.pill.id, [...(NATIVE_BY_RANGE.get(row.pill.id) ?? []), row]);
+  }
 }
 
-/** Whether the game gets a negation of this pill wrong, as `MISHANDLED` records. */
+/** Whether the game gets a negation of this pill wrong, as `MISHANDLED` records, read off the pill without one. */
 const misread = (leaf: Leaf) => MISHANDLED.some(({ pattern }) => pattern.test(written(leaf)));
+
+/**
+ * Rows `first` to `final` as pills: a range writes them as one span, open at an end `below` or `above` leaves open,
+ * while terms are listed.
+ */
+function run(rows: readonly Native[], first: number, final: number, below = false, above = false): Leaf[] {
+  const low = rows[first]?.pill;
+  const high = rows[final]?.pill;
+
+  return low?.kind === 'range' && high?.kind === 'range'
+    ? [{ ...low, from: below ? null : low.from, to: above ? null : high.to }]
+    : rows.slice(first, final + 1).map((row) => row.pill);
+}
+
+/**
+ * The rows either side of rows `start` to `end`, as pills: what ruling those out leaves, written for where the game
+ * gets the negation itself wrong. Empty where the run takes in every row, so a caller checks that first.
+ */
+const around = (rows: readonly Native[], start: number, end: number): Leaf[] => [
+  ...(start > 0 ? run(rows, 0, start - 1) : []),
+  ...(end < rows.length - 1 ? run(rows, end + 1, rows.length - 1) : []),
+];
 
 /**
  * An atom as the game's own pills, which are one clause's alternatives, or null where the game has nothing that finds
@@ -226,18 +255,8 @@ function nativeOf(leaf: AtomLeaf): Leaf[] | null {
     return null;
   }
 
-  // The rows from `first` to `final` as pills: a range writes them as one span, open at an end the atom leaves open,
-  // while terms are listed.
-  const run = (first: number, final: number, below: boolean, above: boolean): Leaf[] => {
-    const low = rows[first]?.pill;
-    const high = rows[final]?.pill;
-
-    return low?.kind === 'range' && high?.kind === 'range'
-      ? [{ ...low, from: below ? null : low.from, to: above ? null : high.to }]
-      : rows.slice(first, final + 1).map((row) => row.pill);
-  };
-
-  const pills = run(start, end, asked.from === null, asked.before === null);
+  // Open at an end the atom leaves open.
+  const pills = run(rows, start, end, asked.from === null, asked.before === null);
 
   if (pills.some((pill) => whole(pill) || leafText(pill) === null)) {
     return null;
@@ -253,11 +272,8 @@ function nativeOf(leaf: AtomLeaf): Leaf[] | null {
     return [{ ...one, negated: true }];
   }
 
-  // The rows either side of the run, which the shortcut above has already made sure leave something.
-  const lower = start > 0 ? run(0, start - 1, false, false) : [];
-  const upper = end < last ? run(end + 1, last, false, false) : [];
-
-  return [...lower, ...upper];
+  // The shortcut above has already made sure the run leaves something.
+  return around(rows, start, end);
 }
 
 /**
@@ -274,45 +290,28 @@ function nativeOf(leaf: AtomLeaf): Leaf[] | null {
  */
 export const inGameTerms = (node: Node, filters: Lookup = lookup()): Node => rewrite(expanded(node, filters));
 
-/** The ranges whose negation the game ignores, so that `!4attack` finds what `4attack` does (`MISHANDLED`). */
-const IGNORED_NEGATION: ReadonlySet<string> = new Set(['ivattack', 'ivdefense', 'ivhp']);
-
 /**
- * A ruled-out IV span as the spans left over, which the game reads the way the reader meant, as `nativeOf` writes a
- * ruled-out IV atom: `!4attack` is `-3attack`, `!3-hp` is `-2hp`, and `!1-3defense` is `0defense,4defense`. The end
- * above is written as the one value where it meets the range's ceiling, so the leftover above `!3attack` is `4attack`
- * rather than `4-attack`.
+ * A ruled-out IV span as the bars left over, written as `nativeOf` writes a ruled-out IV atom, since the game ignores
+ * the negation on the span itself (`MISHANDLED`): `!4attack` is `0-3attack` as `!attack(15)` is, and `!1-3defense` is
+ * `0defense,4defense`. Two ends filled the wrong way round are the span the boxes swap them into.
  *
- * Null for every other pill, and for a span that leaves nothing over, which rules out every Pokémon and goes out as it
- * came in, caveat and all: there is no span the game reads as nothing.
+ * Null for every other pill, and for a span taking in every bar, which rules out every Pokémon and goes out as it came
+ * in, caveat and all: there is no span the game reads as nothing.
  */
 function flipped(leaf: Leaf): Leaf[] | null {
-  const range = leaf.kind === 'range' ? RANGES_BY_ID.get(leaf.id) : undefined;
+  const rows = leaf.kind === 'range' ? NATIVE_BY_RANGE.get(leaf.id) : undefined;
 
-  if (leaf.kind !== 'range' || !leaf.negated || !range || !IGNORED_NEGATION.has(leaf.id)) {
+  if (leaf.kind !== 'range' || !leaf.negated || rows === undefined || !misread({ ...leaf, negated: false })) {
     return null;
   }
 
-  const { id, from, to } = leaf;
+  const { from, to } = leaf;
+  const last = rows.length - 1;
+  const at = (bar: number) => rows.findIndex(({ pill }) => pill.kind === 'range' && pill.from === bar);
+  const start = from == null ? 0 : at(Math.min(from, to ?? from));
+  const end = to == null ? last : at(Math.max(to, from ?? to));
 
-  if (from == null && to == null) {
-    return null;
-  }
-
-  const floor = range.min ?? 0;
-  const low = from == null ? floor : Math.min(from, to ?? from);
-  const high = to == null ? range.max : Math.max(to, from ?? to);
-  const left: Leaf[] = [];
-
-  if (low > floor) {
-    left.push({ kind: 'range', id, from: null, to: low - 1, negated: false });
-  }
-
-  if (high < range.max) {
-    left.push({ kind: 'range', id, from: high + 1, to: high + 1 === range.max ? range.max : null, negated: false });
-  }
-
-  return left.length > 0 ? left : null;
+  return start < 0 || end < 0 || (start === 0 && end === last) ? null : around(rows, start, end);
 }
 
 /** Whether `rewrite` turns any ruled-out IV span in the tree into the spans left over. */
