@@ -1,0 +1,69 @@
+/**
+ * `saved.mts`'s reads of the game's search panel and its input bar against captures of them on a Pixel 8 Pro.
+ */
+
+import { decodePng } from '../../core/png.mts';
+import { ocr } from '../../core/ocr.mts';
+import { useTestEngine } from '../../core/node/test-engine.mts';
+import { barOf, panelOf } from './saved.mts';
+import { readFileSync } from 'node:fs';
+import { afterAll, expect, test } from 'vitest';
+
+afterAll(useTestEngine());
+
+const GAME = 'com.nianticlabs.pokemongo';
+
+const fixture = (file: string) => readFileSync(new URL(`fixtures/${file}`, import.meta.url));
+
+const panel = async (file: string) => {
+  const image = decodePng(fixture(file));
+  const found = panelOf(await ocr(image), image);
+
+  return found && { ...found, tiles: found.tiles.map(([x, y]) => [Math.round(x), Math.round(y)]) };
+};
+
+const ROW = [157, 388, 619, 850];
+
+test.each([
+  ['compact-1.png', [[504, 632]]],
+  [
+    'compact-2.png',
+    [
+      [388, 632],
+      [619, 632],
+    ],
+  ],
+  ['compact-5.png', [...ROW.map((x) => [x, 632]), [157, 1016]]],
+  ['compact-7.png', [...ROW.map((x) => [x, 632]), ...ROW.slice(0, 3).map((x) => [x, 1016])]],
+])("the compact view's favourites on %s, and none of Recommended's search tiles", async (file, tiles) => {
+  const found = await panel(file);
+
+  expect(found?.view).toBe('compact');
+  expect(found?.overflows).toBe(false);
+  expect(found?.tiles.map(([x, y]) => [x, y].map((n) => Math.round((n as number) / 4) * 4))).toEqual(
+    tiles.map(([x, y]) => [x, y].map((n) => Math.round((n as number) / 4) * 4)),
+  );
+});
+
+test("the expanded view's recent searches, newest first, end at Special", async () => {
+  const found = await panel('expanded.png');
+
+  expect(found?.view).toBe('expanded');
+  expect(found?.tiles).toHaveLength(4);
+  expect(found?.tiles[0]?.[0]).toBeLessThan(200);
+});
+
+test.each(['manage.png', 'menu.png', 'rename.png'])('no panel on %s', async (file) => {
+  expect(await panel(file)).toBeNull();
+});
+
+test("the input bar's whole string, escapes undone, and its OK", () => {
+  expect(barOf(fixture('focused.xml').toString(), GAME)).toEqual({
+    text: 't07 & costume & !shiny & !lucky & !shadow & !purified & !legendary & !mythical',
+    ok: [893, 1345],
+  });
+});
+
+test('no input bar while the search box is not focused, the game showing nothing to the dump', () => {
+  expect(barOf(fixture('unfocused.xml').toString(), GAME)).toBeNull();
+});

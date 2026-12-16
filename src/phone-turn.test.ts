@@ -339,6 +339,31 @@ test('a tab coming into view takes the phone from one out of view, and two in vi
   expect(shared.device.by).toBe('second');
 });
 
+test('a tab out of view keeps the phone while a send is walking it, and hands it on once the send is over', async () => {
+  const shared = site();
+  const first = tab('first', shared, { visible: true });
+
+  await vi.waitFor(() => expect(first.store.phone).not.toBeNull());
+
+  let done = () => {};
+  const sending = first.store.using(() => new Promise<void>((resolve) => (done = resolve)));
+  const second = tab('second', shared);
+
+  await vi.waitFor(() => expect(second.turn.elsewhere).toEqual(PIXEL));
+  second.show();
+  first.hide();
+  await settle();
+
+  expect(first.turn.mine).toBe(true);
+  expect(shared.device.by).toBe('first');
+
+  done();
+  await sending;
+
+  await vi.waitFor(() => expect(second.store.phone?.serial).toBe('pixel'));
+  expect(first.store.busy).toBe(0);
+});
+
 test('a tab that opens in view takes the phone from the one out of view', async () => {
   const shared = site();
   const first = tab('first', shared);

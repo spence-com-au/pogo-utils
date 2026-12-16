@@ -1,14 +1,16 @@
 /**
- * The reads and the launch-to-front helper the Pokédex walk shares: whether a dialog is open over the screen, whether
- * the main menu is up, whether a tap on the menu's button left the map as it was, and bringing the game to the front
- * where it is not already there. Runs in Node and in the browser alike, reaching the phone only through a `Device`, and
- * reading what OCR read off a screen rather than reading it itself.
+ * The reads and steps the walks share, the Pokédex walk and Send to phone's: whether a dialog is open over the screen,
+ * whether the main menu is up, whether a tap on the menu's button left the map as it was, a step from the map towards
+ * the menu, and bringing the game to the front where it is not already there. Runs in Node and in the browser alike,
+ * reaching the phone only through a `Device`. The reads take what OCR read off a screen; only the step reads one
+ * itself, the screen its tap left.
  */
 
 import { Device } from '../../core/adb.mts';
 import { type Config, type Point } from './config.mts';
-import { findLine, fold, type Line } from '../../core/ocr.mts';
+import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { crop, difference, luminance, median, rgb, type Image } from '../../core/png.mts';
+import { laterOf } from './pokedex.mts';
 import { SCROLL_STRIP } from './scroll.mts';
 
 /**
@@ -104,6 +106,73 @@ export function buttonKept(before: Image, after: Image, tap: Point): boolean {
     );
 
   return difference(button(before), button(after), 0, 1, 32) < BUTTON_KEPT;
+}
+
+/** What `towardsMenu` needs of the walk it steps for. */
+export interface MenuStep {
+  /** Where the main menu's Poké Ball is, as fractions of the screen. */
+  mainMenu: Point;
+
+  /** Whether lines read off a screen are the main menu's, which the walk knows by a label it reads there. */
+  isMenu: (lines: readonly Line[]) => boolean;
+
+  /** A tap, given the time the walk gives one to land. */
+  tap: (point: Point) => Promise<void>;
+
+  /** Android's Back, given the same. */
+  back: () => Promise<void>;
+  say: (message: string) => void;
+
+  /** What to fail with where the menu's tap opened something else. */
+  refused: string;
+}
+
+/**
+ * One step from the map towards the main menu, for a walk that has looked and found none of its own screens up, which
+ * `image` and its `lines` are, `shown` being them as `pokedexLines` reads them. A pop-up over the map is put off with
+ * its LATER, since it takes the menu's tap and does nothing with it (#1046); a dialog is closed with Back; and
+ * otherwise the Poké Ball is tapped. A tap that left the button as it was was dropped, and the walk's next step taps
+ * again (#1058); one that opened something else, as the stop a walking avatar carries under the Poké Ball, leaves a
+ * screen whose controls nothing here knows, and every further tap there would be a guess, so it fails.
+ *
+ * Answers once its one move is made; the walk looks again and takes the next step from what it sees.
+ */
+export async function towardsMenu(
+  device: Device,
+  image: Image,
+  lines: readonly Line[],
+  shown: readonly Line[],
+  step: MenuStep,
+): Promise<void> {
+  const later = laterOf(shown);
+
+  if (later) {
+    step.say('a pop-up was over the map; putting it off with its LATER');
+    await step.tap(centre(later));
+
+    return;
+  }
+
+  if (dialogOpen(lines, image)) {
+    step.say('a dialog was open; closing it with Back');
+    await step.back();
+
+    return;
+  }
+
+  await step.tap([step.mainMenu[0] * image.width, step.mainMenu[1] * image.height]);
+
+  const after = await device.screenshot();
+
+  if (step.isMenu(await ocr(after))) {
+    return;
+  }
+
+  if (!buttonKept(image, after, step.mainMenu)) {
+    throw new Error(step.refused);
+  }
+
+  step.say('the main menu did not open, the map left as it was; tapping it again');
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));

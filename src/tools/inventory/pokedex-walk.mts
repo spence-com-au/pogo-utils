@@ -35,7 +35,6 @@ import {
   iconIn,
   isEntry,
   labelsOf,
-  laterOf,
   listLines,
   ownBeside,
   placedForm,
@@ -55,7 +54,7 @@ import {
   type Named,
 } from './pokedex.mts';
 import { SCROLL_DRAG_MS, SCROLL_STRIP, settled, type Stillness } from './scroll.mts';
-import { buttonKept, dialogOpen, isMainMenu, toFront } from './screen.mts';
+import { isMainMenu, toFront, towardsMenu } from './screen.mts';
 import { GENERATIONS, regionIn, SUB_REGIONS, UNIDENTIFIED } from '../../pokemon/generations.ts';
 
 /** One of an entry's forms: which it is, whether it is caught, and each category its CAUGHT tab draws a tile for. */
@@ -279,37 +278,17 @@ async function toList(w: Walker) {
       continue;
     }
 
-    // Before the main menu's tap, which a pop-up over the map takes and does nothing with (#1046).
-    const later = laterOf(shown);
-
-    if (later) {
-      say('  a pop-up was over the map; putting it off with its LATER');
-      await tap(w, centre(later), config.waits.menu);
-      continue;
-    }
-
-    if (dialogOpen(lines, image)) {
-      say('  a dialog was open; closing it with Back');
-      await device.key(KEY.BACK);
-      await sleep(config.waits.tap);
-      continue;
-    }
-
-    await tap(w, at(image, config.taps.mainMenu), config.waits.menu);
-    const after = await device.screenshot();
-
-    if (isMainMenu(await ocr(after))) {
-      continue;
-    }
-
-    // Tried again only where the button is drawn as it was, which is what a tap the phone dropped leaves (#1058).
-    // Thrown otherwise: a tap that opened something else — the stop a walking avatar carried under the Poké Ball —
-    // leaves a screen nothing here knows the controls of, and every further tap there is a guess.
-    if (!buttonKept(image, after, config.taps.mainMenu)) {
-      throw new Error('the main menu did not open; open the Pokédex by hand and run again');
-    }
-
-    say('  the main menu did not open, the map left as it was; tapping it again');
+    await towardsMenu(device, image, lines, shown, {
+      mainMenu: config.taps.mainMenu,
+      isMenu: isMainMenu,
+      tap: (point) => tap(w, point, config.waits.menu),
+      back: async () => {
+        await device.key(KEY.BACK);
+        await sleep(config.waits.tap);
+      },
+      say: (message) => say(`  ${message}`),
+      refused: 'the main menu did not open; open the Pokédex by hand and run again',
+    });
   }
 
   throw new Error('could not find the Pokédex; open its list of regions by hand and run again');

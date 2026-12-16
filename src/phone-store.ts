@@ -28,6 +28,26 @@ export class PhoneStore extends Store {
   lent: Phone | null = null;
 
   /**
+   * How many pieces of work are driving the held phone over a while, as Send to phone's walk does, during which this
+   * tab keeps the phone's turn out of view: handing it on would close the phone under the walk. A read that takes a
+   * second is not counted.
+   */
+  busy = 0;
+
+  /** `work` run with the phone counted busy, the count dropped and told however it ends. */
+  async using<T>(work: () => Promise<T>): Promise<T> {
+    this.busy++;
+    this.emit();
+
+    try {
+      return await work();
+    } finally {
+      this.busy--;
+      this.emit();
+    }
+  }
+
+  /**
    * Holds `next` in place of whatever was held, letting that one go. It may be unplugged by now and throw for it, which
    * is no reason to lose the one just connected.
    *
@@ -67,8 +87,15 @@ export class PhoneStore extends Store {
     return was;
   }
 
-  /** `release()`, for a battle's Worker to open again: kept in `lent` until it is held again or `returned` says. */
+  /**
+   * `release()`, for a battle's Worker to open again: kept in `lent` until it is held again or `returned` says. Refused
+   * while the phone is `busy`, since closing it here would close it under that work too.
+   */
   lend(): Phone | null {
+    if (this.busy > 0) {
+      throw new Error('the phone is busy sending filters to the game; wait for that to finish');
+    }
+
     const was = this.phone;
 
     if (was) {

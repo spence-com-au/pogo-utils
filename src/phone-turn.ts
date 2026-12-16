@@ -278,14 +278,15 @@ export class PhoneTurn extends Store {
   }
 
   /**
-   * Hands the turn to the tab that asked for it, once this one has it, is out of view and has no battle running on the
-   * phone: one on the demo phone holds no device, so is no reason to keep the turn.
+   * Hands the turn to the tab that asked for it, once this one has it, is out of view and has no battle or other long
+   * work, such as a send, running on the phone: one on the demo phone holds no device, so is no reason to keep the
+   * turn.
    */
   #offer(): void {
     const to = this.#wanted;
     const { page, store } = this.#options;
 
-    if (to === null || !this.mine || page.visible() || real(store.lent)) {
+    if (to === null || !this.mine || page.visible() || real(store.lent) || (store.busy > 0 && real(store.phone))) {
       return;
     }
 
