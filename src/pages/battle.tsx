@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useSession, session, type Told } from '../battle/session.js';
 import { DEMO_BATTLE } from '../generated.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
+import { usePhoneTurn } from '../phone-turn.js';
 import { capitalise } from '../pokemon/names.js';
 import { LEADERS, LEAGUES, type Mode } from '../tools/battle/menus.mts';
 import { OptionError, readOptions, type Asked } from '../tools/battle/options.mts';
@@ -255,6 +256,7 @@ function Panel() {
 export default function BattlePage() {
   const { phase, playing } = useSession();
   const phone = usePhone();
+  const { elsewhere } = usePhoneTurn();
   const [fields, setFields] = useState<Fields>({
     mode: 'training',
     leader: 'spark',
@@ -306,7 +308,11 @@ export default function BattlePage() {
           ? 'Ready on the demo phone, which replays a recorded Training battle.'
           : phone
             ? `Ready to play on ${phone.name}.`
-            : 'No phone connected. Connect one with 📱 in the top bar.';
+            : elsewhere?.lent
+              ? `${elsewhere.name} is in a battle in another tab.`
+              : elsewhere
+                ? `${elsewhere.name} is connected in another tab. Use it here with 📱 in the top bar.`
+                : 'No phone connected. Connect one with 📱 in the top bar.';
 
   return (
     <>

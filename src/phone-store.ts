@@ -22,6 +22,12 @@ export class PhoneStore extends Store {
   phone: Phone | null = null;
 
   /**
+   * The phone lent to a battle's Worker, its connection here closed, while the run has it: so the site's other browser
+   * tabs are told it is in a battle rather than let go. Null with none lent.
+   */
+  lent: Phone | null = null;
+
+  /**
    * Holds `next` in place of whatever was held, letting that one go. It may be unplugged by now and throw for it, which
    * is no reason to lose the one just connected.
    *
@@ -39,6 +45,7 @@ export class PhoneStore extends Store {
     };
 
     this.phone = next;
+    this.lent = null;
     this.emit();
     next.disconnected.then(gone, gone);
 
@@ -58,6 +65,27 @@ export class PhoneStore extends Store {
     }
 
     return was;
+  }
+
+  /** `release()`, for a battle's Worker to open again: kept in `lent` until it is held again or `returned` says. */
+  lend(): Phone | null {
+    const was = this.phone;
+
+    if (was) {
+      this.phone = null;
+      this.lent = was;
+      this.emit();
+    }
+
+    return was;
+  }
+
+  /** The run that borrowed the phone is over, whether or not the phone came back to be held. */
+  returned(): void {
+    if (this.lent !== null) {
+      this.lent = null;
+      this.emit();
+    }
   }
 }
 

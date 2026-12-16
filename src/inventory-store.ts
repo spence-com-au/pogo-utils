@@ -69,6 +69,15 @@ export interface PendingReplace {
   next: Trainer;
 }
 
+/** What a tab tells the site's other tabs of the kept copy: a read kept in place of it, or a Forget. */
+export type KeptNotice = { type: 'kept' } | { type: 'forgot' };
+
+/** What is used of a BroadcastChannel, so a test can pass its own. */
+export interface KeptChannel {
+  postMessage(notice: KeptNotice): void;
+  addEventListener(type: 'message', listener: (event: MessageEvent<KeptNotice>) => void): void;
+}
+
 /** A class rather than module state so a test can start from nothing; the document has the one instance below. */
 export class InventoryStore extends Store {
   status: Status = { state: 'idle' };
@@ -130,6 +139,9 @@ export class InventoryStore extends Store {
    */
   #restoreFailure: Status | null = null;
 
+  /** Where a change to the kept copy is told to the site's other browser tabs, once `share` has given one. */
+  #channel: KeptChannel | null = null;
+
   /** Reads each phone `phones` comes to hold, unless it is the one last read. */
   constructor(phones: PhoneStore) {
     super();
@@ -168,6 +180,34 @@ export class InventoryStore extends Store {
       phone,
       reader((module) => module.phoneRows(phone)),
     );
+  }
+
+  /**
+   * Tells the site's other browser tabs over `channel` each time the kept copy changes here, and follows them as they
+   * tell this one: a read off the phone in the tab with the phone turn shows in every tab, and a Forget forgets in
+   * every tab. A tab holding the demo phone keeps its made-up rows, and one partway through a read or a prompt of its
+   * own lets that finish, its outcome being the newer.
+   */
+  share(channel: KeptChannel): void {
+    this.#channel = channel;
+    channel.addEventListener('message', ({ data }) => this.#heard(data));
+  }
+
+  /** Another tab changed the kept copy: read it again, or forget what was read as that tab did. */
+  #heard(notice: KeptNotice): void {
+    const demo = this.#serial === DEMO_SERIAL;
+
+    if (notice.type === 'forgot') {
+      this.#dropFolder();
+
+      if (demo) {
+        this.emit();
+      } else {
+        this.#forget();
+      }
+    } else if (!demo && this.status.state !== 'reading' && this.pendingReplace === null) {
+      void this.restore();
+    }
   }
 
   /**
@@ -451,7 +491,7 @@ export class InventoryStore extends Store {
       }
 
       if (willKeep) {
-        void this.#keep((store) => store.put(kept, LATEST));
+        void this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
       }
     } else {
       if (source !== 'file' && this.#phones.phone !== source) {
@@ -516,12 +556,13 @@ export class InventoryStore extends Store {
    * under way. Answers once both are gone.
    */
   async clear(): Promise<void> {
-    this.#fileToken++;
-    this.#picked = null;
-    this.folder = null;
+    this.#dropFolder();
     this.#forget();
 
-    await Promise.all([this.#keep((store) => store.delete(LATEST)), canKeep() ? keepFolder(null) : undefined]);
+    await Promise.all([
+      this.#keep((store) => store.delete(LATEST), { type: 'forgot' }),
+      canKeep() ? keepFolder(null) : undefined,
+    ]);
   }
 
   /**
@@ -534,6 +575,13 @@ export class InventoryStore extends Store {
     this.#forget();
 
     void this.restore();
+  }
+
+  /** Lets go of the kept folder here, overtaking a pick or a check of it under way; the emit is the caller's. */
+  #dropFolder(): void {
+    this.#fileToken++;
+    this.#picked = null;
+    this.folder = null;
   }
 
   /** Empties what is shown of a read: the rows, the trainer they came from and when they were read. */
@@ -555,13 +603,14 @@ export class InventoryStore extends Store {
   }
 
   /**
-   * Changes the kept copy. IndexedDB commits writes to one store in the order they were started, so a Forget straight
-   * after a read deletes what the read put. A change that fails is told on the console rather than the panel: the rows
-   * read are still shown, and only the next visit goes without them.
+   * Changes the kept copy, and tells the site's other browser tabs `notice` once it has. IndexedDB commits writes to
+   * one store in the order they were started, so a Forget straight after a read deletes what the read put. A change
+   * that fails is told on the console rather than the panel: the rows read are still shown, and only the next visit
+   * goes without them.
    */
-  #keep(act: (store: IDBObjectStore) => IDBRequest): Promise<void> {
+  #keep(act: (store: IDBObjectStore) => IDBRequest, notice: KeptNotice): Promise<void> {
     return inStore(DATABASE, STORE, 'readwrite', act).then(
-      () => undefined,
+      () => this.#channel?.postMessage(notice),
       (error: unknown) => console.error(`${DATABASE}: ${said(error)} — the next visit will not have this read`),
     );
   }

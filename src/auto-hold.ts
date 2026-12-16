@@ -4,7 +4,7 @@
  */
 
 import type { Phone } from './core/browser/webusb.js';
-import type { PhoneStore } from './phone-store.js';
+import { DEMO_SERIAL, type PhoneStore } from './phone-store.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { loadChoice, storeChoice } from './stored-choice.js';
 
@@ -33,6 +33,12 @@ export interface AutoHoldOptions {
 
   /** What follows a phone's being held: reading its export and restoring what a battle left changed. */
   held: (phone: Phone) => Promise<void>;
+
+  /**
+   * Whether this browser tab has the phone turn, which `phone-turn.ts` keeps: a tab waiting for it takes nothing, the
+   * phone being the other tab's to hold. Always, where left out.
+   */
+  mine?: () => boolean;
 }
 
 export class AutoHold {
@@ -50,6 +56,12 @@ export class AutoHold {
    * part-way through, as a disconnect does, but not of a phone already held.
    */
   enabled = true;
+
+  /**
+   * Whether a press of Use here is waiting for the phone to come over from another tab, which it takes even with
+   * auto-hold turned off: the press says to, as Connect does.
+   */
+  asked = false;
 
   /**
    * The auto-hold on its way, or null while none is: a second call awaits this one and returns at once rather than
@@ -80,10 +92,13 @@ export class AutoHold {
    * button still says what went wrong on a press.
    *
    * Only where exactly one allowed phone is plugged in. Two is ambiguous — the chooser is the one way to say which —
-   * and none has nothing to try. Bails too while a phone is already held, the reader has let one go in this tab or
-   * they have turned auto-hold off: taking one back after a disconnect would mean nothing, and taking one in place of
-   * what is held even less. The
-   * checks run again after each await, so a battle's lend, or a disconnect part-way through, is not clobbered;
+   * and none has nothing to try. Bails too while a phone is already held or a real one lent to a battle, the reader
+   * has let one go in this tab or turned auto-hold off, or another browser tab has the phone turn: taking one back
+   * after a disconnect would mean nothing, taking one in place of what is held even less, and the turn's tab holds it
+   * or will. A battle on the demo phone holds no device, so a phone plugged in during one is held, and the run leaves
+   * it held as it ends.
+   * The checks run again after each await, so a battle's lend, a disconnect or the turn passing to another tab
+   * part-way through is not clobbered;
    * `inFlight` serialises overlapping calls to one at a time, so a replug does not open the same device twice; and a
    * trigger dropped while `inFlight` is set stays in `#pending` so the finally retries once the first attempt lets go.
    */
@@ -119,11 +134,15 @@ export class AutoHold {
   }
 
   /**
-   * Whether there is nothing for an attempt to do, or no longer anything: a phone held, a disconnect in this tab or
-   * auto-hold turned off. Asked again after each await, since any of them can land during one.
+   * Whether there is nothing for an attempt to do, or no longer anything: a phone held or a real one lent to a battle,
+   * a disconnect in this tab, auto-hold turned off with no press of Use here waiting, or the phone turn another tab's.
+   * Asked again after each await, since any of them can land during one.
    */
   get #stopped(): boolean {
-    return this.released || !this.enabled || this.#options.store.phone !== null;
+    const { store, mine = () => true } = this.#options;
+    const lent = store.lent !== null && store.lent.serial !== DEMO_SERIAL;
+
+    return this.released || (!this.enabled && !this.asked) || store.phone !== null || lent || !mine();
   }
 
   /** The body of one attempt: split out so `run` can hand its promise to `connectPhone` through `inFlight`. */
@@ -153,8 +172,8 @@ export class AutoHold {
     try {
       const picked = await take(serial);
 
-      // A battle may have lent the phone, or the reader disconnected or turned auto-hold off, during the authenticate
-      // wait: let `picked` go.
+      // A battle may have lent the phone, the reader disconnected or turned auto-hold off, or another tab taken the
+      // turn, during the authenticate wait: let `picked` go.
       if (this.#stopped) {
         await picked.close().catch(() => undefined);
         return;

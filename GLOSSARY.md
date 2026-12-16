@@ -20,6 +20,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Lease:** A Claude session's turn on the shared phone, taken and refused by `bin/adb`. Development tooling only.
 - **Phone:** The one Android phone the site or a CLI talks to over ADB. The page _holds_ it through `phoneStore`; a
   Worker borrows it by _lend_.
+- **Phone turn:** Which of the site's browser tabs may hold the phone: one at a time, the rest waiting in line on a Web
+  Lock and taking it in turn as the tab with it closes, as one comes into view while the tab with it is out of view and
+  has no battle running, or at once on a press. Not a battle's turn, nor the lease.
 - **Shot:** A screenshot `pnpm shot` takes of the site for a pull request: _before_ off `master` as deployed, _after_
   off the branch's build. Development tooling only.
 - **Site backup:** Settings' file of everything the site keeps in storage under the `pogo-utils:` namespace.
@@ -103,9 +106,10 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Inventory and phone
 
-- **Auto-hold:** Holding a phone this site was allowed before as it is plugged in, without the chooser. Disconnect stops
-  it for the rest of the tab, and Connect automatically in the phone panel turns it off in every tab until it is turned
-  on again.
+- **Auto-hold:** Holding a phone this site was allowed before as it is plugged in, without the chooser, in the tab with
+  the phone turn alone. Disconnect stops it in every tab until a phone is held again or Connect is pressed, and Connect
+  automatically in the phone panel turns it off in every tab until it is turned on again, and keeps the phone turn from
+  following the tab in view meanwhile.
 - **Background name:** Which background a Pokémon shows, such as `MLB 8 2024`, read off the card's name in the game's
   `LocationCard` enum, since the game's own text names none. Its _kind_ is Location or Event, its _picture_ is the one
   the game master's `imageUrl` names, and its _effect_ is the animation its `vfxAddress` names, which the game plays
