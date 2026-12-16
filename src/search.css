@@ -565,6 +565,57 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
+  .send button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  /**
+   * The filters to pick from before a send, on a line of their own above what the send will take: a pill apiece, drawn
+   * as the buttons beside them are, the picked ones in the accent and the ones the game cannot take dimmed.
+   */
+
+  .send .picks {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .send .pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px 3px 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .send .pick:has(:checked) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .send .pick:has(:disabled) {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .send .pick input {
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: inherit;
+  }
+
+  .send .dimmed {
+    flex-basis: 100%;
+  }
+
   /**
    * *Clear* sits at the end of the meta row, with *Compact* left of it — one is a read-time setting, the other is a
    * one-shot destructive action, and `margin-inline-start: auto` is what pushes the button to the far end in a row

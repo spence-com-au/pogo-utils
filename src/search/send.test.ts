@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { howLong, outgoing, same, sendSearches } from './send.js';
+import { howLong, offers, picked, same, sendSearches } from './send.js';
 import type { Favourites } from '../tools/search/saved.mts';
 import { toFragment, emptyState } from './query.js';
 import { read } from './parse.js';
@@ -17,38 +17,68 @@ const own = (label: string, typed: string, hidden?: true): OwnFilter => {
   return { label, fragment: toFragment({ ...emptyState(), tree }), ...(hidden && { hidden }) };
 };
 
-test('every shown filter is sent as Copy writes it, named as the panel names it', () => {
-  const { searches, skipped } = outgoing([own('Big ones', 'xxl&shiny')], []);
+/** Every built-in's id, which hides them all. */
+const EVERY_BUILT_IN = BUILT_IN_FILTERS.map(({ id }) => id);
 
-  expect(searches).toContainEqual({ query: 'xxl & shiny', name: 'Big ones' });
-  expect(searches).toContainEqual({ query: 'lugia,ho-oh & shadow,purified & research', name: 'Apex' });
-  expect(searches).toHaveLength(BUILT_IN_FILTERS.length + 1 - skipped);
+test('every shown filter is offered with its search as Copy writes it, named as the panel names it', () => {
+  const offered = offers([own('Big ones', 'xxl&shiny')], []);
+
+  expect(offered).toContainEqual({
+    key: ownKey('Big ones'),
+    label: 'Big ones',
+    search: { query: 'xxl & shiny', name: 'Big ones' },
+  });
+  expect(offered).toContainEqual({
+    key: 'builtin:apex',
+    label: 'Apex',
+    search: { query: 'lugia,ho-oh & shadow,purified & research', name: 'Apex' },
+  });
+  expect(offered).toHaveLength(BUILT_IN_FILTERS.length + 1);
 });
 
-test('a hidden filter is not sent, built-in or the reader’s own', () => {
-  const { searches } = outgoing(
-    [own('Gone', 'xxs', true)],
-    BUILT_IN_FILTERS.map(({ id }) => id),
-  );
-
-  expect(searches).toEqual([]);
+test('a hidden filter is not offered, built-in or the reader’s own', () => {
+  expect(offers([own('Gone', 'xxs', true)], EVERY_BUILT_IN)).toEqual([]);
 });
 
-test('a filter Copy cannot copy, or adb cannot type, is skipped, and a name adb cannot type is left off', () => {
-  const { searches, skipped } = outgoing(
+test('a filter Copy cannot copy, or adb cannot type, is offered with no search, and a name adb cannot type is left off', () => {
+  const offered = offers(
     [own('Local', 'iv(44-)'), own('Fairy babies', 'flabébé'), own('Nidoran ♀', 'shiny')],
-    BUILT_IN_FILTERS.map(({ id }) => id),
+    EVERY_BUILT_IN,
   );
 
-  expect(skipped).toBe(2);
-  expect(searches).toEqual([{ query: 'shiny', name: null }]);
+  expect(offered.map(({ label, search }) => [label, search])).toEqual([
+    ['Fairy babies', null],
+    ['Local', null],
+    ['Nidoran ♀', { query: 'shiny', name: null }],
+  ]);
 });
 
-test('filters are sent in the order the panel draws them, so the game lists them that way too', () => {
-  const others = BUILT_IN_FILTERS.map(({ id }) => id).filter((id) => id !== 'nundo');
-  const { searches } = outgoing([own('Big ones', 'xxl')], others, [ownKey('Big ones')]);
+test('filters are offered in the order the panel draws them, so the game lists the picked ones that way too', () => {
+  const others = EVERY_BUILT_IN.filter((id) => id !== 'nundo');
+  const offered = offers([own('Big ones', 'xxl')], others, [ownKey('Big ones')]);
 
-  expect(searches.map(({ name }) => name)).toEqual(['Big ones', 'Nundo']);
+  expect(offered.map(({ label }) => label)).toEqual(['Big ones', 'Nundo']);
+});
+
+test('only the filters picked are sent, in the order offered rather than picked, and never one the game cannot take', () => {
+  const offered = offers([own('Big ones', 'xxl'), own('Local', 'iv(44-)'), own('Small ones', 'xxs')], EVERY_BUILT_IN);
+  const keys = ['Small ones', 'Local', 'Big ones'].map(ownKey);
+
+  expect(picked(offered, keys)).toEqual({
+    keys: [ownKey('Big ones'), ownKey('Small ones')],
+    searches: [
+      { query: 'xxl', name: 'Big ones' },
+      { query: 'xxs', name: 'Small ones' },
+    ],
+  });
+});
+
+test('a pick naming a filter no longer offered drops it, and picking none sends nothing', () => {
+  const offered = offers([own('Big ones', 'xxl'), own('Gone', 'xxs', true)], EVERY_BUILT_IN);
+
+  expect(picked(offered, [ownKey('Gone'), ownKey('Removed'), 'builtin:apex']).keys).toEqual([]);
+  expect(picked(offered, [ownKey('Gone'), ownKey('Big ones')]).keys).toEqual([ownKey('Big ones')]);
+  expect(picked(offered, [])).toEqual({ keys: [], searches: [] });
 });
 
 test('a search the game holds is compared as Copy would write it', () => {

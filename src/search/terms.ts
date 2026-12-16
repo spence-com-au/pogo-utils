@@ -141,9 +141,9 @@ export interface Range {
  * A misspelt word in a query reads as a name pill rather than failing, and the exclusion it meant goes missing in
  * silence, so `query.test.js` pins the names each built-in's query holds and fails on one nobody listed.
  *
- * `id` is what a reader's hidden built-ins and their order are stored by (`HIDDEN_KEY` and `ORDER_KEY` in
- * `filters.ts`), so a renamed one leaves its old id in `RENAMED_BUILT_INS` there, or it shows again to everyone who hid
- * it and goes to the end for everyone who moved it.
+ * `id` is what a reader's hidden built-ins, their order and their pick to send are stored by (`HIDDEN_KEY`,
+ * `ORDER_KEY` and `PICKED_KEY` in `filters.ts`), so a renamed one leaves its old id in `RENAMED_BUILT_INS` there, or it
+ * shows again to everyone who hid it, goes to the end for everyone who moved it and drops out of every pick.
  */
 export type BuiltInFilter = {
   id: string;

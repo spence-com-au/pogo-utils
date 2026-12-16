@@ -1,8 +1,8 @@
 /**
- * What Send to phone sends and how: every filter in the Filters panel that is not hidden, as the string Copy would
- * copy, named as the panel names it, and saved only where the game does not already hold it. A filter Copy cannot copy
- * cannot be sent either, and nor can one `adb` cannot type, since the phone is typed into with `input text`, which
- * passes `Flabébé` and `Nidoran♀` to no keyboard.
+ * What Send to phone offers and sends: every filter in the Filters panel that is not hidden, for the reader to pick
+ * from, and each one picked as the string Copy would copy, named as the panel names it, and saved only where the game
+ * does not already hold it. A filter Copy cannot copy cannot be picked, and nor can one `adb` cannot type, since the
+ * phone is typed into with `input text`, which passes `Flabébé` and `Nidoran♀` to no keyboard.
  *
  * The game's side is a `Favourites`, which the phone's walk in `src/tools/search/saved.mts` answers and the demo phone
  * answers from memory, so nothing here loads the walk.
@@ -10,7 +10,7 @@
 
 import { typeable } from '../core/adb.mts';
 import type { Favourites } from '../tools/search/saved.mts';
-import { allFilters, lookup, type OwnFilter } from './filters.js';
+import { allFilters, filterKey, lookup, type OwnFilter } from './filters.js';
 import { read } from './parse.js';
 import { builtInTree, compose, copyable, fromFragment } from './query.js';
 import { BUILT_IN_FILTERS } from './terms.js';
@@ -21,6 +21,16 @@ export interface Outgoing {
   name: string | null;
 }
 
+/**
+ * One filter Send to phone offers: its `filterKey`, which the pick is stored by, its name as the panel shows it, and
+ * its search, or null where the game cannot take it.
+ */
+export interface Offer {
+  key: string;
+  label: string;
+  search: Outgoing | null;
+}
+
 /** What a send did: how many it added, how many the game already held, and whether it was cancelled partway. */
 export interface Sent {
   added: number;
@@ -29,13 +39,11 @@ export interface Sent {
 }
 
 /**
- * The searches to send, in the order the panel draws them, and how many filters could not be. The game lists its
- * favourites in the order they were saved, so they come out there as they are arranged here.
+ * The filters to pick from, in the order the panel draws them. The game lists its favourites in the order they were
+ * saved, so the ones picked come out there as they are arranged here.
  */
-export function outgoing(own: readonly OwnFilter[], hidden: readonly string[], order: readonly string[] = []) {
+export function offers(own: readonly OwnFilter[], hidden: readonly string[], order: readonly string[] = []): Offer[] {
   const filters = lookup(own);
-  const searches: Outgoing[] = [];
-  let skipped = 0;
 
   const shown = allFilters(
     BUILT_IN_FILTERS.filter(({ id }) => !hidden.includes(id)),
@@ -43,18 +51,27 @@ export function outgoing(own: readonly OwnFilter[], hidden: readonly string[], o
     order,
   );
 
-  for (const filter of shown) {
+  return shown.map((filter) => {
     const tree = 'builtIn' in filter ? builtInTree(filter.builtIn) : fromFragment(filter.own.fragment).tree;
     const composed = compose({ tree, optimise: false }, filters);
+    const search =
+      copyable(composed) && typeable(composed.query)
+        ? { query: composed.query, name: typeable(filter.label) ? filter.label : null }
+        : null;
 
-    if (copyable(composed) && typeable(composed.query)) {
-      searches.push({ query: composed.query, name: typeable(filter.label) ? filter.label : null });
-    } else {
-      skipped++;
-    }
-  }
+    return { key: filterKey(filter), label: filter.label, search };
+  });
+}
 
-  return { searches, skipped };
+/**
+ * What `keys` picks of the filters offered: their searches, in the order they are offered, and their keys, which are
+ * the pick to keep. A key naming no filter offered, as one since hidden or removed, drops out, and so does one the game
+ * cannot take.
+ */
+export function picked(offered: readonly Offer[], keys: readonly string[]) {
+  const chosen = offered.flatMap(({ key, search }) => (search !== null && keys.includes(key) ? [{ key, search }] : []));
+
+  return { keys: chosen.map(({ key }) => key), searches: chosen.map(({ search }) => search) };
 }
 
 /** Seconds a send spends whatever it sends, walking into storage and back out. Timed on a Pixel 8 Pro, as below. */

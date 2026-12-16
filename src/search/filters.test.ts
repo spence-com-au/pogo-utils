@@ -25,12 +25,14 @@ import {
   loadHidden,
   loadOrder,
   loadOwnFilters,
+  loadPicked,
   lookup,
   moved,
   opened,
   ORDER_KEY,
   ownKey,
   OWN_FILTERS_KEY,
+  PICKED_KEY,
   referable,
   referenceTo,
   refersToItself,
@@ -39,6 +41,7 @@ import {
   storeHidden,
   storeOrder,
   storeOwnFilters,
+  storePicked,
   toggled,
   withoutOwnFilter,
   withOwnFilter,
@@ -271,6 +274,22 @@ test('a built-in moved under an id since renamed stays where it was put under th
 
   // Only a built-in's id is read through: one of the reader's own named alike is theirs to keep.
   expect(loadOrder()).toEqual(['own:legacymovesets', 'builtin:legacymoves', 'builtin:apex']);
+});
+
+test('the filters picked to send are kept under the namespace a site backup sweeps, read through renamed built-ins', () => {
+  expect(PICKED_KEY).toBe('pogo-utils:search:send');
+  expect(loadPicked()).toEqual([]);
+  expect(storePicked(['builtin:nundo', 'own:shinies'])).toBe(true);
+  expect(loadPicked()).toEqual(['builtin:nundo', 'own:shinies']);
+
+  storage.setItem(PICKED_KEY, JSON.stringify(['builtin:legacymovesets', 7, null, 'own:legacymovesets']));
+
+  expect(loadPicked()).toEqual(['builtin:legacymoves', 'own:legacymovesets']);
+
+  storage.throws = true;
+
+  expect(storePicked(['builtin:apex'])).toBe(false);
+  expect(loadPicked()).toEqual([]);
 });
 
 test('a filter stands in the order by its id or its name folded, so one of the reader’s and a built-in never mix', () => {
