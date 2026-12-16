@@ -64,7 +64,7 @@
     "fake-indexeddb": "^6.2.9",
     "fflate": "^0.8.3",
     "globals": "^17.15.0",
-    "html-validate": "11.26.0",
+    "html-validate": "11.29.0",
     "leaflet": "^1.9.4",
     "npm-run-all2": "^9.1.0",
     "pogo-utils": "link:.",
