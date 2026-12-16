@@ -31,40 +31,24 @@ import type { Node } from '../search/tree.js';
 import type { View } from '../search/view.js';
 
 /**
- * How many filters are hidden. Counted over the built-ins rather than the stored ids, as the Events page counts its
- * dismissed events: an id whose built-in has since been dropped is nothing the toggle could show again.
- */
-const countHidden = (hidden: readonly string[], own: readonly OwnFilter[]) =>
-  BUILT_IN_FILTERS.filter(({ id }) => hidden.includes(id)).length + own.filter((one) => one.hidden).length;
-
-/**
  * What the panel and the saving dialog share. The lists themselves are not state: they are read from storage on every
  * render and every write, as `release-store.ts` reads its version, so an import from Settings is what the next save
  * builds on rather than something a copy held here would overwrite. `redraw` is for a removal or a hide, which change
  * nothing else a render reads.
  *
- * `unsaved` is whether the last write of either list was refused, and `showHidden` whether hidden filters are drawn,
- * dimmed, to be shown again. Neither is stored, as the Search box's `editing` is not.
+ * `unsaved` is whether the last write of either list was refused. It is not stored, as the Search box's `editing` is
+ * not.
  */
 export function useFilters() {
   const [unsaved, setUnsaved] = useState(false);
-  const [showHidden, setShowHidden] = useState(false);
   const [, redraw] = useState(0);
   const own = loadOwnFilters();
   const hidden = loadHidden();
 
-  /**
-   * A write of the reader's filters or the hidden built-ins told to the reader. Showing the hidden ones ends once none
-   * is left hidden, whether the last was shown again, removed or saved over, as the toggle is taken away. Left on, it
-   * would draw the next one hidden dimmed in place, a press that seemed to do nothing.
-   */
+  /** A write of the reader's filters or the hidden built-ins told to the reader. */
   function written(stored: boolean) {
     setUnsaved(!stored);
     redraw((count) => count + 1);
-
-    if (stored && countHidden(loadHidden(), loadOwnFilters()) === 0) {
-      setShowHidden(false);
-    }
 
     return stored;
   }
@@ -72,9 +56,6 @@ export function useFilters() {
   return {
     own,
     hidden,
-    hiddenCount: countHidden(hidden, own),
-    showHidden,
-    setShowHidden,
     unsaved,
     setUnsaved,
 
@@ -107,6 +88,10 @@ function HideToggle({ label, isHidden, onToggle }: { label: string; isHidden: bo
 /**
  * The built-in filters and the reader's own, each a button that lays its search out in the box through `onArrange`.
  * `state` is what a built-in's view is worked out against, being the grouping and order the reader has now.
+ *
+ * A hidden filter keeps its place, dimmed, rather than leaving the panel: it still works when pressed, as
+ * `filter(Name)` still finds it, and its eye is right there to show it again, so nothing needs a toggle to bring it
+ * back first.
  */
 export function FiltersPanel({
   filters,
@@ -121,7 +106,7 @@ export function FiltersPanel({
   onFold: () => void;
   onArrange: (tree: Node, view?: View, text?: string) => void;
 }) {
-  const { own, hidden, hiddenCount, showHidden, setShowHidden, unsaved, changeOwnFilters, toggleHidden } = filters;
+  const { own, hidden, unsaved, changeOwnFilters, toggleHidden } = filters;
 
   return (
     <section class="panel" aria-labelledby="filtersLabel">
@@ -140,10 +125,7 @@ export function FiltersPanel({
       </h2>
       <div id="filtersBody" hidden={folded}>
         <div class="filters">
-          {allFilters(
-            BUILT_IN_FILTERS.filter(({ id }) => showHidden || !hidden.includes(id)),
-            own.filter((one) => showHidden || !one.hidden),
-          ).map((entry) => {
+          {allFilters(BUILT_IN_FILTERS, own).map((entry) => {
             if ('builtIn' in entry) {
               const { builtIn } = entry;
               const shut = hidden.includes(builtIn.id);
@@ -197,17 +179,6 @@ export function FiltersPanel({
             );
           })}
         </div>
-
-        {hiddenCount > 0 && (
-          <label class="toggle">
-            <input
-              type="checkbox"
-              checked={showHidden}
-              onChange={(event) => setShowHidden(event.currentTarget.checked)}
-            />
-            Show {hiddenCount} hidden
-          </label>
-        )}
 
         <p class="broken" role="alert" hidden={!unsaved}>
           This browser could not save your filters. To keep this search, bookmark the page: its link holds the search.

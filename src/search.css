@@ -528,7 +528,7 @@ body[data-page='search'] {
     color: var(--muted);
   }
 
-  /* *Compact* here, and the toggle under the Filters that shows the hidden ones. */
+  /* *Compact* here. */
 
   .toggle {
     display: inline-flex;
@@ -802,17 +802,11 @@ body[data-page='search'] {
     height: 15px;
   }
 
-  /* A hidden search, drawn only while the toggle is on, and dimmed as the Events page dims a dismissed event. */
+  /* A hidden search, kept in its place and dimmed as the Events page dims a dismissed event. */
 
   .filters .saved.hidden {
     border-style: dashed;
     opacity: 0.6;
-  }
-
-  .filters + .toggle {
-    margin-top: 10px;
-    font-size: 11.5px;
-    color: var(--muted);
   }
 
   .naming {

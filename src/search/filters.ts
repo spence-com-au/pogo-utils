@@ -190,7 +190,7 @@ export const allFilters = (builtIns: readonly BuiltInFilter[], own: readonly Own
 /**
  * Every filter's search by its name folded, as `filter(…)` finds one: `filter(apex)` is Apex. The reader's own are
  * entered after the built-ins, so one of theirs sharing a built-in's name wins, and the first of theirs wins over a
- * later one folding alike. A hidden filter is here as much as a shown one, hiding only tidying the panel.
+ * later one folding alike. A hidden filter is here as much as a shown one, hiding only dimming it in the panel.
  *
  * Only the search: a built-in's grouping and order come with pressing it in the panel, not with a reference.
  */
