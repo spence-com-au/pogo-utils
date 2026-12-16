@@ -5,24 +5,31 @@
  * Both read and write the same two lists, so `useFilters` holds what they share and the page hands it to each.
  */
 
-import type { RefObject } from 'preact';
-import { useState } from 'preact/hooks';
+import type { ComponentChildren, RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import {
   allFilters,
+  filterKey,
+  inNameOrder,
   loadHidden,
+  loadOrder,
   loadOwnFilters,
+  moved,
+  ownKey,
   referenceTo,
   referable,
   refersToItself,
   sameName,
   storeHidden,
+  storeOrder,
   storeOwnFilters,
   toggled,
   withoutOwnFilter,
   withOwnFilter,
   withToggledOwnFilter,
+  type Filter,
   type OwnFilter,
 } from '../search/filters.js';
 import { builtInTree, builtInView, fromFragment, type State } from '../search/query.js';
@@ -53,6 +60,11 @@ export function useFilters() {
   const [, redraw] = useState(0);
   const own = loadOwnFilters();
   const hidden = loadHidden();
+  const order = loadOrder();
+
+  /** An order written back, or none where it would lay the filters out by name anyway: see `inNameOrder`. */
+  const storeOrderOf = (keys: readonly string[]) =>
+    storeOrder(inNameOrder(BUILT_IN_FILTERS, loadOwnFilters(), keys) ? [] : keys);
 
   /**
    * A write of the reader's filters or the hidden built-ins told to the reader. Showing the hidden ones ends once none
@@ -73,6 +85,7 @@ export function useFilters() {
   return {
     own,
     hidden,
+    order,
     hiddenCount: countHidden(hidden, own),
     showHidden,
     setShowHidden,
@@ -88,6 +101,19 @@ export function useFilters() {
 
     /** A built-in filter hidden, or shown again. */
     toggleHidden: (id: string) => written(storeHidden(toggled(loadHidden(), id))),
+
+    /**
+     * One of the reader's filters removed, and its place in the order with it, so one saved later under its name goes
+     * at the end as any new one does rather than back where this one stood.
+     */
+    removeOwnFilter: (label: string) => {
+      if (written(storeOwnFilters(withoutOwnFilter(loadOwnFilters(), label)))) {
+        storeOrderOf(loadOrder().filter((key) => key !== ownKey(label)));
+      }
+    },
+
+    /** The filters put in a new order, every filter's key first to last, or back in order by name for none. */
+    rearrange: (keys: readonly string[]) => written(storeOrderOf(keys)),
   };
 }
 
@@ -105,9 +131,251 @@ function HideToggle({ label, isHidden, onToggle }: { label: string; isHidden: bo
   );
 }
 
+/** Six dots, the grip a filter is moved by. Only the Filters panel draws it, so it stays here, not in `icons.tsx`. */
+const GRIP_ICON = 'M9 5h0M15 5h0M9 12h0M15 12h0M9 19h0M15 19h0';
+
+/** Where a filter being moved would land: just before the filter under `key`, or just after it. */
+export interface Spot {
+  key: string;
+  after: boolean;
+}
+
+/** A filter's card where it stood as a drag began, in the page's coordinates, which a scroll meanwhile leaves be. */
+export interface Place {
+  key: string;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** Where each card in `grid` stands now. */
+const placesIn = (grid: HTMLElement): Place[] =>
+  [...grid.querySelectorAll<HTMLElement>('[data-key]')].map((card) => {
+    const { left, right, top, bottom } = card.getBoundingClientRect();
+
+    return {
+      key: card.dataset['key'] ?? '',
+      left: left + scrollX,
+      right: right + scrollX,
+      top: top + scrollY,
+      bottom: bottom + scrollY,
+    };
+  });
+
 /**
- * The built-in filters and the reader's own, each a button that lays its search out in the box through `onArrange`.
- * `state` is what a built-in's view is worked out against, being the grouping and order the reader has now.
+ * Where the filter under `key` would land with the pointer at a point on the page: beside whichever card the point is
+ * over or nearest, on the side of its middle the point is on. The cards are where they stood as the drag began, which
+ * none leaves while it lasts, so the spot cannot flicker between two as the cards make room. Over or nearest its own
+ * card it would land where it was, which is no spot at all, so a press let go without a drag moves nothing.
+ */
+export function spotAt(places: readonly Place[], key: string, x: number, y: number): Spot | null {
+  let nearest: Place | undefined;
+  let distance = Infinity;
+
+  for (const place of places) {
+    const away = Math.hypot(Math.max(place.left - x, 0, x - place.right), Math.max(place.top - y, 0, y - place.bottom));
+
+    if (away < distance) {
+      distance = away;
+      nearest = place;
+    }
+  }
+
+  return nearest === undefined || nearest.key === key
+    ? null
+    : { key: nearest.key, after: x > (nearest.left + nearest.right) / 2 };
+}
+
+/** The filter dragged by its grip: how far it has come from where it was lifted, and where it would land if new. */
+interface Lift {
+  key: string;
+  x: number;
+  y: number;
+  to: Spot | null;
+}
+
+/**
+ * Moving filters by their grips, dragged with a mouse, a finger or a pen, or stepped with the keys. `every` is every
+ * filter in the order drawn, hidden ones too, and `shown` the ones drawn, which are what a move is measured among: a
+ * move that would draw them as they are does nothing, and the hidden ones keep their places among the rest. `place`
+ * keeps a new order of every filter's key.
+ *
+ * A drag moves nothing until it is let go. The lifted card follows the pointer while the rest stand still with a bar
+ * where it would land, and Escape puts it back. The keys move it at once, a step at a time, and the grip it was moved
+ * by keeps the focus wherever the card lands, with a screen reader told where that is.
+ */
+function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (keys: string[]) => boolean) {
+  const grid = useRef<HTMLDivElement>(null);
+  const held = useRef<{ key: string; pointer: number; x: number; y: number; places: Place[] } | null>(null);
+  const refocus = useRef<string | null>(null);
+  const [lift, setLift] = useState<Lift | null>(null);
+  const [said, setSaid] = useState('');
+  const keys = shown.map(filterKey);
+
+  /** The order with `key` moved to `spot`, or null where it would draw the shown filters as they are now. */
+  function landing(key: string, spot: Spot | null): string[] | null {
+    if (spot === null) {
+      return null;
+    }
+
+    const drawn = moved(shown, key, spot.key, spot.after);
+
+    return drawn.every((one, index) => one === keys[index]) ? null : moved(every, key, spot.key, spot.after);
+  }
+
+  /** Where the filter held would land with the pointer at a point on the page, if anywhere new. */
+  function landingAt(x: number, y: number): { spot: Spot; order: string[] } | null {
+    const from = held.current;
+    const spot = from === null ? null : spotAt(from.places, from.key, x, y);
+    const order = from === null ? null : landing(from.key, spot);
+
+    return spot === null || order === null ? null : { spot, order };
+  }
+
+  function letGo() {
+    held.current = null;
+    setLift(null);
+  }
+
+  // Escape puts a lifted card back wherever the focus is, which a press of the grip leaves where it was rather than
+  // ringing the grip as if the keyboard had moved it there.
+  const lifting = lift !== null;
+
+  useEffect(() => {
+    if (!lifting) {
+      return;
+    }
+
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        letGo();
+      }
+    };
+
+    document.addEventListener('keydown', escape);
+
+    return () => document.removeEventListener('keydown', escape);
+  }, [lifting]);
+
+  // Moving a card in the DOM takes the focus off whatever was focused in it, so the grip it was moved by is focused
+  // again once it is drawn where it landed.
+  useLayoutEffect(() => {
+    const key = refocus.current;
+
+    refocus.current = null;
+
+    const card = [...(grid.current?.children ?? [])].find(
+      (one) => one instanceof HTMLElement && one.dataset['key'] === key,
+    );
+    const grip = card?.querySelector<HTMLElement>('.grip');
+
+    if (grip && grip !== document.activeElement) {
+      grip.focus();
+    }
+  });
+
+  return {
+    grid,
+    lift,
+    said,
+
+    /** A grip pressed: the card is lifted, and the grip holds the pointer until it is let go wherever it goes. */
+    press(key: string, event: PointerEvent & { currentTarget: HTMLElement }) {
+      if (!event.isPrimary || event.button !== 0) {
+        return;
+      }
+
+      if (grid.current === null) {
+        return;
+      }
+
+      // Not the press's own default, which would start selecting the page's text in place of the drag.
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      held.current = { key, pointer: event.pointerId, x: event.pageX, y: event.pageY, places: placesIn(grid.current) };
+      setLift({ key, x: 0, y: 0, to: null });
+    },
+
+    drag(event: PointerEvent) {
+      const from = held.current;
+
+      if (from?.pointer === event.pointerId) {
+        const to = landingAt(event.pageX, event.pageY)?.spot ?? null;
+
+        setLift({ key: from.key, x: event.pageX - from.x, y: event.pageY - from.y, to });
+      }
+    },
+
+    /** The pointer let go, landing the card where the bar stands, if it stands anywhere. */
+    drop(event: PointerEvent) {
+      const from = held.current;
+
+      if (from?.pointer === event.pointerId) {
+        const to = landingAt(event.pageX, event.pageY);
+
+        letGo();
+
+        if (to !== null) {
+          place(to.order);
+        }
+      }
+    },
+
+    /** The drag given up by the browser, which has taken the pointer for something else. */
+    cancel: letGo,
+
+    /**
+     * A key on a grip: an arrow a step earlier or later, and Home and End to the first and the last, as the panel
+     * reads, left to right and then down.
+     */
+    step(key: string, label: string, event: KeyboardEvent) {
+      if (held.current !== null) {
+        return;
+      }
+
+      const at = keys.indexOf(key);
+      const steps: Record<string, number> = {
+        ArrowLeft: at - 1,
+        ArrowUp: at - 1,
+        ArrowRight: at + 1,
+        ArrowDown: at + 1,
+        Home: 0,
+        End: keys.length - 1,
+      };
+      const to = steps[event.key];
+
+      if (to === undefined) {
+        return;
+      }
+
+      event.preventDefault();
+
+      const target = keys[to];
+      const order = target === undefined ? null : landing(key, { key: target, after: to > at });
+
+      if (order === null) {
+        return;
+      }
+
+      // Set before the move redraws the panel, and only for a move that will: one left set by a key that moved
+      // nothing would pull the focus onto this grip at whatever redraws the panel next, typing in the box included.
+      refocus.current = key;
+
+      if (place(order)) {
+        setSaid(`${label} moved to ${to + 1} of ${keys.length}.`);
+      } else {
+        refocus.current = null;
+      }
+    },
+  };
+}
+
+/**
+ * The built-in filters and the reader's own, each a button that lays its search out in the box through `onArrange`
+ * and a grip to move it by. `state` is what a built-in's view is worked out against, being the grouping and order the
+ * reader has now.
  */
 export function FiltersPanel({
   filters,
@@ -122,7 +390,66 @@ export function FiltersPanel({
   onFold: () => void;
   onArrange: (tree: Node, view?: View, text?: string) => void;
 }) {
-  const { own, hidden, hiddenCount, showHidden, setShowHidden, unsaved, changeOwnFilters, toggleHidden } = filters;
+  const {
+    own,
+    hidden,
+    order,
+    hiddenCount,
+    showHidden,
+    setShowHidden,
+    unsaved,
+    changeOwnFilters,
+    toggleHidden,
+    removeOwnFilter,
+    rearrange,
+  } = filters;
+
+  const isHidden = (entry: Filter) =>
+    'builtIn' in entry ? hidden.includes(entry.builtIn.id) : (entry.own.hidden ?? false);
+
+  const every = allFilters(BUILT_IN_FILTERS, own, order);
+  const shown = every.filter((entry) => showHidden || !isHidden(entry));
+  const arranged = !inNameOrder(BUILT_IN_FILTERS, own, order);
+  const moving = useMoving(every, shown, rearrange);
+  const { lift } = moving;
+
+  /** The card a filter is drawn on, with the grip it is moved by ahead of whatever else it holds. */
+  function card(entry: Filter, buttons: ComponentChildren) {
+    const key = filterKey(entry);
+    const lifted = lift?.key === key;
+    const classes = [
+      'saved',
+      isHidden(entry) && 'hidden',
+      lifted && 'lifted',
+      lift?.to?.key === key && (lift.to.after ? 'after' : 'before'),
+    ];
+
+    return (
+      <span
+        key={key}
+        data-key={key}
+        class={classes.filter(Boolean).join(' ')}
+        style={lifted ? { transform: `translate(${lift.x}px, ${lift.y}px)` } : undefined}
+      >
+        <button
+          type="button"
+          class="grip"
+          title="Move"
+          aria-label={`Move ${entry.label}`}
+          aria-describedby="filtersMoving"
+          onPointerDown={(event) => moving.press(key, event)}
+          onPointerMove={(event) => moving.drag(event)}
+          onPointerUp={(event) => moving.drop(event)}
+          onPointerCancel={moving.cancel}
+          onLostPointerCapture={moving.cancel}
+          onKeyDown={(event) => moving.step(key, entry.label, event)}
+        >
+          {icon(GRIP_ICON)}
+        </button>
+        {buttons}
+      </span>
+    );
+  }
 
   return (
     <section class="panel" aria-labelledby="filtersLabel">
@@ -140,12 +467,9 @@ export function FiltersPanel({
         </button>
       </h2>
       <div id="filtersBody" hidden={folded}>
-        <SendToPhone own={own} hidden={hidden} />
-        <div class="filters">
-          {allFilters(
-            BUILT_IN_FILTERS.filter(({ id }) => showHidden || !hidden.includes(id)),
-            own.filter((one) => showHidden || !one.hidden),
-          ).map((entry) => {
+        <SendToPhone own={own} hidden={hidden} order={order} />
+        <div ref={moving.grid} class={lift === null ? 'filters' : 'filters moving'}>
+          {shown.map((entry) => {
             if ('builtIn' in entry) {
               const { builtIn } = entry;
               const shut = hidden.includes(builtIn.id);
@@ -158,14 +482,15 @@ export function FiltersPanel({
               const search = reference ?? builtInTree(builtIn);
               const text = reference === null && 'query' in builtIn ? builtIn.query : '';
 
-              return (
-                <span key={`builtin:${builtIn.id}`} class={shut ? 'saved hidden' : 'saved'}>
+              return card(
+                entry,
+                <>
                   <button type="button" onClick={() => onArrange(search, builtInView(state, builtIn), text)}>
                     <span>{builtIn.label}</span>
                     <span class="note">{builtIn.note}</span>
                   </button>
                   <HideToggle label={builtIn.label} isHidden={shut} onToggle={() => toggleHidden(builtIn.id)} />
-                </span>
+                </>,
               );
             }
 
@@ -173,42 +498,58 @@ export function FiltersPanel({
             // It is a link, so it carries how its results were laid out as well, and one saved before links carried
             // that opens ungrouped in Recent.
             const { label, fragment: saved, description } = entry.own;
-            const isHidden = entry.own.hidden ?? false;
             const { tree, group, sort } = fromFragment(saved);
 
-            return (
-              <span key={`own:${label}`} class={isHidden ? 'saved hidden' : 'saved'}>
+            return card(
+              entry,
+              <>
                 <button type="button" onClick={() => onArrange(tree, { group, sort })}>
                   <span>{label}</span>
                   {description !== undefined && <span class="note">{description}</span>}
                 </button>
                 <HideToggle
                   label={label}
-                  isHidden={isHidden}
+                  isHidden={entry.own.hidden ?? false}
                   onToggle={() => changeOwnFilters((list) => withToggledOwnFilter(list, label))}
                 />
                 <button
                   type="button"
                   class="drop"
                   aria-label={`Remove the ${label} filter`}
-                  onClick={() => changeOwnFilters((list) => withoutOwnFilter(list, label))}
+                  onClick={() => removeOwnFilter(label)}
                 >
                   ✕
                 </button>
-              </span>
+              </>,
             );
           })}
         </div>
 
-        {hiddenCount > 0 && (
-          <label class="toggle">
-            <input
-              type="checkbox"
-              checked={showHidden}
-              onChange={(event) => setShowHidden(event.currentTarget.checked)}
-            />
-            Show {hiddenCount} hidden
-          </label>
+        <p id="filtersMoving" class="sr">
+          Drag it, or use the arrow keys.
+        </p>
+        <p class="sr" aria-live="polite">
+          {moving.said}
+        </p>
+
+        {(hiddenCount > 0 || arranged) && (
+          <div class="tools">
+            {hiddenCount > 0 && (
+              <label class="toggle">
+                <input
+                  type="checkbox"
+                  checked={showHidden}
+                  onChange={(event) => setShowHidden(event.currentTarget.checked)}
+                />
+                Show {hiddenCount} hidden
+              </label>
+            )}
+            {arranged && (
+              <button type="button" class="ghost" onClick={() => rearrange([])}>
+                Sort by name
+              </button>
+            )}
+          </div>
         )}
 
         <p class="broken" role="alert" hidden={!unsaved}>

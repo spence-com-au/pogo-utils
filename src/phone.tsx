@@ -10,7 +10,13 @@
  * A phone this site was allowed before, plugged in on its own, is held without the chooser or the panel — at the
  * document's load and as a phone is plugged in later. Pressing Disconnect blocks that for the rest of the tab, so a
  * phone let go of once is not taken back without another press; the Connect button lifts the block again, and a reload
- * clears it.
+ * clears it. Connect automatically in the panel turns it off for good, in every tab, until it is turned on again: for a
+ * reader who wants the phone left to an `adb` server on this computer, which cannot reach it while the site holds it.
+ *
+ * Only one of the site's browser tabs can hold the phone, the one with the phone turn, in `phone-turn.ts`: the first
+ * opened, then the next one as it closes, and the one in view where the tab with it is out of view and has no battle
+ * running. Another tab's panel names the phone and says it is connected there, or in a battle there, with a Use here
+ * button that moves it, and its dot is an outline. Disconnect's block reaches every tab.
  *
  * Below the phone, the panel says what `inventoryStore` read of the reader's Pokémon, which it reads off each phone as
  * it is held, and offers to read it again or open a copy of the export instead. On Android, where the browser can keep
@@ -22,7 +28,7 @@
 import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-import { AutoHold } from './auto-hold.js';
+import { AUTO_HOLD_KEY, AutoHold, loadAutoHold, storeAutoHold } from './auto-hold.js';
 import { putBack } from './battle/awake.js';
 import { loadChunk } from './chunks.js';
 import type { About } from './core/adb.mts';
@@ -34,7 +40,9 @@ import { canKeep } from './export-file.js';
 import { inventoryStore, useInventory, type KeptFolder } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from './phone-store.js';
+import { phoneTurn, usePhoneTurn } from './phone-turn.js';
 import { useDismiss } from './popover.js';
+import { KEY_PREFIX } from './storage-namespace.js';
 import { ticked } from './ticked.js';
 import { PGSTATS } from './tools/inventory/pgstats.mts';
 
@@ -49,10 +57,20 @@ export function openPhonePanel() {
   show();
 }
 
-/** The phone button's auto-hold, which the panel starts at its mount and as a phone is plugged in. */
+/**
+ * How long Use here waits for the phone to come over from the tab that held it, which lets it go at once, before
+ * saying it did not.
+ */
+const MOVE_MS = 10_000;
+
+/**
+ * The phone button's auto-hold, which the panel starts at its mount, as a phone is plugged in, and as the phone turn
+ * comes to this tab.
+ */
 const autoHold = new AutoHold({
   usb: 'usb' in navigator ? navigator.usb : undefined,
   store: phoneStore,
+  mine: () => phoneTurn.mine,
   take: async (serial) => (await loadChunk(() => import('./core/browser/webusb.js'))).reconnect(serial),
   held: async (picked) => {
     void inventoryStore.read(picked);
@@ -61,6 +79,38 @@ const autoHold = new AutoHold({
     await putBack(picked);
   },
 });
+
+autoHold.enabled = loadAutoHold();
+
+// What one tab reads off the phone, or forgets, every other tab shows too.
+if ('BroadcastChannel' in globalThis) {
+  inventoryStore.share(new BroadcastChannel(`${KEY_PREFIX}inventory`));
+}
+
+/** Answers once a phone is held, true, or once `ms` has gone by without one, false. */
+function heldWithin(ms: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const unsubscribe = phoneStore.subscribe(() => {
+      if (phoneStore.phone !== null) {
+        done(true);
+      }
+    });
+
+    function done(held: boolean) {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve(held);
+    }
+
+    if (phoneStore.phone === null) {
+      timer = setTimeout(() => done(false), ms);
+    } else {
+      done(true);
+    }
+  });
+}
 
 /** How long ago `at` was, "just now" inside a minute, where Intl would say "now" and read as the read still going. */
 const ago = (at: number) => (Date.now() - at < 60_000 ? 'just now' : relative(new Date(at), new Date()));
@@ -76,7 +126,7 @@ const folderNote = ({ asks }: KeptFolder) =>
  * What was read of the reader's Pokémon and how long ago, with buttons to read the held phone or the kept folder again,
  * open the export or choose its folder, and forget what was read.
  */
-function Yours({ held }: { held: Held | null }) {
+function Yours({ held, elsewhere }: { held: Held | null; elsewhere: boolean }) {
   const { rows: owned, trainer, readAt, status, folder } = useInventory();
   const reading = status.state === 'reading';
 
@@ -105,7 +155,7 @@ function Yours({ held }: { held: Held | null }) {
                 ? ` ${folderNote(folder)}`
                 : canKeep()
                   ? ` Choose the folder PGSharp saves ${PGSTATS} in to keep them up to date.`
-                  : unsupported === null && ' Connect a phone to read them again.')}
+                  : unsupported === null && !elsewhere && ' Connect a phone to read them again.')}
           </>
         ) : folder !== null ? (
           folderNote(folder)
@@ -262,6 +312,10 @@ export function Phone() {
   const phone = usePhone();
   const demo = phone?.serial === DEMO_SERIAL;
 
+  // The phone another tab holds, shown only while this one holds none.
+  const { elsewhere: there } = usePhoneTurn();
+  const elsewhere = phone === null ? there : null;
+
   // The replace prompt lives in the root rather than inside `{open && …}`'s `Yours`: a read that fires while the panel
   // is closed — an autohold on load, a plug-in, or a battle handing the phone back — still shows and still decides,
   // and the dialog stays mounted so Escape's native `close` always reaches `answerReplace`.
@@ -290,6 +344,9 @@ export function Phone() {
   const [status, setStatus] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const plugged = usePluggedIn(open, connecting);
+
+  /** Whether auto-hold is on, which Connect automatically shows and `autoHold.enabled` acts on. */
+  const [autoOn, setAutoOn] = useState(autoHold.enabled);
 
   /**
    * What a phone said of itself, or why it could not, kept with the phone it was asked of, so the panel never lists one
@@ -345,8 +402,13 @@ export function Phone() {
 
   // Try at the panel's mount, and again each time a phone is plugged in: a press on Connect need not be the first
   // time, for a phone this site was allowed before. No `disconnect` listener, the browser's event being about the USB
-  // connection rather than this site's hold on it, so nothing here clobbers a battle's lend.
+  // connection rather than this site's hold on it, so nothing here clobbers a battle's lend. Where another tab has the
+  // phone turn, each try does nothing, and the turn runs the auto-hold again once it comes here.
   useEffect(() => {
+    if (unsupported === null) {
+      phoneTurn.start(autoHold);
+    }
+
     void autoHold.run();
 
     if (!('usb' in navigator)) {
@@ -356,6 +418,20 @@ export function Phone() {
     const check = () => void autoHold.run();
     navigator.usb.addEventListener('connect', check);
     return () => navigator.usb.removeEventListener('connect', check);
+  }, []);
+
+  // Follow Connect automatically as another tab turns it on or off, so a tab left open does not take a phone the reader
+  // turned it off for elsewhere. `storage` fires in every tab but the one that wrote, and with no key for a clear.
+  useEffect(() => {
+    const follow = (event: StorageEvent) => {
+      if (event.key === AUTO_HOLD_KEY || event.key === null) {
+        autoHold.enabled = loadAutoHold();
+        setAutoOn(autoHold.enabled);
+      }
+    };
+
+    addEventListener('storage', follow);
+    return () => removeEventListener('storage', follow);
   }, []);
 
   /**
@@ -379,6 +455,9 @@ export function Phone() {
     setConnecting(true);
 
     try {
+      // The phone turn first, from whichever tab has it, which runs the auto-hold that the wait below is for.
+      await phoneTurn.claim();
+
       // Wait for an auto-hold on its way rather than open the chooser into a device it has claimed: `connect` would
       // read the claim as nothing to pick and return null, so the press would look like it did nothing. Once the hold
       // settles the story is clear — a held phone means success and the status goes away, no phone means the attempt
@@ -418,6 +497,48 @@ export function Phone() {
     } catch (e) {
       tell(`Could not connect: ${said(e)}`);
     } finally {
+      setConnecting(false);
+    }
+  }
+
+  /**
+   * Turn auto-hold on or off, in this tab at once and in the rest through storage, which keeps it for the next visit
+   * too. Turned on, it tries at once, so a phone plugged in already need not be plugged in again; turned off, it leaves
+   * a phone already held alone, Disconnect being how that goes. Storage that will not take it still turns it in this
+   * tab, and says the choice will not last.
+   */
+  function turnAutoHold(on: boolean) {
+    autoHold.enabled = on;
+    setAutoOn(on);
+    setStatus(storeAutoHold(on) ? null : 'This browser could not save that, so it lasts until you close the page.');
+
+    if (on) {
+      void autoHold.run();
+    }
+  }
+
+  /**
+   * Move the phone another tab holds to this one: the turn taken from that tab, it lets the phone go, and the auto-hold
+   * the turn starts here takes it without the chooser, even with Connect automatically off, the press saying to.
+   */
+  async function useHere() {
+    autoHold.released = false;
+    autoHold.asked = true;
+    setConnecting(true);
+    setStatus('Moving the phone to this tab…');
+
+    try {
+      // Run here too, the claim running it only where the turn was another tab's.
+      await phoneTurn.claim();
+      void autoHold.run();
+
+      if (await heldWithin(MOVE_MS)) {
+        setStatus(null);
+      } else {
+        tell('Could not move the phone to this tab. Press Connect to pick it.');
+      }
+    } finally {
+      autoHold.asked = false;
       setConnecting(false);
     }
   }
@@ -476,7 +597,14 @@ export function Phone() {
       .catch(() => undefined);
   }
 
-  const label = phone === null ? 'No phone connected' : demo ? 'Using the demo phone' : `Connected to ${phone.name}`;
+  const label =
+    phone !== null
+      ? demo
+        ? 'Using the demo phone'
+        : `Connected to ${phone.name}`
+      : elsewhere !== null
+        ? `${elsewhere.name} is ${elsewhere.lent ? 'in a battle' : 'connected'} in another tab`
+        : 'No phone connected';
 
   return (
     <div class="menu phone" ref={root}>
@@ -490,18 +618,26 @@ export function Phone() {
         onClick={() => (open ? close() : setOpen(true))}
       >
         <span aria-hidden="true">📱</span>
-        {/* A dot rather than a count, there being one phone at most: green while one is held, red while none is. */}
-        <span class={phone ? 'phone-dot phone-held' : 'phone-dot'} aria-hidden="true" />
+        {/*
+         * A dot rather than a count, there being one phone at most: green while one is held, red while none is, and a
+         * green outline while another tab holds one.
+         */}
+        <span
+          class={phone ? 'phone-dot phone-held' : elsewhere ? 'phone-dot phone-elsewhere' : 'phone-dot'}
+          aria-hidden="true"
+        />
       </button>
 
       {open && (
         <div class="menu-panel">
           <div class="menu-head">
-            <span>{phone ? phone.name : 'No phone connected'}</span>
+            <span>{phone ? phone.name : elsewhere ? elsewhere.name : 'No phone connected'}</span>
           </div>
 
           <section class="menu-section">
-            {phone === null ? (
+            {elsewhere ? (
+              <p class="menu-note">{elsewhere.lent ? 'In a battle in another tab.' : 'Connected in another tab.'}</p>
+            ) : phone === null ? (
               <p class="menu-note">
                 {unsupported ?? 'Plug in an Android phone with USB debugging on, then connect it.'}
               </p>
@@ -527,6 +663,15 @@ export function Phone() {
                 <button type="button" onClick={disconnect}>
                   Disconnect
                 </button>
+              ) : elsewhere ? (
+                <>
+                  {/* A battle there keeps its phone until it stops. */}
+                  {!elsewhere.lent && (
+                    <button type="button" disabled={connecting} onClick={() => void useHere()}>
+                      Use here
+                    </button>
+                  )}
+                </>
               ) : (
                 <>
                   {/* Left out where it could only fail, the note above saying why. */}
@@ -544,6 +689,18 @@ export function Phone() {
               )}
             </div>
 
+            {/* Left out with Connect, there being nothing to take where the browser cannot reach a phone. */}
+            {unsupported === null && (
+              <label class="menu-check" title="Connect a phone you have connected before as soon as it is plugged in">
+                <input
+                  type="checkbox"
+                  checked={autoOn}
+                  onChange={(event) => turnAutoHold(event.currentTarget.checked)}
+                />
+                Connect automatically
+              </label>
+            )}
+
             {/*
              * Added with its message rather than waiting empty: an alert is announced as it arrives, and `tell` can
              * open the panel with its message already in it, where an empty region would have had no time to wait.
@@ -555,7 +712,7 @@ export function Phone() {
             )}
           </section>
 
-          <Yours held={phone} />
+          <Yours held={phone} elsewhere={elsewhere !== null} />
         </div>
       )}
 

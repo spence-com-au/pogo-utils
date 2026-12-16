@@ -196,7 +196,7 @@ export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
 
 /**
  * `rows` in groups by `fields`, in the order `sort` puts them. A group stands where its first Pokémon would under that
- * order, so Number puts them in dex order and Recent puts the newest catch's group first; Count puts the biggest group
+ * order, so Pokédex puts them in dex order and Recent puts the newest catch's group first; Count puts the biggest group
  * first, ties to the newest catch. Inside a group the Pokémon keep the order, and Count leaves them newest first.
  */
 export function groupsOf(rows: readonly Row[], fields: readonly GroupField[], sort: Sort): ResultsGroup[] {

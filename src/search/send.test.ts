@@ -4,7 +4,7 @@ import { outgoing, same } from './send.js';
 import { toFragment, emptyState } from './query.js';
 import { read } from './parse.js';
 import { BUILT_IN_FILTERS } from './terms.js';
-import type { OwnFilter } from './filters.js';
+import { ownKey, type OwnFilter } from './filters.js';
 
 const own = (label: string, typed: string, hidden?: true): OwnFilter => {
   const { tree } = read(typed);
@@ -41,6 +41,13 @@ test('a filter Copy cannot copy, or adb cannot type, is skipped, and a name adb 
 
   expect(skipped).toBe(2);
   expect(searches).toEqual([{ query: 'shiny', name: null }]);
+});
+
+test('filters are sent in the order the panel draws them, so the game lists them that way too', () => {
+  const others = BUILT_IN_FILTERS.map(({ id }) => id).filter((id) => id !== 'nundo');
+  const { searches } = outgoing([own('Big ones', 'xxl')], others, [ownKey('Big ones')]);
+
+  expect(searches.map(({ name }) => name)).toEqual(['Big ones', 'Nundo']);
 });
 
 test('a search the game holds is compared as Copy would write it', () => {

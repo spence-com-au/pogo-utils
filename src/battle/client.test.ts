@@ -130,6 +130,7 @@ test('lends the phone to the Worker for a run, answers its frames, and takes it 
   const run = await lend(store, PLAY, told().report, start, reconnect);
 
   expect(store.phone, 'no other tab may reach it meanwhile').toBeNull();
+  expect(store.lent?.serial, 'what the browser’s other tabs are told is in a battle').toBe('pixel');
   expect(await run.frame()).toMatchObject({ width: 360, height: 760 });
   expect(there.spawned).toEqual(['sh', expect.stringMatching(/^screenrecord /)]);
 
@@ -137,6 +138,7 @@ test('lends the phone to the Worker for a run, answers its frames, and takes it 
   await run.ended;
 
   expect(store.phone).toBe(back.connection);
+  expect(store.lent).toBeNull();
   expect(log).toEqual([
     'pixel let go',
     'worker started',
@@ -327,6 +329,7 @@ test('fails a run that ended cleanly with why the phone could not be taken back'
 
   await expect(run.ended).rejects.toThrow(new Error('the phone pixel is unplugged'));
   expect(store.phone).toBeNull();
+  expect(store.lent, 'no battle left to tell of').toBeNull();
 });
 
 test('tells the user to connect the phone again where a failed run could not take it back either', async () => {
@@ -463,4 +466,16 @@ test('holds the phone again where the Worker cannot be started', async () => {
     ),
   ).rejects.toThrow('no Worker here');
   expect(store.phone).toBe(back.connection);
+});
+
+test('fails at once, with nothing lent, where the phone has gone before it can be let go of', async () => {
+  const store = new PhoneStore();
+  const start = vi.fn<() => Endpoint>();
+  const { connection } = fakeConnection('pixel', H264);
+
+  await store.hold({ ...connection, close: () => Promise.reject(new Error('the device was unplugged')) });
+
+  await expect(lend(store, PLAY, told().report, start)).rejects.toThrow('the device was unplugged');
+  expect(start).not.toHaveBeenCalled();
+  expect(store.lent).toBeNull();
 });

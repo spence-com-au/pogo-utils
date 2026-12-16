@@ -1,7 +1,7 @@
 /**
  * The Search page's filters: the built-in ones `terms.js` carries and the reader's own, which of them the reader has
- * hidden, and what `filter(Name)` in a search refers to. Stored under `KEY_PREFIX` like every other choice this app
- * keeps, so `src/backup.ts`'s sweep carries them without being told they exist.
+ * hidden, the order they have put them in, and what `filter(Name)` in a search refers to. Stored under `KEY_PREFIX`
+ * like every other choice this app keeps, so `src/backup.ts`'s sweep carries them without being told they exist.
  *
  * **One of the reader's filters is the link fragment, not a tree in a shape of its own.** `toFragment` and
  * `fromFragment` in `query.js` are already the one encoding of an arrangement, and the reader of it already checks
@@ -44,6 +44,12 @@ export const HIDDEN_KEY = `${KEY_PREFIX}search:hidden-presets`;
  * than being left out by a list written before it existed.
  */
 export const COLLAPSED_KEY = `${KEY_PREFIX}search:collapsed`;
+
+/**
+ * The order the reader has put the filters in, first to last, by `filterKey`, hidden ones too. Empty until they move
+ * one, which is how the panel knows to lay them out by name, and empty again once they sort them by name.
+ */
+export const ORDER_KEY = `${KEY_PREFIX}search:order`;
 
 /** The name a function atom referring to a filter goes by. */
 export const FILTER = 'filter';
@@ -175,17 +181,86 @@ export const toggled = (hidden: readonly string[], id: string): string[] =>
 /** One button in the Filters panel: a built-in filter `terms.js` carries, or one of the reader's own. */
 export type Filter = { label: string } & ({ builtIn: BuiltInFilter } | { own: OwnFilter });
 
+const BUILT_IN = 'builtin:';
+
 /**
- * The built-in filters and the reader's own as one list by name, which is how the Filters panel lays them out: a reader
- * looks for a filter by its name, whoever wrote it. `localeCompare` rather than `<`, which would put every name typed
- * in lower case after the last one starting with a capital. The sort is stable, so one of the reader's saved under a
- * built-in's name sits after that built-in.
+ * Where a filter stands in the reader's order: a built-in by its id, and one of theirs by its name folded, so saving
+ * `nundo` over `Nundo` keeps the place `withOwnFilter` keeps it in the list. The prefix tells one of theirs from a
+ * built-in it shares a name with.
  */
-export const allFilters = (builtIns: readonly BuiltInFilter[], own: readonly OwnFilter[]): Filter[] =>
-  [
+export const filterKey = (filter: Filter): string =>
+  'builtIn' in filter ? `${BUILT_IN}${filter.builtIn.id}` : ownKey(filter.label);
+
+/** Where one of the reader's filters stands in their order, by its name alone. */
+export const ownKey = (label: string): string => `own:${keyOf(label)}`;
+
+/** The reader's order, a built-in stored under an id since renamed read as the one it became, as in `loadHidden`. */
+export const loadOrder = (): string[] =>
+  load(ORDER_KEY, (value) => typeof value === 'string').map((key) => {
+    const renamed = key.startsWith(BUILT_IN) ? RENAMED_BUILT_INS.get(key.slice(BUILT_IN.length)) : undefined;
+
+    return renamed === undefined ? key : `${BUILT_IN}${renamed}`;
+  });
+
+/** Whether the order was written: the panel reads it from storage as it draws, so a refused move does nothing. */
+export const storeOrder = (keys: readonly string[]): boolean => store(ORDER_KEY, keys);
+
+/**
+ * The built-in filters and the reader's own as one list, which is how the Filters panel lays them out: in `order`, the
+ * one the reader has put them in, and by name before they have, since a reader looks for a filter by its name whoever
+ * wrote it. One `order` does not hold, as one saved since, goes after those it does, by name again. `localeCompare`
+ * rather than `<`, which would put every name typed in lower case after the last one starting with a capital. Both
+ * sorts are stable, so one of the reader's saved under a built-in's name sits after that built-in.
+ */
+export function allFilters(
+  builtIns: readonly BuiltInFilter[],
+  own: readonly OwnFilter[],
+  order: readonly string[] = [],
+): Filter[] {
+  const byName = [
     ...builtIns.map((builtIn) => ({ label: builtIn.label, builtIn })),
     ...own.map((one) => ({ label: one.label, own: one })),
   ].toSorted((one, two) => one.label.localeCompare(two.label));
+
+  const rank = new Map<string, number>();
+
+  for (const [index, key] of order.entries()) {
+    if (!rank.has(key)) {
+      rank.set(key, index);
+    }
+  }
+
+  const rankOf = (filter: Filter) => rank.get(filterKey(filter)) ?? order.length;
+
+  return byName.toSorted((one, two) => rankOf(one) - rankOf(two));
+}
+
+/**
+ * Whether `order` lays the filters out as their names alone would, which says nothing an empty order would not. Such an
+ * order is stored as none, so a filter saved after it goes in by name as well rather than on the end.
+ */
+export function inNameOrder(
+  builtIns: readonly BuiltInFilter[],
+  own: readonly OwnFilter[],
+  order: readonly string[],
+): boolean {
+  const drawn = allFilters(builtIns, own, order).map(filterKey);
+
+  return allFilters(builtIns, own).every((filter, index) => filterKey(filter) === drawn[index]);
+}
+
+/**
+ * The order with the filter under `key` taken out of `filters`, every filter in the order the panel draws them, and put
+ * back just before the one under `target`, or just after it. What `storeOrder` keeps once the reader moves one, every
+ * filter's key, so one saved later goes after them all rather than among them.
+ */
+export function moved(filters: readonly Filter[], key: string, target: string, after: boolean): string[] {
+  const keys = filters.map(filterKey);
+  const rest = keys.filter((one) => one !== key);
+  const at = rest.indexOf(target);
+
+  return key === target || at < 0 ? keys : rest.toSpliced(after ? at + 1 : at, 0, key);
+}
 
 /**
  * Every filter's search by its name folded, as `filter(…)` finds one: `filter(apex)` is Apex. The reader's own are

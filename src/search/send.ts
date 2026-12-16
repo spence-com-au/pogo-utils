@@ -11,8 +11,11 @@ import { read } from './parse.js';
 import { builtInTree, compose, copyable, fromFragment } from './query.js';
 import { BUILT_IN_FILTERS } from './terms.js';
 
-/** The searches to send, and how many filters could not be. */
-export function outgoing(own: readonly OwnFilter[], hidden: readonly string[]) {
+/**
+ * The searches to send, in the order the panel draws them, and how many filters could not be. The game lists its
+ * favourites in the order they were saved, so they come out there as they are arranged here.
+ */
+export function outgoing(own: readonly OwnFilter[], hidden: readonly string[], order: readonly string[] = []) {
   const filters = lookup(own);
   const searches: Outgoing[] = [];
   let skipped = 0;
@@ -20,6 +23,7 @@ export function outgoing(own: readonly OwnFilter[], hidden: readonly string[]) {
   const shown = allFilters(
     BUILT_IN_FILTERS.filter(({ id }) => !hidden.includes(id)),
     own.filter((one) => !one.hidden),
+    order,
   );
 
   for (const filter of shown) {

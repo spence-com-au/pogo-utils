@@ -571,7 +571,8 @@ body[data-page='search'] {
    * that wraps on a narrow screen.
    */
 
-  .output button.ghost {
+  .output button.ghost,
+  .tools button.ghost {
     margin-inline-start: auto;
     padding: 3px 10px;
     border: 1px solid var(--border);
@@ -582,7 +583,8 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
-  .output button.ghost:hover {
+  .output button.ghost:hover,
+  .tools button.ghost:hover {
     border-color: var(--accent);
     color: var(--accent);
   }
@@ -794,6 +796,7 @@ body[data-page='search'] {
    */
 
   .filters .saved {
+    position: relative;
     display: flex;
     min-width: 0;
     border: 1px solid var(--border);
@@ -831,7 +834,83 @@ body[data-page='search'] {
     opacity: 0.6;
   }
 
-  .filters + .toggle {
+  /**
+   * The grip a filter is moved by, ahead of its name. It takes the touch for itself, so a finger on it drags the card
+   * where a finger anywhere else on the panel scrolls the page, and the name beside it gives up some of its padding so
+   * the two read as one.
+   */
+
+  .filters .saved .grip {
+    justify-content: center;
+    padding: 0 0 0 6px;
+    color: var(--muted);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .filters .saved .grip + button {
+    padding-left: 4px;
+  }
+
+  .filters .saved .grip svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 3.5;
+  }
+
+  .filters .saved .grip:hover {
+    color: var(--accent);
+  }
+
+  /**
+   * A drag under way: the card lifted follows the pointer over the rest, which stand still, and a bar in the gap beside
+   * one of them marks where it would land, drawn over the lifted card where that card covers the gap. Nothing on the
+   * page takes a text selection meanwhile.
+   */
+
+  .filters.moving {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  .filters.moving .saved,
+  .filters.moving .saved .grip {
+    cursor: grabbing;
+  }
+
+  .filters .saved.lifted {
+    z-index: 1;
+    border-color: var(--accent);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 25%);
+  }
+
+  .filters .saved.before::before,
+  .filters .saved.after::after {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+    content: '';
+  }
+
+  .filters .saved.before::before {
+    left: -7px;
+  }
+
+  .filters .saved.after::after {
+    right: -7px;
+  }
+
+  /* The row under the filters: the toggle that shows the hidden ones, and the button that sorts them all by name. */
+
+  .filters ~ .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
     margin-top: 10px;
     font-size: 11.5px;
     color: var(--muted);

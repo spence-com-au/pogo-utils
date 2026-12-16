@@ -68,7 +68,15 @@ function told({ added, already, cancelled }: Sent, skipped: number) {
 
 type Status = { sending: { done: number; of: number } } | { said: string } | null;
 
-export function SendToPhone({ own, hidden }: { own: readonly OwnFilter[]; hidden: readonly string[] }) {
+export function SendToPhone({
+  own,
+  hidden,
+  order,
+}: {
+  own: readonly OwnFilter[];
+  hidden: readonly string[];
+  order: readonly string[];
+}) {
   const phone = usePhone();
   const [status, setStatus] = useState<Status>(null);
   const cancel = useRef<AbortController | null>(null);
@@ -78,7 +86,7 @@ export function SendToPhone({ own, hidden }: { own: readonly OwnFilter[]; hidden
   }
 
   const send = async () => {
-    const { searches, skipped } = outgoing(own, hidden);
+    const { searches, skipped } = outgoing(own, hidden, order);
     const controller = new AbortController();
 
     cancel.current = controller;

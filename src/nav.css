@@ -121,7 +121,8 @@
 
 /**
  * On the phone control, red while no phone is held and green while one, the demo's included, is: the bar says which
- * from any tab without opening the panel, the icon itself drawn the same either way.
+ * from any page without opening the panel, the icon itself drawn the same either way. A green outline says another
+ * browser tab holds one.
  */
 .phone-dot {
   position: absolute;
@@ -136,6 +137,13 @@
 
 .phone-held {
   background: var(--start);
+}
+
+.phone-elsewhere {
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 2px var(--start),
+    0 0 0 2px var(--panel);
 }
 
 /** What the phone held says of itself, in the panel a press on it opens: a column of names beside one of values. */
@@ -354,6 +362,23 @@
 .read-bar button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/** A setting under a panel's buttons, as the phone panel's Connect automatically: its box and label on one line. */
+.menu-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.menu-check input {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 /**
