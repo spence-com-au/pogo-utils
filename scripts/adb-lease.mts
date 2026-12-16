@@ -227,6 +227,15 @@ function realAdb(): string {
   return adb;
 }
 
+/** What `adb` writes given `args`, trimmed, or nothing where it fails. */
+function answer(adb: string, args: string[]): string | undefined {
+  try {
+    return execFileSync(adb, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * The phone `adb` would reach given `options`, which `adb` answers itself: `-s`, `-d`, `-t` and `ANDROID_SERIAL`, or
  * the only phone attached. Nothing where it would reach none, or cannot tell which, which is a command that fails
@@ -239,17 +248,7 @@ function realAdb(): string {
  * serial number, keeping the name where it gives none.
  */
 function reached(adb: string, options: string[]): Phone | undefined {
-  const ask = (...command: string[]) => {
-    try {
-      return execFileSync(adb, [...options, ...command], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim();
-    } catch {
-      return undefined;
-    }
-  };
-
+  const ask = (...command: string[]) => answer(adb, [...options, ...command]);
   const name = ask('get-serialno');
 
   if (!name) {
@@ -317,9 +316,23 @@ function sessionName(pid: number): string | undefined {
 }
 
 /**
- * What a command refused the phone is told: who has it, and how to wait for it, by the name it was `called` where the
- * command reached it, or ask for it. That name rather than the serial number the lease goes by, which `adb -s` finds no
- * phone by over wireless debugging.
+ * The name `adb -s` finds the phone with serial number `serial` by, for a command that reached no one phone of its own
+ * to be told to wait for it by: the serial number where a connection goes by it, as one over USB does, or else the
+ * name of a connection that `reached` finds the phone on, as one over wireless debugging does. The serial number where
+ * none does, the phone being away, which a wait by it then finds once it is back on USB.
+ */
+function nameOf(adb: string, serial: string): string {
+  const names = [...(answer(adb, ['devices']) ?? '').matchAll(/^(\S+)\t/gm)].map(([, name]) => name ?? '');
+
+  return names.includes(serial)
+    ? serial
+    : (names.find((name) => reached(adb, ['-s', name])?.serial === serial) ?? serial);
+}
+
+/**
+ * What a command refused the phone is told: who has it, and how to wait for it, by the name it was `called`, or ask for
+ * it. A name `adb -s` finds the phone by, rather than the serial number the lease goes by, which it finds no phone by
+ * over wireless debugging.
  */
 function refusal(held: Held, called: string): string {
   const until = `until adb -s ${called} get-state >/dev/null 2>&1; do sleep 30; done`;
@@ -475,7 +488,7 @@ switch (process.argv[2]) {
       });
 
       if (held) {
-        console.error(refusal(held, phone?.name ?? held.serial));
+        console.error(refusal(held, phone?.name ?? nameOf(adb, held.serial)));
         process.exit(1);
       }
     }
