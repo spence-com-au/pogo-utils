@@ -253,9 +253,6 @@ const HOLD_MS = 1500;
  */
 const STEP_MS = 400;
 
-/** How many times `shown` looks at a panel whose first section shows no tiles, each look over a second. */
-const FADE_LOOKS = 3;
-
 /** Android's Escape, which drops the keyboard and its input bar and leaves the panel beneath them up. */
 const ESCAPE = 111;
 
@@ -443,28 +440,6 @@ export function phoneFavourites(
     throw new Error('Pokémon storage did not open. Leave Pokémon GO on the map and send again.');
   };
 
-  /**
-   * The panel on the screen, looked at again while its first section shows no tiles. It fades in, slowly enough just
-   * after storage has run a search that `settled` takes it for still, and its tiles short of their teal read as none:
-   * a save on a Pixel 8 Pro found no recent search on a panel caught washed out. A section that is truly empty, as the
-   * favourites before the first save, costs the extra looks.
-   */
-  const shown = async () => {
-    let found: Panel | null = null;
-
-    for (let attempt = 0; attempt < FADE_LOOKS; attempt++) {
-      const { image, lines } = await look();
-
-      found = panelOf(lines, image);
-
-      if (found !== null && found.tiles.length > 0) {
-        break;
-      }
-    }
-
-    return found;
-  };
-
   /** The panel in `view`, opened from an empty search box. */
   const panel = async (view: Panel['view']): Promise<Panel> => {
     await reach();
@@ -479,11 +454,13 @@ export function phoneFavourites(
     await device.key(ESCAPE);
     await sleep(STEP_MS);
 
-    let found = await shown();
+    let { image, lines } = await look();
+    let found = panelOf(lines, image);
 
     if (found !== null && found.view !== view) {
       await tap(centre(found.toggle));
-      found = await shown();
+      ({ image, lines } = await look());
+      found = panelOf(lines, image);
     }
 
     if (found?.view !== view) {
