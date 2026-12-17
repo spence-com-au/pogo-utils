@@ -349,8 +349,9 @@ export function phoneFavourites(
     await sleep(STEP_MS);
   };
 
-  const look = async () => {
-    const image = await settled(device);
+  /** The screen and what OCR reads off it, once it has stopped moving unless `settle` is false. */
+  const look = async (settle = true) => {
+    const image = settle ? await settled(device) : await device.screenshot();
 
     size = [image.width, image.height];
 
@@ -485,7 +486,10 @@ export function phoneFavourites(
 
     // Six steps at most, as the Pokédex walk's `toList` takes, each tap made only on a screen known to be for it.
     for (let attempt = 0; attempt < 6; attempt++) {
-      const { image, lines } = await look();
+      // The first look is one screenshot: nothing has been tapped yet for it to wait out, and the map a send usually
+      // starts from moves of itself, so it never settles and pays for every attempt, 1.6s on a Pixel 8 Pro. A screen
+      // caught changing costs no more than a step, each tap being looked at again once the screen has stopped.
+      const { image, lines } = await look(attempt > 0);
 
       if (findLine(lines, /^eggs$/) !== undefined) {
         reached = true;
