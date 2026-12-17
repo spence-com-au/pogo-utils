@@ -193,6 +193,19 @@ export class Device {
   }
 
   /**
+   * Whether the keyboard is up, for a text box having taken focus: `mInputShown` in `dumpsys input_method`, which read
+   * as `uiautomator dump` did on all nine opens of the game's storage search box on a Pixel 8 Pro, in 0.3s against the
+   * dump's 2.2s. The dump runs to 960 KB there, so the line is picked out on the phone; `grep` finding none exits 1.
+   */
+  async keyboard(): Promise<boolean> {
+    const line = new TextDecoder().decode(
+      await this.#shell('dumpsys', 'input_method', '|', 'grep', 'mInputShown=', '||', 'true'),
+    );
+
+    return line.includes('mInputShown=true');
+  }
+
+  /**
    * One file off the phone, `cat` over the shell so its exit status comes back: shell protocol 2 carries it where
    * `exec-out` does not, so a file the phone does not have fails here rather than reading back as `cat`'s own `No such
    * file` for the caller to tell from the real thing. The shell is a raw one — a command with no `-t` asks for none,

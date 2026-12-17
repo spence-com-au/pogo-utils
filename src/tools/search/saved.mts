@@ -6,8 +6,8 @@
  * **The full string comes from the input bar, not the tile.** A favourite's tile cuts its label short (`costume & …`)
  * and Unity draws it, so `uiautomator dump` sees none of the panel. Tapping a tile runs its search and puts it in the
  * box, though, and with the box focused the game raises Android's own input bar, an `EditText` the dump reads in full:
- * all 80 characters of `t07 & costume & !shiny & …` came back on `fixtures/focused.xml`. The same bar is how the walk
- * knows it reached the box at all.
+ * all 80 characters of `t07 & costume & !shiny & …` came back on `fixtures/focused.xml`. The dump takes 2.2s, so where
+ * the walk only needs to know it reached the box, it asks whether the keyboard is up instead.
  *
  * **The rest is read off the screen.** The panel's tiles are the one teal (`TILE`), and which of them are favourites is
  * told by the headers either side: `See More` or `See Less` above, and the next section's name below. `Favorite` and
@@ -246,8 +246,16 @@ const BELOW = { pokemon: 0.277, nameBox: 0.0624, nameOk: 0.153 } as const;
 /** How long a tile is held to save it or to open its sheet: the toast came about a second into a 1.5s hold. */
 const HOLD_MS = 1500;
 
-/** How long each tap is given to land before the next, the game animating every one. */
-const STEP_MS = 1200;
+/**
+ * How long each tap is given to land before the next. Short, because what follows a tap waits on the game itself: a
+ * look until the screen stops moving, and the input bar's dump until the window is idle. A read of eight favourites on
+ * a Pixel 8 Pro took 86s at this against 131s at 1200.
+ */
+const STEP_MS = 400;
+
+/** How long the search box is given to raise the keyboard after a tap, and how often it is asked meanwhile. */
+const KEYBOARD_WAIT_MS = 2000;
+const KEYBOARD_POLL_MS = 250;
 
 /** Android's Escape, which drops the keyboard and its input bar and leaves the panel beneath them up. */
 const ESCAPE = 111;
@@ -442,8 +450,14 @@ export function phoneFavourites(
     await tap(at(AT.clear));
     await tap(at(AT.box));
 
-    if ((await bar()) === null) {
-      throw new Error('the storage search box did not open. Leave Pokémon GO on the map and send again.');
+    // Escape with no keyboard to drop is Back, so it is pressed only once the box has raised one. Asked again for a
+    // while, since a slower phone raises it later than a Pixel 8 Pro.
+    for (let waited = 0; !(await device.keyboard()); waited += KEYBOARD_POLL_MS) {
+      if (waited >= KEYBOARD_WAIT_MS) {
+        throw new Error('the storage search box did not open. Leave Pokémon GO on the map and send again.');
+      }
+
+      await sleep(KEYBOARD_POLL_MS);
     }
 
     await device.key(ESCAPE);

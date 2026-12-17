@@ -9,7 +9,8 @@ import type { Process } from '../core/browser/webusb.js';
 import { fixture } from '../testing/fixture.mts';
 import { create, report, write } from '../core/touchscreen.mts';
 import { answeringShell, stream } from './demo.js';
-import { battlePhone, heldShell } from './phone.js';
+import { heldShell } from '../core/browser/held-shell.js';
+import { battlePhone } from './phone.js';
 import { FakeChunk, FakeDecoder, fakeConnection } from './test-phone.js';
 
 const H264 = fixture(new URL('../tools/battle/fixtures/charge.h264', import.meta.url));
