@@ -26,6 +26,9 @@ export interface HeldShell {
   shell(args: readonly string[]): Promise<Uint8Array>;
   close(): void;
 
+  /** Whether it still takes commands: false once it has failed, ended or been closed, and from that moment on. */
+  open(): boolean;
+
   /** What the shell wrote to its stdout, as it comes. */
   output(chunk: Uint8Array): void;
 
@@ -134,6 +137,7 @@ export function holdShell(pipe: Pipe, name: string): HeldShell {
 
   return {
     shell,
+    open: () => dead === undefined && !closing,
     close: () => {
       closing = true;
       pipe.end();

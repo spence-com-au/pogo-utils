@@ -253,6 +253,10 @@ const HOLD_MS = 1500;
  */
 const STEP_MS = 400;
 
+/** How long the search box is given to raise the keyboard after a tap, and how often it is asked meanwhile. */
+const KEYBOARD_WAIT_MS = 2000;
+const KEYBOARD_POLL_MS = 250;
+
 /** Android's Escape, which drops the keyboard and its input bar and leaves the panel beneath them up. */
 const ESCAPE = 111;
 
@@ -446,9 +450,14 @@ export function phoneFavourites(
     await tap(at(AT.clear));
     await tap(at(AT.box));
 
-    // Escape with no keyboard to drop is Back, so it is pressed only once the box has raised one.
-    if (!(await device.keyboard())) {
-      throw new Error('the storage search box did not open. Leave Pokémon GO on the map and send again.');
+    // Escape with no keyboard to drop is Back, so it is pressed only once the box has raised one. Asked again for a
+    // while, since a slower phone raises it later than a Pixel 8 Pro.
+    for (let waited = 0; !(await device.keyboard()); waited += KEYBOARD_POLL_MS) {
+      if (waited >= KEYBOARD_WAIT_MS) {
+        throw new Error('the storage search box did not open. Leave Pokémon GO on the map and send again.');
+      }
+
+      await sleep(KEYBOARD_POLL_MS);
     }
 
     await device.key(ESCAPE);

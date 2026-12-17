@@ -48,12 +48,15 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
 
   // Every shell command through one `sh` held open, as a battle sends them: a process apiece cost some 40ms more a
   // command, over the hundred-odd a read of eight favourites sends. The screenshot stays a process of its own, binary.
+  // Once the shell has failed, as a command unanswered for 30s fails it, each command is a process again, so the walk
+  // back to the map after the failure can still run.
   const held = await heldShell(phone);
+  const shell = (args: readonly string[]) => (held.open() ? held.shell(args) : phone.transport.shell(args));
   const engine = wasmEngine(location.href);
 
   useEngine(engine);
 
-  const favourites = phoneFavourites(new Device({ ...phone.transport, shell: held.shell }));
+  const favourites = phoneFavourites(new Device({ ...phone.transport, shell }));
 
   return {
     favourites,
