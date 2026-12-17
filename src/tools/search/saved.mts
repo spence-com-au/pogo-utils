@@ -52,6 +52,9 @@ const TILE_SHADE = { least: 0.8, most: 1.1 } as const;
 
 const TILE_SUM = TILE.reduce((sum, channel) => sum + channel, 0);
 
+/** How wide and tall a tile is, as a fraction of the screen's width: 170 of 1008 pixels on a Pixel 8 Pro. */
+const TILE_SIZE = 0.17;
+
 const isTile = (image: Image, x: number, y: number) => {
   const colour = rgb(image, x, y);
   const shade = colour.reduce((sum, channel) => sum + channel, 0) / TILE_SUM;
@@ -179,23 +182,31 @@ export interface Bar {
 
   /** The middle of the bar's OK button, which submits what it holds. */
   ok: Point;
+
+  /** The bar's top edge, above which the panel under the box is still in sight. */
+  top: number;
 }
+
+/** A view's `[left, top, right, bottom]`, from its dump's `bounds="[l,t][r,b]"`. */
+const boundsOf = (node: ReadonlyMap<string, string> | undefined) =>
+  /\[(\d+),(\d+)\]\[(\d+),(\d+)\]/
+    .exec(node?.get('bounds') ?? '')
+    ?.slice(1)
+    .map(Number);
 
 /** The game's input bar in `xml`, or null where none is up. */
 export function barOf(xml: string, pkg: string): Bar | null {
   const ours = nodesOf(xml).filter((node) => node.get('package') === pkg);
   const field = ours.find((node) => node.get('class') === 'android.widget.EditText');
   const button = ours.find((node) => node.get('class') === 'android.widget.Button' && node.get('text') === 'OK');
-  const [, left, top, right, bottom] = /\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(button?.get('bounds') ?? '') ?? [];
+  const [, fieldTop] = boundsOf(field) ?? [];
+  const [left = 0, top = 0, right = 0, bottom] = boundsOf(button) ?? [];
 
-  if (field === undefined || bottom === undefined) {
+  if (field === undefined || fieldTop === undefined || bottom === undefined) {
     return null;
   }
 
-  return {
-    text: field.get('text') ?? '',
-    ok: [(Number(left) + Number(right)) / 2, (Number(top) + Number(bottom)) / 2],
-  };
+  return { text: field.get('text') ?? '', ok: [(left + right) / 2, (top + bottom) / 2], top: fieldTop };
 }
 
 /** The most a favourite's name holds: the game's Set Search Name box takes no 13th character. */
@@ -290,10 +301,11 @@ export function phoneFavourites(
 
   const at = ([x, y]: readonly [number, number]): Point => [x * size[0], y * size[1]];
 
-  const tap = async (point: Point) => {
+  /** Taps `point`, then gives it `STEP_MS` to land, or `wait` where what comes next waits on the game itself. */
+  const tap = async (point: Point, wait = STEP_MS) => {
     await inFront();
     await device.tap(point);
-    await sleep(STEP_MS);
+    await sleep(wait);
   };
 
   const hold = async (point: Point) => {
@@ -311,6 +323,20 @@ export function phoneFavourites(
   };
 
   const bar = async () => barOf(await device.views(), config.package);
+
+  /**
+   * Waits for the search box just tapped to raise the keyboard, asking again for a while, since a slower phone raises
+   * it later than a Pixel 8 Pro, and throws where it never does.
+   */
+  const raised = async () => {
+    for (let waited = 0; !(await device.keyboard()); waited += KEYBOARD_POLL_MS) {
+      if (waited >= KEYBOARD_WAIT_MS) {
+        throw new Error('the storage search box did not open. Leave Pokémon GO on the map and send again.');
+      }
+
+      await sleep(KEYBOARD_POLL_MS);
+    }
+  };
 
   /**
    * Types `text` into the input bar in place of whatever it holds, and submits it once the bar holds exactly that.
@@ -345,7 +371,7 @@ export function phoneFavourites(
       }
     }
 
-    await typed(text);
+    mistyped(held, text);
     await tap(before.ok);
   };
 
@@ -360,16 +386,17 @@ export function phoneFavourites(
     }
   };
 
-  /** Fails unless the input bar, or the search box reopened on it, holds `text`. */
-  const typed = async (text: string) => {
-    const got = (await bar())?.text;
-
+  /** Fails unless `got`, what the input bar was read to hold, is `text`. */
+  const mistyped = (got: string, text: string) => {
     if (got !== text) {
       throw new Error(
-        `the phone's keyboard typed ${JSON.stringify(got ?? '')} for ${JSON.stringify(text)}; turn off its autocorrect`,
+        `the phone's keyboard typed ${JSON.stringify(got)} for ${JSON.stringify(text)}; turn off its autocorrect`,
       );
     }
   };
+
+  /** Fails unless the input bar, or the search box reopened on it, holds `text`. */
+  const typed = async (text: string) => mistyped((await bar())?.text ?? '', text);
 
   /** Names the favourite whose tile is at `tile`, through its Manage sheet's Rename. */
   const rename = async (tile: Point, name: string) => {
@@ -448,18 +475,10 @@ export function phoneFavourites(
   const panel = async (view: Panel['view']): Promise<Panel> => {
     await reach();
     await tap(at(AT.clear));
-    await tap(at(AT.box));
+    await tap(at(AT.box), 0);
 
-    // Escape with no keyboard to drop is Back, so it is pressed only once the box has raised one. Asked again for a
-    // while, since a slower phone raises it later than a Pixel 8 Pro.
-    for (let waited = 0; !(await device.keyboard()); waited += KEYBOARD_POLL_MS) {
-      if (waited >= KEYBOARD_WAIT_MS) {
-        throw new Error('the storage search box did not open. Leave Pokémon GO on the map and send again.');
-      }
-
-      await sleep(KEYBOARD_POLL_MS);
-    }
-
+    // Escape with no keyboard to drop is Back, so it is pressed only once the box has raised one.
+    await raised();
     await device.key(ESCAPE);
     await sleep(STEP_MS);
 
@@ -492,21 +511,33 @@ export function phoneFavourites(
 
   return {
     async read(signal) {
-      const count = (await favourites()).length;
+      let tiles = await favourites();
+      const count = tiles.length;
       const queries: string[] = [];
+      let last: Bar | null = null;
 
-      for (let i = 0; i < count; i++) {
-        signal?.throwIfAborted();
-
-        const tiles = await favourites();
+      const tileAt = (i: number) => {
         const tile = tiles[i];
 
         if (tiles.length !== count || tile === undefined) {
           throw new Error('the favourite searches changed while they were being read');
         }
 
+        return tile;
+      };
+
+      /** The tiles looked at again the long way, back through an empty box with the keyboard down. */
+      const again = async () => {
+        await device.key(ESCAPE);
+        await sleep(STEP_MS);
+        tiles = await favourites();
+      };
+
+      /** What the favourite whose tile is at `tile` holds: its search run, and the box opened on it. */
+      const readAt = async (tile: Point) => {
         await tap(tile);
-        await tap(at(AT.box));
+        await tap(at(AT.box), 0);
+        await raised();
 
         const read = await bar();
 
@@ -514,7 +545,32 @@ export function phoneFavourites(
           throw new Error('a favourite search could not be read back');
         }
 
+        return read;
+      };
+
+      for (let i = 0; i < count; i++) {
+        signal?.throwIfAborted();
+
+        // With the box open the panel stays up above the keyboard, so a tile clear of the bar is tapped straight off
+        // the last read, rather than the long way round; one the keyboard covers is reached the long way.
+        if (last !== null && tileAt(i)[1] + (TILE_SIZE / 2) * size[0] > last.top) {
+          await again();
+        }
+
+        let read = await readAt(tileAt(i));
+
+        // A tap the phone dropped leaves the last search in the box, so a repeat is read again the long way before it
+        // is believed: the game holds a duplicate as readily as any other search.
+        if (last !== null && read.text === last.text) {
+          await again();
+          read = await readAt(tileAt(i));
+        }
+
         queries.push(read.text);
+        last = read;
+      }
+
+      if (last !== null) {
         await device.key(ESCAPE);
         await sleep(STEP_MS);
       }
@@ -526,13 +582,15 @@ export function phoneFavourites(
       const before = (await favourites()).length;
 
       await tap(at(AT.clear));
-      await tap(at(AT.box));
+      await tap(at(AT.box), 0);
+      await raised();
 
       try {
         await enter(query);
 
         // What the box ran is what Recent keeps, so it is read back once more before it is saved.
-        await tap(at(AT.box));
+        await tap(at(AT.box), 0);
+        await raised();
         await typed(query);
       } catch (error) {
         throw new Error(`${query} was not saved: ${(error as Error).message}, and send again`, { cause: error });

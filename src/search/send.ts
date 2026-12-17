@@ -61,10 +61,10 @@ export function outgoing(own: readonly OwnFilter[], hidden: readonly string[], o
 const WALK_SECONDS = 30;
 
 /**
- * Seconds reading a favourite the game holds takes, counted for each filter sent, which the game may hold already: five
- * took 94.
+ * Seconds reading a favourite the game holds takes, counted for each filter sent, which the game may hold already: eight
+ * took 40, the walk in and out included.
  */
-const READ_SECONDS = 15;
+const READ_SECONDS = 4;
 
 /**
  * Seconds a save takes: typing the search, holding its Recent tile and naming it. Apex took 84, Nundo 79 and Legacy
