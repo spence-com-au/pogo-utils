@@ -36,15 +36,18 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
 
   // Through `loadChunk`, as every chunk the site fetches late is: a tab left open across a deploy reloads once onto the
   // new build, before anything has touched the phone.
-  const [{ Device }, { phoneFavourites }, { useEngine }, { wasmEngine }, { heldShell }] = await loadChunk(() =>
-    Promise.all([
-      import('../core/adb.mts'),
-      import('../tools/search/saved.mts'),
-      import('../core/ocr.mts'),
-      import('../core/browser/ocr.js'),
-      import('../core/browser/held-shell.js'),
-    ]),
-  );
+  const [{ Device }, { phoneFavourites }, { useEngine }, { wasmEngine }, { heldShell }, { viewsOf }, views] =
+    await loadChunk(() =>
+      Promise.all([
+        import('../core/adb.mts'),
+        import('../tools/search/saved.mts'),
+        import('../core/ocr.mts'),
+        import('../core/browser/ocr.js'),
+        import('../core/browser/held-shell.js'),
+        import('../tools/adb/views.mts'),
+        import('../tools/adb/views/Views.dex'),
+      ]),
+    );
 
   // Every shell command through one `sh` held open, as a battle sends them: a process apiece cost some 40ms more a
   // command, over the hundred-odd a read of eight favourites sends. The screenshot stays a process of its own, binary.
@@ -56,7 +59,9 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
 
   useEngine(engine);
 
-  const favourites = phoneFavourites(new Device({ ...phone.transport, shell }));
+  const favourites = phoneFavourites(new Device({ ...phone.transport, shell }), {
+    views: () => viewsOf({ shell }, views.default),
+  });
 
   return {
     favourites,

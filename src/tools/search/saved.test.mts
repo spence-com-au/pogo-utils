@@ -61,10 +61,11 @@ test.each(['manage.png', 'menu.png', 'rename.png'])('no panel on %s', async (fil
   expect(await panel(file)).toBeNull();
 });
 
-test("the input bar's whole string, escapes undone, and its OK", () => {
+test("the input bar's whole string, escapes undone, its OK and its top", () => {
   expect(barOf(fixture('focused.xml').toString(), GAME)).toEqual({
     text: 't07 & costume & !shiny & !lucky & !shadow & !purified & !legendary & !mythical',
     ok: [893, 1345],
+    top: 1294,
   });
 });
 
