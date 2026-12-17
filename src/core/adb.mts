@@ -291,7 +291,7 @@ export class Device {
   }
 }
 
-export const KEY = { BACK: 4, ENTER: 66, DEL: 67, MOVE_END: 123 } as const;
+export const KEY = { BACK: 4, ENTER: 66, DEL: 67, MOVE_HOME: 122, MOVE_END: 123 } as const;
 
 /**
  * How many backspaces clear the game's battle-party search box — one number on purpose, the box having no length of

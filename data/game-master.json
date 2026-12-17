@@ -18811,7 +18811,8 @@
       ],
       "family": "FAMILY_SNORUNT",
       "evolutions": [],
-      "shadowOnly": false
+      "shadowOnly": false,
+      "tempEvolutions": [1]
     },
     {
       "dex": 479,
@@ -41475,6 +41476,7 @@
     { "name": "Night Shade+", "fast": false },
     { "name": "Discharge+", "fast": false },
     { "name": "Brave Bird+", "fast": false },
+    { "name": "Weather Ball+", "fast": false },
     { "name": "Ominous Wind+", "fast": false },
     { "name": "Seed Bomb+", "fast": false },
     { "name": "Mystical Fire+", "fast": false },
@@ -46221,6 +46223,36 @@
       "tempEvolution": 1
     },
     {
+      "dex": 478,
+      "species": "Mega Froslass",
+      "form": null,
+      "costume": false,
+      "icon": null,
+      "shiny": null,
+      "types": ["Ice", "Ghost"],
+      "attack": 289,
+      "defense": 194,
+      "stamina": 172,
+      "heights": null,
+      "candyKm": 3,
+      "moves": [
+        { "name": "Powder Snow", "fast": true },
+        { "name": "Hex", "fast": true },
+        { "name": "Avalanche", "fast": false },
+        { "name": "Crunch", "fast": false },
+        { "name": "Shadow Ball", "fast": false },
+        { "name": "Triple Axel", "fast": false },
+        { "name": "Frustration", "fast": false, "special": true },
+        { "name": "Return", "fast": false, "special": true },
+        { "name": "Weather Ball+", "fast": false }
+      ],
+      "family": "FAMILY_SNORUNT",
+      "evolutions": [],
+      "shadowOnly": false,
+      "tempEvolution": 1,
+      "megaMove": "Weather Ball+"
+    },
+    {
       "dex": 531,
       "species": "Mega Audino",
       "form": null,
@@ -47443,6 +47475,7 @@
       "turns": 1,
       "buffs": { "chance": 1, "ownDefense": -3 }
     },
+    "Weather Ball+": { "type": "Ice", "power": 50, "energy": -35, "turns": 1 },
     "Ominous Wind+": {
       "type": "Ghost",
       "power": 50,

@@ -43,8 +43,25 @@ const TILE_SLACK = 16;
  */
 const TILE_WIDTH = 0.08;
 
-const isTile = (image: Image, x: number, y: number) =>
-  rgb(image, x, y).every((channel, i) => Math.abs(channel - (TILE[i] as number)) <= TILE_SLACK);
+/**
+ * How much darker or lighter than `TILE` a tile may be drawn. The Pixel 8 Pro sometimes draws the whole game 12%
+ * darker, its tiles at 44,125,130 in `fixtures/expanded-dimmed.png`, so the teal is matched at the brightness it is
+ * drawn at.
+ */
+const TILE_SHADE = { least: 0.8, most: 1.1 } as const;
+
+const TILE_SUM = TILE.reduce((sum, channel) => sum + channel, 0);
+
+const isTile = (image: Image, x: number, y: number) => {
+  const colour = rgb(image, x, y);
+  const shade = colour.reduce((sum, channel) => sum + channel, 0) / TILE_SUM;
+
+  return (
+    shade >= TILE_SHADE.least &&
+    shade <= TILE_SHADE.most &&
+    colour.every((channel, i) => Math.abs(channel - (TILE[i] as number) * shade) <= TILE_SLACK)
+  );
+};
 
 /**
  * The centres of the search tiles between `top` and `bottom`, in rows from the top and left to right within a row, the
@@ -181,6 +198,32 @@ export function barOf(xml: string, pkg: string): Bar | null {
   };
 }
 
+/** The most a favourite's name holds: the game's Set Search Name box takes no 13th character. */
+const NAME_LENGTH = 12;
+
+/**
+ * `name` as the game can hold it: whole where it fits, else cut at the last word that does, `Safe to transfer` named
+ * `Safe to`, and cut short only where its first word is too long by itself.
+ */
+export function fitName(name: string): string {
+  if (name.length <= NAME_LENGTH) {
+    return name;
+  }
+
+  const cut = name.slice(0, NAME_LENGTH + 1).lastIndexOf(' ');
+
+  return (cut > 0 ? name.slice(0, cut) : name.slice(0, NAME_LENGTH)).trimEnd();
+}
+
+/**
+ * `text` cut so that each piece ends on a word: `lugia`, `,ho`, `-oh`, ` & shadow`. The phone's keyboard corrects a
+ * word as the space, `&` or `-` after it is typed, as it once made `ho-oh` `no-one`, so the walk types these from the
+ * last, each at the start of what is there: no piece is ever typed behind a word.
+ */
+export function pieces(text: string): string[] {
+  return text.match(/[^a-z\d]*[a-z\d]+|[^a-z\d]+$/gi) ?? [];
+}
+
 /**
  * Where the walk taps with nothing on the screen to find the control by, as fractions of the screen's width and height
  * on the Pixel 8 Pro's 1008x2244 it was measured on. Storage's search box, the `×` that clears it and the `<` that
@@ -280,15 +323,20 @@ export function phoneFavourites(
       throw new Error('the game raised no keyboard for its search box');
     }
 
-    // Typed twice at most: the correction came and went between runs of the same walk, so a second go mostly lands.
-    // Each clear is as long as what the bar holds, which before a second go is a whole search, Legacy moves' 600 and
-    // more.
+    // Typed twice at most, the second time back to front. Each clear is as long as what the bar holds, which before
+    // a second go is a whole search, Legacy moves' 600 and more.
     let held = before.text;
 
     for (let attempt = 0; ; attempt++) {
       await inFront();
       await device.key(KEY.MOVE_END, ...Array<number>(held.length + CLEAR_MARGIN).fill(KEY.DEL));
-      await device.type(text);
+
+      if (attempt === 0) {
+        await device.type(text);
+      } else {
+        await backwards(text);
+      }
+
       held = (await bar())?.text ?? '';
 
       if (attempt === 1 || held === text) {
@@ -298,6 +346,17 @@ export function phoneFavourites(
 
     await typed(text);
     await tap(before.ok);
+  };
+
+  /** Types `text` a piece at a time from its end, each piece at the start of the bar, so its keyboard corrects none. */
+  const backwards = async (text: string) => {
+    for (const [index, piece] of pieces(text).reverse().entries()) {
+      if (index > 0) {
+        await device.key(KEY.MOVE_HOME);
+      }
+
+      await device.type(piece);
+    }
   };
 
   /** Fails unless the input bar, or the search box reopened on it, holds `text`. */
@@ -332,7 +391,7 @@ export function phoneFavourites(
     const [x, y] = centre(title);
 
     await tap([x, y + BELOW.nameBox * size[1]]);
-    await enter(name);
+    await enter(fitName(name));
     await tap([x, y + BELOW.nameOk * size[1]]);
   };
 

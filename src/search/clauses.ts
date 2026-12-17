@@ -28,7 +28,8 @@
  * normal form and De Morgan is the reader's own doing. The one negation written here is a new pill, the species
  * `bySpecies` rules out.
  *
- * The one pill written as something else is an atom the game has a term for, which `inGameTerms` writes as that term.
+ * Two kinds of pill are written as something else, both by `inGameTerms`: an atom the game has a term for, written as
+ * that term, and a ruled-out IV span, written as the spans left over because the game ignores the `!` on one.
  */
 
 import { ATOMS, atomsIn, NATIVE, type Native } from './atoms.js';
@@ -103,7 +104,7 @@ const IGNORES_NEGATION = 'the game ignores a negation on an IV term, so this ask
  * The buddy level is the third and the one that is not a quirk of the term itself: the same reference records that a
  * level search "will only return current buddy" where the game has failed to load, citing `https://redd.it/1hdfboq`.
  * That is a state rather than a spelling, so it reaches the positive form too — it is named here because the negative
- * is where it costs something, *Safe to transfer* ruling out the one Pokémon in hand instead of all with a buddy level.
+ * is where it costs something, *Safe to transfer* ruling out the one Pokémon in hand instead of every Best Buddy.
  *
  * Which is a choice rather than an oversight, and the asymmetry is in what the reader can see. A positive `buddy2-`
  * under that state answers with the one Pokémon in hand, and a list of one where a reader expected their Good Buddies
@@ -114,6 +115,9 @@ const IGNORES_NEGATION = 'the game ignores a negation on an IV term, so this ask
  * None of the three is this page's doing — the one negation made between here and the string is a species', in
  * `bySpecies`. They are named because this page's output ends up in a mass transfer, where a term that means its own
  * opposite is worth a sentence.
+ *
+ * A ruled-out IV span never reaches the game as one, `flipped` writing it as the spans left over. So the IV rows here
+ * catch only a name pill spelling an IV term, which a link can carry where the box would have read a span.
  */
 const MISHANDLED = [
   { pattern: spanOf('ivattack', false), note: IGNORES_NEGATION },
@@ -174,12 +178,41 @@ export interface Written {
 /** `NATIVE`'s rows for each atom, in the order the table lists them. */
 const NATIVE_BY_ATOM = new Map<string, Native[]>();
 
+/** `NATIVE`'s rows for each range their pills search, in the order the table lists them: the IV bars, 0 to 4. */
+const NATIVE_BY_RANGE = new Map<string, Native[]>();
+
 for (const row of NATIVE) {
   NATIVE_BY_ATOM.set(row.atom, [...(NATIVE_BY_ATOM.get(row.atom) ?? []), row]);
+
+  if (row.pill.kind === 'range') {
+    NATIVE_BY_RANGE.set(row.pill.id, [...(NATIVE_BY_RANGE.get(row.pill.id) ?? []), row]);
+  }
 }
 
-/** Whether the game gets a negation of this pill wrong, as `MISHANDLED` records. */
+/** Whether the game gets a negation of this pill wrong, as `MISHANDLED` records, read off the pill without one. */
 const misread = (leaf: Leaf) => MISHANDLED.some(({ pattern }) => pattern.test(written(leaf)));
+
+/**
+ * Rows `first` to `final` as pills: a range writes them as one span, open at an end `below` or `above` leaves open,
+ * while terms are listed.
+ */
+function run(rows: readonly Native[], first: number, final: number, below = false, above = false): Leaf[] {
+  const low = rows[first]?.pill;
+  const high = rows[final]?.pill;
+
+  return low?.kind === 'range' && high?.kind === 'range'
+    ? [{ ...low, from: below ? null : low.from, to: above ? null : high.to }]
+    : rows.slice(first, final + 1).map((row) => row.pill);
+}
+
+/**
+ * The rows either side of rows `start` to `end`, as pills: what ruling those out leaves, written for where the game
+ * gets the negation itself wrong. Empty where the run takes in every row, so a caller checks that first.
+ */
+const around = (rows: readonly Native[], start: number, end: number): Leaf[] => [
+  ...(start > 0 ? run(rows, 0, start - 1) : []),
+  ...(end < rows.length - 1 ? run(rows, end + 1, rows.length - 1) : []),
+];
 
 /**
  * An atom as the game's own pills, which are one clause's alternatives, or null where the game has nothing that finds
@@ -222,18 +255,8 @@ function nativeOf(leaf: AtomLeaf): Leaf[] | null {
     return null;
   }
 
-  // The rows from `first` to `final` as pills: a range writes them as one span, open at an end the atom leaves open,
-  // while terms are listed.
-  const run = (first: number, final: number, below: boolean, above: boolean): Leaf[] => {
-    const low = rows[first]?.pill;
-    const high = rows[final]?.pill;
-
-    return low?.kind === 'range' && high?.kind === 'range'
-      ? [{ ...low, from: below ? null : low.from, to: above ? null : high.to }]
-      : rows.slice(first, final + 1).map((row) => row.pill);
-  };
-
-  const pills = run(start, end, asked.from === null, asked.before === null);
+  // Open at an end the atom leaves open.
+  const pills = run(rows, start, end, asked.from === null, asked.before === null);
 
   if (pills.some((pill) => whole(pill) || leafText(pill) === null)) {
     return null;
@@ -249,16 +272,14 @@ function nativeOf(leaf: AtomLeaf): Leaf[] | null {
     return [{ ...one, negated: true }];
   }
 
-  // The rows either side of the run, which the shortcut above has already made sure leave something.
-  const lower = start > 0 ? run(0, start - 1, false, false) : [];
-  const upper = end < last ? run(end + 1, last, false, false) : [];
-
-  return [...lower, ...upper];
+  // The shortcut above has already made sure the run leaves something.
+  return around(rows, start, end);
 }
 
 /**
- * The tree with each atom `nativeOf` can write as the game's own pills: one pill in the atom's place, or an `any` of
- * them, which goes in flat where the atom sat in an `any` already. Every other part stays as it is.
+ * The tree with each atom `nativeOf` can write as the game's own pills, and each ruled-out IV span as the spans
+ * `flipped` leaves over: one pill in its place, or an `any` of them, which goes in flat where it sat in an `any`
+ * already. Every other part stays as it is.
  *
  * Rewritten on the tree rather than on the clauses so that Compact, which only ever reads the tree, sees these pills
  * as it sees typed ones: `iv(..44)` is `0*,1*,2*,3*`, which it folds into `!4*`. And the clauses come out the same in
@@ -269,9 +290,36 @@ function nativeOf(leaf: AtomLeaf): Leaf[] | null {
  */
 export const inGameTerms = (node: Node, filters: Lookup = lookup()): Node => rewrite(expanded(node, filters));
 
+/**
+ * A ruled-out IV span as the bars left over, written as `nativeOf` writes a ruled-out IV atom, since the game ignores
+ * the negation on the span itself (`MISHANDLED`): `!4attack` is `0-3attack` as `!attack(15)` is, and `!1-3defense` is
+ * `0defense,4defense`. Two ends filled the wrong way round are the span the boxes swap them into.
+ *
+ * Null for every other pill, and for a span taking in every bar, which rules out every Pokémon and goes out as it came
+ * in, caveat and all: there is no span the game reads as nothing.
+ */
+function flipped(leaf: Leaf): Leaf[] | null {
+  const rows = leaf.kind === 'range' ? NATIVE_BY_RANGE.get(leaf.id) : undefined;
+
+  if (leaf.kind !== 'range' || !leaf.negated || rows === undefined || !misread({ ...leaf, negated: false })) {
+    return null;
+  }
+
+  const { from, to } = leaf;
+  const last = rows.length - 1;
+  const at = (bar: number) => rows.findIndex(({ pill }) => pill.kind === 'range' && pill.from === bar);
+  const start = from == null ? 0 : at(Math.min(from, to ?? from));
+  const end = to == null ? last : at(Math.max(to, from ?? to));
+
+  return start < 0 || end < 0 || (start === 0 && end === last) ? null : around(rows, start, end);
+}
+
+/** Whether `rewrite` turns any ruled-out IV span in the tree into the spans left over. */
+const flips = (node: Node): boolean => (isGroup(node) ? node.parts.some(flips) : flipped(node) !== null);
+
 function rewrite(node: Node): Node {
   if (!isGroup(node)) {
-    const pills = (node.kind === 'atom' ? nativeOf(node) : null) ?? [node];
+    const pills = (node.kind === 'atom' ? nativeOf(node) : flipped(node)) ?? [node];
     const [only] = pills;
 
     return pills.length === 1 && only !== undefined ? only : group('any', pills);
@@ -840,8 +888,9 @@ export function clausesOf(node: Node, filters: Lookup = lookup()): Written {
   const kept = spreadOut(node);
 
   // The game's clauses come from the tree with its terms written in, so a term that now repeats one beside it is
-  // tidied as any would be: `iv(45)` next to a `4*` the reader typed is one alternative.
-  const game = local.length === atoms.length && !refers ? kept : spreadOut(rewrite(resolved));
+  // tidied as any would be: `iv(45)` next to a `4*` the reader typed is one alternative. The box keeps a ruled-out IV
+  // span as the reader placed it, and the game is sent the spans left over.
+  const game = local.length === atoms.length && !refers && !flips(resolved) ? kept : spreadOut(rewrite(resolved));
 
   if (kept === null || game === null) {
     return {

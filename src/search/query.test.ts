@@ -24,7 +24,7 @@ import {
 } from './query.js';
 import { layoutOf } from './layout.js';
 import { current } from './optimise.js';
-import { group, isGroup, leafText, NESTING, type Node } from './tree.js';
+import { group, isGroup, NESTING, type Node } from './tree.js';
 import { BUILT_IN_FILTERS, RANGES, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
 
 /** A state as the page would have it, with only the part a test is about spelled out. */
@@ -102,53 +102,30 @@ test('a query too wide to write says so and composes nothing', () => {
   expect(compose(state(all(yes('shiny')))).error).toBeNull();
 });
 
-test('Safe to transfer is everything it names, ruled out', () => {
+test('Safe to transfer carries the buddy caveat and no other, so each IV span it rules out goes as the bars left over', () => {
   const builtIn = BUILT_IN_FILTERS.find(({ id }) => id === 'transfer');
 
-  if (!builtIn || !('exclude' in builtIn)) {
-    throw new Error('`terms.js` carries no Safe to transfer built-in filter of exclusions');
+  if (!builtIn) {
+    throw new Error('`terms.js` carries no Safe to transfer built-in filter');
   }
 
-  expect(builtIn.exclude.length).toBeGreaterThan(0);
-
-  const tree = builtInTree(builtIn);
-  const parts = isGroup(tree) ? tree.parts : [];
-
-  expect(isGroup(tree) && tree.junction).toBe('all');
-  expect(parts.length).toBe(builtIn.exclude.length);
-
   /*
-   * Every exclusion writes something: an id naming no term and a span naming no range both answer null here, and
-   * either would drop out of the clauses in silence, which is the one failure a list of exclusions cannot show.
+   * The game ignores a negation on an IV term, so a `!4attack` keeping a high-IV Pokémon would put it on the list
+   * instead. `clauses.js` sends each one as the bars left over and names any it cannot, so the caveats being the buddy
+   * level's alone is what says every IV span the high-IV groups rule out reached the game as bars it reads.
+   *
+   * And the buddy caveat pinned here rather than only where the pattern is: `clauses.test.js` drives the pattern
+   * through names a reader typed, which leaves the spelling this built-in filter composes untested, and this is the one
+   * string the page says costs a shiny.
    */
-  expect(parts.filter((part) => isGroup(part) || leafText(part) === null)).toEqual([]);
-
-  const { query, mishandled } = compose(state(tree));
-
-  expect(query.split(' & ').every((clause) => clause.startsWith('!'))).toBe(true);
-
-  /*
-   * Which buddy span it is matters: `buddy0-` would rule out the whole of storage, and `buddy2-` would offer the ones
-   * buddied once and never levelled up as safe to transfer. The open end is the clause the writer composes for a span
-   * with no ceiling, and the phrase list reads `buddy1-` as "all pokemon you've previously buddied" — so it is matched
-   * as a whole clause rather than as a substring, which `!buddy1-4` would satisfy while meaning something else.
-   */
-  expect(query.split(' & ')).toContain('!buddy1-');
-
-  /*
-   * And the caveat that clause carries, pinned here rather than only where the pattern is: `clauses.test.js` drives the
-   * pattern through names a reader typed, which leaves the spelling the built-in filter actually composes untested. The
-   * two halves fail apart — a change to `leafText`'s open end keeps that file green and takes the warning off this
-   * string, which is the one the page says costs a shiny.
-   */
-  expect(mishandled.map(({ term }) => term)).toEqual(['!buddy1-']);
+  expect(compose(state(builtInTree(builtIn))).mishandled.map(({ term }) => term)).toEqual(['!buddy5']);
 });
 
-test('a built-in filter written as a query composes that query, or the clauses its brackets come to, with names only where it means them', () => {
+test('a built-in filter composes its query, or the clauses its brackets come to, with names only where it means them', () => {
   /*
    * Composing it back makes the string in `terms.js` the search the phone is sent. It cannot catch a misspelt term,
    * which reads as a name pill and writes back as typed, so `0atack` would pass that half: the names are pinned too,
-   * and a new query built-in filter fails here until its names are listed.
+   * and a new built-in filter fails here until its names are listed.
    */
   const meant: Record<string, readonly string[]> = {
     apex: ['lugia', 'ho-oh'],
@@ -183,16 +160,40 @@ test('a built-in filter written as a query composes that query, or the clauses i
       '@brick break',
     ],
     nundo: [],
+    transfer: [],
     specialmoves: ['@frustration', '@return', 'smeargle'],
     tradeable: ['meltan', 'melmetal'],
   };
 
   /*
-   * A built-in filter written with brackets the game has none of, and the clauses it goes out as: the species it names,
-   * then each of them ruled out unless it holds its move. Pinned to the character, so a string the reader pastes cannot
-   * grow for nothing.
+   * A built-in filter written with brackets the game has none of, and the clauses it goes out as. Legacy moves is the
+   * species it names, then each of them ruled out unless it holds its move. Safe to transfer is each thing worth
+   * keeping ruled out, with the shadows and each way round of the high IVs a clause apiece, the high IVs written as the
+   * bars left over. Pinned to the character, so a string the reader pastes cannot grow for nothing.
    */
   const species = 'pikachu,grimer,muk,koffing,weezing,chansey,staryu,starmie,porygon,pichu,shedinja,dialga,palkia';
+  const transfer = [
+    '!shiny',
+    '!xxl',
+    '!xxs',
+    '!buddy5',
+    '!hypertraining',
+    '!candyxl',
+    '!mythical',
+    '!@special',
+    '!background',
+    '!costume',
+    '!defender',
+    '!gigantamax',
+    '!languagetag',
+    '!count1',
+    '!#',
+    '!favorite',
+    '!shadow,!3*',
+    '0-3attack,0-3defense,0-2hp',
+    '0-3attack,0-2defense,0-3hp',
+    '0-2attack,0-3defense,0-3hp',
+  ];
   const sent: Record<string, string> = {
     legacymoves: [
       `${species},tornadus,thundurus,landorus,pawmi`,
@@ -214,6 +215,7 @@ test('a built-in filter written as a query composes that query, or the clauses i
       '!landorus,@sandsear storm',
       '!pawmi,@brick break',
     ].join(' & '),
+    transfer: transfer.join(' & '),
   };
 
   /*
@@ -241,17 +243,16 @@ test('a built-in filter written as a query composes that query, or the clauses i
       '!921,@brick break',
     ].join('&'),
     nundo: '0attack&0defense&0hp',
+    transfer: transfer.join('&'),
     specialmoves: '@special&!@frustration&!@return&!sme',
     tradeable: '!shadow&!traded&!mythical,808-809',
   };
   const nameTexts = (node: Node): string[] =>
     isGroup(node) ? node.parts.flatMap(nameTexts) : node.kind === 'name' ? [node.text] : [];
-  const written = BUILT_IN_FILTERS.flatMap((builtIn) => ('query' in builtIn ? [builtIn] : []));
+  expect(BUILT_IN_FILTERS.map(({ id }) => id)).toEqual(Object.keys(meant));
+  expect(BUILT_IN_FILTERS.map(({ id }) => id)).toEqual(Object.keys(compact));
 
-  expect(written.map(({ id }) => id)).toEqual(Object.keys(meant));
-  expect(written.map(({ id }) => id)).toEqual(Object.keys(compact));
-
-  for (const builtIn of written) {
+  for (const builtIn of BUILT_IN_FILTERS) {
     const tree = builtInTree(builtIn);
 
     expect(compose(state(tree)).query, builtIn.label).toBe(sent[builtIn.id] ?? builtIn.query);

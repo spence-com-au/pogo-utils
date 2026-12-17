@@ -234,7 +234,7 @@ test('corrupt storage reads as a first visit rather than as the reader opening e
 });
 
 test("the built-in filters and the reader's own are one list by name, whatever the case of the names", () => {
-  const builtIn = (label: string): BuiltInFilter => ({ id: label, label, note: '', exclude: [] });
+  const builtIn = (label: string): BuiltInFilter => ({ id: label, label, note: '', query: '' });
   const saved = (label: string): OwnFilter => ({ label, fragment: '' });
   const labels = (builtIns: readonly BuiltInFilter[], theirs: readonly OwnFilter[]) =>
     allFilters(builtIns, theirs).map(({ label }) => label);
@@ -293,7 +293,7 @@ const ordering: BuiltInFilter[] = ['Apex', 'Nundo', 'Tradeable'].map((label) => 
   id: label.toLowerCase(),
   label,
   note: '',
-  exclude: [],
+  query: '',
 }));
 const mine: OwnFilter[] = [
   { label: 'Trade bait', fragment: '' },
@@ -468,7 +468,7 @@ const toTyped = (tree: Node) => compose({ tree, optimise: false }).typed;
 
 test('a filter ruled out is its search ruled out, as a bracketed group is', () => {
   expect(copied('!filter(Nundo)')).toBe(copied('!(0attack & 0defense & 0hp)'));
-  expect(copied('!filter(Nundo) & shiny')).toBe('!0attack,!0defense,!0hp & shiny');
+  expect(copied('!filter(Nundo) & shiny')).toBe('1-4attack,1-4defense,1-4hp & shiny');
 });
 
 test('a filter true of everything for a blank pill in an any matches nothing ruled out', () => {

@@ -126,6 +126,11 @@ export function leafText(leaf: Leaf): string | null {
  *
  * An `any` of pills is written tight, `fire,water`, the way a clause is, and one holding a group is spaced so each
  * bracketed part reads on its own.
+ *
+ * **A group whose every pill is ruled out is written as one `!( … )`**, turned round by De Morgan's law as `parse.ts`
+ * turns it back on the way in: `!shiny & !lucky` is `!(shiny, lucky)`, and `!shadow,!3*` is `!(shadow & 3*)`. One `!`
+ * in front of the lot reads more easily than one on every pill. Spaced inside, since what it holds is no clause. The
+ * game takes no brackets and is never sent this: Copy writes the clauses.
  */
 export function arranged(node: Node, within?: Junction): string {
   if (!isGroup(node)) {
@@ -139,11 +144,30 @@ export function arranged(node: Node, within?: Junction): string {
   }
 
   const parts = written.filter((part) => part !== '');
+  const kept = node.parts.filter((_, at) => written[at] !== '');
+
+  if (kept.length > 1 && kept.every(ruledOut)) {
+    const junction = node.junction === 'all' ? 'any' : 'all';
+    const inside = kept.map((part) => arranged(turned(part), junction));
+
+    return `!(${inside.join(junction === 'all' ? ' & ' : ', ')})`;
+  }
+
   const joint = node.junction === 'all' ? ' & ' : node.parts.some(isGroup) ? ', ' : ',';
   const joined = parts.join(joint);
 
   return within === 'any' && node.junction === 'all' && parts.length > 1 ? `(${joined})` : joined;
 }
+
+/** Whether every pill under a node is ruled out and writes something, so `arranged` can write it as one `!( … )`. */
+const ruledOut = (node: Node): boolean =>
+  isGroup(node) ? node.parts.length > 0 && node.parts.every(ruledOut) : node.negated && leafText(node) !== null;
+
+/** A node turned round by De Morgan's law: each pill's `!` flipped, and `all` and `any` swapped. */
+const turned = (node: Node): Node =>
+  isGroup(node)
+    ? { ...node, junction: node.junction === 'all' ? 'any' : 'all', parts: node.parts.map(turned) }
+    : { ...node, negated: !node.negated };
 
 function text(leaf: Leaf): string | null {
   if (leaf.kind === 'term') {

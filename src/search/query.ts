@@ -13,7 +13,7 @@ import { clausesOf } from './clauses.js';
 import { lookup, type Lookup } from './filters.js';
 import { read as readTyped } from './parse.js';
 import { writeable } from './species.js';
-import { emptyTree, group, isGroup, NESTING, type AtomLeaf, type Leaf, type Node } from './tree.js';
+import { emptyTree, group, isGroup, NESTING, type AtomLeaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
 import { DEFAULT_SORT, emptyView, groupFields, isSort, settled, type View } from './view.js';
 
@@ -100,50 +100,17 @@ export const nameFragment = (text: string) =>
   toFragment({ ...emptyState(), tree: group('all', [{ kind: 'name', text, negated: false }]) });
 
 /**
- * The tree a built-in filter describes: its query read as the page's box reads a typed one, or everything it
- * excludes, ruled out. A query that reads as nothing throws, as a missing range does below.
- *
- * An excluded span's top bound is null because the span has none: `leafText` writes that as the open end the phrase
- * list spells `{phrase}{N}-`, so *ever buddied* is `buddy1-` rather than a ceiling this would have to name and the
- * table already carries.
- *
- * The bottom bound goes through `bounded` like every other span this page builds. A built-in is written here rather
- * than by a reader, so the bound is only ever wrong by this repository's own mistake — but an unclamped one would
- * compose a string the link beside it disagrees with, `fromFragment` clamping what it reads back, and that is the one
- * failure `bounded` exists to rule out.
- *
- * A range the table does not carry throws rather than answering a pill with no bounds, which `leafText` would write as
- * nothing and drop out of the clauses in silence. `RangeId` already makes that unreachable; what the throw is for is
- * that the silent form is unreachable *too*, and this is the one string where an exclusion going missing costs a
- * shiny. `optimise.js` refuses the missing `dex` range the same way.
+ * The tree a built-in filter describes: its query read as the page's box reads a typed one. A query that reads as
+ * nothing throws rather than loading an empty search.
  */
 export const builtInTree = (builtIn: BuiltInFilter): Node => {
-  if ('query' in builtIn) {
-    const { tree, error } = readTyped(builtIn.query);
+  const { tree, error } = readTyped(builtIn.query);
 
-    if (!tree) {
-      throw new Error(`${builtIn.label} reads as no search: ${error ?? 'its query is empty'}`);
-    }
-
-    return tree;
+  if (!tree) {
+    throw new Error(`${builtIn.label} reads as no search: ${error ?? 'its query is empty'}`);
   }
 
-  return group(
-    'all',
-    builtIn.exclude.map((one): Leaf => {
-      if (typeof one === 'string') {
-        return { kind: 'term', id: one, negated: true };
-      }
-
-      const range = RANGES_BY_ID.get(one.range);
-
-      if (!range) {
-        throw new Error(`\`terms.js\` carries no ${one.range} range`);
-      }
-
-      return { kind: 'range', id: one.range, from: bounded(one.from, range), to: null, negated: true };
-    }),
-  );
+  return tree;
 };
 
 /**
