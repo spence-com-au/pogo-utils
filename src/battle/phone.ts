@@ -5,58 +5,15 @@
  * by WebCodecs.
  */
 
-import { said } from '../errors.js';
 import type { Phone as Connection } from '../core/browser/webusb.js';
 import { type Size } from '../tools/battle/layout.mts';
 import { phoneOf, type Phone } from '../tools/battle/phone.mts';
 import { streamSize } from '../tools/battle/record-command.mts';
 import { Screen, type Feed } from '../tools/battle/screen.mts';
 import { Device } from '../core/adb.mts';
-import { holdShell, type HeldShell } from '../core/held-shell.mts';
+import { heldShell } from '../core/browser/held-shell.js';
 import { touchscreen } from '../core/touchscreen.mts';
-import { feed, textOf } from './feed.js';
-
-/**
- * `sh` held open on the phone, as `adbHeld` holds `adb shell`: one write a command, which is what the touchscreen's
- * swipes come too fast to start a process for. Through it, on a Pixel 8 Pro, `echo` came back in 3.0ms (p50) and the
- * touchscreen was made in 79ms. `ended` settles once the shell has, however it ended, with why where anything said.
- */
-export async function heldShell(
-  connection: Pick<Connection, 'spawn'>,
-): Promise<HeldShell & { ended: Promise<string | undefined> }> {
-  const process = await connection.spawn(['sh']);
-  const writer = process.stdin.getWriter();
-  const encoder = new TextEncoder();
-  const lost = (error: unknown) => new Error(`shell: ${said(error)}; is the phone still connected?`);
-
-  const held = holdShell(
-    {
-      write: (text) => void writer.write(encoder.encode(text)).catch((error: unknown) => held.fail(lost(error))),
-
-      // Killed rather than left to exit on its stdin ending: it is closed only once a run is over and nothing more is
-      // to be sent, and the touchscreen goes with it either way.
-      end: () => process.kill(),
-      kill: () => process.kill(),
-    },
-    'shell',
-  );
-
-  // The phone's own stderr comes on stdout, `holdShell` having sent it there; what comes here is from before that.
-  const errors = textOf(process.stderr);
-
-  const ended = process.stdout.pipeTo(new WritableStream({ write: held.output })).then(
-    () => {
-      held.exited(errors());
-      return errors() || undefined;
-    },
-    (error: unknown) => {
-      held.fail(lost(error));
-      return said(error);
-    },
-  );
-
-  return { ...held, ended };
-}
+import { feed } from './feed.js';
 
 /**
  * The phone `connection` reaches, as the battle loop plays through it, once its screen has sent a frame. `close` stops

@@ -5,24 +5,13 @@
  * frame 5.4ms (p50) after its picture was submitted, at the 27.5 frames a second the phone sent.
  */
 
+import { textOf } from '../core/browser/held-shell.js';
 import type { Phone } from '../core/browser/webusb.js';
 import { type Size } from '../tools/battle/layout.mts';
 import { Pictures } from '../tools/battle/pictures.mts';
 import { recordCommand } from '../tools/battle/record-command.mts';
 import { type Feed } from '../tools/battle/screen.mts';
 import { type Image } from '../core/png.mts';
-
-/** What `stream` says, as text, until it ends: a process's stderr, which says why it stopped where it says anything. */
-export function textOf(stream: ReadableStream<Uint8Array>): () => string {
-  const decoder = new TextDecoder();
-  let text = '';
-
-  void stream
-    .pipeTo(new WritableStream({ write: (chunk) => void (text += decoder.decode(chunk, { stream: true })) }))
-    .catch(() => undefined);
-
-  return () => text.trim();
-}
 
 /**
  * The codec string a `VideoDecoder` is configured by, `avc1.PPCCLL`, out of the first SPS in `bytes`: its profile,
