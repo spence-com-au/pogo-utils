@@ -61,8 +61,8 @@ export function outgoing(own: readonly OwnFilter[], hidden: readonly string[], o
 const WALK_SECONDS = 30;
 
 /**
- * Seconds reading a favourite the game holds takes, counted for each filter sent, which the game may hold already: eight
- * took 40, the walk in and out included.
+ * Seconds reading a favourite the game holds takes, counted for each filter sent, which the game may hold already:
+ * eight took 40, the walk in and out included.
  */
 const READ_SECONDS = 4;
 
