@@ -99,6 +99,17 @@
     "added": "2026-11-10T04:18:09.675Z"
   },
   {
+    "eventID": "froslass-super-mega-raid-day-2027",
+    "name": "Froslass Super Mega Raid Day",
+    "eventType": "raid-day",
+    "heading": "Raid Day",
+    "link": "https://leekduck.com/events/froslass-super-mega-raid-day-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/froslass-super-mega-raid-day-2027.jpg",
+    "start": "2027-01-09T14:00:00.000",
+    "end": "2027-01-09T17:00:00.000",
+    "added": "2026-12-17T23:51:21.239Z"
+  },
+  {
     "eventID": "gbl-daydream-destinations_great-league-mega-edition_fighting-cup-great-league-edition",
     "name": "Great League: Mega Edition and Fighting Cup: Great League Edition | Daydream Destinations",
     "eventType": "go-battle-league",
@@ -385,17 +396,6 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
-    "eventID": "mega-gengar-in-mega-raids-december-2026",
-    "name": "Mega Gengar in Mega Raids",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/mega-gengar-in-mega-raids-december-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/mega-default.jpg",
-    "start": "2026-12-09T06:00:00.000",
-    "end": "2026-12-15T22:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
     "eventID": "mega-glalie-in-mega-raids-december-2026",
     "name": "Mega Glalie in Mega Raids",
     "eventType": "raid-battles",
@@ -515,17 +515,6 @@
     "start": "2026-12-29T10:00:00.000",
     "end": "2027-01-04T20:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
-    "eventID": "pokemon-champions-celebration-5-star-raid-battles-december-2026",
-    "name": "Pokémon Champions Celebration 5-star Raid Battles",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/pokemon-champions-celebration-5-star-raid-battles-december-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
-    "start": "2026-12-09T06:00:00.000",
-    "end": "2026-12-15T22:00:00.000",
-    "added": "2026-11-26T05:23:16.392Z"
   },
   {
     "eventID": "pokemon-go-tour-alola-global-2027",
@@ -790,17 +779,6 @@
     "start": "2027-01-06T06:00:00.000",
     "end": "2027-02-02T22:00:00.000",
     "added": "2026-12-15T22:09:30.375Z"
-  },
-  {
-    "eventID": "super-mega-raid-day-january-2027",
-    "name": "Super Mega Raid Day",
-    "eventType": "raid-day",
-    "heading": "Raid Day",
-    "link": "https://leekduck.com/events/super-mega-raid-day-january-2027/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
-    "start": "2027-01-09T14:00:00.000",
-    "end": "2027-01-09T17:00:00.000",
-    "added": "2026-11-10T04:18:09.675Z"
   },
   {
     "eventID": "super-mega-raid-day-january-30-2027",
