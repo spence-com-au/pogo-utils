@@ -266,6 +266,13 @@ const HOLD_MS = 1500;
  */
 const STEP_MS = 400;
 
+/**
+ * How long the main menu's Poké Ball is given to open the menu, which `towardsMenu` reads off a single screenshot: a
+ * menu caught opening reads as neither the map nor the menu, which it takes for a tap that opened something else, as a
+ * read on a Pixel 8 Pro did at `STEP_MS`.
+ */
+const MENU_MS = 1200;
+
 /** How long the search box is given to raise the keyboard after a tap, and how often it is asked meanwhile. */
 const KEYBOARD_WAIT_MS = 2000;
 const KEYBOARD_POLL_MS = 250;
@@ -485,7 +492,7 @@ export function phoneFavourites(
       await towardsMenu(device, image, lines, await pokedexLines(image), {
         mainMenu: DEFAULTS.taps.mainMenu,
         isMenu: (read) => findLine(read, /^pokedex$/) !== undefined,
-        tap,
+        tap: (point) => tap(point, MENU_MS),
         back: async () => {
           await inFront();
           await device.key(KEY.BACK);
