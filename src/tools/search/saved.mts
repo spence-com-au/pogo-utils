@@ -374,16 +374,34 @@ export function phoneFavourites(
   };
 
   /**
+   * The input bar of the box just tapped, read again until it is up, since it comes up with the keyboard and a slower
+   * phone raises that later than a Pixel 8 Pro. Throws `refusal` where it never does.
+   */
+  const raisedBar = async (refusal: string): Promise<Bar> => {
+    const deadline = Date.now() + KEYBOARD_WAIT_MS;
+
+    for (;;) {
+      const read = await bar();
+
+      if (read !== null) {
+        return read;
+      }
+
+      if (Date.now() >= deadline) {
+        throw new Error(refusal);
+      }
+
+      await sleep(KEYBOARD_POLL_MS);
+    }
+  };
+
+  /**
    * Types `text` into the input bar in place of whatever it holds, and submits it once the bar holds exactly that.
    * `input text` goes through the phone's keyboard, whose autocorrect once made a sent Apex `lugia,no-one & …`, so
    * what landed is read back rather than trusted, and a send stops rather than save what was not asked for.
    */
   const enter = async (text: string) => {
-    const before = await bar();
-
-    if (before === null) {
-      throw new Error('the game raised no keyboard for its search box');
-    }
+    const before = await raisedBar('the game raised no keyboard for its search box');
 
     // Typed twice at most, the second time back to front. Each clear is as long as what the bar holds, which before
     // a second go is a whole search, Legacy moves' 600 and more.
@@ -429,9 +447,6 @@ export function phoneFavourites(
       );
     }
   };
-
-  /** Fails unless the input bar, or the search box reopened on it, holds `text`. */
-  const typed = async (text: string) => mistyped((await bar())?.text ?? '', text);
 
   /** Names the favourite whose tile is at `tile`, through its Manage sheet's Rename. */
   const rename = async (tile: Point, name: string) => {
@@ -572,15 +587,8 @@ export function phoneFavourites(
       const readAt = async (tile: Point) => {
         await tap(tile);
         await tap(at(AT.box), 0);
-        await raised();
 
-        const read = await bar();
-
-        if (read === null) {
-          throw new Error('a favourite search could not be read back');
-        }
-
-        return read;
+        return raisedBar('a favourite search could not be read back');
       };
 
       for (let i = 0; i < count; i++) {
@@ -618,15 +626,13 @@ export function phoneFavourites(
 
       await tap(at(AT.clear));
       await tap(at(AT.box), 0);
-      await raised();
 
       try {
         await enter(query);
 
         // What the box ran is what Recent keeps, so it is read back once more before it is saved.
         await tap(at(AT.box), 0);
-        await raised();
-        await typed(query);
+        mistyped((await raisedBar('the game raised no keyboard for its search box')).text, query);
       } catch (error) {
         throw new Error(`${query} was not saved: ${(error as Error).message}, and send again`, { cause: error });
       }
