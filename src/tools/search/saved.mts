@@ -6,8 +6,9 @@
  * **The full string comes from the input bar, not the tile.** A favourite's tile cuts its label short (`costume & …`)
  * and Unity draws it, so `uiautomator dump` sees none of the panel. Tapping a tile runs its search and puts it in the
  * box, though, and with the box focused the game raises Android's own input bar, an `EditText` the dump reads in full:
- * all 80 characters of `t07 & costume & !shiny & …` came back on `fixtures/focused.xml`. The dump takes 2.2s, so where
- * the walk only needs to know it reached the box, it asks whether the keyboard is up instead.
+ * all 80 characters of `t07 & costume & !shiny & …` came back on `fixtures/focused.xml`. The dump takes 2.1s, so the
+ * page reads the bar with `Views.dex` instead, in 0.3s, and where the walk only needs to know it reached the box, it
+ * asks whether the keyboard is up.
  *
  * **The rest is read off the screen.** The panel's tiles are the one teal (`TILE`), and which of them are favourites is
  * told by the headers either side: `See More` or `See Less` above, and the next section's name below. `Favorite` and
@@ -15,6 +16,7 @@
  */
 
 import { KEY, type Device } from '../../core/adb.mts';
+import { said } from '../../errors.ts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { rgb, type Image } from '../../core/png.mts';
 import { DEFAULTS, type Config, type Point } from '../inventory/config.mts';
@@ -288,10 +290,36 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  */
 export function phoneFavourites(
   device: Device,
-  config: Pick<Config, 'package' | 'user'> = DEFAULTS,
-  say: (message: string) => void = () => {},
+  {
+    config = DEFAULTS,
+    say = () => {},
+    views,
+  }: {
+    config?: Pick<Config, 'package' | 'user'>;
+    say?: (message: string) => void;
+
+    /** The views of the window in front, as `Views.dex` reads them, in place of the slower `uiautomator dump`. */
+    views?: () => Promise<string>;
+  } = {},
 ): Favourites & { close(): Promise<void> } {
   let size: readonly [number, number] = [0, 0];
+
+  // Back to `uiautomator dump` for the rest of the walk once `views` fails, as it would on a phone whose Android the
+  // dex's reflection does not fit: slower, but the send goes on.
+  let reader = views;
+
+  const viewsNow = async () => {
+    if (reader !== undefined) {
+      try {
+        return await reader();
+      } catch (error) {
+        say(`Reading the screen with uiautomator instead: ${said(error)}`);
+        reader = undefined;
+      }
+    }
+
+    return device.views();
+  };
 
   const inFront = async () => {
     if ((await device.focused())?.package !== config.package) {
@@ -322,7 +350,7 @@ export function phoneFavourites(
     return { image, lines: await ocr(image) };
   };
 
-  const bar = async () => barOf(await device.views(), config.package);
+  const bar = async () => barOf(await viewsNow(), config.package);
 
   /**
    * Waits for the search box just tapped to raise the keyboard, asking again for a while, since a slower phone raises

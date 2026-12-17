@@ -10,3 +10,9 @@
  */
 
 declare module '*.css';
+
+/** A dex's bytes, which `scripts/bundle.mts` inlines with esbuild's `binary` loader. */
+declare module '*.dex' {
+  const bytes: Uint8Array;
+  export default bytes;
+}

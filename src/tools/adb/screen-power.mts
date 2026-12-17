@@ -13,29 +13,16 @@
  */
 
 import { type Transport } from '../../core/adb.mts';
+import { runDex } from './dex.mts';
 
 /** Where the dex is written: the shell user's own directory, which it may both write to and run from. */
 const PATH = '/data/local/tmp/pogo-utils-screen-power.dex';
 
-/**
- * Turns the panel `off` or `on` through `transport`, writing `dex` to the phone first, since nothing guarantees one
- * written by an earlier run is still there or still this one. Throws with what the phone wrote where it fails.
- */
+/** Turns the panel `off` or `on` through `transport`. Throws with what the phone wrote where it fails. */
 export async function screenPower(
   transport: Pick<Transport, 'shell'>,
   dex: Uint8Array,
   power: 'off' | 'on',
 ): Promise<void> {
-  // Base64's letters are all safe to the phone's shell unquoted, and some 4 KB of them go in one command.
-  const encoded = btoa(String.fromCharCode(...dex));
-
-  await transport
-    .shell([
-      ...['echo', encoded, '|', 'base64', '-d', '>', PATH],
-      ...['&&', `CLASSPATH=${PATH}`, 'app_process', '/', 'ScreenPower', power],
-    ])
-    .catch((error: unknown) => {
-      // A transport's error repeats the command, whose dex would bury what the phone said under 4 KB of base64.
-      throw error instanceof Error ? new Error(error.message.replaceAll(encoded, '…'), { cause: error }) : error;
-    });
+  await runDex(transport, dex, PATH, 'ScreenPower', [power]);
 }
