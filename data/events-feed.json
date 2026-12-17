@@ -319,17 +319,6 @@
     "added": "2026-11-10T04:18:09.675Z"
   },
   {
-    "eventID": "max-mondays-2026-12-14",
-    "name": "Dynamax Eevee during Max Monday",
-    "eventType": "max-mondays",
-    "heading": "Max Mondays",
-    "link": "https://leekduck.com/events/max-mondays-2026-12-14/",
-    "image": "https://cdn.leekduck.com/assets/img/events/max-battles-kanto.jpg",
-    "start": "2026-12-14T06:00:00.000",
-    "end": "2026-12-14T21:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
     "eventID": "max-mondays-2026-12-21",
     "name": "Dynamax Alolan Sandshrew during Max Monday",
     "eventType": "max-mondays",
@@ -547,17 +536,6 @@
     "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
     "start": "2026-12-09T06:00:00.000",
     "end": "2026-12-15T22:00:00.000",
-    "added": "2026-11-26T05:23:16.392Z"
-  },
-  {
-    "eventID": "pokemon-champions-celebration-event-2026",
-    "name": "Pokémon Champions Celebration Event 2026",
-    "eventType": "event",
-    "heading": "Event",
-    "link": "https://leekduck.com/events/pokemon-champions-celebration-event-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-12-08-pokemon-champions-celebration-event-2026/pokemon-champions-celebration-event-2026.jpg",
-    "start": "2026-12-08T10:00:00.000",
-    "end": "2026-12-14T20:00:00.000",
     "added": "2026-11-26T05:23:16.392Z"
   },
   {
