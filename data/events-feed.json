@@ -660,17 +660,6 @@
     "added": "2026-11-10T04:18:09.675Z"
   },
   {
-    "eventID": "raidhour20261216",
-    "name": "Ho-Oh Raid Hour",
-    "eventType": "raid-hour",
-    "heading": "Raid Hour",
-    "link": "https://leekduck.com/events/raidhour20261216/",
-    "image": "https://cdn.leekduck.com/assets/img/events/raidhour.jpg",
-    "start": "2026-12-16T18:00:00.000",
-    "end": "2026-12-16T19:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
     "eventID": "raidhour20261223",
     "name": "Lugia Raid Hour",
     "eventType": "raid-hour",
