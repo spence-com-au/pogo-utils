@@ -41465,6 +41465,8 @@
     { "name": "Multi Attack Fairy", "fast": false },
     { "name": "Kowtow Cleave", "fast": false },
     { "name": "Soak", "fast": true },
+    { "name": "Armor Cannon", "fast": false },
+    { "name": "Bitter Blade", "fast": false },
     { "name": "Fell Stinger+", "fast": false },
     { "name": "Moonblast+", "fast": false },
     { "name": "Acid Spray+", "fast": false },
@@ -41836,7 +41838,9 @@
     "613": "Multi Attack Dark",
     "614": "Multi Attack Fairy",
     "615": "Kowtow Cleave",
-    "616": "Soak"
+    "616": "Soak",
+    "617": "Armor Cannon",
+    "618": "Bitter Blade"
   },
   "moveTypes": {
     "13": "Normal",
@@ -42186,7 +42190,9 @@
     "613": "Dark",
     "614": "Fairy",
     "615": "Dark",
-    "616": "Water"
+    "616": "Water",
+    "617": "Fire",
+    "618": "Fire"
   },
   "backgrounds": {
     "1": "location",
@@ -47428,6 +47434,20 @@
     "Multi Attack Fairy": { "type": "Fairy", "power": 75, "energy": -40, "turns": 1 },
     "Kowtow Cleave": { "type": "Dark", "power": 75, "energy": -40, "turns": 1 },
     "Soak": { "type": "Water", "power": 6, "energy": 8, "turns": 2 },
+    "Armor Cannon": {
+      "type": "Fire",
+      "power": 90,
+      "energy": -40,
+      "turns": 1,
+      "buffs": { "chance": 1, "ownDefense": -2 }
+    },
+    "Bitter Blade": {
+      "type": "Fire",
+      "power": 60,
+      "energy": -40,
+      "turns": 1,
+      "buffs": { "chance": 1, "ownDefense": 1 }
+    },
     "Fell Stinger+": {
       "type": "Bug",
       "power": 40,
