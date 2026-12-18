@@ -253,12 +253,23 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
+    "eventID": "go-pass-january-2027",
+    "name": "GO Pass: January",
+    "eventType": "go-pass",
+    "heading": "GO Pass",
+    "link": "https://leekduck.com/events/go-pass-january-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-01-05-go-pass-january-2027/go-pass-january-2027.jpg",
+    "start": "2027-01-05T10:00:00.000",
+    "end": "2027-02-02T10:00:00.000",
+    "added": "2026-12-18T22:24:41.399Z"
+  },
+  {
     "eventID": "gone-fishing-2027",
     "name": "Gone Fishing",
     "eventType": "event",
     "heading": "Event",
     "link": "https://leekduck.com/events/gone-fishing-2027/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-01-19-gone-fishing-2027/gone-fishing-2027.jpg",
     "start": "2027-01-19T10:00:00.000",
     "end": "2027-01-25T20:00:00.000",
     "added": "2026-12-15T22:09:30.375Z"
@@ -481,17 +492,6 @@
     "image": "https://cdn.leekduck.com/assets/img/events/minior-showers-2026.jpg",
     "start": "2027-05-03T17:00:00.000",
     "end": "2027-05-08T23:59:00.000",
-    "added": "2026-10-12T00:00:00.000Z"
-  },
-  {
-    "eventID": "minior-showers-geminids-2026",
-    "name": "Minior Showers: Geminids 2026",
-    "eventType": "event",
-    "heading": "Event",
-    "link": "https://leekduck.com/events/minior-showers-geminids-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/minior-showers-2026.jpg",
-    "start": "2026-12-11T17:00:00.000",
-    "end": "2026-12-16T23:59:00.000",
     "added": "2026-10-12T00:00:00.000Z"
   },
   {
