@@ -47,7 +47,7 @@ import {
 } from './filters.js';
 import { builtInTree, compose, copiesAs, copyable, emptyState, fromFragment, toFragment } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
-import type { Node } from './tree.js';
+import { emptyTree, type Node } from './tree.js';
 
 let storage: FakeStorage;
 
@@ -606,7 +606,7 @@ test('a reference takes the filter’s search only, not a built-in’s grouping 
 const legacy = BUILT_IN_FILTERS.find(({ label }) => label === 'Legacy moves');
 
 test('a built-in pressed is one filter(…) pill naming it, which copies as its search does', () => {
-  for (const builtIn of BUILT_IN_FILTERS) {
+  for (const builtIn of BUILT_IN_FILTERS.filter(({ query }) => query !== '')) {
     const reference = referenceTo(builtIn, []);
 
     expect(reference, builtIn.label).toEqual(treeOf(`filter(${builtIn.label})`));
@@ -614,6 +614,14 @@ test('a built-in pressed is one filter(…) pill naming it, which copies as its 
       toTyped(builtInTree(builtIn)),
     );
   }
+});
+
+test('a built-in that searches for nothing is pressed as an empty box, and named in a search asks nothing', () => {
+  const every = BUILT_IN_FILTERS.find(({ id }) => id === 'allpokemon');
+
+  expect(every && referenceTo(every, [])).toBeNull();
+  expect(every && builtInTree(every)).toEqual(emptyTree());
+  expect(copied('filter(All Pokémon) & shiny')).toBe('shiny');
 });
 
 test('a built-in that shares a name with one of the reader’s is pressed as its search, which the pill would not find', () => {

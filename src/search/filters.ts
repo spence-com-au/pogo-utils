@@ -374,10 +374,12 @@ export function expanded(node: Node, filters: Lookup = lookup(), inside: readonl
 /**
  * `filter(Name)` for a built-in, which is what pressing it in the Filters panel puts in the box: one pill in place of a
  * search that can run to dozens, as Legacy moves does. Null where the reference would not find the built-in: where one
- * of the reader's own goes by the same name, which `lookup` lets win, or where `filter(…)` cannot spell the name.
+ * of the reader's own goes by the same name, which `lookup` lets win, or where `filter(…)` cannot spell the name. Null
+ * too for one that searches for nothing, as All Pokémon does, whose pill would ask nothing, so pressing it empties the
+ * box.
  */
 export function referenceTo(builtIn: BuiltInFilter, own: readonly OwnFilter[]): Node | null {
-  if (!referable(builtIn.label) || own.some(({ label }) => sameName(label, builtIn.label))) {
+  if (builtIn.query === '' || !referable(builtIn.label) || own.some(({ label }) => sameName(label, builtIn.label))) {
     return null;
   }
 

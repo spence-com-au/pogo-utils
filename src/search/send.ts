@@ -2,7 +2,8 @@
  * What Send to phone sends and how: every filter in the Filters panel that is not hidden, as the string Copy would
  * copy, named as the panel names it, and saved only where the game does not already hold it. A filter Copy cannot copy
  * cannot be sent either, and nor can one `adb` cannot type, since the phone is typed into with `input text`, which
- * passes `Flabébé` and `Nidoran♀` to no keyboard.
+ * passes `Flabébé` and `Nidoran♀` to no keyboard. One that searches for nothing, as All Pokémon or a reference to it
+ * does, is left out without being counted as skipped: the game's own empty search already finds every Pokémon.
  *
  * The game's side is a `Favourites`, which the phone's walk in `src/tools/search/saved.mts` answers and the demo phone
  * answers from memory, so nothing here loads the walk.
@@ -46,6 +47,11 @@ export function outgoing(own: readonly OwnFilter[], hidden: readonly string[], o
   for (const filter of shown) {
     const tree = 'builtIn' in filter ? builtInTree(filter.builtIn) : fromFragment(filter.own.fragment).tree;
     const composed = compose({ tree, optimise: false }, filters);
+    const { clauses, error, localOnly, unknown } = composed;
+
+    if (clauses === 0 && error === null && localOnly.length === 0 && unknown.length === 0) {
+      continue;
+    }
 
     if (copyable(composed) && typeable(composed.query)) {
       searches.push({ query: composed.query, name: typeable(filter.label) ? filter.label : null });
