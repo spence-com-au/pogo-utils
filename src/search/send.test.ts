@@ -26,14 +26,16 @@ test('every shown filter is sent as Copy writes it, named as the panel names it'
   expect(searches).toHaveLength(searching.length + 1 - skipped);
 });
 
+const everyBuiltIn = BUILT_IN_FILTERS.map(({ id }) => id);
+
 test('a filter that searches for nothing is left out, and not counted as one the game cannot take', () => {
   const layout: OwnFilter = { label: 'By species', fragment: toFragment({ ...emptyState(), group: ['species'] }) };
-  const { searches, skipped } = outgoing(
-    [layout],
-    BUILT_IN_FILTERS.filter(({ id }) => id !== 'allpokemon').map(({ id }) => id),
-  );
+  const { searches, skipped } = outgoing([layout], everyBuiltIn);
 
   expect({ searches, skipped }).toEqual({ searches: [], skipped: 0 });
+
+  // Nor is one whose search expands to nothing, as a reference to All Pokémon does.
+  expect(outgoing([own('Everything', 'filter(All Pokémon)')], everyBuiltIn)).toEqual({ searches: [], skipped: 0 });
 });
 
 test('a hidden filter is not sent, built-in or the reader’s own', () => {
