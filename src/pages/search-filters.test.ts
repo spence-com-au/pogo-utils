@@ -55,6 +55,18 @@ test('in a column a card takes the place of the one whose middle is nearer the p
   expect(spotAt(COLUMN, 'tradeable', 300, -500)).toEqual({ key: 'apex', after: false });
 });
 
+test('in a column a pointer over its own card lands nowhere, though the middle of a shorter one is nearer', () => {
+  // Legacy moves is 80 tall under Apex's 40, so the top of its grip, 2 into it, is 38 from its own middle and only 30
+  // from Apex's. Out of it, in the gap above, Apex's is the nearer middle.
+  const places: Place[] = [
+    { key: 'apex', left: 0, right: 100, top: 0, bottom: 40 },
+    { key: 'legacymoves', left: 0, right: 150, top: 48, bottom: 128 },
+  ];
+
+  expect(spotAt(places, 'legacymoves', 6, 50)).toBeNull();
+  expect(spotAt(places, 'legacymoves', 6, 46)).toEqual({ key: 'apex', after: false });
+});
+
 test('the rest of a column slide by the lifted card and the gap after it, and the rest of rows stay put', () => {
   expect(slideFor(COLUMN, 'tradeable')).toBe(48);
   expect(slideFor(PLACES, 'tradeable')).toBe(0);

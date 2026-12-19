@@ -172,8 +172,9 @@ const inColumn = (places: readonly Place[]) =>
 /**
  * Where the filter under `key` would land with the pointer at a point on the page. In a column, that is the place of
  * the card whose middle is nearest the point, as the rest slide along to make room: the finger on a grip is at the left
- * of every card, so which side of a card's middle it is on would say nothing. Elsewhere it is beside whichever card the
- * point is over or nearest, on the side of its middle the point is on.
+ * of every card, so which side of a card's middle it is on would say nothing. Its own card counts as nearest wherever
+ * the point is over it, as near its top a shorter card's middle can be nearer than its own. Elsewhere it is beside
+ * whichever card the point is over or nearest, on the side of its middle the point is on.
  *
  * The cards are where they stood as the drag began, which none leaves while it lasts, so the spot cannot flicker
  * between two as the cards make room. Over or nearest its own card it would land where it was, which is no spot at all,
@@ -181,8 +182,13 @@ const inColumn = (places: readonly Place[]) =>
  */
 export function spotAt(places: readonly Place[], key: string, x: number, y: number): Spot | null {
   const column = inColumn(places);
+  const own = places.findIndex((place) => place.key === key);
   let nearest: Place | undefined;
   let distance = Infinity;
+
+  if (column && places[own] !== undefined && places[own].top <= y && y <= places[own].bottom) {
+    return null;
+  }
 
   for (const place of places) {
     const away = column
@@ -199,9 +205,7 @@ export function spotAt(places: readonly Place[], key: string, x: number, y: numb
     return null;
   }
 
-  const after = column
-    ? places.indexOf(nearest) > places.findIndex((place) => place.key === key)
-    : x > (nearest.left + nearest.right) / 2;
+  const after = column ? places.indexOf(nearest) > own : x > (nearest.left + nearest.right) / 2;
 
   return { key: nearest.key, after };
 }
@@ -400,12 +404,15 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
       }
     },
 
-    /** The pointer let go, landing the card where the bar stands, if it stands anywhere. */
+    /**
+     * The pointer let go, landing the card where it would land, if anywhere. A card that never lifted lands nowhere, as
+     * a finger let go before `HOLD` may have strayed off its own card.
+     */
     drop(event: PointerEvent) {
       const from = held.current;
 
       if (from?.pointer === event.pointerId) {
-        const to = landingAt(event.pageX, event.pageY);
+        const to = from.lifted ? landingAt(event.pageX, event.pageY) : null;
 
         letGo();
 
