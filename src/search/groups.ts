@@ -156,6 +156,20 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
   },
 };
 
+/**
+ * The fields whose ordinary value goes first among groups the order leaves level, as Pokédex leaves Raichu and Alolan
+ * Raichu: no form, no costume and no background before the ones they have.
+ */
+const PLAIN_FIRST: readonly GroupField[] = ['form', 'costume', 'background'];
+
+/** Puts the Pokémon with the ordinary value first, of each of `fields` that `PLAIN_FIRST` names in turn. */
+function plainFirst(fields: readonly GroupField[]) {
+  const picked = fields.filter((field) => PLAIN_FIRST.includes(field));
+  const variant = (row: Row, field: GroupField) => Number(VALUES[field](row).word !== null);
+
+  return (one: Row, two: Row) => picked.reduce((order, field) => order || variant(one, field) - variant(two, field), 0);
+}
+
 /** One results group: the key every one of its Pokémon has, the Pokémon in the order picked, and what its card says. */
 export interface ResultsGroup {
   key: string;
@@ -197,12 +211,13 @@ export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
 /**
  * `rows` in groups by `fields`, in the order `sort` puts them. A group stands where its first Pokémon would under that
  * order, so Pokédex puts them in dex order and Recent puts the newest catch's group first; Count puts the biggest group
- * first, ties to the newest catch. Inside a group the Pokémon keep the order, and Count leaves them newest first.
+ * first. Groups the order leaves level go ordinary form, costume and background first, then newest catch first. Inside
+ * a group the Pokémon keep the order, and Count leaves them newest first.
  */
 export function groupsOf(rows: readonly Row[], fields: readonly GroupField[], sort: Sort): ResultsGroup[] {
   const byKey = new Map<string, [Row, ...Row[]]>();
 
-  for (const row of sorted(rows, sort)) {
+  for (const row of sorted(rows, sort, plainFirst(fields))) {
     const key = keyOf(row, fields);
     const members = byKey.get(key);
 

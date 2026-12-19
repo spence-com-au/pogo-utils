@@ -487,9 +487,10 @@ colours, and one not split by form as its species, in the picture the Pokédex d
 The grouping and the order go in the link, `g=species,form,costume&o=count`, from
 [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
 group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the order
-picked, and **Count**, offered only while the cards are grouped, puts the biggest first. A built-in filter can name a
-grouping and an order of its own, and one that names neither leaves the reader's. The order used to be kept in storage
-under `pogo-utils:search:sort`, and the page clears that key.
+picked, and **Count**, offered only while the cards are grouped, puts the biggest first. Groups the order leaves level,
+as **Pokédex** leaves Raichu and Alolan Raichu, put no form, no costume and no background first. A built-in filter can
+name a grouping and an order of its own, and one that names neither leaves the reader's. The order used to be kept in
+storage under `pogo-utils:search:sort`, and the page clears that key.
 
 ## Pokédex
 

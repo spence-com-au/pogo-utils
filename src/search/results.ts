@@ -92,9 +92,9 @@ const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
   count: () => 0,
 };
 
-/** `rows` in the order `sort` puts them, ties falling to Recent. */
-export const sorted = (rows: readonly Row[], sort: Sort): Row[] =>
-  rows.toSorted((one, two) => ORDERS[sort](one, two) || recent(one, two));
+/** `rows` in the order `sort` puts them, ties falling to `tie` and then to Recent. */
+export const sorted = (rows: readonly Row[], sort: Sort, tie: (one: Row, two: Row) => number = () => 0): Row[] =>
+  rows.toSorted((one, two) => ORDERS[sort](one, two) || tie(one, two) || recent(one, two));
 
 /**
  * The matches, with the unknown Pokémon the search was unsure of, or, where some other Pokémon could not be judged,
