@@ -225,6 +225,38 @@ test('a group stands where its first Pokémon would, and keeps its Pokémon in t
   expect(byCp[0]?.rows.map(({ cp }) => cp)).toEqual([3792, 3100, 2100, 1203, 764, 540, 421, 300, 100]);
 });
 
+test('groups the order leaves level go no form, costume or background first, then newest first', () => {
+  // The Pikachu in a cap is the newer catch, which Pokédex alone would put first.
+  expect(cards(['species', 'costume'], 'number').slice(2, 4)).toEqual([
+    'Pikachu ×1',
+    'Pikachu · Gofest 2026 Cap Red ×1',
+  ]);
+  expect(groupsOf([row(8), row(1)], ['costume'], 'count').map(card)).toEqual([
+    'No costume ×1',
+    'Gofest 2026 Cap Red ×1',
+  ]);
+
+  // The form is weighed before the background, as the Group list reads them.
+  const raichu: Row = { ...row(1), index: 100, species: 'Raichu', dex: 26, number: 26 };
+  const alolan: Row = { ...raichu, index: 101, form: 'Alola', caught: raichu.caught + 1 };
+  const shown: Row = { ...raichu, index: 102, background: 'location', backgroundName: 'Barcelona City Safari 2023' };
+  const raichus = [raichu, alolan, { ...shown, caught: raichu.caught + 2 }];
+  const fields: GroupField[] = ['species', 'form', 'background'];
+
+  expect(groupsOf(raichus, fields, 'number').map(card)).toEqual([
+    'Raichu ×1',
+    'Raichu · Barcelona City Safari 2023 ×1',
+    'Alolan Raichu ×1',
+  ]);
+
+  // Recent leaves no two level, so the newest catch's group still goes first.
+  expect(groupsOf(raichus, fields, 'recent').map(card)).toEqual([
+    'Raichu · Barcelona City Safari 2023 ×1',
+    'Alolan Raichu ×1',
+    'Raichu ×1',
+  ]);
+});
+
 test('Count puts the biggest group first, ties and the Pokémon inside each going newest first', () => {
   expect(cards(['species'], 'count')).toEqual([
     'Pikachu ×2',
