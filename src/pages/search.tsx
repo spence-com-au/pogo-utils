@@ -170,7 +170,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * The arrangement as a saved filter carries it, which is the link without the Compact toggle: that is how this
    * reader likes their strings rather than part of what they searched for, so loading a filter leaves it as it is.
-   * The grouping and the order go with it, being how this search's finds were being looked at.
+   * The grouping and the sort go with it, being how this search's finds were being looked at.
    */
   const keeping = toFragment({ ...state, optimise: false });
 
@@ -218,7 +218,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * `raw` becomes `text`, the arrangement as written where it came as text, since the reader's typed form no longer
    * describes this tree. The refusal under the box goes too — it was about text that no longer sits there.
    *
-   * `view` is the grouping and order to lay the results out in, which one of the reader's filters always carries and a
+   * `view` is the grouping and sort to lay the results out in, which one of the reader's filters always carries and a
    * built-in only sometimes does (`builtInView`); without one, the reader's own stays.
    *
    * A filter spreading past what a search box takes, as one in a list restored from elsewhere can, is laid out all the
@@ -272,7 +272,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * Back to the blank page, which is the box's text as well as the pills: a typed query left behind would come back
    * full over a search that says nothing.
    *
-   * The Compact toggle is not cleared, and nor are the grouping and the order. Each is a setting for whatever the
+   * The Compact toggle is not cleared, and nor are the grouping and the sort. Each is a setting for whatever the
    * reader does next rather than a leftover of what they did last, and each says on screen which way it is set.
    */
   function clear() {

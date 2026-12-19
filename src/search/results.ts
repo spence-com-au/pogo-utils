@@ -20,7 +20,7 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 import { VARIANT_REGIONS } from '../pokemon/pokedex.js';
 import { regionOf, unnamed, type Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
-import type { Sort } from './view.js';
+import type { Sort, SortKey } from './view.js';
 
 /**
  * Where the order was kept before the link carried it. Nothing reads it now: a link without an order opens in Recent
@@ -74,7 +74,7 @@ export const shownName = (row: Row) => row.nickname ?? withForm(row.species ?? '
  */
 const sortName = (row: Row) => row.nickname ?? row.species ?? 'Unknown';
 
-/** A missing number sorts after every number, as a species the game data does not know sorts last by dex. */
+/** A missing number counts as past every number, as a species the game data does not know most likely is. */
 const last = (value: number | null) => value ?? Infinity;
 
 /** Newest catch first, two caught at the same moment in the export's own order. */
@@ -87,14 +87,29 @@ const ORDERS: Record<Sort, (one: Row, two: Row) => number> = {
   hp: (one, two) => two.hp - one.hp,
   cp: (one, two) => two.cp - one.cp,
   name: (one, two) => sortName(one).localeCompare(sortName(two)),
+  shiny: (one, two) => Number(two.shiny) - Number(one.shiny),
 
-  // Every Pokémon is one of its own, so Count leaves them to the tie: inside an opened group, the newest catch first.
+  // Every Pokémon is one of its own, so Count leaves them to the keys after it.
   count: () => 0,
 };
 
-/** `rows` in the order `sort` puts them, ties falling to `tie` and then to Recent. */
-export const sorted = (rows: readonly Row[], sort: Sort, tie: (one: Row, two: Row) => number = () => 0): Row[] =>
-  rows.toSorted((one, two) => ORDERS[sort](one, two) || tie(one, two) || recent(one, two));
+/** The comparison `key` makes of two Pokémon, the other way round where it is reversed. */
+export const compare = ({ by, reversed }: SortKey) =>
+  reversed ? (one: Row, two: Row) => ORDERS[by](two, one) : ORDERS[by];
+
+/**
+ * `rows` in the order `sort` puts them: each key orders only what the keys before it leave level, and `tie` and then
+ * Recent order what they all do.
+ */
+export function sorted(
+  rows: readonly Row[],
+  sort: readonly SortKey[],
+  tie: (one: Row, two: Row) => number = () => 0,
+): Row[] {
+  const orders = [...sort.map(compare), tie, recent];
+
+  return rows.toSorted((one, two) => orders.reduce((order, by) => order || by(one, two), 0));
+}
 
 /**
  * The matches, with the unknown Pokémon the search was unsure of, or, where some other Pokémon could not be judged,

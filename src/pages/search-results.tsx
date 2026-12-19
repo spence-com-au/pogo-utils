@@ -35,7 +35,7 @@ import { cardLabel, pokedexLink, sectionsOf, stepFrom, type Fact } from '../sear
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { standInBySlices, type Judge } from '../search/stand-in.js';
 import { isLegacyMove } from '../search/terms.js';
-import { GROUP_FIELDS, SORTS, type GroupField, type Sort, type View } from '../search/view.js';
+import { GROUP_FIELDS, SORTS, sortOf, type GroupField, type Sort, type SortKey, type View } from '../search/view.js';
 import { useDismiss } from '../popover.js';
 import type { Node } from '../search/tree.js';
 import type { Moves } from '../core/moves.mts';
@@ -471,6 +471,123 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
 }
 
 /**
+ * The Sort button and the list it opens: the sort's keys in turn, each an order and the way it runs, every key after
+ * the first ordering only what the ones before it leave level. Picking an order another key already has swaps the two,
+ * which is how a key moves, and **Then by** adds one. Count is offered only while the cards are grouped, and nothing
+ * after Recent, which leaves no two Pokémon level. The button names the sort and the list shuts as the Group list does.
+ */
+function Sorting({
+  sort,
+  grouped,
+  onSort,
+}: {
+  sort: readonly SortKey[];
+  grouped: boolean;
+  onSort: (sort: SortKey[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const offered = SORTS.filter(({ id }) => grouped || id !== 'count');
+  const unused = offered.filter(({ id }) => !sort.some(({ by }) => by === id));
+  const named = sort.map(({ by, reversed }) => {
+    const { label, ways } = sortOf(by);
+
+    return reversed ? `${label} (${ways[1]})` : label;
+  });
+
+  const says = `Sort: ${named.join(', ')}`;
+
+  useDismiss(open, () => setOpen(false), rootRef);
+
+  /** The sort with the key at `at` set to `by`, run the game's way, or swapped with the key that has it already. */
+  function pick(at: number, by: Sort) {
+    const had = sort.findIndex((other) => other.by === by);
+    const key = sort[at];
+
+    if (key !== undefined) {
+      onSort(had === -1 ? sort.with(at, { by, reversed: false }) : sort.with(at, sort[had] ?? key).with(had, key));
+    }
+  }
+
+  return (
+    <div class="sorting" ref={rootRef}>
+      <button
+        type="button"
+        class="sort-by"
+        title={says}
+        aria-expanded={open}
+        aria-controls="sortKeys"
+        onClick={() => setOpen((was) => !was)}
+      >
+        {says}
+      </button>
+      <fieldset id="sortKeys" class="sort-keys" hidden={!open}>
+        <legend>Sort by</legend>
+        {sort.map((key, at) => {
+          const { label, ways } = sortOf(key.by);
+
+          // Keyed by place, so the box picked from stays where it is, and keeps focus, when the keys swap.
+          return (
+            <div key={at} class="sort-key">
+              <select
+                aria-label={at === 0 ? 'Sort by' : 'Then by'}
+                value={key.by}
+                onChange={(event) => pick(at, event.currentTarget.value as Sort)}
+              >
+                {offered.map((one) => (
+                  <option key={one.id} value={one.id}>
+                    {one.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label={`${label} direction`}
+                value={ways[Number(key.reversed)]}
+                onChange={(event) => onSort(sort.with(at, { ...key, reversed: event.currentTarget.value === ways[1] }))}
+              >
+                {ways.map((way) => (
+                  <option key={way} value={way}>
+                    {way}
+                  </option>
+                ))}
+              </select>
+              {sort.length > 1 && (
+                <button
+                  type="button"
+                  class="drop"
+                  aria-label={`Remove ${label}`}
+                  title={`Remove ${label}`}
+                  onClick={() => onSort(sort.toSpliced(at, 1))}
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          );
+        })}
+        {unused.length > 0 && sort.at(-1)?.by !== 'recent' && (
+          <select
+            class="then-by"
+            aria-label="Then by"
+            value=""
+            onChange={(event) => onSort([...sort, { by: event.currentTarget.value as Sort, reversed: false }])}
+          >
+            <option value="" disabled>
+              Then by…
+            </option>
+            {unused.map(({ id, label }) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
+      </fieldset>
+    </div>
+  );
+}
+
+/**
  * A search the game can read that finds the same Pokémon, for a search it cannot, worked out once pressed: it judges
  * terms over every Pokémon, which is too long to spend on each change to the search. It is worked out a slice at a
  * time, with a bar to show how far it has got, and pressing again copies what it found without working it out again.
@@ -784,7 +901,7 @@ function Detail({
  * key — the Filters heading reads and writes it the same way. Only the match-count path is foldable: the empty and
  * unchecked paths carry a single line each, so there is nothing a fold could usefully hide.
  *
- * The grouping and the order are the page's state, since the link carries them; `onGroup` and `onSort` hand a change
+ * The grouping and the sort are the page's state, since the link carries them; `onGroup` and `onSort` hand a change
  * back up. Which group is open is this panel's alone.
  */
 export function Results({
@@ -813,7 +930,7 @@ export function Results({
    */
   local: boolean;
   onGroup: (group: GroupField[]) => void;
-  onSort: (sort: Sort) => void;
+  onSort: (sort: SortKey[]) => void;
   folded: boolean;
   onFold: () => void;
 }) {
@@ -1097,23 +1214,13 @@ export function Results({
           </button>
         </h2>
         {/*
-         * The grouping and the order only arrange the cards, so they are hidden with them: visible without a grid to
-         * arrange, they would look like controls that do nothing. Count orders groups, so it is offered only while the
-         * cards are grouped.
+         * The grouping and the sort only arrange the cards, so they are hidden with them: visible without a grid to
+         * arrange, they would look like controls that do nothing.
          */}
         {!folded && (
           <div class="arrange">
             <Grouping group={group} onGroup={onGroup} />
-            <label class="sort">
-              <span class="sr">Sort by</span>
-              <select value={sort} onChange={(event) => onSort(event.currentTarget.value as Sort)}>
-                {SORTS.filter(({ id }) => grouped || id !== 'count').map(({ id, label }) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Sorting sort={sort} grouped={grouped} onSort={onSort} />
           </div>
         )}
       </div>

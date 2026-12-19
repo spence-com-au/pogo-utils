@@ -1212,6 +1212,7 @@ body[data-page='search'] {
   }
 
   .results-head {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
@@ -1329,31 +1330,39 @@ body[data-page='search'] {
     outline-offset: 1px;
   }
 
-  /* The order's pill, which the Group button and the way back from a group wear too, so they read as one set. */
+  /**
+   * The Group and Sort buttons' pill, which the way back from a group wears too, so they read as one set. Each button
+   * names every field or key picked, cut short past a width the heading can spare, with the whole list in its title.
+   */
 
-  .sort select,
   .group-by,
+  .sort-by,
   .results .back {
+    max-width: min(20em, 100%);
     min-height: 44px;
     padding: 0 14px;
+    overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 999px;
     background: var(--panel);
     color: var(--text);
     font: inherit;
     font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
   }
 
-  .sort select:focus-visible,
   .group-by:focus-visible,
+  .sort-by:focus-visible,
   .results .back:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
   }
 
   /**
-   * The Group button and the order sit together at the end of the heading, under the count on a phone, where the Group
-   * button gives up width to keep the order beside it.
+   * The Group and Sort buttons sit together at the end of the heading, under the count on a phone, each giving up width
+   * to keep the other beside it.
    */
 
   .arrange {
@@ -1369,18 +1378,8 @@ body[data-page='search'] {
     min-width: 0;
   }
 
-  /**
-   * The Group button names every field picked, cut short past a width the heading can spare, with the whole list in its
-   * title.
-   */
-
-  .group-by,
-  .results .back {
-    max-width: min(20em, 100%);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
+  .sorting {
+    min-width: 0;
   }
 
   .results .back {
@@ -1393,7 +1392,8 @@ body[data-page='search'] {
    * button to the left of a phone.
    */
 
-  .group-fields {
+  .group-fields,
+  .sort-keys {
     position: absolute;
     z-index: 5;
     top: calc(100% + 6px);
@@ -1409,11 +1409,13 @@ body[data-page='search'] {
     box-shadow: var(--shadow);
   }
 
-  .group-fields[hidden] {
+  .group-fields[hidden],
+  .sort-keys[hidden] {
     display: none !important;
   }
 
-  .group-fields legend {
+  .group-fields legend,
+  .sort-keys legend {
     float: left;
     width: 100%;
     padding: 4px 0 6px;
@@ -1435,6 +1437,55 @@ body[data-page='search'] {
     height: 18px;
     margin: 0;
     accent-color: var(--accent);
+  }
+
+  /**
+   * The keys hang from the heading's end rather than from the Sort button, which a phone wraps to the left of the
+   * screen, so the list stays on screen however the heading wraps.
+   */
+
+  .sort-keys {
+    right: 0;
+    left: auto;
+    max-width: 100%;
+    grid-template-columns: auto auto auto;
+    gap: 6px;
+  }
+
+  /* Every key's boxes on the one grid, so their columns line up whatever each says. */
+
+  .sort-key {
+    display: contents;
+  }
+
+  .sort-keys legend,
+  .sort-keys .then-by {
+    grid-column: 1 / -1;
+  }
+
+  .sort-keys select,
+  .sort-keys .drop {
+    min-height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .sort-keys .drop {
+    flex: none;
+    width: 36px;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .sort-keys select:focus-visible,
+  .sort-keys .drop:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 1px;
   }
 
   /* The block padding is the grid's own, standing in for the rows it has not drawn. */

@@ -6,11 +6,10 @@
 import { ICON_BASE } from '../pokedex/icons.js';
 import { byForm, holding, JUDGE as judge, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { treeOf } from '../testing/search.js';
+import { keys, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';
-import type { Sort } from './view.js';
 import { expect, test } from 'vitest';
 
 /** A typed search's results, by the names the grid shows. */
@@ -20,7 +19,8 @@ function results(query: string) {
   return 'matches' in found ? { matches: found.matches.map(shownName), unknown: found.unknown.map(shownName) } : found;
 }
 
-const names = (sort: Sort) => sorted(ROWS, sort).map(shownName);
+/** The fixture's names in a sort written as a link writes it, `number,shiny,-cp`. */
+const names = (sort: string) => sorted(ROWS, keys(sort)).map(shownName);
 
 test('a match is drawn as one and the rest not, where the search settles every Pokémon', () => {
   expect(results('shiny')).toEqual({ matches: ['Alolan Marowak'], unknown: [] });
@@ -73,10 +73,27 @@ test('sorts as the game does, ties falling to the newest catch', () => {
   expect(names('cp').slice(0, 2)).toEqual(['Dragonite', 'Venusaur']);
   const hp = (rows: readonly Row[]) => rows.map((row) => row.hp);
 
-  expect(hp(sorted(ROWS, 'hp'))).toEqual(hp(ROWS).toSorted((one, two) => two - one));
+  expect(hp(sorted(ROWS, keys('hp')))).toEqual(hp(ROWS).toSorted((one, two) => two - one));
 
   // Sort by name reads the species, so `Alolan Marowak` lands under `M` the way the game's own list orders it.
   expect(names('name').slice(0, 2)).toEqual(['Charmander', 'Dragonite']);
+});
+
+test('each key orders only what the keys before it leave level, and any can run the other way', () => {
+  const cps = (sort: string) => sorted(ROWS, keys(sort)).map(({ cp }) => cp);
+
+  // The two Pikachu share a dex number, so Pokédex alone leaves them to the newer catch, and CP after it decides.
+  expect(cps('number').slice(2, 4)).toEqual([700, 764]);
+  expect(cps('number,cp').slice(2, 4)).toEqual([764, 700]);
+  expect(cps('number,-cp').slice(2, 4)).toEqual([700, 764]);
+
+  // Shiny puts the one shiny Pokémon first, and the keys after it order the rest.
+  expect(names('shiny,number').slice(0, 3)).toEqual(['Alolan Marowak', 'Venusaur', 'Charmander']);
+  expect(names('-shiny').at(-1)).toBe('Alolan Marowak');
+
+  expect(names('-recent')[0]).toBe('Venusaur');
+  expect(cps('-cp').slice(0, 2)).toEqual([100, 300]);
+  expect(names('-name')[0]).toBe('Venusaur');
 });
 
 test('Count leaves each Pokémon to the tie, as it is inside an opened group', () => {

@@ -486,14 +486,20 @@ costume the export gives by a number newer than the game data's is grouped as ev
 them; and the picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary
 colours, and one not split by form as its species, in the picture the Pokédex draws it in.
 
-The grouping and the order go in the link, `g=species,form,costume&o=count`, from
-[`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
-group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the order
-picked, and **Count**, offered only while the cards are grouped, puts the biggest first. Groups the order leaves level,
-as **Pokédex** leaves Raichu and Alolan Raichu, put no form, no costume and no background first. A built-in filter can
-name a grouping and an order of its own, and one that names neither leaves the reader's. All Pokémon is only that: every
-Pokémon grouped by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex
-order. The order used to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
+**Sort** orders the cards by one key or several: Pokédex, then Shiny, then CP puts each species together, shiny ones
+first, and the highest CP first within each. Each key after the first orders only what the keys before it leave level,
+and each can run the other way, as CP lowest first. Picking an order another key already has swaps the two, which is how
+a key moves.
+
+The grouping and the sort go in the link, `g=species,form,costume&o=number,count`, a reversed key with a `-` before it,
+from [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
+group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the sort
+picked, and **Count**, offered only while the cards are grouped, puts the biggest first in its place among the keys, so
+Pokédex then Count puts each species' most common variant first. Groups the sort leaves level, as **Pokédex** leaves
+Raichu and Alolan Raichu, put no form, no costume and no background first. A built-in filter can name a grouping and a
+sort of its own, and one that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped by
+species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The order
+used to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
 
 ## Pokédex
 

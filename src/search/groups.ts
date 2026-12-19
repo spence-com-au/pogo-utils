@@ -13,8 +13,8 @@
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { sorted, withForm } from './results.js';
-import type { GroupField, Sort } from './view.js';
+import { compare, sorted, withForm } from './results.js';
+import type { GroupField, SortKey } from './view.js';
 
 /** A word of a group's label: what it shows, and what a screen reader is told where the mark is not a word. */
 export interface Word {
@@ -208,13 +208,31 @@ export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
   return words.length > 0 ? words : values.flatMap(([, { plain }]) => (plain === undefined ? [] : [plain]));
 }
 
+/** The comparison `key` makes of two groups: Count by how many each holds, any other by the Pokémon each stands for. */
+function compareGroups(key: SortKey): (one: ResultsGroup, two: ResultsGroup) => number {
+  if (key.by === 'count') {
+    return key.reversed
+      ? (one, two) => one.rows.length - two.rows.length
+      : (one, two) => two.rows.length - one.rows.length;
+  }
+
+  const rows = compare(key);
+
+  return (one, two) => rows(one.rows[0], two.rows[0]);
+}
+
 /**
  * `rows` in groups by `fields`, in the order `sort` puts them. A group stands where its first Pokémon would under that
  * order, so Pokédex puts them in dex order and Recent puts the newest catch's group first; Count puts the biggest group
- * first. Groups the order leaves level go ordinary form, costume and background first, then newest catch first. Inside
- * a group the Pokémon keep the order, and Count leaves them newest first.
+ * first, in its place among the keys, so Pokédex then Count puts each species' most common variant first. Groups the
+ * sort leaves level go ordinary form, costume and background first, then newest catch first. Inside a group the Pokémon
+ * keep the order, and Count leaves them to the keys after it.
  */
-export function groupsOf(rows: readonly Row[], fields: readonly GroupField[], sort: Sort): ResultsGroup[] {
+export function groupsOf(
+  rows: readonly Row[],
+  fields: readonly GroupField[],
+  sort: readonly SortKey[],
+): ResultsGroup[] {
   const byKey = new Map<string, [Row, ...Row[]]>();
 
   for (const row of sorted(rows, sort, plainFirst(fields))) {
@@ -230,7 +248,11 @@ export function groupsOf(rows: readonly Row[], fields: readonly GroupField[], so
 
   const groups = [...byKey].map(([key, members]) => ({ key, rows: members, label: labelOf(members[0], fields) }));
 
-  return sort === 'count' ? groups.toSorted((one, two) => two.rows.length - one.rows.length) : groups;
+  // Compared key by key so Count takes its place among them. A pair the keys leave level keeps the order the groups
+  // were met in, which is the order without Count.
+  const orders = sort.map(compareGroups);
+
+  return groups.toSorted((one, two) => orders.reduce((order, by) => order || by(one, two), 0));
 }
 
 /**

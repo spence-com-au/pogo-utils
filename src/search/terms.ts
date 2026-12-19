@@ -30,7 +30,7 @@ import { GENERATIONS, LAST_DEX } from '../pokemon/generations.js';
 import { capitalise, nameOf } from '../pokemon/names.js';
 import POKEMON, { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
-import type { GroupField, Sort } from './view.js';
+import type { GroupField, SortKey } from './view.js';
 
 /**
  * Whether the game reads a term as written as a tag's whole name as well: `gbl` found 116 in the game on 2026-12-11
@@ -151,7 +151,7 @@ export type BuiltInFilter = {
   note: string;
   query: string;
   group?: readonly GroupField[];
-  sort?: Sort;
+  sort?: readonly SortKey[];
 };
 
 /**
@@ -887,7 +887,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
     note: 'Every Pokémon, one card for each variant, in Pokédex order.',
     query: '',
     group: ['species', 'form', 'costume', 'shiny', 'alignment', 'max', 'background'],
-    sort: 'number',
+    sort: [{ by: 'number', reversed: false }],
   },
   {
     id: 'apex',
