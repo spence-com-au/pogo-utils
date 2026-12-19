@@ -307,7 +307,7 @@ test('an arrangement survives the round trip', () => {
   expect(fromFragment('s=true').optimise).toBe(false);
 });
 
-test('the grouping and the order travel in the link, and the defaults go unwritten', () => {
+test('the grouping and the sort travel in the link, and the defaults go unwritten', () => {
   const grouped: State = { ...state(all(yes('costume'))), group: ['species', 'form', 'costume'], sort: keys('count') };
 
   expect(toFragment(grouped)).toBe('q=A1_Tcostume&g=species,form,costume&o=count');
@@ -353,7 +353,7 @@ test('a sort from a stranger keeps the keys that order something, each order onc
   expect(fromFragment('o=number,-recent,cp').sort).toEqual(keys('number,-recent'));
 });
 
-test("a built-in filter sets the grouping and order it names, and leaves the reader's where it names none", () => {
+test("a built-in filter sets the grouping and sort it names, and leaves the reader's where it names none", () => {
   const reader: View = { group: ['shiny'], sort: keys('cp') };
   const plain: BuiltInFilter = { id: 'plain', label: 'Plain', note: '', query: 'shiny' };
 
