@@ -163,18 +163,31 @@ const placesIn = (grid: HTMLElement): Place[] =>
     };
   });
 
+/** Whether the cards are in one column, as on a phone, each with its row to itself. */
+const inColumn = (places: readonly Place[]) =>
+  places.every((place) =>
+    places.every((other) => other === place || other.bottom <= place.top || other.top >= place.bottom),
+  );
+
 /**
- * Where the filter under `key` would land with the pointer at a point on the page: beside whichever card the point is
- * over or nearest, on the side of its middle the point is on. The cards are where they stood as the drag began, which
- * none leaves while it lasts, so the spot cannot flicker between two as the cards make room. Over or nearest its own
- * card it would land where it was, which is no spot at all, so a press let go without a drag moves nothing.
+ * Where the filter under `key` would land with the pointer at a point on the page. In a column, that is the place of
+ * the card whose middle is nearest the point, as the rest slide along to make room: the finger on a grip is at the left
+ * of every card, so which side of a card's middle it is on would say nothing. Elsewhere it is beside whichever card the
+ * point is over or nearest, on the side of its middle the point is on.
+ *
+ * The cards are where they stood as the drag began, which none leaves while it lasts, so the spot cannot flicker
+ * between two as the cards make room. Over or nearest its own card it would land where it was, which is no spot at all,
+ * so a press let go without a drag moves nothing.
  */
 export function spotAt(places: readonly Place[], key: string, x: number, y: number): Spot | null {
+  const column = inColumn(places);
   let nearest: Place | undefined;
   let distance = Infinity;
 
   for (const place of places) {
-    const away = Math.hypot(Math.max(place.left - x, 0, x - place.right), Math.max(place.top - y, 0, y - place.bottom));
+    const away = column
+      ? Math.abs(y - (place.top + place.bottom) / 2)
+      : Math.hypot(Math.max(place.left - x, 0, x - place.right), Math.max(place.top - y, 0, y - place.bottom));
 
     if (away < distance) {
       distance = away;
@@ -182,9 +195,31 @@ export function spotAt(places: readonly Place[], key: string, x: number, y: numb
     }
   }
 
-  return nearest === undefined || nearest.key === key
-    ? null
-    : { key: nearest.key, after: x > (nearest.left + nearest.right) / 2 };
+  if (nearest === undefined || nearest.key === key) {
+    return null;
+  }
+
+  const after = column
+    ? places.indexOf(nearest) > places.findIndex((place) => place.key === key)
+    : x > (nearest.left + nearest.right) / 2;
+
+  return { key: nearest.key, after };
+}
+
+/**
+ * How far the rest of a column slide to make room for the card under `key`: its height and the gap after it. Nothing
+ * where the cards are not in one column, since one slid along a row could have to wrap onto another, so a bar marks
+ * where the card would land instead.
+ */
+export function slideFor(places: readonly Place[], key: string): number {
+  const lifted = places.find((place) => place.key === key);
+  const [first, second] = places;
+
+  if (lifted === undefined || first === undefined || second === undefined || !inColumn(places)) {
+    return 0;
+  }
+
+  return lifted.bottom - lifted.top + second.top - first.bottom;
 }
 
 /** The filter dragged by its grip: how far it has come from where it was lifted, and where it would land if new. */
@@ -196,18 +231,42 @@ interface Lift {
 }
 
 /**
+ * How long in milliseconds a finger or a pen holds a grip before its card lifts, and how many pixels it may stray
+ * meanwhile. Until then it is a touch like any other, so a swipe that happens to start on a grip scrolls the page.
+ */
+const HOLD = 400;
+const STRAY = 10;
+
+/**
+ * A grip pressed: the card, the pointer and where it went down, the cards' places and how far the others slide to make
+ * room for it, and whether the card has lifted.
+ */
+interface Held {
+  key: string;
+  pointer: number;
+  x: number;
+  y: number;
+  places: Place[];
+  slide: number;
+  lifted: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+}
+
+/**
  * Moving filters by their grips, dragged with a mouse, a finger or a pen, or stepped with the keys. `every` is every
  * filter in the order drawn, hidden ones too, and `shown` the ones drawn, which are what a move is measured among: a
  * move that would draw them as they are does nothing, and the hidden ones keep their places among the rest. `place`
  * keeps a new order of every filter's key.
  *
- * A drag moves nothing until it is let go. The lifted card follows the pointer while the rest stand still with a bar
- * where it would land, and Escape puts it back. The keys move it at once, a step at a time, and the grip it was moved
- * by keeps the focus wherever the card lands, with a screen reader told where that is.
+ * A mouse lifts a card as soon as it presses the grip, and a finger or a pen once it has held the grip for `HOLD`. A
+ * drag moves nothing until it is let go. The lifted card follows the pointer, and Escape puts it back. Meanwhile the
+ * rest of a column slide apart where it would land, and the rest of a grid stand still with a bar there. The keys move
+ * it at once, a step at a time, and the grip it was moved by keeps the focus wherever the card lands, with a screen
+ * reader told where that is.
  */
 function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (keys: string[]) => boolean) {
   const grid = useRef<HTMLDivElement>(null);
-  const held = useRef<{ key: string; pointer: number; x: number; y: number; places: Place[] } | null>(null);
+  const held = useRef<Held | null>(null);
   const refocus = useRef<string | null>(null);
   const [lift, setLift] = useState<Lift | null>(null);
   const [said, setSaid] = useState('');
@@ -234,8 +293,14 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
   }
 
   function letGo() {
+    clearTimeout(held.current?.timer);
     held.current = null;
     setLift(null);
+  }
+
+  function liftUp(from: Held) {
+    from.lifted = true;
+    setLift({ key: from.key, x: 0, y: 0, to: null });
   }
 
   // Escape puts a lifted card back wherever the focus is, which a press of the grip leaves where it was rather than
@@ -281,7 +346,10 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
     lift,
     said,
 
-    /** A grip pressed: the card is lifted, and the grip holds the pointer until it is let go wherever it goes. */
+    /**
+     * A grip pressed: the card is lifted, at once by a mouse or after `HOLD` by anything else, and the grip holds the
+     * pointer until it is let go wherever it goes.
+     */
     press(key: string, event: PointerEvent & { currentTarget: HTMLElement }) {
       if (!event.isPrimary || event.button !== 0) {
         return;
@@ -291,20 +359,44 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
         return;
       }
 
-      // Not the press's own default, which would start selecting the page's text in place of the drag.
-      event.preventDefault();
+      const places = placesIn(grid.current);
+      const from: Held = {
+        key,
+        pointer: event.pointerId,
+        x: event.pageX,
+        y: event.pageY,
+        places,
+        slide: slideFor(places, key),
+        lifted: false,
+      };
+
       event.currentTarget.setPointerCapture(event.pointerId);
-      held.current = { key, pointer: event.pointerId, x: event.pageX, y: event.pageY, places: placesIn(grid.current) };
-      setLift({ key, x: 0, y: 0, to: null });
+      held.current = from;
+
+      if (event.pointerType === 'mouse') {
+        // Not the press's own default, which would start selecting the page's text in place of the drag.
+        event.preventDefault();
+        liftUp(from);
+      } else {
+        from.timer = setTimeout(() => liftUp(from), HOLD);
+      }
     },
 
+    /** The pointer moved: the lifted card with it, or a press that strays before it lifts given up to the scroll. */
     drag(event: PointerEvent) {
       const from = held.current;
 
-      if (from?.pointer === event.pointerId) {
-        const to = landingAt(event.pageX, event.pageY)?.spot ?? null;
+      if (from?.pointer !== event.pointerId) {
+        return;
+      }
 
-        setLift({ key: from.key, x: event.pageX - from.x, y: event.pageY - from.y, to });
+      const x = event.pageX - from.x;
+      const y = event.pageY - from.y;
+
+      if (from.lifted) {
+        setLift({ key: from.key, x, y, to: landingAt(event.pageX, event.pageY)?.spot ?? null });
+      } else if (Math.hypot(x, y) > STRAY) {
+        letGo();
       }
     },
 
@@ -323,8 +415,46 @@ function useMoving(every: readonly Filter[], shown: readonly Filter[], place: (k
       }
     },
 
-    /** The drag given up by the browser, which has taken the pointer for something else. */
+    /**
+     * Where the card under `key` stands aside for the lifted one: how far it has slid along a column to open the gap
+     * the lifted card would land in, and the side the bar is on where it would land beside it in a grid.
+     */
+    aside(key: string): { slid: number; bar: string | null } {
+      const from = held.current;
+      const to = lift?.to ?? null;
+
+      if (from === null || to === null) {
+        return { slid: 0, bar: null };
+      }
+
+      if (from.slide === 0) {
+        return { slid: 0, bar: to.key !== key ? null : to.after ? 'after' : 'before' };
+      }
+
+      const now = moved(shown, from.key, to.key, to.after).indexOf(key);
+
+      return { slid: Math.sign(now - keys.indexOf(key)) * from.slide, bar: null };
+    },
+
+    /** The drag given up by the browser, which has taken the pointer for something else, as a scroll. */
     cancel: letGo,
+
+    /**
+     * A finger moving a lifted card, kept from scrolling the page as well. The grip leaves a finger free to scroll
+     * until it lifts its card, so this is how the page is held still after that.
+     */
+    still(event: TouchEvent) {
+      if (held.current?.lifted === true) {
+        event.preventDefault();
+      }
+    },
+
+    /** A long press on the grip, which would otherwise open the browser's own menu or select text under the drag. */
+    menu(event: Event) {
+      if (held.current !== null) {
+        event.preventDefault();
+      }
+    },
 
     /**
      * A key on a grip: an arrow a step earlier or later, and Home and End to the first and the last, as the panel
@@ -417,19 +547,16 @@ export function FiltersPanel({
   function card(entry: Filter, buttons: ComponentChildren) {
     const key = filterKey(entry);
     const lifted = lift?.key === key;
-    const classes = [
-      'saved',
-      isHidden(entry) && 'hidden',
-      lifted && 'lifted',
-      lift?.to?.key === key && (lift.to.after ? 'after' : 'before'),
-    ];
+    const { slid, bar } = moving.aside(key);
+    const classes = ['saved', isHidden(entry) && 'hidden', lifted && 'lifted', bar];
+    const transform = lifted ? `translate(${lift.x}px, ${lift.y}px)` : slid !== 0 && `translateY(${slid}px)`;
 
     return (
       <span
         key={key}
         data-key={key}
         class={classes.filter(Boolean).join(' ')}
-        style={lifted ? { transform: `translate(${lift.x}px, ${lift.y}px)` } : undefined}
+        style={transform === false ? undefined : { transform }}
       >
         <button
           type="button"
@@ -442,6 +569,7 @@ export function FiltersPanel({
           onPointerUp={(event) => moving.drop(event)}
           onPointerCancel={moving.cancel}
           onLostPointerCapture={moving.cancel}
+          onContextMenu={moving.menu}
           onKeyDown={(event) => moving.step(key, entry.label, event)}
         >
           {icon(GRIP_ICON)}
@@ -468,7 +596,7 @@ export function FiltersPanel({
       </h2>
       <div id="filtersBody" hidden={folded}>
         <SendToPhone own={own} hidden={hidden} order={order} />
-        <div ref={moving.grid} class={lift === null ? 'filters' : 'filters moving'}>
+        <div ref={moving.grid} class={lift === null ? 'filters' : 'filters moving'} onTouchMove={moving.still}>
           {shown.map((entry) => {
             if ('builtIn' in entry) {
               const { builtIn } = entry;

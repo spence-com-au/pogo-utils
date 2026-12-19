@@ -1,11 +1,12 @@
 /**
  * Where a filter dragged by its grip lands in the Filters panel, from where the cards stood as the drag began: beside
- * the card the pointer is over or nearest, and nowhere while that is its own.
+ * the card the pointer is over or nearest, or in a column in the place of the nearest, and nowhere while that is its
+ * own. A column slides apart to make room for it.
  */
 
 import { expect, test } from 'vitest';
 
-import { spotAt, type Place } from './search-filters.js';
+import { slideFor, spotAt, type Place } from './search-filters.js';
 
 /**
  * Two rows of cards with 8 pixels between them: Apex and Nundo above, and Tradeable below, wider than Apex and
@@ -34,6 +35,30 @@ test('a pointer between the cards or off them lands beside the nearest', () => {
 
   // Far above the panel, over Apex's left half.
   expect(spotAt(PLACES, 'nundo', 20, -500)).toEqual({ key: 'apex', after: false });
+});
+
+/** The same three a card to a row, as on a phone, where each is only as wide as its text. */
+const COLUMN: Place[] = [
+  { key: 'apex', left: 0, right: 100, top: 0, bottom: 40 },
+  { key: 'nundo', left: 0, right: 92, top: 48, bottom: 88 },
+  { key: 'tradeable', left: 0, right: 150, top: 96, bottom: 136 },
+];
+
+test('in a column a card takes the place of the one whose middle is nearer the pointer than its own', () => {
+  // Apex's middle is 20 down and Nundo's 68, so Apex stays put until the pointer is past 44.
+  expect(spotAt(COLUMN, 'apex', 6, 40)).toBeNull();
+  expect(spotAt(COLUMN, 'apex', 6, 50)).toEqual({ key: 'nundo', after: true });
+  expect(spotAt(COLUMN, 'apex', 6, 200)).toEqual({ key: 'tradeable', after: true });
+
+  // Upwards it goes before the card it takes the place of, however far across the pointer is.
+  expect(spotAt(COLUMN, 'tradeable', 6, 60)).toEqual({ key: 'nundo', after: false });
+  expect(spotAt(COLUMN, 'tradeable', 300, -500)).toEqual({ key: 'apex', after: false });
+});
+
+test('the rest of a column slide by the lifted card and the gap after it, and the rest of rows stay put', () => {
+  expect(slideFor(COLUMN, 'tradeable')).toBe(48);
+  expect(slideFor(PLACES, 'tradeable')).toBe(0);
+  expect(slideFor(COLUMN.slice(0, 1), 'apex')).toBe(0);
 });
 
 test('there is nowhere to land among no cards', () => {

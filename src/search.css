@@ -835,9 +835,8 @@ body[data-page='search'] {
   }
 
   /**
-   * The grip a filter is moved by, ahead of its name. It takes the touch for itself, so a finger on it drags the card
-   * where a finger anywhere else on the panel scrolls the page, and the name beside it gives up some of its padding so
-   * the two read as one.
+   * The grip a filter is moved by, ahead of its name, which gives up some of its padding so the two read as one. A
+   * finger holds it before it drags the card, so a swipe that starts on it scrolls the page as one anywhere else does.
    */
 
   .filters .saved .grip {
@@ -845,7 +844,6 @@ body[data-page='search'] {
     padding: 0 0 0 6px;
     color: var(--muted);
     cursor: grab;
-    touch-action: none;
   }
 
   .filters .saved .grip + button {
@@ -863,9 +861,10 @@ body[data-page='search'] {
   }
 
   /**
-   * A drag under way: the card lifted follows the pointer over the rest, which stand still, and a bar in the gap beside
-   * one of them marks where it would land, drawn over the lifted card where that card covers the gap. Nothing on the
-   * page takes a text selection meanwhile.
+   * A drag under way: the card lifted follows the pointer over the rest. In a column of cards, as on a phone, the rest
+   * slide apart to open a gap where it would land. Elsewhere they stand still, and a bar in the gap beside one of them
+   * marks the spot, drawn over the lifted card where that card covers the gap. Nothing on the page takes a text
+   * selection meanwhile.
    */
 
   .filters.moving {
@@ -876,6 +875,12 @@ body[data-page='search'] {
   .filters.moving .saved,
   .filters.moving .saved .grip {
     cursor: grabbing;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .filters.moving .saved:not(.lifted) {
+      transition: transform 0.15s ease;
+    }
   }
 
   .filters .saved.lifted {
@@ -2008,6 +2013,16 @@ body[data-page='search'] {
 
     .output .buttons > button.guide {
       flex: none;
+    }
+
+    /**
+     * The filters stand in one column, however short, so a finger dragging one moves it up or down a list that slides
+     * apart where it would land, rather than along a row where the finger on the grip covers the bar.
+     */
+
+    .filters {
+      flex-direction: column;
+      align-items: flex-start;
     }
 
     /* An example above what it does, the two columns leaving neither enough room on a phone. */
