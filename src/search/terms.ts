@@ -876,6 +876,19 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * the Pokémon where `249` reads as nothing. Compact writes the dex number where that is no longer.
  */
 export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
+  /**
+   * No search, only a way of laying every Pokémon out: a card for each way one can look, with how many there are, in
+   * Pokédex order. Seven fields picked from the Group list and an order picked from another is a lot to click back
+   * together each time. Its empty query is the empty search (`builtInTree` in `query.ts`).
+   */
+  {
+    id: 'allpokemon',
+    label: 'All Pokémon',
+    note: 'Every Pokémon, one card for each variant, in Pokédex order.',
+    query: '',
+    group: ['species', 'form', 'costume', 'shiny', 'alignment', 'max', 'background'],
+    sort: 'number',
+  },
   {
     id: 'apex',
     label: 'Apex',

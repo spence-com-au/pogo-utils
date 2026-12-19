@@ -100,10 +100,14 @@ export const nameFragment = (text: string) =>
   toFragment({ ...emptyState(), tree: group('all', [{ kind: 'name', text, negated: false }]) });
 
 /**
- * The tree a built-in filter describes: its query read as the page's box reads a typed one. A query that reads as
- * nothing throws rather than loading an empty search.
+ * The tree a built-in filter describes: its query read as the page's box reads a typed one. An empty query is the
+ * empty search, as All Pokémon's is, and any other that reads as nothing throws rather than loading one.
  */
 export const builtInTree = (builtIn: BuiltInFilter): Node => {
+  if (builtIn.query === '') {
+    return emptyTree();
+  }
+
   const { tree, error } = readTyped(builtIn.query);
 
   if (!tree) {

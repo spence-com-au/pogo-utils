@@ -265,11 +265,12 @@ the end, and **Sort by name** puts them back.
 **Send to phone** in the Filters panel, while a phone is connected with 📱, saves each filter the panel shows as one of
 the game's favourite searches, named as the panel names it, cut to the 12 characters the game keeps. It only adds: a
 search the game already has is skipped, and nothing in the game is removed or renamed. A filter Copy cannot copy is
-skipped, and so is one with a character the phone cannot be sent, such as the é in Flabébé. The game saves a search from
-its recent searches, so sending replaces those. It says first how long it will take, up to two minutes a filter, and
-sends once you press **Send**. Leave the game on the map and keep the phone unlocked while it runs. It reads the game's
-screens, so it works only where it was measured: a phone of the Pixel 8 Pro's shape, with up to one screen of
-favourites. [`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
+skipped, and so is one with a character the phone cannot be sent, such as the é in Flabébé. One that searches for
+nothing, as All Pokémon does, has nothing to send. The game saves a search from its recent searches, so sending replaces
+those. It says first how long it will take, up to two minutes a filter, and sends once you press **Send**. Leave the
+game on the map and keep the phone unlocked while it runs. It reads the game's screens, so it works only where it was
+measured: a phone of the Pixel 8 Pro's shape, with up to one screen of favourites.
+[`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
 [`src/search/send.ts`](src/search/send.ts) picks what to send.
 
 **`filter(Name)` uses one in a search**, so `filter(Apex) & filter(Nundo)` is Apex and Nundo together. It is a
@@ -284,7 +285,8 @@ that turns Copy off. A built-in works in any browser.
 
 **Pressing a built-in in the panel puts in `filter(Name)` for it**, one pill in place of a search that can run to
 dozens, as Legacy moves does. Where one of yours shares its name, the pill would find yours, so the built-in's search is
-put in instead. The **…** on a `filter(…)` pill opens it up into the search it names, to change.
+put in instead. All Pokémon searches for nothing, so pressing it empties the box. The **…** on a `filter(…)` pill opens
+it up into the search it names, to change.
 
 The pills are drawn as the search was arranged: pills in groups, each asking for all of its parts or any of them, a
 group inside another drawn inside it. So a typed query, a link or a built-in filter with brackets in it keeps them, and
@@ -488,8 +490,9 @@ The grouping and the order go in the link, `g=species,form,costume&o=count`, fro
 [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
 group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the order
 picked, and **Count**, offered only while the cards are grouped, puts the biggest first. A built-in filter can name a
-grouping and an order of its own, and one that names neither leaves the reader's. The order used to be kept in storage
-under `pogo-utils:search:sort`, and the page clears that key.
+grouping and an order of its own, and one that names neither leaves the reader's. All Pokémon is only that: every
+Pokémon grouped by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex
+order. The order used to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
 
 ## Pokédex
 

@@ -19,10 +19,21 @@ const own = (label: string, typed: string, hidden?: true): OwnFilter => {
 
 test('every shown filter is sent as Copy writes it, named as the panel names it', () => {
   const { searches, skipped } = outgoing([own('Big ones', 'xxl&shiny')], []);
+  const searching = BUILT_IN_FILTERS.filter(({ query }) => query !== '');
 
   expect(searches).toContainEqual({ query: 'xxl & shiny', name: 'Big ones' });
   expect(searches).toContainEqual({ query: 'lugia,ho-oh & shadow,purified & research', name: 'Apex' });
-  expect(searches).toHaveLength(BUILT_IN_FILTERS.length + 1 - skipped);
+  expect(searches).toHaveLength(searching.length + 1 - skipped);
+});
+
+test('a filter that searches for nothing is left out, and not counted as one the game cannot take', () => {
+  const layout: OwnFilter = { label: 'By species', fragment: toFragment({ ...emptyState(), group: ['species'] }) };
+  const { searches, skipped } = outgoing(
+    [layout],
+    BUILT_IN_FILTERS.filter(({ id }) => id !== 'allpokemon').map(({ id }) => id),
+  );
+
+  expect({ searches, skipped }).toEqual({ searches: [], skipped: 0 });
 });
 
 test('a hidden filter is not sent, built-in or the reader’s own', () => {

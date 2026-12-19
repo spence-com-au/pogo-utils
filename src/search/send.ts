@@ -2,7 +2,8 @@
  * What Send to phone sends and how: every filter in the Filters panel that is not hidden, as the string Copy would
  * copy, named as the panel names it, and saved only where the game does not already hold it. A filter Copy cannot copy
  * cannot be sent either, and nor can one `adb` cannot type, since the phone is typed into with `input text`, which
- * passes `Flabébé` and `Nidoran♀` to no keyboard.
+ * passes `Flabébé` and `Nidoran♀` to no keyboard. One that searches for nothing, as All Pokémon does, is left out
+ * without being counted as skipped: the game's own empty search already finds every Pokémon.
  *
  * The game's side is a `Favourites`, which the phone's walk in `src/tools/search/saved.mts` answers and the demo phone
  * answers from memory, so nothing here loads the walk.
@@ -14,6 +15,7 @@ import { allFilters, lookup, type OwnFilter } from './filters.js';
 import { read } from './parse.js';
 import { builtInTree, compose, copyable, fromFragment } from './query.js';
 import { BUILT_IN_FILTERS } from './terms.js';
+import { isGroup } from './tree.js';
 
 /** One search to send: the string the game is to run, and the name its tile is to show. */
 export interface Outgoing {
@@ -45,6 +47,11 @@ export function outgoing(own: readonly OwnFilter[], hidden: readonly string[], o
 
   for (const filter of shown) {
     const tree = 'builtIn' in filter ? builtInTree(filter.builtIn) : fromFragment(filter.own.fragment).tree;
+
+    if (isGroup(tree) && tree.parts.length === 0) {
+      continue;
+    }
+
     const composed = compose({ tree, optimise: false }, filters);
 
     if (copyable(composed) && typeable(composed.query)) {

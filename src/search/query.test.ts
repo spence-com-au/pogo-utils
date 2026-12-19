@@ -128,6 +128,7 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
    * and a new built-in filter fails here until its names are listed.
    */
   const meant: Record<string, readonly string[]> = {
+    allpokemon: [],
     apex: ['lugia', 'ho-oh'],
     legacymoves: [
       'pikachu',
@@ -225,6 +226,7 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
    * numbers run together over the gaps no other pair names, `!88-110` beside `@1acid`.
    */
   const compact: Record<string, string> = {
+    allpokemon: '',
     apex: '249-250&shadow,purified&research',
     legacymoves: [
       '25,88,109-110,muk,113,120-121,172,pory,292,483,484,641,642,645,921',
@@ -334,9 +336,13 @@ test("a built-in filter sets the grouping and order it names, and leaves the rea
   const reader = { group: ['shiny'], sort: 'cp' } as const;
   const plain: BuiltInFilter = { id: 'plain', label: 'Plain', note: '', query: 'shiny' };
 
-  // None of the built-in filters the page carries names either today, so each leaves the reader's view as it was.
+  // All Pokémon lays every Pokémon out a card to each variant in Pokédex order, and the rest leave the reader's view.
   for (const builtIn of BUILT_IN_FILTERS) {
-    expect(builtInView(reader, builtIn)).toEqual(reader);
+    expect(builtInView(reader, builtIn), builtIn.label).toEqual(
+      builtIn.id === 'allpokemon'
+        ? { group: ['species', 'form', 'costume', 'shiny', 'alignment', 'max', 'background'], sort: 'number' }
+        : reader,
+    );
   }
 
   expect(builtInView(reader, plain)).toEqual(reader);
