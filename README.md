@@ -259,8 +259,8 @@ Every entry in the **Filters** panel is a filter. The site's own are built-in fi
 removed. Your own are searches you saved with the save button, each the same link, stored under
 `pogo-utils:search:favourites` by [`src/search/filters.ts`](src/search/filters.ts); the key keeps the name it had when
 filters were called favourites, so those still load. They are in order by name until you move one by its grip, with the
-mouse, a finger or the arrow keys; your order is kept under `pogo-utils:search:order`, a filter saved after it goes on
-the end, and **Sort by name** puts them back.
+mouse, a finger held on it first or the arrow keys; your order is kept under `pogo-utils:search:order`, a filter saved
+after it goes on the end, and **Sort by name** puts them back.
 
 **Send to phone** in the Filters panel, while a phone is connected with 📱, saves each filter the panel shows as one of
 the game's favourite searches, named as the panel names it, cut to the 12 characters the game keeps. It only adds: a
