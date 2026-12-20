@@ -122,7 +122,8 @@ export function SearchHelp({
           </dt>
           <dd>
             Sort the results. For more than one, put commas between them: <code>shiny, cp</code>. To turn one round, add
-            the way its button names: <code>cp lowest first</code>.
+            the way its button names: {/* Spaces that do not break, so the key is not read as two. */}
+            <code>{'cp\u00a0lowest\u00a0first'}</code>.
           </dd>
         </dl>
 

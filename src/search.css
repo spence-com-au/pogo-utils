@@ -738,11 +738,6 @@ body[data-page='search'] {
     font-size: 11px;
   }
 
-  /** An example kept on one line, as `cp lowest first` broken at a space reads as two. */
-  .syntax code {
-    white-space: nowrap;
-  }
-
   /**
    * The boxes the saving dialog takes a filter's name and description in.
    */

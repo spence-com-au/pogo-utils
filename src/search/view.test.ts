@@ -54,6 +54,9 @@ test('a sort part names its keys in turn, each run the game’s way or the way i
   expect(read('| sort by name z to a, hp highest first').view.sort).toEqual(keys('-name,hp'));
   expect(read('| sort by recent oldest first').view.sort).toEqual(keys('-recent'));
 
+  // As the help dialog writes it, with spaces that do not break.
+  expect(read('| sort by cp\u00a0lowest\u00a0first').view.sort).toEqual(keys('-cp'));
+
   // A way that names its order already stands on its own, and may be written after the order all the same.
   expect(read('| sort by shiny last, favourites first').view.sort).toEqual(keys('-shiny,favourite'));
   expect(read('| sort by shiny shiny last').view.sort).toEqual(keys('-shiny'));
