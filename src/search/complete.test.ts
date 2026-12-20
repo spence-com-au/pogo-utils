@@ -996,6 +996,13 @@ test('a word right after a `|` is offered a view tail’s parts ahead of the cat
   expect(at('(shiny | ▌)')).not.toContain('Group by');
   expect(at('(shiny | group by spe▌')).not.toContain('Species');
   expect(at('(shiny) | gr▌')[0]).toBe('Group by');
+
+  // In a keyword already written only the keywords are offered, as any other row would take the fields along too.
+  expect(at('shiny | gr▌oup by species')).toEqual(['Group by']);
+  expect(at('| so▌rt by cp')).toEqual(['Sort by']);
+
+  // Nor in front of a `|` the box starts with, which is after the caret rather than before it.
+  expect(at('▌| sort by cp')).not.toContain('Group by');
 });
 
 test('a part’s keyword taken goes on to its fields or its orders, and one taken writes its word', () => {

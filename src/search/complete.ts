@@ -843,7 +843,7 @@ export function offers(word: Word | null, owned: Owned, asked: boolean): Complet
   const sought = word.typed.trim().toLowerCase();
   const keywords = word.view === 'keyword' ? KEYWORD_ROWS.filter(({ writes }) => writes.startsWith(sought)) : [];
 
-  return [...keywords, ...completions(word.typed)];
+  return word.inKeyword ? keywords : [...keywords, ...completions(word.typed)];
 }
 
 /**
@@ -928,6 +928,12 @@ export interface Word {
 
   /** The fields a group part already names, which its rows leave out. */
   listed?: readonly GroupField[];
+
+  /**
+   * Whether the word is a part's keyword as written already, which runs only to the keyword's end and is offered only
+   * the keywords: any other row would replace it as far as the word runs, fields and order and all.
+   */
+  inKeyword?: boolean;
 }
 
 /**
@@ -1040,7 +1046,8 @@ export function wordAt(text: string, caret: number): Word | null {
  * tail, which `| group by spe` is not yet, but with the punctuation `tailOf` refuses refused here too.
  */
 function inTail(text: string, word: Word, caret: number): Word {
-  const bar = text.lastIndexOf('|', caret - 1);
+  // `lastIndexOf` reads a start of -1 as 0, which would find a `|` the text starts with in front of a caret before it.
+  const bar = caret === 0 ? -1 : text.lastIndexOf('|', caret - 1);
 
   // A `|` inside a bracket is never a tail's, `tailOf` reading one only off the end of the whole text.
   if (bar === -1 || unclosed(text.slice(0, bar)) > 0) {
@@ -1059,7 +1066,7 @@ function inTail(text: string, word: Word, caret: number): Word {
     }
 
     // The word runs on past spaces, so in a keyword it would take the fields or the order after it along with it.
-    return { ...word, end: keyword === null ? word.end : from, view: 'keyword' };
+    return keyword === null ? { ...word, view: 'keyword' } : { ...word, end: from, view: 'keyword', inKeyword: true };
   }
 
   if (!plainValue(part, text.slice(from, close))) {
