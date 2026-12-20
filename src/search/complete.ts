@@ -27,6 +27,7 @@ import { PUNCTUATION, read, words } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
 import { CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
 import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.js';
+import { GROUP_FIELDS, groupFieldOf, SORTS, sortOf, tailOf, VIEW_PART, viewWord, type GroupField } from './view.js';
 import type { Form, GameData } from '../core/game-master.mts';
 import { BALLS, baseForm, type Row } from '../tools/inventory/snapshot.mts';
 
@@ -820,7 +821,61 @@ export function offers(word: Word | null, owned: Owned, asked: boolean): Complet
     return values({ ...word, atom: word.atom }, owned);
   }
 
-  return word.typed.trim() === '' && !asked ? [] : completions(word.typed);
+  if (word.view === 'group' || word.view === 'sort') {
+    return viewRows(word.view, word.typed, word.listed ?? []);
+  }
+
+  if (word.typed.trim() === '' && !asked) {
+    return [];
+  }
+
+  const sought = word.typed.trim().toLowerCase();
+  const keywords = word.view === 'keyword' ? KEYWORD_ROWS.filter(({ writes }) => writes.startsWith(sought)) : [];
+
+  return [...keywords, ...completions(word.typed)];
+}
+
+/**
+ * The rows that start a part of a view tail, offered for a word right after a `|`. Each leaves the caret where the
+ * fields or the order go, and the list goes on to them.
+ */
+const KEYWORD_ROWS: readonly Completion[] = [
+  {
+    writes: 'group ',
+    label: 'Group by',
+    kind: 'Results',
+    note: 'Results',
+    help: 'Group the results, as the Group list does: `| group species, form`.',
+  },
+  {
+    writes: 'sort ',
+    label: 'Sort by',
+    kind: 'Results',
+    note: 'Results',
+    help: 'Put the results in order, as the Sort list does: `| sort cp`.',
+  },
+];
+
+/** What Count says under the list, which orders nothing until the results are grouped. */
+const COUNT_HELP = 'The biggest results group first, while the results are grouped.';
+
+/**
+ * The fields a group part can name, those it names already left out, or the orders a sort part can, that start with
+ * what was typed: its word or any word of its label, so `shad` finds Shadow or purified.
+ */
+function viewRows(part: 'group' | 'sort', typed: string, listed: readonly GroupField[]): Completion[] {
+  const sought = fold(typed);
+  const entries = part === 'group' ? GROUP_FIELDS.filter(({ id }) => !listed.includes(id)) : SORTS;
+  const kind = part === 'group' ? 'Group by' : 'Sort by';
+
+  return entries
+    .filter((entry) => [viewWord(entry), ...entry.label.split(/\s+/u)].some((one) => fold(one).startsWith(sought)))
+    .map((entry) => ({
+      writes: viewWord(entry),
+      label: entry.label,
+      kind,
+      ...(entry.id === 'count' && { help: COUNT_HELP }),
+    }));
 }
 
 /** The phrase the word is, where it is one still wanting its number or its move: `cp`, `attack` or `@1`. */
@@ -852,6 +907,15 @@ export interface Word {
 
   /** Whether that atom has its `)`, which a row then leaves where it is rather than writing. */
   closed?: boolean;
+
+  /**
+   * Where the word sits in a view tail: `keyword` right after a `|`, where a part could start, and `group` or `sort`
+   * after a part's keyword, where a field or an order goes.
+   */
+  view?: 'keyword' | 'group' | 'sort';
+
+  /** The fields a group part already names, which its rows leave out. */
+  listed?: readonly GroupField[];
 }
 
 /**
@@ -872,6 +936,13 @@ const atomAt = (text: string, caret: number) =>
  */
 export function awaiting(text: string, caret: number) {
   const word = wordAt(text, caret);
+
+  // A field or an order half typed would otherwise be read as a name, and the view tail it belongs to as search.
+  if (word?.view === 'group' || word?.view === 'sort') {
+    const typed = text.slice(word.start, word.end);
+
+    return (word.view === 'group' ? groupFieldOf(typed) : sortOf(typed)) === undefined;
+  }
 
   // `wordAt` says where an atom's value runs, so the two cannot disagree about what is between its brackets.
   return word?.atom === undefined
@@ -947,7 +1018,47 @@ export function wordAt(text: string, caret: number): Word | null {
     end -= 1;
   }
 
-  return { start, end, typed: text.slice(start, caret) };
+  return inTail(text, { start, end, typed: text.slice(start, caret) }, caret);
+}
+
+/**
+ * The word as a view tail reads it, where it is in one. The text after the `|` in front of it is a part being typed:
+ * a word with nothing but spaces between it and the `|` could start one, and past a part's keyword it is a field or an
+ * order, starting after the keyword rather than at the `|`. Read as typed rather than as `tailOf` reads a finished
+ * tail, which `| group spe` is not yet, but with the punctuation `tailOf` refuses refused here too.
+ */
+function inTail(text: string, word: Word, caret: number): Word {
+  const bar = text.lastIndexOf('|', caret - 1);
+
+  if (bar === -1) {
+    return word;
+  }
+
+  const next = text.indexOf('|', caret);
+  const after = text.slice(bar + 1, next === -1 ? text.length : next);
+  const keyword = VIEW_PART.exec(after);
+  const from = bar + 1 + (keyword?.[0].length ?? 0);
+  const part = keyword?.[1]?.toLowerCase();
+
+  if (keyword === null || caret < from || (part !== 'group' && part !== 'sort')) {
+    return text.slice(bar + 1, word.start).trim() === '' ? { ...word, view: 'keyword' } : word;
+  }
+
+  if (/[&!();:]/u.test(after) || (part === 'sort' && after.includes(','))) {
+    return word;
+  }
+
+  const start = Math.max(word.start, from);
+  const listed =
+    part === 'group'
+      ? after
+          .slice(keyword[0].length)
+          .split(',')
+          .map(groupFieldOf)
+          .filter((field) => field !== undefined)
+      : [];
+
+  return { start, end: word.end, typed: text.slice(start, caret), view: part, listed };
 }
 
 /** The text with a row taken in place of a word, and where the caret goes after it. */
@@ -1004,8 +1115,17 @@ function joinerFrom(text: string, from: number, step: 1 | -1) {
  * phrase or a move slot with no number or move after it, as a `cp` taken from the list and never given one would
  * otherwise be read as a nickname. Such a word goes with the joiner that ties it to the rest, the one in front unless
  * the one after binds it tighter, and its `!`.
+ *
+ * A view tail stays as it is, so `shiny & | sort cp` is `shiny | sort cp`.
  */
 export function finished(text: string) {
+  const { start } = tailOf(text);
+
+  return [finishedSearch(text.slice(0, start)), text.slice(start).trim()].filter((part) => part !== '').join(' ');
+}
+
+/** `finished` for the search alone, the text in front of any view tail. */
+function finishedSearch(text: string) {
   let kept = text;
 
   for (const { start, end } of words(text).reverse()) {
@@ -1115,7 +1235,8 @@ export function restOf(text: string, word: Word): Node | null {
   // The atom runs from its name, in front of the value, to its `)` where it has one.
   const start = word.start - word.atom.length - 1;
   const end = word.closed ? word.end + 1 : word.end;
-  const rest = finished(`${text.slice(0, start)}${HERE}${text.slice(end)}`);
+  const done = finished(`${text.slice(0, start)}${HERE}${text.slice(end)}`);
+  const rest = done.slice(0, tailOf(done).start);
   const { tree } = read(rest + ')'.repeat(unclosed(rest)));
   const parts = tree === null ? null : around(tree);
 
@@ -1136,13 +1257,15 @@ const HUES: ReadonlyMap<string, number> = new Map(
  * term. A range takes the hue the page gives a value the reader has set, and a name or an atom the page's own grey,
  * which are the stylesheet's to say.
  */
-export const tints = (text: string) =>
-  words(text).map(({ start, end, leaf }) => ({
+export const tints = (text: string) => [
+  ...words(text).map(({ start, end, leaf }) => ({
     start,
     end,
     kind: leaf.kind,
     hue: leaf.kind === 'term' ? HUES.get(leaf.id) : undefined,
-  }));
+  })),
+  ...tailOf(text).parts.map(({ start, end }) => ({ start, end, kind: 'view', hue: undefined })),
+];
 
 /**
  * The row the arrow keys land on, from the one now active and a step of one either way. `-1` is no row: what was typed.

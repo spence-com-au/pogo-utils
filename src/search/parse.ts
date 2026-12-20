@@ -24,6 +24,7 @@ import { said } from '../errors.js';
 import { ATOMS, isAtomName } from './atoms.js';
 import { bounded, IDS_BY_TERM, RANGES, RANGES_BY_ID, SHORTCUTS, SPAN, type Range } from './terms.js';
 import { group, isGroup, NESTING, type Junction, type Leaf, type Node } from './tree.js';
+import { tailOf, type View } from './view.js';
 
 /** A punctuation character's role: the operators, the negation and the grouping brackets. Term and atom are what the
  *  rest of the input tokenises into between the punctuation.
@@ -54,10 +55,11 @@ type Token = { start: number; end: number } & (
   | { kind: 'atom'; text: string; name: string; value: string; closed: boolean }
 );
 
-/** What a typed query came to, for the page to put in the layout or to complain about. */
+/** What a typed query came to, for the page to put in the layout or to complain about, and the view its tail says. */
 export interface Read {
   tree: Node | null;
   error: string | null;
+  view: View;
 }
 
 /**
@@ -430,27 +432,30 @@ const levels = (node: Node): number =>
  * The arrangement a typed query describes, or why it describes none.
  *
  * An empty box is neither: there is nothing to put in the layout and nothing wrong with that, so both come back null
- * and the page does nothing.
+ * and the page does nothing. Nor is a box holding only a view tail, which lays every Pokémon out its way.
  *
  * The root is a group whatever arrives, the layout having to have something to be the parts of — a query that is one
  * term is wrapped in the `all` that an arrangement of one pill would have been.
  */
 export function read(text: string): Read {
-  if (text.trim() === '') {
-    return { tree: null, error: null };
+  const { start, view } = tailOf(text);
+  const search = text.slice(0, start);
+
+  if (search.trim() === '') {
+    return { tree: null, error: null, view };
   }
 
   try {
-    const node = parse(tokenise(text));
+    const node = parse(tokenise(search));
     const tree = node.kind === 'group' ? node : group('all', [node]);
 
     if (levels(tree) > NESTING) {
       throw new Error(TOO_DEEP);
     }
 
-    return { tree, error: null };
+    return { tree, error: null, view };
   } catch (cause) {
-    return { tree: null, error: said(cause) };
+    return { tree: null, error: said(cause), view };
   }
 }
 
@@ -460,10 +465,11 @@ export function read(text: string): Read {
  * were finished, `(pika` and `shiny&` both still having a word to show.
  *
  * An atom's value is taken as typed rather than read as its kind, which is the parser's refusal to make and not the
- * tint's. Whether it has its `)` yet is said beside it, which is where the box's completions find a value's end.
+ * tint's. Whether it has its `)` yet is said beside it, which is where the box's completions find a value's end. A
+ * view tail holds no word of the search, so it is left out.
  */
 export const words = (text: string): { start: number; end: number; leaf: Leaf; closed?: boolean }[] =>
-  tokenise(text).flatMap((token) => {
+  tokenise(text.slice(0, tailOf(text).start)).flatMap((token) => {
     if (token.kind === 'term') {
       return [{ start: token.start, end: token.end, leaf: pill(token.text, false) }];
     }

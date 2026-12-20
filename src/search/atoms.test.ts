@@ -21,6 +21,7 @@ import { read } from './parse.js';
 import { FILTER } from './filters.js';
 import { copiesAs, emptyState, fromFragment, toFragment } from './query.js';
 import { group, isGroup, leafText, type Leaf, type Node } from './tree.js';
+import { emptyView } from './view.js';
 
 /** What the named atom answers of one row for a value as typed. */
 function judged(name: string, value: string, row: Row) {
@@ -127,6 +128,7 @@ test('an explicit operator between the name and `(` keeps `(` as a grouping brac
       { kind: 'name', text: 'pikachu', negated: false },
     ]),
     error: null,
+    view: emptyView(),
   });
 });
 
@@ -142,6 +144,7 @@ test('an unregistered name does not trigger the atom rule', () => {
       { kind: 'term', id: 'lucky', negated: false },
     ]),
     error: null,
+    view: emptyView(),
   });
 });
 
@@ -221,6 +224,7 @@ test('the atom composes with existing operators', () => {
       ]),
     ]),
     error: null,
+    view: emptyView(),
   });
 });
 
@@ -257,6 +261,7 @@ test('`(a&b),(c&d)` grouping still works beside the atom rule', () => {
       ]),
     ]),
     error: null,
+    view: emptyView(),
   });
 });
 

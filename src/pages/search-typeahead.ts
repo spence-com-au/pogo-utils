@@ -35,6 +35,7 @@ import { read } from '../search/parse.js';
 import { emptyState } from '../search/query.js';
 import type { Judge } from '../search/stand-in.js';
 import type { Node } from '../search/tree.js';
+import { tailOf, writeTail, type View } from '../search/view.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
 /**
@@ -46,14 +47,20 @@ const IDLE = 800;
 /** What the space under the box says once a row is taken: how to go on to another term. */
 const NEXT = 'Type `&` to add another term, or `,` to match either.';
 
+/** What it says once a field to group by is taken, in a view tail. */
+const NEXT_FIELD = 'Type `,` to group by something else as well.';
+
 /** What the box offers names from, and what it is told about the page it sits in. */
 export interface TypeaheadInputs {
   /** Whether the box is being typed in, which is the text field rather than the pills. */
   editing: boolean;
   setEditing: (editing: boolean) => void;
 
-  /** The tree a typed query reads as, put in place of the one there. */
-  setTree: (tree: Node) => void;
+  /** The tree a typed query reads as, put in place of the one there, and the view its tail says. */
+  setTree: (tree: Node, view: View) => void;
+
+  /** The grouping and the order, which the box's text ends with while it is typed in (`writeTail`). */
+  view: View;
 
   /** The digits being typed in a span's box, which a read of the text leaves behind. */
   dropTyped: () => void;
@@ -78,6 +85,7 @@ export function useTypeahead({
   editing,
   setEditing,
   setTree,
+  view,
   dropTyped,
   known,
   named,
@@ -105,10 +113,11 @@ export function useTypeahead({
   const [active, setActive] = useState(-1);
 
   /**
-   * Whether a row was just taken and nothing typed since, when the space under the box says how to add another term:
-   * the list has closed, and a reader who has not met `&` has nothing on screen to tell them what comes next.
+   * What the space under the box says once a row was just taken and nothing typed since: how to add another term or
+   * another field. The list has closed, and a reader who has not met `&` has nothing on screen to tell them what comes
+   * next.
    */
-  const [picked, setPicked] = useState(false);
+  const [picked, setPicked] = useState<string>();
 
   /** Where the caret goes once the box has drawn the text it belongs in: into a box just opened, or after a row. */
   const [caretAt, setCaretAt] = useState<number | null>(null);
@@ -182,7 +191,7 @@ export function useTypeahead({
     setOffered([]);
     setWord(null);
     setActive(-1);
-    setPicked(false);
+    setPicked(undefined);
   }
 
   /**
@@ -196,7 +205,7 @@ export function useTypeahead({
     setWord(at);
     setOffered(offers(at, { ...ownedAround(text, at), filter: named }, asked || startsClause(text, caret)));
     setActive(-1);
-    setPicked(false);
+    setPicked(undefined);
   }
 
   /**
@@ -262,21 +271,23 @@ export function useTypeahead({
    * on showing the last query that read. An emptied box clears the pills, since that is the only way the box has to say
    * it wants nothing.
    *
+   * The text says the view as well as the search, so one read sets both, and a text with no view tail lays the results
+   * out ungrouped in Recent. The box starts from a tail saying the view there is, so only deleting it does that.
+   *
    * Not through `arrange`, which would wipe `raw` — the reader is the one driving the tree, so their typed form stays
    * as it is and the next time they type it shows again.
    */
   function importTyped(text: string) {
-    const done = finished(text);
+    const { tree, error: readError, view: said } = read(finished(text));
 
-    if (done.trim() === '') {
+    if (tree === null && readError === null) {
       setRawError(null);
-      setTree(emptyState().tree);
+      setTree(emptyState().tree, said);
       dropTyped();
 
       return;
     }
 
-    const { tree, error: readError } = read(done);
     const laid = tree === null ? null : asLayout(tree, known);
 
     // A tree that parsed but will not lay out is one spreading past what a search box takes, which the composer says.
@@ -284,7 +295,7 @@ export function useTypeahead({
     setRawError(tree === null ? readError : laid === null ? clausesOf(laidOut(tree), known).error : null);
 
     if (laid !== null) {
-      setTree(layoutOf(laid, known));
+      setTree(layoutOf(laid, known), said);
       dropTyped();
     }
   }
@@ -327,17 +338,23 @@ export function useTypeahead({
    * typed last time come back with them. *Compact*'s rewrites are deliberately left out — seeding from `query` with it
    * on would hand `charmander` → `4` back to the next read and replace the pill.
    *
-   * Text that was refused gets no `&`: the reader is coming back to mend it, and one after an open `(pika` would land
-   * inside the bracket.
+   * The view tail goes after the caret, written from the view there is rather than kept from last time, as the Group
+   * list or the Sort list may have changed it since.
+   *
+   * Text that was refused gets no `&` and keeps its own tail: the reader is coming back to mend it, and one after an
+   * open `(pika` would land inside the bracket.
    */
   function startTyping() {
     const seed = raw === '' ? unshortened : raw;
-    const text = rawError === null ? joined(seed) : seed;
+    const search = joined(seed.slice(0, tailOf(seed).start));
+    const tail = writeTail(view);
+    const text = rawError !== null ? seed : tail === '' ? search : `${search} ${tail}`;
+    const caret = rawError !== null ? text.length : search.length;
 
     setRaw(text);
     setEditing(true);
-    setCaretAt(text.length);
-    offer(text, text.length, true);
+    setCaretAt(caret);
+    offer(text, caret, true);
   }
 
   /**
@@ -379,17 +396,17 @@ export function useTypeahead({
     typeText(after.text);
     setCaretAt(after.caret);
 
-    if (next?.atom !== undefined) {
+    if (next?.atom !== undefined || (next?.view !== undefined && next.view !== 'keyword' && next.typed === '')) {
       offer(after.text, after.caret, true);
     } else if (hint(after.text, next) !== undefined) {
       // A range or a move slot, which wants its number or its move next: no rows, and what goes there said under them.
       setOffered([]);
       setWord(next);
       setActive(-1);
-      setPicked(false);
+      setPicked(undefined);
     } else {
       closeList();
-      setPicked(true);
+      setPicked(next?.view === 'group' ? NEXT_FIELD : next?.view === 'sort' ? undefined : NEXT);
     }
   }
 
@@ -480,7 +497,7 @@ export function useTypeahead({
      * What is said under the list: the help of the row the keyboard is on, or, with no row to offer between an atom's
      * brackets or after a range's phrase, what goes there.
      */
-    footer: activeRow?.help ?? (offered.length === 0 ? (hint(raw, word) ?? (picked ? NEXT : undefined)) : undefined),
+    footer: activeRow?.help ?? (offered.length === 0 ? (hint(raw, word) ?? picked) : undefined),
 
     inputRef,
     tintsRef,

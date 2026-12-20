@@ -31,6 +31,7 @@ import { read } from './parse.js';
 import { SPECIES_NAMES } from './species.js';
 import { CATEGORIES, RANGES, TERMS_BY_ID } from './terms.js';
 import { arranged, isGroup, leafText } from './tree.js';
+import { GROUP_FIELDS } from './view.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 
@@ -952,6 +953,96 @@ test('a query half typed is still tinted, and its words are found where a caret 
 
   expect(tints(text).map(({ start, end }) => text.slice(start, end))).toEqual(['🐉 nick', 'shiny', 'costume(go']);
   expect(read(text).error).toMatch(/costume\(.*never closed/);
+});
+
+/** The text with the row writing `chosen` taken at `caret`, the caret marked `▌`, for a text a `|` is part of. */
+function takeAt(text: string, chosen: string) {
+  const caret = text.indexOf('▌');
+  const bare = text.replace('▌', '');
+  const word = wordAt(bare, caret);
+  const row = word === null ? undefined : offers(word, NOTHING, true).find((one) => one.writes === chosen);
+
+  if (!word || !row) {
+    throw new Error(`${chosen} is not offered at ${text}`);
+  }
+
+  const after = taken(bare, word, row);
+
+  return `${after.text.slice(0, after.caret)}▌${after.text.slice(after.caret)}`;
+}
+
+test('a word right after a `|` is offered a view tail’s parts ahead of the catalogue', () => {
+  const labels = (text: string) => offers(wordAt(text, text.length), NOTHING, true).map((row) => row.label);
+
+  expect(labels('shiny | ').slice(0, 3)).toEqual(['Group by', 'Sort by', 'Status']);
+  expect(labels('shiny | gr').slice(0, 2)).toEqual(['Group by', 'Grass']);
+  expect(labels('shiny | s')[0]).toBe('Sort by');
+  expect(labels('shiny | pika')).not.toContain('Group by');
+
+  // Not after `&`, a comma or a `!`, and not after a `|` with something else in front of the word.
+  expect(labels('shiny & ')).not.toContain('Group by');
+  expect(labels('shiny | !')).not.toContain('Group by');
+  expect(labels('shiny | (')).not.toContain('Group by');
+});
+
+test('a part’s keyword taken goes on to its fields or its orders, and one taken writes its word', () => {
+  expect(takeAt('shiny | gr▌', 'group ')).toBe('shiny | group ▌');
+  expect(takeAt('shiny | group ▌', 'species')).toBe('shiny | group species▌');
+  expect(takeAt('shiny | group species, sha▌', 'alignment')).toBe('shiny | group species, alignment▌');
+  expect(takeAt('shiny | sort pok▌ | group form', 'pokedex')).toBe('shiny | sort pokedex▌ | group form');
+});
+
+test('a part’s fields are offered by their word or any word of their label, less those it names already', () => {
+  const offered = (text: string) => offers(wordAt(text, text.length), NOTHING, false).map((row) => row.writes);
+
+  expect(offered('| group ')).toEqual(GROUP_FIELDS.map(({ id }) => id));
+  expect(offered('| group species, f')).toEqual(['family', 'form']);
+  expect(offered('| group form, species, ')).not.toContain('form');
+  expect(offered('| group sha')).toEqual(['alignment']);
+  expect(offered('| group giga')).toEqual(['max']);
+  expect(offered('| sort ')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'count']);
+  expect(offered('| sort c')).toEqual(['cp', 'count']);
+});
+
+test('a field or an order half typed is awaited before the box is read, and one typed whole is not', () => {
+  const end = (text: string) => awaiting(text, text.length);
+
+  expect([end('shiny | group '), end('shiny | group spe'), end('shiny | group species, '), end('| sort c')]).toEqual([
+    true,
+    true,
+    true,
+    true,
+  ]);
+  expect([end('shiny | group species'), end('shiny | sort cp'), end('shiny | gr'), end('shiny | lucky')]).toEqual([
+    false,
+    false,
+    false,
+    false,
+  ]);
+});
+
+test('a view tail is kept as it is while what was left half way in front of it is dropped', () => {
+  expect(finished('shiny & | group species')).toBe('shiny | group species');
+  expect(finished('shiny & cp  | sort hp ')).toBe('shiny | sort hp');
+  expect(finished(' | group species')).toBe('| group species');
+  expect(finished('shiny | group')).toBe('shiny | group');
+});
+
+test('a view tail is tinted a part at a time, and holds no word of the search', () => {
+  const text = 'shiny | group species, form | sort cp';
+
+  expect(tints(text).map(({ start, end, kind }) => [text.slice(start, end), kind])).toEqual([
+    ['shiny', 'term'],
+    ['group species, form', 'view'],
+    ['sort cp', 'view'],
+  ]);
+});
+
+test('an atom’s values are narrowed by the search, not by the view tail after it', () => {
+  const text = 'shiny & costume() | group species';
+  const word = wordAt(text, 'shiny & costume('.length);
+
+  expect(word === null ? null : restOf(text, word)).toEqual({ kind: 'term', id: 'shiny', negated: false });
 });
 
 test('every range with a phrase has a row', () => {

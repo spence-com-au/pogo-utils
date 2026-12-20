@@ -247,8 +247,8 @@ body[data-page='search'] {
 
   /**
    * A word's tint: the colour its category is known by, faint enough to read the word through. A range has no category,
-   * so it falls back on 220, `--track`'s own hue and what this page already means by a value the reader has set; a name
-   * or an atom takes the page's grey, being words the catalogue does not own.
+   * so it falls back on 220, `--track`'s own hue and what this page already means by a value the reader has set; a
+   * name, an atom or a view tail takes the page's grey, being words the catalogue does not own.
    */
 
   .output .tints mark {
@@ -261,7 +261,8 @@ body[data-page='search'] {
   }
 
   .output .tints mark[data-kind='name'],
-  .output .tints mark[data-kind='atom'] {
+  .output .tints mark[data-kind='atom'],
+  .output .tints mark[data-kind='view'] {
     background: color-mix(in srgb, var(--muted) 16%, transparent);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--muted) 16%, transparent);
   }
