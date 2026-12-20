@@ -30,7 +30,6 @@ import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.
 import {
   GROUP_FIELDS,
   groupFieldOf,
-  keyWords,
   plainValue,
   SORTS,
   sortKeyOf,
@@ -863,7 +862,7 @@ const KEYWORD_ROWS: readonly Completion[] = [
     label: 'Sort by',
     kind: 'Results',
     note: 'Results',
-    help: 'Put the results in order: `| sort by shiny, cp`.',
+    help: 'Put the results in order, a `!` turning one round: `| sort by shiny, !cp`.',
   },
 ];
 
@@ -872,31 +871,20 @@ const COUNT_HELP = 'The biggest results group first, while the results are group
 
 /**
  * The fields a group part can name or the orders a sort part can, those it names already left out, that start with
- * what was typed: its word or any word of its label, so `shad` finds Shadow or purified. An order typed whole is
- * offered its two ways as well, labelled as its key in the results heading is, so `cp lo` finds CP: Lowest first.
+ * what was typed: its word or any word of its label, so `shad` finds Shadow or purified.
  */
 function viewRows(part: 'group' | 'sort', typed: string, listed: readonly string[]): Completion[] {
   const entries = (part === 'group' ? GROUP_FIELDS : SORTS).filter(({ id }) => !listed.includes(id));
   const kind = part === 'group' ? 'Group by' : 'Sort by';
 
-  return entries.flatMap((entry) => {
-    const help = entry.id === 'count' ? { help: COUNT_HELP } : {};
-    const rows: Completion[] = [viewWord(entry), ...entry.label.split(/\s+/u)].some((one) => starts(one, typed))
-      ? [{ writes: viewWord(entry), label: entry.label, kind, ...help }]
-      : [];
-
-    if ('ways' in entry && fold(typed).startsWith(fold(viewWord(entry)))) {
-      for (const [at, way] of entry.ways.entries()) {
-        const writes = keyWords(entry.id, at === 1);
-
-        if (starts(writes, typed)) {
-          rows.push({ writes, label: `${entry.label}: ${way}`, kind, ...help });
-        }
-      }
-    }
-
-    return rows;
-  });
+  return entries
+    .filter((entry) => [viewWord(entry), ...entry.label.split(/\s+/u)].some((one) => starts(one, typed)))
+    .map((entry) => ({
+      writes: viewWord(entry),
+      label: entry.label,
+      kind,
+      ...(entry.id === 'count' && { help: COUNT_HELP }),
+    }));
 }
 
 /** The phrase the word is, where it is one still wanting its number or its move: `cp`, `attack` or `@1`. */
@@ -1080,7 +1068,7 @@ function inTail(text: string, word: Word, caret: number): Word {
     return keyword === null ? { ...word, view: 'keyword' } : { ...word, end: from, view: 'keyword', inKeyword: true };
   }
 
-  if (!plainValue(text.slice(from, close))) {
+  if (!plainValue(part, text.slice(from, close))) {
     return word;
   }
 

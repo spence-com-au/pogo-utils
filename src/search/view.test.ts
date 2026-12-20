@@ -14,7 +14,6 @@ import {
   GROUP_FIELDS,
   settled,
   SORTS,
-  sortKeyOf,
   tailOf,
   withKey,
   writeTail,
@@ -49,24 +48,19 @@ test('a tail groups and sorts the results, the search in front of it left as it 
   expect(read('shiny|group by costume')).toEqual({ search: 'shiny', view: view(['costume'], 'recent') });
 });
 
-test('a sort part names its keys in turn, each run the game’s way or the way it names', () => {
-  expect(read('| sort by pokedex, shiny, cp lowest first').view.sort).toEqual(keys('number,shiny,-cp'));
-  expect(read('| sort by name z to a, hp highest first').view.sort).toEqual(keys('-name,hp'));
-  expect(read('| sort by recent oldest first').view.sort).toEqual(keys('-recent'));
+test('a sort part names its keys in turn, each run its own way or turned round by a `!` in front of it', () => {
+  expect(read('| sort by pokedex, shiny, !cp').view.sort).toEqual(keys('number,shiny,-cp'));
+  expect(read('| sort by !name, hp').view.sort).toEqual(keys('-name,hp'));
+  expect(read('| sort by ! recent').view.sort).toEqual(keys('-recent'));
 
-  // As the help dialog writes it, with spaces that do not break.
-  expect(read('| sort by cp\u00a0lowest\u00a0first').view.sort).toEqual(keys('-cp'));
-
-  // A way that names its order already stands on its own, and may be written after the order all the same.
-  expect(read('| sort by shiny last, favourites first').view.sort).toEqual(keys('-shiny,favourite'));
-  expect(read('| sort by shiny shiny last').view.sort).toEqual(keys('-shiny'));
-  expect(sortKeyOf('Favourite Favourites last')).toEqual({ by: 'favourite', reversed: true });
-  expect(sortKeyOf('favourites last')).toEqual({ by: 'favourite', reversed: true });
-  expect(sortKeyOf('lowest first')).toBeUndefined();
+  // The `!` goes in front of a sort key and nowhere else.
+  for (const text of ['| sort by cp!', '| sort by !!cp', '| sort by c!p', '| group by !species', '| !sort by cp']) {
+    expect(read(text), text).toEqual({ search: text, view: emptyView() });
+  }
 });
 
 test('a sort is cut down as a link’s is: each order once, nothing after Recent, and Count only while grouped', () => {
-  expect(read('| sort by cp, hp, cp lowest first').view.sort).toEqual(keys('cp,hp'));
+  expect(read('| sort by cp, hp, !cp').view.sort).toEqual(keys('cp,hp'));
   expect(read('| sort by cp, recent, hp').view.sort).toEqual(keys('cp,recent'));
   expect(read('| sort by cp, count').view.sort).toEqual(keys('cp'));
   expect(read('| group by species | sort by count, cp').view.sort).toEqual(keys('count,cp'));
@@ -85,6 +79,7 @@ test('a `|` with no view part after it is the AND it is in the game', () => {
     'shiny | group by pikachu',
     'shiny | sort by cp, pikachu',
     'shiny | sort by cp backwards',
+    'shiny | sort by cp lowest first',
     'shiny | sort by cp & lucky',
     '(shiny | group by species)',
     'shiny | !sort cp',
@@ -109,7 +104,7 @@ test('a `|` with no view part after it is the AND it is in the game', () => {
 test('a field or an order is named by its id, its word or its label, in any case', () => {
   expect(read('| GROUP by Species | Sort by CP').view).toEqual(view(['species'], 'cp'));
   expect(read('| sort by pokedex').view.sort).toEqual(keys('number'));
-  expect(read('| sort by Pokédex Highest First').view.sort).toEqual(keys('-number'));
+  expect(read('| sort by !Pokédex').view.sort).toEqual(keys('-number'));
   expect(read('| sort by number').view.sort).toEqual(keys('number'));
   expect(read('| group by shadow or purified, max').view.group).toEqual(['alignment', 'max']);
   expect(read('| group by alignment, Dynamax or Gigantamax').view.group).toEqual(['alignment', 'max']);
@@ -143,7 +138,7 @@ test('every view is written as a tail that reads back as it, and an ungrouped Re
   expect(writeTail(view(['form', 'species'], 'number'))).toBe('| group by species, form | sort by pokedex');
   expect(writeTail(view(['alignment', 'max'], 'recent'))).toBe('| group by alignment, max');
   expect(writeTail(view([], 'number,-shiny,-cp,favourite,-recent'))).toBe(
-    '| sort by pokedex, shiny last, cp lowest first, favourite, recent oldest first',
+    '| sort by pokedex, !shiny, !cp, favourite, !recent',
   );
 
   const all = GROUP_FIELDS.map((field) => field.id);

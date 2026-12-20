@@ -121,9 +121,8 @@ export function SearchHelp({
             <code>| sort by cp</code>
           </dt>
           <dd>
-            Sort the results. For more than one, put commas between them: <code>shiny, cp</code>. To turn one round, add
-            the way its button names: {/* Spaces that do not break, so the key is not read as two. */}
-            <code>{'cp\u00a0lowest\u00a0first'}</code>.
+            Sort the results. For more than one, put commas between them: <code>shiny, cp</code>. Put <code>!</code>{' '}
+            before one to turn it round: <code>!cp</code> puts the lowest CP first.
           </dd>
         </dl>
 

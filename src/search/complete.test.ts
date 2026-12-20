@@ -1028,8 +1028,8 @@ test('a part’s fields are offered by their word or any word of their label, le
   expect(offered('| group by giga')).toEqual(['max']);
   expect(offered('| sort by ')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'shiny', 'count']);
   expect(offered('| sort by c')).toEqual(['cp', 'count']);
-  expect(offered('| sort by shiny, cp lowest first, ')).not.toContain('cp');
-  expect(offered('| sort by shiny, cp lowest first, ')).not.toContain('shiny');
+  expect(offered('| sort by shiny, !cp, ')).not.toContain('cp');
+  expect(offered('| sort by shiny, !cp, ')).not.toContain('shiny');
   expect(offered('| group by -')).toEqual([]);
 
   // The field the caret is in is the one being chosen, so it is offered again, typed whole or not.
@@ -1040,26 +1040,12 @@ test('a part’s fields are offered by their word or any word of their label, le
   expect(at('| group by form, spe▌').map((row) => row.writes)).toEqual(['species']);
 });
 
-test('an order typed whole is offered its two ways, labelled as its key in the results heading is', () => {
-  const offered = (text: string) => offers(wordAt(text, text.length), NOTHING, false);
+test('a `!` in front of a sort key is offered the orders after it, and an order taken keeps it', () => {
+  const offered = (text: string) => offers(wordAt(text, text.length), NOTHING, false).map((row) => row.writes);
 
-  expect(offered('| sort by cp').map((row) => [row.writes, row.label])).toEqual([
-    ['cp', 'CP'],
-    ['cp highest first', 'CP: Highest first'],
-    ['cp lowest first', 'CP: Lowest first'],
-  ]);
-  expect(offered('| sort by shiny, cp lo').map((row) => row.writes)).toEqual(['cp lowest first']);
-  expect(offered('| sort by name z').map((row) => row.writes)).toEqual(['name z to a']);
-
-  // A way that names its order already is written alone.
-  expect(offered('| sort by shiny l').map((row) => row.writes)).toEqual(['shiny last']);
-  expect(offered('| sort by favourite').map((row) => row.writes)).toEqual([
-    'favourite',
-    'favourites first',
-    'favourites last',
-  ]);
-
-  expect(takeAt('| sort by cp lo▌, name', 'cp lowest first')).toBe('| sort by cp lowest first▌, name');
+  expect(offered('| sort by shiny, !')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'count']);
+  expect(offered('| sort by shiny, !c')).toEqual(['cp', 'count']);
+  expect(takeAt('| sort by shiny, !c▌', 'cp')).toBe('| sort by shiny, !cp▌');
 });
 
 test('a sort part’s CP or HP is an order, with no number wanted after it as the range’s phrase would', () => {
@@ -1081,13 +1067,13 @@ test('a field or an order half typed is awaited before the box is read, and one 
     end('shiny | group by spe'),
     end('shiny | group by species, '),
     end('| sort by c'),
-    end('| sort by cp lo'),
+    end('| sort by !'),
     end('| sort by cp, '),
   ]).toEqual([true, true, true, true, true, true]);
   expect([
     end('shiny | group by species'),
     end('shiny | sort by cp'),
-    end('shiny | sort by cp lowest first'),
+    end('shiny | sort by !cp'),
     end('shiny | gr'),
     end('shiny | lucky'),
   ]).toEqual([false, false, false, false, false]);

@@ -5,7 +5,7 @@
  * because `query.ts` reads and writes these and the Pokédex reaches the Search page through `query.ts`.
  *
  * The Search box can say them too, at the end of its text: the view tail,
- * `| group by species, form | sort by shiny, cp lowest first`.
+ * `| group by species, form | sort by shiny, !cp`.
  */
 
 import { fold } from '../pokemon/names.js';
@@ -162,46 +162,37 @@ const named = <T extends Entry>(entries: readonly T[], typed: string): T | undef
 
 export const groupFieldOf = (typed: string): GroupField | undefined => named(GROUP_FIELDS, typed)?.id;
 
-/**
- * What a view tail writes for an order run one of its ways: the order's word and the way, as `cp lowest first`, or
- * the way alone where it names the order already, as `shiny last` does.
- */
-export function keyWords(by: Sort, reversed: boolean): string {
-  const order = sortOf(by);
-  const way = (reversed ? order.ways[1] : order.ways[0]).toLowerCase();
-
-  return fold(way).startsWith(fold(order.label)) ? way : `${viewWord(order)} ${way}`;
-}
+/** The `!` in front of a sort key that turns it round, spaces allowed after it. */
+const TURNED = /^\s*!\s*/u;
 
 /**
- * The sort key a typed key names: an order as `named` finds one, run the game's way, or an order and one of its ways,
- * as `cp lowest first`, or a way alone where it names the order, as `shiny last`.
+ * The sort key a typed key names: an order as `named` finds one, run its own way, or turned round where a `!` is in
+ * front of it, as pressing its button in the results heading turns it: `!cp` is CP lowest first.
  */
 export function sortKeyOf(typed: string): SortKey | undefined {
-  const sought = fold(typed);
+  const turned = TURNED.exec(typed);
+  const by = named(SORTS, turned === null ? typed : typed.slice(turned[0].length))?.id;
 
-  for (const order of SORTS) {
-    const names = [order.id, viewWord(order), order.label].map(fold);
-    const way = order.ways
-      .map(fold)
-      .findIndex((one) => names.some((name) => sought === name + one || (sought === one && one.startsWith(name))));
-
-    if (names.includes(sought) || way !== -1) {
-      return { by: order.id, reversed: way === 1 };
-    }
-  }
-
-  return undefined;
+  return by === undefined ? undefined : { by, reversed: turned !== null };
 }
 
 /**
- * Whether a value after a part's keyword holds none of the search's own punctuation but the comma, which is the
- * part's own, between its fields or its keys. A part holding any of it is search, so `(shiny | group by species)`
- * keeps its bracket and `shiny | sort by cp & lucky` stays three terms. The box's completions ask this of a part being
- * typed, so they offer fields and orders only where `tailOf` would read them.
+ * Whether a value after a part's keyword holds none of the search's own punctuation, but for the part's own: the
+ * comma between its fields or its keys, and in a sort part the `!` in front of a key. A part holding any other is
+ * search, so `(shiny | group by species)` keeps its bracket and `shiny | sort by cp & lucky` stays three terms. The
+ * box's completions ask this of a part being typed, so they offer fields and orders only where `tailOf` would read
+ * them.
  */
-export const plainValue = (value: string): boolean =>
-  ![...value].some((character) => character !== ',' && Object.hasOwn(PUNCTUATION, character));
+export function plainValue(keyword: string, value: string): boolean {
+  const sorting = keyword.toLowerCase() === 'sort';
+
+  return value
+    .split(',')
+    .every(
+      (one) =>
+        ![...(sorting ? one.replace(TURNED, '') : one)].some((character) => Object.hasOwn(PUNCTUATION, character)),
+    );
+}
 
 /** A view part's keyword, `group by` or `sort by`, and the space after it, which is where its value starts. */
 export const VIEW_PART = /^\s*(group|sort)\s+by\s+/iu;
@@ -215,7 +206,7 @@ function part(text: string): Partial<View> | null {
   const keyword = VIEW_PART.exec(text);
   const value = keyword === null ? '' : text.slice(keyword[0].length);
 
-  if (keyword?.[1] === undefined || !plainValue(value)) {
+  if (keyword?.[1] === undefined || !plainValue(keyword[1], value)) {
     return null;
   }
 
@@ -283,8 +274,7 @@ export function tailOf(text: string): Tail {
 }
 
 /**
- * The view tail that says a view, `| group by species, form | sort by shiny, cp lowest first`, and nothing for an
- * ungrouped Recent. A key run the game's way is written as its order alone.
+ * The view tail that says a view, `| group by species, form | sort by shiny, !cp`, and nothing for an ungrouped Recent.
  */
 export function writeTail(view: View): string {
   const fields = GROUP_FIELDS.filter(({ id }) => view.group.includes(id));
@@ -295,7 +285,7 @@ export function writeTail(view: View): string {
   }
 
   if (!isDefaultSort(view.sort)) {
-    const keys = view.sort.map(({ by, reversed }) => (reversed ? keyWords(by, true) : viewWord(sortOf(by))));
+    const keys = view.sort.map(({ by, reversed }) => `${reversed ? '!' : ''}${viewWord(sortOf(by))}`);
 
     parts.push(`| sort by ${keys.join(', ')}`);
   }
