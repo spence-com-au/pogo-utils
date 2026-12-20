@@ -209,12 +209,16 @@ export function useTypeahead({
    * The rows for the word at the caret. A word not yet started is offered the kinds where the reader asked — opening
    * the box, an arrow key, emptying the box, or a joiner just typed (`startsClause`) — and not elsewhere, or a caret
    * moved back into the spaces of a query would cover the page with them.
+   *
+   * A `joiner` offers the rows for a clause after the caret instead, read as though the joiner were already typed
+   * there, and has a row taken write it in front of itself.
    */
-  function offer(text: string, caret: number, asked: boolean) {
-    const at = wordAt(text, caret);
+  function offer(text: string, caret: number, asked: boolean, joiner = '') {
+    const shown = text.slice(0, caret) + joiner + text.slice(caret);
+    const at = wordAt(shown, caret + joiner.length);
 
-    setWord(at);
-    setOffered(offers(at, { ...ownedAround(text, at), filter: named }, asked || startsClause(text, caret)));
+    setWord(at !== null && joiner !== '' ? { ...at, start: caret, end: caret, joiner } : at);
+    setOffered(offers(at, { ...ownedAround(shown, at), filter: named }, asked || startsClause(shown, caret)));
     setActive(-1);
     setPicked(undefined);
   }
@@ -348,29 +352,32 @@ export function useTypeahead({
   }
 
   /**
-   * The box turned to text, with the caret at the end of an `&` waiting for the next clause and the catalogue offered
-   * for it. Seeded from the arrangement spelled out only where the reader has no text of their own, so brackets they
-   * typed last time come back with them. *Compact*'s rewrites are deliberately left out — seeding from `query` with it
-   * on would hand `charmander` → `4` back to the next read and replace the pill.
+   * The box turned to text, with the caret at the end of the search and the catalogue offered for a clause after it.
+   * The `&` joining that clause on is written only with the row taken from the list, so text copied out of the box
+   * without adding to it is the search as it reads. Seeded from the arrangement spelled out only where the reader has
+   * no text of their own, so brackets they typed last time come back with them. *Compact*'s rewrites are deliberately
+   * left out — seeding from `query` with it on would hand `charmander` → `4` back to the next read and replace the
+   * pill.
    *
    * The view tail goes after the caret, written from the view there is rather than kept from last time, as the Group
    * list or the sort's buttons may have changed it since. It says only what the search in front of it does not, so
    * `filter(All Pokémon)` laid out as All Pokémon is comes back without one.
    *
-   * Text that was refused gets no `&`: the reader is coming back to mend it, and one after an open `(pika` would land
-   * inside the bracket. Its tail is written afresh all the same, or mending it would undo a grouping picked meanwhile.
+   * Text that was refused is offered no next clause: the reader is coming back to mend it, and an `&` after an open
+   * `(pika` would land inside the bracket. Its tail is written afresh all the same, or mending it would undo a grouping
+   * picked meanwhile.
    */
   function startTyping() {
     const seed = raw === '' ? unshortened : raw;
     const before = seed.slice(0, tailOf(seed).start);
-    const search = rawError !== null ? before.trimEnd() : joined(before);
+    const search = rawError !== null ? before.trimEnd() : finished(before);
     const tail = writeTail(view, readBox(before, views).view);
     const text = tail === '' ? search : `${search} ${tail}`;
 
     setRaw(text);
     setEditing(true);
     setCaretAt(search.length);
-    offer(text, search.length, true);
+    offer(text, search.length, true, rawError !== null ? '' : joined(search).slice(search.length));
   }
 
   /**

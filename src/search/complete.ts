@@ -955,6 +955,12 @@ export interface Word {
    * the keywords: any other row would replace it as far as the word runs, fields and order and all.
    */
   inKeyword?: boolean;
+
+  /**
+   * What a row taken writes in front of itself, for a word not yet started at the end of a clause with nothing joining
+   * the next one to it: ` & `, so a box opened on `shiny` holds no `&` until a second term goes in.
+   */
+  joiner?: string;
 }
 
 /**
@@ -1109,10 +1115,14 @@ function inTail(text: string, word: Word, caret: number): Word {
 }
 
 /** The text with a row taken in place of a word, and where the caret goes after it. */
-export const taken = (text: string, word: Word, completion: Completion) => ({
-  text: text.slice(0, word.start) + completion.writes + text.slice(word.end),
-  caret: word.start + (completion.caret ?? completion.writes.length),
-});
+export function taken(text: string, word: Word, completion: Completion) {
+  const joiner = word.joiner ?? '';
+
+  return {
+    text: text.slice(0, word.start) + joiner + completion.writes + text.slice(word.end),
+    caret: word.start + joiner.length + (completion.caret ?? completion.writes.length),
+  };
+}
 
 /** The characters that join two parts of a query, `&` and `,` and the others the game reads as they do. */
 const JOINERS = Object.keys(PUNCTUATION).filter((key) => PUNCTUATION[key] === 'all' || PUNCTUATION[key] === 'any');
