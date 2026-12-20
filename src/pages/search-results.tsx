@@ -35,7 +35,17 @@ import { cardLabel, pokedexLink, sectionsOf, stepFrom, type Fact } from '../sear
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { standInBySlices, type Judge } from '../search/stand-in.js';
 import { isLegacyMove } from '../search/terms.js';
-import { GROUP_FIELDS, SORTS, sortOf, type GroupField, type Sort, type SortKey, type View } from '../search/view.js';
+import {
+  GROUP_FIELDS,
+  isDefaultSort,
+  SORTS,
+  sortOf,
+  withKey,
+  type GroupField,
+  type Sort,
+  type SortKey,
+  type View,
+} from '../search/view.js';
 import { useDismiss } from '../popover.js';
 import type { Node } from '../search/tree.js';
 import type { Moves } from '../core/moves.mts';
@@ -471,10 +481,10 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
 }
 
 /**
- * The Sort button and the list it opens: the sort's keys in turn, each an order and the way it runs, every key after
- * the first ordering only what the ones before it leave level. Picking an order another key already has swaps the two,
- * which is how a key moves, and **Then by** adds one. Count is offered only while the cards are grouped, and nothing
- * after Recent, which leaves no two Pokémon level. The button names the sort and the list shuts as the Group list does.
+ * The sort as a row of pills beside the Group button, one to each key, in the order they apply: each key after the
+ * first orders only what the keys before it leave level. Pressing a pill turns its key the other way, its arrow showing
+ * which, and its ✕ takes it off, but for the default Recent, where there is nothing to take off. **+** adds a key from
+ * the orders not in use, `withKey` saying where. Count is offered only while the cards are grouped.
  */
 function Sorting({
   sort,
@@ -485,104 +495,66 @@ function Sorting({
   grouped: boolean;
   onSort: (sort: SortKey[]) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const offered = SORTS.filter(({ id }) => grouped || id !== 'count');
-  const unused = offered.filter(({ id }) => !sort.some(({ by }) => by === id));
-  const named = sort.map(({ by, reversed }) => {
-    const { label, ways } = sortOf(by);
-
-    return reversed ? `${label} (${ways[1]})` : label;
-  });
-
-  const says = `Sort: ${named.join(', ')}`;
-
-  useDismiss(open, () => setOpen(false), rootRef);
-
-  /** The sort with the key at `at` set to `by`, run the game's way, or swapped with the key that has it already. */
-  function pick(at: number, by: Sort) {
-    const had = sort.findIndex((other) => other.by === by);
-    const key = sort[at];
-
-    if (key !== undefined) {
-      onSort(had === -1 ? sort.with(at, { by, reversed: false }) : sort.with(at, sort[had] ?? key).with(had, key));
-    }
-  }
+  const unused = SORTS.filter(({ id }) => (grouped || id !== 'count') && !sort.some(({ by }) => by === id));
+  const fresh = isDefaultSort(sort);
+  const adding = fresh ? 'Sort by' : 'Then sort by';
 
   return (
-    <div class="sorting" ref={rootRef}>
-      <button
-        type="button"
-        class="sort-by"
-        title={says}
-        aria-expanded={open}
-        aria-controls="sortKeys"
-        onClick={() => setOpen((was) => !was)}
-      >
-        {says}
-      </button>
-      <fieldset id="sortKeys" class="sort-keys" hidden={!open}>
-        <legend>Sort by</legend>
-        {sort.map((key, at) => {
-          const { label, ways } = sortOf(key.by);
+    <div class="sorting" role="group" aria-labelledby="sortLabel">
+      <span id="sortLabel" class="sort-label">
+        Sort
+      </span>
+      {sort.map((key, at) => {
+        const { label, ways, rising } = sortOf(key.by);
+        const way = ways[Number(key.reversed)];
+        const other = ways[Number(!key.reversed)];
 
-          // Keyed by place, so the box picked from stays where it is, and keeps focus, when the keys swap.
-          return (
-            <div key={at} class="sort-key">
-              <select
-                aria-label={at === 0 ? 'Sort by' : 'Then by'}
-                value={key.by}
-                onChange={(event) => pick(at, event.currentTarget.value as Sort)}
+        return (
+          <span key={key.by} class="sort-key">
+            <button
+              type="button"
+              class="turn"
+              aria-label={`${label}: ${way}`}
+              title={`${way}. Press for ${other}.`}
+              onClick={() => onSort(sort.with(at, { ...key, reversed: !key.reversed }))}
+            >
+              {label}{' '}
+              <span class="arrow" aria-hidden="true">
+                {rising === key.reversed ? '↓' : '↑'}
+              </span>
+            </button>
+            {!fresh && (
+              <button
+                type="button"
+                class="drop"
+                aria-label={`Remove ${label}`}
+                title={`Remove ${label}`}
+                onClick={() => onSort(sort.toSpliced(at, 1))}
               >
-                {offered.map((one) => (
-                  <option key={one.id} value={one.id}>
-                    {one.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label={`${label} direction`}
-                value={ways[Number(key.reversed)]}
-                onChange={(event) => onSort(sort.with(at, { ...key, reversed: event.currentTarget.value === ways[1] }))}
-              >
-                {ways.map((way) => (
-                  <option key={way} value={way}>
-                    {way}
-                  </option>
-                ))}
-              </select>
-              {sort.length > 1 && (
-                <button
-                  type="button"
-                  class="drop"
-                  aria-label={`Remove ${label}`}
-                  title={`Remove ${label}`}
-                  onClick={() => onSort(sort.toSpliced(at, 1))}
-                >
-                  ✕
-                </button>
-              )}
-            </div>
-          );
-        })}
-        {unused.length > 0 && sort.at(-1)?.by !== 'recent' && (
-          <select
-            class="then-by"
-            aria-label="Then by"
-            value=""
-            onChange={(event) => onSort([...sort, { by: event.currentTarget.value as Sort, reversed: false }])}
-          >
-            <option value="" disabled>
-              Then by…
+                ✕
+              </button>
+            )}
+          </span>
+        );
+      })}
+      {unused.length > 0 && (
+        <select
+          class="add-key"
+          aria-label={adding}
+          title={adding}
+          value=""
+          onChange={(event) => onSort(withKey(sort, event.currentTarget.value as Sort))}
+        >
+          <option value="" disabled hidden>
+            +
+          </option>
+          {unused.map(({ id, label }) => (
+            <option key={id} value={id}>
+              {label}
             </option>
-            {unused.map(({ id, label }) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        )}
-      </fieldset>
+          ))}
+        </select>
+      )}
     </div>
   );
 }

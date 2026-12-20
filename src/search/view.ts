@@ -10,17 +10,18 @@
  * page's own: Shiny, and Count, the biggest results group first. Count orders results groups only, so the page offers
  * it while the results are grouped and nowhere else. Pokédex keeps the id `number`, which links already carry.
  *
- * Each runs the first of its `ways`, the game's own for the game's six, or reversed, the second.
+ * Each runs the first of its `ways`, the game's own for the game's six, or reversed, the second. `rising` is whether
+ * the first runs from low to high, as Pokédex and Name do, which its pill draws as an arrow up.
  */
 export const SORTS = [
-  { id: 'recent', label: 'Recent', ways: ['Newest first', 'Oldest first'] },
-  { id: 'favourite', label: 'Favourite', ways: ['Favourites first', 'Favourites last'] },
-  { id: 'number', label: 'Pokédex', ways: ['Lowest first', 'Highest first'] },
-  { id: 'hp', label: 'HP', ways: ['Highest first', 'Lowest first'] },
-  { id: 'cp', label: 'CP', ways: ['Highest first', 'Lowest first'] },
-  { id: 'name', label: 'Name', ways: ['A to Z', 'Z to A'] },
-  { id: 'shiny', label: 'Shiny', ways: ['Shiny first', 'Shiny last'] },
-  { id: 'count', label: 'Count', ways: ['Biggest first', 'Smallest first'] },
+  { id: 'recent', label: 'Recent', ways: ['Newest first', 'Oldest first'], rising: false },
+  { id: 'favourite', label: 'Favourite', ways: ['Favourites first', 'Favourites last'], rising: false },
+  { id: 'number', label: 'Pokédex', ways: ['Lowest first', 'Highest first'], rising: true },
+  { id: 'hp', label: 'HP', ways: ['Highest first', 'Lowest first'], rising: false },
+  { id: 'cp', label: 'CP', ways: ['Highest first', 'Lowest first'], rising: false },
+  { id: 'name', label: 'Name', ways: ['A to Z', 'Z to A'], rising: true },
+  { id: 'shiny', label: 'Shiny', ways: ['Shiny first', 'Shiny last'], rising: false },
+  { id: 'count', label: 'Count', ways: ['Biggest first', 'Smallest first'], rising: false },
 ] as const;
 
 export type Sort = (typeof SORTS)[number]['id'];
@@ -60,6 +61,24 @@ export function sortKeys(keys: Iterable<{ by: unknown; reversed: boolean }>, gro
 
 /** The order `by` names, with its label and ways. */
 export const sortOf = (by: Sort) => SORTS.find(({ id }) => id === by) ?? SORTS[0];
+
+/** Whether `sort` is the one a link without one opens in, which stands in for a sort nobody picked. */
+export const isDefaultSort = ([only, ...rest]: readonly SortKey[]) =>
+  rest.length === 0 && only?.by === 'recent' && !only.reversed;
+
+/**
+ * The sort with `by` added, run the game's way: in place of the default, which nobody picked, and otherwise last, but
+ * before a Recent that ends the sort, since nothing after Recent orders anything.
+ */
+export function withKey(sort: readonly SortKey[], by: Sort): SortKey[] {
+  const key = { by, reversed: false };
+
+  if (isDefaultSort(sort)) {
+    return [key];
+  }
+
+  return sort.toSpliced(sort.at(-1)?.by === 'recent' ? -1 : sort.length, 0, key);
+}
 
 /**
  * The fields the cards can be grouped by, in the order the Group list shows them and a group's label reads them. Each
