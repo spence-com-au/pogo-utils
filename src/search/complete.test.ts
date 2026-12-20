@@ -1002,6 +1002,24 @@ test('a part’s fields are offered by their word or any word of their label, le
   expect(offered('| group giga')).toEqual(['max']);
   expect(offered('| sort ')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'count']);
   expect(offered('| sort c')).toEqual(['cp', 'count']);
+
+  // The field the caret is in is the one being chosen, so it is offered again, typed whole or not.
+  const at = (text: string) => offers(wordAt(text.replace('▌', ''), text.indexOf('▌')), NOTHING, false);
+
+  expect(offered('| group form')).toEqual(['form']);
+  expect(at('| group spec▌ies, form').map((row) => row.writes)).toEqual(['species']);
+  expect(at('| group form, spe▌').map((row) => row.writes)).toEqual(['species']);
+});
+
+test('a sort part’s CP or HP is an order, with no number wanted after it as the range’s phrase would', () => {
+  for (const text of ['shiny | sort cp', '| sort hp', '| group species | sort cp']) {
+    expect(hint(text, wordAt(text, text.length)), text).toBeUndefined();
+  }
+
+  expect(takeAt('| sort c▌', 'cp')).toBe('| sort cp▌');
+
+  // Right after a `|` it is still the range's phrase, a search that wants its number.
+  expect(hint('shiny | cp', wordAt('shiny | cp', 'shiny | cp'.length))).toBeDefined();
 });
 
 test('a field or an order half typed is awaited before the box is read, and one typed whole is not', () => {

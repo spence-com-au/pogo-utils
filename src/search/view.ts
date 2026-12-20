@@ -110,12 +110,17 @@ export const groupFieldOf = (typed: string): GroupField | undefined => named(GRO
 
 export const sortOf = (typed: string): Sort | undefined => named(SORTS, typed)?.id;
 
-/**
- * The punctuation a view part cannot hold, being the search's own: a part holding any of it is search, so
- * `(shiny | group species)` keeps its bracket and `shiny | sort cp & lucky` stays three terms. A comma is the group
- * part's own, between its fields, and so is refused in a sort part alone.
- */
+/** The punctuation that is the search's own, and so is refused in a view part's value. */
 const SEARCH_ONLY = /[&|!();:]/u;
+
+/**
+ * Whether a value after a part's keyword holds none of the search's own punctuation: a part holding any of it is
+ * search, so `(shiny | group species)` keeps its bracket and `shiny | sort cp & lucky` stays three terms. A comma is
+ * the group part's own, between its fields, and so is refused in a sort part alone. The box's completions ask this of
+ * a part being typed, so they offer fields and orders only where `tailOf` would read them.
+ */
+export const plainValue = (keyword: string, value: string): boolean =>
+  !SEARCH_ONLY.test(value) && (keyword.toLowerCase() === 'group' || !value.includes(','));
 
 /** A view part's keyword and the space after it, which is where its value starts. */
 export const VIEW_PART = /^\s*(group|sort)\s+/iu;
@@ -129,12 +134,12 @@ function part(text: string): Partial<View> | null {
   const keyword = VIEW_PART.exec(text);
   const value = keyword === null ? '' : text.slice(keyword[0].length);
 
-  if (keyword === null || SEARCH_ONLY.test(value)) {
+  if (keyword?.[1] === undefined || !plainValue(keyword[1], value)) {
     return null;
   }
 
-  if (keyword[1]?.toLowerCase() === 'sort') {
-    const sort = value.includes(',') ? undefined : sortOf(value);
+  if (keyword[1].toLowerCase() === 'sort') {
+    const sort = sortOf(value);
 
     return sort === undefined ? null : { sort };
   }

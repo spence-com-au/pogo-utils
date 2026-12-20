@@ -27,7 +27,17 @@ import { PUNCTUATION, read, words } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
 import { CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
 import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.js';
-import { GROUP_FIELDS, groupFieldOf, SORTS, sortOf, tailOf, VIEW_PART, viewWord, type GroupField } from './view.js';
+import {
+  GROUP_FIELDS,
+  groupFieldOf,
+  plainValue,
+  SORTS,
+  sortOf,
+  tailOf,
+  VIEW_PART,
+  viewWord,
+  type GroupField,
+} from './view.js';
 import type { Form, GameData } from '../core/game-master.mts';
 import { BALLS, baseForm, type Row } from '../tools/inventory/snapshot.mts';
 
@@ -880,7 +890,9 @@ function viewRows(part: 'group' | 'sort', typed: string, listed: readonly GroupF
 
 /** The phrase the word is, where it is one still wanting its number or its move: `cp`, `attack` or `@1`. */
 const unfinished = (text: string, word: Word | null) =>
-  word === null || word.atom !== undefined ? undefined : UNFINISHED.get(text.slice(word.start, word.end).toLowerCase());
+  word === null || word.atom !== undefined || word.view === 'group' || word.view === 'sort'
+    ? undefined
+    : UNFINISHED.get(text.slice(word.start, word.end).toLowerCase());
 
 /**
  * What the value the caret is at looks like, where no row is offered for it: between an atom's brackets, what a value
@@ -1035,8 +1047,8 @@ function inTail(text: string, word: Word, caret: number): Word {
   }
 
   const next = text.indexOf('|', caret);
-  const after = text.slice(bar + 1, next === -1 ? text.length : next);
-  const keyword = VIEW_PART.exec(after);
+  const close = next === -1 ? text.length : next;
+  const keyword = VIEW_PART.exec(text.slice(bar + 1, close));
   const from = bar + 1 + (keyword?.[0].length ?? 0);
   const part = keyword?.[1]?.toLowerCase();
 
@@ -1044,16 +1056,16 @@ function inTail(text: string, word: Word, caret: number): Word {
     return text.slice(bar + 1, word.start).trim() === '' ? { ...word, view: 'keyword' } : word;
   }
 
-  if (/[&!();:]/u.test(after) || (part === 'sort' && after.includes(','))) {
+  if (!plainValue(part, text.slice(from, close))) {
     return word;
   }
 
+  // The fields on either side of the word, the word itself being what the reader is choosing again.
   const start = Math.max(word.start, from);
   const listed =
     part === 'group'
-      ? after
-          .slice(keyword[0].length)
-          .split(',')
+      ? [text.slice(from, start), text.slice(word.end, close)]
+          .flatMap((side) => side.split(','))
           .map(groupFieldOf)
           .filter((field) => field !== undefined)
       : [];
