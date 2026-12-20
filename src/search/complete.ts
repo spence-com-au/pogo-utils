@@ -1055,7 +1055,12 @@ function inTail(text: string, word: Word, caret: number): Word {
   const part = keyword?.[1]?.toLowerCase();
 
   if (keyword === null || caret < from || (part !== 'group' && part !== 'sort')) {
-    return text.slice(bar + 1, word.start).trim() === '' ? { ...word, view: 'keyword' } : word;
+    if (text.slice(bar + 1, word.start).trim() !== '') {
+      return word;
+    }
+
+    // The word runs on past spaces, so in a keyword it would take the fields or the order after it along with it.
+    return { ...word, end: keyword === null ? word.end : from, view: 'keyword' };
   }
 
   if (!plainValue(part, text.slice(from, close))) {

@@ -1003,6 +1003,11 @@ test('a part’s keyword taken goes on to its fields or its orders, and one take
   expect(takeAt('shiny | group by ▌', 'species')).toBe('shiny | group by species▌');
   expect(takeAt('shiny | group by species, sha▌', 'alignment')).toBe('shiny | group by species, alignment▌');
   expect(takeAt('shiny | sort by pok▌ | group by form', 'pokedex')).toBe('shiny | sort by pokedex▌ | group by form');
+
+  // A keyword taken again from inside it leaves the fields or the order after it as they were.
+  expect(takeAt('shiny | so▌rt by cp', 'sort by ')).toBe('shiny | sort by ▌cp');
+  expect(takeAt('| gr▌oup by species, form', 'group by ')).toBe('| group by ▌species, form');
+  expect(takeAt('| gr▌oup  by  species', 'group by ')).toBe('| group by ▌species');
 });
 
 test('a part’s fields are offered by their word or any word of their label, less those it names already', () => {
