@@ -111,11 +111,11 @@ export function SearchHelp({
         <p>These go at the end of a search. Copy leaves them out.</p>
         <dl>
           <dt>
-            <code>| group species, form</code>
+            <code>| group by species, form</code>
           </dt>
           <dd>Group the results, as the Group button does.</dd>
           <dt>
-            <code>| sort cp</code>
+            <code>| sort by cp</code>
           </dt>
           <dd>Put the results in order, as the menu beside it does.</dd>
         </dl>

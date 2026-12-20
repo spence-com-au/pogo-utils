@@ -4,7 +4,7 @@
  * saved filter opens laid out the way its sender left it. Kept apart from `results.ts`, which draws on the game data,
  * because `query.ts` reads and writes these and the Pokédex reaches the Search page through `query.ts`.
  *
- * The Search box can say them too, at the end of its text: the view tail, `| group species, form | sort cp`.
+ * The Search box can say them too, at the end of its text: the view tail, `| group by species, form | sort by cp`.
  */
 
 import { fold } from '../pokemon/names.js';
@@ -115,15 +115,15 @@ const SEARCH_ONLY = /[&|!();:]/u;
 
 /**
  * Whether a value after a part's keyword holds none of the search's own punctuation: a part holding any of it is
- * search, so `(shiny | group species)` keeps its bracket and `shiny | sort cp & lucky` stays three terms. A comma is
- * the group part's own, between its fields, and so is refused in a sort part alone. The box's completions ask this of
- * a part being typed, so they offer fields and orders only where `tailOf` would read them.
+ * search, so `(shiny | group by species)` keeps its bracket and `shiny | sort by cp & lucky` stays three terms. A
+ * comma is the group part's own, between its fields, and so is refused in a sort part alone. The box's completions ask
+ * this of a part being typed, so they offer fields and orders only where `tailOf` would read them.
  */
 export const plainValue = (keyword: string, value: string): boolean =>
   !SEARCH_ONLY.test(value) && (keyword.toLowerCase() === 'group' || !value.includes(','));
 
-/** A view part's keyword and the space after it, which is where its value starts. */
-export const VIEW_PART = /^\s*(group|sort)\s+/iu;
+/** A view part's keyword, `group by` or `sort by`, and the space after it, which is where its value starts. */
+export const VIEW_PART = /^\s*(group|sort)\s+by\s+/iu;
 
 /**
  * What one part of a view tail says, the text after its `|`, or null where the text is not one: the keyword, then for
@@ -162,8 +162,9 @@ export interface Tail {
 
 /**
  * The view tail a Search box's text ends with, read from the end back to the first `|` whose text is not a view part:
- * `shiny | group species | sort cp` is the search `shiny` grouped by species in CP order. Anything that is not one is
- * the AND it is in the game, so `shiny | group` asks for a name, and a pasted search string reads as it always did.
+ * `shiny | group by species | sort by cp` is the search `shiny` grouped by species in CP order. Anything that is not
+ * one is the AND it is in the game, so `shiny | group by` asks for a name, and a pasted search string reads as it
+ * always did.
  *
  * Where a part is written twice, the later one counts. A text with no tail is laid out ungrouped in Recent, as a link
  * with no `g` or `o` is.
@@ -192,18 +193,18 @@ export function tailOf(text: string): Tail {
   return { view: settled({ group: groupFields(group ?? []), sort: sort ?? DEFAULT_SORT }), start, parts };
 }
 
-/** The view tail that says a view, `| group species, form | sort cp`, which says nothing for an ungrouped Recent. */
+/** The view tail that says a view, `| group by species, form | sort by cp`, and nothing for an ungrouped Recent. */
 export function writeTail(view: View): string {
   const fields = GROUP_FIELDS.filter(({ id }) => view.group.includes(id));
   const sort = SORTS.find(({ id }) => id === view.sort);
   const parts = [];
 
   if (fields.length > 0) {
-    parts.push(`| group ${fields.map(viewWord).join(', ')}`);
+    parts.push(`| group by ${fields.map(viewWord).join(', ')}`);
   }
 
   if (sort !== undefined && sort.id !== DEFAULT_SORT) {
-    parts.push(`| sort ${viewWord(sort)}`);
+    parts.push(`| sort by ${viewWord(sort)}`);
   }
 
   return parts.join(' ');

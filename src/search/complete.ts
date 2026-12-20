@@ -851,18 +851,18 @@ export function offers(word: Word | null, owned: Owned, asked: boolean): Complet
  */
 const KEYWORD_ROWS: readonly Completion[] = [
   {
-    writes: 'group ',
+    writes: 'group by ',
     label: 'Group by',
     kind: 'Results',
     note: 'Results',
-    help: 'Group the results, as the Group list does: `| group species, form`.',
+    help: 'Group the results, as the Group list does: `| group by species, form`.',
   },
   {
-    writes: 'sort ',
+    writes: 'sort by ',
     label: 'Sort by',
     kind: 'Results',
     note: 'Results',
-    help: 'Put the results in order, as the Sort list does: `| sort cp`.',
+    help: 'Put the results in order, as the Sort list does: `| sort by cp`.',
   },
 ];
 
@@ -1037,7 +1037,7 @@ export function wordAt(text: string, caret: number): Word | null {
  * The word as a view tail reads it, where it is in one. The text after the `|` in front of it is a part being typed:
  * a word with nothing but spaces between it and the `|` could start one, and past a part's keyword it is a field or an
  * order, starting after the keyword rather than at the `|`. Read as typed rather than as `tailOf` reads a finished
- * tail, which `| group spe` is not yet, but with the punctuation `tailOf` refuses refused here too.
+ * tail, which `| group by spe` is not yet, but with the punctuation `tailOf` refuses refused here too.
  */
 function inTail(text: string, word: Word, caret: number): Word {
   const bar = text.lastIndexOf('|', caret - 1);
@@ -1128,7 +1128,7 @@ function joinerFrom(text: string, from: number, step: 1 | -1) {
  * otherwise be read as a nickname. Such a word goes with the joiner that ties it to the rest, the one in front unless
  * the one after binds it tighter, and its `!`.
  *
- * A view tail stays as it is, so `shiny & | sort cp` is `shiny | sort cp`.
+ * A view tail stays as it is, so `shiny & | sort by cp` is `shiny | sort by cp`.
  */
 export function finished(text: string) {
   const { start } = tailOf(text);

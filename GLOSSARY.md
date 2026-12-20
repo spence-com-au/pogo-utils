@@ -105,8 +105,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Game favourite:** A search saved in the game, under Favorite in its storage search panel. **Send to phone** saves
   search filters as game favourites. Not a PGSharp favourite.
 - **Search view:** The sort and grouping of the results, carried in the link.
-- **View tail:** The `| group …` and `| sort …` the Search box's text can end with, which set the search view rather
-  than ask anything of a Pokémon. Read off the text before the search is, so it is never in the search string.
+- **View tail:** The `| group by …` and `| sort by …` the Search box's text can end with, which set the search view
+  rather than ask anything of a Pokémon. Read off the text before the search is, so it is never in the search string.
 
 ## Inventory and phone
 

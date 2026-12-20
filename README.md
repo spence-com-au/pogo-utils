@@ -496,11 +496,11 @@ Pokémon grouped by species, form, costume, shiny, shadow or purified, Dynamax o
 order. The order used to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
 
 The Search box can say the grouping and the order too, as a view tail at the end of its text:
-`shiny | group species, form | sort cp`. A `|` is the game's AND everywhere else, so only a part that is `group` or
-`sort` naming fields or an order those lists hold counts, read from the end back (`tailOf`), and `shiny | group` still
-asks for a name. The parser reads the tail off before the search, so Copy never writes it. Typing in the box starts from
-a tail saying the view there is, so the grouping and the order change only where the reader changes the tail, and a text
-with none lays the results out ungrouped in Recent.
+`shiny | group by species, form | sort by cp`. A `|` is the game's AND everywhere else, so only a part that is
+`group by` or `sort by` naming fields or an order those lists hold counts, read from the end back (`tailOf`), and
+`shiny | group by` still asks for a name. The parser reads the tail off before the search, so Copy never writes it.
+Typing in the box starts from a tail saying the view there is, so the grouping and the order change only where the
+reader changes the tail, and a text with none lays the results out ungrouped in Recent.
 
 ## Pokédex
 

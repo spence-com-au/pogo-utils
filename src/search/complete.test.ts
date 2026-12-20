@@ -977,6 +977,8 @@ test('a word right after a `|` is offered a view tail’s parts ahead of the cat
   expect(labels('shiny | ').slice(0, 3)).toEqual(['Group by', 'Sort by', 'Status']);
   expect(labels('shiny | gr').slice(0, 2)).toEqual(['Group by', 'Grass']);
   expect(labels('shiny | s')[0]).toBe('Sort by');
+  expect(labels('shiny | group b')[0]).toBe('Group by');
+  expect(labels('shiny | sort by')[0]).toBe('Sort by');
   expect(labels('shiny | pika')).not.toContain('Group by');
 
   // Not after `&`, a comma or a `!`, and not after a `|` with something else in front of the word.
@@ -986,37 +988,37 @@ test('a word right after a `|` is offered a view tail’s parts ahead of the cat
 });
 
 test('a part’s keyword taken goes on to its fields or its orders, and one taken writes its word', () => {
-  expect(takeAt('shiny | gr▌', 'group ')).toBe('shiny | group ▌');
-  expect(takeAt('shiny | group ▌', 'species')).toBe('shiny | group species▌');
-  expect(takeAt('shiny | group species, sha▌', 'alignment')).toBe('shiny | group species, alignment▌');
-  expect(takeAt('shiny | sort pok▌ | group form', 'pokedex')).toBe('shiny | sort pokedex▌ | group form');
+  expect(takeAt('shiny | gr▌', 'group by ')).toBe('shiny | group by ▌');
+  expect(takeAt('shiny | group by ▌', 'species')).toBe('shiny | group by species▌');
+  expect(takeAt('shiny | group by species, sha▌', 'alignment')).toBe('shiny | group by species, alignment▌');
+  expect(takeAt('shiny | sort by pok▌ | group by form', 'pokedex')).toBe('shiny | sort by pokedex▌ | group by form');
 });
 
 test('a part’s fields are offered by their word or any word of their label, less those it names already', () => {
   const offered = (text: string) => offers(wordAt(text, text.length), NOTHING, false).map((row) => row.writes);
 
-  expect(offered('| group ')).toEqual(GROUP_FIELDS.map(({ id }) => id));
-  expect(offered('| group species, f')).toEqual(['family', 'form']);
-  expect(offered('| group form, species, ')).not.toContain('form');
-  expect(offered('| group sha')).toEqual(['alignment']);
-  expect(offered('| group giga')).toEqual(['max']);
-  expect(offered('| sort ')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'count']);
-  expect(offered('| sort c')).toEqual(['cp', 'count']);
+  expect(offered('| group by ')).toEqual(GROUP_FIELDS.map(({ id }) => id));
+  expect(offered('| group by species, f')).toEqual(['family', 'form']);
+  expect(offered('| group by form, species, ')).not.toContain('form');
+  expect(offered('| group by sha')).toEqual(['alignment']);
+  expect(offered('| group by giga')).toEqual(['max']);
+  expect(offered('| sort by ')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'count']);
+  expect(offered('| sort by c')).toEqual(['cp', 'count']);
 
   // The field the caret is in is the one being chosen, so it is offered again, typed whole or not.
   const at = (text: string) => offers(wordAt(text.replace('▌', ''), text.indexOf('▌')), NOTHING, false);
 
-  expect(offered('| group form')).toEqual(['form']);
-  expect(at('| group spec▌ies, form').map((row) => row.writes)).toEqual(['species']);
-  expect(at('| group form, spe▌').map((row) => row.writes)).toEqual(['species']);
+  expect(offered('| group by form')).toEqual(['form']);
+  expect(at('| group by spec▌ies, form').map((row) => row.writes)).toEqual(['species']);
+  expect(at('| group by form, spe▌').map((row) => row.writes)).toEqual(['species']);
 });
 
 test('a sort part’s CP or HP is an order, with no number wanted after it as the range’s phrase would', () => {
-  for (const text of ['shiny | sort cp', '| sort hp', '| group species | sort cp']) {
+  for (const text of ['shiny | sort by cp', '| sort by hp', '| group by species | sort by cp']) {
     expect(hint(text, wordAt(text, text.length)), text).toBeUndefined();
   }
 
-  expect(takeAt('| sort c▌', 'cp')).toBe('| sort cp▌');
+  expect(takeAt('| sort by c▌', 'cp')).toBe('| sort by cp▌');
 
   // Right after a `|` it is still the range's phrase, a search that wants its number.
   expect(hint('shiny | cp', wordAt('shiny | cp', 'shiny | cp'.length))).toBeDefined();
@@ -1025,39 +1027,36 @@ test('a sort part’s CP or HP is an order, with no number wanted after it as th
 test('a field or an order half typed is awaited before the box is read, and one typed whole is not', () => {
   const end = (text: string) => awaiting(text, text.length);
 
-  expect([end('shiny | group '), end('shiny | group spe'), end('shiny | group species, '), end('| sort c')]).toEqual([
-    true,
-    true,
-    true,
-    true,
-  ]);
-  expect([end('shiny | group species'), end('shiny | sort cp'), end('shiny | gr'), end('shiny | lucky')]).toEqual([
-    false,
-    false,
-    false,
-    false,
-  ]);
+  expect([
+    end('shiny | group by '),
+    end('shiny | group by spe'),
+    end('shiny | group by species, '),
+    end('| sort by c'),
+  ]).toEqual([true, true, true, true]);
+  expect([end('shiny | group by species'), end('shiny | sort by cp'), end('shiny | gr'), end('shiny | lucky')]).toEqual(
+    [false, false, false, false],
+  );
 });
 
 test('a view tail is kept as it is while what was left half way in front of it is dropped', () => {
-  expect(finished('shiny & | group species')).toBe('shiny | group species');
-  expect(finished('shiny & cp  | sort hp ')).toBe('shiny | sort hp');
-  expect(finished(' | group species')).toBe('| group species');
+  expect(finished('shiny & | group by species')).toBe('shiny | group by species');
+  expect(finished('shiny & cp  | sort by hp ')).toBe('shiny | sort by hp');
+  expect(finished(' | group by species')).toBe('| group by species');
   expect(finished('shiny | group')).toBe('shiny | group');
 });
 
 test('a view tail is tinted a part at a time, and holds no word of the search', () => {
-  const text = 'shiny | group species, form | sort cp';
+  const text = 'shiny | group by species, form | sort by cp';
 
   expect(tints(text).map(({ start, end, kind }) => [text.slice(start, end), kind])).toEqual([
     ['shiny', 'term'],
-    ['group species, form', 'view'],
-    ['sort cp', 'view'],
+    ['group by species, form', 'view'],
+    ['sort by cp', 'view'],
   ]);
 });
 
 test('an atom’s values are narrowed by the search, not by the view tail after it', () => {
-  const text = 'shiny & costume() | group species';
+  const text = 'shiny & costume() | group by species';
   const word = wordAt(text, 'shiny & costume('.length);
 
   expect(word === null ? null : restOf(text, word)).toEqual({ kind: 'term', id: 'shiny', negated: false });
