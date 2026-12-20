@@ -478,13 +478,15 @@ Pokémon that agrees on each field picked — with how many it holds in a badge 
 and costume counts how many of each variant a search found. Pressing a card opens its group as ordinary cards, with a
 way back to the groups.
 
-The fields are the ones a Pokémon has exactly one value of — species, form, costume, shiny, gender, size, shadow or
-purified, and lucky — which is what keeps a Pokémon out of two groups at once, and why tags, types and a family are not
-among them. [`src/search/groups.ts`](src/search/groups.ts) builds the groups and says what each card reads: an ordinary
-value says nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless nothing else would be said; a
+The fields are the ones a Pokémon has exactly one value of — family, species, form, costume, shiny, gender, size, shadow
+or purified, Dynamax or Gigantamax, lucky and background — which is what keeps a Pokémon out of two groups at once, and
+why tags and types are not among them. [`src/search/groups.ts`](src/search/groups.ts) builds the groups and says what
+each card reads: an ordinary value says nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless
+nothing else would be said; a family reads `Pikachu family`, and nothing beside the species, which already says it; a
 costume the export gives by a number newer than the game data's is grouped as every name it could be, apart from each of
 them; and the picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary
-colours, and one not split by form as its species, in the picture the Pokédex draws it in.
+colours, and one not split by form as its species, in the picture the Pokédex draws it in, while a group of more than
+one species, as a family can be, draws none.
 
 **Sort** orders the cards by one key or several, each a pill in the heading: Pokédex, then Shiny, then CP puts each
 species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
