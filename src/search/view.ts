@@ -5,7 +5,7 @@
  * because `query.ts` reads and writes these and the Pokédex reaches the Search page through `query.ts`.
  *
  * The Search box can say them too, at the end of its text: the view tail,
- * `| group by species, form | sort by shiny, !cp`.
+ * `| group by species, form | sort by pokedex, !cp`.
  */
 
 import { fold } from '../pokemon/names.js';
@@ -17,10 +17,11 @@ import { PUNCTUATION } from './parse.js';
  * it while the results are grouped and nowhere else. Pokédex keeps the id `number`, which links already carry.
  *
  * Each runs the first of its `ways`, the game's own for the game's six, or reversed, the second. `rising` is whether
- * the first runs from low to high, as Pokédex and Name do, which its pill draws as an arrow up.
+ * the first runs from low to high, as Pokédex and Name do, and Recent, which counts the time since a Pokémon was
+ * caught.
  */
 export const SORTS = [
-  { id: 'recent', label: 'Recent', ways: ['Newest first', 'Oldest first'], rising: false },
+  { id: 'recent', label: 'Recent', ways: ['Newest first', 'Oldest first'], rising: true },
   { id: 'favourite', label: 'Favourite', ways: ['Favourites first', 'Favourites last'], rising: false },
   { id: 'number', label: 'Pokédex', ways: ['Lowest first', 'Highest first'], rising: true },
   { id: 'hp', label: 'HP', ways: ['Highest first', 'Lowest first'], rising: false },
@@ -67,6 +68,9 @@ export function sortKeys(keys: Iterable<{ by: unknown; reversed: boolean }>, gro
 
 /** The order `by` names, with its label and ways. */
 export const sortOf = (by: Sort) => SORTS.find(({ id }) => id === by) ?? SORTS[0];
+
+/** Whether a sort key runs from high to low, which its button draws as an arrow down and the view tail as a `!`. */
+export const falling = ({ by, reversed }: SortKey): boolean => sortOf(by).rising === reversed;
 
 /** Whether `sort` is the one a link without one opens in, which stands in for a sort nobody picked. */
 export const isDefaultSort = ([only, ...rest]: readonly SortKey[]) =>
@@ -162,18 +166,18 @@ const named = <T extends Entry>(entries: readonly T[], typed: string): T | undef
 
 export const groupFieldOf = (typed: string): GroupField | undefined => named(GROUP_FIELDS, typed)?.id;
 
-/** The `!` in front of a sort key that turns it round, spaces allowed after it. */
-const TURNED = /^\s*!\s*/u;
+/** The `!` in front of a sort key that runs it from high to low, spaces allowed after it. */
+const DESCENDING = /^\s*!\s*/u;
 
 /**
- * The sort key a typed key names: an order as `named` finds one, run its own way, or turned round where a `!` is in
- * front of it, as pressing its button in the results heading turns it: `!cp` is CP lowest first.
+ * The sort key a typed key names: an order as `named` finds one, run from low to high, or from high to low where a `!`
+ * is in front of it. So `cp` is CP lowest first, `!cp` CP highest first and `recent` the newest first.
  */
 export function sortKeyOf(typed: string): SortKey | undefined {
-  const turned = TURNED.exec(typed);
-  const by = named(SORTS, turned === null ? typed : typed.slice(turned[0].length))?.id;
+  const descending = DESCENDING.exec(typed);
+  const order = named(SORTS, descending === null ? typed : typed.slice(descending[0].length));
 
-  return by === undefined ? undefined : { by, reversed: turned !== null };
+  return order === undefined ? undefined : { by: order.id, reversed: (descending !== null) === order.rising };
 }
 
 /**
@@ -190,7 +194,7 @@ export function plainValue(keyword: string, value: string): boolean {
     .split(',')
     .every(
       (one) =>
-        ![...(sorting ? one.replace(TURNED, '') : one)].some((character) => Object.hasOwn(PUNCTUATION, character)),
+        ![...(sorting ? one.replace(DESCENDING, '') : one)].some((character) => Object.hasOwn(PUNCTUATION, character)),
     );
 }
 
@@ -274,7 +278,8 @@ export function tailOf(text: string): Tail {
 }
 
 /**
- * The view tail that says a view, `| group by species, form | sort by shiny, !cp`, and nothing for an ungrouped Recent.
+ * The view tail that says a view, `| group by species, form | sort by pokedex, !cp`, and nothing for an ungrouped
+ * Recent.
  */
 export function writeTail(view: View): string {
   const fields = GROUP_FIELDS.filter(({ id }) => view.group.includes(id));
@@ -285,7 +290,7 @@ export function writeTail(view: View): string {
   }
 
   if (!isDefaultSort(view.sort)) {
-    const keys = view.sort.map(({ by, reversed }) => `${reversed ? '!' : ''}${viewWord(sortOf(by))}`);
+    const keys = view.sort.map((key) => `${falling(key) ? '!' : ''}${viewWord(sortOf(key.by))}`);
 
     parts.push(`| sort by ${keys.join(', ')}`);
   }

@@ -42,15 +42,18 @@ test('a key added takes the place of the default Recent, and otherwise goes last
 test('a tail groups and sorts the results, the search in front of it left as it was', () => {
   expect(read('shiny & 4* | group by species, form | sort by cp')).toEqual({
     search: 'shiny & 4* ',
-    view: view(['species', 'form'], 'cp'),
+    view: view(['species', 'form'], '-cp'),
   });
-  expect(read('| sort by hp')).toEqual({ search: '', view: view([], 'hp') });
+  expect(read('| sort by hp')).toEqual({ search: '', view: view([], '-hp') });
   expect(read('shiny|group by costume')).toEqual({ search: 'shiny', view: view(['costume'], 'recent') });
 });
 
-test('a sort part names its keys in turn, each run its own way or turned round by a `!` in front of it', () => {
-  expect(read('| sort by pokedex, shiny, !cp').view.sort).toEqual(keys('number,shiny,-cp'));
-  expect(read('| sort by !name, hp').view.sort).toEqual(keys('-name,hp'));
+test('a sort part names its keys in turn, each from low to high, or from high to low with a `!` in front of it', () => {
+  expect(read('| sort by pokedex, shiny, !cp').view.sort).toEqual(keys('number,-shiny,cp'));
+  expect(read('| sort by !name, hp, !favourite').view.sort).toEqual(keys('-name,-hp,favourite'));
+
+  // Recent counts the time since a Pokémon was caught, so from low to high it puts the newest first.
+  expect(read('| sort by cp, recent').view.sort).toEqual(keys('-cp,recent'));
   expect(read('| sort by ! recent').view.sort).toEqual(keys('-recent'));
 
   // The `!` goes in front of a sort key and nowhere else.
@@ -60,10 +63,10 @@ test('a sort part names its keys in turn, each run its own way or turned round b
 });
 
 test('a sort is cut down as a link’s is: each order once, nothing after Recent, and Count only while grouped', () => {
-  expect(read('| sort by cp, hp, !cp').view.sort).toEqual(keys('cp,hp'));
-  expect(read('| sort by cp, recent, hp').view.sort).toEqual(keys('cp,recent'));
-  expect(read('| sort by cp, count').view.sort).toEqual(keys('cp'));
-  expect(read('| group by species | sort by count, cp').view.sort).toEqual(keys('count,cp'));
+  expect(read('| sort by cp, hp, !cp').view.sort).toEqual(keys('-cp,-hp'));
+  expect(read('| sort by cp, recent, hp').view.sort).toEqual(keys('-cp,recent'));
+  expect(read('| sort by cp, count').view.sort).toEqual(keys('-cp'));
+  expect(read('| group by species | sort by !count, cp').view.sort).toEqual(keys('count,-cp'));
 });
 
 test('a text with no tail is laid out ungrouped in Recent', () => {
@@ -102,7 +105,7 @@ test('a `|` with no view part after it is the AND it is in the game', () => {
 });
 
 test('a field or an order is named by its id, its word or its label, in any case', () => {
-  expect(read('| GROUP by Species | Sort by CP').view).toEqual(view(['species'], 'cp'));
+  expect(read('| GROUP by Species | Sort by CP').view).toEqual(view(['species'], '-cp'));
   expect(read('| sort by pokedex').view.sort).toEqual(keys('number'));
   expect(read('| sort by !Pokédex').view.sort).toEqual(keys('-number'));
   expect(read('| sort by number').view.sort).toEqual(keys('number'));
@@ -114,14 +117,14 @@ test('the fields go in the Group list’s order, each once, and an empty one bet
   expect(read('| group by form, species, form').view.group).toEqual(['species', 'form']);
   expect(read('| group by species, ').view.group).toEqual(['species']);
   expect(read('| group by , ').view).toEqual(emptyView());
-  expect(read('| sort by cp, , hp, ').view.sort).toEqual(keys('cp,hp'));
+  expect(read('| sort by cp, , hp, ').view.sort).toEqual(keys('-cp,-hp'));
 });
 
 test('a part written twice counts as the later one, and Count with nothing grouped is Recent', () => {
-  expect(read('| sort by cp | sort by hp').view.sort).toEqual(keys('hp'));
+  expect(read('| sort by cp | sort by hp').view.sort).toEqual(keys('-hp'));
   expect(read('| group by species | group by form').view.group).toEqual(['form']);
   expect(read('shiny | sort by count')).toEqual({ search: 'shiny ', view: emptyView() });
-  expect(read('| group by species | sort by count').view).toEqual(view(['species'], 'count'));
+  expect(read('| group by species | sort by !count').view).toEqual(view(['species'], 'count'));
 });
 
 test('each part is found where its text runs, after its `|`', () => {
@@ -138,7 +141,7 @@ test('every view is written as a tail that reads back as it, and an ungrouped Re
   expect(writeTail(view(['form', 'species'], 'number'))).toBe('| group by species, form | sort by pokedex');
   expect(writeTail(view(['alignment', 'max'], 'recent'))).toBe('| group by alignment, max');
   expect(writeTail(view([], 'number,-shiny,-cp,favourite,-recent'))).toBe(
-    '| sort by pokedex, !shiny, !cp, favourite, !recent',
+    '| sort by pokedex, shiny, cp, !favourite, !recent',
   );
 
   const all = GROUP_FIELDS.map((field) => field.id);

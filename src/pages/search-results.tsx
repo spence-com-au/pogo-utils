@@ -36,6 +36,7 @@ import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { standInBySlices, type Judge } from '../search/stand-in.js';
 import { isLegacyMove } from '../search/terms.js';
 import {
+  falling,
   GROUP_FIELDS,
   isDefaultSort,
   SORTS,
@@ -505,7 +506,7 @@ function Sorting({
         Sort
       </span>
       {sort.map((key, at) => {
-        const { label, ways, rising } = sortOf(key.by);
+        const { label, ways } = sortOf(key.by);
         const way = ways[Number(key.reversed)];
         const other = ways[Number(!key.reversed)];
 
@@ -520,7 +521,7 @@ function Sorting({
             >
               {label}{' '}
               <span class="arrow" aria-hidden="true">
-                {rising === key.reversed ? '↓' : '↑'}
+                {falling(key) ? '↓' : '↑'}
               </span>
             </button>
             {!fresh && (

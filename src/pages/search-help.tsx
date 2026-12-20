@@ -121,8 +121,8 @@ export function SearchHelp({
             <code>| sort by cp</code>
           </dt>
           <dd>
-            Sort the results. For more than one, put commas between them: <code>shiny, cp</code>. Put <code>!</code>{' '}
-            before one to turn it round: <code>!cp</code> puts the lowest CP first.
+            Sort the results, lowest first, so <code>recent</code> puts the newest first. Put <code>!</code> before one
+            for highest first: <code>!cp</code>. For more than one, put commas between them: <code>pokedex, !cp</code>.
           </dd>
         </dl>
 

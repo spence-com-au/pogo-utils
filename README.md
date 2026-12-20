@@ -502,13 +502,15 @@ species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and bac
 to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
 
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:
-`shiny | group by species, form | sort by shiny, !cp`. A `|` is the game's AND everywhere else, so only a part that is
+`shiny | group by species, form | sort by pokedex, !cp`. A `|` is the game's AND everywhere else, so only a part that is
 `group by` naming fields the Group list holds or `sort by` naming sort keys counts, read from the end back (`tailOf`),
-and `shiny | group by` still asks for a name. A `!` in front of a key turns it round from its order's own way, as
-pressing its button in the results heading does, so `!cp` is CP lowest first. The box takes the tail off before it reads
-the search (`readBox`), so Copy never writes it, and the parser, which also reads the searches the game holds, never
-sees one. Typing in the box starts from a tail saying the view there is, so the grouping and the sort change only where
-the reader changes the tail, and a text with none lays the results out ungrouped in Recent.
+and `shiny | group by` still asks for a name. A key sorts from low to high, Recent counting the time since a Pokémon was
+caught so that it puts the newest first, and a `!` in front of one sorts it from high to low, so `!cp` is CP highest
+first. That is the game's way round for CP, HP, Favourite and the page's Shiny and Count, so the tail writes those with
+a `!` when the results heading runs them that way. The box takes the tail off before it reads the search (`readBox`), so
+Copy never writes it, and the parser, which also reads the searches the game holds, never sees one. Typing in the box
+starts from a tail saying the view there is, so the grouping and the sort change only where the reader changes the tail,
+and a text with none lays the results out ungrouped in Recent.
 
 ## Pokédex
 

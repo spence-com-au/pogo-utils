@@ -832,7 +832,7 @@ export function offers(word: Word | null, owned: Owned, asked: boolean): Complet
   }
 
   if (word.view === 'group' || word.view === 'sort') {
-    return viewRows(word.view, word.typed, word.listed ?? []);
+    return viewRows(word.view, word.typed, word.listed ?? [], word.descending === true);
   }
 
   if (word.typed.trim() === '' && !asked) {
@@ -862,7 +862,7 @@ const KEYWORD_ROWS: readonly Completion[] = [
     label: 'Sort by',
     kind: 'Results',
     note: 'Results',
-    help: 'Put the results in order, a `!` turning one round: `| sort by shiny, !cp`.',
+    help: 'Put the results in order, lowest first, or highest first with a `!`: `| sort by pokedex, !cp`.',
   },
 ];
 
@@ -871,9 +871,10 @@ const COUNT_HELP = 'The biggest results group first, while the results are group
 
 /**
  * The fields a group part can name or the orders a sort part can, those it names already left out, that start with
- * what was typed: its word or any word of its label, so `shad` finds Shadow or purified.
+ * what was typed: its word or any word of its label, so `shad` finds Shadow or purified. An order notes the way it will
+ * run, low to high, or high to low after a `!`, since bare `shiny` putting the shiny ones last is not what it reads as.
  */
-function viewRows(part: 'group' | 'sort', typed: string, listed: readonly string[]): Completion[] {
+function viewRows(part: 'group' | 'sort', typed: string, listed: readonly string[], descending: boolean): Completion[] {
   const entries = (part === 'group' ? GROUP_FIELDS : SORTS).filter(({ id }) => !listed.includes(id));
   const kind = part === 'group' ? 'Group by' : 'Sort by';
 
@@ -883,6 +884,7 @@ function viewRows(part: 'group' | 'sort', typed: string, listed: readonly string
       writes: viewWord(entry),
       label: entry.label,
       kind,
+      ...('ways' in entry && { note: entry.ways[Number(descending === entry.rising)] }),
       ...(entry.id === 'count' && { help: COUNT_HELP }),
     }));
 }
@@ -927,6 +929,9 @@ export interface Word {
 
   /** The fields a group part already names, or the orders a sort part does, which its rows leave out. */
   listed?: readonly string[];
+
+  /** Whether a `!` is in front of the order a sort part is naming, which runs it from high to low. */
+  descending?: boolean;
 
   /**
    * Whether the word is a part's keyword as written already, which runs only to the keyword's end and is offered only
@@ -1079,7 +1084,9 @@ function inTail(text: string, word: Word, caret: number): Word {
     .map((one) => (part === 'group' ? groupFieldOf(one) : sortKeyOf(one)?.by))
     .filter((one) => one !== undefined);
 
-  return { start, end: word.end, typed: text.slice(start, caret), view: part, listed };
+  const descending = part === 'sort' && text.slice(from, start).split(',').at(-1)?.trim() === '!';
+
+  return { start, end: word.end, typed: text.slice(start, caret), view: part, listed, descending };
 }
 
 /** The text with a row taken in place of a word, and where the caret goes after it. */

@@ -1048,6 +1048,26 @@ test('a `!` in front of a sort key is offered the orders after it, and an order 
   expect(takeAt('| sort by shiny, !c▌', 'cp')).toBe('| sort by shiny, !cp▌');
 });
 
+test('an order notes the way it will run, from low to high, or from high to low after a `!`', () => {
+  const notes = (text: string) =>
+    Object.fromEntries(offers(wordAt(text, text.length), NOTHING, false).map((row) => [row.writes, row.note]));
+
+  expect(notes('| sort by ')).toMatchObject({
+    recent: 'Newest first',
+    cp: 'Lowest first',
+    name: 'A to Z',
+    shiny: 'Shiny last',
+  });
+  expect(notes('| sort by cp, ! ')).toMatchObject({
+    recent: 'Oldest first',
+    hp: 'Highest first',
+    name: 'Z to A',
+    shiny: 'Shiny first',
+  });
+  expect(notes('| sort by !cp, ')).toMatchObject({ hp: 'Lowest first' });
+  expect(Object.values(notes('| group by '))).toEqual(GROUP_FIELDS.map(() => undefined));
+});
+
 test('a sort part’s CP or HP is an order, with no number wanted after it as the range’s phrase would', () => {
   for (const text of ['shiny | sort by cp', '| sort by hp', '| group by species | sort by cp']) {
     expect(hint(text, wordAt(text, text.length)), text).toBeUndefined();
@@ -1082,7 +1102,7 @@ test('a field or an order half typed is awaited before the box is read, and one 
 test('the box reads a view tail off the end, and the search in front of it as it would be alone', () => {
   const box = readBox('shiny & 4* | group by species, form | sort by cp');
 
-  expect(box.view).toEqual({ group: ['species', 'form'], sort: linkSort('cp') });
+  expect(box.view).toEqual({ group: ['species', 'form'], sort: linkSort('-cp') });
   expect(box.tree).toEqual(read('shiny & 4*').tree);
   expect(readBox('shiny | lucky')).toEqual({ ...read('shiny | lucky'), view: emptyView() });
 
@@ -1097,13 +1117,13 @@ test('the box reads a view tail off the end, and the search in front of it as it
   expect(readBox('(pika | sort by cp')).toEqual({
     tree: null,
     error: 'A `(` is never closed',
-    view: { group: [], sort: linkSort('cp') },
+    view: { group: [], sort: linkSort('-cp') },
   });
 
   // A part the tail refused stays search, though finishing drops the `&` that made it so.
   expect(readBox('x | group by species & | sort by hp')).toEqual({
     ...read('x | group by species'),
-    view: { group: [], sort: linkSort('hp') },
+    view: { group: [], sort: linkSort('-hp') },
   });
 
   // The game's own searches have no tail: there it is a name search, as `read` takes it.
