@@ -8,6 +8,7 @@
 import { read } from '../search/parse.js';
 import { RANGES } from '../search/terms.js';
 import { group, isGroup, leafText, type Leaf, type Node } from '../search/tree.js';
+import type { Sort, SortKey } from '../search/view.js';
 
 /** A required pill, which is what a term picked in the catalogue becomes. */
 export const yes = (id: string): Leaf => ({ kind: 'term', id, negated: false });
@@ -20,6 +21,10 @@ export const named = (text: string, negated = false): Leaf => ({ kind: 'name', t
 
 export const all = (...parts: Node[]) => group('all', parts);
 export const any = (...parts: Node[]) => group('any', parts);
+
+/** A sort written as a link writes it, `number,shiny,-cp`: its keys in turn, a reversed one with a `-` before it. */
+export const keys = (text: string): SortKey[] =>
+  text.split(',').map((id) => ({ by: id.replace(/^-/, '') as Sort, reversed: id.startsWith('-') }));
 
 /** A tree said in the shape a failure can be read in: every pill as its text, every group as its junction. */
 export const shape = (node: Node): unknown =>

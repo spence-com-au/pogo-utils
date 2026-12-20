@@ -30,13 +30,13 @@ import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.
 import {
   GROUP_FIELDS,
   groupFieldOf,
+  keyWords,
   plainValue,
   SORTS,
-  sortOf,
+  sortKeyOf,
   tailOf,
   VIEW_PART,
   viewWord,
-  type GroupField,
   type View,
 } from './view.js';
 import type { Form, GameData } from '../core/game-master.mts';
@@ -848,7 +848,7 @@ export function offers(word: Word | null, owned: Owned, asked: boolean): Complet
 
 /**
  * The rows that start a part of a view tail, offered for a word right after a `|`. Each leaves the caret where the
- * fields or the order go, and the list goes on to them.
+ * fields or the sort keys go, and the list goes on to them.
  */
 const KEYWORD_ROWS: readonly Completion[] = [
   {
@@ -863,7 +863,7 @@ const KEYWORD_ROWS: readonly Completion[] = [
     label: 'Sort by',
     kind: 'Results',
     note: 'Results',
-    help: 'Put the results in order, as the Sort list does: `| sort by cp`.',
+    help: 'Put the results in order: `| sort by shiny, cp`.',
   },
 ];
 
@@ -871,21 +871,32 @@ const KEYWORD_ROWS: readonly Completion[] = [
 const COUNT_HELP = 'The biggest results group first, while the results are grouped.';
 
 /**
- * The fields a group part can name, those it names already left out, or the orders a sort part can, that start with
- * what was typed: its word or any word of its label, so `shad` finds Shadow or purified.
+ * The fields a group part can name or the orders a sort part can, those it names already left out, that start with
+ * what was typed: its word or any word of its label, so `shad` finds Shadow or purified. An order typed whole is
+ * offered its two ways as well, labelled as its key in the results heading is, so `cp lo` finds CP: Lowest first.
  */
-function viewRows(part: 'group' | 'sort', typed: string, listed: readonly GroupField[]): Completion[] {
-  const entries = part === 'group' ? GROUP_FIELDS.filter(({ id }) => !listed.includes(id)) : SORTS;
+function viewRows(part: 'group' | 'sort', typed: string, listed: readonly string[]): Completion[] {
+  const entries = (part === 'group' ? GROUP_FIELDS : SORTS).filter(({ id }) => !listed.includes(id));
   const kind = part === 'group' ? 'Group by' : 'Sort by';
 
-  return entries
-    .filter((entry) => [viewWord(entry), ...entry.label.split(/\s+/u)].some((one) => starts(one, typed)))
-    .map((entry) => ({
-      writes: viewWord(entry),
-      label: entry.label,
-      kind,
-      ...(entry.id === 'count' && { help: COUNT_HELP }),
-    }));
+  return entries.flatMap((entry) => {
+    const help = entry.id === 'count' ? { help: COUNT_HELP } : {};
+    const rows: Completion[] = [viewWord(entry), ...entry.label.split(/\s+/u)].some((one) => starts(one, typed))
+      ? [{ writes: viewWord(entry), label: entry.label, kind, ...help }]
+      : [];
+
+    if ('ways' in entry && fold(typed).startsWith(fold(viewWord(entry)))) {
+      for (const [at, way] of entry.ways.entries()) {
+        const writes = keyWords(entry.id, at === 1);
+
+        if (starts(writes, typed)) {
+          rows.push({ writes, label: `${entry.label}: ${way}`, kind, ...help });
+        }
+      }
+    }
+
+    return rows;
+  });
 }
 
 /** The phrase the word is, where it is one still wanting its number or its move: `cp`, `attack` or `@1`. */
@@ -922,12 +933,12 @@ export interface Word {
 
   /**
    * Where the word sits in a view tail: `keyword` right after a `|`, where a part could start, and `group` or `sort`
-   * after a part's keyword, where a field or an order goes.
+   * after a part's keyword, where a field or a sort key goes.
    */
   view?: 'keyword' | 'group' | 'sort';
 
-  /** The fields a group part already names, which its rows leave out. */
-  listed?: readonly GroupField[];
+  /** The fields a group part already names, or the orders a sort part does, which its rows leave out. */
+  listed?: readonly string[];
 
   /**
    * Whether the word is a part's keyword as written already, which runs only to the keyword's end and is offered only
@@ -955,11 +966,11 @@ const atomAt = (text: string, caret: number) =>
 export function awaiting(text: string, caret: number) {
   const word = wordAt(text, caret);
 
-  // A field or an order half typed would otherwise be read as a name, and the view tail it belongs to as search.
+  // A field or a sort key half typed would otherwise be read as a name, and the view tail it belongs to as search.
   if (word?.view === 'group' || word?.view === 'sort') {
     const typed = text.slice(word.start, word.end);
 
-    return (word.view === 'group' ? groupFieldOf(typed) : sortOf(typed)) === undefined;
+    return (word.view === 'group' ? groupFieldOf(typed) : sortKeyOf(typed)) === undefined;
   }
 
   // `wordAt` says where an atom's value runs, so the two cannot disagree about what is between its brackets.
@@ -1065,23 +1076,20 @@ function inTail(text: string, word: Word, caret: number): Word {
       return word;
     }
 
-    // The word runs on past spaces, so in a keyword it would take the fields or the order after it along with it.
+    // The word runs on past spaces, so in a keyword it would take the fields or the keys after it along with it.
     return keyword === null ? { ...word, view: 'keyword' } : { ...word, end: from, view: 'keyword', inKeyword: true };
   }
 
-  if (!plainValue(part, text.slice(from, close))) {
+  if (!plainValue(text.slice(from, close))) {
     return word;
   }
 
-  // The fields on either side of the word, the word itself being what the reader is choosing again.
+  // The fields or orders on either side of the word, the word itself being what the reader is choosing again.
   const start = Math.max(word.start, from);
-  const listed =
-    part === 'group'
-      ? [text.slice(from, start), text.slice(word.end, close)]
-          .flatMap((side) => side.split(','))
-          .map(groupFieldOf)
-          .filter((field) => field !== undefined)
-      : [];
+  const listed = [text.slice(from, start), text.slice(word.end, close)]
+    .flatMap((side) => side.split(','))
+    .map((one) => (part === 'group' ? groupFieldOf(one) : sortKeyOf(one)?.by))
+    .filter((one) => one !== undefined);
 
   return { start, end: word.end, typed: text.slice(start, caret), view: part, listed };
 }

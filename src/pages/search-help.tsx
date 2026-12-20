@@ -107,7 +107,7 @@ export function SearchHelp({
           </dd>
         </dl>
 
-        <h3>Grouping and order</h3>
+        <h3>Grouping and sorting</h3>
         <p>These go at the end of a search. Copy leaves them out.</p>
         <dl>
           <dt>
@@ -120,7 +120,10 @@ export function SearchHelp({
           <dt>
             <code>| sort by cp</code>
           </dt>
-          <dd>Put the results in order, as the menu beside it does.</dd>
+          <dd>
+            Sort the results. For more than one, put commas between them: <code>shiny, cp</code>. To turn one round, add
+            the way its button names: <code>cp lowest first</code>.
+          </dd>
         </dl>
 
         <h3>Numbers</h3>

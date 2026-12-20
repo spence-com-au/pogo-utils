@@ -94,8 +94,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Category:** A heading of related terms in the catalogue, such as Status or Rarity, with its own hue.
 - **Completion row:** One entry the box offers as the reader types, headed by its kind ("Status", "Type", "Ranges").
 - **Detail dialog:** Everything the export holds for one Pokémon, opened from its result card.
-- **Grip:** The dots at the start of a filter's card in the Filters panel, dragged or pressed with the arrow keys to
-  move the filter. The order the reader leaves them in is kept; until they move one, the filters are in order by name.
+- **Grip:** The dots at the start of a filter's card in the Filters panel, dragged (held first, with a finger) or
+  pressed with the arrow keys to move the filter. The order the reader leaves them in is kept; until they move one, the
+  filters are in order by name.
 - **Guise:** One way the game has for a Pokémon to look, as the game master lists them: a species in one form, wearing
   one costume or none. With no export open, the box offers an atom's values from the guises the rest of the query
   allows.
@@ -105,6 +106,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Game favourite:** A search saved in the game, under Favorite in its storage search panel. **Send to phone** saves
   search filters as game favourites. Not a PGSharp favourite.
 - **Search view:** The sort and grouping of the results, carried in the link.
+- **Sort key:** One order of the search view's sort, such as CP, and which way it runs: the game's way, Highest first,
+  or reversed, Lowest first. The sort is a list of them, each ordering only what the keys before it leave level.
 - **View tail:** The `| group by …` and `| sort by …` the Search box's text can end with, which set the search view
   rather than ask anything of a Pokémon. Read off the text before the search is, so it is never in the search string.
 

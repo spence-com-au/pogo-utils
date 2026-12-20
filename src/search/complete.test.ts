@@ -35,6 +35,7 @@ import { arranged, isGroup, leafText } from './tree.js';
 import { emptyView, GROUP_FIELDS } from './view.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { keys as linkSort } from '../testing/search.js';
 
 /** The rows a word is offered, as what each writes. */
 const writes = (typed: string) => completions(typed).map((row) => row.writes);
@@ -1025,8 +1026,10 @@ test('a part’s fields are offered by their word or any word of their label, le
   expect(offered('| group by form, species, ')).not.toContain('form');
   expect(offered('| group by sha')).toEqual(['alignment']);
   expect(offered('| group by giga')).toEqual(['max']);
-  expect(offered('| sort by ')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'count']);
+  expect(offered('| sort by ')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'shiny', 'count']);
   expect(offered('| sort by c')).toEqual(['cp', 'count']);
+  expect(offered('| sort by shiny, cp lowest first, ')).not.toContain('cp');
+  expect(offered('| sort by shiny, cp lowest first, ')).not.toContain('shiny');
   expect(offered('| group by -')).toEqual([]);
 
   // The field the caret is in is the one being chosen, so it is offered again, typed whole or not.
@@ -1035,6 +1038,28 @@ test('a part’s fields are offered by their word or any word of their label, le
   expect(offered('| group by form')).toEqual(['form']);
   expect(at('| group by spec▌ies, form').map((row) => row.writes)).toEqual(['species']);
   expect(at('| group by form, spe▌').map((row) => row.writes)).toEqual(['species']);
+});
+
+test('an order typed whole is offered its two ways, labelled as its key in the results heading is', () => {
+  const offered = (text: string) => offers(wordAt(text, text.length), NOTHING, false);
+
+  expect(offered('| sort by cp').map((row) => [row.writes, row.label])).toEqual([
+    ['cp', 'CP'],
+    ['cp highest first', 'CP: Highest first'],
+    ['cp lowest first', 'CP: Lowest first'],
+  ]);
+  expect(offered('| sort by shiny, cp lo').map((row) => row.writes)).toEqual(['cp lowest first']);
+  expect(offered('| sort by name z').map((row) => row.writes)).toEqual(['name z to a']);
+
+  // A way that names its order already is written alone.
+  expect(offered('| sort by shiny l').map((row) => row.writes)).toEqual(['shiny last']);
+  expect(offered('| sort by favourite').map((row) => row.writes)).toEqual([
+    'favourite',
+    'favourites first',
+    'favourites last',
+  ]);
+
+  expect(takeAt('| sort by cp lo▌, name', 'cp lowest first')).toBe('| sort by cp lowest first▌, name');
 });
 
 test('a sort part’s CP or HP is an order, with no number wanted after it as the range’s phrase would', () => {
@@ -1056,16 +1081,22 @@ test('a field or an order half typed is awaited before the box is read, and one 
     end('shiny | group by spe'),
     end('shiny | group by species, '),
     end('| sort by c'),
-  ]).toEqual([true, true, true, true]);
-  expect([end('shiny | group by species'), end('shiny | sort by cp'), end('shiny | gr'), end('shiny | lucky')]).toEqual(
-    [false, false, false, false],
-  );
+    end('| sort by cp lo'),
+    end('| sort by cp, '),
+  ]).toEqual([true, true, true, true, true, true]);
+  expect([
+    end('shiny | group by species'),
+    end('shiny | sort by cp'),
+    end('shiny | sort by cp lowest first'),
+    end('shiny | gr'),
+    end('shiny | lucky'),
+  ]).toEqual([false, false, false, false, false]);
 });
 
 test('the box reads a view tail off the end, and the search in front of it as it would be alone', () => {
   const box = readBox('shiny & 4* | group by species, form | sort by cp');
 
-  expect(box.view).toEqual({ group: ['species', 'form'], sort: 'cp' });
+  expect(box.view).toEqual({ group: ['species', 'form'], sort: linkSort('cp') });
   expect(box.tree).toEqual(read('shiny & 4*').tree);
   expect(readBox('shiny | lucky')).toEqual({ ...read('shiny | lucky'), view: emptyView() });
 
@@ -1073,20 +1104,20 @@ test('the box reads a view tail off the end, and the search in front of it as it
   expect(readBox(' | group by species')).toEqual({
     tree: null,
     error: null,
-    view: { group: ['species'], sort: 'recent' },
+    view: { group: ['species'], sort: linkSort('recent') },
   });
 
   // A search refused is refused with its tail read all the same.
   expect(readBox('(pika | sort by cp')).toEqual({
     tree: null,
     error: 'A `(` is never closed',
-    view: { group: [], sort: 'cp' },
+    view: { group: [], sort: linkSort('cp') },
   });
 
   // A part the tail refused stays search, though finishing drops the `&` that made it so.
   expect(readBox('x | group by species & | sort by hp')).toEqual({
     ...read('x | group by species'),
-    view: { group: [], sort: 'hp' },
+    view: { group: [], sort: linkSort('hp') },
   });
 
   // The game's own searches have no tail: there it is a name search, as `read` takes it.

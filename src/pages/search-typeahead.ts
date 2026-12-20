@@ -50,6 +50,9 @@ const NEXT = 'Type `&` to add another term, or `,` to match either.';
 /** What it says once a field to group by is taken, in a view tail. */
 const NEXT_FIELD = 'Type `,` to group by something else as well.';
 
+/** What it says once an order to sort by is taken, in a view tail. */
+const NEXT_KEY = 'Type `,` to sort by something else as well.';
+
 /** What the box offers names from, and what it is told about the page it sits in. */
 export interface TypeaheadInputs {
   /** Whether the box is being typed in, which is the text field rather than the pills. */
@@ -62,7 +65,7 @@ export interface TypeaheadInputs {
   /** The view the tail of a refused query says, its search leaving the tree as it is. */
   setView: (view: View) => void;
 
-  /** The grouping and the order, which the box's text ends with while it is typed in (`writeTail`). */
+  /** The grouping and the sort, which the box's text ends with while it is typed in (`writeTail`). */
   view: View;
 
   /** The digits being typed in a span's box, which a read of the text leaves behind. */
@@ -346,7 +349,7 @@ export function useTypeahead({
    * on would hand `charmander` → `4` back to the next read and replace the pill.
    *
    * The view tail goes after the caret, written from the view there is rather than kept from last time, as the Group
-   * list or the Sort list may have changed it since.
+   * list or the sort's buttons may have changed it since.
    *
    * Text that was refused gets no `&`: the reader is coming back to mend it, and one after an open `(pika` would land
    * inside the bracket. Its tail is written afresh all the same, or mending it would undo a grouping picked meanwhile.
@@ -413,7 +416,7 @@ export function useTypeahead({
       setPicked(undefined);
     } else {
       closeList();
-      setPicked(next?.view === 'group' ? NEXT_FIELD : next?.view === 'sort' ? undefined : NEXT);
+      setPicked(next?.view === 'group' ? NEXT_FIELD : next?.view === 'sort' ? NEXT_KEY : NEXT);
     }
   }
 

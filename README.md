@@ -259,8 +259,8 @@ Every entry in the **Filters** panel is a filter. The site's own are built-in fi
 removed. Your own are searches you saved with the save button, each the same link, stored under
 `pogo-utils:search:favourites` by [`src/search/filters.ts`](src/search/filters.ts); the key keeps the name it had when
 filters were called favourites, so those still load. They are in order by name until you move one by its grip, with the
-mouse, a finger or the arrow keys; your order is kept under `pogo-utils:search:order`, a filter saved after it goes on
-the end, and **Sort by name** puts them back.
+mouse, a finger held on it first or the arrow keys; your order is kept under `pogo-utils:search:order`, a filter saved
+after it goes on the end, and **Sort by name** puts them back.
 
 **Send to phone** in the Filters panel, while a phone is connected with 📱, saves each filter the panel shows as one of
 the game's favourite searches, named as the panel names it, cut to the 12 characters the game keeps. It only adds: a
@@ -486,22 +486,30 @@ costume the export gives by a number newer than the game data's is grouped as ev
 them; and the picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary
 colours, and one not split by form as its species, in the picture the Pokédex draws it in.
 
-The grouping and the order go in the link, `g=species,form,costume&o=count`, from
-[`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
-group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the order
-picked, and **Count**, offered only while the cards are grouped, puts the biggest first. Groups the order leaves level,
-as **Pokédex** leaves Raichu and Alolan Raichu, put no form, no costume and no background first. A built-in filter can
-name a grouping and an order of its own, and one that names neither leaves the reader's. All Pokémon is only that: every
-Pokémon grouped by species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex
-order. The order used to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
+**Sort** orders the cards by one key or several, each a pill in the heading: Pokédex, then Shiny, then CP puts each
+species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
+keys before it leave level. Pressing a pill turns its key the other way, as CP lowest first, its ✕ takes it off, and
+**+** adds a key after the rest, or in place of the default Recent.
 
-The Search box can say the grouping and the order too, as a view tail at the end of its text:
-`shiny | group by species, form | sort by cp`. A `|` is the game's AND everywhere else, so only a part that is
-`group by` or `sort by` naming fields or an order those lists hold counts, read from the end back (`tailOf`), and
-`shiny | group by` still asks for a name. The box takes the tail off before it reads the search (`readBox`), so Copy
-never writes it, and the parser, which also reads the searches the game holds, never sees one. Typing in the box starts
-from a tail saying the view there is, so the grouping and the order change only where the reader changes the tail, and a
-text with none lays the results out ungrouped in Recent.
+The grouping and the sort go in the link, `g=species,form,costume&o=number,count`, a reversed key with a `-` before it,
+from [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
+group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the sort
+picked, and **Count**, offered only while the cards are grouped, puts the biggest first in its place among the keys, so
+Pokédex then Count puts each species' most common variant first. Groups the sort leaves level, as **Pokédex** leaves
+Raichu and Alolan Raichu, put no form, no costume and no background first. A built-in filter can name a grouping and a
+sort of its own, and one that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped by
+species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used
+to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
+
+The Search box can say the grouping and the sort too, as a view tail at the end of its text:
+`shiny | group by species, form | sort by shiny, cp lowest first`. A `|` is the game's AND everywhere else, so only a
+part that is `group by` naming fields the Group list holds or `sort by` naming sort keys counts, read from the end back
+(`tailOf`), and `shiny | group by` still asks for a name. A key is its order, and its way after it where it runs the
+other way round, in the words of its button in the results heading: `cp lowest first`, or `shiny last` where the way
+names the order already. The box takes the tail off before it reads the search (`readBox`), so Copy never writes it, and
+the parser, which also reads the searches the game holds, never sees one. Typing in the box starts from a tail saying
+the view there is, so the grouping and the sort change only where the reader changes the tail, and a text with none lays
+the results out ungrouped in Recent.
 
 ## Pokédex
 
