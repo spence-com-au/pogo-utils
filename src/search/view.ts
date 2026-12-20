@@ -8,6 +8,7 @@
  */
 
 import { fold } from '../pokemon/names.js';
+import { PUNCTUATION } from './parse.js';
 
 /**
  * The game's six orders, as its sort button lists them save that its Number reads Pokédex here, and Count, which is the
@@ -110,9 +111,6 @@ export const groupFieldOf = (typed: string): GroupField | undefined => named(GRO
 
 export const sortOf = (typed: string): Sort | undefined => named(SORTS, typed)?.id;
 
-/** The punctuation that is the search's own, and so is refused in a view part's value. */
-const SEARCH_ONLY = /[&|!();:]/u;
-
 /**
  * Whether a value after a part's keyword holds none of the search's own punctuation: a part holding any of it is
  * search, so `(shiny | group by species)` keeps its bracket and `shiny | sort by cp & lucky` stays three terms. A
@@ -120,7 +118,8 @@ const SEARCH_ONLY = /[&|!();:]/u;
  * this of a part being typed, so they offer fields and orders only where `tailOf` would read them.
  */
 export const plainValue = (keyword: string, value: string): boolean =>
-  !SEARCH_ONLY.test(value) && (keyword.toLowerCase() === 'group' || !value.includes(','));
+  ![...value].some((character) => character !== ',' && Object.hasOwn(PUNCTUATION, character)) &&
+  (keyword.toLowerCase() === 'group' || !value.includes(','));
 
 /** A view part's keyword, `group by` or `sort by`, and the space after it, which is where its value starts. */
 export const VIEW_PART = /^\s*(group|sort)\s+by\s+/iu;

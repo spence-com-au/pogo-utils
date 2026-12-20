@@ -1100,6 +1100,20 @@ test('a view tail is kept as it is while what was left half way in front of it i
   expect(finished('shiny | group')).toBe('shiny | group');
 });
 
+test('finishing never turns a part the tail refused into one', () => {
+  for (const text of [
+    'shiny | sort by cp & ',
+    'shiny | sort by cp & cp',
+    'shiny | sort by cp,',
+    'x | group by species & | sort by hp',
+  ]) {
+    expect(readBox(finished(text))).toEqual(readBox(text));
+  }
+
+  // Such a search keeps the joiner it ends in, so the next clause needs no other.
+  expect(joined('shiny | sort by cp & ')).toBe('shiny | sort by cp & ');
+});
+
 test('a view tail is tinted a part at a time, and holds no word of the search', () => {
   const text = 'shiny | group by species, form | sort by cp';
 

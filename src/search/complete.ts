@@ -1141,12 +1141,15 @@ function joinerFrom(text: string, from: number, step: 1 | -1) {
  * otherwise be read as a nickname. Such a word goes with the joiner that ties it to the rest, the one in front unless
  * the one after binds it tighter, and its `!`.
  *
- * A view tail stays as it is, so `shiny & | sort by cp` is `shiny | sort by cp`.
+ * A view tail stays as it is, so `shiny & | sort by cp` is `shiny | sort by cp`. A search that finishing would end in
+ * one stays as typed, as `shiny | sort by cp &` does, since `readBox` reads its last part as the name search it is.
  */
 export function finished(text: string) {
   const { start } = tailOf(text);
+  const done = finishedSearch(text.slice(0, start));
+  const search = tailOf(done).parts.length === 0 ? done : text.slice(0, start).trim();
 
-  return [finishedSearch(text.slice(0, start)), text.slice(start).trim()].filter((part) => part !== '').join(' ');
+  return [search, text.slice(start).trim()].filter((part) => part !== '').join(' ');
 }
 
 /**
@@ -1212,11 +1215,18 @@ function finishedSearch(text: string) {
   return kept.slice(0, last);
 }
 
-/** The text ready for one more clause: an `&` after what is there, or nothing to type after where nothing is. */
+/**
+ * The text ready for one more clause: an `&` after what is there, or nothing to type after where nothing is, or only a
+ * space after a search `finished` kept with the joiner it ends in.
+ */
 export function joined(text: string) {
   const done = finished(text);
 
-  return done === '' ? '' : `${done} & `;
+  if (done === '') {
+    return '';
+  }
+
+  return JOINERS.includes(done.at(-1) ?? '') ? `${done} ` : `${done} & `;
 }
 
 /** A name no key types, which stands in for the atom at the caret while the rest of the query is read around it. */
