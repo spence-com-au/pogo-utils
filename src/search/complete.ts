@@ -1150,15 +1150,15 @@ export function finished(text: string) {
 }
 
 /**
- * What the Search box's text comes to once finished: the search in front of any view tail, read as the game's own
- * searches are, and the view the tail says. A text holding only a tail reads as no tree and no error, as an empty one
- * does.
+ * What the Search box's text comes to: the view its tail says, and the search in front of the tail, finished and read
+ * as the game's own searches are. The tail is found on the text as typed, since finishing can turn a part it refused
+ * into one, as `| group by species & |` would be without its `&`. A text holding only a tail reads as no tree and no
+ * error, as an empty one does.
  */
 export function readBox(text: string): Read & { view: View } {
-  const done = finished(text);
-  const { start, view } = tailOf(done);
+  const { start, view } = tailOf(text);
 
-  return { ...read(done.slice(0, start)), view };
+  return { ...read(finishedSearch(text.slice(0, start))), view };
 }
 
 /** `finished` for the search alone, the text in front of any view tail. */
@@ -1272,8 +1272,8 @@ export function restOf(text: string, word: Word): Node | null {
   // The atom runs from its name, in front of the value, to its `)` where it has one.
   const start = word.start - word.atom.length - 1;
   const end = word.closed ? word.end + 1 : word.end;
-  const done = finished(`${text.slice(0, start)}${HERE}${text.slice(end)}`);
-  const rest = done.slice(0, tailOf(done).start);
+  const standing = `${text.slice(0, start)}${HERE}${text.slice(end)}`;
+  const rest = finishedSearch(standing.slice(0, tailOf(standing).start));
   const { tree } = read(rest + ')'.repeat(unclosed(rest)));
   const parts = tree === null ? null : around(tree);
 

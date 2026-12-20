@@ -1083,6 +1083,12 @@ test('the box reads a view tail off the end, and the search in front of it as it
     view: { group: [], sort: 'cp' },
   });
 
+  // A part the tail refused stays search, though finishing drops the `&` that made it so.
+  expect(readBox('x | group by species & | sort by hp')).toEqual({
+    ...read('x | group by species'),
+    view: { group: [], sort: 'hp' },
+  });
+
   // The game's own searches have no tail: there it is a name search, as `read` takes it.
   expect(read('shiny | group by species').tree).not.toEqual(read('shiny').tree);
 });
@@ -1109,6 +1115,12 @@ test('an atom’s values are narrowed by the search, not by the view tail after 
   const word = wordAt(text, 'shiny & costume('.length);
 
   expect(word === null ? null : restOf(text, word)).toEqual({ kind: 'term', id: 'shiny', negated: false });
+
+  // A part the tail refused narrows them as the search it is, though finishing drops the `&` that made it so.
+  const refused = 'costume() | group by species & | sort by hp';
+  const at = wordAt(refused, 'costume('.length);
+
+  expect(at === null ? null : restOf(refused, at)).toEqual({ kind: 'name', text: 'group by species', negated: false });
 });
 
 test('every range with a phrase has a row', () => {
