@@ -341,20 +341,20 @@ export function useTypeahead({
    * The view tail goes after the caret, written from the view there is rather than kept from last time, as the Group
    * list or the Sort list may have changed it since.
    *
-   * Text that was refused gets no `&` and keeps its own tail: the reader is coming back to mend it, and one after an
-   * open `(pika` would land inside the bracket.
+   * Text that was refused gets no `&`: the reader is coming back to mend it, and one after an open `(pika` would land
+   * inside the bracket. Its tail is written afresh all the same, or mending it would undo a grouping picked meanwhile.
    */
   function startTyping() {
     const seed = raw === '' ? unshortened : raw;
-    const search = joined(seed.slice(0, tailOf(seed).start));
+    const before = seed.slice(0, tailOf(seed).start);
+    const search = rawError !== null ? before.trimEnd() : joined(before);
     const tail = writeTail(view);
-    const text = rawError !== null ? seed : tail === '' ? search : `${search} ${tail}`;
-    const caret = rawError !== null ? text.length : search.length;
+    const text = tail === '' ? search : `${search} ${tail}`;
 
     setRaw(text);
     setEditing(true);
-    setCaretAt(caret);
-    offer(text, caret, true);
+    setCaretAt(search.length);
+    offer(text, search.length, true);
   }
 
   /**
