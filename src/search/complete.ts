@@ -875,12 +875,11 @@ const COUNT_HELP = 'The biggest results group first, while the results are group
  * what was typed: its word or any word of its label, so `shad` finds Shadow or purified.
  */
 function viewRows(part: 'group' | 'sort', typed: string, listed: readonly GroupField[]): Completion[] {
-  const sought = fold(typed);
   const entries = part === 'group' ? GROUP_FIELDS.filter(({ id }) => !listed.includes(id)) : SORTS;
   const kind = part === 'group' ? 'Group by' : 'Sort by';
 
   return entries
-    .filter((entry) => [viewWord(entry), ...entry.label.split(/\s+/u)].some((one) => fold(one).startsWith(sought)))
+    .filter((entry) => [viewWord(entry), ...entry.label.split(/\s+/u)].some((one) => starts(one, typed)))
     .map((entry) => ({
       writes: viewWord(entry),
       label: entry.label,

@@ -1020,6 +1020,7 @@ test('a part’s fields are offered by their word or any word of their label, le
   expect(offered('| group by giga')).toEqual(['max']);
   expect(offered('| sort by ')).toEqual(['recent', 'favourite', 'pokedex', 'hp', 'cp', 'name', 'count']);
   expect(offered('| sort by c')).toEqual(['cp', 'count']);
+  expect(offered('| group by -')).toEqual([]);
 
   // The field the caret is in is the one being chosen, so it is offered again, typed whole or not.
   const at = (text: string) => offers(wordAt(text.replace('▌', ''), text.indexOf('▌')), NOTHING, false);
