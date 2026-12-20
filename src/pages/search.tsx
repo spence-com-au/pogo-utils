@@ -147,6 +147,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     editing,
     setEditing,
     setTree: (tree, view) => setState((was) => settled({ ...was, ...view, tree })),
+    setView: (view) => setState((was) => settled({ ...was, ...view })),
     view: { group: state.group, sort: state.sort },
     dropTyped: bounds.dropTyped,
     known,

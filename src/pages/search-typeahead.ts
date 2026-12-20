@@ -59,6 +59,9 @@ export interface TypeaheadInputs {
   /** The tree a typed query reads as, put in place of the one there, and the view its tail says. */
   setTree: (tree: Node, view: View) => void;
 
+  /** The view the tail of a refused query says, its search leaving the tree as it is. */
+  setView: (view: View) => void;
+
   /** The grouping and the order, which the box's text ends with while it is typed in (`writeTail`). */
   view: View;
 
@@ -85,6 +88,7 @@ export function useTypeahead({
   editing,
   setEditing,
   setTree,
+  setView,
   view,
   dropTyped,
   known,
@@ -268,8 +272,9 @@ export function useTypeahead({
    * last refusal away, and a joiner left at the end is read as the start of another clause rather than a mistake.
    *
    * **A query that does not read leaves the pills as they were**, the refusal said under the box and the results going
-   * on showing the last query that read. An emptied box clears the pills, since that is the only way the box has to say
-   * it wants nothing.
+   * on showing the last query that read. Its tail is read all the same, as nothing else holds a view typed there and
+   * the box writes its tail from the view when it opens again. An emptied box clears the pills, since that is the only
+   * way the box has to say it wants nothing.
    *
    * The text says the view as well as the search, so one read sets both, and a text with no view tail lays the results
    * out ungrouped in Recent. The box starts from a tail saying the view there is, so only deleting it does that.
@@ -294,7 +299,9 @@ export function useTypeahead({
     // Of the tree as laid out, the one measured: tidying can take out a bracket the tree as typed fits by.
     setRawError(tree === null ? readError : laid === null ? clausesOf(laidOut(tree), known).error : null);
 
-    if (laid !== null) {
+    if (laid === null) {
+      setView(said);
+    } else {
       setTree(layoutOf(laid, known), said);
       dropTyped();
     }
