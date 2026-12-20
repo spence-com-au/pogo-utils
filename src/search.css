@@ -1334,22 +1334,28 @@ body[data-page='search'] {
     outline-offset: 1px;
   }
 
-  /* The order's pill, which the Group button and the way back from a group wear too, so they read as one set. */
+  /**
+   * The Group button's pill, which the way back from a group wears too, so they read as one set. The Group button
+   * names every field picked, cut short past a width the heading can spare, with the whole list in its title.
+   */
 
-  .sort select,
   .group-by,
   .results .back {
+    max-width: min(20em, 100%);
     min-height: 44px;
     padding: 0 14px;
+    overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 999px;
     background: var(--panel);
     color: var(--text);
     font: inherit;
     font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
   }
 
-  .sort select:focus-visible,
   .group-by:focus-visible,
   .results .back:focus-visible {
     outline: 2px solid var(--track);
@@ -1357,12 +1363,13 @@ body[data-page='search'] {
   }
 
   /**
-   * The Group button and the order sit together at the end of the heading, under the count on a phone, where the Group
-   * button gives up width to keep the order beside it.
+   * The Group button and the sort sit together at the end of the heading, under the count on a phone, the sort's keys
+   * wrapping onto the next line when the row runs out.
    */
 
   .arrange {
     display: flex;
+    flex-wrap: wrap;
     min-width: 0;
     max-width: 100%;
     gap: 8px;
@@ -1374,18 +1381,82 @@ body[data-page='search'] {
     min-width: 0;
   }
 
+  .sorting {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .sort-label {
+    margin-right: 2px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
   /**
-   * The Group button names every field picked, cut short past a width the heading can spare, with the whole list in its
-   * title.
+   * A sort key's pill draws as the Group button's does, but holds two buttons, the one that turns the key and its ✕,
+   * so the border is the pill's rather than theirs.
    */
 
-  .group-by,
-  .results .back {
-    max-width: min(20em, 100%);
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .sort-key {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: stretch;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel);
+    font-size: 14px;
     white-space: nowrap;
+  }
+
+  .sort-key button {
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--text);
+    font: inherit;
     cursor: pointer;
+  }
+
+  .sort-key .turn {
+    padding: 0 14px;
+  }
+
+  .sort-key .turn:not(:last-child) {
+    padding-right: 4px;
+  }
+
+  .sort-key .arrow {
+    color: var(--track);
+    font-weight: 700;
+  }
+
+  .sort-key .drop {
+    padding: 0 12px 0 8px;
+    color: var(--muted);
+  }
+
+  .add-key {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--muted);
+    font: inherit;
+    font-size: 20px;
+    text-align: center;
+    text-align-last: center;
+    cursor: pointer;
+    appearance: none;
+  }
+
+  .sort-key button:focus-visible,
+  .add-key:focus-visible {
+    outline: 2px solid var(--track);
+    outline-offset: 1px;
   }
 
   .results .back {
@@ -1394,7 +1465,7 @@ body[data-page='search'] {
 
   /**
    * The list of fields hangs under the button, over the cards, as the top bar's menus hang from theirs. It lines up
-   * with the button's left edge and runs over the order beside it, so it stays on screen when the heading wraps the
+   * with the button's left edge and runs over the sort beside it, so it stays on screen when the heading wraps the
    * button to the left of a phone.
    */
 

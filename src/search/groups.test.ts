@@ -6,17 +6,22 @@
 import { ICON_BASE } from '../pokedex/icons.js';
 import { ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
+import { keys } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { groupsOf, labelOf, oneSpecies, sampleOf, type ResultsGroup } from './groups.js';
+import { groupsOf as grouped, labelOf, oneSpecies, sampleOf, type ResultsGroup } from './groups.js';
 import { sprites } from './results.js';
-import type { GroupField, Sort } from './view.js';
+import type { GroupField } from './view.js';
 import { expect, test } from 'vitest';
 
 /** A results group as its card reads: the label, then how many it holds. */
 const card = ({ label, rows }: ResultsGroup) => `${label.map(({ text: word }) => word).join(' · ')} ×${rows.length}`;
 
+/** `rows` in groups by `fields`, in a sort written as a link writes it, `number,shiny,-cp`. */
+const groupsOf = (rows: readonly Row[], fields: readonly GroupField[], sort: string) =>
+  grouped(rows, fields, keys(sort));
+
 /** The cards the fixture groups into by `fields`, in `sort`'s order. */
-const cards = (fields: readonly GroupField[], sort: Sort = 'recent') => groupsOf(ROWS, fields, sort).map(card);
+const cards = (fields: readonly GroupField[], sort = 'recent') => groupsOf(ROWS, fields, sort).map(card);
 
 /** The fixture's row at `index`, as the export numbers them from 1. */
 function row(index: number): Row {
@@ -274,6 +279,27 @@ test('Count puts the biggest group first, ties and the Pokémon inside each goin
 
   expect(cards(['costume'], 'count')[0]).toBe('No costume ×9');
   expect(groupsOf(ROWS, ['species'], 'count')[0]?.rows.map(({ index }) => index)).toEqual([8, 1]);
+});
+
+test('Count orders the groups in its place among the keys, either way round', () => {
+  // Shiny first, then the biggest group, then the newest catch's.
+  expect(cards(['species'], 'shiny,count').slice(0, 3)).toEqual(['Marowak ×1', 'Pikachu ×2', 'Unknown species ×1']);
+  expect(cards(['shiny'], '-count')).toEqual(['Shiny ×1', 'Not shiny ×11']);
+
+  // Pokédex then Count puts the most common variant of a species first.
+  const capped: Row = { ...row(8), index: 100 };
+  const pikachu = [row(1), row(8), capped, row(5)];
+
+  expect(groupsOf(pikachu, ['species', 'costume'], 'number,count').map(card)).toEqual([
+    'Charmander ×1',
+    'Pikachu · Gofest 2026 Cap Red ×2',
+    'Pikachu ×1',
+  ]);
+  expect(groupsOf(pikachu, ['species', 'costume'], 'number,-count').map(card)).toEqual([
+    'Charmander ×1',
+    'Pikachu ×1',
+    'Pikachu · Gofest 2026 Cap Red ×2',
+  ]);
 });
 
 test("a group's card is drawn as what its Pokémon have in common", () => {

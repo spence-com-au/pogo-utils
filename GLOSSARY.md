@@ -106,6 +106,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Game favourite:** A search saved in the game, under Favorite in its storage search panel. **Send to phone** saves
   search filters as game favourites. Not a PGSharp favourite.
 - **Search view:** The sort and grouping of the results, carried in the link.
+- **Sort key:** One order of the search view's sort, such as CP, and which way it runs: the game's way, Highest first,
+  or reversed, Lowest first. The sort is a list of them, each ordering only what the keys before it leave level.
 
 ## Inventory and phone
 
