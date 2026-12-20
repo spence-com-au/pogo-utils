@@ -937,6 +937,20 @@ test('text is made ready for another clause with one `&`, and an empty box with 
   expect(joined('  ')).toBe('');
 });
 
+test('a word with a joiner writes it in front of the row taken, and leaves the caret after the row', () => {
+  const text = 'shiny | group by family';
+  const word = { start: 5, end: 5, typed: '', joiner: ' & ' };
+  const after = taken(text, word, { writes: 'lucky', label: 'Lucky', kind: 'Status' });
+
+  expect(after).toEqual({ text: 'shiny & lucky | group by family', caret: 13 });
+
+  // An atom's row leaves the caret between its brackets, past the joiner.
+  expect(taken('shiny', word, { writes: 'species()', caret: 8, label: 'Species', kind: 'Atoms' })).toEqual({
+    text: 'shiny & species()',
+    caret: 16,
+  });
+});
+
 test('each word is tinted by what it reads as, its category’s hue for a term', () => {
   const text = 'shiny & !fire,pikachu & cp1500- & costume(gofest)';
   const hue = (id: string) => CATEGORIES.find((category) => category.terms.some((term) => term.id === id))?.hue;
