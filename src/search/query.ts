@@ -15,7 +15,7 @@ import { read as readTyped } from './parse.js';
 import { writeable } from './species.js';
 import { emptyTree, group, isGroup, NESTING, type AtomLeaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
-import { DEFAULT_SORT, emptyView, groupFields, settled, sortKeys, type SortKey, type View } from './view.js';
+import { DEFAULT_SORT, emptyView, groupFields, sortKeys, viewOf, type SortKey, type View } from './view.js';
 
 /** The state above, named. */
 export interface State extends View {
@@ -119,13 +119,10 @@ export const builtInTree = (builtIn: BuiltInFilter): Node => {
 
 /**
  * The view a built-in filter leaves: its own grouping and order where it carries them, and the reader's where it does
- * not, a filter being a search before it is a way of looking at one.
+ * not, a filter being a search before it is a way of looking at one. The same rule as a typed `filter(…)` follows
+ * (`viewOf`), the reader's view standing where the default does there.
  */
-export const builtInView = (was: View, builtIn: BuiltInFilter): View =>
-  settled({
-    group: builtIn.group === undefined ? was.group : groupFields(builtIn.group),
-    sort: builtIn.sort ?? was.sort,
-  });
+export const builtInView = (was: View, builtIn: BuiltInFilter): View => viewOf(builtIn, was);
 
 /**
  * A name as a token carries it. `encodeURIComponent` leaves `_` and `!` alone and the reader below takes both for its
