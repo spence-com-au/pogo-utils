@@ -163,8 +163,8 @@ export interface Tail {
 /**
  * The view tail a Search box's text ends with, read from the end back to the first `|` whose text is not a view part:
  * `shiny | group by species | sort by cp` is the search `shiny` grouped by species in CP order. Anything that is not
- * one is the AND it is in the game, so `shiny | group by` asks for a name, and a pasted search string reads as it
- * always did.
+ * one is the AND it is in the game, so `shiny | group by` asks for a name. Only the box reads a tail: `read`, which
+ * also reads the searches the game holds, takes `| sort by cp` as the name search it is there.
  *
  * Where a part is written twice, the later one counts. A text with no tail is laid out ungrouped in Recent, as a link
  * with no `g` or `o` is.

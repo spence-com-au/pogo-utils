@@ -19,7 +19,6 @@ import { read } from './parse.js';
 import { emptyState, fromFragment, toFragment } from './query.js';
 import { CATEGORIES, RANGES, SHORTCUTS, TERMS_BY_ID } from './terms.js';
 import { group, isGroup, NESTING, type Node } from './tree.js';
-import { emptyView } from './view.js';
 
 /** What a typed query composes to, which is the whole point of typing one. */
 const stringFor = (text: string) => clausesOf(treeOf(text)).clauses.join('&');
@@ -444,31 +443,8 @@ test('a family shorthand and a tag stay the text the game reads', () => {
 
 test('an empty box is nothing to put in the layout and nothing wrong', () => {
   for (const text of ['', '   ', '\n']) {
-    expect(read(text)).toEqual({ tree: null, error: null, view: emptyView() });
+    expect(read(text)).toEqual({ tree: null, error: null });
   }
-});
-
-test('a view tail is read off the end, and the search in front of it as it would be alone', () => {
-  expect(stringFor('shiny & 4* | group by species, form | sort by cp')).toBe('shiny&4*');
-  expect(read('shiny | group by species | sort by cp').view).toEqual({ group: ['species'], sort: 'cp' });
-
-  // A box holding a tail alone lays every Pokémon out its way, with nothing to put in the layout.
-  expect(read(' | group by species')).toEqual({
-    tree: null,
-    error: null,
-    view: { group: ['species'], sort: 'recent' },
-  });
-
-  // A `|` with no view part after it is the game's AND, as ever.
-  expect(stringFor('shiny | group')).toBe('shiny&group');
-  expect(read('shiny | lucky').view).toEqual(emptyView());
-
-  // A search refused is refused with its tail read all the same.
-  expect(read('(pika | sort by cp')).toEqual({
-    tree: null,
-    error: 'A `(` is never closed',
-    view: { group: [], sort: 'cp' },
-  });
 });
 
 test('a query that does not parse is refused, and says which thing is wrong', () => {

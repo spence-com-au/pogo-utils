@@ -19,6 +19,7 @@ import {
   keptBy,
   offers,
   possible,
+  readBox,
   restOf,
   startsClause,
   stepped,
@@ -31,7 +32,6 @@ import {
 } from '../search/complete.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { asLayout, laidOut, layoutOf } from '../search/layout.js';
-import { read } from '../search/parse.js';
 import { emptyState } from '../search/query.js';
 import type { Judge } from '../search/stand-in.js';
 import type { Node } from '../search/tree.js';
@@ -278,7 +278,7 @@ export function useTypeahead({
    * as it is and the next time they type it shows again.
    */
   function importTyped(text: string) {
-    const { tree, error: readError, view: said } = read(finished(text));
+    const { tree, error: readError, view: said } = readBox(text);
 
     if (tree === null && readError === null) {
       setRawError(null);

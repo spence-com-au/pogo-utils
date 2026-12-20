@@ -23,7 +23,7 @@ import { ATOMS, quoted, type Answer } from './atoms.js';
 import { among, folded, starts, text as textNeedle } from './kinds.js';
 import { eventTitle } from './events.js';
 import { capitalise, fold } from '../pokemon/names.js';
-import { PUNCTUATION, read, words } from './parse.js';
+import { PUNCTUATION, read, words, type Read } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
 import { CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
 import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.js';
@@ -37,6 +37,7 @@ import {
   VIEW_PART,
   viewWord,
   type GroupField,
+  type View,
 } from './view.js';
 import type { Form, GameData } from '../core/game-master.mts';
 import { BALLS, baseForm, type Row } from '../tools/inventory/snapshot.mts';
@@ -1042,7 +1043,8 @@ export function wordAt(text: string, caret: number): Word | null {
 function inTail(text: string, word: Word, caret: number): Word {
   const bar = text.lastIndexOf('|', caret - 1);
 
-  if (bar === -1) {
+  // A `|` inside a bracket is never a tail's, `tailOf` reading one only off the end of the whole text.
+  if (bar === -1 || unclosed(text.slice(0, bar)) > 0) {
     return word;
   }
 
@@ -1134,6 +1136,18 @@ export function finished(text: string) {
   const { start } = tailOf(text);
 
   return [finishedSearch(text.slice(0, start)), text.slice(start).trim()].filter((part) => part !== '').join(' ');
+}
+
+/**
+ * What the Search box's text comes to once finished: the search in front of any view tail, read as the game's own
+ * searches are, and the view the tail says. A text holding only a tail reads as no tree and no error, as an empty one
+ * does.
+ */
+export function readBox(text: string): Read & { view: View } {
+  const done = finished(text);
+  const { start, view } = tailOf(done);
+
+  return { ...read(done.slice(0, start)), view };
 }
 
 /** `finished` for the search alone, the text in front of any view tail. */
@@ -1270,7 +1284,7 @@ const HUES: ReadonlyMap<string, number> = new Map(
  * which are the stylesheet's to say.
  */
 export const tints = (text: string) => [
-  ...words(text).map(({ start, end, leaf }) => ({
+  ...words(text.slice(0, tailOf(text).start)).map(({ start, end, leaf }) => ({
     start,
     end,
     kind: leaf.kind,
