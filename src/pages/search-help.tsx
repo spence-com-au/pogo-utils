@@ -111,9 +111,12 @@ export function SearchHelp({
         <p>These go at the end of a search. Copy leaves them out.</p>
         <dl>
           <dt>
-            <code>| group by species, form</code>
+            <code>| group by species</code>
           </dt>
-          <dd>Group the results, as the Group button does.</dd>
+          <dd>
+            Group the results, as the Group button does. For more than one, put commas between them:{' '}
+            <code>species, form</code>.
+          </dd>
           <dt>
             <code>| sort by cp</code>
           </dt>
