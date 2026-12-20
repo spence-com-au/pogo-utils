@@ -279,9 +279,9 @@ only when Copy writes the string and when the results are judged, multiplied int
 saving a filter again changes every search that names it, rather than leaving copies of the old search behind.
 `!filter(Nundo)` rules a filter out. A filter may name another, and saving one that would come back round to itself is
 refused. Names are matched ignoring case and punctuation; where one of yours shares a built-in's name, yours wins, and a
-hidden filter still works. A reference takes the search only: a built-in's grouping and order come with pressing it in
-the panel. A name this browser holds no filter under, such as one of a sender's own in a shared link, is a dashed pill
-that turns Copy off. A built-in works in any browser.
+hidden filter still works. Typed in the box, a reference lays the results out as its filter does as well, where the view
+tail below does not say otherwise. A name this browser holds no filter under, such as one of a sender's own in a shared
+link, is a dashed pill that turns Copy off. A built-in works in any browser.
 
 **Pressing a built-in in the panel puts in `filter(Name)` for it**, one pill in place of a search that can run to
 dozens, as Legacy moves does. Where one of yours shares its name, the pill would find yours, so the built-in's search is
@@ -508,9 +508,17 @@ and `shiny | group by` still asks for a name. A key sorts from low to high, Rece
 caught so that it puts the newest first, and a `!` in front of one sorts it from high to low, so `!cp` is CP highest
 first. That is the game's way round for CP, HP, Favourite and the page's Shiny and Count, so the tail writes those with
 a `!` when the results heading runs them that way. The box takes the tail off before it reads the search (`readBox`), so
-Copy never writes it, and the parser, which also reads the searches the game holds, never sees one. Typing in the box
-starts from a tail saying the view there is, so the grouping and the sort change only where the reader changes the tail,
-and a text with none lays the results out ungrouped in Recent.
+Copy never writes it, and the parser, which also reads the searches the game holds, never sees one.
+
+A part the tail leaves unsaid comes from the first filter the search names that has one, a ruled-out `!filter(…)` aside
+(`referredViews`), and otherwise is ungrouped, or Recent. So `filter(All Pokémon)` lays the results out as pressing All
+Pokémon does, `filter(All Pokémon) | sort by cp` keeps its grouping and `| group by nothing` takes it off. Typing in the
+box starts from a tail saying the view there is where it differs from the one the search brings (`writeTail`), so
+`filter(All Pokémon)` comes back as it was typed, and the grouping and the sort change only where the reader changes the
+tail. Only the box reads a filter's view this way. A link carries its view whole, and the page writes `g` and `o`
+whenever there is a grouping or an order to write, so one naming a filter without them opens ungrouped in Recent, as it
+was left: reading the filter's view there would undo a reader taking the grouping off, and would open a sender's link
+differently in a browser holding a filter of the same name.
 
 ## Pokédex
 

@@ -22,6 +22,7 @@
 import { ATOMS, quoted, type Answer } from './atoms.js';
 import { among, folded, starts, text as textNeedle } from './kinds.js';
 import { eventTitle } from './events.js';
+import { referredViews, type Views } from './filters.js';
 import { capitalise, fold } from '../pokemon/names.js';
 import { PUNCTUATION, read, words, type Read } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
@@ -30,11 +31,14 @@ import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.
 import {
   GROUP_FIELDS,
   groupFieldOf,
+  namesNoGroups,
+  NO_GROUPS,
   plainValue,
   SORTS,
   sortKeyOf,
   tailOf,
   VIEW_PART,
+  viewOf,
   viewWord,
   type View,
 } from './view.js';
@@ -869,24 +873,37 @@ const KEYWORD_ROWS: readonly Completion[] = [
 /** What Count says under the list, which orders nothing until the results are grouped. */
 const COUNT_HELP = 'The biggest results group first, while the results are grouped.';
 
+/** The row for `NO_GROUPS`, which a group part takes in place of fields. */
+const NO_GROUPS_ROW: Completion = {
+  writes: NO_GROUPS,
+  label: 'Nothing',
+  kind: 'Group by',
+  help: 'No groups, where a filter in the search would group the results.',
+};
+
 /**
  * The fields a group part can name or the orders a sort part can, those it names already left out, that start with
  * what was typed: its word or any word of its label, so `shad` finds Shadow or purified. An order notes the way it will
  * run, low to high, or high to low after a `!`, since bare `shiny` putting the shiny ones last is not what it reads as.
+ * A group part naming no field yet is offered `NO_GROUPS` too, last.
  */
 function viewRows(part: 'group' | 'sort', typed: string, listed: readonly string[], descending: boolean): Completion[] {
   const entries = (part === 'group' ? GROUP_FIELDS : SORTS).filter(({ id }) => !listed.includes(id));
   const kind = part === 'group' ? 'Group by' : 'Sort by';
+  const nothing = part === 'group' && listed.length === 0 && starts(NO_GROUPS, typed) ? [NO_GROUPS_ROW] : [];
 
-  return entries
-    .filter((entry) => [viewWord(entry), ...entry.label.split(/\s+/u)].some((one) => starts(one, typed)))
-    .map((entry) => ({
-      writes: viewWord(entry),
-      label: entry.label,
-      kind,
-      ...('ways' in entry && { note: entry.ways[Number(descending === entry.rising)] }),
-      ...(entry.id === 'count' && { help: COUNT_HELP }),
-    }));
+  return [
+    ...entries
+      .filter((entry) => [viewWord(entry), ...entry.label.split(/\s+/u)].some((one) => starts(one, typed)))
+      .map((entry) => ({
+        writes: viewWord(entry),
+        label: entry.label,
+        kind,
+        ...('ways' in entry && { note: entry.ways[Number(descending === entry.rising)] }),
+        ...(entry.id === 'count' && { help: COUNT_HELP }),
+      })),
+    ...nothing,
+  ];
 }
 
 /** The phrase the word is, where it is one still wanting its number or its move: `cp`, `attack` or `@1`. */
@@ -963,7 +980,9 @@ export function awaiting(text: string, caret: number) {
   if (word?.view === 'group' || word?.view === 'sort') {
     const typed = text.slice(word.start, word.end);
 
-    return (word.view === 'group' ? groupFieldOf(typed) : sortKeyOf(typed)) === undefined;
+    return word.view === 'group'
+      ? groupFieldOf(typed) === undefined && !namesNoGroups(typed)
+      : sortKeyOf(typed) === undefined;
   }
 
   // `wordAt` says where an atom's value runs, so the two cannot disagree about what is between its brackets.
@@ -1156,15 +1175,17 @@ export function finished(text: string) {
 }
 
 /**
- * What the Search box's text comes to: the view its tail says, and the search in front of the tail, finished and read
- * as the game's own searches are. The tail is found on the text as typed, since finishing can turn a part it refused
- * into one, as `| group by species & |` would be without its `&`. A text holding only a tail reads as no tree and no
- * error, as an empty one does.
+ * What the Search box's text comes to: the search in front of the view tail, finished and read as the game's own
+ * searches are, and the view, each part from the tail where it says one and otherwise from the filters the search names
+ * (`referredViews`). So `filter(All Pokémon) | sort by cp` is grouped as All Pokémon is, in CP order. The tail is found
+ * on the text as typed, since finishing can turn a part it refused into one, as `| group by species & |` would be
+ * without its `&`. A text holding only a tail reads as no tree and no error, as an empty one does.
  */
-export function readBox(text: string): Read & { view: View } {
-  const { start, view } = tailOf(text);
+export function readBox(text: string, filters: Views = new Map()): Read & { view: View } {
+  const { start, said } = tailOf(text);
+  const search = read(finishedSearch(text.slice(0, start)));
 
-  return { ...read(finishedSearch(text.slice(0, start))), view };
+  return { ...search, view: viewOf(said, ...(search.tree === null ? [] : referredViews(search.tree, filters))) };
 }
 
 /** `finished` for the search alone, the text in front of any view tail. */

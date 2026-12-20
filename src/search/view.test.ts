@@ -16,16 +16,17 @@ import {
   settled,
   SORTS,
   tailOf,
+  viewOf,
   withKey,
   writeTail,
   type View,
 } from './view.js';
 
-/** What a text's tail says, and the search in front of it. */
-const read = (text: string) => {
+/** What a text's tail says, and the search in front of it, `unsaid` taking each part the tail leaves unsaid. */
+const read = (text: string, unsaid: View = emptyView()) => {
   const tail = tailOf(text);
 
-  return { search: text.slice(0, tail.start), view: tail.view };
+  return { search: text.slice(0, tail.start), view: viewOf(tail.said, unsaid) };
 };
 
 /** A view grouped by `group`, in the sort a link writes as `sort`. */
@@ -108,6 +109,8 @@ test('a `|` with no view part after it is the AND it is in the game', () => {
     'shiny | group by',
     'shiny | sort bycp',
     'nickname(a | sort by cp)',
+    'shiny | group by nothing, species',
+    'shiny | sort by nothing',
   ]) {
     expect(read(text), text).toEqual({ search: text, view: emptyView() });
   }
@@ -143,6 +146,34 @@ test('a part written twice counts as the later one, and Count with nothing group
   expect(read('| group by species | sort by !count').view).toEqual(view(['species'], 'count'));
 });
 
+test('a tail says only the parts it names, a part it leaves unsaid going as something else says it', () => {
+  expect(tailOf('shiny | sort by cp').said).toEqual({ sort: keys('-cp') });
+  expect(tailOf('shiny | group by form').said).toEqual({ group: ['form'] });
+  expect(tailOf('shiny').said).toEqual({});
+
+  const every = view(['species', 'form'], 'number');
+
+  expect(read('shiny | sort by !cp', every).view).toEqual(view(['species', 'form'], 'cp'));
+  expect(read('shiny | group by costume', every).view).toEqual(view(['costume'], 'number'));
+  expect(read('shiny', every).view).toEqual(every);
+});
+
+test('`nothing` alone groups by nothing, which says no groups where something else would group the results', () => {
+  const every = view(['species', 'form'], 'number');
+
+  expect(tailOf('| group by nothing').said).toEqual({ group: [] });
+  expect(read('| group by Nothing', every).view).toEqual(view([], 'number'));
+  expect(read('| group by nothing | sort by recent', every).view).toEqual(emptyView());
+});
+
+test('the first view to say each part says it, and Count goes where nothing is grouped', () => {
+  expect(viewOf()).toEqual(emptyView());
+  expect(viewOf({}, { sort: keys('cp') }, { group: ['form', 'species'], sort: keys('hp') })).toEqual(
+    view(['species', 'form'], 'cp'),
+  );
+  expect(viewOf({ group: [] }, { group: ['species'], sort: keys('count') })).toEqual(emptyView());
+});
+
 test('each part is found where its text runs, after its `|`', () => {
   const text = 'shiny |  group by species, form | sort by cp, hp ';
 
@@ -172,5 +203,28 @@ test('every view is written as a tail that reads back as it, and an ungrouped Re
 
   for (const one of views) {
     expect(read(`shiny ${writeTail(one)}`), JSON.stringify(one)).toEqual({ search: 'shiny ', view: one });
+  }
+});
+
+test('a tail says only the parts that differ from the view the search lays the results out in without one', () => {
+  const every = view(['species', 'form'], 'number');
+
+  expect(writeTail(every, every)).toBe('');
+  expect(writeTail(emptyView(), every)).toBe('| group by nothing | sort by recent');
+  expect(writeTail(view(['form', 'species'], 'cp'), every)).toBe('| sort by !cp');
+  expect(writeTail(view(['costume'], 'number'), every)).toBe('| group by costume');
+
+  for (const unsaid of [
+    emptyView(),
+    every,
+    view([], '-cp'),
+    view(
+      GROUP_FIELDS.map(({ id }) => id),
+      'count',
+    ),
+  ]) {
+    for (const one of [emptyView(), every, view([], '-cp'), view(['shiny'], 'count,name'), view([], 'recent')]) {
+      expect(read(`shiny ${writeTail(one, unsaid)}`, unsaid).view, JSON.stringify({ one, unsaid })).toEqual(one);
+    }
   }
 });

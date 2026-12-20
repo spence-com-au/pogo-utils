@@ -108,14 +108,17 @@ export function SearchHelp({
         </dl>
 
         <h3>Grouping and sorting</h3>
-        <p>These go at the end of a search. Copy leaves them out.</p>
+        <p>
+          These go at the end of a search. Copy leaves them out. Without them, a search with a filter in it is grouped
+          and sorted as the filter is.
+        </p>
         <dl>
           <dt>
             <code>| group by species</code>
           </dt>
           <dd>
             Group the results, as the Group button does. For more than one, put commas between them:{' '}
-            <code>species, form</code>.
+            <code>species, form</code>. For no groups, write <code>nothing</code>.
           </dd>
           <dt>
             <code>| sort by cp</code>

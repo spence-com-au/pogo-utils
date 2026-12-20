@@ -1021,7 +1021,7 @@ test('a part’s keyword taken goes on to its fields or its orders, and one take
 test('a part’s fields are offered by their word or any word of their label, less those it names already', () => {
   const offered = (text: string) => offers(wordAt(text, text.length), NOTHING, false).map((row) => row.writes);
 
-  expect(offered('| group by ')).toEqual(GROUP_FIELDS.map(({ id }) => id));
+  expect(offered('| group by ')).toEqual([...GROUP_FIELDS.map(({ id }) => id), 'nothing']);
   expect(offered('| group by species, f')).toEqual(['family', 'form']);
   expect(offered('| group by form, species, ')).not.toContain('form');
   expect(offered('| group by sha')).toEqual(['alignment']);
@@ -1038,6 +1038,15 @@ test('a part’s fields are offered by their word or any word of their label, le
   expect(offered('| group by form')).toEqual(['form']);
   expect(at('| group by spec▌ies, form').map((row) => row.writes)).toEqual(['species']);
   expect(at('| group by form, spe▌').map((row) => row.writes)).toEqual(['species']);
+});
+
+test('a group part naming no field yet is offered `nothing` too, for no groups, and one naming fields is not', () => {
+  const offered = (text: string) => offers(wordAt(text, text.length), NOTHING, false).map((row) => row.writes);
+
+  expect(offered('| group by no')).toEqual(['nothing']);
+  expect(offered('| group by species, ')).not.toContain('nothing');
+  expect(offered('| sort by ')).not.toContain('nothing');
+  expect(takeAt('filter(All Pokémon) | group by n▌', 'nothing')).toBe('filter(All Pokémon) | group by nothing▌');
 });
 
 test('a `!` in front of a sort key is offered the orders after it, and an order taken keeps it', () => {
@@ -1065,7 +1074,7 @@ test('an order notes the way it will run, from low to high, or from high to low 
     shiny: 'Shiny first',
   });
   expect(notes('| sort by !cp, ')).toMatchObject({ hp: 'Lowest first' });
-  expect(Object.values(notes('| group by '))).toEqual(GROUP_FIELDS.map(() => undefined));
+  expect(Object.values(notes('| group by ')).every((note) => note === undefined)).toBe(true);
 });
 
 test('a sort part’s CP or HP is an order, with no number wanted after it as the range’s phrase would', () => {
@@ -1094,9 +1103,10 @@ test('a field or an order half typed is awaited before the box is read, and one 
     end('shiny | group by species'),
     end('shiny | sort by cp'),
     end('shiny | sort by !cp'),
+    end('shiny | group by nothing'),
     end('shiny | gr'),
     end('shiny | lucky'),
-  ]).toEqual([false, false, false, false, false]);
+  ]).toEqual([false, false, false, false, false, false]);
 });
 
 test('the box reads a view tail off the end, and the search in front of it as it would be alone', () => {

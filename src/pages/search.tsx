@@ -38,6 +38,7 @@ import {
   referable,
   storeCollapsed,
   toggled,
+  views,
 } from '../search/filters.js';
 import { asLayout, laidOut, layoutOf } from '../search/layout.js';
 import { current } from '../search/optimise.js';
@@ -121,6 +122,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** What each filter's name holds, read once a render, for every part of the page that writes out a `filter(…)`. */
   const known = lookup(filters.own);
 
+  /** The grouping and the order each filter's name has, which a typed search naming it lays its results out in. */
+  const laidOutBy = views(filters.own);
+
   /** Each filter's name a search can hold, hidden ones too: what the box offers inside the brackets of `filter(…)`. */
   const named = allFilters(BUILT_IN_FILTERS, filters.own)
     .map(({ label }) => label)
@@ -151,6 +155,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     view: { group: state.group, sort: state.sort },
     dropTyped: bounds.dropTyped,
     known,
+    views: laidOutBy,
     named,
     unshortened,
     rows,
@@ -179,8 +184,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * Whether there is anything to keep: a search, a grouping or an order. A filter of a grouping or an order alone is a
    * way of looking at every Pokémon: pressed in the Filters panel it empties the box and lays the finds out its way,
-   * and `filter(Name)` in a search asks nothing. With none of the three, a filter would only put the grouping and the
-   * order back as they start, so Save stays off.
+   * and `filter(Name)` typed in the box asks nothing but lays them out its way too. With none of the three, a filter
+   * would only put the grouping and the order back as they start, so Save stays off.
    */
   const keepable = keeping !== '';
 
