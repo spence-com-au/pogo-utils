@@ -23,12 +23,12 @@ import { isGroup, leafText, type Leaf, type Node } from './tree.js';
 import type { Sort, SortKey } from './view.js';
 
 /**
- * Where the order was kept before the link carried it. Nothing reads it now: a link without an order opens in Recent
- * wherever it is opened, which a stored order standing in for the missing one would undo.
+ * Where the sort was kept before the link carried it. Nothing reads it now: a link without a sort opens in Recent
+ * wherever it is opened, which a stored sort standing in for the missing one would undo.
  */
 export const STORED_SORT_KEY = `${KEY_PREFIX}search:sort`;
 
-/** Drops the order an earlier visit kept, so a site backup stops carrying a choice nothing reads. */
+/** Drops the sort an earlier visit kept, so a site backup stops carrying a choice nothing reads. */
 export function forgetStoredSort() {
   try {
     localStorage.removeItem(STORED_SORT_KEY);

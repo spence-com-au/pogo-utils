@@ -200,7 +200,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     replaceQuery('search', mine);
   }, [mine]);
 
-  // The order an earlier visit kept in storage, which the link carries now.
+  // The sort an earlier visit kept in storage, which the link carries now.
   useEffect(forgetStoredSort, []);
 
   /**

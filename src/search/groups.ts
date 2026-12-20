@@ -170,7 +170,7 @@ function plainFirst(fields: readonly GroupField[]) {
   return (one: Row, two: Row) => picked.reduce((order, field) => order || variant(one, field) - variant(two, field), 0);
 }
 
-/** One results group: the key every one of its Pokémon has, the Pokémon in the order picked, and what its card says. */
+/** One results group: the key every one of its Pokémon has, the Pokémon in the sort's order, and what its card says. */
 export interface ResultsGroup {
   key: string;
   rows: [Row, ...Row[]];

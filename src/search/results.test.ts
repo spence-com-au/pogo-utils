@@ -96,11 +96,12 @@ test('each key orders only what the keys before it leave level, and any can run 
   expect(names('-name')[0]).toBe('Venusaur');
 });
 
-test('Count leaves each Pokémon to the tie, as it is inside an opened group', () => {
+test('Count leaves each Pokémon to the keys after it, as it is inside an opened group', () => {
   expect(names('count')).toEqual(names('recent'));
+  expect(names('count,cp')).toEqual(names('cp'));
 });
 
-test('the order an earlier visit kept in storage is cleared, the link carrying it now', () => {
+test('the sort an earlier visit kept in storage is cleared, the link carrying it now', () => {
   const storage = installFakeStorage();
 
   storage.setItem(STORED_SORT_KEY, '"cp"');

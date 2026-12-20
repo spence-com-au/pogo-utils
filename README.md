@@ -498,8 +498,8 @@ picked, and **Count**, offered only while the cards are grouped, puts the bigges
 Pokédex then Count puts each species' most common variant first. Groups the sort leaves level, as **Pokédex** leaves
 Raichu and Alolan Raichu, put no form, no costume and no background first. A built-in filter can name a grouping and a
 sort of its own, and one that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped by
-species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The order
-used to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
+species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used
+to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
 
 ## Pokédex
 

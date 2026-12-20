@@ -1330,9 +1330,8 @@ body[data-page='search'] {
   }
 
   /**
-   * The Group button's pill, which the way back from a group and each sort key wear too, so they read as one set. The
-   * Group button names every field picked, cut short past a width the heading can spare, with the whole list in its
-   * title.
+   * The Group button's pill, which the way back from a group wears too, so they read as one set. The Group button
+   * names every field picked, cut short past a width the heading can spare, with the whole list in its title.
    */
 
   .group-by,
@@ -1390,7 +1389,10 @@ body[data-page='search'] {
     font-size: 14px;
   }
 
-  /* A key's pill holds two buttons, the one that turns it and its ✕, so the border is the pill's rather than theirs. */
+  /**
+   * A sort key's pill draws as the Group button's does, but holds two buttons, the one that turns the key and its ✕,
+   * so the border is the pill's rather than theirs.
+   */
 
   .sort-key {
     display: inline-flex;

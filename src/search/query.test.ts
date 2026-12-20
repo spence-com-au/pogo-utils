@@ -336,7 +336,7 @@ test("a grouping from a stranger keeps the fields it can, each once and in the l
   expect(fromFragment('g=costume,family').group).toEqual(['family', 'costume']);
   expect(fromFragment('g=').group).toEqual([]);
 
-  // An order it does not know is Recent, and so is Count with nothing to count.
+  // An order it does not know is dropped, as is Count with nothing to count, and a sort left with no key is Recent.
   expect(fromFragment('o=sideways').sort).toEqual(keys('recent'));
   expect(fromFragment('o=count').sort).toEqual(keys('recent'));
   expect(fromFragment('o=-').sort).toEqual(keys('recent'));
