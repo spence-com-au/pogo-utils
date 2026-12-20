@@ -146,7 +146,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const typing = useTypeahead({
     editing,
     setEditing,
-    setTree: (tree) => setState((was) => ({ ...was, tree })),
+    setTree: (tree, view) => setState((was) => settled({ ...was, ...view, tree })),
+    setView: (view) => setState((was) => settled({ ...was, ...view })),
+    view: { group: state.group, sort: state.sort },
     dropTyped: bounds.dropTyped,
     known,
     named,

@@ -108,6 +108,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Search view:** The sort and grouping of the results, carried in the link.
 - **Sort key:** One order of the search view's sort, such as CP, and which way it runs: the game's way, Highest first,
   or reversed, Lowest first. The sort is a list of them, each ordering only what the keys before it leave level.
+- **View tail:** The `| group by …` and `| sort by …` the Search box's text can end with, which set the search view
+  rather than ask anything of a Pokémon. Read off the text before the search is, so it is never in the search string. A
+  key there sorts from low to high, or from high to low with a `!` in front of it.
 
 ## Inventory and phone
 

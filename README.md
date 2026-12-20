@@ -501,6 +501,17 @@ sort of its own, and one that names neither leaves the reader's. All Pokémon is
 species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used
 to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
 
+The Search box can say the grouping and the sort too, as a view tail at the end of its text:
+`shiny | group by species, form | sort by pokedex, !cp`. A `|` is the game's AND everywhere else, so only a part that is
+`group by` naming fields the Group list holds or `sort by` naming sort keys counts, read from the end back (`tailOf`),
+and `shiny | group by` still asks for a name. A key sorts from low to high, Recent counting the time since a Pokémon was
+caught so that it puts the newest first, and a `!` in front of one sorts it from high to low, so `!cp` is CP highest
+first. That is the game's way round for CP, HP, Favourite and the page's Shiny and Count, so the tail writes those with
+a `!` when the results heading runs them that way. The box takes the tail off before it reads the search (`readBox`), so
+Copy never writes it, and the parser, which also reads the searches the game holds, never sees one. Typing in the box
+starts from a tail saying the view there is, so the grouping and the sort change only where the reader changes the tail,
+and a text with none lays the results out ungrouped in Recent.
+
 ## Pokédex
 
 The **Pokédex** page ([`src/pages/pokedex.tsx`](src/pages/pokedex.tsx)) is the whole national dex drawn as the game's

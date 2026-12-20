@@ -67,6 +67,9 @@ test('filters are sent in the order the panel draws them, so the game lists them
 test('a search the game holds is compared as Copy would write it', () => {
   expect(same('xxl&shiny')).toBe(same('xxl & shiny'));
   expect(same('  not a (search  ')).toBe('not a (search');
+
+  // A view tail is the Search box's alone: in the game it is a name search, so the two are different searches.
+  expect(same('pikachu | sort by cp')).not.toBe(same('pikachu'));
 });
 
 /** A game holding `held`, which records what it is asked to save. */

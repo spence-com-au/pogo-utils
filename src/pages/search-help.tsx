@@ -107,6 +107,25 @@ export function SearchHelp({
           </dd>
         </dl>
 
+        <h3>Grouping and sorting</h3>
+        <p>These go at the end of a search. Copy leaves them out.</p>
+        <dl>
+          <dt>
+            <code>| group by species</code>
+          </dt>
+          <dd>
+            Group the results, as the Group button does. For more than one, put commas between them:{' '}
+            <code>species, form</code>.
+          </dd>
+          <dt>
+            <code>| sort by cp</code>
+          </dt>
+          <dd>
+            Sort the results, lowest first, so <code>recent</code> puts the newest first. Put <code>!</code> before one
+            for highest first: <code>!cp</code>. For more than one, put commas between them: <code>pokedex, !cp</code>.
+          </dd>
+        </dl>
+
         <h3>Numbers</h3>
         <dl>
           <dt>
