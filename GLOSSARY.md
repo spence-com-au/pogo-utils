@@ -110,7 +110,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
   or reversed, Lowest first. The sort is a list of them, each ordering only what the keys before it leave level.
 - **View tail:** The `| group by …` and `| sort by …` the Search box's text can end with, which set the search view
   rather than ask anything of a Pokémon. Read off the text before the search is, so it is never in the search string. A
-  key there sorts from low to high, or from high to low with a `!` in front of it.
+  key there sorts from low to high, or from high to low with a `!` in front of it. A part it leaves unsaid comes from
+  the first filter the search names that has one, and `| group by nothing` says no groups.
 
 ## Inventory and phone
 

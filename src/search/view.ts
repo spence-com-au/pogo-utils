@@ -134,6 +134,16 @@ export interface View {
 export const emptyView = (): View => ({ group: [], sort: DEFAULT_SORT });
 
 /**
+ * The view where each part is the first of `views` to say one, ungrouped or in Recent where none does: what a view tail
+ * says, then what each filter the search names says, in turn.
+ */
+export const viewOf = (...views: readonly Partial<View>[]): View =>
+  settled({
+    group: groupFields(views.find(({ group }) => group !== undefined)?.group ?? []),
+    sort: views.find(({ sort }) => sort !== undefined)?.sort ?? DEFAULT_SORT,
+  });
+
+/**
  * The view with nothing left in its sort that sorts nothing, as `sortKeys` says: a hand-made link can carry Count with
  * no grouping, and taking the grouping away leaves it.
  */
@@ -165,6 +175,15 @@ const named = <T extends Entry>(entries: readonly T[], typed: string): T | undef
 };
 
 export const groupFieldOf = (typed: string): GroupField | undefined => named(GROUP_FIELDS, typed)?.id;
+
+/**
+ * The word a group part names no fields with, `| group by nothing`, which a search naming a filter that groups its
+ * results needs to say it wants them ungrouped.
+ */
+export const NO_GROUPS = 'nothing';
+
+/** Whether a typed field is `NO_GROUPS`. */
+export const namesNoGroups = (typed: string): boolean => fold(typed) === NO_GROUPS;
 
 /** The `!` in front of a sort key that runs it from high to low, spaces allowed after it. */
 const DESCENDING = /^\s*!\s*/u;
@@ -203,8 +222,9 @@ export const VIEW_PART = /^\s*(group|sort)\s+by\s+/iu;
 
 /**
  * What one part of a view tail says, the text after its `|`, or null where the text is not one: the keyword, then one
- * field or more between commas for `group` and one sort key or more for `sort`, each named as the Group list and the
- * sort name it. An empty one between two commas is passed over, as a reader half way to adding another leaves one.
+ * field or more between commas for `group`, or `NO_GROUPS` alone, and one sort key or more for `sort`, each named as
+ * the Group list and the sort name it. An empty one between two commas is passed over, as a reader half way to adding
+ * another leaves one.
  */
 function part(text: string): Partial<View> | null {
   const keyword = VIEW_PART.exec(text);
@@ -232,14 +252,23 @@ function part(text: string): Partial<View> | null {
     return sort === null ? null : { sort };
   }
 
+  const [only, ...rest] = typed;
+
+  if (only !== undefined && rest.length === 0 && namesNoGroups(only)) {
+    return { group: [] };
+  }
+
   const group = all(groupFieldOf);
 
   return group === null ? null : { group };
 }
 
-/** The view a text ends with, where that starts and where each part's text runs, after its `|`. */
+/**
+ * What a text's view tail says, the grouping or the order where it says either, and where the tail starts and each
+ * part's text runs, after its `|`.
+ */
 export interface Tail {
-  view: View;
+  said: Partial<View>;
   start: number;
   parts: readonly { start: number; end: number }[];
 }
@@ -250,46 +279,55 @@ export interface Tail {
  * one is the AND it is in the game, so `shiny | group by` asks for a name. Only the box reads a tail: `read`, which
  * also reads the searches the game holds, takes `| sort by cp` as the name search it is there.
  *
- * Where a part is written twice, the later one counts. A text with no tail is laid out ungrouped in Recent, as a link
- * with no `g` or `o` is.
+ * Where a part is written twice, the later one counts. A part the tail leaves unsaid comes from the filters the search
+ * names, or else is ungrouped or Recent, as `viewOf` says.
  */
 export function tailOf(text: string): Tail {
   let start = text.length;
-  let group: readonly GroupField[] | undefined;
-  let sort: readonly SortKey[] | undefined;
+  const said: Partial<View> = {};
   const parts: { start: number; end: number }[] = [];
 
   while (start > 0) {
     const bar = text.lastIndexOf('|', start - 1);
     const value = text.slice(bar + 1, start);
-    const said = bar === -1 ? null : part(value);
+    const one = bar === -1 ? null : part(value);
 
-    if (said === null) {
+    if (one === null) {
       break;
     }
 
-    group ??= said.group;
-    sort ??= said.sort;
+    said.group ??= one.group;
+    said.sort ??= one.sort;
     parts.unshift({ start: start - value.trimStart().length, end: bar + 1 + value.trimEnd().length });
     start = bar;
   }
 
-  return { view: settled({ group: groupFields(group ?? []), sort: sort ?? DEFAULT_SORT }), start, parts };
+  return { said, start, parts };
 }
 
+/** Whether two groupings are the same fields, in whatever order. */
+const sameGroup = (one: readonly GroupField[], other: readonly GroupField[]) =>
+  one.length === other.length && one.every((field) => other.includes(field));
+
+/** Whether two sorts are the same keys, each run the same way. */
+const sameSort = (one: readonly SortKey[], other: readonly SortKey[]) =>
+  one.length === other.length &&
+  one.every((key, at) => key.by === other[at]?.by && key.reversed === other[at].reversed);
+
 /**
- * The view tail that says a view, `| group by species, form | sort by pokedex, !cp`, and nothing for an ungrouped
- * Recent.
+ * The view tail that says `view` where it differs from `unsaid`, the view the search in front of it lays the results
+ * out in with no tail: `| group by species, form | sort by pokedex, !cp`. So an ungrouped Recent needs none after a
+ * search naming no filter that has a view, and after `filter(All Pokémon)` it is `| group by nothing | sort by recent`.
  */
-export function writeTail(view: View): string {
+export function writeTail(view: View, unsaid: View = emptyView()): string {
   const fields = GROUP_FIELDS.filter(({ id }) => view.group.includes(id));
   const parts = [];
 
-  if (fields.length > 0) {
-    parts.push(`| group by ${fields.map(viewWord).join(', ')}`);
+  if (!sameGroup(view.group, unsaid.group)) {
+    parts.push(`| group by ${fields.length > 0 ? fields.map(viewWord).join(', ') : NO_GROUPS}`);
   }
 
-  if (!isDefaultSort(view.sort)) {
+  if (!sameSort(view.sort, unsaid.sort)) {
     const keys = view.sort.map((key) => `${falling(key) ? '!' : ''}${viewWord(sortOf(key.by))}`);
 
     parts.push(`| sort by ${keys.join(', ')}`);
