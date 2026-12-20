@@ -11,6 +11,7 @@ import { keys } from '../testing/search.js';
 import {
   DEFAULT_SORT,
   emptyView,
+  falling,
   GROUP_FIELDS,
   settled,
   SORTS,
@@ -60,6 +61,21 @@ test('a sort part names its keys in turn, each from low to high, or from high to
   for (const text of ['| sort by cp!', '| sort by !!cp', '| sort by c!p', '| group by !species', '| !sort by cp']) {
     expect(read(text), text).toEqual({ search: text, view: emptyView() });
   }
+});
+
+test('a key falls where it runs from high to low, its button’s arrow down and its `!` in the tail', () => {
+  // Recent counts the time since a Pokémon was caught, so its default, the newest first, rises.
+  expect(DEFAULT_SORT.map(falling)).toEqual([false]);
+  expect(keys('-recent,cp,-cp,number,-name,shiny,-favourite,count').map(falling)).toEqual([
+    true,
+    true,
+    false,
+    false,
+    true,
+    true,
+    false,
+    true,
+  ]);
 });
 
 test('a sort is cut down as a link’s is: each order once, nothing after Recent, and Count only while grouped', () => {
