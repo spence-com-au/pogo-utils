@@ -611,8 +611,7 @@ export function FiltersPanel({
 
               // A built-in is the site's rather than the reader's, so it can be hidden but not removed: only one of the
               // reader's has a ✕ beside its eye. It lands as `filter(Name)`, or as its search where that would not find
-              // it or would ask nothing, and then as its query's text, brackets and all, for the box to show when it is
-              // typed in.
+              // it, and then as its query's text, brackets and all, for the box to show when it is typed in.
               const reference = referenceTo(builtIn, own);
               const search = reference ?? builtInTree(builtIn);
               const text = reference === null ? builtIn.query : '';
