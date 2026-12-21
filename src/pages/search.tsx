@@ -38,6 +38,7 @@ import {
   referable,
   storeCollapsed,
   toggled,
+  views,
 } from '../search/filters.js';
 import { asLayout, laidOut, layoutOf } from '../search/layout.js';
 import { current } from '../search/optimise.js';
@@ -121,6 +122,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** What each filter's name holds, read once a render, for every part of the page that writes out a `filter(…)`. */
   const known = lookup(filters.own);
 
+  /** The grouping and the order each filter's name has, which a typed search naming it lays its results out in. */
+  const laidOutBy = views(filters.own);
+
   /** Each filter's name a search can hold, hidden ones too: what the box offers inside the brackets of `filter(…)`. */
   const named = allFilters(BUILT_IN_FILTERS, filters.own)
     .map(({ label }) => label)
@@ -146,9 +150,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const typing = useTypeahead({
     editing,
     setEditing,
-    setTree: (tree) => setState((was) => ({ ...was, tree })),
+    setTree: (tree, view) => setState((was) => settled({ ...was, ...view, tree })),
+    setView: (view) => setState((was) => settled({ ...was, ...view })),
+    view: { group: state.group, sort: state.sort },
     dropTyped: bounds.dropTyped,
     known,
+    views: laidOutBy,
     named,
     unshortened,
     rows,
@@ -170,15 +177,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * The arrangement as a saved filter carries it, which is the link without the Compact toggle: that is how this
    * reader likes their strings rather than part of what they searched for, so loading a filter leaves it as it is.
-   * The grouping and the order go with it, being how this search's finds were being looked at.
+   * The grouping and the sort go with it, being how this search's finds were being looked at.
    */
   const keeping = toFragment({ ...state, optimise: false });
 
   /**
    * Whether there is anything to keep: a search, a grouping or an order. A filter of a grouping or an order alone is a
    * way of looking at every Pokémon: pressed in the Filters panel it empties the box and lays the finds out its way,
-   * and `filter(Name)` in a search asks nothing. With none of the three, a filter would only put the grouping and the
-   * order back as they start, so Save stays off.
+   * and `filter(Name)` typed in the box asks nothing but lays them out its way too. With none of the three, a filter
+   * would only put the grouping and the order back as they start, so Save stays off.
    */
   const keepable = keeping !== '';
 
@@ -200,7 +207,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     replaceQuery('search', mine);
   }, [mine]);
 
-  // The order an earlier visit kept in storage, which the link carries now.
+  // The sort an earlier visit kept in storage, which the link carries now.
   useEffect(forgetStoredSort, []);
 
   /**
@@ -218,7 +225,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * `raw` becomes `text`, the arrangement as written where it came as text, since the reader's typed form no longer
    * describes this tree. The refusal under the box goes too — it was about text that no longer sits there.
    *
-   * `view` is the grouping and order to lay the results out in, which one of the reader's filters always carries and a
+   * `view` is the grouping and sort to lay the results out in, which one of the reader's filters always carries and a
    * built-in only sometimes does (`builtInView`); without one, the reader's own stays.
    *
    * A filter spreading past what a search box takes, as one in a list restored from elsewhere can, is laid out all the
@@ -272,7 +279,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * Back to the blank page, which is the box's text as well as the pills: a typed query left behind would come back
    * full over a search that says nothing.
    *
-   * The Compact toggle is not cleared, and nor are the grouping and the order. Each is a setting for whatever the
+   * The Compact toggle is not cleared, and nor are the grouping and the sort. Each is a setting for whatever the
    * reader does next rather than a leftover of what they did last, and each says on screen which way it is set.
    */
   function clear() {

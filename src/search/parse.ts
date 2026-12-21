@@ -285,11 +285,20 @@ function tokenise(text: string): Token[] {
   return found;
 }
 
+/** A junction of these parts, each part joined the same way laid into it rather than kept as a group of its own. */
+const joined = (junction: Junction, parts: readonly Node[]) =>
+  group(
+    junction,
+    parts.flatMap((part) => (isGroup(part) && part.junction === junction ? part.parts : [part])),
+  );
+
 /**
  * The tree the tokens describe, read with a comma binding tighter than an ampersand — which is the game's own rule,
  * its phrase list resolving the ambiguity "by always considering `,`s nested inside `&`s".
  *
- * A junction is only built where there are two parts to join, so nothing downstream reads a group of one.
+ * A junction is only built where there are two parts to join, so nothing downstream reads a group of one. A bracket
+ * joined the way the junction around it is goes into that junction, `a & (b & c)` being `a & b & c` and `!(a, (b, c))`
+ * being `!a & !b & !c`: it says nothing the junction does not, and `layout.ts` tidies it away in the box all the same.
  */
 function parse(all: readonly Token[]): Node {
   let at = 0;
@@ -305,7 +314,7 @@ function parse(all: readonly Token[]): Node {
       parts.push(disjunction(negated, depth));
     }
 
-    return parts.length === 1 ? first : group(negated ? 'any' : 'all', parts);
+    return parts.length === 1 ? first : joined(negated ? 'any' : 'all', parts);
   }
 
   function disjunction(negated: boolean, depth: number): Node {
@@ -317,7 +326,7 @@ function parse(all: readonly Token[]): Node {
       parts.push(literal(negated, depth));
     }
 
-    return parts.length === 1 ? first : group(negated ? 'all' : 'any', parts);
+    return parts.length === 1 ? first : joined(negated ? 'all' : 'any', parts);
   }
 
   function literal(negated: boolean, depth: number): Node {

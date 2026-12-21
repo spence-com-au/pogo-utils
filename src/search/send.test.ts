@@ -22,6 +22,7 @@ const EVERY_BUILT_IN = BUILT_IN_FILTERS.map(({ id }) => id);
 
 test('every shown filter is offered with its search as Copy writes it, named as the panel names it', () => {
   const offered = offers([own('Big ones', 'xxl&shiny')], []);
+  const searching = BUILT_IN_FILTERS.filter(({ query }) => query !== '');
 
   expect(offered).toContainEqual({
     key: ownKey('Big ones'),
@@ -33,7 +34,16 @@ test('every shown filter is offered with its search as Copy writes it, named as 
     label: 'Apex',
     search: { query: 'lugia,ho-oh & shadow,purified & research', name: 'Apex' },
   });
-  expect(offered).toHaveLength(BUILT_IN_FILTERS.length + 1);
+  expect(offered).toHaveLength(searching.length + 1);
+});
+
+test('a filter that searches for nothing is not offered, not even as one the game cannot take', () => {
+  const layout: OwnFilter = { label: 'By species', fragment: toFragment({ ...emptyState(), group: ['species'] }) };
+
+  expect(offers([layout], EVERY_BUILT_IN)).toEqual([]);
+
+  // Nor is one whose search expands to nothing, as a reference to All Pokémon does.
+  expect(offers([own('Everything', 'filter(All Pokémon)')], EVERY_BUILT_IN)).toEqual([]);
 });
 
 test('a hidden filter is not offered, built-in or the reader’s own', () => {
@@ -84,6 +94,9 @@ test('a pick naming a filter no longer offered drops it, and picking none sends 
 test('a search the game holds is compared as Copy would write it', () => {
   expect(same('xxl&shiny')).toBe(same('xxl & shiny'));
   expect(same('  not a (search  ')).toBe('not a (search');
+
+  // A view tail is the Search box's alone: in the game it is a name search, so the two are different searches.
+  expect(same('pikachu | sort by cp')).not.toBe(same('pikachu'));
 });
 
 /** A game holding `held`, which records what it is asked to save. */

@@ -259,15 +259,16 @@ Every entry in the **Filters** panel is a filter. The site's own are built-in fi
 removed. Your own are searches you saved with the save button, each the same link, stored under
 `pogo-utils:search:favourites` by [`src/search/filters.ts`](src/search/filters.ts); the key keeps the name it had when
 filters were called favourites, so those still load. They are in order by name until you move one by its grip, with the
-mouse, a finger or the arrow keys; your order is kept under `pogo-utils:search:order`, a filter saved after it goes on
-the end, and **Sort by name** puts them back.
+mouse, a finger held on it first or the arrow keys; your order is kept under `pogo-utils:search:order`, a filter saved
+after it goes on the end, and **Sort by name** puts them back.
 
-**Send to phone** in the Filters panel, while a phone is connected with 📱, lists the filters the panel shows for you to
-pick from, and saves each one you pick as one of the game's favourite searches, named as the panel names it, cut to the
-12 characters the game keeps. It only adds: a search the game already has is skipped, and nothing in the game is removed
-or renamed. A filter Copy cannot copy is dimmed and cannot be picked, and so is one with a character the phone cannot be
-sent, such as the é in Flabébé. The game saves a search from its recent searches, so sending replaces those. It says how
-long the ones you pick will take, up to two minutes a filter, and sends once you press **Send**. Your pick is kept under
+**Send to phone** in the Filters panel, while a phone is connected with 📱, opens a list of the filters the panel shows,
+and saves each one you tick as one of the game's favourite searches, named as the panel names it, cut to the 12
+characters the game keeps. It only adds: a search the game already has is skipped, and nothing in the game is removed or
+renamed. A filter Copy cannot copy is dimmed and cannot be ticked, and so is one with a character the phone cannot be
+sent, such as the é in Flabébé. One that searches for nothing, as All Pokémon does, has nothing to send and is not
+listed. The game saves a search from its recent searches, so sending replaces those. It says how long the ones you tick
+will take, up to two minutes a filter, and sends once you press **Send**. What you tick is kept under
 `pogo-utils:search:send`, so the next send starts from it. Leave the game on the map and keep the phone unlocked while
 it runs. It reads the game's screens, so it works only where it was measured: a phone of the Pixel 8 Pro's shape, with
 up to one screen of favourites. [`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
@@ -279,13 +280,14 @@ only when Copy writes the string and when the results are judged, multiplied int
 saving a filter again changes every search that names it, rather than leaving copies of the old search behind.
 `!filter(Nundo)` rules a filter out. A filter may name another, and saving one that would come back round to itself is
 refused. Names are matched ignoring case and punctuation; where one of yours shares a built-in's name, yours wins, and a
-hidden filter still works. A reference takes the search only: a built-in's grouping and order come with pressing it in
-the panel. A name this browser holds no filter under, such as one of a sender's own in a shared link, is a dashed pill
-that turns Copy off. A built-in works in any browser.
+hidden filter still works. Typed in the box, a reference lays the results out as its filter does as well, where the view
+tail below does not say otherwise. A name this browser holds no filter under, such as one of a sender's own in a shared
+link, is a dashed pill that turns Copy off. A built-in works in any browser.
 
 **Pressing a built-in in the panel puts in `filter(Name)` for it**, one pill in place of a search that can run to
 dozens, as Legacy moves does. Where one of yours shares its name, the pill would find yours, so the built-in's search is
-put in instead. The **…** on a `filter(…)` pill opens it up into the search it names, to change.
+put in instead. All Pokémon searches for nothing, so pressing it empties the box. The **…** on a `filter(…)` pill opens
+it up into the search it names, to change.
 
 The pills are drawn as the search was arranged: pills in groups, each asking for all of its parts or any of them, a
 group inside another drawn inside it. So a typed query, a link or a built-in filter with brackets in it keeps them, and
@@ -477,20 +479,49 @@ Pokémon that agrees on each field picked — with how many it holds in a badge 
 and costume counts how many of each variant a search found. Pressing a card opens its group as ordinary cards, with a
 way back to the groups.
 
-The fields are the ones a Pokémon has exactly one value of — species, form, costume, shiny, gender, size, shadow or
-purified, and lucky — which is what keeps a Pokémon out of two groups at once, and why tags, types and a family are not
-among them. [`src/search/groups.ts`](src/search/groups.ts) builds the groups and says what each card reads: an ordinary
-value says nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless nothing else would be said; a
+The fields are the ones a Pokémon has exactly one value of — family, species, form, costume, shiny, gender, size, shadow
+or purified, Dynamax or Gigantamax, lucky and background — which is what keeps a Pokémon out of two groups at once, and
+why tags and types are not among them. [`src/search/groups.ts`](src/search/groups.ts) builds the groups and says what
+each card reads: an ordinary value says nothing, so a plain Pikachu is `Pikachu` beside `Pikachu · Party Hat`, unless
+nothing else would be said; a family reads `Pikachu family`, and nothing beside the species, which already says it; a
 costume the export gives by a number newer than the game data's is grouped as every name it could be, apart from each of
 them; and the picture is drawn from the grouped fields alone, so a group not split by shiny is drawn in its ordinary
-colours, and one not split by form as its species, in the picture the Pokédex draws it in.
+colours, and one not split by form as its species, in the picture the Pokédex draws it in, while a group of more than
+one species, as a family can be, draws none.
 
-The grouping and the order go in the link, `g=species,form,costume&o=count`, from
-[`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
-group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the order
-picked, and **Count**, offered only while the cards are grouped, puts the biggest first. A built-in filter can name a
-grouping and an order of its own, and one that names neither leaves the reader's. The order used to be kept in storage
-under `pogo-utils:search:sort`, and the page clears that key.
+**Sort** orders the cards by one key or several, each a pill in the heading: Pokédex, then Shiny, then CP puts each
+species together, shiny ones first, and the highest CP first within each. Each key after the first orders only what the
+keys before it leave level. Pressing a pill turns its key the other way, as CP lowest first, its ✕ takes it off, and
+**+** adds a key after the rest, or in place of the default Recent.
+
+The grouping and the sort go in the link, `g=species,form,costume&o=number,count`, a reversed key with a `-` before it,
+from [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
+group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the sort
+picked, and **Count**, offered only while the cards are grouped, puts the biggest first in its place among the keys, so
+Pokédex then Count puts each species' most common variant first. Groups the sort leaves level, as **Pokédex** leaves
+Raichu and Alolan Raichu, put no form, no costume and no background first. A built-in filter can name a grouping and a
+sort of its own, and one that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped by
+species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used
+to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
+
+The Search box can say the grouping and the sort too, as a view tail at the end of its text:
+`shiny | group by species, form | sort by pokedex, !cp`. A `|` is the game's AND everywhere else, so only a part that is
+`group by` naming fields the Group list holds or `sort by` naming sort keys counts, read from the end back (`tailOf`),
+and `shiny | group by` still asks for a name. A key sorts from low to high, Recent counting the time since a Pokémon was
+caught so that it puts the newest first, and a `!` in front of one sorts it from high to low, so `!cp` is CP highest
+first. That is the game's way round for CP, HP, Favourite and the page's Shiny and Count, so the tail writes those with
+a `!` when the results heading runs them that way. The box takes the tail off before it reads the search (`readBox`), so
+Copy never writes it, and the parser, which also reads the searches the game holds, never sees one.
+
+A part the tail leaves unsaid comes from the first filter the search names that has one, a ruled-out `!filter(…)` aside
+(`referredViews`), and otherwise is ungrouped, or Recent. So `filter(All Pokémon)` lays the results out as pressing All
+Pokémon does, `filter(All Pokémon) | sort by cp` keeps its grouping and `| group by nothing` takes it off. Typing in the
+box starts from a tail saying the view there is where it differs from the one the search brings (`writeTail`), so
+`filter(All Pokémon)` comes back as it was typed, and the grouping and the sort change only where the reader changes the
+tail. Only the box reads a filter's view this way. A link carries its view whole, and the page writes `g` and `o`
+whenever there is a grouping or an order to write, so one naming a filter without them opens ungrouped in Recent, as it
+was left: reading the filter's view there would undo a reader taking the grouping off, and would open a sender's link
+differently in a browser holding a filter of the same name.
 
 ## Pokédex
 

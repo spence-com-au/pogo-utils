@@ -7,11 +7,11 @@
 
 import { expect, test, vi } from 'vitest';
 
-import { all, any, named, range, shape, yes } from '../testing/search.js';
+import { all, any, named, no, range, shape, yes } from '../testing/search.js';
 import { read } from './parse.js';
 import { builtInTree, fromFragment } from './query.js';
 import { bounded, BUILT_IN_FILTERS, TERMS_BY_ID } from './terms.js';
-import { arranged, emptyTree, isGroup, leafLabel, leafText, update, type Leaf } from './tree.js';
+import { arranged, emptyTree, isGroup, leafLabel, leafText, update, type Group, type Leaf } from './tree.js';
 
 test('a pill writes the term the table gives it, and a name writes itself', () => {
   const shiny = TERMS_BY_ID.get('shiny');
@@ -217,9 +217,41 @@ test('a tree is written back with brackets only round an `all` inside an `any`, 
   expect(arranged(any(all(unfinished), all(yes('shiny'), unfinished), yes('lucky')))).toBe('');
   expect(arranged(all(yes('shiny'), any(unfinished, yes('lucky'))))).toBe('shiny');
 
+  // An empty box is the empty search, which is All Pokémon's.
   for (const builtIn of BUILT_IN_FILTERS) {
     const tree = builtInTree(builtIn);
 
-    expect(read(arranged(tree)).tree, builtIn.label).toEqual(tree);
+    expect(read(arranged(tree)).tree ?? emptyTree(), builtIn.label).toEqual(tree);
   }
+});
+
+test('a group whose every pill is ruled out is written as one `!( … )`, and reads back as itself', () => {
+  const folded: [Group, string][] = [
+    [all(no('shiny'), no('lucky'), no('shadow')), '!(shiny, lucky, shadow)'],
+
+    // Turned round, an `all` inside is bracketed as any `all` inside an `any` is.
+    [all(no('shiny'), any(no('shadow'), no('star3'))), '!(shiny, (shadow & 3*))'],
+
+    // Beside a pill that is not ruled out, only the group that is folds, and a lone `!` stays on its pill.
+    [all(yes('shiny'), any(no('lucky'), no('shadow'))), 'shiny & !(lucky & shadow)'],
+    [all(yes('shiny'), no('lucky')), 'shiny & !lucky'],
+  ];
+
+  for (const [tree, text] of folded) {
+    expect(arranged(tree)).toBe(text);
+    expect(read(text).tree, text).toEqual(tree);
+  }
+
+  expect(arranged(all(no('shiny')))).toBe('!shiny');
+  expect(arranged(any(no('shadow'), no('star3')))).toBe('!(shadow & 3*)');
+
+  // A pill with nothing written yet is left out first, so it neither stops the fold nor lands inside it.
+  const unfinished: Leaf = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
+
+  expect(arranged(all(no('shiny'), no('lucky'), unfinished))).toBe('!(shiny, lucky)');
+
+  // Safe to transfer, opened into its pills, comes back as one bracket behind a `!`.
+  const transfer = BUILT_IN_FILTERS.find(({ id }) => id === 'transfer');
+
+  expect(transfer && arranged(builtInTree(transfer))).toMatch(/^!\(shiny, xxl, xxs, .*, \(shadow & 3\*\), /);
 });

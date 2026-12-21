@@ -35,7 +35,18 @@ import { cardLabel, pokedexLink, sectionsOf, stepFrom, type Fact } from '../sear
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { standInBySlices, type Judge } from '../search/stand-in.js';
 import { isLegacyMove } from '../search/terms.js';
-import { GROUP_FIELDS, SORTS, type GroupField, type Sort, type View } from '../search/view.js';
+import {
+  falling,
+  GROUP_FIELDS,
+  isDefaultSort,
+  SORTS,
+  sortOf,
+  withKey,
+  type GroupField,
+  type Sort,
+  type SortKey,
+  type View,
+} from '../search/view.js';
 import { useDismiss } from '../popover.js';
 import type { Node } from '../search/tree.js';
 import type { Moves } from '../core/moves.mts';
@@ -471,6 +482,85 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
 }
 
 /**
+ * The sort as a row of pills beside the Group button, one to each key, in the order they apply: each key after the
+ * first orders only what the keys before it leave level. Pressing a pill turns its key the other way, its arrow showing
+ * which, and its ✕ takes it off, but for the default Recent, where there is nothing to take off. **+** adds a key from
+ * the orders not in use, `withKey` saying where. Count is offered only while the cards are grouped.
+ */
+function Sorting({
+  sort,
+  grouped,
+  onSort,
+}: {
+  sort: readonly SortKey[];
+  grouped: boolean;
+  onSort: (sort: SortKey[]) => void;
+}) {
+  const unused = SORTS.filter(({ id }) => (grouped || id !== 'count') && !sort.some(({ by }) => by === id));
+  const fresh = isDefaultSort(sort);
+  const adding = fresh ? 'Sort by' : 'Then sort by';
+
+  return (
+    <div class="sorting" role="group" aria-labelledby="sortLabel">
+      <span id="sortLabel" class="sort-label">
+        Sort
+      </span>
+      {sort.map((key, at) => {
+        const { label, ways } = sortOf(key.by);
+        const way = ways[Number(key.reversed)];
+        const other = ways[Number(!key.reversed)];
+
+        return (
+          <span key={key.by} class="sort-key">
+            <button
+              type="button"
+              class="turn"
+              aria-label={`${label}: ${way}`}
+              title={`${way}. Press for ${other}.`}
+              onClick={() => onSort(sort.with(at, { ...key, reversed: !key.reversed }))}
+            >
+              {label}{' '}
+              <span class="arrow" aria-hidden="true">
+                {falling(key) ? '↓' : '↑'}
+              </span>
+            </button>
+            {!fresh && (
+              <button
+                type="button"
+                class="drop"
+                aria-label={`Remove ${label}`}
+                title={`Remove ${label}`}
+                onClick={() => onSort(sort.toSpliced(at, 1))}
+              >
+                ✕
+              </button>
+            )}
+          </span>
+        );
+      })}
+      {unused.length > 0 && (
+        <select
+          class="add-key"
+          aria-label={adding}
+          title={adding}
+          value=""
+          onChange={(event) => onSort(withKey(sort, event.currentTarget.value as Sort))}
+        >
+          <option value="" disabled hidden>
+            +
+          </option>
+          {unused.map(({ id, label }) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+}
+
+/**
  * A search the game can read that finds the same Pokémon, for a search it cannot, worked out once pressed: it judges
  * terms over every Pokémon, which is too long to spend on each change to the search. It is worked out a slice at a
  * time, with a bar to show how far it has got, and pressing again copies what it found without working it out again.
@@ -784,7 +874,7 @@ function Detail({
  * key — the Filters heading reads and writes it the same way. Only the match-count path is foldable: the empty and
  * unchecked paths carry a single line each, so there is nothing a fold could usefully hide.
  *
- * The grouping and the order are the page's state, since the link carries them; `onGroup` and `onSort` hand a change
+ * The grouping and the sort are the page's state, since the link carries them; `onGroup` and `onSort` hand a change
  * back up. Which group is open is this panel's alone.
  */
 export function Results({
@@ -813,7 +903,7 @@ export function Results({
    */
   local: boolean;
   onGroup: (group: GroupField[]) => void;
-  onSort: (sort: Sort) => void;
+  onSort: (sort: SortKey[]) => void;
   folded: boolean;
   onFold: () => void;
 }) {
@@ -1097,23 +1187,13 @@ export function Results({
           </button>
         </h2>
         {/*
-         * The grouping and the order only arrange the cards, so they are hidden with them: visible without a grid to
-         * arrange, they would look like controls that do nothing. Count orders groups, so it is offered only while the
-         * cards are grouped.
+         * The grouping and the sort only arrange the cards, so they are hidden with them: visible without a grid to
+         * arrange, they would look like controls that do nothing.
          */}
         {!folded && (
           <div class="arrange">
             <Grouping group={group} onGroup={onGroup} />
-            <label class="sort">
-              <span class="sr">Sort by</span>
-              <select value={sort} onChange={(event) => onSort(event.currentTarget.value as Sort)}>
-                {SORTS.filter(({ id }) => grouped || id !== 'count').map(({ id, label }) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Sorting sort={sort} grouped={grouped} onSort={onSort} />
           </div>
         )}
       </div>

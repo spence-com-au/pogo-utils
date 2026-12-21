@@ -1,9 +1,9 @@
 /**
- * Builds `ScreenPower.dex` out of the Java beside it in `src/tools/adb/screen-power/`, which `pnpm phone screen-off`
- * and `screen-on` run on the phone: `javac` from the JDK on the path, then D8, Android's own dex compiler, fetched once
- * from Google's Maven and held to its hash. The dex is committed, so that neither those commands nor the site's build
- * needs a JDK; `--check` builds it again and fails where it differs from what is committed, which is how CI holds the
- * two together.
+ * Builds each dex in `DEXES` out of the Java beside it: `ScreenPower.dex`, which `pnpm phone screen-off` and
+ * `screen-on` run on the phone, and `Views.dex`, which Send to phone reads the game's input bar with. `javac` from the
+ * JDK on the path, then D8, Android's own dex compiler, fetched once from Google's Maven and held to its hash. Each dex
+ * is committed, so that neither those commands nor the site's build needs a JDK; `--check` builds them again and fails
+ * where one differs from what is committed, which is how CI holds the two together.
  *
  * Usage: `node scripts/build-dex.mts [--check]`
  */
@@ -21,8 +21,11 @@ import { parseArgs } from 'node:util';
 const D8 = '8.13.25';
 const D8_SHA256 = '0d4f2f68c4fcbc9434eff122f41feb6fb1d98efd2faa530cec1abacab1cea03d';
 
-const source = fileURLToPath(new URL('../src/tools/adb/screen-power/ScreenPower.java', import.meta.url));
-const dex = fileURLToPath(new URL('../src/tools/adb/screen-power/ScreenPower.dex', import.meta.url));
+/** Each dex built, by its directory under `src/tools/adb/` and the class its Java holds. */
+const DEXES = [
+  ['screen-power', 'ScreenPower'],
+  ['views', 'Views'],
+] as const;
 
 /**
  * One of the JDK's tools, its output passed through, so a compile error reads as `javac` wrote it and the line below it
@@ -58,27 +61,31 @@ async function build() {
     },
   );
 
-  const work = mkdtempSync(join(tmpdir(), 'build-dex-'));
+  for (const [directory, name] of DEXES) {
+    const source = fileURLToPath(new URL(`../src/tools/adb/${directory}/${name}.java`, import.meta.url));
+    const dex = fileURLToPath(new URL(`../src/tools/adb/${directory}/${name}.dex`, import.meta.url));
+    const work = mkdtempSync(join(tmpdir(), 'build-dex-'));
 
-  try {
-    // Java 8's class files, which join strings without the `invokedynamic` later releases use and D8 would rewrite;
-    // `-Xlint:-options` hushes the JDK's warning that 8 is old.
-    jdk('javac', ['--release', '8', '-Xlint:-options', '-d', work, source]);
+    try {
+      // Java 8's class files, which join strings without the `invokedynamic` later releases use and D8 would rewrite;
+      // `-Xlint:-options` hushes the JDK's warning that 8 is old.
+      jdk('javac', ['--release', '8', '-Xlint:-options', '-d', work, source]);
 
-    // Android 8 and later, well short of any phone a battle has been played on.
-    const d8 = ['-cp', jar, 'com.android.tools.r8.D8', '--release', '--min-api', '26'];
-    jdk('java', [...d8, '--output', work, join(work, 'ScreenPower.class')]);
+      // Android 8 and later, well short of any phone a battle has been played on.
+      const d8 = ['-cp', jar, 'com.android.tools.r8.D8', '--release', '--min-api', '26'];
+      jdk('java', [...d8, '--output', work, join(work, `${name}.class`)]);
 
-    const built = readFileSync(join(work, 'classes.dex'));
+      const built = readFileSync(join(work, 'classes.dex'));
 
-    if (!options.check) {
-      writeFileSync(dex, built);
-    } else if (!built.equals(readFileSync(dex))) {
-      console.error(`${dex} is not what ScreenPower.java builds to; run node scripts/build-dex.mts and commit it`);
-      process.exitCode = 1;
+      if (!options.check) {
+        writeFileSync(dex, built);
+      } else if (!built.equals(readFileSync(dex))) {
+        console.error(`${dex} is not what ${name}.java builds to; run node scripts/build-dex.mts and commit it`);
+        process.exitCode = 1;
+      }
+    } finally {
+      rmSync(work, { recursive: true, force: true });
     }
-  } finally {
-    rmSync(work, { recursive: true, force: true });
   }
 }
 

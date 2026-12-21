@@ -25,6 +25,7 @@ import { read } from './parse.js';
 import { builtInTree, fromFragment } from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
 import { type AtomLeaf, group, isGroup, leafText, type Leaf, type Node } from './tree.js';
+import { isDefaultSort, type View } from './view.js';
 
 /**
  * Where the reader's own filters are stored. The key keeps the name they had before they were called filters, so a
@@ -282,16 +283,17 @@ export function moved(filters: readonly Filter[], key: string, target: string, a
 }
 
 /**
- * Every filter's search by its name folded, as `filter(…)` finds one: `filter(apex)` is Apex. The reader's own are
- * entered after the built-ins, so one of theirs sharing a built-in's name wins, and the first of theirs wins over a
- * later one folding alike. A hidden filter is here as much as a shown one, hiding only tidying the panel.
- *
- * Only the search: a built-in's grouping and order come with pressing it in the panel, not with a reference.
+ * What `ofBuiltIn` or `ofOwn` makes of every filter, by its name folded, as `filter(…)` finds one: `filter(apex)` is
+ * Apex. The reader's own are entered after the built-ins, so one of theirs sharing a built-in's name wins, and the
+ * first of theirs wins over a later one folding alike. A hidden filter is here as much as a shown one, hiding only
+ * tidying the panel.
  */
-export type Lookup = ReadonlyMap<string, Node>;
-
-export function lookup(own: readonly OwnFilter[] = loadOwnFilters()): Lookup {
-  const found = new Map<string, Node>(BUILT_IN_FILTERS.map((builtIn) => [keyOf(builtIn.label), builtInTree(builtIn)]));
+function everyFilter<T>(
+  own: readonly OwnFilter[],
+  ofBuiltIn: (builtIn: BuiltInFilter) => T,
+  ofOwn: (fragment: string) => T,
+): Map<string, T> {
+  const found = new Map(BUILT_IN_FILTERS.map((builtIn) => [keyOf(builtIn.label), ofBuiltIn(builtIn)]));
   const theirs = new Set<string>();
 
   for (const { label, fragment } of own) {
@@ -299,12 +301,51 @@ export function lookup(own: readonly OwnFilter[] = loadOwnFilters()): Lookup {
 
     if (!theirs.has(key)) {
       theirs.add(key);
-      found.set(key, fromFragment(fragment).tree);
+      found.set(key, ofOwn(fragment));
     }
   }
 
   return found;
 }
+
+/** Every filter's search, by its name as `everyFilter` finds it. Its grouping and order are `views`'s. */
+export type Lookup = ReadonlyMap<string, Node>;
+
+export const lookup = (own: readonly OwnFilter[] = loadOwnFilters()): Lookup =>
+  everyFilter(own, builtInTree, (fragment) => fromFragment(fragment).tree);
+
+/**
+ * Every filter's grouping and order, by its name as `everyFilter` finds it, where it has either: a built-in's own, and
+ * what the link one of the reader's is saved as carries. A filter that has neither, as Apex has not, says nothing.
+ */
+export type Views = ReadonlyMap<string, Partial<View>>;
+
+export const views = (own: readonly OwnFilter[] = loadOwnFilters()): Views =>
+  everyFilter(
+    own,
+    (builtIn) => ({
+      ...(builtIn.group !== undefined && { group: builtIn.group }),
+      ...(builtIn.sort !== undefined && { sort: builtIn.sort }),
+    }),
+    (fragment) => {
+      const saved = fromFragment(fragment);
+
+      return {
+        ...(saved.group.length > 0 && { group: saved.group }),
+        ...(!isDefaultSort(saved.sort) && { sort: saved.sort }),
+      };
+    },
+  );
+
+/**
+ * What the filters a search names say of the view, in the order the search names them, for `viewOf` to take each part
+ * from the first that says it. A ruled-out `!filter(…)` says nothing, its results being every Pokémon the filter does
+ * not find. Nor does a filter named only inside another, the search holding the reference to the other alone.
+ */
+export const referredViews = (tree: Node, filters: Views): Partial<View>[] =>
+  atomsIn(tree)
+    .filter((atom) => isReference(atom) && !atom.negated)
+    .map(({ value }) => filters.get(keyOf(value)) ?? {});
 
 /** Whether a pill is a reference to a filter. */
 export const isReference = (node: Node): node is AtomLeaf =>
@@ -393,10 +434,12 @@ export function expanded(node: Node, filters: Lookup = lookup(), inside: readonl
 /**
  * `filter(Name)` for a built-in, which is what pressing it in the Filters panel puts in the box: one pill in place of a
  * search that can run to dozens, as Legacy moves does. Null where the reference would not find the built-in: where one
- * of the reader's own goes by the same name, which `lookup` lets win, or where `filter(…)` cannot spell the name.
+ * of the reader's own goes by the same name, which `lookup` lets win, or where `filter(…)` cannot spell the name. Null
+ * too for one that searches for nothing, as All Pokémon does, whose pill would ask nothing, so pressing it empties the
+ * box.
  */
 export function referenceTo(builtIn: BuiltInFilter, own: readonly OwnFilter[]): Node | null {
-  if (!referable(builtIn.label) || own.some(({ label }) => sameName(label, builtIn.label))) {
+  if (builtIn.query === '' || !referable(builtIn.label) || own.some(({ label }) => sameName(label, builtIn.label))) {
     return null;
   }
 

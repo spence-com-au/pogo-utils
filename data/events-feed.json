@@ -72,7 +72,7 @@
     "heading": "Timed Research",
     "link": "https://leekduck.com/events/duolingo-timed-research-2026/",
     "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-11-17-duolingo-timed-research-2026/duolingo-timed-research-2026.jpg",
-    "start": "2026-11-17T10:00:00.000",
+    "start": "2026-11-17T01:00:00.000Z",
     "end": "2026-12-31T23:59:00.000",
     "added": "2026-11-17T04:44:15.674Z"
   },
@@ -99,6 +99,17 @@
     "added": "2026-11-10T04:18:09.675Z"
   },
   {
+    "eventID": "froslass-super-mega-raid-day-2027",
+    "name": "Froslass Super Mega Raid Day",
+    "eventType": "raid-day",
+    "heading": "Raid Day",
+    "link": "https://leekduck.com/events/froslass-super-mega-raid-day-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/froslass-super-mega-raid-day-2027.jpg",
+    "start": "2027-01-09T14:00:00.000",
+    "end": "2027-01-09T17:00:00.000",
+    "added": "2026-12-17T23:51:21.239Z"
+  },
+  {
     "eventID": "gbl-daydream-destinations_great-league-mega-edition_fighting-cup-great-league-edition",
     "name": "Great League: Mega Edition and Fighting Cup: Great League Edition | Daydream Destinations",
     "eventType": "go-battle-league",
@@ -118,17 +129,6 @@
     "image": "https://cdn.leekduck.com/assets/img/events/gobattle-greatleague-key.jpg",
     "start": "2027-02-02T21:00:00.000Z",
     "end": "2027-02-09T21:00:00.000Z",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
-    "eventID": "gbl-daydream-destinations_great-league-mega-edition_mountain-cup-great-league-edition",
-    "name": "Great League: Mega Edition and Mountain Cup: Great League Edition | Daydream Destinations",
-    "eventType": "go-battle-league",
-    "heading": "GO Battle League",
-    "link": "https://leekduck.com/events/gbl-daydream-destinations_great-league-mega-edition_mountain-cup-great-league-edition/",
-    "image": "https://cdn.leekduck.com/assets/img/events/gobattle-greatleague-key.jpg",
-    "start": "2026-12-08T21:00:00.000Z",
-    "end": "2026-12-15T21:00:00.000Z",
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
@@ -231,6 +231,17 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
+    "eventID": "gigantamax-inteleon-max-battle-day-makeup",
+    "name": "[Makeup] Gigantamax Inteleon Max Battle Day",
+    "eventType": "max-battles",
+    "heading": "Max Battles",
+    "link": "https://leekduck.com/events/gigantamax-inteleon-max-battle-day-makeup/",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-01-17-gigantamax-inteleon-max-battle-day-makeup/gigantamax-inteleon-max-battle-day-makeup.jpg",
+    "start": "2027-01-17T14:00:00.000",
+    "end": "2027-01-17T17:00:00.000",
+    "added": "2026-12-18T13:17:50.704Z"
+  },
+  {
     "eventID": "go-pass-december-2026",
     "name": "GO Pass: December",
     "eventType": "go-pass",
@@ -242,12 +253,23 @@
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
+    "eventID": "go-pass-january-2027",
+    "name": "GO Pass: January",
+    "eventType": "go-pass",
+    "heading": "GO Pass",
+    "link": "https://leekduck.com/events/go-pass-january-2027/",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-01-05-go-pass-january-2027/go-pass-january-2027.jpg",
+    "start": "2027-01-05T10:00:00.000",
+    "end": "2027-02-02T10:00:00.000",
+    "added": "2026-12-18T22:24:41.399Z"
+  },
+  {
     "eventID": "gone-fishing-2027",
     "name": "Gone Fishing",
     "eventType": "event",
     "heading": "Event",
     "link": "https://leekduck.com/events/gone-fishing-2027/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
+    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-01-19-gone-fishing-2027/gone-fishing-2027.jpg",
     "start": "2027-01-19T10:00:00.000",
     "end": "2027-01-25T20:00:00.000",
     "added": "2026-12-15T22:09:30.375Z"
@@ -317,17 +339,6 @@
     "start": "2027-01-23T14:00:00.000",
     "end": "2027-01-23T17:00:00.000",
     "added": "2026-11-10T04:18:09.675Z"
-  },
-  {
-    "eventID": "max-mondays-2026-12-14",
-    "name": "Dynamax Eevee during Max Monday",
-    "eventType": "max-mondays",
-    "heading": "Max Mondays",
-    "link": "https://leekduck.com/events/max-mondays-2026-12-14/",
-    "image": "https://cdn.leekduck.com/assets/img/events/max-battles-kanto.jpg",
-    "start": "2026-12-14T06:00:00.000",
-    "end": "2026-12-14T21:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
   },
   {
     "eventID": "max-mondays-2026-12-21",
@@ -404,17 +415,6 @@
     "image": "https://cdn.leekduck.com/assets/img/events/mega-default.jpg",
     "start": "2026-12-30T06:00:00.000",
     "end": "2027-01-05T22:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
-    "eventID": "mega-gengar-in-mega-raids-december-2026",
-    "name": "Mega Gengar in Mega Raids",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/mega-gengar-in-mega-raids-december-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/mega-default.jpg",
-    "start": "2026-12-09T06:00:00.000",
-    "end": "2026-12-15T22:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
   },
   {
@@ -495,17 +495,6 @@
     "added": "2026-10-12T00:00:00.000Z"
   },
   {
-    "eventID": "minior-showers-geminids-2026",
-    "name": "Minior Showers: Geminids 2026",
-    "eventType": "event",
-    "heading": "Event",
-    "link": "https://leekduck.com/events/minior-showers-geminids-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/minior-showers-2026.jpg",
-    "start": "2026-12-11T17:00:00.000",
-    "end": "2026-12-16T23:59:00.000",
-    "added": "2026-10-12T00:00:00.000Z"
-  },
-  {
     "eventID": "minior-showers-perseids-2027",
     "name": "Minior Showers: Perseids 2027",
     "eventType": "event",
@@ -537,28 +526,6 @@
     "start": "2026-12-29T10:00:00.000",
     "end": "2027-01-04T20:00:00.000",
     "added": "2026-11-25T03:08:40.420Z"
-  },
-  {
-    "eventID": "pokemon-champions-celebration-5-star-raid-battles-december-2026",
-    "name": "Pokémon Champions Celebration 5-star Raid Battles",
-    "eventType": "raid-battles",
-    "heading": "Raid Battles",
-    "link": "https://leekduck.com/events/pokemon-champions-celebration-5-star-raid-battles-december-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
-    "start": "2026-12-09T06:00:00.000",
-    "end": "2026-12-15T22:00:00.000",
-    "added": "2026-11-26T05:23:16.392Z"
-  },
-  {
-    "eventID": "pokemon-champions-celebration-event-2026",
-    "name": "Pokémon Champions Celebration Event 2026",
-    "eventType": "event",
-    "heading": "Event",
-    "link": "https://leekduck.com/events/pokemon-champions-celebration-event-2026/",
-    "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-12-08-pokemon-champions-celebration-event-2026/pokemon-champions-celebration-event-2026.jpg",
-    "start": "2026-12-08T10:00:00.000",
-    "end": "2026-12-14T20:00:00.000",
-    "added": "2026-11-26T05:23:16.392Z"
   },
   {
     "eventID": "pokemon-go-tour-alola-global-2027",
@@ -603,17 +570,6 @@
     "start": "2026-09-25T10:00:00.000",
     "end": "2027-01-15T20:00:00.000",
     "added": "2026-10-12T00:00:00.000Z"
-  },
-  {
-    "eventID": "pokemonspotlighthour2026-12-17",
-    "name": "Bergmite Spotlight Hour",
-    "eventType": "pokemon-spotlight-hour",
-    "heading": "Pokémon Spotlight Hour",
-    "link": "https://leekduck.com/events/pokemonspotlighthour2026-12-17/",
-    "image": "https://cdn.leekduck.com/assets/img/events/pokemonspotlighthour.jpg",
-    "start": "2026-12-17T18:00:00.000",
-    "end": "2026-12-17T19:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
   },
   {
     "eventID": "pokemonspotlighthour2026-12-24",
@@ -691,17 +647,6 @@
     "start": "2027-02-13T14:00:00.000",
     "end": "2027-02-13T17:00:00.000",
     "added": "2026-11-10T04:18:09.675Z"
-  },
-  {
-    "eventID": "raidhour20261216",
-    "name": "Ho-Oh Raid Hour",
-    "eventType": "raid-hour",
-    "heading": "Raid Hour",
-    "link": "https://leekduck.com/events/raidhour20261216/",
-    "image": "https://cdn.leekduck.com/assets/img/events/raidhour.jpg",
-    "start": "2026-12-16T18:00:00.000",
-    "end": "2026-12-16T19:00:00.000",
-    "added": "2026-11-25T03:08:40.420Z"
   },
   {
     "eventID": "raidhour20261223",
@@ -823,17 +768,6 @@
     "start": "2027-01-06T06:00:00.000",
     "end": "2027-02-02T22:00:00.000",
     "added": "2026-12-15T22:09:30.375Z"
-  },
-  {
-    "eventID": "super-mega-raid-day-january-2027",
-    "name": "Super Mega Raid Day",
-    "eventType": "raid-day",
-    "heading": "Raid Day",
-    "link": "https://leekduck.com/events/super-mega-raid-day-january-2027/",
-    "image": "https://cdn.leekduck.com/assets/img/events/events-default-img.jpg",
-    "start": "2027-01-09T14:00:00.000",
-    "end": "2027-01-09T17:00:00.000",
-    "added": "2026-11-10T04:18:09.675Z"
   },
   {
     "eventID": "super-mega-raid-day-january-30-2027",

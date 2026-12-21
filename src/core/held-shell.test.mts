@@ -30,10 +30,12 @@ test('a command unanswered for 30s fails, kills the shell and fails every one af
 
   await vi.advanceTimersByTimeAsync(29_999);
   expect(fake.kill, 'not before the timeout').not.toHaveBeenCalled();
+  expect(held.open()).toBe(true);
 
   await vi.advanceTimersByTimeAsync(1);
   await stuck;
   expect(fake.kill).toHaveBeenCalledOnce();
+  expect(held.open(), 'before the shell has even exited').toBe(false);
   await expect(held.shell(['echo', 'two'])).rejects.toThrow(/no answer after 30s/);
 });
 
@@ -45,6 +47,14 @@ test('the connection failing fails the command under way and every one after it'
   held.fail(new Error('write EPIPE'));
   await under;
   await expect(held.shell(['echo', 'two'])).rejects.toThrow(/write EPIPE/);
+});
+
+test('takes no command once closed', async () => {
+  const held = holdShell(pipe(), 'adb shell');
+
+  held.close();
+  expect(held.open()).toBe(false);
+  await expect(held.shell(['echo', 'one'])).rejects.toThrow(/^adb shell echo one: adb shell closed$/);
 });
 
 const encoder = new TextEncoder();

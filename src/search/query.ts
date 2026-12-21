@@ -15,7 +15,7 @@ import { read as readTyped } from './parse.js';
 import { writeable } from './species.js';
 import { emptyTree, group, isGroup, NESTING, type AtomLeaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
-import { DEFAULT_SORT, emptyView, groupFields, isSort, settled, type View } from './view.js';
+import { DEFAULT_SORT, emptyView, groupFields, sortKeys, viewOf, type SortKey, type View } from './view.js';
 
 /** The state above, named. */
 export interface State extends View {
@@ -100,10 +100,14 @@ export const nameFragment = (text: string) =>
   toFragment({ ...emptyState(), tree: group('all', [{ kind: 'name', text, negated: false }]) });
 
 /**
- * The tree a built-in filter describes: its query read as the page's box reads a typed one. A query that reads as
- * nothing throws rather than loading an empty search.
+ * The tree a built-in filter describes: its query read as the page's box reads a typed one. An empty query is the
+ * empty search, as All Pokémon's is, and any other that reads as nothing throws rather than loading one.
  */
 export const builtInTree = (builtIn: BuiltInFilter): Node => {
+  if (builtIn.query === '') {
+    return emptyTree();
+  }
+
   const { tree, error } = readTyped(builtIn.query);
 
   if (!tree) {
@@ -115,13 +119,10 @@ export const builtInTree = (builtIn: BuiltInFilter): Node => {
 
 /**
  * The view a built-in filter leaves: its own grouping and order where it carries them, and the reader's where it does
- * not, a filter being a search before it is a way of looking at one.
+ * not, a filter being a search before it is a way of looking at one. The same rule as a typed `filter(…)` follows
+ * (`viewOf`), the reader's view standing where the default does there.
  */
-export const builtInView = (was: View, builtIn: BuiltInFilter): View =>
-  settled({
-    group: builtIn.group === undefined ? was.group : groupFields(builtIn.group),
-    sort: builtIn.sort ?? was.sort,
-  });
+export const builtInView = (was: View, builtIn: BuiltInFilter): View => viewOf(builtIn, was);
 
 /**
  * A name as a token carries it. `encodeURIComponent` leaves `_` and `!` alone and the reader below takes both for its
@@ -167,6 +168,9 @@ function tokens(node: Node): string[] {
   return [`R${not}${node.id}.${node.from ?? ''}.${node.to ?? ''}`];
 }
 
+/** A sort as `o` carries it. */
+const sortText = (sort: readonly SortKey[]) => sort.map(({ by, reversed }) => (reversed ? `-${by}` : by)).join(',');
+
 /**
  * The state as a link fragment, and back.
  *
@@ -174,9 +178,10 @@ function tokens(node: Node): string[] {
  * toggle and never the compression: the arrangement travels as itself, and the short string is composed again at the
  * other end from a tree that still says `charmander`.
  *
- * `g` is the fields the cards are grouped by and `o` the order they go in, `g=species,form,costume&o=count`, so a link
- * opens laid out the way it was sent. Neither is written while it says what a link without it would, ungrouped and
- * Recent.
+ * `g` is the fields the cards are grouped by and `o` the sort they go in, `g=species,form,costume&o=count`, so a link
+ * opens laid out the way it was sent. The sort is its keys in turn, each one's order by its id and a reversed one with
+ * a `-` before it, so `o=number,shiny,-cp` is Pokédex, then Shiny, then CP lowest first. Neither is written while it
+ * says what a link without it would, ungrouped and Recent.
  */
 export function toFragment(state: State) {
   const parts = [];
@@ -195,8 +200,10 @@ export function toFragment(state: State) {
     parts.push(`g=${state.group.join(',')}`);
   }
 
-  if (state.sort !== DEFAULT_SORT) {
-    parts.push(`o=${state.sort}`);
+  const sort = sortText(state.sort);
+
+  if (sort !== sortText(DEFAULT_SORT)) {
+    parts.push(`o=${sort}`);
   }
 
   return parts.join('&');
@@ -347,18 +354,22 @@ function decodeName(body: string) {
  * The root is a group whatever arrives, the layout having to have something to be the parts of. A fragment this wrote
  * always names one; a hand-made one naming a single pill is wrapped rather than thrown away.
  *
- * A grouping field the list does not carry is dropped and the rest kept, and an order it does not carry is Recent, as
- * is Count with nothing to group.
+ * A grouping field the list does not carry is dropped and the rest kept, and so is an order, as `sortKeys` says.
  */
 export function fromFragment(fragment: string): State {
   const params = new URLSearchParams(fragment);
-  const sort = params.get('o');
-  const state = settled({
+  const fields = groupFields(params.get('g')?.split(',') ?? []);
+  const sort = (params.get('o')?.split(',') ?? []).map((text) => ({
+    by: text.replace(/^-/, ''),
+    reversed: text.startsWith('-'),
+  }));
+
+  const state: State = {
     ...emptyState(),
     optimise: params.get('s') === '1',
-    group: groupFields(params.get('g')?.split(',') ?? []),
-    sort: isSort(sort) ? sort : DEFAULT_SORT,
-  });
+    group: fields,
+    sort: sortKeys(sort, fields.length > 0),
+  };
 
   const written = params.get('q');
 

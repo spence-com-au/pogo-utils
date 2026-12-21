@@ -3,15 +3,16 @@
  * a reader has to be told about, and the order the panel draws them in beside the built-ins. The fragment itself is
  * `query.test.js`'s, so the round trip here is only the one that proves a filter is that fragment and nothing of its
  * own. Then what `filter(…)` refers to: the search Copy writes in its place, ruled out, through another filter, in a
- * loop, by a name nobody holds and by a name folded. Last, a built-in pressed as one `filter(…)` pill, and a pill
- * opened up into its search.
+ * loop, by a name nobody holds and by a name folded, and the view typed in the box lays the results out in. Last, a
+ * built-in pressed as one `filter(…)` pill, and a pill opened up into its search.
  */
 
 import { beforeEach, expect, test } from 'vitest';
 
 import { JUDGE, ROWS } from '../testing/export.js';
-import { treeOf } from '../testing/search.js';
+import { keys as linkSort, treeOf } from '../testing/search.js';
 import { installFakeStorage, type FakeStorage } from '../testing/storage.js';
+import { readBox } from './complete.js';
 import { layoutOf } from './layout.js';
 import { clausesOf } from './clauses.js';
 import {
@@ -46,11 +47,22 @@ import {
   withoutOwnFilter,
   withOwnFilter,
   withToggledOwnFilter,
+  views,
   type OwnFilter,
 } from './filters.js';
-import { builtInTree, compose, copiesAs, copyable, emptyState, fromFragment, toFragment } from './query.js';
+import {
+  builtInTree,
+  builtInView,
+  compose,
+  copiesAs,
+  copyable,
+  emptyState,
+  fromFragment,
+  toFragment,
+} from './query.js';
 import { BUILT_IN_FILTERS, type BuiltInFilter } from './terms.js';
-import type { Node } from './tree.js';
+import { emptyTree, type Node } from './tree.js';
+import { emptyView, type View } from './view.js';
 
 let storage: FakeStorage;
 
@@ -618,14 +630,73 @@ test('a filter holding a function the game has no search for turns Copy off as t
   expect(copyable(composed)).toBe(false);
 });
 
-test('a reference takes the filter’s search only, not a built-in’s grouping or order', () => {
+/** The view a search typed in the box lays its results out in, with `theirs` as the reader's filters. */
+const laidOut = (typed: string, theirs: readonly OwnFilter[] = []) => readBox(typed, views(theirs)).view;
+
+/** One of the reader's filters, saved laid out as `view`, which its link carries. */
+const viewed = (label: string, typed: string, view: View): OwnFilter => ({
+  label,
+  fragment: toFragment({ ...emptyState(), tree: treeOf(typed), ...view }),
+});
+
+const ALL_POKEMON: View = {
+  group: ['species', 'form', 'costume', 'shiny', 'alignment', 'max', 'background'],
+  sort: linkSort('number'),
+};
+
+const FORMS_BY_CP: View = { group: ['species', 'form'], sort: linkSort('-cp') };
+const mineByCp = viewed('Mine', 'shiny', FORMS_BY_CP);
+
+test('a reference lays the results out as pressing its filter does, where the search says nothing of its own', () => {
+  const every = BUILT_IN_FILTERS.find(({ id }) => id === 'allpokemon');
+
+  expect(every && builtInView(emptyView(), every)).toEqual(ALL_POKEMON);
+  expect(laidOut('filter(All Pokémon)')).toEqual(ALL_POKEMON);
+  expect(laidOut('shiny & filter(all pokemon)')).toEqual(ALL_POKEMON);
+  expect(laidOut('filter(Mine) & lucky', [mineByCp])).toEqual(FORMS_BY_CP);
+
+  // A filter with neither, as Apex is and one of the reader's saved ungrouped in Recent is, leaves the default.
+  expect(laidOut('filter(Apex)')).toEqual(emptyView());
+  expect(laidOut('filter(Shinies)', [shiny])).toEqual(emptyView());
+  expect(laidOut('filter(Gone)')).toEqual(emptyView());
+
+  // The search is the filter's all the same.
   expect(lookup().get('apex')).toEqual(treeOf('lugia,ho-oh & shadow,purified & research'));
+});
+
+test('a view tail says each part it names over what a reference says', () => {
+  expect(laidOut('filter(All Pokémon) | sort by !cp')).toEqual({ ...ALL_POKEMON, sort: linkSort('cp') });
+  expect(laidOut('filter(All Pokémon) | group by species')).toEqual({ ...ALL_POKEMON, group: ['species'] });
+  expect(laidOut('filter(All Pokémon) | group by nothing | sort by recent')).toEqual(emptyView());
+  expect(laidOut('filter(Mine) | group by costume', [mineByCp])).toEqual({ ...FORMS_BY_CP, group: ['costume'] });
+});
+
+test('a reference ruled out says nothing of the view', () => {
+  expect(laidOut('!filter(All Pokémon)')).toEqual(emptyView());
+  expect(laidOut('!filter(Mine) & filter(All Pokémon)', [mineByCp])).toEqual(ALL_POKEMON);
+});
+
+test('each part comes from the first filter the search names that has one', () => {
+  expect(laidOut('filter(Mine) & filter(All Pokémon)', [mineByCp])).toEqual(FORMS_BY_CP);
+  expect(laidOut('filter(All Pokémon), filter(Mine)', [mineByCp])).toEqual(ALL_POKEMON);
+
+  const costumes = viewed('Costumes', 'lucky', { group: ['costume'], sort: linkSort('recent') });
+
+  expect(laidOut('filter(Apex) & filter(Costumes) & filter(All Pokémon)', [costumes])).toEqual({
+    group: ['costume'],
+    sort: linkSort('number'),
+  });
+});
+
+test('a refused search is laid out as its tail says, having no references to read', () => {
+  expect(laidOut('filter(All Pokémon) & (pika')).toEqual(emptyView());
+  expect(laidOut('filter(All Pokémon) & (pika | sort by cp')).toEqual({ group: [], sort: linkSort('-cp') });
 });
 
 const legacy = BUILT_IN_FILTERS.find(({ label }) => label === 'Legacy moves');
 
 test('a built-in pressed is one filter(…) pill naming it, which copies as its search does', () => {
-  for (const builtIn of BUILT_IN_FILTERS) {
+  for (const builtIn of BUILT_IN_FILTERS.filter(({ query }) => query !== '')) {
     const reference = referenceTo(builtIn, []);
 
     expect(reference, builtIn.label).toEqual(treeOf(`filter(${builtIn.label})`));
@@ -633,6 +704,14 @@ test('a built-in pressed is one filter(…) pill naming it, which copies as its 
       toTyped(builtInTree(builtIn)),
     );
   }
+});
+
+test('a built-in that searches for nothing is pressed as an empty box, and named in a search asks nothing', () => {
+  const every = BUILT_IN_FILTERS.find(({ id }) => id === 'allpokemon');
+
+  expect(every && referenceTo(every, [])).toBeNull();
+  expect(every && builtInTree(every)).toEqual(emptyTree());
+  expect(copied('filter(All Pokémon) & shiny')).toBe('shiny');
 });
 
 test('a built-in that shares a name with one of the reader’s is pressed as its search, which the pill would not find', () => {

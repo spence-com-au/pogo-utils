@@ -2,7 +2,9 @@
  * What Send to phone offers and sends: every filter in the Filters panel that is not hidden, for the reader to pick
  * from, and each one picked as the string Copy would copy, named as the panel names it, and saved only where the game
  * does not already hold it. A filter Copy cannot copy cannot be picked, and nor can one `adb` cannot type, since the
- * phone is typed into with `input text`, which passes `Flabébé` and `Nidoran♀` to no keyboard.
+ * phone is typed into with `input text`, which passes `Flabébé` and `Nidoran♀` to no keyboard. One that searches for
+ * nothing, as All Pokémon or a reference to it does, is not offered at all: the game's own empty search already finds
+ * every Pokémon.
  *
  * The game's side is a `Favourites`, which the phone's walk in `src/tools/search/saved.mts` answers and the demo phone
  * answers from memory, so nothing here loads the walk.
@@ -51,15 +53,21 @@ export function offers(own: readonly OwnFilter[], hidden: readonly string[], ord
     order,
   );
 
-  return shown.map((filter) => {
+  return shown.flatMap((filter) => {
     const tree = 'builtIn' in filter ? builtInTree(filter.builtIn) : fromFragment(filter.own.fragment).tree;
     const composed = compose({ tree, optimise: false }, filters);
+    const { clauses, error, localOnly, unknown } = composed;
+
+    if (clauses === 0 && error === null && localOnly.length === 0 && unknown.length === 0) {
+      return [];
+    }
+
     const search =
       copyable(composed) && typeable(composed.query)
         ? { query: composed.query, name: typeable(filter.label) ? filter.label : null }
         : null;
 
-    return { key: filterKey(filter), label: filter.label, search };
+    return [{ key: filterKey(filter), label: filter.label, search }];
   });
 }
 
@@ -78,10 +86,10 @@ export function picked(offered: readonly Offer[], keys: readonly string[]) {
 const WALK_SECONDS = 30;
 
 /**
- * Seconds reading a favourite the game holds takes, counted for each filter sent, which the game may hold already: five
- * took 94.
+ * Seconds reading a favourite the game holds takes, counted for each filter sent, which the game may hold already:
+ * eight took 40, the walk in and out included.
  */
-const READ_SECONDS = 15;
+const READ_SECONDS = 4;
 
 /**
  * Seconds a save takes: typing the search, holding its Recent tile and naming it. Apex took 84, Nundo 79 and Legacy

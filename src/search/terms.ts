@@ -30,7 +30,7 @@ import { GENERATIONS, LAST_DEX } from '../pokemon/generations.js';
 import { capitalise, nameOf } from '../pokemon/names.js';
 import POKEMON, { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
 import type Pokemon from '../pokemon/pokemon.js';
-import type { GroupField, Sort } from './view.js';
+import type { GroupField, SortKey } from './view.js';
 
 /**
  * Whether the game reads a term as written as a tag's whole name as well: `gbl` found 116 in the game on 2026-12-11
@@ -151,7 +151,7 @@ export type BuiltInFilter = {
   note: string;
   query: string;
   group?: readonly GroupField[];
-  sort?: Sort;
+  sort?: readonly SortKey[];
 };
 
 /**
@@ -876,6 +876,19 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * the Pokémon where `249` reads as nothing. Compact writes the dex number where that is no longer.
  */
 export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
+  /**
+   * No search, only a way of laying every Pokémon out: a card for each way one can look, with how many there are, in
+   * Pokédex order. Seven fields picked from the Group list and an order picked from another is a lot to click back
+   * together each time. Its empty query is the empty search (`builtInTree` in `query.ts`).
+   */
+  {
+    id: 'allpokemon',
+    label: 'All Pokémon',
+    note: 'Every Pokémon, one card for each variant, in Pokédex order.',
+    query: '',
+    group: ['species', 'form', 'costume', 'shiny', 'alignment', 'max', 'background'],
+    sort: [{ by: 'number', reversed: false }],
+  },
   {
     id: 'apex',
     label: 'Apex',
@@ -918,9 +931,6 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
    * `languagetag` is left to the game, the export carrying no language tag, so local search is unsure of every Pokémon
    * nothing else rules out and the Search page lists nothing for this filter. Those Pokémon cannot be caught again,
    * which is worth more than the list.
-   *
-   * No bracket sits straight inside another of its own kind, `xxl, xxs` rather than `(xxl,xxs)`: the reader keeps each
-   * bracket as a group, the box would draw it as one, and `tree.test.js` holds a built-in to the tree the box writes.
    */
   {
     id: 'transfer',
@@ -928,8 +938,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
     note: 'Rules out everything worth keeping.',
     query: `!(${[
       'shiny',
-      'xxl',
-      'xxs',
+      '(xxl,xxs)',
       'buddy5',
       'hypertraining',
       'candyxl',
@@ -944,9 +953,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
       '#',
       'favorite',
       '(shadow & 3*)',
-      '(4attack&4defense&3-hp)',
-      '(4attack&3-defense&4hp)',
-      '(3-attack&4defense&4hp)',
+      '((4attack&4defense&3-hp), (4attack&3-defense&4hp), (3-attack&4defense&4hp))',
     ].join(', ')})`,
   },
   {
