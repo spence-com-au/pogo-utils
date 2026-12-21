@@ -38,7 +38,10 @@ jobs:
           cache: true
       - run: 'pnpm test --shard=${{ matrix.index }}/${{ matrix.count }} --reporter=default --reporter=json --outputFile=report.json'
       - if: 'always()'
-        uses: 'actions/upload-artifact@v4'
-        with:
-          name: 'report-${{ matrix.index }}-${{ matrix.count }}'
-          path: 'report.json'
+        run: |
+          node -e '
+            const r = require("./report.json").testResults;
+            const t = r.map((x) => [x.name.split("/pogo-utils/").pop().replace(/^src\//, ""), Math.round((x.endTime - x.startTime) / 100) / 10]);
+            const total = t.reduce((a, [, s]) => a + s, 0);
+            console.log("::notice title=durations::files=" + t.length + " total=" + total.toFixed(1) + " " + t.filter(([, s]) => s >= 1).sort((a, b) => b[1] - a[1]).map(([f, s]) => f + "=" + s).join(" "));
+          '
