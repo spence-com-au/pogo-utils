@@ -26,6 +26,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Shot:** A screenshot `pnpm shot` takes of the site for a pull request: _before_ off `master` as deployed, _after_
   off the branch's build. Development tooling only.
 - **Site backup:** Settings' file of everything the site keeps in storage under the `pogo-utils:` namespace.
+- **Test seconds:** How long each slow test file takes in CI, in `data/test-seconds.json`, which the unit tests are
+  shared out among the shards by. The Test workflow moves them after each run on `master`. Development tooling only.
 - **Vend:** To fetch something on a schedule and commit it under `data/` (`pnpm vend:*`), so the site serves it rather
   than fetching it at runtime. What it writes is _vended_.
 

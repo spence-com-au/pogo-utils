@@ -67,4 +67,75 @@ jobs:
       - uses: 'pnpm/setup@v3.2.0'
         with:
           cache: true
-      - run: 'pnpm ${{ matrix.test }}'
+
+      # `github-actions` is what vitest reports with on its own in CI, which naming any reporter turns off. `json` is
+      # what the `seconds` job reads each file's time from.
+      - run:
+          'pnpm ${{ matrix.test }} --reporter=default --reporter=github-actions --reporter=json
+          --outputFile.json=seconds.json'
+
+      # The shards between them run the whole suite, which is what `data/test-seconds.json` is measured against. The
+      # tesseract.js leg runs a few files over again under another engine, so it is no measure of them.
+      - if: "github.event_name == 'push' && !matrix.ocr"
+        uses: 'actions/upload-artifact@v7.0.2'
+        with:
+          name: 'seconds-${{ strategy.job-index }}'
+          path: 'seconds.json'
+          retention-days: 1
+
+  # Moves `data/test-seconds.json`, which `vitest.config.mjs` shares the files out among the shards by, after each run on
+  # `master`, as `src/test-seconds.mts` says. Not after a run of its own commit, which changes no test.
+  seconds:
+    name: 'Test seconds'
+    needs: 'test'
+    if: "github.event_name == 'push' && github.event.head_commit.message != 'Update the test seconds'"
+    runs-on: 'ubuntu-latest'
+
+    # As in `vend.yaml`: nothing here uses the default `GITHUB_TOKEN`.
+    permissions: {}
+
+    # Shared with `vend.yaml` and `prune.yaml`, which push to `master` without pulling first as this does.
+    concurrency:
+      group: 'master'
+      cancel-in-progress: false
+      queue: 'max'
+
+    steps:
+      # As in `vend.yaml`: the app's installation token pushes past the rule that `master` takes pull requests only.
+      - name: 'Mint an installation token'
+        id: 'token'
+        uses: 'actions/create-github-app-token@v3.4.0'
+        with:
+          client-id: '${{ vars.APP_CLIENT_ID }}'
+          private-key: '${{ secrets.APP_PRIVATE_KEY }}'
+
+      # `master` rather than `github.sha`, as in `vend.yaml`, so that a run that waited behind another's push builds on
+      # it rather than having its own push rejected.
+      - uses: 'actions/checkout@v7.0.1'
+        with:
+          ref: 'master'
+          token: '${{ steps.token.outputs.token }}'
+
+      - uses: 'actions/download-artifact@v8.0.2'
+        with:
+          pattern: 'seconds-*'
+          path: 'seconds'
+
+      - uses: 'pnpm/setup@v3.2.0'
+        with:
+          cache: true
+      - run: 'pnpm test:seconds seconds/*/seconds.json'
+
+      - name: 'Name the committer after the app'
+        id: 'committer'
+        uses: './.github/actions/committer'
+        with:
+          token: '${{ steps.token.outputs.token }}'
+          slug: '${{ steps.token.outputs.app-slug }}'
+
+      - name: 'Commit'
+        uses: 'stefanzweifel/git-auto-commit-action@v7.3.1'
+        with:
+          commit_author: '${{ steps.committer.outputs.author }}'
+          commit_message: 'Update the test seconds'
+          file_pattern: 'data/test-seconds.json'

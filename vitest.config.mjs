@@ -1,46 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { relative, sep } from 'node:path';
 import { defineConfig } from 'vitest/config';
 import { BaseSequencer } from 'vitest/node';
 
 /**
- * Seconds each of the slowest files took in a run of the whole suite, which is what `Balanced` shares the files out by.
- * The rest took 0.3s each on average, and count as that: a file missing here, or one that has slowed since, costs only
- * how evenly the shards end, not whether they run.
+ * Seconds each of the slowest files took in CI, which is what `Balanced` shares the files out by. The Test workflow
+ * moves them after each run on `master`, as `src/test-seconds.mts` says. The rest take 0.3s each on average, and count
+ * as that: a file missing there, or one that has slowed since, costs only how evenly the shards end, not whether they
+ * run.
  */
-const SECONDS = {
-  'src/tools/inventory/phone-dex-menu.test.mts': 97,
-  'src/tools/inventory/phone-dex-entries.test.mts': 89,
-  'src/tools/inventory/phone-dex-walk.test.mts': 83,
-  'src/tools/inventory/phone-dex-ends.test.mts': 75,
-  'src/tools/battle/run-switches.test.mts': 66,
-  'src/tools/inventory/pokedex.test.mts': 61,
-  'src/tools/battle/areas.test.mts': 51,
-  'src/tools/battle/run-menus.test.mts': 47,
-  'src/tools/battle/run-baits.test.mts': 47,
-  'src/tools/inventory/phone-dex-forms.test.mts': 44,
-  'src/tools/battle/run-gbl.test.mts': 42,
-  'src/battle/demo-battle.test.ts': 42,
-  'src/tools/battle/run-minigame.test.mts': 41,
-  'src/tools/battle/run-reads.test.mts': 33,
-  'src/tools/adb/lease.test.mts': 28,
-  'src/tools/battle/run-stops.test.mts': 28,
-  'src/tools/battle/recognise.test.mts': 25,
-  'src/tools/inventory/phone-dex-config.test.mts': 22,
-  'src/tools/watch/cli.test.mts': 17,
-  'src/tools/battle/run-shields.test.mts': 16,
-  'src/tools/battle/cli.test.mts': 15,
-  'src/tools/battle/menus.test.mts': 14,
-  'src/search/parse.test.ts': 12,
-  'src/tools/battle/run-faints.test.mts': 10,
-  'src/tools/battle/selection.test.mts': 8,
-  'src/tools/search/saved.test.mts': 6,
-  'src/tools/inventory/cli.test.mts': 6,
-  'src/tools/battle/node/stream.test.mts': 6,
-  'src/tools/adb/cli.test.mts': 5,
-  'src/pgsharp/cli.test.mts': 5,
-  'src/tools/inventory/screen.test.mts': 4,
-  'src/bin.test.mts': 4,
-};
+const SECONDS = JSON.parse(readFileSync(new URL('data/test-seconds.json', import.meta.url), 'utf8'));
 
 /**
  * Shares the files out among `--shard`s by how long they take, where vitest's own sharding deals out equal numbers of
