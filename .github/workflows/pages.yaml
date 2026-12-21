@@ -4,6 +4,9 @@ name: 'Pages'
 on:
   push:
     branches: ['master']
+
+    # The test seconds, which `test.yaml` commits on its own after a run on `master`, and which change nothing here.
+    paths-ignore: ['data/test-seconds.json']
   workflow_dispatch: {}
 
 permissions:

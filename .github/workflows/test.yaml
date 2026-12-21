@@ -6,6 +6,10 @@ on:
   push:
     branches: ['master']
 
+    # The `seconds` job's own commit, which changes how the files are shared out and nothing they test. Pushed with the
+    # app's token, it would otherwise run this and `lint.yaml` again and redeploy an unchanged site in `pages.yaml`.
+    paths-ignore: ['data/test-seconds.json']
+
 permissions:
   contents: 'read'
 
@@ -84,11 +88,11 @@ jobs:
           retention-days: 1
 
   # Moves `data/test-seconds.json`, which `vitest.config.mjs` shares the files out among the shards by, after each run on
-  # `master`, as `src/test-seconds.mts` says. Not after a run of its own commit, which changes no test.
+  # `master`, as `src/test-seconds.mts` says.
   seconds:
     name: 'Test seconds'
     needs: 'test'
-    if: "github.event_name == 'push' && github.event.head_commit.message != 'Update the test seconds'"
+    if: "github.event_name == 'push'"
     runs-on: 'ubuntu-latest'
 
     # As in `vend.yaml`: nothing here uses the default `GITHUB_TOKEN`.
