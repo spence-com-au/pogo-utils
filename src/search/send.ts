@@ -32,8 +32,11 @@ export type Unsendable = 'everything' | 'local' | 'untypeable';
  */
 export type Offer = { key: string; label: string } & ({ search: Outgoing } | { search: null; why: Unsendable });
 
-/** Where one search of a send stands: not reached yet, held by the game already, being saved, or saved. */
-export type SendState = 'waiting' | 'already' | 'saving' | 'added';
+/**
+ * Where one search of a send stands: not reached yet, held by the game already, being saved, saved, or its save threw,
+ * which may have left it in the game or not.
+ */
+export type SendState = 'waiting' | 'already' | 'saving' | 'added' | 'failed';
 
 /** What a send did: how many it added, how many the game already held, and whether it was cancelled partway. */
 export interface Sent {
@@ -133,8 +136,9 @@ export function same(query: string): string {
  * reads first, and why two of `searches` writing alike save once.
  *
  * `progress` is told where each of `searches` stands, in their order, once the read says which the game holds and as
- * each save starts and ends. `signal` is looked at between saves, never during one, so a cancel leaves no search
- * half-saved, and between the favourites the read reads, a cancel there sending nothing.
+ * each save starts and ends, a save that throws ending as failed before the error goes on. `signal` is looked at
+ * between saves, never during one, so a cancel leaves no search half-saved, and between the favourites the read reads,
+ * a cancel there sending nothing.
  */
 export async function sendSearches(
   favourites: Favourites,
@@ -182,7 +186,14 @@ export async function sendSearches(
     }
 
     tell(at, 'saving');
-    await favourites.save(query, name);
+
+    try {
+      await favourites.save(query, name);
+    } catch (error) {
+      tell(at, 'failed');
+      throw error;
+    }
+
     sent.added++;
     tell(at, 'added');
   }

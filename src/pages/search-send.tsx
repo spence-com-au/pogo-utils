@@ -175,7 +175,8 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
 
 /**
  * Where a send stands, in a line: reading, which it is saving, stopping, going back to the map, or what it said. A send
- * stopped with no save under way is going back to the map, or, stopped during the read, soon will be.
+ * stopped with no save under way, or whose save failed, is going back to the map, or, stopped during the read, soon
+ * will be.
  */
 function standing({ states, stopping, said }: Run): string {
   if (said !== null) {
@@ -189,7 +190,7 @@ function standing({ states, stopping, said }: Run): string {
   const of = states.filter((state) => state !== 'already').length;
   const done = states.filter((state) => state === 'added').length;
 
-  if (done === of || (stopping && !states.includes('saving'))) {
+  if (done === of || states.includes('failed') || (stopping && !states.includes('saving'))) {
     return 'Going back to the map…';
   }
 
@@ -209,6 +210,7 @@ const STATE: Record<SendState, string> = {
   already: 'Already there',
   saving: 'Saving…',
   added: 'Added',
+  failed: 'Failed',
 };
 
 /** Which face the dialog shows, if any: the filters to pick, or a send's progress. */

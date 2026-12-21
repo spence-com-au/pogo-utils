@@ -147,6 +147,23 @@ test('progress says which the game holds once read, then each save as it starts 
   ]);
 });
 
+test('a save that throws ends as failed, so the send does not look still under way once the error is out', async () => {
+  const told: string[] = [];
+  const held = game([]);
+  const phone = {
+    ...held,
+    save: (query: string, name: string | null) =>
+      query === 'b' ? Promise.reject(new Error('The shell timed out')) : held.save(query, name),
+  };
+
+  const searches = ['a', 'b', 'c'].map((query) => ({ query, name: null }));
+  const sending = sendSearches(phone, searches, { progress: (states) => told.push(states.join(' ')) });
+
+  await expect(sending).rejects.toThrow('The shell timed out');
+  expect(told.at(-1)).toBe('added failed waiting');
+  expect(held.saved).toEqual([['a', null]]);
+});
+
 test('a cancel pressed during a save lets that save finish and starts no other', async () => {
   const controller = new AbortController();
   const held = game([]);
