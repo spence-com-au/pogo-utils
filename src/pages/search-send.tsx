@@ -144,7 +144,7 @@ async function send(phone: Phone, searches: readonly Outgoing[]) {
 /**
  * The dialog that asks which filters to send: one row apiece in the order the panel draws them, with All above them
  * where there are two or more to tick, and how long the ones ticked will take. One the game cannot take is dimmed and
- * cannot be ticked, so the reader sees which before sending rather than after. A modal <dialog> brings the focus trap
+ * cannot be ticked, so the reader sees which before sending rather than after. A modal `<dialog>` brings the focus trap
  * and Escape, as the saving dialog's does, and a click on the backdrop lands on the dialog itself.
  *
  * `picking` is every key ticked, or null while the dialog is shut, which is what opens and shuts it.
@@ -245,24 +245,28 @@ function SendDialog({
   );
 }
 
-export function SendToPhone({
-  own,
-  hidden,
-  order,
-}: {
+/** What the Filters panel hands Send to phone: the filters as it draws them. */
+interface Shown {
   own: readonly OwnFilter[];
   hidden: readonly string[];
   order: readonly string[];
-}) {
+}
+
+export function SendToPhone(shown: Shown) {
   const phone = usePhone();
+
+  return phone === null ? null : <Sender phone={phone} {...shown} />;
+}
+
+/**
+ * The button, the send's progress and the dialog, drawn only while a phone is held. Whatever is ticked lives here, so
+ * it goes with the phone: a dialog open as the phone is let go does not open itself again when one is held.
+ */
+function Sender({ phone, own, hidden, order }: Shown & { phone: Phone }) {
   const { status, cancel } = useStore(sends);
 
   // The keys ticked while the dialog is open, starting from the last send's, and null while it is shut.
   const [picking, setPicking] = useState<readonly string[] | null>(null);
-
-  if (phone === null) {
-    return null;
-  }
 
   const sending = status !== null && 'sending' in status ? status.sending : null;
 

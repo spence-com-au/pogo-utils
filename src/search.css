@@ -942,7 +942,8 @@ body[data-page='search'] {
     margin-top: 8px;
   }
 
-  .naming .buttons {
+  .naming .buttons,
+  .sending .buttons {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
@@ -1003,12 +1004,6 @@ body[data-page='search'] {
     margin: 0;
     accent-color: var(--accent);
     cursor: inherit;
-  }
-
-  .sending .buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
   }
 
   .naming .buttons button,

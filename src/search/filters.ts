@@ -1,8 +1,8 @@
 /**
  * The Search page's filters: the built-in ones `terms.js` carries and the reader's own, which of them the reader has
  * hidden, the order they have put them in, which they last sent to the phone, and what `filter(Name)` in a search
- * refers to. Stored under `KEY_PREFIX`
- * like every other choice this app keeps, so `src/backup.ts`'s sweep carries them without being told they exist.
+ * refers to. Stored under `KEY_PREFIX` like every other choice this app keeps, so `src/backup.ts`'s sweep carries them
+ * without being told they exist.
  *
  * **One of the reader's filters is the link fragment, not a tree in a shape of its own.** `toFragment` and
  * `fromFragment` in `query.js` are already the one encoding of an arrangement, and the reader of it already checks
