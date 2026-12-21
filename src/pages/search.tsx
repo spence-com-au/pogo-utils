@@ -183,9 +183,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * Whether there is anything to keep: a search, a grouping or an order. A filter of a grouping or an order alone is a
-   * way of looking at every Pokémon: pressed in the Filters panel it empties the box and lays the finds out its way,
-   * and `filter(Name)` typed in the box asks nothing but lays them out its way too. With none of the three, a filter
-   * would only put the grouping and the order back as they start, so Save stays off.
+   * way of looking at every Pokémon: `filter(Name)` asks nothing but lays the finds out its way, and so does one of the
+   * reader's own pressed in the Filters panel, which empties the box. With none of the three, a filter would only put
+   * the grouping and the order back as they start, so Save stays off.
    */
   const keepable = keeping !== '';
 
@@ -309,6 +309,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const reference = isReference(leaf) ? unquoted(leaf.value) : null;
     const missing = reference !== null && unknown.includes(reference);
 
+    // What it opens up into, where that is anything: one that only lays the finds out, as All Pokémon does, holds no
+    // search to change.
+    const holds = opened(leaf, known);
+    const opens = holds !== null && !(isGroup(holds) && holds.parts.length === 0);
+
     return (
       <span
         key={pathAttribute(path)}
@@ -333,7 +338,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
         {range && leaf.kind === 'range' && bounds.renderBounds(edit, path, range, leaf.from, leaf.to)}
 
         {/* A `filter(…)` it can find opens up into what the filter holds, for the reader to change it. */}
-        {reference !== null && !missing && (
+        {opens && (
           <button
             type="button"
             class="open"

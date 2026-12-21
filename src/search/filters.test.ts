@@ -677,7 +677,7 @@ test('a refused search is laid out as its tail says, having no references to rea
 const legacy = BUILT_IN_FILTERS.find(({ label }) => label === 'Legacy moves');
 
 test('a built-in pressed is one filter(…) pill naming it, which copies as its search does', () => {
-  for (const builtIn of BUILT_IN_FILTERS.filter(({ query }) => query !== '')) {
+  for (const builtIn of BUILT_IN_FILTERS) {
     const reference = referenceTo(builtIn, []);
 
     expect(reference, builtIn.label).toEqual(treeOf(`filter(${builtIn.label})`));
@@ -687,10 +687,10 @@ test('a built-in pressed is one filter(…) pill naming it, which copies as its 
   }
 });
 
-test('a built-in that searches for nothing is pressed as an empty box, and named in a search asks nothing', () => {
+test('a built-in that searches for nothing is pressed as its pill all the same, which asks nothing', () => {
   const every = BUILT_IN_FILTERS.find(({ id }) => id === 'allpokemon');
 
-  expect(every && referenceTo(every, [])).toBeNull();
+  expect(every && referenceTo(every, [])).toEqual(treeOf('filter(All Pokémon)'));
   expect(every && builtInTree(every)).toEqual(emptyTree());
   expect(copied('filter(All Pokémon) & shiny')).toBe('shiny');
 });
