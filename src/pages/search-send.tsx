@@ -173,20 +173,23 @@ async function send(phone: Phone, labels: readonly string[], searches: readonly 
   });
 }
 
-/** Where a send stands, in a line: reading, which it is saving, stopping, going back to the map, or what it said. */
+/**
+ * Where a send stands, in a line: reading, which it is saving, stopping, going back to the map, or what it said. A send
+ * stopped with no save under way is going back to the map, or, stopped during the read, soon will be.
+ */
 function standing({ states, stopping, said }: Run): string {
   if (said !== null) {
     return said;
   }
 
   if (states === null) {
-    return 'Reading the game’s favourite searches…';
+    return stopping ? 'Stopping…' : 'Reading the game’s favourite searches…';
   }
 
   const of = states.filter((state) => state !== 'already').length;
   const done = states.filter((state) => state === 'added').length;
 
-  if (done === of) {
+  if (done === of || (stopping && !states.includes('saving'))) {
     return 'Going back to the map…';
   }
 
@@ -315,7 +318,7 @@ function Progress({ run, onShut }: { run: Run; onShut: () => void }) {
           return (
             <li key={at} class={`pick ${state}`}>
               <span class="name">{label}</span>
-              <span class="note">{state === 'waiting' && !running ? 'Not sent' : STATE[state]}</span>
+              <span class="note">{state === 'waiting' && (run.stopping || !running) ? 'Not sent' : STATE[state]}</span>
             </li>
           );
         })}
