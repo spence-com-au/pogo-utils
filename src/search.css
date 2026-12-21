@@ -951,13 +951,18 @@ body[data-page='search'] {
   }
 
   /**
-   * Send to phone's dialog: the naming dialog's box and buttons, around a list of the filters to tick, one row apiece
-   * with All set off above them. The list scrolls rather than the dialog, so Send stays in reach however many filters
-   * the reader has.
+   * Send to phone's dialog: the naming dialog's box and buttons, around a list of the filters, one row apiece. While
+   * they are picked, All is set off above them and one that cannot be sent is muted with why beside it; while a send
+   * runs, each says where it stands. The list scrolls rather than the dialog, so the buttons stay in reach however many
+   * filters the reader has. The progress face is no form, so it takes the form's padding itself.
    */
 
   .sending {
     width: min(400px, calc(100vw - 32px));
+  }
+
+  .sending .progress {
+    padding: 16px;
   }
 
   .sending h2 {
@@ -977,14 +982,19 @@ body[data-page='search'] {
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: 8px;
+    list-style: none;
   }
 
   .sending .pick {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 4px 10px;
     padding: 7px 12px;
     font-size: 13.5px;
+  }
+
+  .sending form .pick {
     cursor: pointer;
   }
 
@@ -994,10 +1004,25 @@ body[data-page='search'] {
     font-weight: 600;
   }
 
+  .sending .pick .note {
+    margin-inline-start: auto;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
   .sending .pick:has(:disabled) {
     color: var(--muted);
-    opacity: 0.6;
     cursor: default;
+  }
+
+  .sending .pick.saving .note {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .sending .pick.added .note {
+    color: var(--start);
+    font-weight: 600;
   }
 
   .sending .pick input {

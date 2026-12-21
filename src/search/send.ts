@@ -1,10 +1,10 @@
 /**
  * What Send to phone offers and sends: every filter in the Filters panel that is not hidden, for the reader to pick
  * from, and each one picked as the string Copy would copy, named as the panel names it, and saved only where the game
- * does not already hold it. A filter Copy cannot copy cannot be picked, and nor can one `adb` cannot type, since the
- * phone is typed into with `input text`, which passes `Flabébé` and `Nidoran♀` to no keyboard. One that searches for
- * nothing, as All Pokémon or a reference to it does, is not offered at all: the game's own empty search already finds
- * every Pokémon.
+ * does not already hold it. Some cannot be picked, and say why (`Unsendable`): one that searches for nothing, as All
+ * Pokémon or a reference to it does, since the game's own empty search already finds every Pokémon; one Copy cannot
+ * copy; and one `adb` cannot type, since the phone is typed into with `input text`, which passes `Flabébé` and
+ * `Nidoran♀` to no keyboard.
  *
  * The game's side is a `Favourites`, which the phone's walk in `src/tools/search/saved.mts` answers and the demo phone
  * answers from memory, so nothing here loads the walk.
@@ -23,15 +23,17 @@ export interface Outgoing {
   name: string | null;
 }
 
+/** Why a filter cannot be sent: it searches for nothing, the game cannot run it, or the phone cannot type it. */
+export type Unsendable = 'everything' | 'local' | 'untypeable';
+
 /**
  * One filter Send to phone offers: its `filterKey`, which the pick is stored by, its name as the panel shows it, and
- * its search, or null where the game cannot take it.
+ * its search, or why the game cannot take it.
  */
-export interface Offer {
-  key: string;
-  label: string;
-  search: Outgoing | null;
-}
+export type Offer = { key: string; label: string } & ({ search: Outgoing } | { search: null; why: Unsendable });
+
+/** Where one search of a send stands: not reached yet, held by the game already, being saved, or saved. */
+export type SendState = 'waiting' | 'already' | 'saving' | 'added';
 
 /** What a send did: how many it added, how many the game already held, and whether it was cancelled partway. */
 export interface Sent {
@@ -53,33 +55,41 @@ export function offers(own: readonly OwnFilter[], hidden: readonly string[], ord
     order,
   );
 
-  return shown.flatMap((filter) => {
+  return shown.map((filter): Offer => {
     const tree = 'builtIn' in filter ? builtInTree(filter.builtIn) : fromFragment(filter.own.fragment).tree;
     const composed = compose({ tree, optimise: false }, filters);
     const { clauses, error, localOnly, unknown } = composed;
+    const offer = { key: filterKey(filter), label: filter.label };
 
     if (clauses === 0 && error === null && localOnly.length === 0 && unknown.length === 0) {
-      return [];
+      return { ...offer, search: null, why: 'everything' };
     }
 
-    const search =
-      copyable(composed) && typeable(composed.query)
-        ? { query: composed.query, name: typeable(filter.label) ? filter.label : null }
-        : null;
+    if (!copyable(composed)) {
+      return { ...offer, search: null, why: 'local' };
+    }
 
-    return [{ key: filterKey(filter), label: filter.label, search }];
+    if (!typeable(composed.query)) {
+      return { ...offer, search: null, why: 'untypeable' };
+    }
+
+    return { ...offer, search: { query: composed.query, name: typeable(filter.label) ? filter.label : null } };
   });
 }
 
 /**
- * What `keys` picks of the filters offered: their searches, in the order they are offered, and their keys, which are
- * the pick to keep. A key naming no filter offered, as one since hidden or removed, drops out, and so does one the game
- * cannot take.
+ * What `keys` picks of the filters offered: their searches, in the order they are offered, their names as the panel
+ * shows them, and their keys, which are the pick to keep. A key naming no filter offered, as one since hidden or
+ * removed, drops out, and so does one the game cannot take.
  */
 export function picked(offered: readonly Offer[], keys: readonly string[]) {
-  const chosen = offered.flatMap(({ key, search }) => (search !== null && keys.includes(key) ? [{ key, search }] : []));
+  const chosen = offered.flatMap((offer) => (offer.search !== null && keys.includes(offer.key) ? [offer] : []));
 
-  return { keys: chosen.map(({ key }) => key), searches: chosen.map(({ search }) => search) };
+  return {
+    keys: chosen.map(({ key }) => key),
+    labels: chosen.map(({ label }) => label),
+    searches: chosen.map(({ search }) => search),
+  };
 }
 
 /** Seconds a send spends whatever it sends, walking into storage and back out. Timed on a Pixel 8 Pro, as below. */
@@ -122,13 +132,14 @@ export function same(query: string): string {
  * renamed. Both sides are compared as `same` writes them. The game saves a duplicate without a word, which is why this
  * reads first, and why two of `searches` writing alike save once.
  *
- * `signal` is looked at between saves, never during one, so a cancel leaves no search half-saved, and between the
- * favourites the read reads, a cancel there sending nothing.
+ * `progress` is told where each of `searches` stands, in their order, once the read says which the game holds and as
+ * each save starts and ends. `signal` is looked at between saves, never during one, so a cancel leaves no search
+ * half-saved, and between the favourites the read reads, a cancel there sending nothing.
  */
 export async function sendSearches(
   favourites: Favourites,
   searches: readonly Outgoing[],
-  { progress, signal }: { progress?: (done: number, of: number) => void; signal?: AbortSignal } = {},
+  { progress, signal }: { progress?: (states: readonly SendState[]) => void; signal?: AbortSignal } = {},
 ): Promise<Sent> {
   let inGame: string[];
 
@@ -143,25 +154,37 @@ export async function sendSearches(
   }
 
   const held = new Set(inGame.map(same));
-  const toSave = searches.filter(({ query }) => {
+  const states = searches.map(({ query }): SendState => {
     const key = same(query);
     const fresh = !held.has(key);
 
     held.add(key);
 
-    return fresh;
+    return fresh ? 'waiting' : 'already';
   });
 
-  const sent: Sent = { added: 0, already: searches.length - toSave.length, cancelled: false };
+  const sent: Sent = { added: 0, already: states.filter((state) => state === 'already').length, cancelled: false };
 
-  for (const { query, name } of toSave) {
+  const tell = (at: number, state: SendState) => {
+    states[at] = state;
+    progress?.([...states]);
+  };
+
+  progress?.([...states]);
+
+  for (const [at, { query, name }] of searches.entries()) {
+    if (states[at] !== 'waiting') {
+      continue;
+    }
+
     if (signal?.aborted) {
       return { ...sent, cancelled: true };
     }
 
-    progress?.(sent.added, toSave.length);
+    tell(at, 'saving');
     await favourites.save(query, name);
     sent.added++;
+    tell(at, 'added');
   }
 
   return sent;

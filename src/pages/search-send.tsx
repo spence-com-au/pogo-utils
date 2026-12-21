@@ -5,11 +5,22 @@
  * never does.
  */
 
+import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { Favourites } from '../tools/search/saved.mts';
 import { loadPicked, storePicked, type OwnFilter } from '../search/filters.js';
-import { howLong, offers, picked, sendSearches, type Offer, type Outgoing, type Sent } from '../search/send.js';
+import {
+  howLong,
+  offers,
+  picked,
+  sendSearches,
+  type Offer,
+  type Outgoing,
+  type SendState,
+  type Sent,
+  type Unsendable,
+} from '../search/send.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import type { Phone } from '../core/browser/webusb.js';
 import { Store, useStore } from '../store.js';
@@ -79,22 +90,40 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 /** What a finished send says. */
 const told = ({ added, already, cancelled }: Sent) =>
-  `${cancelled ? 'Cancelled: ' : ''}${added} added, ${already} already there.`;
-
-type Status = { sending: { done: number; of: number } } | { said: string } | null;
+  `${cancelled ? 'Stopped: ' : ''}${added} added, ${already} already there.`;
 
 /**
- * The send under way, or what the last one said, for the document rather than the panel: a send outlives the Search
- * page it was pressed on, and the page drawn again on coming back has to show its progress and its Cancel rather than
- * a button that would start a second walk over the first.
+ * A send: the names of the filters it sends, where each stands, null until the read says which the game holds, whether
+ * the reader has asked it to stop, and what it said once it was over, null while it runs.
+ */
+interface Run {
+  labels: readonly string[];
+  states: readonly SendState[] | null;
+  stopping: boolean;
+  said: string | null;
+}
+
+/**
+ * The send under way, or the last one, for the document rather than the panel: a send outlives the Search page it was
+ * pressed on, and the page drawn again on coming back has to show its progress rather than offer a second walk over
+ * the first.
  */
 class SendStore extends Store {
-  status: Status = null;
+  run: Run | null = null;
   cancel: AbortController | null = null;
 
-  set(status: Status) {
-    this.status = status;
+  set(run: Run) {
+    this.run = run;
     this.emit();
+  }
+
+  /** The send told to stop once the save under way is done, which no save is cut short of. */
+  stop() {
+    this.cancel?.abort();
+
+    if (this.run !== null) {
+      this.set({ ...this.run, stopping: true });
+    }
   }
 }
 
@@ -102,19 +131,22 @@ const sends = new SendStore();
 
 /**
  * Sends to `phone`, counted busy from the first read to the walk back to the map: so this tab keeps the phone's turn
- * out of view, and a battle cannot borrow it from under the walk. One at a time, whichever page pressed it.
+ * out of view, and a battle cannot borrow it from under the walk. One at a time, whichever page pressed it, and none
+ * while a battle has the phone.
  */
-async function send(phone: Phone, searches: readonly Outgoing[]) {
+async function send(phone: Phone, labels: readonly string[], searches: readonly Outgoing[]) {
   if (phoneStore.busy > 0) {
+    sends.set({ labels, states: null, stopping: false, said: 'The phone is busy. Try again once it is free.' });
+
     return;
   }
 
+  const controller = new AbortController();
+
+  sends.cancel = controller;
+  sends.set({ labels, states: null, stopping: false, said: null });
+
   await phoneStore.using(async () => {
-    const controller = new AbortController();
-
-    sends.cancel = controller;
-    sends.set({ sending: { done: 0, of: 0 } });
-
     let close = () => Promise.resolve();
     let said: string;
 
@@ -125,7 +157,7 @@ async function send(phone: Phone, searches: readonly Outgoing[]) {
 
       const sent = await sendSearches(on.favourites, searches, {
         signal: controller.signal,
-        progress: (done, of) => sends.set({ sending: { done, of } }),
+        progress: (states) => sends.set({ ...(sends.run ?? { labels, stopping: false, said: null }), states }),
       });
 
       said = told(sent);
@@ -133,49 +165,198 @@ async function send(phone: Phone, searches: readonly Outgoing[]) {
       said = `Sending stopped: ${error instanceof Error ? error.message : String(error)}`;
     }
 
-    // Said only once the game is back on the map, a few seconds on: the button comes back with it, and a press
-    // before then would find the phone still busy and do nothing.
+    // Said only once the game is back on the map, a few seconds on: Send to phone offers a new send with it, and one
+    // pressed before then would find the phone still busy.
     await close().catch(() => undefined);
     sends.cancel = null;
-    sends.set({ said });
+    sends.set({ ...(sends.run ?? { labels, states: null, stopping: false }), said });
   });
 }
 
+/** Where a send stands, in a line: reading, which it is saving, stopping, going back to the map, or what it said. */
+function standing({ states, stopping, said }: Run): string {
+  if (said !== null) {
+    return said;
+  }
+
+  if (states === null) {
+    return 'Reading the game’s favourite searches…';
+  }
+
+  const of = states.filter((state) => state !== 'already').length;
+  const done = states.filter((state) => state === 'added').length;
+
+  if (done === of) {
+    return 'Going back to the map…';
+  }
+
+  return stopping ? 'Stopping once this one is saved…' : `Sending ${done + 1} of ${of}…`;
+}
+
+/** Why a filter cannot be sent, as its row says. */
+const WHY: Record<Unsendable, string> = {
+  everything: 'Needs no search in the game',
+  local: 'The game can’t run this search',
+  untypeable: 'Has a letter the phone can’t type',
+};
+
+/** Where one filter of a send stands, as its row says. */
+const STATE: Record<SendState, string> = {
+  waiting: 'Waiting',
+  already: 'Already there',
+  saving: 'Saving…',
+  added: 'Added',
+};
+
+/** Which face the dialog shows, if any: the filters to pick, or a send's progress. */
+type View = 'shut' | 'picking' | 'progress';
+
 /**
- * The dialog that asks which filters to send: one row apiece in the order the panel draws them, with All above them
- * where there are two or more to tick, and how long the ones ticked will take. One the game cannot take is dimmed and
- * cannot be ticked, so the reader sees which before sending rather than after. A modal `<dialog>` brings the focus trap
- * and Escape, as the saving dialog's does, and a click on the backdrop lands on the dialog itself.
- *
- * `picking` is every key ticked, or null while the dialog is shut, which is what opens and shuts it.
+ * The filters to pick, one row apiece in the order the panel draws them, with All above them where there are two or
+ * more to tick, and how long the ones ticked will take. One the game cannot take is dimmed, cannot be ticked and says
+ * why. `picking` is every key ticked.
  */
-function SendDialog({
+function Picking({
   offered,
   picking,
   onPick,
   onSend,
+  onShut,
 }: {
   offered: readonly Offer[];
-  picking: readonly string[] | null;
-  onPick: (keys: string[] | null) => void;
-  onSend: (keys: string[], searches: Outgoing[]) => void;
+  picking: readonly string[];
+  onPick: (keys: string[]) => void;
+  onSend: (chosen: ReturnType<typeof picked>) => void;
+  onShut: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const takeable = offered.flatMap(({ key, search }) => (search === null ? [] : [key]));
-  const { keys, searches } = picked(offered, picking ?? []);
+  const takeable = offered.flatMap((offer) => (offer.search === null ? [] : [offer.key]));
+  const chosen = picked(offered, picking);
+  const { keys } = chosen;
   const all = takeable.length > 0 && keys.length === takeable.length;
-  const count = searches.length;
+  const count = keys.length;
 
-  // Opened once the rows are drawn, so the focus lands on the first of them rather than on an empty box.
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSend(chosen);
+      }}
+    >
+      <h2 id="sendingLabel">Send to phone</h2>
+      <p class="help">Pick the filters to save as favourite searches in the game.</p>
+      <fieldset class="picks">
+        <legend class="sr">Filters to send</legend>
+        {takeable.length > 1 && (
+          <label class="pick all">
+            <input
+              type="checkbox"
+              checked={all}
+              indeterminate={count > 0 && !all}
+              onChange={(event) => onPick(event.currentTarget.checked ? takeable : [])}
+            />
+            All
+          </label>
+        )}
+        {offered.map((offer) => (
+          <label key={offer.key} class="pick">
+            <input
+              type="checkbox"
+              checked={keys.includes(offer.key)}
+              disabled={offer.search === null}
+              onChange={(event) =>
+                onPick(event.currentTarget.checked ? [...keys, offer.key] : keys.filter((one) => one !== offer.key))
+              }
+            />
+            <span class="name">{offer.label}</span>
+            {offer.search === null && <span class="note">{WHY[offer.why]}</span>}
+          </label>
+        ))}
+      </fieldset>
+      <p class="help">
+        {count === 0
+          ? 'Pick at least one to send.'
+          : `Sends ${plural(count, 'filter', 'filters')}, which takes ${howLong(count)}. Leave the phone alone until it is done.`}
+      </p>
+      <div class="buttons">
+        <button type="button" class="use" onClick={onShut}>
+          Cancel
+        </button>
+        <button type="submit" class="confirm" disabled={count === 0}>
+          Send
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * A send's progress: the filters it sends, each saying where it stands, under a line saying where the send stands.
+ * Hide shuts the dialog and leaves the send running, which Send to phone opens again on; Stop ends it once the save
+ * under way is done.
+ */
+function Progress({ run, onShut }: { run: Run; onShut: () => void }) {
+  const running = run.said === null;
+  const first = useRef<HTMLButtonElement>(null);
+
+  // Send, and then Hide and Stop, go as the buttons change under the focus, which would leave it on nothing.
+  useLayoutEffect(() => first.current?.focus(), [running]);
+
+  return (
+    <div class="progress">
+      <h2 id="sendingLabel">Send to phone</h2>
+      <p class="help" role="status">
+        {standing(run)}
+      </p>
+      <ul class="picks">
+        {run.labels.map((label, at) => {
+          const state = run.states?.[at] ?? 'waiting';
+
+          // Keyed by place, since one of the reader's may share a built-in's name.
+          return (
+            <li key={at} class={`pick ${state}`}>
+              <span class="name">{label}</span>
+              <span class="note">{state === 'waiting' && !running ? 'Not sent' : STATE[state]}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <div class="buttons">
+        {running ? (
+          <>
+            <button ref={first} type="button" class="use" onClick={onShut}>
+              Hide
+            </button>
+            <button type="button" class="confirm" disabled={run.stopping} onClick={() => sends.stop()}>
+              Stop
+            </button>
+          </>
+        ) : (
+          <button ref={first} type="button" class="confirm" onClick={onShut}>
+            Close
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Send to phone's dialog, showing `view`. A modal `<dialog>` brings the focus trap and Escape, as the saving dialog's
+ * does, and a click on the backdrop lands on the dialog itself. Shutting it never stops a send.
+ */
+function SendDialog({ view, onShut, children }: { view: View; onShut: () => void; children: ComponentChildren }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  // Opened once its face is drawn, so the focus lands on the first thing in it rather than on an empty box.
   useLayoutEffect(() => {
     const shown = dialog.current;
 
-    if (picking !== null && shown?.open === false) {
+    if (view !== 'shut' && shown?.open === false) {
       shown.showModal();
-    } else if (picking === null && shown?.open === true) {
+    } else if (view === 'shut' && shown?.open === true) {
       shown.close();
     }
-  }, [picking]);
+  }, [view]);
 
   return (
     <dialog
@@ -184,63 +365,12 @@ function SendDialog({
       aria-labelledby="sendingLabel"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
-          onPick(null);
+          onShut();
         }
       }}
-      onClose={() => onPick(null)}
+      onClose={onShut}
     >
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSend(keys, searches);
-        }}
-      >
-        <h2 id="sendingLabel">Send to phone</h2>
-        <p class="help">Pick the filters to save as favourite searches in the game.</p>
-        <fieldset class="picks">
-          <legend class="sr">Filters to send</legend>
-          {takeable.length > 1 && (
-            <label class="pick all">
-              <input
-                type="checkbox"
-                checked={all}
-                indeterminate={keys.length > 0 && !all}
-                onChange={(event) => onPick(event.currentTarget.checked ? takeable : [])}
-              />
-              All
-            </label>
-          )}
-          {offered.map(({ key, label, search }) => (
-            <label key={key} class="pick">
-              <input
-                type="checkbox"
-                checked={keys.includes(key)}
-                disabled={search === null}
-                onChange={(event) =>
-                  onPick(event.currentTarget.checked ? [...keys, key] : keys.filter((one) => one !== key))
-                }
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <p class="help" hidden={takeable.length === offered.length}>
-          The game can’t take the dimmed ones.
-        </p>
-        <p class="help">
-          {count === 0
-            ? 'Pick at least one to send.'
-            : `Sends ${plural(count, 'filter', 'filters')}, which takes ${howLong(count)}. Leave the phone alone until it is done.`}
-        </p>
-        <div class="buttons">
-          <button type="button" class="use" onClick={() => onPick(null)}>
-            Cancel
-          </button>
-          <button type="submit" class="confirm" disabled={count === 0}>
-            Send
-          </button>
-        </div>
-      </form>
+      {children}
     </dialog>
   );
 }
@@ -259,50 +389,54 @@ export function SendToPhone(shown: Shown) {
 }
 
 /**
- * The button, the send's progress and the dialog, drawn only while a phone is held. Whatever is ticked lives here, so
- * it goes with the phone: a dialog open as the phone is let go does not open itself again when one is held.
+ * The button, where the last send stands and the dialog, drawn only while a phone is held. The dialog's face and what
+ * is ticked live here, so they go with the phone: a dialog open as the phone is let go does not open itself again when
+ * one is held.
  */
 function Sender({ phone, own, hidden, order }: Shown & { phone: Phone }) {
-  const { status, cancel } = useStore(sends);
+  const { run } = useStore(sends);
+  const [view, setView] = useState<View>('shut');
 
-  // The keys ticked while the dialog is open, starting from the last send's, and null while it is shut.
-  const [picking, setPicking] = useState<readonly string[] | null>(null);
+  // The keys ticked while the filters are picked, starting from the last send's.
+  const [picking, setPicking] = useState<readonly string[]>([]);
 
-  const sending = status !== null && 'sending' in status ? status.sending : null;
+  const running = run !== null && run.said === null;
+  const shut = () => setView('shut');
 
   return (
     <>
       <p class="send">
-        {sending === null ? (
-          <button type="button" onClick={() => setPicking(loadPicked())}>
-            📱 Send to phone
-          </button>
-        ) : (
-          <button type="button" onClick={() => cancel?.abort()}>
-            Cancel
-          </button>
-        )}{' '}
-        <span role="status">
-          {sending !== null
-            ? sending.of === 0
-              ? 'Reading the game’s favourite searches…'
-              : `Sending ${sending.done + 1} of ${sending.of}…`
-            : status !== null && 'said' in status
-              ? status.said
-              : ''}
-        </span>
+        <button
+          type="button"
+          onClick={() => {
+            if (!running) {
+              setPicking(loadPicked());
+            }
+
+            setView(running ? 'progress' : 'picking');
+          }}
+        >
+          📱 Send to phone
+        </button>{' '}
+        <span role="status">{run === null ? '' : standing(run)}</span>
       </p>
-      {/* Listed only while it is open, so a page that never sends composes no filter for it. */}
-      <SendDialog
-        offered={picking === null ? [] : offers(own, hidden, order)}
-        picking={picking}
-        onPick={setPicking}
-        onSend={(keys, searches) => {
-          storePicked(keys);
-          setPicking(null);
-          void send(phone, searches);
-        }}
-      />
+      <SendDialog view={view} onShut={shut}>
+        {/* The filters are composed only while they are picked, so a page that never sends composes none for it. */}
+        {view === 'picking' && (
+          <Picking
+            offered={offers(own, hidden, order)}
+            picking={picking}
+            onPick={setPicking}
+            onShut={shut}
+            onSend={({ keys, labels, searches }) => {
+              storePicked(keys);
+              setView('progress');
+              void send(phone, labels, searches);
+            }}
+          />
+        )}
+        {view === 'progress' && run !== null && <Progress run={run} onShut={shut} />}
+      </SendDialog>
     </>
   );
 }

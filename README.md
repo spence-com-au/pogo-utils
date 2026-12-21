@@ -265,14 +265,16 @@ after it goes on the end, and **Sort by name** puts them back.
 **Send to phone** in the Filters panel, while a phone is connected with 📱, opens a list of the filters the panel shows,
 and saves each one you tick as one of the game's favourite searches, named as the panel names it, cut to the 12
 characters the game keeps. It only adds: a search the game already has is skipped, and nothing in the game is removed or
-renamed. A filter Copy cannot copy is dimmed and cannot be ticked, and so is one with a character the phone cannot be
-sent, such as the é in Flabébé. One that searches for nothing, as All Pokémon does, has nothing to send and is not
-listed. The game saves a search from its recent searches, so sending replaces those. It says how long the ones you tick
-will take, up to two minutes a filter, and sends once you press **Send**. What you tick is kept under
-`pogo-utils:search:send`, so the next send starts from it. Leave the game on the map and keep the phone unlocked while
-it runs. It reads the game's screens, so it works only where it was measured: a phone of the Pixel 8 Pro's shape, with
-up to one screen of favourites. [`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
-[`src/search/send.ts`](src/search/send.ts) picks what to send.
+renamed. A filter that cannot be sent is dimmed, cannot be ticked and says why: one that searches for nothing, as All
+Pokémon does, since the game's empty search already finds every Pokémon; one Copy cannot copy; and one with a character
+the phone cannot be sent, such as the é in Flabébé. The game saves a search from its recent searches, so sending
+replaces those. It says how long the ones you tick will take, up to two minutes a filter, and sends once you press
+**Send**. The list then shows where each one stands: already in the game, being saved or added. **Hide** closes it while
+the send carries on, and **Send to phone** opens it again; **Stop** ends the send once the search being saved is in.
+What you tick is kept under `pogo-utils:search:send`, so the next send starts from it. Leave the game on the map and
+keep the phone unlocked while it runs. It reads the game's screens, so it works only where it was measured: a phone of
+the Pixel 8 Pro's shape, with up to one screen of favourites. [`src/tools/search/saved.mts`](src/tools/search/saved.mts)
+walks the game, and [`src/search/send.ts`](src/search/send.ts) picks what to send.
 
 **`filter(Name)` uses one in a search**, so `filter(Apex) & filter(Nundo)` is Apex and Nundo together. It is a
 reference, not a copy: the pill keeps the name, in the box and in the link, and the filter's search is put in its place

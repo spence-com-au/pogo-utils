@@ -22,7 +22,6 @@ const EVERY_BUILT_IN = BUILT_IN_FILTERS.map(({ id }) => id);
 
 test('every shown filter is offered with its search as Copy writes it, named as the panel names it', () => {
   const offered = offers([own('Big ones', 'xxl&shiny')], []);
-  const searching = BUILT_IN_FILTERS.filter(({ query }) => query !== '');
 
   expect(offered).toContainEqual({
     key: ownKey('Big ones'),
@@ -34,16 +33,19 @@ test('every shown filter is offered with its search as Copy writes it, named as 
     label: 'Apex',
     search: { query: 'lugia,ho-oh & shadow,purified & research', name: 'Apex' },
   });
-  expect(offered).toHaveLength(searching.length + 1);
+  expect(offered).toHaveLength(BUILT_IN_FILTERS.length + 1);
 });
 
-test('a filter that searches for nothing is not offered, not even as one the game cannot take', () => {
+test('a filter that searches for nothing is offered with no search, since the game’s empty search finds everything', () => {
   const layout: OwnFilter = { label: 'By species', fragment: toFragment({ ...emptyState(), group: ['species'] }) };
+  const others = EVERY_BUILT_IN.filter((id) => id !== 'allpokemon');
 
-  expect(offers([layout], EVERY_BUILT_IN)).toEqual([]);
-
-  // Nor is one whose search expands to nothing, as a reference to All Pokémon does.
-  expect(offers([own('Everything', 'filter(All Pokémon)')], EVERY_BUILT_IN)).toEqual([]);
+  // So is one whose search expands to nothing, as a reference to All Pokémon does.
+  expect(offers([layout, own('Everything', 'filter(All Pokémon)')], others)).toEqual([
+    { key: 'builtin:allpokemon', label: 'All Pokémon', search: null, why: 'everything' },
+    { key: ownKey('By species'), label: 'By species', search: null, why: 'everything' },
+    { key: ownKey('Everything'), label: 'Everything', search: null, why: 'everything' },
+  ]);
 });
 
 test('a hidden filter is not offered, built-in or the reader’s own', () => {
@@ -56,10 +58,10 @@ test('a filter Copy cannot copy, or adb cannot type, is offered with no search, 
     EVERY_BUILT_IN,
   );
 
-  expect(offered.map(({ label, search }) => [label, search])).toEqual([
-    ['Fairy babies', null],
-    ['Local', null],
-    ['Nidoran ♀', { query: 'shiny', name: null }],
+  expect(offered).toEqual([
+    { key: ownKey('Fairy babies'), label: 'Fairy babies', search: null, why: 'untypeable' },
+    { key: ownKey('Local'), label: 'Local', search: null, why: 'local' },
+    { key: ownKey('Nidoran ♀'), label: 'Nidoran ♀', search: { query: 'shiny', name: null } },
   ]);
 });
 
@@ -76,6 +78,7 @@ test('only the filters picked are sent, in the order offered rather than picked,
 
   expect(picked(offered, keys)).toEqual({
     keys: [ownKey('Big ones'), ownKey('Small ones')],
+    labels: ['Big ones', 'Small ones'],
     searches: [
       { query: 'xxl', name: 'Big ones' },
       { query: 'xxs', name: 'Small ones' },
@@ -88,7 +91,7 @@ test('a pick naming a filter no longer offered drops it, and picking none sends 
 
   expect(picked(offered, [ownKey('Gone'), ownKey('Removed'), 'builtin:apex']).keys).toEqual([]);
   expect(picked(offered, [ownKey('Gone'), ownKey('Big ones')]).keys).toEqual([ownKey('Big ones')]);
-  expect(picked(offered, [])).toEqual({ keys: [], searches: [] });
+  expect(picked(offered, [])).toEqual({ keys: [], labels: [], searches: [] });
 });
 
 test('a search the game holds is compared as Copy would write it', () => {
@@ -127,6 +130,21 @@ test('only what the game does not hold is saved, compared as Copy would write it
   expect(await sendSearches(phone, searches)).toEqual({ added: 1, already: 2, cancelled: false });
   expect(phone.saved).toEqual([['xxl', null]]);
   expect(await sendSearches(phone, searches)).toEqual({ added: 0, already: 3, cancelled: false });
+});
+
+test('progress says which the game holds once read, then each save as it starts and ends', async () => {
+  const told: string[] = [];
+  const searches = ['xxl', 'shiny', 'xxs'].map((query) => ({ query, name: null }));
+
+  await sendSearches(game(['shiny']), searches, { progress: (states) => told.push(states.join(' ')) });
+
+  expect(told).toEqual([
+    'waiting already waiting',
+    'saving already waiting',
+    'added already waiting',
+    'added already saving',
+    'added already added',
+  ]);
 });
 
 test('a cancel pressed during a save lets that save finish and starts no other', async () => {
