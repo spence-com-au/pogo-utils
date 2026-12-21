@@ -409,6 +409,7 @@ body[data-page='search'] {
   .output button.save,
   .output button.guide,
   .naming button.confirm,
+  .sending button.confirm,
   .syntax button.confirm,
   .mon-detail button.confirm {
     min-width: 5.75em;
@@ -432,6 +433,7 @@ body[data-page='search'] {
   .output button.copy:hover:not(:disabled),
   .output button.save:hover:not(:disabled),
   .naming button.confirm:hover:not(:disabled),
+  .sending button.confirm:hover:not(:disabled),
   .syntax button.confirm:hover,
   .mon-detail button.confirm:hover {
     filter: brightness(1.05);
@@ -465,6 +467,7 @@ body[data-page='search'] {
   .output button.save:focus-visible,
   .output button.guide:focus-visible,
   .naming button.confirm:focus-visible,
+  .sending button.confirm:focus-visible,
   .syntax button.confirm:focus-visible,
   .mon-detail button.confirm:focus-visible {
     outline: 2px solid var(--track);
@@ -477,7 +480,8 @@ body[data-page='search'] {
    */
 
   .output button.copy:disabled,
-  .naming button.confirm:disabled {
+  .naming button.confirm:disabled,
+  .sending button.confirm:disabled {
     border-color: var(--border);
     background: transparent;
     color: var(--muted);
@@ -564,57 +568,6 @@ body[data-page='search'] {
     color: var(--muted);
     font: inherit;
     cursor: pointer;
-  }
-
-  .send button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  /**
-   * The filters to pick from before a send, on a line of their own above what the send will take: a pill apiece, drawn
-   * as the buttons beside them are, the picked ones in the accent and the ones the game cannot take dimmed.
-   */
-
-  .send .picks {
-    display: flex;
-    flex-basis: 100%;
-    flex-wrap: wrap;
-    gap: 6px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .send .pick {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 10px 3px 7px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    cursor: pointer;
-  }
-
-  .send .pick:has(:checked) {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .send .pick:has(:disabled) {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  .send .pick input {
-    margin: 0;
-    accent-color: var(--accent);
-    cursor: inherit;
-  }
-
-  .send .dimmed {
-    flex-basis: 100%;
   }
 
   /**
@@ -996,7 +949,70 @@ body[data-page='search'] {
     margin-top: 14px;
   }
 
+  /**
+   * Send to phone's dialog: the naming dialog's box and buttons, around a list of the filters to tick, one row apiece
+   * with All set off above them. The list scrolls rather than the dialog, so Send stays in reach however many filters
+   * the reader has.
+   */
+
+  .sending {
+    width: min(400px, calc(100vw - 32px));
+  }
+
+  .sending h2 {
+    margin: 0 0 4px;
+  }
+
+  .sending .help {
+    margin: 0 0 10px;
+  }
+
+  .sending .picks {
+    display: flex;
+    flex-direction: column;
+    max-height: min(50vh, 360px);
+    margin: 0 0 10px;
+    padding: 4px 0;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .sending .pick {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 12px;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+
+  .sending .pick.all {
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+
+  .sending .pick:has(:disabled) {
+    color: var(--muted);
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .sending .pick input {
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: inherit;
+  }
+
+  .sending .buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
   .naming .buttons button,
+  .sending .buttons button,
   .syntax .buttons button {
     padding: 9px 18px;
   }

@@ -1,10 +1,11 @@
 /**
- * Send to phone, in the Filters panel while a phone is held: each filter the reader picks from those shown there saved
- * as one of the game's favourite searches, unless the game already has it. The walk and Tesseract are loaded only once
- * Send is pressed on a real phone, so a page that never sends loads neither, and the demo phone never does.
+ * Send to phone, in the Filters panel while a phone is held: a dialog listing the filters shown there, and each one the
+ * reader ticks saved as one of the game's favourite searches, unless the game already has it. The walk and Tesseract
+ * are loaded only once Send is pressed on a real phone, so a page that never sends loads neither, and the demo phone
+ * never does.
  */
 
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { Favourites } from '../tools/search/saved.mts';
 import { loadPicked, storePicked, type OwnFilter } from '../search/filters.js';
@@ -141,54 +142,106 @@ async function send(phone: Phone, searches: readonly Outgoing[]) {
 }
 
 /**
- * The filters to pick from before a send, a pill apiece, with All ahead of them where there are two or more to pick.
- * One the game cannot take is drawn dimmed and cannot be picked, so the reader sees which before sending rather than
- * after. `picking` is every key ticked; `onPick` gets the new list.
+ * The dialog that asks which filters to send: one row apiece in the order the panel draws them, with All above them
+ * where there are two or more to tick, and how long the ones ticked will take. One the game cannot take is dimmed and
+ * cannot be ticked, so the reader sees which before sending rather than after. A modal <dialog> brings the focus trap
+ * and Escape, as the saving dialog's does, and a click on the backdrop lands on the dialog itself.
+ *
+ * `picking` is every key ticked, or null while the dialog is shut, which is what opens and shuts it.
  */
-function Picker({
+function SendDialog({
   offered,
   picking,
   onPick,
+  onSend,
 }: {
   offered: readonly Offer[];
-  picking: readonly string[];
-  onPick: (keys: string[]) => void;
+  picking: readonly string[] | null;
+  onPick: (keys: string[] | null) => void;
+  onSend: (keys: string[], searches: Outgoing[]) => void;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const takeable = offered.flatMap(({ key, search }) => (search === null ? [] : [key]));
-  const { keys: ticked } = picked(offered, picking);
-  const all = takeable.length > 0 && ticked.length === takeable.length;
+  const { keys, searches } = picked(offered, picking ?? []);
+  const all = takeable.length > 0 && keys.length === takeable.length;
+  const count = searches.length;
+
+  // Opened once the rows are drawn, so the focus lands on the first of them rather than on an empty box.
+  useLayoutEffect(() => {
+    const shown = dialog.current;
+
+    if (picking !== null && shown?.open === false) {
+      shown.showModal();
+    } else if (picking === null && shown?.open === true) {
+      shown.close();
+    }
+  }, [picking]);
 
   return (
-    <>
-      <fieldset class="picks">
-        <legend class="sr">Filters to send</legend>
-        {takeable.length > 1 && (
-          <label class="pick">
-            <input
-              type="checkbox"
-              checked={all}
-              indeterminate={ticked.length > 0 && !all}
-              onChange={(event) => onPick(event.currentTarget.checked ? takeable : [])}
-            />
-            All
-          </label>
-        )}
-        {offered.map(({ key, label, search }) => (
-          <label key={key} class="pick">
-            <input
-              type="checkbox"
-              checked={search !== null && picking.includes(key)}
-              disabled={search === null}
-              onChange={(event) =>
-                onPick(event.currentTarget.checked ? [...ticked, key] : ticked.filter((one) => one !== key))
-              }
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-      {takeable.length < offered.length && <span class="dimmed">The game can’t take the dimmed ones.</span>}
-    </>
+    <dialog
+      ref={dialog}
+      class="modal sending"
+      aria-labelledby="sendingLabel"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onPick(null);
+        }
+      }}
+      onClose={() => onPick(null)}
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSend(keys, searches);
+        }}
+      >
+        <h2 id="sendingLabel">Send to phone</h2>
+        <p class="help">Pick the filters to save as favourite searches in the game.</p>
+        <fieldset class="picks">
+          <legend class="sr">Filters to send</legend>
+          {takeable.length > 1 && (
+            <label class="pick all">
+              <input
+                type="checkbox"
+                checked={all}
+                indeterminate={keys.length > 0 && !all}
+                onChange={(event) => onPick(event.currentTarget.checked ? takeable : [])}
+              />
+              All
+            </label>
+          )}
+          {offered.map(({ key, label, search }) => (
+            <label key={key} class="pick">
+              <input
+                type="checkbox"
+                checked={keys.includes(key)}
+                disabled={search === null}
+                onChange={(event) =>
+                  onPick(event.currentTarget.checked ? [...keys, key] : keys.filter((one) => one !== key))
+                }
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        <p class="help" hidden={takeable.length === offered.length}>
+          The game can’t take the dimmed ones.
+        </p>
+        <p class="help">
+          {count === 0
+            ? 'Pick at least one to send.'
+            : `Sends ${plural(count, 'filter', 'filters')}, which takes ${howLong(count)}. Leave the phone alone until it is done.`}
+        </p>
+        <div class="buttons">
+          <button type="button" class="use" onClick={() => onPick(null)}>
+            Cancel
+          </button>
+          <button type="submit" class="confirm" disabled={count === 0}>
+            Send
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 
@@ -204,7 +257,7 @@ export function SendToPhone({
   const phone = usePhone();
   const { status, cancel } = useStore(sends);
 
-  // The keys ticked while the reader picks what to send, from the last send's pick, and null while they are not.
+  // The keys ticked while the dialog is open, starting from the last send's, and null while it is shut.
   const [picking, setPicking] = useState<readonly string[] | null>(null);
 
   if (phone === null) {
@@ -213,58 +266,39 @@ export function SendToPhone({
 
   const sending = status !== null && 'sending' in status ? status.sending : null;
 
-  // Picked first, and asked, since a send takes the phone over for minutes.
-  if (picking !== null && sending === null) {
-    const offered = offers(own, hidden, order);
-    const { keys, searches } = picked(offered, picking);
-    const count = searches.length;
-
-    return (
-      <div class="send">
-        <Picker offered={offered} picking={picking} onPick={setPicking} />
-        <span>
-          {count === 0
-            ? 'Pick the filters to send.'
-            : `Sends ${plural(count, 'filter', 'filters')} to the game, which takes ${howLong(count)}. Leave the phone alone until it is done.`}
-        </span>
-        <button
-          type="button"
-          disabled={count === 0}
-          onClick={() => {
-            storePicked(keys);
-            setPicking(null);
-            void send(phone, searches);
-          }}
-        >
-          Send
-        </button>
-        <button type="button" onClick={() => setPicking(null)}>
-          Not now
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <p class="send">
-      {sending === null ? (
-        <button type="button" onClick={() => setPicking(loadPicked())}>
-          📱 Send to phone
-        </button>
-      ) : (
-        <button type="button" onClick={() => cancel?.abort()}>
-          Cancel
-        </button>
-      )}{' '}
-      <span role="status">
-        {sending !== null
-          ? sending.of === 0
-            ? 'Reading the game’s favourite searches…'
-            : `Sending ${sending.done + 1} of ${sending.of}…`
-          : status !== null && 'said' in status
-            ? status.said
-            : ''}
-      </span>
-    </p>
+    <>
+      <p class="send">
+        {sending === null ? (
+          <button type="button" onClick={() => setPicking(loadPicked())}>
+            📱 Send to phone
+          </button>
+        ) : (
+          <button type="button" onClick={() => cancel?.abort()}>
+            Cancel
+          </button>
+        )}{' '}
+        <span role="status">
+          {sending !== null
+            ? sending.of === 0
+              ? 'Reading the game’s favourite searches…'
+              : `Sending ${sending.done + 1} of ${sending.of}…`
+            : status !== null && 'said' in status
+              ? status.said
+              : ''}
+        </span>
+      </p>
+      {/* Listed only while it is open, so a page that never sends composes no filter for it. */}
+      <SendDialog
+        offered={picking === null ? [] : offers(own, hidden, order)}
+        picking={picking}
+        onPick={setPicking}
+        onSend={(keys, searches) => {
+          storePicked(keys);
+          setPicking(null);
+          void send(phone, searches);
+        }}
+      />
+    </>
   );
 }
