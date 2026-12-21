@@ -295,7 +295,7 @@ function Picking({
 /**
  * A send's progress: the filters it sends, each saying where it stands, under a line saying where the send stands.
  * Hide shuts the dialog and leaves the send running, which Send to phone opens again on; Stop ends it once the save
- * under way is done.
+ * under way is done. Close submits the `method="dialog"` form, which shuts the dialog as Escape does.
  */
 function Progress({ run, onShut }: { run: Run; onShut: () => void }) {
   const running = run.said === null;
@@ -305,7 +305,7 @@ function Progress({ run, onShut }: { run: Run; onShut: () => void }) {
   useLayoutEffect(() => first.current?.focus(), [running]);
 
   return (
-    <div class="progress">
+    <form method="dialog">
       <h2 id="sendingLabel">Send to phone</h2>
       <p class="help" role="status">
         {standing(run)}
@@ -334,12 +334,12 @@ function Progress({ run, onShut }: { run: Run; onShut: () => void }) {
             </button>
           </>
         ) : (
-          <button ref={first} type="button" class="confirm" onClick={onShut}>
+          <button ref={first} class="confirm">
             Close
           </button>
         )}
       </div>
-    </div>
+    </form>
   );
 }
 

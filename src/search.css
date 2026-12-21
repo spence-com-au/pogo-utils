@@ -954,15 +954,11 @@ body[data-page='search'] {
    * Send to phone's dialog: the naming dialog's box and buttons, around a list of the filters, one row apiece. While
    * they are picked, All is set off above them and one that cannot be sent is muted with why beside it; while a send
    * runs, each says where it stands. The list scrolls rather than the dialog, so the buttons stay in reach however many
-   * filters the reader has. The progress face is no form, so it takes the form's padding itself.
+   * filters the reader has. Only a row being picked is a label, and so clickable.
    */
 
   .sending {
     width: min(400px, calc(100vw - 32px));
-  }
-
-  .sending .progress {
-    padding: 16px;
   }
 
   .sending h2 {
@@ -994,7 +990,7 @@ body[data-page='search'] {
     font-size: 13.5px;
   }
 
-  .sending form .pick {
+  .sending fieldset .pick {
     cursor: pointer;
   }
 
