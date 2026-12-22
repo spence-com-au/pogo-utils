@@ -107,6 +107,9 @@ async function loadEventIndex(): Promise<EventIndex> {
   const { events } = eventStore;
 
   return {
+    eventNames: new Map(events.map((event) => [event.eventID, event.name])),
+    renamedTo: new Map(events.flatMap((event) => event.renamedFrom.map((old) => [old, event.eventID] as const))),
+
     /*
      * Read once the store has loaded, which is when it moves a dismissal from a renamed event's old ID onto the new one
      * the GPX files already name. Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal
@@ -114,8 +117,6 @@ async function loadEventIndex(): Promise<EventIndex> {
      * which a fresh read would miss. The reload also picks up changes made by another tab.
      */
     dismissedEvents: eventStore.reloadPrefs().dismissed,
-    eventNames: new Map(events.map((event) => [event.eventID, event.name])),
-    renamedTo: new Map(events.flatMap((event) => event.renamedFrom.map((old) => [old, event.eventID] as const))),
   };
 }
 
