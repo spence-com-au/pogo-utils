@@ -150,6 +150,9 @@ export class Pokedex {
    */
   readonly menuTaps: (string | null)[] = [];
 
+  /** The captures handed over, a screenshot apiece, for the main menu while it is still opening, before the menu. */
+  readonly opening: string[] = [];
+
   /** How many of the swipes on to the next entry carry the phone two entries on, as one made too hard can. */
   skips = 0;
 
@@ -204,7 +207,9 @@ export class Pokedex {
     const [command, ...rest] = args;
 
     if (command === 'shell' && rest.join(' ') === 'screencap') {
-      return { status: 0, out: screencap(this.#shown()) };
+      const opening = this.screen === 'menu' ? this.opening.shift() : undefined;
+
+      return { status: 0, out: screencap(opening ?? this.#shown()) };
     }
 
     this.calls.push(args.join(' '));

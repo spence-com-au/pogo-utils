@@ -15,6 +15,9 @@
  *     --before       shoot master at https://spence.com.au/pogo-utils/ rather than the local build
  *     --demo         hold the demo phone first, so the page has Your Pokémon to show and no real account
  *     --search TEXT  type TEXT into the Search box and leave it as pills (Search page only)
+ *     --open PANEL   press PANEL's fold button open where it is folded, as `--open filters` for the Search page's
+ *                    Filters panel; given again for another panel. A panel the page has none of is refused, naming
+ *                    the ones it has
  *     --name NAME    the files' name, letters, digits and dashes; the page's name by default
  *     --out DIR      where the files go, made if missing; a pogo-utils-shots directory under the system's
  *                    temporary directory by default, never the checkout
@@ -27,7 +30,7 @@
  */
 
 import { said } from '../src/errors.ts';
-import { DEPLOYED, LOCALE, plan, SIZES, ZONE, type Shot } from '../src/tools/shot/plan.mts';
+import { DEPLOYED, foldOf, LOCALE, plan, SIZES, ZONE, type Shot } from '../src/tools/shot/plan.mts';
 import { usageOf } from '../src/core/node/usage.mts';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -120,6 +123,33 @@ async function search(page: Page, text: string) {
   await page.locator('#query').waitFor({ state: 'hidden', timeout: WAIT });
 }
 
+/** The panels the page draws a fold button for, by the name `--open` takes. */
+const PANELS = `[...document.querySelectorAll('button.fold[aria-controls$="Body"]')]
+  .map((fold) => fold.getAttribute('aria-controls').slice(0, -'Body'.length))`;
+
+/**
+ * Open `panel` by pressing its fold button, as a reader would, unless it is open already, when a press would fold it.
+ * A page drawn without the panel is refused rather than shot folded.
+ */
+async function open(page: Page, panel: string) {
+  const fold = page.locator(foldOf(panel));
+
+  if ((await fold.count()) === 0) {
+    const panels = (await page.evaluate(PANELS)) as string[];
+
+    throw new Error(
+      `the page has no panel called ${JSON.stringify(panel)}` +
+        (panels.length === 0 ? ', nor any other to open' : `, only ${panels.join(', ')}`),
+    );
+  }
+
+  if ((await fold.getAttribute('aria-expanded')) === 'false') {
+    await fold.click();
+  }
+
+  await page.locator(`${foldOf(panel)}[aria-expanded="true"]`).waitFor({ timeout: WAIT });
+}
+
 /*
  * Every picture on the page loaded and decoded before the shot, and two frames drawn after, a picture that cannot load
  * being left as the page leaves it. The network going quiet is not enough: a sprite is a lazy `<img>`, which a card
@@ -153,7 +183,7 @@ async function shoot(
   browser: Browser,
   shot: Shot,
   out: string,
-  options: { demo: boolean; search?: string; dark: boolean; full: boolean },
+  options: { demo: boolean; search?: string; open: string[]; dark: boolean; full: boolean },
 ) {
   const { width, height, mobile } = SIZES[shot.size];
   const context = await browser.newContext({
@@ -178,6 +208,10 @@ async function shoot(
       await search(page, options.search);
     }
 
+    for (const panel of options.open) {
+      await open(page, panel);
+    }
+
     await page.waitForLoadState('networkidle', { timeout: WAIT });
     await page.evaluate(PAINTED);
 
@@ -198,6 +232,7 @@ async function run() {
       before: { type: 'boolean', default: false },
       demo: { type: 'boolean', default: false },
       search: { type: 'string' },
+      open: { type: 'string', multiple: true, default: [] },
       name: { type: 'string' },
       out: { type: 'string', default: join(tmpdir(), 'pogo-utils-shots') },
       dark: { type: 'boolean', default: false },
@@ -216,8 +251,9 @@ async function run() {
   const route = positionals[0] ?? (options.search === undefined ? '' : 'search');
   const state = options.before ? 'before' : 'after';
 
-  // Planned against the deployed address first, which refuses a bad route or name before anything is started.
+  // Planned against the deployed address first, which refuses a bad route, name or panel before anything is started.
   plan({ base: DEPLOYED, route, name: options.name, state, dark: options.dark });
+  options.open.forEach(foldOf);
 
   if (options.search !== undefined && !/^#?\/?search(\?|$)/.test(route)) {
     throw new Error('--search types into the Search box, which only the search route has');

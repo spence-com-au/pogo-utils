@@ -3,7 +3,7 @@
  * whether the main menu is up, whether a tap on the menu's button left the map as it was, a step from the map towards
  * the menu, and bringing the game to the front where it is not already there. Runs in Node and in the browser alike,
  * reaching the phone only through a `Device`. The reads take what OCR read off a screen; only the step reads one
- * itself, the screen its tap left.
+ * itself, the screen its tap left once it has settled.
  */
 
 import { Device } from '../../core/adb.mts';
@@ -11,7 +11,7 @@ import { type Config, type Point } from './config.mts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { crop, difference, luminance, median, rgb, type Image } from '../../core/png.mts';
 import { laterOf } from './pokedex.mts';
-import { SCROLL_STRIP } from './scroll.mts';
+import { SCROLL_STRIP, settled } from './scroll.mts';
 
 /**
  * A button only a dialog over a detail screen carries: `CANCEL` on the power-up sheet, `YES` on the evolve prompt. The
@@ -133,7 +133,8 @@ export interface MenuStep {
  * its LATER, since it takes the menu's tap and does nothing with it (#1046); a dialog is closed with Back; and
  * otherwise the Poké Ball is tapped. A tap that left the button as it was was dropped, and the walk's next step taps
  * again (#1058); one that opened something else, as the stop a walking avatar carries under the Poké Ball, leaves a
- * screen whose controls nothing here knows, and every further tap there would be a guess, so it fails.
+ * screen whose controls nothing here knows, and every further tap there would be a guess, so it fails. Both are judged
+ * once the screen has settled, since a menu still opening reads as neither the menu nor the map it left (#1886).
  *
  * Answers once its one move is made; the walk looks again and takes the next step from what it sees.
  */
@@ -162,7 +163,7 @@ export async function towardsMenu(
 
   await step.tap([step.mainMenu[0] * image.width, step.mainMenu[1] * image.height]);
 
-  const after = await device.screenshot();
+  const after = await settled(device);
 
   if (step.isMenu(await ocr(after))) {
     return;

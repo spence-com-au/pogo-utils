@@ -140,9 +140,10 @@ test('a cancel pressed while the favourites are read sends nothing and says it w
 });
 
 test('a send says how long it takes at most, longer the more it sends', () => {
-  const minutes = (count: number) => Number(/\d+/.exec(howLong(count))?.[0] ?? 1);
+  const minutes = (count: number) => Number(/\d+/.exec(howLong(count))?.[0]);
 
-  expect(howLong(0)).toBe('about a minute');
+  // The read of every favourite the game holds is counted however few are sent.
+  expect(howLong(0)).toBe('about 2 minutes');
   expect(howLong(10)).toMatch(/^about \d+ minutes$/);
   expect(minutes(20)).toBeGreaterThan(minutes(10));
 });
