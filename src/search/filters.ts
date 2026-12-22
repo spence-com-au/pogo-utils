@@ -424,8 +424,18 @@ export function referenceTo(builtIn: BuiltInFilter, own: readonly OwnFilter[]): 
     return null;
   }
 
-  return group('all', [{ kind: 'atom', name: FILTER, value: builtIn.label, negated: false }]);
+  return reference(builtIn.label);
 }
+
+/**
+ * What pressing one of the reader's own filters puts in the box: its search, for the reader to change, or
+ * `filter(Name)` for one that only lays the finds out, which would otherwise leave the box with no pill to say what it
+ * holds.
+ */
+export const ownPressed = (label: string, tree: Node): Node =>
+  isGroup(tree) && tree.parts.length === 0 && referable(label) ? reference(label) : tree;
+
+const reference = (label: string): Node => group('all', [{ kind: 'atom', name: FILTER, value: label, negated: false }]);
 
 /**
  * A `filter(…)` pill opened up into the search it names, ruled out where the pill was, for the reader to change. One

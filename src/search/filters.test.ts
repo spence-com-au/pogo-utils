@@ -31,6 +31,7 @@ import {
   opened,
   ORDER_KEY,
   ownKey,
+  ownPressed,
   OWN_FILTERS_KEY,
   referable,
   referenceTo,
@@ -693,6 +694,13 @@ test('a built-in that searches for nothing is pressed as its pill all the same, 
   expect(every && referenceTo(every, [])).toEqual(treeOf('filter(All Pokémon)'));
   expect(every && builtInTree(every)).toEqual(emptyTree());
   expect(copied('filter(All Pokémon) & shiny')).toBe('shiny');
+});
+
+test('one of the reader’s pressed is its search, or its pill where it only lays the finds out', () => {
+  const byFamily = fromFragment(toFragment({ ...emptyState(), group: ['family'] }));
+
+  expect(ownPressed('Shiny', treeOf('shiny'))).toEqual(treeOf('shiny'));
+  expect(ownPressed('By family', byFamily.tree)).toEqual(treeOf('filter(By family)'));
 });
 
 test('a built-in that shares a name with one of the reader’s is pressed as its search, which the pill would not find', () => {
