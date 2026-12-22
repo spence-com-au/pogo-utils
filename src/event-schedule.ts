@@ -27,6 +27,9 @@ export interface ParsedEvent {
 
   /** When the event was first vended, or null for one not yet stamped — see `StampedEvent`. */
   added: Date | null;
+
+  /** The IDs the event was listed under before, empty for one never renamed — see `StampedEvent`. */
+  renamedFrom: readonly string[];
 }
 
 export type StatusKind = 'active' | 'upcoming' | 'tbd' | 'ended';
@@ -388,6 +391,7 @@ function normalise(raw: readonly StampedEvent[]): ParsedEvent[] {
     end: parseDate(e.end),
     startHasZone: typeof e.start === 'string' && HAS_ZONE.test(e.start),
     added: parseDate(e.added ?? null),
+    renamedFrom: e.renamedFrom ?? [],
   }));
 }
 

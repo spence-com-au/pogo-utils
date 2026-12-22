@@ -42,10 +42,15 @@ type RouteEntry = Route & { id: string; line: L.Polyline; distance: number };
 type CityEntry = Waypoint & { id: string; marker: L.CircleMarker };
 
 /** Everything read off the files, and the names for the events they were added for. */
-interface Loaded {
+interface Loaded extends EventIndex {
   routes: readonly RouteEntry[];
   cities: readonly CityEntry[];
+}
+
+/** Each event's name by its `eventID`, and each ID an event was renamed from, mapped to the one it now has. */
+interface EventIndex {
   eventNames: ReadonlyMap<string, string>;
+  renamedTo: ReadonlyMap<string, string>;
 }
 
 /** One file that could not be read, and why. */
@@ -79,15 +84,21 @@ async function loadGpxFile(file: string): Promise<{ routes: Route[]; waypoints: 
 
 /**
  * The name to show for a `<pgr:event>`, which the files record only by `eventID`, read from the same merged list the
- * Events page draws, so an override's name wins here as it does there.
+ * Events page draws, so an override's name wins here as it does there. And the ID a renamed event has now, for a link
+ * that names one it had before.
  *
  * A load that fails leaves every entry naming its event by ID, which reads well enough and still links to the right
  * place, so a missing calendar is not worth withholding a page of routes over.
  */
-async function loadEventNames(): Promise<ReadonlyMap<string, string>> {
+async function loadEventIndex(): Promise<EventIndex> {
   await eventStore.ensureLoaded();
 
-  return new Map(eventStore.events.map((event) => [event.eventID, event.name]));
+  const { events } = eventStore;
+
+  return {
+    eventNames: new Map(events.map((event) => [event.eventID, event.name])),
+    renamedTo: new Map(events.flatMap((event) => event.renamedFrom.map((old) => [old, event.eventID] as const))),
+  };
 }
 
 /**
@@ -343,7 +354,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       // Started alongside the GPX files rather than ahead of them: the names are only labels, so every file fetch would
       // otherwise queue behind this one.
-      const names = loadEventNames();
+      const indexed = loadEventIndex();
 
       /*
        * One bad file does not hide the others, but it is still reported. Each outcome is caught inside its own callback
@@ -409,13 +420,13 @@ export default function MapPage({ query: fragment }: { query: string }) {
         }
       }
 
-      const eventNames = await names;
+      const index = await indexed;
 
       if (!live) {
         return;
       }
 
-      const read: Loaded = { routes, cities, eventNames };
+      const read: Loaded = { routes, cities, ...index };
 
       loadedRef.current = read;
       setUnreachable(missing);
@@ -595,11 +606,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * Returns whether it moved the map, which is what lets the initial fit happen only when no event claimed the view.
    */
   function focusEvent(against: Loaded): boolean {
-    const id = pending.current;
+    const asked = pending.current;
 
-    if (id === null) {
+    if (asked === null) {
       return false;
     }
+
+    // A link written before a rename, as an `events.ics` a calendar has not refreshed, names the event's old ID, where
+    // the vend has since pointed the files' references at its new one.
+    const id = against.renamedTo.get(asked) ?? asked;
 
     const routes = against.routes.filter((route) => route.event === id);
     const places = against.cities.filter((city) => city.event === id);

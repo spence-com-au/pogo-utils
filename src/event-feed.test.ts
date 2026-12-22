@@ -15,12 +15,13 @@ import {
   ended,
   HAS_ZONE,
   prunable,
-  renamedStamps,
+  renames,
   routeSummary,
   stamp,
   stampsOf,
   vendable,
   webLink,
+  withRenames,
 } from './event-feed.js';
 import { testEveryZone } from './testing/zones.js';
 
@@ -332,7 +333,7 @@ test('stamp keeps an event its stamp, carries one it knows, and gives the rest t
  * pair either way, a newly listed event on a dropped one's day but of another type and an undated pair, whose `null`
  * dates every undated event shares.
  */
-test('renamedStamps carries a stamp only to the one new event in the slot a dropped one leaves', () => {
+test('renames pairs a dropped event only with the one new event in the slot it leaves', () => {
   const slot = { eventType: 'max-battles', start: '2027-01-23T14:00:00.000', end: '2027-01-23T17:00:00.000' };
   const twin = { eventType: 'raid-day', start: '2027-02-01T00:00:00.000', end: '2027-02-01T23:59:00.000' };
   const undated = { eventType: 'event', start: null, end: null };
@@ -352,9 +353,32 @@ test('renamedStamps carries a stamp only to the one new event in the slot a drop
     { eventID: 'same-day-other-type', ...slot, eventType: 'community-day' },
   ];
 
-  expect(renamedStamps(previous, vended)).toEqual(
-    new Map([['gigantamax-toxtricity-max-battle-day-2027', '2026-11-10T04:18:09.675Z']]),
-  );
+  expect(renames(previous, vended)).toEqual(new Map([['gigantamax-toxtricity-max-battle-day-2027', previous[0]]]));
+});
+
+/**
+ * A rename appends the old ID to whatever the old entry had been renamed from, an entry the feed still lists keeps its
+ * own, and one never renamed is left without the field.
+ */
+test('withRenames gives an event every ID it was listed under before, and leaves the rest alone', () => {
+  const placeholder = { eventID: 'max-battle-day-2027', renamedFrom: ['unannounced-2027'] };
+  const previous = [placeholder, { eventID: 'kept', renamedFrom: ['kept-placeholder'] }, { eventID: 'plain' }];
+  const renamed = new Map([['gigantamax-toxtricity-max-battle-day-2027', placeholder]]);
+
+  expect(
+    withRenames(
+      [{ eventID: 'gigantamax-toxtricity-max-battle-day-2027' }, { eventID: 'kept' }, { eventID: 'plain' }],
+      previous,
+      renamed,
+    ),
+  ).toEqual([
+    {
+      eventID: 'gigantamax-toxtricity-max-battle-day-2027',
+      renamedFrom: ['unannounced-2027', 'max-battle-day-2027'],
+    },
+    { eventID: 'kept', renamedFrom: ['kept-placeholder'] },
+    { eventID: 'plain' },
+  ]);
 });
 
 /** An unstamped entry has nothing to carry, so `stampsOf` leaves it out rather than mapping its ID to nothing. */

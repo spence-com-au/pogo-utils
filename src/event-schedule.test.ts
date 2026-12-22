@@ -53,6 +53,7 @@ const parsed = (over: Partial<ParsedEvent>): ParsedEvent => ({
   end: null,
   startHasZone: false,
   added: null,
+  renamedFrom: [],
   ...over,
 });
 

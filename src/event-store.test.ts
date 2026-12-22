@@ -98,6 +98,38 @@ test('acknowledging folds into the instant once nothing earlier is still new', a
   expect(stored()).toEqual({ through: Date.parse(day(3)), ids: [] });
 });
 
+/**
+ * The case the carried stamp alone misses: `b` still new holds the instant back, so the placeholder `p` is seen by its
+ * ID and nothing else. It is hidden too, and both follow it to the ID it is renamed to.
+ */
+test('a placeholder seen or hidden by its ID stays so once it is renamed', async () => {
+  const { store, source } = storeOver([feedEvent('a', { added: day(1) })]);
+
+  await store.load();
+  source.feed = [
+    feedEvent('a', { added: day(1) }),
+    feedEvent('b', { added: day(2) }),
+    feedEvent('p', { added: day(3) }),
+  ];
+  await store.load();
+
+  store.acknowledge([{ eventID: 'p' }]);
+  store.prefs.dismissed.add('p');
+  store.commit('dismissed');
+  expect(stored()).toEqual({ through: Date.parse(day(1)), ids: ['p'] });
+
+  source.feed = [
+    feedEvent('a', { added: day(1) }),
+    feedEvent('b', { added: day(2) }),
+    feedEvent('revealed', { added: day(3), renamedFrom: ['p'] }),
+  ];
+  await store.load();
+
+  expect(ids(store)).toEqual(['b']);
+  expect(stored()).toEqual({ through: Date.parse(day(1)), ids: ['revealed'] });
+  expect(loadPrefs().dismissed).toEqual(new Set(['revealed']));
+});
+
 /** An event the vend has yet to stamp is seen by its ID, the way every event was before there were stamps. */
 test('an unstamped event is recorded by ID, and folds once it is stamped', async () => {
   const { store, source } = storeOver([feedEvent('a', { added: day(1) })], [feedEvent('local')]);

@@ -8,7 +8,10 @@
  *
  * The clock is read only for an event this repository has never vended, so an unchanged file after a run still means
  * the feed has not moved. `vendable` is what makes that true of a list re-scraped every ten minutes, and `stamp`
- * carrying each `added` forward is what keeps it true of the stamps, across a rename as `renamedStamps` reads one.
+ * carrying each `added` forward is what keeps it true of the stamps.
+ *
+ * A rename, as `renames` reads one, takes the old entry's stamp and `renamedFrom`, and every `<pgr:event>` naming the
+ * old ID is rewritten to name the new one.
  *
  * It stamps `data/events.json` too, whose entries are written by hand and land without one. That is the vend's job
  * rather than the author's for the reason `stamp` gives, and why the Vend workflow runs on a push to that file.
@@ -20,28 +23,41 @@
 import {
   datesOf,
   LOCAL_EVENTS,
-  renamedStamps,
+  renames,
   stamp,
   stampsOf,
   UPSTREAM_URL,
   vendable,
   VENDED_EVENTS,
+  withRenames,
   type StampedEvent,
 } from '../src/event-feed.ts';
 import { httpStatus } from '../src/core/fetch-ok.mts';
-import { eventRefs, gpxSources, parseGpx } from '../src/gpx-source.mts';
+import { eventRefs, gpxSources, parseGpx, renameRefs } from '../src/gpx-source.mts';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import prettier from 'prettier';
 
 const readEvents = (path: string): StampedEvent[] => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : []);
+
+/**
+ * `list` written through Prettier, because `prettier --check .` reads both files like any other, `data/` being no
+ * part of `.prettierignore`. Formatted here rather than left to a formatter run so that the workflow commits what it
+ * generated, and from the indented form so each entry keeps a line per field, as Prettier keeps an object it finds
+ * already broken: what it changes is a short `renamedFrom`, which it puts on one line.
+ */
+async function writeEvents(path: string, list: readonly StampedEvent[]) {
+  const options = await prettier.resolveConfig(path);
+
+  writeFileSync(path, await prettier.format(JSON.stringify(list, null, 2), { ...options, filepath: path }));
+}
 
 const previous = readEvents(VENDED_EVENTS);
 const local = readEvents(LOCAL_EVENTS);
 
 // Read before anything is written, since a GPX file that will not parse throws. Thrown after the event feed copy was
 // rewritten, it would lose the only list adoption can take a dropped event from, and no later run could adopt it.
-const referenced = new Set(
-  gpxSources().flatMap(({ contents }) => eventRefs(parseGpx(contents)).map((ref) => ref.eventID)),
-);
+const sources = gpxSources().map((source) => ({ ...source, refs: eventRefs(parseGpx(source.contents)) }));
+const referenced = new Set(sources.flatMap(({ refs }) => refs.map((ref) => ref.eventID)));
 
 const now = new Date();
 
@@ -59,27 +75,49 @@ if (!res.ok) {
 // release it dateless, which `ended` never reads as over, so the prune would never take it or the references to it.
 // A rename's stamp is spread first, so one its new ID already carries wins.
 const feed = vendable(await res.json(), new Map([...datesOf(local.filter((ev) => ev.adopted)), ...datesOf(previous)]));
-const renamed = renamedStamps(previous, feed);
-const events = stamp(feed, new Map([...renamed, ...stampsOf(local), ...stampsOf(previous)]), now);
+const renamed = renames(previous, feed);
+const events = stamp(
+  withRenames(feed, previous, renamed),
+  new Map([
+    ...stampsOf([...renamed].map(([eventID, old]) => ({ ...old, eventID }))),
+    ...stampsOf(local),
+    ...stampsOf(previous),
+  ]),
+  now,
+);
 
-// Two-space and newline-terminated because `prettier --check .` reads this file like any other, `data/` being no part
-// of `.prettierignore`. Written by hand rather than left to a formatter run so that the workflow commits what it
-// generated.
-writeFileSync(VENDED_EVENTS, `${JSON.stringify(events, null, 2)}\n`);
+// Every rewrite worked out before anything is written, so a reference `renameRefs` refuses leaves the tree as it was.
+const renamedTo = new Map([...renamed].map(([to, old]) => [old.eventID, to]));
+const rewrites = sources.flatMap(({ fileName, contents, refs }) => {
+  const renamings = refs.flatMap(({ element, eventID }) => {
+    const to = renamedTo.get(eventID);
+
+    return to ? [{ element, to }] : [];
+  });
+
+  return renamings.length > 0 ? [{ fileName, contents: renameRefs(contents, renamings), count: renamings.length }] : [];
+});
+
+await writeEvents(VENDED_EVENTS, events);
 console.log(`${VENDED_EVENTS}: ${events.length} events`);
 
-if (renamed.size > 0) {
-  console.log(`${VENDED_EVENTS}: carried the stamp of a renamed event to ${[...renamed.keys()].join(', ')}`);
+for (const [to, old] of renamed) {
+  console.log(`${VENDED_EVENTS}: ${old.eventID} renamed ${to}`);
+}
+
+for (const { fileName, contents, count } of rewrites) {
+  writeFileSync(fileName, contents);
+  console.log(`${fileName}: pointed ${count} reference(s) at a renamed event`);
 }
 
 /**
- * The feed events a GPX entry names that the feed has just dropped, as the previous copy had them. The feed drops an
- * event once it is over, and sometimes before, as a rename does, and `validate-gpx.mts` refuses a reference to an
- * event neither list has, so leaving one behind would fail every deploy until the file was edited by hand. Adopted
- * into `data/events.json` instead, the event is the prune's like any other: gone once it is over, and its references
- * with it, a temporary entry whole. The previous copy's dates are what `vendable` carries forward when upstream blanks
- * them, so the adopted entry is taken with the dates it ran — or none, for an event the feed never dated, which
- * `prunable` reads as over already.
+ * The feed events a GPX entry names that the feed has just dropped, as the previous copy had them, other than a rename,
+ * whose references now name the new ID. The feed drops an event once it is over, and sometimes before, and
+ * `validate-gpx.mts` refuses a reference to an event neither list has, so leaving one behind would fail every deploy
+ * until the file was edited by hand. Adopted into `data/events.json` instead, the event is the prune's like any other:
+ * gone once it is over, and its references with it, a temporary entry whole. The previous copy's dates are what
+ * `vendable` carries forward when upstream blanks them, so the adopted entry is taken with the dates it ran — or none,
+ * for an event the feed never dated, which `prunable` reads as over already.
  *
  * Marked `adopted` so that it is released, removed again, once the feed lists it anew: left in place it would override
  * the feed's entry for the rest of the event's life, hiding any reschedule or rename upstream makes.
@@ -89,7 +127,10 @@ const released = local.filter((ev) => ev.adopted && vendedNow.has(ev.eventID)).m
 const kept = local.filter((ev) => !released.includes(ev.eventID));
 const localIds = new Set(kept.map(({ eventID }) => eventID));
 const adopted = previous
-  .filter(({ eventID }) => referenced.has(eventID) && !localIds.has(eventID) && !vendedNow.has(eventID))
+  .filter(
+    ({ eventID }) =>
+      referenced.has(eventID) && !renamedTo.has(eventID) && !localIds.has(eventID) && !vendedNow.has(eventID),
+  )
   .map((ev): StampedEvent => ({ ...ev, adopted: true }));
 
 // An override takes the stamp of the feed entry it replaces, for the same reason. Written only when something was
@@ -97,7 +138,7 @@ const adopted = previous
 const unstamped = kept.filter((ev) => !ev.added).map((ev) => ev.eventID);
 
 if (unstamped.length > 0 || adopted.length > 0 || released.length > 0) {
-  writeFileSync(LOCAL_EVENTS, `${JSON.stringify([...stamp(kept, stampsOf(events), now), ...adopted], null, 2)}\n`);
+  await writeEvents(LOCAL_EVENTS, [...stamp(kept, stampsOf(events), now), ...adopted]);
 }
 
 if (unstamped.length > 0) {

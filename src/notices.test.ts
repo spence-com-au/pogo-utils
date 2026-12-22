@@ -29,6 +29,7 @@ const event = (over: Partial<ParsedEvent>): ParsedEvent => ({
   link: undefined,
   startHasZone: false,
   added: null,
+  renamedFrom: [],
   ...over,
 });
 

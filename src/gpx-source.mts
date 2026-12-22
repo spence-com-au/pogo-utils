@@ -119,6 +119,30 @@ export function cutElements(contents: string, elements: readonly Element[]) {
     .reduce((text, [from, to]) => text.slice(0, from) + text.slice(to), contents);
 }
 
+/**
+ * `contents` with the ID each reference in `renamings` names replaced by its `to`, spliced in place for the reason
+ * `cutElements` gives, and back to front for the same reason. The ID is the text between the start tag and the next
+ * `<`, and the whitespace either side of it is kept. A reference whose ID is not plain text there, as one spelled with
+ * an entity or written after a comment, is refused rather than half rewritten.
+ */
+export function renameRefs(contents: string, renamings: readonly { element: Element; to: string }[]) {
+  const edits = renamings.map(({ element, to }) => {
+    const from = contents.indexOf('>', startOf(contents, element)) + 1;
+    const end = contents.indexOf('<', from);
+    const text = contents.slice(from, end);
+
+    if (text.trim() !== element.textContent?.trim()) {
+      throw new Error(`<${element.tagName}>${text}< is not the whole of its text — refusing to rename`);
+    }
+
+    return { from, end, text: text.replace(text.trim(), to) };
+  });
+
+  return edits
+    .sort((a, b) => b.from - a.from)
+    .reduce((out, { from, end, text }) => out.slice(0, from) + text + out.slice(end), contents);
+}
+
 /** A line of nothing but spaces and tabs, matched where `lastIndex` puts it. */
 const BLANK_LINE = /[ \t]*(?:\r\n|[\n\r])/y;
 

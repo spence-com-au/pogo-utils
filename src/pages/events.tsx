@@ -356,7 +356,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   function applyPending(against: readonly ParsedEvent[]) {
     const id = pending.current;
-    const match = id === null ? undefined : against.find((ev) => ev.eventID === id);
+
+    // A link written before a rename names an ID the event has since left behind.
+    const match = id === null ? undefined : against.find((ev) => ev.eventID === id || ev.renamedFrom.includes(id));
 
     if (match === undefined) {
       return;
