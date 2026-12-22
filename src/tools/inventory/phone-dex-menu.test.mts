@@ -71,6 +71,21 @@ describe('dex', () => {
   });
 
   /**
+   * A tap on the main menu's button that opens the menu, caught opening by the first screenshot after it (#1886). A
+   * capture of a dialog stands in for that frame, as neither the menu nor the map with the button drawn where it was,
+   * and the walk waits for the screen to settle on the menu rather than stop on it.
+   */
+  test('waits for the main menu to finish opening before judging the tap', { timeout: SLOW }, async (context) => {
+    const phone = new Pokedex();
+    phone.opening.push('dialog/persian-power-up.png');
+    const { inventory } = await harness(context, phone, ['Bulbasaur', 'Ivysaur', 'Venusaur'], KANTO_ICONS);
+    const { stderr } = await inventory('dex', '--from', '4', '--to', '10');
+
+    expect(phone.opening).toStrictEqual([]);
+    expect(stderr).toContain('Nothing from #4 on has been seen, the last species seen before it being #3');
+  });
+
+  /**
    * A tap on the main menu's button that opens something else, a dialog standing in for the stop a walking avatar
    * carried under the button, which draws something else where the button was. A second tap there would be a guess at
    * a screen the walk knows nothing of, so it stops having made only the one.
