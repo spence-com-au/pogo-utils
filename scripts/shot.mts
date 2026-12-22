@@ -30,7 +30,7 @@
 import { said } from '../src/errors.ts';
 import { DEPLOYED, LOCALE, plan, SIZES, ZONE, type Shot } from '../src/tools/shot/plan.mts';
 import { usageOf } from '../src/core/node/usage.mts';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -50,7 +50,7 @@ const WAIT = 30_000;
 /*
  * The little of Playwright's API this uses. Written out because Playwright is not a dependency, so `tsc` has no
  * declarations to read; the globally installed one is reached at run time through `require`, which, unlike `import`,
- * looks in `NODE_PATH` and the global folders.
+ * can be pointed at a folder outside the repository.
  */
 interface Locator {
   click(): Promise<void>;
@@ -108,10 +108,17 @@ for (const [signal, code] of [
 
 process.once('exit', () => server?.kill());
 
-/** The globally installed Playwright, or an error saying how to install it. */
+/*
+ * The globally installed Playwright, or an error saying how to install it. `require` alone never looks in the folder
+ * `npm install -g` writes to, so that comes from `npm root -g` rather than from `process.execPath`: pnpm runs this on
+ * the Node it fetches for `devEngines`, whose prefix is in pnpm's store, not the one the `npm` on the PATH belongs to.
+ */
 function playwright(): Playwright {
+  const require = createRequire(import.meta.url);
+
   try {
-    return createRequire(import.meta.url)('playwright') as Playwright;
+    const global = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim();
+    return require(require.resolve('playwright', { paths: [import.meta.dirname, global] })) as Playwright;
   } catch (error) {
     throw new Error('Playwright is not installed: npm install -g playwright, then npx playwright install chromium', {
       cause: error,
