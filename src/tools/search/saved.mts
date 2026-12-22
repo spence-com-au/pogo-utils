@@ -10,7 +10,7 @@
  * page reads the bar with `Views.dex` instead, in 0.3s, and where the walk only needs to know it reached the box, it
  * asks whether the keyboard is up.
  *
- * **The rest is read off the screen.** The panel's tiles are the one teal (`TILE`), and which of them are favourites is
+ * **The rest is read off the screen.** The panel's tiles are the one teal (`TEAL`), and which of them are favourites is
  * told by the headers either side: `See More` or `See Less` above, and the next section's name below. `Favorite` and
  * `Recent` are no use as anchors, since PGSharp's overlay sits over them and OCR reads neither on the captures.
  */
