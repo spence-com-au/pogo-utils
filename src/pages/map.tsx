@@ -1,6 +1,6 @@
 /**
- * The GPX route map: every route and waypoint in the repository, drawn on Leaflet and listed in a sidebar grouped by
- * continent and country.
+ * The GPX route map: every route and waypoint in the repository and every one the reader has imported, drawn on
+ * Leaflet and listed in a sidebar grouped by continent and country.
  *
  * Leaflet's stylesheet is not imported here, though this is the only module that needs it: a sheet imported from a
  * dynamically imported page lands in that page's own CSS file, which esbuild emits and ships no runtime to fetch — see
@@ -21,25 +21,40 @@ import { byKey, fmtDist, gpxEntries, routeDistance, type Route, type Waypoint } 
 import { copyText, el } from '../dom.js';
 import { eventStore } from '../event-store.js';
 import { fetchOk } from '../core/fetch-ok.mts';
+import { FileButton } from '../file-button.js';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
+import { deleteImported, importGpx, loadImported } from '../imported-gpx.js';
 import { said } from '../errors.js';
 import { toHash } from '../router.js';
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+/** A cross, for deleting an imported entry. Only this page draws it. */
+const DELETE_ICON = 'M6 6l12 12M18 6L6 18';
+
+/** What the banner names an imported entry it could not read by, there being no file to name. */
+const IMPORTED = 'Imported GPX';
+
 /**
  * A route once the page has it: the layer drawn for it and the distance measured off it.
  *
  * `id` is assigned as the entries are made, a name not being unique — two countries can both have a Central Park — and
- * is what the row and the layer are joined by, neither holding a pointer to the other.
+ * is what the row and the layer are joined by, neither holding a pointer to the other. `imported` is true for one the
+ * reader imported, which their row can delete, where one from `data/` can only be hidden.
  */
-type RouteEntry = Route & { id: string; line: L.Polyline; distance: number };
+type RouteEntry = Route & { id: string; imported: boolean; line: L.Polyline; distance: number };
 
 /** A waypoint once the page has it. No distance: the dot is the entry, so selecting it restyles the one layer. */
-type CityEntry = Waypoint & { id: string; marker: L.CircleMarker };
+type CityEntry = Waypoint & { id: string; imported: boolean; marker: L.CircleMarker };
+
+/** The layer an entry is drawn as. */
+const layerOf = (entry: RouteEntry | CityEntry) => ('line' in entry ? entry.line : entry.marker);
+
+/** `n` of `noun`, as `1 route` or `2 routes`. */
+const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 /** Everything read off the files, and the names for the events they were added for. */
 interface Loaded extends EventIndex {
@@ -225,6 +240,7 @@ interface Row {
   event: string;
   hidden: boolean;
   dismissed: boolean;
+  imported: boolean;
   hit: boolean;
   gpx: string | null;
   coordStr: string | null;
@@ -259,6 +275,19 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 
   const [toast, setToast] = useState<string | null>(null);
+
+  /**
+   * How the last import went, held on a line of its own rather than in the toast, which is gone before a refusal naming
+   * what was wrong with the file has been read.
+   */
+  const [importing, setImporting] = useState(false);
+  const [importStatus, setImportStatus] = useState<{ message: string; failed: boolean } | null>(null);
+
+  /**
+   * The next entry's id, counted rather than taken from how many entries there are, since deleting an import shortens
+   * the list and an id taken from its length would repeat one a row still wears.
+   */
+  const nextId = useRef(0);
 
   /**
    * What the reader has hidden from the PGSharp backup, as storage had it when the page opened or as the last toggle
@@ -332,6 +361,54 @@ export default function MapPage({ query: fragment }: { query: string }) {
     };
   }, []);
 
+  /** Draw one file's entries on `map`, answering them as the page holds them. */
+  function draw(map: L.Map, gpx: { routes: Route[]; waypoints: Waypoint[] }, imported: boolean) {
+    const routes: RouteEntry[] = [];
+    const cities: CityEntry[] = [];
+
+    for (const route of gpx.routes) {
+      const line = L.polyline(route.latlngs, routeStyle(route)).addTo(map);
+      const distance = routeDistance(route.latlngs);
+      const entry: RouteEntry = { ...route, id: `r${nextId.current++}`, imported, line, distance };
+
+      // Bound as the layer is made, so Leaflet's own click handler is there for the first click; built as it opens.
+      line.bindPopup(() => {
+        const detail = `${route.country} · ${route.latlngs.length} points · ${fmtDist(entry.distance)}`;
+
+        return buildPopup(route.name, detail, 'Copy GPX', route.gpx, (ok) =>
+          setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
+        );
+      });
+      line.on('click', () => select([entry.id], { pan: false }));
+      routes.push(entry);
+    }
+
+    for (const place of gpx.waypoints) {
+      const marker = L.circleMarker(place.coords, cityStyle(place)).addTo(map);
+      const entry: CityEntry = { ...place, id: `w${nextId.current++}`, imported, marker };
+
+      // An element rather than the string: Leaflet assigns string content with innerHTML, and the name is read out of
+      // a GPX file.
+      marker.bindTooltip(el('span', null, place.name));
+      marker.bindPopup(() =>
+        buildPopup(place.name, `${place.country} · ${place.coordStr}`, 'Copy coordinates', place.coordStr, (ok) =>
+          setToast(ok ? `Copied ${place.name} coordinates to clipboard` : 'Copy failed'),
+        ),
+      );
+      marker.on('click', () => select([entry.id], { pan: false }));
+      cities.push(entry);
+    }
+
+    return { routes, cities };
+  }
+
+  /** Take an entry off the map, with the start and end dots a selected route carries. */
+  function undraw(entry: RouteEntry | CityEntry) {
+    markers.current.get(entry.id)?.forEach((marker) => marker.remove());
+    markers.current.delete(entry.id);
+    layerOf(entry).remove();
+  }
+
   /** Read every file, draw what each holds, and report the ones that could not be read. */
   useEffect(() => {
     const map = mapRef.current;
@@ -367,15 +444,35 @@ export default function MapPage({ query: fragment }: { query: string }) {
        * One bad file does not hide the others, but it is still reported. Each outcome is caught inside its own callback
        * rather than read out of `Promise.allSettled` by index, so the file and what went wrong travel together.
        */
-      const results = await Promise.all(
+      const fetched = Promise.all(
         files.map(async (file) => {
           try {
-            return { file, read: await loadGpxFile(file), failure: null as unknown };
+            return { file, read: await loadGpxFile(file), failure: null as unknown, imported: false };
           } catch (e) {
-            return { file, read: null, failure: e };
+            return { file, read: null, failure: e, imported: false };
           }
         }),
       );
+
+      // The reader's own imports, each kept as a file of one entry, read beside the repository's.
+      const kept = loadImported().then(
+        (texts) =>
+          texts.map((text) => {
+            try {
+              return {
+                file: IMPORTED,
+                read: gpxEntries(parseGpxDocument(text)),
+                failure: null as unknown,
+                imported: true,
+              };
+            } catch (e) {
+              return { file: IMPORTED, read: null, failure: e, imported: true };
+            }
+          }),
+        (e: unknown) => [{ file: IMPORTED, read: null, failure: e, imported: true }],
+      );
+
+      const results = [...(await fetched), ...(await kept)];
 
       // Leaving the page while the files were in flight has removed the map, and a layer added to it then throws. The
       // loop below has no `await` for the page to be left during, so this one check covers it.
@@ -388,43 +485,16 @@ export default function MapPage({ query: fragment }: { query: string }) {
       const missing: Failure[] = [];
       const bad: Failure[] = [];
 
-      for (const { file, read: gpx, failure } of results) {
+      for (const { file, read: gpx, failure, imported } of results) {
         if (gpx === null) {
           (failure instanceof FetchError ? missing : bad).push({ file, reason: said(failure) });
           continue;
         }
 
-        for (const route of gpx.routes) {
-          const line = L.polyline(route.latlngs, routeStyle(route)).addTo(map);
-          const entry: RouteEntry = { ...route, id: `r${routes.length}`, line, distance: routeDistance(route.latlngs) };
+        const drawn = draw(map, gpx, imported);
 
-          // Bound as the layer is made, so Leaflet's own click handler is there for the first click; built as it opens.
-          line.bindPopup(() => {
-            const detail = `${route.country} · ${route.latlngs.length} points · ${fmtDist(entry.distance)}`;
-
-            return buildPopup(route.name, detail, 'Copy GPX', route.gpx, (ok) =>
-              setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
-            );
-          });
-          line.on('click', () => select([entry.id], { pan: false }));
-          routes.push(entry);
-        }
-
-        for (const place of gpx.waypoints) {
-          const marker = L.circleMarker(place.coords, cityStyle(place)).addTo(map);
-          const entry: CityEntry = { ...place, id: `w${cities.length}`, marker };
-
-          // An element rather than the string: Leaflet assigns string content with innerHTML, and the name is read out
-          // of a GPX file.
-          marker.bindTooltip(el('span', null, place.name));
-          marker.bindPopup(() =>
-            buildPopup(place.name, `${place.country} · ${place.coordStr}`, 'Copy coordinates', place.coordStr, (ok) =>
-              setToast(ok ? `Copied ${place.name} coordinates to clipboard` : 'Copy failed'),
-            ),
-          );
-          marker.on('click', () => select([entry.id], { pan: false }));
-          cities.push(entry);
-        }
+        routes.push(...drawn.routes);
+        cities.push(...drawn.cities);
       }
 
       const index = await indexed;
@@ -636,10 +706,25 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return false;
     }
 
-    const ids = [...routes.map((route) => route.id), ...places.map((city) => city.id)];
+    const entries = [...routes, ...places];
 
-    // A lone entry is selected exactly as clicking its row would, tight fit and popup included. Only a set needs what
-    // follows, where no one of them can own the view or be the one the popup names.
+    // No popup for a set: one would name a single entry and so contradict the point of selecting all of them. The
+    // count says it.
+    if (!selectAll(entries)) {
+      setToast(`Selected all ${entries.length} entries for “${name}”`);
+    }
+
+    return true;
+  }
+
+  /**
+   * Select `entries` and fit the map to them. A lone entry is selected exactly as clicking its row would, tight fit and
+   * popup included, and answers true; only a set needs what follows, where no one of them can own the view or be the
+   * one the popup names.
+   */
+  function selectAll(entries: readonly (RouteEntry | CityEntry)[]): boolean {
+    const ids = entries.map((entry) => entry.id);
+
     if (ids.length === 1) {
       select(ids);
 
@@ -652,14 +737,91 @@ export default function MapPage({ query: fragment }: { query: string }) {
      * One fit, not two, for the reason the load effect gives: selecting an entry with its own pan and then widening to
      * the set would land the wide view and have it silently undone a moment later.
      */
-    const layers = [...routes.map((route) => route.line), ...places.map((city) => city.marker)];
+    mapRef.current?.fitBounds(L.featureGroup(entries.map(layerOf)).getBounds(), { padding: [24, 24], maxZoom: 16 });
 
-    mapRef.current?.fitBounds(L.featureGroup(layers).getBounds(), { padding: [24, 24], maxZoom: 16 });
+    return false;
+  }
 
-    // No popup: one would name a single entry and so contradict the point of selecting all of them. The count says it.
-    setToast(`Selected all ${layers.length} entries for “${name}”`);
+  /**
+   * Keep a GPX file's entries and draw them, or say why the file was refused. An entry imported again replaces the one
+   * kept under its name, as storage does, rather than drawing a second row for it.
+   */
+  async function importFile(file: File) {
+    setImporting(true);
 
-    return true;
+    try {
+      const read = await importGpx(parseGpxDocument(await file.text()));
+      const map = mapRef.current;
+      const held = loadedRef.current;
+
+      // The page was left while the file was being read; it is kept, and the next visit draws it.
+      if (map === null || held === null) {
+        return;
+      }
+
+      const drawn = draw(map, read, true);
+      const replaces = (entry: RouteEntry | CityEntry, among: readonly (RouteEntry | CityEntry)[]) =>
+        entry.imported && among.some((other) => other.fullName === entry.fullName);
+      const replaced = [
+        ...held.routes.filter((route) => replaces(route, drawn.routes)),
+        ...held.cities.filter((city) => replaces(city, drawn.cities)),
+      ];
+
+      replaced.forEach(undraw);
+
+      const next: Loaded = {
+        ...held,
+        routes: [...held.routes.filter((route) => !replaced.includes(route)), ...drawn.routes],
+        cities: [...held.cities.filter((city) => !replaced.includes(city)), ...drawn.cities],
+      };
+
+      loadedRef.current = next;
+      setLoaded(next);
+      selectAll([...drawn.routes, ...drawn.cities]);
+
+      const added = (
+        [
+          [drawn.routes.length, 'route'],
+          [drawn.cities.length, 'waypoint'],
+        ] as const
+      ).flatMap(([n, noun]) => (n > 0 ? [counted(n, noun)] : []));
+
+      setImportStatus({ message: `Added ${added.join(' and ')} from ${file.name}`, failed: false });
+    } catch (e) {
+      setImportStatus({ message: `Could not import ${file.name}: ${said(e)}`, failed: true });
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  /** Delete an imported entry from storage and from the map. */
+  async function remove(row: Row) {
+    try {
+      await deleteImported(row.kind, row.fullName);
+    } catch {
+      setToast('This browser could not delete that');
+
+      return;
+    }
+
+    const held = loadedRef.current;
+
+    if (held === null) {
+      return;
+    }
+
+    [...held.routes, ...held.cities].filter((entry) => entry.id === row.id).forEach(undraw);
+
+    const next: Loaded = {
+      ...held,
+      routes: held.routes.filter((route) => route.id !== row.id),
+      cities: held.cities.filter((city) => city.id !== row.id),
+    };
+
+    loadedRef.current = next;
+    setLoaded(next);
+    setSelected((was) => was.filter((id) => id !== row.id));
+    setToast(`Deleted “${row.name}”`);
   }
 
   // The fragment's `?event=`, read on arrival and whenever a link changes it. The files may not have arrived yet, in
@@ -696,6 +858,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         event: route.event,
         hidden: hidden.routes.has(route.fullName) || dismissed,
         dismissed,
+        imported: route.imported,
         hit: !term || route.name.toLowerCase().includes(term) || route.country.toLowerCase().includes(term),
         gpx: route.gpx,
         coordStr: null,
@@ -714,6 +877,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         event: city.event,
         hidden: hidden.waypoints.has(city.fullName) || dismissed,
         dismissed,
+        imported: city.imported,
         hit: !term || city.name.toLowerCase().includes(term) || city.country.toLowerCase().includes(term),
         gpx: null,
         coordStr: city.coordStr,
@@ -816,6 +980,22 @@ export default function MapPage({ query: fragment }: { query: string }) {
           />
         </div>
 
+        <div class="import">
+          <FileButton
+            accept=".gpx,application/gpx+xml"
+            title="Add the routes and waypoints in a GPX file of your own"
+            disabled={loaded === null || importing}
+            onFile={(file) => void importFile(file)}
+          >
+            {importing ? 'Importing…' : 'Import GPX'}
+          </FileButton>
+
+          {/* Present while empty, so a refusal is announced as a change rather than as a region appearing. */}
+          <p class={importStatus?.failed ? 'status err' : 'status'} aria-live="polite">
+            {importStatus?.message}
+          </p>
+        </div>
+
         <div id="list">
           {continents.map(([continent, countries]) => {
             const shownHere = countries.reduce((sum, [, held]) => sum + held.filter((row) => row.hit).length, 0);
@@ -915,9 +1095,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                 onClick={() => select([row.id])}
                               >
                                 {/*
-                                 * The row is not a button itself, as it holds the Copy and eye buttons and a link, so
-                                 * the name is the one control a keyboard reaches. It takes no handler of its own: its
-                                 * click, from a pointer or Enter or Space, bubbles to the row's.
+                                 * The row is not a button itself, as it holds the Copy, eye and delete buttons and a
+                                 * link, so the name is the one control a keyboard reaches. It takes no handler of its
+                                 * own: its click, from a pointer or Enter or Space, bubbles to the row's.
                                  */}
                                 <button type="button" class="name">
                                   {row.name}
@@ -958,6 +1138,21 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                   >
                                     {icon(row.hidden ? EYE_OFF_ICON : EYE_ICON)}
                                   </button>
+
+                                  {row.imported && (
+                                    <button
+                                      type="button"
+                                      class="delete"
+                                      title="Delete this imported entry"
+                                      aria-label={`Delete ${row.name}`}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        void remove(row);
+                                      }}
+                                    >
+                                      {icon(DELETE_ICON)}
+                                    </button>
+                                  )}
                                 </span>
 
                                 {/*

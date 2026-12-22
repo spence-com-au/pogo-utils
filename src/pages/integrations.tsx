@@ -3,14 +3,14 @@
  * The open tab is in the link, as `?tab=coin-bag`, so a link can hand a reader one tool rather than the page. The bare
  * link opens the tab last picked and names it, or none before the first pick.
  *
- * The PGSharp panel builds a PGSharp backup from the repository's GPX files and the nearby-feed filter list in
- * `pgsharp/filters.ts`. The file is PGSharp's HLXBKUP format: a gzip of a JSON object inside an envelope, carrying
- * the three sections — `points` from `<wpt>`, `routes` from `<trk>` and `pokemon` from the feed filters. This
- * synthesizes a partial backup from scratch, so importing it leaves the rest of the profile be, apart from the three
- * sections written in and the feed menu's two quick slots the format has to carry. The Live PokeMap panel writes a
- * display filter off the shiny hunt list; `livepokemap/` says why that is the only one of the four hunts worth
- * sending. The Coin Bag panel hands nothing over at all — it only links the app, versioned as the PGSharp download
- * is — but this is the page for the third-party tools the game is played beside, and it is one.
+ * The PGSharp panel builds a PGSharp backup from the repository's GPX files, those imported on the Map page and the
+ * nearby-feed filter list in `pgsharp/filters.ts`. The file is PGSharp's HLXBKUP format: a gzip of a JSON object
+ * inside an envelope, carrying the three sections — `points` from `<wpt>`, `routes` from `<trk>` and `pokemon` from the
+ * feed filters. This synthesizes a partial backup from scratch, so importing it leaves the rest of the profile be,
+ * apart from the three sections written in and the feed menu's two quick slots the format has to carry. The Live
+ * PokeMap panel writes a display filter off the shiny hunt list; `livepokemap/` says why that is the only one of the
+ * four hunts worth sending. The Coin Bag panel hands nothing over at all — it only links the app, versioned as the
+ * PGSharp download is — but this is the page for the third-party tools the game is played beside, and it is one.
  */
 
 import { useEffect, useState } from 'preact/hooks';
@@ -22,6 +22,7 @@ import { fetchOk } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
+import { loadImported } from '../imported-gpx.js';
 import { storeTool, toolOf, TOOLS, type Tool } from '../integration-tools.js';
 import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filter.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
@@ -64,6 +65,13 @@ async function buildRepoFavourites() {
       }
     }),
   );
+
+  // What the reader imported on the Map page goes in beside the repository's own.
+  try {
+    texts.push(...(await loadImported()).map((text): [string, string] => ['Imported GPX', text]));
+  } catch (e) {
+    throw new Error(`Imported GPX: ${said(e)}`, { cause: e });
+  }
 
   const points: Point[] = [];
 
