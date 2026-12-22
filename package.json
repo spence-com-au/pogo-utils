@@ -88,5 +88,8 @@
       "version": "^24.0.0",
       "onFail": "download"
     }
+  },
+  "dependencies": {
+    "@rapideditor/country-coder": "^6.0.0"
   }
 }
