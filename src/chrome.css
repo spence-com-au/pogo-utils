@@ -122,10 +122,10 @@ footer a {
 }
 
 /**
- * The centred modal `<dialog>` box the Search page's `.naming` and the phone panel's `.replace` both wear: the panel
- * border and radius, the lifted shadow, the dimmed backdrop and the form padding. The padding is the form's, not the
- * box's: a click on the box itself is how a backdrop click is told from one inside, so padding on the box turns its
- * own border into a strip that closes the dialog when clicked. Each dialog keeps its own width and its own `h2`
+ * The centred modal `<dialog>` box the Search page's `.naming` and `.sending` and the phone panel's `.replace` wear:
+ * the panel border and radius, the lifted shadow, the dimmed backdrop and the form padding. The padding is the form's,
+ * not the box's: a click on the box itself is how a backdrop click is told from one inside, so padding on the box turns
+ * its own border into a strip that closes the dialog when clicked. Each dialog keeps its own width and its own `h2`
  * margin.
  */
 

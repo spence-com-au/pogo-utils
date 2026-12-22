@@ -1,7 +1,8 @@
 /**
  * The Search page's filters: the built-in ones `terms.js` carries and the reader's own, which of them the reader has
- * hidden, the order they have put them in, and what `filter(Name)` in a search refers to. Stored under `KEY_PREFIX`
- * like every other choice this app keeps, so `src/backup.ts`'s sweep carries them without being told they exist.
+ * hidden, the order they have put them in, which they last sent to the phone, and what `filter(Name)` in a search
+ * refers to. Stored under `KEY_PREFIX` like every other choice this app keeps, so `src/backup.ts`'s sweep carries them
+ * without being told they exist.
  *
  * **One of the reader's filters is the link fragment, not a tree in a shape of its own.** `toFragment` and
  * `fromFragment` in `query.js` are already the one encoding of an arrangement, and the reader of it already checks
@@ -51,6 +52,12 @@ export const COLLAPSED_KEY = `${KEY_PREFIX}search:collapsed`;
  * one, which is how the panel knows to lay them out by name, and empty again once they sort them by name.
  */
 export const ORDER_KEY = `${KEY_PREFIX}search:order`;
+
+/**
+ * The filters the reader last picked to send to the phone, by `filterKey`, so the next send starts from the same pick.
+ * Empty until they first send, which picks none.
+ */
+export const PICKED_KEY = `${KEY_PREFIX}search:send`;
 
 /** The name a function atom referring to a filter goes by. */
 export const FILTER = 'filter';
@@ -195,16 +202,28 @@ export const filterKey = (filter: Filter): string =>
 /** Where one of the reader's filters stands in their order, by its name alone. */
 export const ownKey = (label: string): string => `own:${keyOf(label)}`;
 
-/** The reader's order, a built-in stored under an id since renamed read as the one it became, as in `loadHidden`. */
-export const loadOrder = (): string[] =>
-  load(ORDER_KEY, (value) => typeof value === 'string').map((key) => {
-    const renamed = key.startsWith(BUILT_IN) ? RENAMED_BUILT_INS.get(key.slice(BUILT_IN.length)) : undefined;
+/** Filter keys stored under `key`, a built-in stored under an id since renamed read as the one it became. */
+const loadKeys = (key: string): string[] =>
+  load(key, (value) => typeof value === 'string').map((one) => {
+    const renamed = one.startsWith(BUILT_IN) ? RENAMED_BUILT_INS.get(one.slice(BUILT_IN.length)) : undefined;
 
-    return renamed === undefined ? key : `${BUILT_IN}${renamed}`;
+    return renamed === undefined ? one : `${BUILT_IN}${renamed}`;
   });
+
+/** The reader's order, read through renamed built-ins as `loadHidden` reads them. */
+export const loadOrder = (): string[] => loadKeys(ORDER_KEY);
 
 /** Whether the order was written: the panel reads it from storage as it draws, so a refused move does nothing. */
 export const storeOrder = (keys: readonly string[]): boolean => store(ORDER_KEY, keys);
+
+/** The filters last picked to send, read through renamed built-ins as the order is. */
+export const loadPicked = (): string[] => loadKeys(PICKED_KEY);
+
+/**
+ * Whether the pick was written. A refusal costs only the next send's starting pick, not the send itself, so Send to
+ * phone goes ahead without a word.
+ */
+export const storePicked = (keys: readonly string[]): boolean => store(PICKED_KEY, keys);
 
 /**
  * The built-in filters and the reader's own as one list, which is how the Filters panel lays them out: in `order`, the
