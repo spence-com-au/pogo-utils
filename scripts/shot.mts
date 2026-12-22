@@ -24,8 +24,7 @@
  *     --dark         the dark theme, its files ending -dark.png
  *     --full         the whole page rather than one screen of it
  *
- * Playwright is not one of this repository's packages: the one installed globally is used, and its Chromium. Where
- * there is none, `npm install -g playwright` and `npx playwright install chromium` put them there.
+ * Playwright's Chromium is not part of `pnpm install`: `pnpm exec playwright install chromium` downloads it once.
  *
  * `--help` prints this.
  */
@@ -35,11 +34,11 @@ import { DEPLOYED, foldOf, LOCALE, plan, SIZES, ZONE, type Shot } from '../src/t
 import { usageOf } from '../src/core/node/usage.mts';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { chromium, type Browser, type Page } from 'playwright';
 
 /** The synopsis out of this file's own header. */
 const USAGE = usageOf(import.meta.url);
@@ -49,51 +48,6 @@ const SERVE = fileURLToPath(new URL('serve.mts', import.meta.url));
 
 /** How long the server and each page get to come up before the run gives up on them. */
 const WAIT = 30_000;
-
-/*
- * The little of Playwright's API this uses. Written out because Playwright is not a dependency, so `tsc` has no
- * declarations to read; the globally installed one is reached at run time through `require`, which, unlike `import`,
- * looks in `NODE_PATH` and the global folders.
- */
-interface Locator {
-  click(): Promise<void>;
-  fill(text: string): Promise<void>;
-  blur(): Promise<void>;
-  waitFor(options?: { state?: 'visible' | 'hidden'; timeout?: number }): Promise<void>;
-  filter(options: { hasText: RegExp }): Locator;
-  getAttribute(name: string): Promise<string | null>;
-  count(): Promise<number>;
-}
-
-interface Page {
-  goto(url: string, options?: { waitUntil?: 'load' | 'networkidle'; timeout?: number }): Promise<unknown>;
-  locator(selector: string): Locator;
-  getByRole(role: string, options: { name: string | RegExp; exact?: boolean }): Locator;
-  waitForLoadState(state: 'networkidle', options?: { timeout?: number }): Promise<void>;
-  evaluate(expression: string): Promise<unknown>;
-  screenshot(options: { path: string; fullPage: boolean; animations: 'disabled' }): Promise<unknown>;
-}
-
-interface Context {
-  newPage(): Promise<Page>;
-  close(): Promise<void>;
-}
-
-interface Browser {
-  newContext(options: {
-    viewport: { width: number; height: number };
-    isMobile: boolean;
-    hasTouch: boolean;
-    locale: string;
-    timezoneId: string;
-    colorScheme: 'light' | 'dark';
-  }): Promise<Context>;
-  close(): Promise<void>;
-}
-
-interface Playwright {
-  chromium: { launch(): Promise<Browser> };
-}
 
 /** The local server while one is running. */
 let server: ChildProcess | undefined;
@@ -112,17 +66,6 @@ for (const [signal, code] of [
 }
 
 process.once('exit', () => server?.kill());
-
-/** The globally installed Playwright, or an error saying how to install it. */
-function playwright(): Playwright {
-  try {
-    return createRequire(import.meta.url)('playwright') as Playwright;
-  } catch (error) {
-    throw new Error('Playwright is not installed: npm install -g playwright, then npx playwright install chromium', {
-      cause: error,
-    });
-  }
-}
 
 /** `scripts/serve.mts` started on the build, and the loopback address it listens on once it says so. */
 async function serve(): Promise<string> {
@@ -320,7 +263,6 @@ async function run() {
 
   mkdirSync(out, { recursive: true });
 
-  const { chromium } = playwright();
   const base = options.before ? DEPLOYED : await serve();
   const browser = await chromium.launch();
 
