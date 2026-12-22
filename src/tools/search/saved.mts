@@ -11,8 +11,9 @@
  * asks whether the keyboard is up.
  *
  * **The rest is read off the screen.** The panel's tiles are the one teal (`TEAL`), and which of them are favourites is
- * told by the headers either side: `See More` or `See Less` above, and the next section's name below. `Favorite` and
- * `Recent` are no use as anchors, since PGSharp's overlay sits over them and OCR reads neither on the captures.
+ * told by the headers either side: `See More` or `See Less` above, and the next section's name below. The section's
+ * own header is no anchor, since PGSharp's overlay can sit over it and OCR reads no `Favorite` on the Pixel 8 Pro's
+ * captures. Only a `Recent` read where nothing covers it is used, to tell a compact view with no favourites.
  */
 
 import { KEY, type Device } from '../../core/adb.mts';
