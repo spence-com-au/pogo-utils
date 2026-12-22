@@ -12,6 +12,7 @@
 
 import { typeable } from '../core/adb.mts';
 import type { Favourites } from '../tools/search/saved.mts';
+import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import { allFilters, filterKey, lookup, type OwnFilter } from './filters.js';
 import { read } from './parse.js';
 import { builtInTree, compose, copyable, fromFragment } from './query.js';
@@ -140,7 +141,8 @@ export function same(query: string): string {
 /**
  * Saves each of `searches` the game does not already hold, in order, and nothing else: no favourite is removed or
  * renamed. Both sides are compared as `same` writes them. The game saves a duplicate without a word, which is why this
- * reads first, and why two of `searches` writing alike save once.
+ * reads first, and why two of `searches` writing alike save once. Where the game has no room for every one it does not
+ * hold, it saves none and says how many fit, rather than stop at the cap a few minutes of saves in.
  *
  * `progress` is told where each of `searches` stands, in their order, once the read says which the game holds and as
  * each save starts and ends, a save that throws ending as failed before the error goes on. `signal` is looked at
@@ -174,14 +176,34 @@ export async function sendSearches(
     return fresh ? 'waiting' : 'already';
   });
 
-  const sent: Sent = { added: 0, already: states.filter((state) => state === 'already').length, cancelled: false };
+  progress?.([...states]);
+
+  const toSave = states.filter((state) => state === 'waiting').length;
+  const room = Math.max(0, MOST_FAVOURITES - inGame.length);
+
+  if (toSave > room) {
+    const over = toSave - room;
+
+    // Removing helps only as far as there are favourites to remove, and picking fewer not at all once none fit.
+    const advice =
+      over > inGame.length
+        ? 'Pick fewer and send again.'
+        : room === 0
+          ? `Remove ${over} in the game and send again.`
+          : `Remove ${over} in the game, or pick fewer, and send again.`;
+
+    throw new Error(
+      `the game keeps ${MOST_FAVOURITES} favourite searches and holds ${inGame.length}, so it has room for ${room} ` +
+        `of these ${toSave} and nothing was sent. ${advice}`,
+    );
+  }
+
+  const sent: Sent = { added: 0, already: states.length - toSave, cancelled: false };
 
   const tell = (at: number, state: SendState) => {
     states[at] = state;
     progress?.([...states]);
   };
-
-  progress?.([...states]);
 
   for (const [at, { query, name }] of searches.entries()) {
     if (states[at] !== 'waiting') {

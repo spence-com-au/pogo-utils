@@ -23,6 +23,7 @@ import { DEFAULTS, type Config, type Point } from '../inventory/config.mts';
 import { pokedexLines } from '../inventory/pokedex.mts';
 import { settled } from '../inventory/scroll.mts';
 import { toFront, towardsMenu } from '../inventory/screen.mts';
+import { MOST_FAVOURITES } from './most-favourites.mts';
 
 /**
  * The game's favourite searches: every one's full string, and saving one more under a name or none. A read takes
@@ -221,12 +222,6 @@ export function barOf(xml: string, pkg: string): Bar | null {
 
   return { text: field.get('text') ?? '', ok: [(left + right) / 2, (top + bottom) / 2], top: fieldTop };
 }
-
-/**
- * The most favourites the game keeps: holding a recent search with twelve saved on a Pixel 8 Pro toasts "You have too
- * many search queries favorited" and saves nothing.
- */
-const MOST_FAVOURITES = 12;
 
 /** The most a favourite's name holds: the game's Set Search Name box takes no 13th character. */
 const NAME_LENGTH = 12;
