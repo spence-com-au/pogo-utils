@@ -18,6 +18,7 @@ import {
   loadOwnFilters,
   moved,
   ownKey,
+  ownPressed,
   referenceTo,
   referable,
   refersToItself,
@@ -637,7 +638,7 @@ export function FiltersPanel({
             return card(
               entry,
               <>
-                <button type="button" onClick={() => onArrange(tree, { group, sort })}>
+                <button type="button" onClick={() => onArrange(ownPressed(label, tree), { group, sort })}>
                   <span>{label}</span>
                   {description !== undefined && <span class="note">{description}</span>}
                 </button>
