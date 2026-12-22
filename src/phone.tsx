@@ -38,7 +38,7 @@ import { said } from './errors.js';
 import { relative } from './event-schedule.js';
 import { canKeep } from './export-file.js';
 import { inventoryStore, useInventory, type KeptFolder } from './inventory-store.js';
-import { JsonFileButton } from './json-file-button.js';
+import { FileButton } from './file-button.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from './phone-store.js';
 import { phoneTurn, usePhoneTurn } from './phone-turn.js';
 import { useDismiss } from './popover.js';
@@ -186,9 +186,13 @@ function Yours({ held, elsewhere }: { held: Held | null; elsewhere: boolean }) {
             Choose folder
           </button>
         ) : (
-          <JsonFileButton disabled={reading} onFile={(picked) => void inventoryStore.open(picked)}>
+          <FileButton
+            accept="application/json,.json"
+            disabled={reading}
+            onFile={(picked) => void inventoryStore.open(picked)}
+          >
             Open {PGSTATS}
-          </JsonFileButton>
+          </FileButton>
         )}
         {/* On a failure too: a kept export that no longer parses fails as the page loads, with no rows to show. */}
         {(owned !== null || status.state === 'failed' || folder !== null) && (

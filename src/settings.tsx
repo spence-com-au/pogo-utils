@@ -12,7 +12,7 @@ import { download } from './dom.js';
 import { said } from './errors.js';
 import { eventStore } from './event-store.js';
 import { inventoryStore } from './inventory-store.js';
-import { JsonFileButton } from './json-file-button.js';
+import { FileButton } from './file-button.js';
 import { useDismiss } from './popover.js';
 
 export function Settings() {
@@ -108,13 +108,14 @@ export function Settings() {
             <button type="button" title="Download everything saved as a file" onClick={() => void exportPrefs()}>
               Export
             </button>
-            <JsonFileButton
+            <FileButton
+              accept="application/json,.json"
               title="Restore a saved file, replacing only what it holds"
               disabled={waiting}
               onFile={(file) => void importPrefs(file)}
             >
               {waiting ? 'Waiting…' : 'Import'}
-            </JsonFileButton>
+            </FileButton>
           </div>
 
           {/*
