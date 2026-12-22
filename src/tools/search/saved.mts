@@ -130,7 +130,9 @@ export interface Panel {
 
 /**
  * The header that ends the first section: `Recommended` after the favourites in the compact view, `Special` after the
- * recent searches in the expanded one.
+ * recent searches in the expanded one. A favourite's label can read the same, as Send to phone's `Special moves` is
+ * named `Special`, but a label sits under its tile, inside a tile's size of its middle, and a header a row clear of
+ * any.
  */
 const NEXT_SECTION = /^(recommended|special)$/;
 
@@ -148,13 +150,22 @@ export function panelOf(lines: readonly Line[], image: Image): Panel | null {
     return null;
   }
 
-  const next = lines.find((line) => line.top > toggle.top && NEXT_SECTION.test(fold(line.text)));
+  const tiles = tilesIn(image, toggle.top + toggle.height, image.height * PANEL_FOOT);
+  const size = image.width * TILE_SIZE;
+
+  const labels = (line: Line) => {
+    const [x] = centre(line);
+
+    return tiles.some(([tx, ty]) => Math.abs(x - tx) < size / 2 && line.top > ty && line.top - ty < size);
+  };
+
+  const next = lines.find((line) => line.top > toggle.top && NEXT_SECTION.test(fold(line.text)) && !labels(line));
   const bottom = next?.top ?? image.height * PANEL_FOOT;
 
   return {
     view: fold(toggle.text).endsWith('more') ? 'compact' : 'expanded',
     toggle,
-    tiles: tilesIn(image, toggle.top + toggle.height, bottom),
+    tiles: tiles.filter(([, y]) => y < bottom),
     overflows: next === undefined,
   };
 }
@@ -210,6 +221,12 @@ export function barOf(xml: string, pkg: string): Bar | null {
 
   return { text: field.get('text') ?? '', ok: [(left + right) / 2, (top + bottom) / 2], top: fieldTop };
 }
+
+/**
+ * The most favourites the game keeps: holding a recent search with twelve saved on a Pixel 8 Pro toasts "You have too
+ * many search queries favorited" and saves nothing.
+ */
+const MOST_FAVOURITES = 12;
 
 /** The most a favourite's name holds: the game's Set Search Name box takes no 13th character. */
 const NAME_LENGTH = 12;
@@ -620,6 +637,13 @@ export function phoneFavourites(
 
     async save(query, name) {
       const before = (await favourites()).length;
+
+      if (before >= MOST_FAVOURITES) {
+        throw new Error(
+          `the game holds ${MOST_FAVOURITES} favourite searches, the most it keeps, so ${query} was not saved. ` +
+            'Remove one in the game and send again.',
+        );
+      }
 
       await tap(at(AT.clear));
       await tap(at(AT.box), 0);
