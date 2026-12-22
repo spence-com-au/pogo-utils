@@ -10,7 +10,18 @@
 
 import { expect, test } from 'vitest';
 
-import { datesOf, ended, HAS_ZONE, prunable, routeSummary, stamp, stampsOf, vendable, webLink } from './event-feed.js';
+import {
+  datesOf,
+  ended,
+  HAS_ZONE,
+  prunable,
+  renamedStamps,
+  routeSummary,
+  stamp,
+  stampsOf,
+  vendable,
+  webLink,
+} from './event-feed.js';
 import { testEveryZone } from './testing/zones.js';
 
 import type { FeedEvent } from './types.js';
@@ -314,6 +325,36 @@ test('stamp keeps an event its stamp, carries one it knows, and gives the rest t
     '2026-10-12T06:00:00.000Z',
   ]);
   expect(stampsOf(stamped)).toEqual(new Map(stamped.map((ev) => [ev.eventID, ev.added])));
+});
+
+/**
+ * The rename in `8b33d158`, beside the cases that look like one and are not: a slot two placeholders share and so could
+ * pair either way, a newly listed event on a dropped one's day but of another type and an undated pair, whose `null`
+ * dates every undated event shares.
+ */
+test('renamedStamps carries a stamp only to the one new event in the slot a dropped one leaves', () => {
+  const slot = { eventType: 'max-battles', start: '2027-01-23T14:00:00.000', end: '2027-01-23T17:00:00.000' };
+  const twin = { eventType: 'raid-day', start: '2027-02-01T00:00:00.000', end: '2027-02-01T23:59:00.000' };
+  const undated = { eventType: 'event', start: null, end: null };
+
+  const previous = [
+    { eventID: 'max-battle-day-january-2027', ...slot, added: '2026-11-10T04:18:09.675Z' },
+    { eventID: 'raid-day-a', ...twin, added: '2026-11-11T00:00:00.000Z' },
+    { eventID: 'raid-day-b', ...twin, added: '2026-11-12T00:00:00.000Z' },
+    { eventID: 'unannounced', ...undated, added: '2026-11-13T00:00:00.000Z' },
+    { eventID: 'kept', ...slot, added: '2026-11-14T00:00:00.000Z' },
+  ];
+  const vended = [
+    { eventID: 'gigantamax-toxtricity-max-battle-day-2027', ...slot },
+    { eventID: 'some-raid-day', ...twin },
+    { eventID: 'announced', ...undated },
+    { eventID: 'kept', ...slot },
+    { eventID: 'same-day-other-type', ...slot, eventType: 'community-day' },
+  ];
+
+  expect(renamedStamps(previous, vended)).toEqual(
+    new Map([['gigantamax-toxtricity-max-battle-day-2027', '2026-11-10T04:18:09.675Z']]),
+  );
 });
 
 /** An unstamped entry has nothing to carry, so `stampsOf` leaves it out rather than mapping its ID to nothing. */

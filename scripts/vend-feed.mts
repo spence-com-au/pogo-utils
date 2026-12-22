@@ -8,7 +8,7 @@
  *
  * The clock is read only for an event this repository has never vended, so an unchanged file after a run still means
  * the feed has not moved. `vendable` is what makes that true of a list re-scraped every ten minutes, and `stamp`
- * carrying each `added` forward is what keeps it true of the stamps.
+ * carrying each `added` forward is what keeps it true of the stamps, across a rename as `renamedStamps` reads one.
  *
  * It stamps `data/events.json` too, whose entries are written by hand and land without one. That is the vend's job
  * rather than the author's for the reason `stamp` gives, and why the Vend workflow runs on a push to that file.
@@ -20,6 +20,7 @@
 import {
   datesOf,
   LOCAL_EVENTS,
+  renamedStamps,
   stamp,
   stampsOf,
   UPSTREAM_URL,
@@ -56,17 +57,20 @@ if (!res.ok) {
 // blanks both once the event is over, where the previous copy held the dates it ran. An adopted entry's are carried
 // too, since the previous copy lacks it by definition: a feed that lists it again already blanked would otherwise
 // release it dateless, which `ended` never reads as over, so the prune would never take it or the references to it.
-const events = stamp(
-  vendable(await res.json(), new Map([...datesOf(local.filter((ev) => ev.adopted)), ...datesOf(previous)])),
-  new Map([...stampsOf(local), ...stampsOf(previous)]),
-  now,
-);
+// A rename's stamp is spread first, so one its new ID already carries wins.
+const feed = vendable(await res.json(), new Map([...datesOf(local.filter((ev) => ev.adopted)), ...datesOf(previous)]));
+const renamed = renamedStamps(previous, feed);
+const events = stamp(feed, new Map([...renamed, ...stampsOf(local), ...stampsOf(previous)]), now);
 
 // Two-space and newline-terminated because `prettier --check .` reads this file like any other, `data/` being no part
 // of `.prettierignore`. Written by hand rather than left to a formatter run so that the workflow commits what it
 // generated.
 writeFileSync(VENDED_EVENTS, `${JSON.stringify(events, null, 2)}\n`);
 console.log(`${VENDED_EVENTS}: ${events.length} events`);
+
+if (renamed.size > 0) {
+  console.log(`${VENDED_EVENTS}: carried the stamp of a renamed event to ${[...renamed.keys()].join(', ')}`);
+}
 
 /**
  * The feed events a GPX entry names that the feed has just dropped, as the previous copy had them. The feed drops an
