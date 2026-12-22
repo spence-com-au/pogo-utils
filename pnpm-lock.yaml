@@ -10,10 +10,6 @@ overrides:
 importers:
 
   .:
-    dependencies:
-      '@rapideditor/country-coder':
-        specifier: ^6.0.0
-        version: 6.0.0
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -21,6 +17,9 @@ importers:
       '@na-ji/pogo-protos':
         specifier: ^2.270.0
         version: 2.270.0
+      '@rapideditor/country-coder':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2

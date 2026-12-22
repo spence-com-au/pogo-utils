@@ -97,6 +97,16 @@ test.each([
     reason: '<wpt> is in Atlantis, which the Map does not list yet',
   },
   {
+    refused: 'an entry naming a property every object inherits as its country',
+    entry: '<wpt lat="0" lon="0"><name>Proto</name><extensions><pgr:country>toString</pgr:country></extensions></wpt>',
+    reason: '<wpt> is in toString, which the Map does not list yet',
+  },
+  {
+    refused: 'a second entry under a name the file already used',
+    entry: FED_SQUARE,
+    reason: 'has two <wpt> named “Federation Square, Australia”',
+  },
+  {
     refused: 'an entry out at sea',
     entry: '<wpt lat="0" lon="0"><name>Null Island</name></wpt>',
     reason: '<wpt> at 0,0 is not in any country',

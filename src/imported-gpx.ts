@@ -98,7 +98,7 @@ export async function importGpx(doc: Document): Promise<{ routes: Route[]; waypo
     const first = el.localName === 'wpt' ? el : el.getElementsByTagName('trkpt')[0];
 
     if (named !== null) {
-      if (!(named in COUNTRIES)) {
+      if (!Object.hasOwn(COUNTRIES, named)) {
         throw new Error(`<${el.localName}> is in ${named}, which the Map does not list yet`);
       }
 
@@ -112,10 +112,23 @@ export async function importGpx(doc: Document): Promise<{ routes: Route[]; waypo
 
   const read = gpxEntries(doc);
 
-  const records = [
-    ...tracks.map((trk) => [keyOf('routes', entryName(trk)), entryGpx(trk)] as const),
-    ...waypoints.map((wpt) => [keyOf('waypoints', entryName(wpt)), entryGpx(wpt)] as const),
-  ];
+  const records = new Map<string, string>();
+
+  for (const [kind, els] of [
+    ['routes', tracks],
+    ['waypoints', waypoints],
+  ] as const) {
+    for (const el of els) {
+      const key = keyOf(kind, entryName(el));
+
+      // Two under one name would be one record, so the Map would list a row that a reload loses.
+      if (records.has(key)) {
+        throw new Error(`has two <${el.localName}> named “${entryName(el)}”`);
+      }
+
+      records.set(key, entryGpx(el));
+    }
+  }
 
   // Every record is put before the one request `inStore` waits on is made, and all of them commit together or none do.
   await inStore(DATABASE, STORE, 'readwrite', (store) => {
