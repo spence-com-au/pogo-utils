@@ -8,6 +8,7 @@
     "image": "https://cdn.leekduck.com/assets/img/events/article-images/2026/2026-12-26-chingling-hatch-day-2026/chingling-hatch-day-2026.jpg",
     "start": "2026-12-26T11:00:00.000",
     "end": "2026-12-26T17:00:00.000",
+    "renamedFrom": ["hatch-day-december-2026"],
     "added": "2026-12-04T08:40:46.350Z"
   },
   {
@@ -96,6 +97,7 @@
     "image": "https://cdn.leekduck.com/assets/img/events/froslass-super-mega-raid-day-2027.jpg",
     "start": "2027-01-09T14:00:00.000",
     "end": "2027-01-09T17:00:00.000",
+    "renamedFrom": ["super-mega-raid-day-january-2027"],
     "added": "2026-12-17T23:51:21.239Z"
   },
   {
@@ -239,6 +241,7 @@
     "image": "https://cdn.leekduck.com/assets/img/events/article-images/2027/2027-01-23-gigantamax-toxtricity-max-battle-day-2027/gigantamax-toxtricity-max-battle-day.jpg",
     "start": "2027-01-23T14:00:00.000",
     "end": "2027-01-23T17:00:00.000",
+    "renamedFrom": ["max-battle-day-january-2027"],
     "added": "2026-11-10T04:18:09.675Z"
   },
   {
