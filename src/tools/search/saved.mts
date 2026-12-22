@@ -19,7 +19,7 @@
 import { KEY, type Device } from '../../core/adb.mts';
 import { said } from '../../errors.ts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
-import { rgb, type Image } from '../../core/png.mts';
+import { chroma, rgb, type Image } from '../../core/png.mts';
 import { DEFAULTS, type Config, type Point } from '../inventory/config.mts';
 import { pokedexLines } from '../inventory/pokedex.mts';
 import { settled } from '../inventory/scroll.mts';
@@ -56,7 +56,7 @@ const within = (value: number, [least, most]: readonly [number, number]) => valu
 const isTile = (image: Image, x: number, y: number) => {
   const [r, g, b] = rgb(image, x, y);
   const most = Math.max(r, g, b);
-  const spread = most - Math.min(r, g, b);
+  const spread = chroma(r, g, b);
 
   // Teal's greatest channel is green or blue, so its hue is 180° plus or minus how far they differ.
   const hue = spread === 0 || r === most ? 0 : 180 + (60 * (b - g)) / spread;
