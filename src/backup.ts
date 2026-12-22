@@ -376,9 +376,12 @@ function putBack(before: readonly (readonly [string, string | null])[]) {
  * Replace each database `databases` names, answering what each held before — null for one that did not exist — for
  * putting back. A replacement that fails puts back the ones already replaced and throws, so a refusal leaves IndexedDB
  * as it was, as `applyBackup` leaves `localStorage`. None named is none touched, so a file without databases restores
- * in a browser that has no IndexedDB to give.
+ * in a browser that has no IndexedDB to give. `onBlocked` is `replaceDatabase`'s.
  */
-async function applyDatabases(databases: Map<string, Stores>): Promise<Map<string, Stores | null>> {
+async function applyDatabases(
+  databases: Map<string, Stores>,
+  onBlocked?: () => void,
+): Promise<Map<string, Stores | null>> {
   const before = new Map<string, Stores | null>();
 
   if (databases.size === 0) {
@@ -393,10 +396,10 @@ async function applyDatabases(databases: Map<string, Stores>): Promise<Map<strin
 
   try {
     for (const [name, stores] of databases) {
-      await replaceDatabase(name, stores);
+      await replaceDatabase(name, stores, onBlocked);
     }
   } catch (e) {
-    await putDatabasesBack(before);
+    await putDatabasesBack(before, onBlocked);
     throw e;
   }
 
@@ -404,10 +407,10 @@ async function applyDatabases(databases: Map<string, Stores>): Promise<Map<strin
 }
 
 /** Each database back to what it held, each trying for itself, as `putBack` does for keys. */
-async function putDatabasesBack(before: Map<string, Stores | null>) {
+async function putDatabasesBack(before: Map<string, Stores | null>, onBlocked?: () => void) {
   for (const [name, stores] of before) {
     try {
-      await replaceDatabase(name, stores);
+      await replaceDatabase(name, stores, onBlocked);
     } catch {
       /* What is left of the rollback is still worth attempting. */
     }
@@ -424,21 +427,26 @@ async function putDatabasesBack(before: Map<string, Stores | null>) {
  * them anyway would say nothing changed on the one render where *Ended* had just emptied itself. That answers null.
  *
  * `restored` runs the corrections once the keys are written. It is the caller's, since the corrections need the store
- * that owns them.
+ * that owns them. `onBlocked` hears when a database waits on another tab that has it open, the restore carrying on once
+ * that tab lets it go.
  */
-export async function restoreBackup(text: string, restored: () => void): Promise<number | null> {
+export async function restoreBackup(
+  text: string,
+  restored: () => void,
+  onBlocked?: () => void,
+): Promise<number | null> {
   const { keys, databases } = parseBackup(text);
 
   if (keys.length === 0 && databases.size === 0) {
     return null;
   }
 
-  const before = await applyDatabases(databases);
+  const before = await applyDatabases(databases, onBlocked);
 
   try {
     applyBackup(keys);
   } catch (e) {
-    await putDatabasesBack(before);
+    await putDatabasesBack(before, onBlocked);
     throw e;
   }
 

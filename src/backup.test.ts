@@ -574,6 +574,42 @@ test('a restore replaces the databases the file names and leaves the rest', asyn
   expect(await readDatabase('pogo-utils:other')).toEqual({ s: { k: 1 } });
 });
 
+/**
+ * Another tab with the database open, as one mid-way through an `inStore` is, holds the restore rather than failing
+ * it, and says so once it does — so the Settings panel can tell the reader what to close. Let go, the restore finishes
+ * as if it had never waited.
+ */
+test('a restore another tab blocks says so, and finishes once that tab lets go', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  let blocked = 0;
+
+  await replaceDatabase('pogo-utils:inventory', INVENTORY);
+  await restoreBackup(
+    backup4Of({}, { inventory: { export: { latest: 'new' } } }),
+    () => {},
+    () => blocked++,
+  );
+
+  expect(blocked).toBe(0);
+
+  const holding = indexedDB.open('pogo-utils:inventory');
+  const held = await new Promise<IDBDatabase>((resolve) => (holding.onsuccess = () => resolve(holding.result)));
+
+  const written = await restoreBackup(
+    backup4Of({}, { inventory: { export: { latest: 'newer' } } }),
+    () => {},
+    () => {
+      blocked++;
+      held.close();
+    },
+  );
+
+  expect(written).toBe(1);
+  expect(blocked).toBe(1);
+  expect(warn).toHaveBeenCalledOnce();
+  expect(await readDatabase('pogo-utils:inventory')).toEqual({ export: { latest: 'newer' } });
+});
+
 /** A name in the file is a name within the namespace, so no edit to a file reaches a database outside it. */
 test('a database the file names lands inside the namespace', async () => {
   await restoreBackup(backup4Of({}, { 'other-project:db': { s: { k: 'theirs' } } }), () => {});
