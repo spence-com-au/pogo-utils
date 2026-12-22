@@ -64,6 +64,19 @@ export function fileOf(name: string, state: State, size: Size, dark = false): st
   return `${name}-${state}-${size}${dark ? '-dark' : ''}.png`;
 }
 
+/**
+ * The button that folds and opens the panel `--open` names, as the fold button every folding panel has controls its
+ * `<panel>Body`. The name is held to a word, since it goes into a selector a quote would break out of; whether the page
+ * has such a panel is only known once it is drawn.
+ */
+export function foldOf(panel: string): string {
+  if (!/^[a-z][a-z0-9-]*$/i.test(panel)) {
+    throw new Error(`a panel is named in letters, digits and dashes, not ${JSON.stringify(panel)}`);
+  }
+
+  return `button.fold[aria-controls="${panel}Body"]`;
+}
+
 /** Every shot one run takes, a desktop and a phone of one route. `name` defaults to the route's page. */
 export function plan({
   base,
