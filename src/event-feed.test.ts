@@ -328,8 +328,8 @@ test('stamp keeps an event its stamp, carries one it knows, and gives the rest t
 });
 
 /**
- * The rename in `8b33d158`, beside the cases that look like one and are not: a slot two placeholders share, which could
- * pair either way, a newly listed event on a dropped one's day but of another type, and an undated pair, whose `null`
+ * The rename in `8b33d158`, beside the cases that look like one and are not: a slot two placeholders share and so could
+ * pair either way, a newly listed event on a dropped one's day but of another type and an undated pair, whose `null`
  * dates every undated event shares.
  */
 test('renamedStamps carries a stamp only to the one new event in the slot a dropped one leaves', () => {

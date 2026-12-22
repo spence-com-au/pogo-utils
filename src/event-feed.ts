@@ -183,9 +183,9 @@ export function stampsOf(events: readonly Pick<StampedEvent, 'eventID' | 'added'
  * Leek Duck lists a placeholder such as `max-battle-day-january-2027` and renames it once the featured Pokémon is
  * announced, as `gigantamax-toxtricity-max-battle-day-2027` in `8b33d158`. Keyed by ID, the reveal would read as an
  * event the reader has never seen, so the renamed entry keeps the placeholder's stamp, and a seen record whose instant
- * covered the placeholder covers it too. One that holds the placeholder by ID alone does not, as #1906 says.
- * A rename is an ID the feed has dropped and one it has just listed with the same `eventType`, `start` and `end`,
- * paired only when they are the one of each to share them: two placeholders on one day could not be told apart.
+ * covered the placeholder covers it too. One that holds the placeholder by ID alone does not, as #1906 says. A rename
+ * is an ID the feed has dropped and one it has just listed with the same `eventType`, `start` and `end`, paired only
+ * when they are the one of each to share them: two placeholders on one day could not be told apart.
  */
 export function renamedStamps(
   previous: readonly Pick<StampedEvent, 'eventID' | 'eventType' | 'start' | 'end' | 'added'>[],
