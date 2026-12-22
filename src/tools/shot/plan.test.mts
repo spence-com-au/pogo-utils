@@ -1,9 +1,9 @@
 /**
- * What `pnpm shot` works out before a browser opens: the address a fragment route is shot at, and file names that keep
- * a before and an after apart and stay inside the directory they are written to.
+ * What `pnpm shot` works out before a browser opens: the address a fragment route is shot at, file names that keep a
+ * before and an after apart and stay inside the directory they are written to, and the button that opens a panel.
  */
 
-import { DEPLOYED, fileOf, plan, urlOf } from './plan.mts';
+import { DEPLOYED, fileOf, foldOf, plan, urlOf } from './plan.mts';
 import { expect, test } from 'vitest';
 
 test('a route is taken with or without its #/, and with its query string', () => {
@@ -41,4 +41,14 @@ test('a run is a desktop and a phone of one route, named for the page unless nam
     'feed-after-desktop.png',
     'feed-after-phone.png',
   ]);
+});
+
+test('a panel to open is found by the fold button that controls its body', () => {
+  expect(foldOf('filters')).toBe('button.fold[aria-controls="filtersBody"]');
+});
+
+test('a panel name that could break out of the selector, or is empty, is refused', () => {
+  for (const panel of ['filters"]', 'a b', '', '-x', 'a,b']) {
+    expect(() => foldOf(panel)).toThrow('a panel is named in letters, digits and dashes');
+  }
 });
