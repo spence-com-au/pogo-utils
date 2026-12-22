@@ -67,10 +67,16 @@ export function outgoing(own: readonly OwnFilter[], hidden: readonly string[], o
 const WALK_SECONDS = 30;
 
 /**
- * Seconds reading a favourite the game holds takes, counted for each filter sent, which the game may hold already:
- * eight took 40, the walk in and out included.
+ * Seconds reading a favourite the game holds takes: eight took 40, the walk in and out included. The walk reads every
+ * favourite the game holds, however few it sends.
  */
 const READ_SECONDS = 4;
+
+/**
+ * The most favourites the walk can read, as many as fit on one screen: three rows of four on a Pixel 8 Pro, its rows
+ * 384 pixels apart from 632 down and `Recommended` needing to show above the panel's foot.
+ */
+const SCREEN_FAVOURITES = 12;
 
 /**
  * Seconds a save takes: typing the search, holding its Recent tile and naming it. Apex took 84, Nundo 79 and Legacy
@@ -80,12 +86,13 @@ const SAVE_SECONDS = 90;
 
 /**
  * How long sending `count` searches takes at most, as the Filters panel warns of it before a send: at most, since one
- * the game already holds is not saved. Timed on a Pixel 8 Pro.
+ * the game already holds is not saved, and the read is counted for a full screen of favourites, how many the game holds
+ * not being known until it is read. Timed on a Pixel 8 Pro.
  */
 export function howLong(count: number): string {
-  const minutes = Math.ceil((WALK_SECONDS + count * (READ_SECONDS + SAVE_SECONDS)) / 60);
+  const seconds = WALK_SECONDS + SCREEN_FAVOURITES * READ_SECONDS + count * SAVE_SECONDS;
 
-  return minutes === 1 ? 'about a minute' : `about ${minutes} minutes`;
+  return `about ${Math.ceil(seconds / 60)} minutes`;
 }
 
 /**
