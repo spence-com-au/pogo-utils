@@ -71,10 +71,14 @@ async function buildRepoFavourites() {
   const hide = loadHidden();
 
   /*
-   * Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal whose storage write the browser
-   * refused — a full quota or blocked storage — is still carried: the store keeps it in memory and a fresh `loadPrefs`
-   * read would not see it. The reload also picks up changes from another tab, which a cached copy would not.
+   * Once the store has loaded, which is when it moves a dismissal from a renamed event's old ID onto the new one the
+   * GPX files already name. Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal whose
+   * storage write the browser refused — a full quota or blocked storage — is still carried: the store keeps it in
+   * memory and a fresh `loadPrefs` read would not see it. The reload also picks up changes from another tab, which a
+   * cached copy would not.
    */
+  await eventStore.ensureLoaded();
+
   const dismissed = eventStore.reloadPrefs().dismissed;
   let hidden = 0;
 

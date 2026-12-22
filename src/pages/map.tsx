@@ -47,10 +47,21 @@ interface Loaded extends EventIndex {
   cities: readonly CityEntry[];
 }
 
-/** Each event's name by its `eventID`, and each ID an event was renamed from, mapped to the one it now has. */
+/**
+ * Each event's name by its `eventID`, each ID an event was renamed from, mapped to the one it now has, and the events
+ * the reader has dismissed on the Events page.
+ */
 interface EventIndex {
   eventNames: ReadonlyMap<string, string>;
   renamedTo: ReadonlyMap<string, string>;
+
+  /**
+   * The PGSharp backup leaves out every entry added for a dismissed event, so the rows have to say so too — otherwise
+   * the eye reads as "Hide" when the entry is already out, and "Put back" when toggling it will not put it back.
+   * Read-only here: dismissing an event is the Events page's job, and a round trip through this page would only lose
+   * the context the badge there carries.
+   */
+  dismissedEvents: ReadonlySet<string>;
 }
 
 /** One file that could not be read, and why. */
@@ -98,6 +109,14 @@ async function loadEventIndex(): Promise<EventIndex> {
   return {
     eventNames: new Map(events.map((event) => [event.eventID, event.name])),
     renamedTo: new Map(events.flatMap((event) => event.renamedFrom.map((old) => [old, event.eventID] as const))),
+
+    /*
+     * Read once the store has loaded, which is when it moves a dismissal from a renamed event's old ID onto the new one
+     * the GPX files already name. Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal
+     * the browser refused to save — full quota or blocked storage — is still carried from the store's in-memory copy,
+     * which a fresh read would miss. The reload also picks up changes made by another tab.
+     */
+    dismissedEvents: eventStore.reloadPrefs().dismissed,
   };
 }
 
@@ -246,18 +265,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * left it. Only the rows say so: the map draws every entry either way, hiding being for the PGSharp backup.
    */
   const [hidden, setHidden] = useState(loadHidden);
-
-  /**
-   * The events the reader has dismissed on the Events page, read once when the page opens. The PGSharp backup leaves
-   * out every entry added for one of them, so the rows have to say so too — otherwise the eye reads as "Hide" when the
-   * entry is already out, and "Put back" when toggling it will not put it back. Read-only here: dismissing an event is
-   * the Events page's job, and a round trip through this page would only lose the context the badge there carries.
-   *
-   * Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal the browser refused to save —
-   * full quota or blocked storage — is still carried from the store's in-memory copy, which a fresh read would miss.
-   * The reload also picks up changes made by another tab.
-   */
-  const [dismissedEvents] = useState(() => eventStore.reloadPrefs().dismissed);
 
   const mapNode = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -673,6 +680,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * rather than attributes written onto their rows, the store already holding both strings.
    */
   const term = filter.trim().toLowerCase();
+  const dismissedEvents: ReadonlySet<string> = loaded?.dismissedEvents ?? new Set();
 
   const all: Row[] = [
     ...(loaded?.routes ?? []).map((route) => {
