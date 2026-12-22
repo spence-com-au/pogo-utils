@@ -194,8 +194,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Recurring types:** Spotlight Hour, Raid Hour, Max Mondays and seasons, which `events.ics` leaves out.
 - **Rename:** An event-feed entry that a newly listed one replaces, as Leek Duck replaces a placeholder once it
   announces the featured Pokémon: an `eventID` the feed has dropped and one it has just listed, the only two with that
-  type, `start` and `end`. The new entry takes the old one's stamp, so it is not new. Unlike an adopted entry, the old
-  one is gone rather than kept alongside.
+  type, `start` and `end`. The new entry takes the old one's stamp and lists the old ID in `renamedFrom`, so it is not
+  new, a dismissal or a link follows it and the GPX references to the old ID are rewritten. Unlike an adopted entry, the
+  old one is gone rather than kept alongside.
 - **Reveals:** Ended, Undated and Hidden, which show events that are hidden by default.
 - **Status:** Happening now, Upcoming, Date unknown or Recently ended.
 - **Track:** One row of the Tracks view, holding one event type. Not a GPX track, which is a route on the Map.

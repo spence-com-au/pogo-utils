@@ -15,6 +15,7 @@
  */
 
 import { LOCAL_EVENTS, prunable, VENDED_EVENTS, type StampedEvent } from '../src/event-feed.ts';
+import { writeEvents } from '../src/event-files.mts';
 import { cutElements, entryElements, eventRefs, gpxSources, parseGpx } from '../src/gpx-source.mts';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -73,8 +74,7 @@ if (deleted.length > 0) {
   execFileSync('git', ['rm', '--quiet', '--', ...deleted]);
 }
 
-// Written the way `scripts/vend-feed.mts` writes its copy, for the same reason: it is already what `prettier` would.
-writeFileSync(LOCAL_EVENTS, `${JSON.stringify(kept, null, 2)}\n`);
+await writeEvents(LOCAL_EVENTS, kept);
 console.log(`${LOCAL_EVENTS}: removed ${[...gone].join(', ')}`);
 
 for (const { fileName, entries, references, pruned } of edits) {

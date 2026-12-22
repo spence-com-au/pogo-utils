@@ -12,7 +12,7 @@
  * read for certain is pinned here as a throw.
  */
 
-import { cutElements, eventRefs, gpxSources, parseGpx } from './gpx-source.mts';
+import { cutElements, eventRefs, gpxSources, parseGpx, renameRefs } from './gpx-source.mts';
 import { expect, test } from 'vitest';
 
 /**
@@ -39,6 +39,29 @@ const cutAll = (contents: string) =>
     contents,
     eventRefs(parseGpx(contents)).map(({ element }) => element),
   );
+
+/** `contents` with every reference to `from` pointed at `to`, which is what the vend does to a renamed event's. */
+const renameAll = (contents: string, from: string, to: string) =>
+  renameRefs(
+    contents,
+    eventRefs(parseGpx(contents)).flatMap(({ element, eventID }) => (eventID === from ? [{ element, to }] : [])),
+  );
+
+test('renaming rewrites only the ID, keeping its padding and every other reference', () => {
+  const before = gpx(
+    ['  <wpt><pgr:event>\n    old-2026\n  </pgr:event></wpt>', '  <wpt><pgr:event>other-2026</pgr:event></wpt>'].join(
+      '\n',
+    ),
+  );
+
+  expect(renameAll(before, 'old-2026', 'new-2026')).toBe(before.replace('old-2026', 'new-2026'));
+});
+
+test('a reference spelled with an entity is refused rather than half renamed', () => {
+  expect(() => renameAll(gpx('  <wpt><pgr:event>old&#45;2026</pgr:event></wpt>'), 'old-2026', 'new')).toThrow(
+    /refusing to rename/,
+  );
+});
 
 test('a reference is read by namespace and local name, not by the prefix a file happens to bind', () => {
   // The prefix is the file's own affair — `PGR_NS` is what identifies the field — so a file using `x:` carries the same

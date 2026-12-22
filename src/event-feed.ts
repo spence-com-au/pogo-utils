@@ -169,8 +169,11 @@ export function vendable(raw: unknown, previous: ReadonlyMap<string, FeedDates> 
  * `adopted` marks an entry `scripts/vend-feed.mts` copied into `data/events.json` when the feed dropped it, as opposed
  * to one written by hand. A hand-written entry overrides the feed for good, but an adopted one only stands in while
  * the feed lacks it, so the vend removes it once the feed lists its `eventID` again, and upstream's corrections show.
+ *
+ * `renamedFrom` is every `eventID` the event was listed under before, oldest first, as `renames` pairs them. A browser
+ * reads it to carry a dismissal or a seen ID it holds under an old ID, and to follow a link that names one.
  */
-export type StampedEvent = FeedEvent & { added?: string; adopted?: true };
+export type StampedEvent = FeedEvent & { added?: string; adopted?: true; renamedFrom?: string[] };
 
 /** The `added` each stamped entry carries, by `eventID`. */
 export function stampsOf(events: readonly Pick<StampedEvent, 'eventID' | 'added'>[]) {
@@ -178,17 +181,17 @@ export function stampsOf(events: readonly Pick<StampedEvent, 'eventID' | 'added'
 }
 
 /**
- * The stamp each event in `vended` takes over from the `previous` entry it renames, by the new `eventID`.
+ * The `previous` entry each event in `vended` renames, by the new `eventID`.
  *
  * Leek Duck lists a placeholder such as `max-battle-day-january-2027` and renames it once the featured Pokémon is
  * announced, as `gigantamax-toxtricity-max-battle-day-2027` in `8b33d158`. Keyed by ID, the reveal would read as an
- * event the reader has never seen, so the renamed entry keeps the placeholder's stamp, and a seen record whose instant
- * covered the placeholder covers it too. One that holds the placeholder by ID alone does not, as #1906 says. A rename
- * is an ID the feed has dropped and one it has just listed with the same `eventType`, `start` and `end`, paired only
- * when they are the one of each to share them: two placeholders on one day could not be told apart.
+ * event the reader has never seen, so the vend gives the renamed entry the placeholder's stamp and `renamedFrom`, and
+ * points the GPX references to the placeholder at it. A rename is an ID the feed has dropped and one it has just listed
+ * with the same `eventType`, `start` and `end`, paired only when they are the one of each to share them: two
+ * placeholders on one day could not be told apart.
  */
-export function renamedStamps(
-  previous: readonly Pick<StampedEvent, 'eventID' | 'eventType' | 'start' | 'end' | 'added'>[],
+export function renames<T extends Pick<StampedEvent, 'eventID' | 'eventType' | 'start' | 'end'>>(
+  previous: readonly T[],
   vended: readonly Pick<FeedEvent, 'eventID' | 'eventType' | 'start' | 'end'>[],
 ) {
   const was = new Set(previous.map((ev) => ev.eventID));
@@ -198,11 +201,31 @@ export function renamedStamps(
 
   return new Map(
     [...listed].flatMap(([slot, ev]) => {
-      const added = dropped.get(slot)?.added;
+      const old = dropped.get(slot);
 
-      return added ? [[ev.eventID, added] as const] : [];
+      return old ? [[ev.eventID, old] as const] : [];
     }),
   );
+}
+
+/**
+ * Each event with its `renamedFrom`: the one its entry in `previous` carried, or for an event `renamed` names, the old
+ * entry's with the old ID after it, so a placeholder renamed twice keeps both. Left off an event never renamed, so the
+ * committed file carries the field only where it says something.
+ */
+export function withRenames<T extends Pick<StampedEvent, 'eventID'>>(
+  events: readonly T[],
+  previous: readonly Pick<StampedEvent, 'eventID' | 'renamedFrom'>[],
+  renamed: ReadonlyMap<string, Pick<StampedEvent, 'eventID' | 'renamedFrom'>>,
+) {
+  const held = new Map(previous.map((ev) => [ev.eventID, ev.renamedFrom]));
+
+  return events.map((ev): T & Pick<StampedEvent, 'renamedFrom'> => {
+    const old = renamed.get(ev.eventID);
+    const from = old ? [...(old.renamedFrom ?? []), old.eventID] : held.get(ev.eventID);
+
+    return from ? { ...ev, renamedFrom: from } : ev;
+  });
 }
 
 /** Each dated event in `events` by its type and dates, leaving out a slot two of them share. */

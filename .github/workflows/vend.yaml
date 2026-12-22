@@ -23,6 +23,7 @@ on:
       - 'src/core/png.mts'
       - 'src/errors.ts'
       - 'src/event-feed.ts'
+      - 'src/event-files.mts'
       - 'src/generated.ts'
       - 'src/gpx-dialect.ts'
       - 'src/gpx-source.mts'
@@ -76,7 +77,7 @@ jobs:
           - name: 'Events'
             vend: 'events'
             message: 'Update the Leek Duck feed'
-            files: 'data/events-feed.json data/events.json'
+            files: 'data/events-feed.json data/events.json *.gpx'
           - name: 'Game Master'
             vend: 'game-master'
             message: 'Update the game master'
@@ -117,7 +118,8 @@ jobs:
           GITHUB_TOKEN: '${{ steps.token.outputs.token }}'
 
       # As in `prune.yaml`: `pnpm build` runs this too, so a feed event adopted into `data/events.json` with dates or a
-      # name it rejects would fail every later deploy rather than this run. Here the commit below never happens.
+      # name it rejects, or a GPX file a rename's rewrite broke, would fail every later deploy rather than this run.
+      # Here the commit below never happens.
       - name: 'Check what was vended'
         if: "matrix.vend == 'events'"
         run: 'pnpm lint:xml'

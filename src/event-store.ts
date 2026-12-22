@@ -129,6 +129,33 @@ export function newlyVisible(events: readonly ParsedEvent[], prefs: Prefs, filte
 }
 
 /**
+ * Move each dismissal and seen ID held under an ID an event was renamed from onto the event's own, so a reader who hid
+ * a placeholder, or saw it while an older event was still new, finds the renamed event hidden or seen too. Run ahead
+ * of `settleSeen`, which persists the seen record and would otherwise forget the old ID as one the feed has dropped.
+ * The dismissals are persisted only where one moved.
+ */
+export function followRenames(prefs: Prefs, events: readonly ParsedEvent[]) {
+  let moved = false;
+
+  for (const ev of events) {
+    for (const old of ev.renamedFrom) {
+      if (prefs.dismissed.delete(old)) {
+        prefs.dismissed.add(ev.eventID);
+        moved = true;
+      }
+
+      if (prefs.seen?.ids.delete(old)) {
+        prefs.seen.ids.add(ev.eventID);
+      }
+    }
+  }
+
+  if (moved) {
+    persist(prefs, 'dismissed');
+  }
+}
+
+/**
  * Settle the seen record against the feed, once per fetch.
  *
  * A first visit seeds it with everything on offer rather than marking all of it new, the mark being the difference from
@@ -336,6 +363,7 @@ export class EventStore extends Store {
    */
   settle() {
     if (this.#whole) {
+      followRenames(this.prefs, this.events);
       settleSeen(this.prefs, this.events);
     }
 
@@ -389,6 +417,7 @@ export class EventStore extends Store {
     this.#whole = feed.status === 'fulfilled' && local.status === 'fulfilled';
 
     if (this.#whole) {
+      followRenames(this.prefs, merged);
       settleSeen(this.prefs, merged);
     }
 

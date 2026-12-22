@@ -53,6 +53,7 @@ const parsed = (over: Partial<ParsedEvent>): ParsedEvent => ({
   end: null,
   startHasZone: false,
   added: null,
+  renamedFrom: [],
   ...over,
 });
 
@@ -513,9 +514,9 @@ test('a local entry overrides a feed entry of the same eventID', () => {
 });
 
 /**
- * The stamp is the one thing an override does not take wholesale: an entry `data/events.json` has yet to have stamped
- * keeps the feed entry's, the event being no newer for having been corrected here, and one it has stamped keeps its
- * own.
+ * The stamp is one of two things an override does not take wholesale: an entry `data/events.json` has yet to have
+ * stamped keeps the feed entry's, the event being no newer for having been corrected here, and one it has stamped keeps
+ * its own.
  */
 test.for([
   { local: undefined, added: '2026-09-01T00:00:00.000Z' },
@@ -527,6 +528,16 @@ test.for([
   );
 
   expect(ev?.added?.toISOString()).toBe(added);
+});
+
+/** The other is `renamedFrom`, which a hand-written override has no reason to repeat and every reason to keep. */
+test('an override keeps the earlier IDs of the feed entry it replaces', () => {
+  const [ev] = mergeEvents(
+    [{ ...feedEvent({ eventID: 'revealed' }), renamedFrom: ['placeholder'] }],
+    [feedEvent({ eventID: 'revealed', name: 'As we have it' })],
+  );
+
+  expect(ev?.renamedFrom).toEqual(['placeholder']);
 });
 
 test('an event with no stamp, or one that will not parse, has none', () => {
