@@ -306,6 +306,20 @@ test('vend keeps the previous copy’s stamp over a local entry’s, which stand
   expect(isNow(vended[0]?.added)).toBe(true);
 });
 
+test('vend carries a renamed event’s stamp to its new ID, so the reveal is not new', async () => {
+  // As `max-battle-day-january-2027` became `gigantamax-toxtricity-max-battle-day-2027` in `8b33d158`: dropped and
+  // listed in one scrape, with the same type and dates.
+  const { directory, stdout } = await vend(
+    { 'data/events-feed.json': json([event('placeholder', { added: '2026-01-01T00:00:00.000Z' })]) },
+    [event('revealed')],
+  );
+
+  expect(events(directory, 'data/events-feed.json')).toEqual([
+    { ...event('revealed'), added: '2026-01-01T00:00:00.000Z' },
+  ]);
+  expect(stdout).toContain('carried the stamp of a renamed event to revealed');
+});
+
 test('vend leaves a stamped data/events.json exactly as it was', async () => {
   // Not even reformatted: `data/events.json` is written by hand, and a run that stamps nothing has no business
   // producing a diff in it. The compact, unterminated form is what would show a rewrite.
