@@ -35,6 +35,12 @@ test.each([
   ],
   ['compact-5.png', [...ROW.map((x) => [x, 632]), [157, 1016]]],
   ['compact-7.png', [...ROW.map((x) => [x, 632]), ...ROW.slice(0, 3).map((x) => [x, 1016])]],
+
+  // The fifth favourite is named `Special`, as Send to phone names `Special moves`, the same word as a header.
+  [
+    'compact-11.png',
+    [...ROW.map((x) => [x, 632]), ...ROW.map((x) => [x, 1016]), ...ROW.slice(0, 3).map((x) => [x, 1400])],
+  ],
 ])("the compact view's favourites on %s, and none of Recommended's search tiles", async (file, tiles) => {
   const found = await panel(file);
 
