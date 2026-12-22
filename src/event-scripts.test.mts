@@ -28,6 +28,7 @@ import type { StampedEvent } from './event-feed.ts';
 const PRUNE = fileURLToPath(new URL('../scripts/prune-events.mts', import.meta.url));
 const VEND = fileURLToPath(new URL('../scripts/vend-feed.mts', import.meta.url));
 const VENDED = 'data/events-feed.json';
+const LOCAL = 'data/events.json';
 const VALIDATE = fileURLToPath(new URL('../scripts/validate-gpx.mts', import.meta.url));
 
 const SCHEMA = readFileSync(new URL('../resources/gpx.xsd', import.meta.url), 'utf8');
@@ -132,6 +133,23 @@ test('prune drops an ended event from the list and every reference to it from th
   expect(read(directory, 'data/events.json')).toBe(json([event('live-2999')]));
   expect(read(directory, 'data/one.gpx')).toBe(waypoint('live-2999'));
   expect(read(directory, 'data/two.gpx')).toBe(waypoint('live-2999'));
+});
+
+test('prune writes what it keeps as Prettier would, a renamed entry’s earlier IDs and all', async () => {
+  // An adopted entry is the previous feed's copy whole, so it can carry `renamedFrom`, and the prune rewrites the
+  // whole file whenever anything in it ends.
+  const kept = event('revealed', { renamedFrom: ['placeholder'], adopted: true });
+  const directory = repository({
+    'data/events.json': json([ended('over-2020'), kept]),
+    'data/events-feed.json': json([]),
+  });
+
+  const { code } = await run(directory, [PRUNE]);
+  const options = await prettier.resolveConfig(LOCAL);
+
+  expect(code).toBe(0);
+  expect(events(directory, LOCAL)).toEqual([kept]);
+  expect(await prettier.check(read(directory, LOCAL), { ...options, filepath: LOCAL })).toBe(true);
 });
 
 /** A named waypoint whose one reference is to `id`, marked `temporary="true"`. */

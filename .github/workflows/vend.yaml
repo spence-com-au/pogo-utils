@@ -23,6 +23,7 @@ on:
       - 'src/core/png.mts'
       - 'src/errors.ts'
       - 'src/event-feed.ts'
+      - 'src/event-files.mts'
       - 'src/generated.ts'
       - 'src/gpx-dialect.ts'
       - 'src/gpx-source.mts'

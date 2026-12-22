@@ -10,6 +10,7 @@ on:
       - 'scripts/prune-events.mts'
       - 'src/code-unit.ts'
       - 'src/event-feed.ts'
+      - 'src/event-files.mts'
       - 'src/gpx-dialect.ts'
       - 'src/gpx-source.mts'
 

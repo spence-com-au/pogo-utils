@@ -34,22 +34,8 @@ import {
 } from '../src/event-feed.ts';
 import { httpStatus } from '../src/core/fetch-ok.mts';
 import { eventRefs, gpxSources, parseGpx, renameRefs } from '../src/gpx-source.mts';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import prettier from 'prettier';
-
-const readEvents = (path: string): StampedEvent[] => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : []);
-
-/**
- * `list` written through Prettier, because `prettier --check .` reads both files like any other, `data/` being no
- * part of `.prettierignore`. Formatted here rather than left to a formatter run so that the workflow commits what it
- * generated, and from the indented form so each entry keeps a line per field, as Prettier keeps an object it finds
- * already broken: what it changes is a short `renamedFrom`, which it puts on one line.
- */
-async function writeEvents(path: string, list: readonly StampedEvent[]) {
-  const options = await prettier.resolveConfig(path);
-
-  writeFileSync(path, await prettier.format(JSON.stringify(list, null, 2), { ...options, filepath: path }));
-}
+import { readEvents, writeEvents } from '../src/event-files.mts';
+import { writeFileSync } from 'node:fs';
 
 const previous = readEvents(VENDED_EVENTS);
 const local = readEvents(LOCAL_EVENTS);

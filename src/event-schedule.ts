@@ -407,9 +407,15 @@ export function mergeEvents(feed: readonly StampedEvent[], local: readonly Stamp
   const byEventId = new Map<string, StampedEvent>();
 
   // An override the vend has yet to stamp keeps the stamp of the feed entry it replaces, the event being no newer for
-  // having been corrected here.
+  // having been corrected here, and its earlier IDs too, the event having had them all the same.
   for (const e of [...feed, ...local]) {
-    byEventId.set(e.eventID, { ...e, added: e.added ?? byEventId.get(e.eventID)?.added });
+    const replaced = byEventId.get(e.eventID);
+
+    byEventId.set(e.eventID, {
+      ...e,
+      added: e.added ?? replaced?.added,
+      renamedFrom: e.renamedFrom ?? replaced?.renamedFrom,
+    });
   }
 
   return normalise([...byEventId.values()]).sort(
