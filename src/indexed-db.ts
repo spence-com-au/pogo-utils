@@ -18,10 +18,13 @@ const answered = <T>(request: IDBRequest<T>) =>
 /**
  * The handler for `onblocked` on an `IDBOpenDBRequest`: the request keeps running once blocked and cannot be cancelled,
  * so a rejection here would claim failure while the operation runs on anyway once the other tab released it. Log the
- * block so the dev tools name why `answered` is sitting on the request rather than resolving.
+ * block so the dev tools name why `answered` is sitting on the request rather than resolving, and tell `onBlocked`, so
+ * a caller with a reader waiting on it can say why too.
  */
-const logBlocked = (kind: string) => () =>
+const logBlocked = (kind: string, onBlocked?: () => void) => () => {
   console.warn(`IndexedDB ${kind} is waiting for another tab holding the database to release it`);
+  onBlocked?.();
+};
 
 /** Once `transaction` has committed. */
 const committed = (transaction: IDBTransaction) =>
@@ -148,11 +151,12 @@ export async function readDatabase(name: string): Promise<Stores> {
 
 /**
  * Replaces `name` with a database holding `stores` and nothing else, or deletes it where `stores` is null. Made at
- * version 1, the version `inStore` opens.
+ * version 1, the version `inStore` opens. `onBlocked` hears each time the delete or the open waits on another tab that
+ * has the database open, the replacement carrying on once that tab lets it go.
  */
-export async function replaceDatabase(name: string, stores: Stores | null): Promise<void> {
+export async function replaceDatabase(name: string, stores: Stores | null, onBlocked?: () => void): Promise<void> {
   const deleting = indexedDB.deleteDatabase(name);
-  deleting.onblocked = logBlocked(`deleteDatabase("${name}")`);
+  deleting.onblocked = logBlocked(`deleteDatabase("${name}")`, onBlocked);
   await answered(deleting);
 
   if (stores === null) {
@@ -160,6 +164,7 @@ export async function replaceDatabase(name: string, stores: Stores | null): Prom
   }
 
   const opening = indexedDB.open(name, 1);
+  opening.onblocked = logBlocked(`open("${name}", 1)`, onBlocked);
 
   opening.onupgradeneeded = () => {
     for (const store of Object.keys(stores)) {

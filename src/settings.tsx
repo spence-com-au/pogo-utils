@@ -25,6 +25,12 @@ export function Settings() {
    */
   const [status, setStatus] = useState<string | null>(null);
 
+  /**
+   * Whether an import is waiting on another tab that has a database open. Only then does Import look busy: one that is
+   * not blocked finishes before a reader could see it, so it draws nothing new.
+   */
+  const [waiting, setWaiting] = useState(false);
+
   useDismiss(open, () => setOpen(false), root);
 
   /**
@@ -45,13 +51,23 @@ export function Settings() {
    * Read a site backup back, over whatever is stored now. Keys the file omits are left alone, so a faithful restore is
    * one into a cleared browser, which is the browser's own site data: an import writes through anything in the
    * namespace, and nothing in the app clears it.
+   *
+   * A database another tab has open holds the restore until that tab lets it go, which cannot be hurried from here, so
+   * the reader is told what to close.
    */
   async function importPrefs(file: File) {
     try {
-      const written = await restoreBackup(await file.text(), () => {
-        eventStore.restored();
-        void inventoryStore.restore();
-      });
+      const written = await restoreBackup(
+        await file.text(),
+        () => {
+          eventStore.restored();
+          void inventoryStore.restore();
+        },
+        () => {
+          setWaiting(true);
+          setStatus('Another tab of this site is using its saved data. Close it and the import will finish.');
+        },
+      );
 
       setStatus(
         written === null
@@ -60,6 +76,8 @@ export function Settings() {
       );
     } catch (e) {
       setStatus(`Could not restore that file: ${said(e)}`);
+    } finally {
+      setWaiting(false);
     }
   }
 
@@ -92,9 +110,10 @@ export function Settings() {
             </button>
             <JsonFileButton
               title="Restore a saved file, replacing only what it holds"
+              disabled={waiting}
               onFile={(file) => void importPrefs(file)}
             >
-              Import
+              {waiting ? 'Waiting…' : 'Import'}
             </JsonFileButton>
           </div>
 
