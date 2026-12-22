@@ -12,10 +12,10 @@
  * name what they hold.
  */
 
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import postcss, { type AtRule, type Declaration } from 'postcss';
+import postcss, { Container, Rule, type AtRule, type Declaration, type Node } from 'postcss';
 import { expect, test } from 'vitest';
 
 import { PAGES } from './page-table.ts';
@@ -187,6 +187,111 @@ test('no other stylesheet selects a class the top bar is styled by', () => {
 
   // And that the bar's names were read at all, rather than a walk that found nothing to hold the others against.
   expect(bar.size).toBeGreaterThan(0);
+});
+
+/**
+ * The elements the top bar renders: every lower-case tag in `nav.tsx` and the components it imports, followed through
+ * relative imports that land on a `.tsx`. A tag written in a `.ts` helper, or built from a string, is not seen.
+ */
+function barElements() {
+  const tags = new Set<string>();
+  const queue = [join(STYLES, 'nav.tsx')];
+
+  for (const file of queue) {
+    const source = readFileSync(file, 'utf8');
+
+    for (const [, tag] of source.matchAll(/<([a-z][a-z0-9]*)[\s/>]/g)) {
+      if (tag !== undefined) {
+        tags.add(tag);
+      }
+    }
+
+    for (const [, path] of source.matchAll(/from '(\.[^']+)\.js'/g)) {
+      const imported = join(file, '..', `${path}.tsx`);
+
+      if (existsSync(imported) && !queue.includes(imported)) {
+        queue.push(imported);
+      }
+    }
+  }
+
+  return tags;
+}
+
+/**
+ * The selectors in a sheet that reach an element by its name alone, from the page's wrapper down, each with the
+ * element it has to match. One with a class, an id or an attribute anywhere in it or in a rule it is nested in has a
+ * context, and is let through; otherwise the outermost name is the one that has to match, since `footer a` reaches
+ * an `a` only inside a `footer`. A selector list nested under another is read item by item against its parents whole.
+ */
+function bareElementSelectors(css: string) {
+  const found: { element: string; selector: string }[] = [];
+  const wrapper = (selector: string) => selector.startsWith('body[data-page=');
+  const context = (selector: string) => /[.#[]/.test(selector);
+
+  postcss.parse(css).walkRules((rule) => {
+    const parents: string[] = [];
+
+    for (let node: Node | undefined = rule.parent; node instanceof Container; node = node.parent) {
+      if (node instanceof Rule && !wrapper(node.selector)) {
+        parents.unshift(node.selector);
+      }
+    }
+
+    if (wrapper(rule.selector) || parents.some(context)) {
+      return;
+    }
+
+    for (const selector of rule.selectors.filter((item) => !context(item))) {
+      const element = (parents[0] ?? selector).match(/^[a-z][a-z0-9]*/)?.[0];
+
+      if (element !== undefined) {
+        found.push({ element, selector: [...parents, selector].join(' ') });
+      }
+    }
+  });
+
+  return found;
+}
+
+test('no page sheet reaches an element of the top bar by its name alone', () => {
+  /*
+   * The element-name half of the check above. A page sheet's `p` or `label` rule is scoped to the page, but the bar is
+   * in the body on every page, so it paints the bar's elements of that name on that page.
+   *
+   * It has happened once. The Battle page styled every `label` for its form, column-wise, 11px, bold and uppercase,
+   * and the phone panel's Connect automatically checkbox, a `label`, went the same way on that page alone (#1859).
+   */
+  const bar = barElements();
+  const reaching = PAGES.flatMap(({ name }) =>
+    bareElementSelectors(readFileSync(join(STYLES, `${name}.css`), 'utf8'))
+      .filter(({ element }) => bar.has(element))
+      .map(({ selector }) => `${name}.css selects \`${selector}\`, which reaches the top bar`),
+  );
+
+  // Named rather than counted, so a failure says which sheet reaches the bar and through which rule.
+  expect(reaching.sort()).toEqual([]);
+
+  // And that the bar's markup was read at all, through the components it imports as well as its own.
+  expect([bar.has('nav'), bar.has('label')]).toEqual([true, true]);
+});
+
+test('the element check can tell a bare name from one with a context', () => {
+  // The same reason the others have one: a reader that found nothing would report no bare names however many there
+  // were.
+  const css = `body[data-page='x'] {
+    p, .a span { margin: 0 }
+    footer a { color: red }
+    :where(.x) label { color: red }
+    .panel { input { color: red } }
+    @media (width <= 640px) { select { color: red } }
+  }`;
+
+  expect(bareElementSelectors(css)).toEqual([
+    { element: 'p', selector: 'p' },
+    { element: 'footer', selector: 'footer a' },
+    { element: 'select', selector: 'select' },
+  ]);
 });
 
 /**

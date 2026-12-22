@@ -32,13 +32,19 @@ body[data-page='battle'] {
     color: var(--text);
   }
 
-  p {
+  /**
+   * The element rules reach no further than the heading and the panels: the top bar is in the body too, and its phone
+   * panel draws its own paragraphs, code and checkbox. `:where` keeps them as weak as the bare element names, so the
+   * classes below still win over them.
+   */
+
+  :where(header.page, .battle) p {
     margin: 0;
     color: var(--muted);
     line-height: 1.5;
   }
 
-  code {
+  :where(header.page, .battle) code {
     font-size: 12px;
   }
 
@@ -48,7 +54,7 @@ body[data-page='battle'] {
     gap: 12px;
   }
 
-  label {
+  :where(.battle) label {
     display: flex;
     flex: 1 1 140px;
     flex-direction: column;
@@ -60,8 +66,7 @@ body[data-page='battle'] {
     color: var(--muted);
   }
 
-  input,
-  select {
+  :where(.battle) :is(input, select) {
     padding: 7px 9px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -145,7 +150,7 @@ body[data-page='battle'] {
     min-width: 0;
   }
 
-  h3 {
+  :where(.battle) h3 {
     margin: 0;
     font-size: 11px;
     font-weight: 700;
