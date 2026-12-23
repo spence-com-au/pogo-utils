@@ -51,7 +51,8 @@ tab. Its panel exports everything the site keeps in this browser as one JSON fil
 key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed up with nothing added for it.
 [`src/backup.ts`](src/backup.ts) holds the format, which is versioned: it writes version 4 and still reads 1 to 3, since
 a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
-laid out bumps it and keeps a reader for the old one.
+laid out bumps it and keeps a reader for the old one. [`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page
+already open when an import or another browser tab has written a key it reads.
 
 Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
