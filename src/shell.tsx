@@ -13,7 +13,7 @@ import { loadChunk } from './chunks.js';
 import { said } from './errors.js';
 import { Nav } from './nav.js';
 import { ReadBar } from './phone.js';
-import { arrive, fromHash, pageOf, UNDER_CONSTRUCTION, type Arrival, type Page } from './router.js';
+import { arrive, fromHash, pageOf, readFragment, UNDER_CONSTRUCTION, type Arrival, type Page } from './router.js';
 
 /** What every page exports: a component handed the query string it is to read its own state out of. */
 export type PageComponent = FunctionComponent<{ query: string }>;
@@ -41,10 +41,12 @@ const PAGES: Record<Page, () => Promise<{ default: PageComponent }>> = {
  * Back button, which are the three ways a reader changes page.
  */
 function useRoute(): Arrival {
-  const [route, setRoute] = useState<Arrival>(() => ({ ...fromHash(location.hash), visit: 0 }));
+  const [route, setRoute] = useState<Arrival>(() => ({ ...fromHash(readFragment()), visit: 0 }));
 
-  useEffect(() => {
-    const reread = () => setRoute((last) => arrive(last, location.hash));
+  // A layout effect, so that it listens before the browser can change the address again. An ordinary one waits for the
+  // first paint, and a Back pressed before then would be heard by nobody.
+  useLayoutEffect(() => {
+    const reread = () => setRoute((last) => arrive(last, readFragment()));
 
     addEventListener('hashchange', reread);
 

@@ -210,7 +210,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * A link pasted into the address bar of a page already open changes the fragment without reloading, and the shell
    * hands the new query down as a prop. Reading it again here is what stops the pills describing the previous visit.
    */
-  useEffect(() => {
+  useLayoutEffect(() => {
     setState(arrived(fragment));
     resetBoxes();
   }, [fragment]);
@@ -219,8 +219,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * Written whenever it changes, which is what keeps the link and the pills from disagreeing about what has been
    * arranged. Keyed on the fragment rather than running after every render, which matters on the way *in*: a link
    * arriving sets the state from an effect, so the render it arrives on still holds the previous visit's. A layout
-   * effect, since a press on a tab in the top bar can be what has the box read: written any later, this would go over
-   * the page the press has just gone to.
+   * effect, since a press on a tab in the top bar can be what has the box read: any later, the address is that tab's
+   * and the search is lost.
    */
   useLayoutEffect(() => {
     replaceQuery('search', mine);

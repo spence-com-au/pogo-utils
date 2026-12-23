@@ -10,9 +10,24 @@
  * Events page, so carrying one across a fallback is how a typo'd link arrives somewhere real with foreign state.
  */
 
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
-import { HOME, PAGES, arrive, fromHash, isPage, pageOf, toHash, type Page } from './router.js';
+import {
+  HOME,
+  PAGES,
+  arrive,
+  fromHash,
+  isPage,
+  pageOf,
+  readFragment,
+  replaceQuery,
+  toHash,
+  type Page,
+} from './router.js';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 /**
  * The shapes the pages actually produce, rather than invented ones: a `.`-joined set, a `-` range, a `?` inside a
@@ -103,4 +118,29 @@ test('an arrival at the route the page was handed or at its bare fragment is a n
   expect(arrive(linked, toHash('events'))).toEqual({ page: 'events', query: '', visit: 1 });
   expect(arrive(linked, toHash('events', 'event=y'))).toEqual({ page: 'events', query: 'event=y', visit: 0 });
   expect(arrive(linked, toHash('map'))).toEqual({ page: 'map', query: '', visit: 0 });
+});
+
+test('a page writes its state over its own fragment, and never over one the shell has not read yet', () => {
+  // The browser changes the address a moment before the shell hears of it, and a page can write in between.
+  const location = { hash: toHash('pokedex') };
+
+  vi.stubGlobal('location', location);
+  vi.stubGlobal('history', { replaceState: (_state: null, _title: string, url: string) => (location.hash = url) });
+  readFragment();
+
+  replaceQuery('pokedex', 'q=p');
+  replaceQuery('pokedex', 'q=pi');
+  expect(location.hash).toBe('#/pokedex?q=pi');
+
+  // Another page, and another query of this one, each gone to as this page was being drawn.
+  for (const gone of [toHash('events'), toHash('pokedex', 'q=char')]) {
+    location.hash = gone;
+    replaceQuery('pokedex', 'q=pi');
+    expect(location.hash).toBe(gone);
+  }
+
+  // The shell reads the last of them and hands it to the page, whose own it then is.
+  readFragment();
+  replaceQuery('pokedex', 'q=char&g=1');
+  expect(location.hash).toBe('#/pokedex?q=char&g=1');
 });
