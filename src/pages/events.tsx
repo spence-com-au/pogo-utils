@@ -245,8 +245,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const [unhidden, setUnhidden] = useState<string>();
 
-  /** The status bucket that link unfolded to show its event, held here for the same reason. */
-  const [unfolded, setUnfolded] = useState<StatusKind>();
+  /** The event that link landed on, whose status bucket is unfolded to show it, held here for the same reason. */
+  const [landed, setLanded] = useState<ParsedEvent>();
+
+  // Worked out from the `now` the cards are drawn by, so the bucket is always the one the event's card is in.
+  const unfolded = landed && statusOf(landed, now).kind;
 
   /**
    * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read
@@ -257,8 +260,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** Whether the reader has narrowed the cards to the dismissed events, by pressing the summary's count of them. */
   const [onlyDismissed, setOnlyDismissed] = useState(false);
 
-  /** The first-of-month the calendar view is showing, or the current month until the reader steps off it. */
-  const [calMonth, setCalMonth] = useState<Date | null>(null);
+  /**
+   * The month the calendar view is showing, or the current one until the reader steps off it. `showMonth` keeps it with
+   * the history entry, as `keepScroll` keeps the scroll, which is a place in that month and no other. A count of months
+   * from year 0 rather than a `Date`, which a reader who has flown west since would find in the month before.
+   */
+  const [calMonth, setCalMonth] = useState<number | null>(() =>
+    typeof history.state === 'number' ? history.state : null,
+  );
 
   // What the calendar view has unfolded: the events covering the whole month, and the days before today.
   const [showAllMonth, setShowAllMonth] = useState(false);
@@ -314,6 +323,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const opening = (ev: ParsedEvent) => {
     const acknowledge = (event: MouseEvent) => {
+      // The second press of a double one opens nothing: the first may have been on something else here, such as the
+      // button at the calendar's foot, which moves the page and leaves a row under the pointer.
+      if (event.detail > 1) {
+        event.preventDefault();
+
+        return;
+      }
+
       // Left and middle are the two that open the link. Chrome reports a right click as an `auxclick` too, and that
       // opens a menu rather than the event.
       if (event.button > 1 || !isNew(ev)) {
@@ -370,7 +387,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     }));
 
     // Unfold that bucket too, which hides the card just the same while folded. Not persisted either.
-    setUnfolded(kind);
+    setLanded(match);
 
     // Arriving acknowledges the event, so the new events filter would hide the very card the link was followed to, as
     // the dismissed events filter would one still showing.
@@ -405,6 +422,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   useEffect(() => {
     pending.current = new URLSearchParams(fragment).get('event');
     applyPending(events);
+
+    // A load still going applies the arrival once it ends, which would acknowledge an event the reader has left unseen.
+    return () => {
+      pending.current = null;
+    };
   }, [fragment]);
 
   useEffect(() => {
@@ -435,7 +457,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       restores.current = store.restores;
       setReveals(NOTHING_REVEALED);
       setUnhidden(undefined);
-      setUnfolded(undefined);
+      setLanded(undefined);
     }
   }, [store.restores]);
 
@@ -527,6 +549,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     commit('view');
   }
 
+  /** Open a month on the calendar, or the current one for `null`, and have Back and a reload return to it. */
+  function showMonth(month: number | null) {
+    setCalMonth(month);
+    history.replaceState(month, '');
+  }
+
   /**
    * Switch which hidden-type set the chips edit and the views read. Persisted because the sets it chooses between are:
    * a scope falling back to global on reload would leave per-view filtering saved and silently out of force, which is
@@ -563,7 +591,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     // The bucket a link unfolded shows as open whatever storage says, so a press on its heading folds it. Where storage
     // has it folded already, dropping the unfold is all that takes.
     if (kind === unfolded) {
-      setUnfolded(undefined);
+      setLanded(undefined);
 
       if (prefs.collapsed.has(kind)) {
         return;
@@ -886,9 +914,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * into one list above them, and in the month holding today, the days before it folded away too.
    */
   function calendar() {
-    const month = calMonth ?? new Date(now.getFullYear(), now.getMonth(), 1);
-    const year = month.getFullYear();
-    const index = month.getMonth();
+    const shown = calMonth ?? now.getFullYear() * 12 + now.getMonth();
+    const year = Math.floor(shown / 12);
+    const index = shown % 12;
+    const month = new Date(year, index, 1);
     const next = new Date(year, index + 1, 1);
     const today = startOfDay(now).getTime();
     const visible = events.filter(isVisible);
@@ -929,28 +958,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       body: (
         <>
           <div class="calbar">
-            <button
-              type="button"
-              class="navbtn"
-              aria-label="Previous month"
-              onClick={() => setCalMonth(new Date(year, index - 1, 1))}
-            >
+            <button type="button" class="navbtn" aria-label="Previous month" onClick={() => showMonth(shown - 1)}>
               ‹
             </button>
             <span class="callabel">{monthFmt.format(month)}</span>
-            <button
-              type="button"
-              class="navbtn"
-              aria-label="Next month"
-              onClick={() => setCalMonth(new Date(year, index + 1, 1))}
-            >
+            <button type="button" class="navbtn" aria-label="Next month" onClick={() => showMonth(shown + 1)}>
               ›
             </button>
-            <button
-              type="button"
-              class="navbtn"
-              onClick={() => setCalMonth(new Date(now.getFullYear(), now.getMonth(), 1))}
-            >
+            <button type="button" class="navbtn" onClick={() => showMonth(null)}>
               Today
             </button>
           </div>
@@ -1024,7 +1039,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               class="navbtn agenda-next"
               onClick={() => {
                 fromFoot.current = true;
-                setCalMonth(next);
+                showMonth(shown + 1);
               }}
             >
               {monthNameFmt.format(next)} ›
