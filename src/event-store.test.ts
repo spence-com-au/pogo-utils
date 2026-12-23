@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { KEYS, loadPrefs } from './event-prefs.js';
-import { mergeEvents } from './event-schedule.js';
-import { admits, EventStore, fetchEvents, NOTHING_REVEALED, type CardsFilter } from './event-store.js';
+import { mergeEvents, type StatusKind } from './event-schedule.js';
+import { admits, EventStore, fetchEvents, isFolded, NOTHING_REVEALED, type CardsFilter } from './event-store.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
 import type { StampedEvent } from './event-feed.js';
@@ -321,6 +321,24 @@ test('a type a link unhid is counted while the Events page is open, and a chip k
 
   store.publish(null);
   expect(ids(store)).toEqual([]);
+});
+
+/**
+ * A fold hides a bucket's cards as a type filter does, so the bucket of the event a link lands on is open however the
+ * reader left it. Every other bucket stays as it was, and so does what is saved.
+ */
+test('the bucket a link unfolded is open, and stays folded in the stored set', () => {
+  const prefs = loadPrefs();
+
+  prefs.collapsed = new Set(['active', 'ended']);
+
+  const folded = (unfolded?: StatusKind) =>
+    (['active', 'upcoming', 'tbd', 'ended'] as const).filter((kind) => isFolded(prefs, kind, unfolded));
+
+  expect(folded()).toEqual(['active', 'ended']);
+  expect(folded('active')).toEqual(['ended']);
+  expect(folded('upcoming')).toEqual(['active', 'ended']);
+  expect(prefs.collapsed).toEqual(new Set(['active', 'ended']));
 });
 
 /**
