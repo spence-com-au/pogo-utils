@@ -11,7 +11,7 @@
  */
 
 import { type ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useSession, session, type Told } from '../battle/session.js';
 import { DEMO_BATTLE } from '../generated.js';
@@ -309,7 +309,6 @@ export default function BattlePage({ query: fragment }: { query: string }) {
   // A link or Back from one form to another hands the page a new query rather than building it again.
   useEffect(() => {
     setFields(arrived(fragment, running));
-    setRefused(null);
   }, [fragment]);
 
   // Keyed on the fragment for the reason the Pokédex page's is: on the render a link arrives on, the fields are still
@@ -328,6 +327,9 @@ export default function BattlePage({ query: fragment }: { query: string }) {
       : fields;
   const recorded = demo && !busy ? 'The demo phone only plays its recorded battle' : undefined;
 
+  // A refusal is of the form as it was when Start was pressed, so any change to the form takes it down.
+  useLayoutEffect(() => setRefused(null), [toFragment(shown)]);
+
   const field = (name: keyof Fields) => (event: Event) =>
     setFields({ ...fields, [name]: (event.currentTarget as HTMLInputElement | HTMLSelectElement).value });
 
@@ -341,7 +343,6 @@ export default function BattlePage({ query: fragment }: { query: string }) {
       return;
     }
 
-    setRefused(null);
     void session.start(phoneStore, options);
   }
 
