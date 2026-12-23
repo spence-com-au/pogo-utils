@@ -6,6 +6,7 @@
  * `src/testing/game-master.json`, for the tests.
  */
 
+import { regionOf } from '../pokemon/regions.ts';
 import { fold } from './ocr.mts';
 
 /** The four bands the game records, each of which `src/search/terms.ts` has a search for. */
@@ -392,6 +393,62 @@ export function familiesOf(forms: readonly Pick<Form, 'dex' | 'family'>[]): numb
   return [...byFamily.values()]
     .map((species) => [...species].sort((one, two) => one - two))
     .sort((one, two) => (one[0] ?? 0) - (two[0] ?? 0));
+}
+
+/**
+ * A species in the forms of one region, by its name in `VARIANT_REGIONS`, or in the forms of none: Galarian Mr. Mime is
+ * `['Mr. Mime', 'galar']` and Kanto's `['Mr. Mime', null]`.
+ */
+export type Variant = [species: string, region: string | null];
+
+/**
+ * The families a regional form splits, each as its lines: the variants that evolve from or into one another. The game
+ * gives both Mr. Mime one family, though only the Galarian one becomes Mr. Rime and only Kanto's comes from Mime Jr.,
+ * so it is two lines.
+ *
+ * Only a species with a variant evolving into a species another of its variants does not splits a family. Lines alone
+ * would take apart ones the game master leaves an evolution out of, as it names none into Kleavor or Shedinja.
+ *
+ * A vended branch names the species it leads to and not the form, which is the one of the region it starts from, or of
+ * none where the species has no such form. All 737 branches the game master of 2026-12-23 gives a form agree.
+ */
+export function linesOf(forms: readonly Pick<Form, 'species' | 'form' | 'family' | 'evolutions'>[]): Variant[][][] {
+  const byFamily = new Map<string, { species: string; region: string | null; into: Set<string> }[]>();
+
+  for (const { species, form, family, evolutions } of forms) {
+    const region = regionOf(form);
+    const kin = byFamily.get(family) ?? [];
+    const variant = kin.find((one) => one.species === species && one.region === region);
+    const into = evolutions.map((evolution) => evolution.species);
+
+    if (variant === undefined) {
+      byFamily.set(family, [...kin, { species, region, into: new Set(into) }]);
+    } else {
+      into.forEach((target) => variant.into.add(target));
+    }
+  }
+
+  return [...byFamily.values()]
+    .filter((kin) =>
+      kin.some(({ species, into }) =>
+        kin.some((other) => other.species === species && [...into].some((target) => !other.into.has(target))),
+      ),
+    )
+    .map((kin) => {
+      let lines = kin.map((variant) => [variant]);
+
+      for (const variant of kin) {
+        for (const target of variant.into) {
+          const targets = kin.filter(({ species }) => species === target);
+          const evolved = targets.find(({ region }) => region === variant.region) ?? targets.find((one) => !one.region);
+          const joined = lines.filter((line) => line.some((one) => one === variant || one === evolved));
+
+          lines = [...lines.filter((line) => !joined.includes(line)), joined.flat()];
+        }
+      }
+
+      return lines.map((line) => line.map(({ species, region }): Variant => [species, region]));
+    });
 }
 
 /** A family's name and the dex number of the species it is named after. */

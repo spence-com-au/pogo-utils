@@ -10,7 +10,8 @@
 import { expect, test } from 'vitest';
 
 import Pokemon from './pokemon.js';
-import POKEMON, { GALAR, PALDEA } from './pokedex.js';
+import POKEMON from './pokedex.js';
+import { GALAR, PALDEA } from './regions.js';
 
 test('a marker lands on what was declared last rather than on the species', () => {
   const darmanitan = POKEMON.DARMANITAN;

@@ -1,0 +1,88 @@
+[
+  [
+    [
+      ["Meowth", "alola"],
+      ["Persian", "alola"]
+    ],
+    [
+      ["Meowth", "galar"],
+      ["Perrserker", null]
+    ],
+    [
+      ["Meowth", null],
+      ["Persian", null]
+    ]
+  ],
+  [
+    [["Farfetch'd", null]],
+    [
+      ["Farfetch'd", "galar"],
+      ["Sirfetch'd", null]
+    ]
+  ],
+  [
+    [
+      ["Mr. Mime", "galar"],
+      ["Mr. Rime", null]
+    ],
+    [
+      ["Mr. Mime", null],
+      ["Mime Jr.", null]
+    ]
+  ],
+  [
+    [
+      ["Wooper", null],
+      ["Quagsire", null]
+    ],
+    [
+      ["Wooper", "paldea"],
+      ["Clodsire", null]
+    ]
+  ],
+  [
+    [["Qwilfish", null]],
+    [
+      ["Qwilfish", "hisui"],
+      ["Overqwil", null]
+    ]
+  ],
+  [
+    [
+      ["Sneasel", "hisui"],
+      ["Sneasler", null]
+    ],
+    [
+      ["Sneasel", null],
+      ["Weavile", null]
+    ]
+  ],
+  [
+    [["Corsola", null]],
+    [
+      ["Corsola", "galar"],
+      ["Cursola", null]
+    ]
+  ],
+  [
+    [
+      ["Zigzagoon", null],
+      ["Linoone", null]
+    ],
+    [
+      ["Obstagoon", null],
+      ["Zigzagoon", "galar"],
+      ["Linoone", "galar"]
+    ]
+  ],
+  [
+    [
+      ["Yamask", "galar"],
+      ["Runerigus", null]
+    ],
+    [
+      ["Yamask", null],
+      ["Cofagrigus", null]
+    ]
+  ]
+]

@@ -50,6 +50,7 @@
     "src/pokedex/types.ts",
     "src/pokemon/generations.ts",
     "src/pokemon/names.ts",
+    "src/pokemon/regions.ts",
     "src/recurring-types.ts",
     "src/release.ts",
     "src/types.d.ts"

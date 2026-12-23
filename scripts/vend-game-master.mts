@@ -12,9 +12,10 @@
  * Written unpruned. Dropping the per-form move pools would take it from 0.85 MB to 0.35 MB and is the one cut worth
  * refusing: a move read off the screen is matched against its form's pool.
  *
- * It writes `src/pokemon/evolutions.json` from the same forms as well, which is all the Search page needs of them, and
- * runs `vend-silhouettes.mts` when their icons no longer match `data/silhouettes.json`, the outlines the battle tool
- * reads a party card against in a page. Only then, since that downloads every form icon.
+ * It writes `src/pokemon/evolutions.json` and `src/pokemon/lines.json` from the same forms as well, which is all the
+ * Search page needs of them before it has the game master, and runs `vend-silhouettes.mts` when their icons no longer
+ * match `data/silhouettes.json`, the outlines the battle tool reads a party card against in a page. Only then, since
+ * that downloads every form icon.
  *
  * And it keeps `PICTURES` holding a copy of every background picture the game master names that `pogo_assets` holds,
  * downloading only the ones whose blob in the listing has moved, so the directory is a function of upstream as well.
@@ -27,15 +28,16 @@
  * Usage, from the repository root:
  *
  *   pnpm vend:game-master
- *     Download the game master and write `data/game-master.json`, `src/pokemon/evolutions.json` and the pictures of the
- *     backgrounds, and the silhouettes where the form icons have changed.
+ *     Download the game master and write `data/game-master.json`, `src/pokemon/evolutions.json`,
+ *     `src/pokemon/lines.json` and the pictures of the backgrounds, and the silhouettes where the form icons have
+ *     changed.
  *
  * `--help` prints this.
  */
 
 import { GAME_MASTER, PICTURES, SILHOUETTES } from '../src/generated.ts';
 import { fetchOk } from '../src/core/fetch-ok.mts';
-import { familiesOf } from '../src/core/game-master.mts';
+import { familiesOf, linesOf } from '../src/core/game-master.mts';
 import { vendPictures } from '../src/core/node/backgrounds.mts';
 import { backgroundBlobs, loadGameData } from '../src/core/node/download.mts';
 import { flagsOf } from '../src/core/node/flags.mts';
@@ -92,6 +94,12 @@ writeFileSync(
   FAMILIES,
   await prettier.format(JSON.stringify(familiesOf(data.forms)), { ...options, filepath: FAMILIES }),
 );
+
+// The lines of the few families a regional form splits, inlined as the families are: Copy has to know which
+// `family(…)` finds less than the game's `+` with no game master fetched.
+const LINES = 'src/pokemon/lines.json';
+
+writeFileSync(LINES, await prettier.format(JSON.stringify(linesOf(data.forms)), { ...options, filepath: LINES }));
 
 console.error(
   `${GAME_MASTER}: ${data.forms.length} forms over ${data.species.length} species, ${data.megas.length} Megas, ` +

@@ -805,6 +805,11 @@ test('with no export open, an atom is offered what the game master has of what t
   expect(possibleAt('+pichu & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
   expect(possibleAt('family(raichu) & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
 
+  // A family a regional form splits reaches only the forms in the line named, where the game's `+` reaches them all.
+  expect(possibleAt('+mr. rime & species(|')).toEqual(['Mr. Mime', 'Mime Jr.', 'Mr. Rime']);
+  expect(possibleAt('family(mr. rime) & species(|')).toEqual(['Mr. Mime', 'Mr. Rime']);
+  expect(possibleAt('family(mime jr.) & form(|')).toEqual([]);
+
   // Ruled out, a species takes away the costumes only it wears.
   expect(possibleAt('!species(pikachu) & costume(|')).toContain('Fall 2019');
   expect(possibleAt('!species(pikachu) & costume(|')).not.toContain('Gofest 2026 Cap Red');
