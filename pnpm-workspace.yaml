@@ -3,6 +3,10 @@ allowBuilds:
   esbuild: false
   tesseract.js: false
 
+# pnpm installs before it runs anything where `node_modules` is behind the lockfile, and logs that to stdout, so
+# `pnpm pgsdata to-dat … > PGSBackup.dat` would save the log ahead of the backup.
+useStderr: true
+
 overrides:
   # Only the typings in `@na-ji/pogo-protos` are read, as text, so the `protobufjs` its module runs on is never loaded.
   # It pins a 6.x that no patched release follows, so its advisories stay open while it is installed.
