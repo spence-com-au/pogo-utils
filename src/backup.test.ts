@@ -1,4 +1,4 @@
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBDatabase, IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { applyBackup, backupName, ownedKeys, parseBackup, restoreBackup, writeBackup } from './backup.js';
@@ -18,6 +18,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 /**
@@ -608,6 +609,40 @@ test('a restore another tab blocks says so, and finishes once that tab lets go',
   expect(blocked).toBe(1);
   expect(warn).toHaveBeenCalledOnce();
   expect(await readDatabase('pogo-utils:inventory')).toEqual({ export: { latest: 'newer' } });
+});
+
+/**
+ * A connection closed with its transaction still running stays open until that ends, so a restore would find its own
+ * read of the database holding it up, and blame another tab. The browser says so, where the stand-in for IndexedDB here
+ * never does, so what is held to is the order.
+ */
+test('a database read is closed only once its transaction is over', async () => {
+  await replaceDatabase('pogo-utils:inventory', INVENTORY);
+
+  const { transaction, close } = IDBDatabase.prototype;
+  const order: string[] = [];
+
+  vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...asked) {
+    const started = transaction.apply(this, asked);
+
+    started.addEventListener('complete', () => order.push('over'));
+
+    return started;
+  });
+  vi.spyOn(IDBDatabase.prototype, 'close').mockImplementation(function (this: IDBDatabase) {
+    order.push('closed');
+    close.call(this);
+  });
+
+  expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
+  expect(order).toEqual(['over', 'closed']);
+});
+
+test('a request that fails says why, rather than only that its transaction did not commit', async () => {
+  const add = () => inStore('pogo-utils:inventory', 'export', 'readwrite', (store) => store.add('kept', 'latest'));
+
+  await add();
+  await expect(add()).rejects.toMatchObject({ name: 'ConstraintError' });
 });
 
 /** A name in the file is a name within the namespace, so no edit to a file reaches a database outside it. */
