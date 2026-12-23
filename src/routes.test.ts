@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { byKey, fmtDist, gpxEntries, haversine, routeDistance } from './routes.js';
+import { byKey, fmtDist, gpxEntries, haversine, matchesFilter, routeDistance } from './routes.js';
 import { parseXml } from './testing/xml.js';
 
 const gpx = (body: string) =>
@@ -113,6 +113,25 @@ test.for([
   { metres: 713427.48, reads: '713.43 km' },
 ])('$metres m reads as $reads', ({ metres, reads }) => {
   expect(fmtDist(metres)).toBe(reads);
+});
+
+test("the Map's filter finds an entry by its name or its country, typed without accents or punctuation", () => {
+  const entries = [
+    { name: 'São Paulo', country: 'Brazil' },
+    { name: 'PokéPark Kanto', country: 'Japan' },
+    { name: 'Kings Park, Perth, Western Australia', country: 'Australia' },
+  ];
+
+  const found = (typed: string) => entries.filter((entry) => matchesFilter(entry, typed)).map(({ name }) => name);
+
+  expect(found('')).toHaveLength(entries.length);
+  expect(['são', 'sao', 'brazil'].map(found)).toEqual([['São Paulo'], ['São Paulo'], ['São Paulo']]);
+  expect(['pokepark', 'poke\u0301park'].map(found)).toEqual([['PokéPark Kanto'], ['PokéPark Kanto']]);
+  expect(found('park, perth')).toEqual(['Kings Park, Perth, Western Australia']);
+
+  // A symbol folds to nothing, which every name has in it, so it has to be looked for as typed.
+  expect(found(',')).toEqual(['Kings Park, Perth, Western Australia']);
+  expect(found('zubat')).toEqual([]);
 });
 
 /**
