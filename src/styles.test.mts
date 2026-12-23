@@ -19,6 +19,7 @@ import postcss, { Container, Rule, type AtRule, type Declaration, type Node } fr
 import { expect, test } from 'vitest';
 
 import { PAGES } from './page-table.ts';
+import { contrast } from './testing/contrast.mts';
 
 const ROOT = join(import.meta.dirname, '..');
 const STYLES = join(ROOT, 'src');
@@ -866,6 +867,61 @@ test('every copy of a theme colour outside the stylesheets matches the token it 
   expect(painted).toEqual(
     new Set([token(light, '--accent'), token(light, '--text'), token(dark, '--text'), '#ffffff']),
   );
+});
+
+test('the text on an event type reads at 4.5:1 in the dark theme', () => {
+  /*
+   * The dark palette is pale where the light one is deep, so a text colour that reads on one can vanish on the other,
+   * as white does on the dark one, and a bar's text is all the Tracks view has to name an event by. Weighed on every
+   * type the sheet colours, so one the feed adds later is held to it too, and on `--track`, which a type with no rule
+   * falls back to.
+   *
+   * The dark values stand after the light ones they replace, so reading the sheet in order leaves each property at what
+   * the cascade gives it in dark, and a type given no dark colour at its light one.
+   */
+  const { dark } = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'));
+  const sheet = postcss.parse(readFileSync(join(STYLES, 'events.css'), 'utf8'));
+  const fills = new Map([['no type', 'var(--track)']]);
+
+  sheet.walkDecls(/^--/, ({ parent, prop, value }) => {
+    if (prop === '--type-color') {
+      fills.set((parent as Rule).selector, value);
+    } else {
+      dark.set(prop, value);
+    }
+  });
+
+  const painted = (value: string): string => {
+    const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+
+    return name === undefined ? hex(value) : painted(dark.get(name) ?? `missing ${name}`);
+  };
+
+  const texts: string[] = [];
+  const faint: string[] = [];
+
+  sheet.walkDecls('color', ({ parent, value }) => {
+    const { selector } = parent as Rule;
+
+    if (selector === '.card .badge' || selector === '.bar') {
+      texts.push(selector);
+
+      for (const [type, fill] of fills) {
+        const ratio = contrast(painted(value), painted(fill));
+
+        // Not `ratio < 4.5`, which a colour that could not be read, and so a ratio of NaN, would pass.
+        if (!(ratio >= 4.5)) {
+          faint.push(`${selector} on ${type}: ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+  });
+
+  expect(faint).toEqual([]);
+
+  // And that both were read, and the palette with them, rather than a walk that found nothing to weigh.
+  expect(texts).toEqual(['.card .badge', '.bar']);
+  expect(fills.size).toBeGreaterThan(1);
 });
 
 test('the palette reader keeps the light and dark tokens apart', () => {
