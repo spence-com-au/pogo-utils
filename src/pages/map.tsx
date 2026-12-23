@@ -873,18 +873,24 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const cityCount = loaded?.cities.length ?? 0;
 
   const count =
-    loaded === null
-      ? 'Loading routes…'
-      : cityCount > 0
-        ? `${routeCount} routes · ${cityCount} waypoints`
-        : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
+    fatal !== null
+      ? 'No routes loaded'
+      : loaded === null
+        ? 'Loading routes…'
+        : term !== ''
+          ? `${all.filter((row) => row.hit).length} of ${all.length} match`
+          : cityCount > 0
+            ? `${routeCount} routes · ${cityCount} waypoints`
+            : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
 
   return (
     <div class="app">
       <aside id="sidebar">
         <header>
           <h1 class="sr">Routes</h1>
-          <div class="sub">{count}</div>
+          <div class="sub" aria-live="polite">
+            {count}
+          </div>
         </header>
 
         <div class="search">
@@ -1000,7 +1006,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                  * the name is the one control a keyboard reaches. It takes no handler of its own: its
                                  * click, from a pointer or Enter or Space, bubbles to the row's.
                                  */}
-                                <button type="button" class="name">
+                                <button type="button" class="name" aria-current={chosen.has(row.id) || undefined}>
                                   {row.name}
                                 </button>
                                 <span class="end">
