@@ -797,6 +797,16 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
   }
 });
 
+test('the room the Events sheet keeps above a focused link is the height the page measures', () => {
+  // A property the page did not set would drop the room in silence, and tabbing back up the page would go behind the
+  // pinned toolbar again (#1960).
+  const sheet = readFileSync(join(STYLES, 'events.css'), 'utf8');
+  const [, measured] = /scroll-margin-top:[^;]*var\((--[\w-]+)\)/.exec(sheet) ?? [];
+
+  expect(measured).toBeDefined();
+  expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toContain(`setProperty('${measured}'`);
+});
+
 /** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */
 function breakingSelectors(css: string) {
   const breaking = new Set<string>();

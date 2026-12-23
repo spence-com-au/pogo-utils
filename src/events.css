@@ -154,6 +154,16 @@ body[data-page='events'] {
     background: var(--panel);
   }
 
+  /**
+   * The room the toolbar takes over whatever the focus goes to, its height measured by the page, and the outline's
+   * besides. Tabbing back up the page would otherwise scroll a link only as far as the window's top edge, behind the
+   * toolbar. Not `scroll-padding` on the page, which moves it at every key typed in the search box pinned up there.
+   */
+
+  main :is(a, button) {
+    scroll-margin-top: calc(var(--toolbar-h) + 6px);
+  }
+
   .controls {
     display: flex;
     align-items: center;
