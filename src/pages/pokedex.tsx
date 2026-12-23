@@ -27,6 +27,7 @@ import {
   type State,
 } from '../pokedex/state.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
+import { stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
 import { fetchOk } from '../core/fetch-ok.mts';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
@@ -752,13 +753,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         ref={dialogRef}
         class="detail"
         aria-labelledby="detailName"
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowLeft') {
-            step(-1);
-          } else if (event.key === 'ArrowRight') {
-            step(1);
-          }
-        }}
+        onKeyDown={(event) => stepByArrow(event, step)}
 
         // A click on the backdrop lands on the dialog itself rather than on anything inside it, which is the one way to
         // tell the two apart without a wrapper element.

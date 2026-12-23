@@ -1,7 +1,8 @@
 /**
- * The DOM helpers pages share: two to put text on the clipboard, one to hand a file over, one to build an element and
- * one to find one. An id matching nothing is a broken page rather than a case to handle, so `byId` throws where the
- * disagreement is instead of letting a `null` travel until something further along trips over it.
+ * The DOM helpers pages share: two to put text on the clipboard, one to hand a file over, one to read the arrow keys,
+ * one to build an element and one to find one. An id matching nothing is a broken page rather than a case to handle, so
+ * `byId` throws where the disagreement is instead of letting a `null` travel until something further along trips over
+ * it.
  */
 
 /**
@@ -88,6 +89,24 @@ export function download(part: BlobPart, name: string, type: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Steps an open dialog to the one before on the left arrow key and to the next on the right. An arrow with a modifier
+ * held is the browser's, as Alt and left goes back a page, and one pressed in a `.scroll` box scrolls it sideways.
+ */
+export function stepByArrow(event: KeyboardEvent, step: (by: number) => void) {
+  const { key, altKey, ctrlKey, metaKey, shiftKey, target } = event;
+
+  if (altKey || ctrlKey || metaKey || shiftKey || (target as Element).closest('.scroll')) {
+    return;
+  }
+
+  if (key === 'ArrowLeft') {
+    step(-1);
+  } else if (key === 'ArrowRight') {
+    step(1);
+  }
 }
 
 /**
