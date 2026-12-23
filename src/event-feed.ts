@@ -171,7 +171,8 @@ export function vendable(raw: unknown, previous: ReadonlyMap<string, FeedDates> 
  * the feed lacks it, so the vend removes it once the feed lists its `eventID` again, and upstream's corrections show.
  *
  * `renamedFrom` is every `eventID` the event was listed under before, oldest first, as `renames` pairs them. A browser
- * reads it to carry a dismissal or a seen ID it holds under an old ID, and to follow a link that names one.
+ * saves a dismissal or a seen event by the first of them, and reads them all to know one saved by another and to follow
+ * a link that names one.
  */
 export type StampedEvent = FeedEvent & { added?: string; adopted?: true; renamedFrom?: string[] };
 

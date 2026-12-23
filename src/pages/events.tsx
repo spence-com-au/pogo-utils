@@ -37,6 +37,7 @@ import {
 } from '../event-schedule.js';
 import {
   admits,
+  isDismissed,
   isFolded as isFoldedIn,
   isNew as isNewIn,
   isRevealed as isRevealedIn,
@@ -213,9 +214,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * The reader's saved choices, held as the one mutable object the store hands out: `hiddenToEdit` answers a set the
-   * caller adds to and deletes from, and the dismissals and seen set are read and written the same way. So this is a
-   * reference rather than state, and `commit` is the one way the page changes it. Re-read from storage as the page
-   * opens, for the view: the store takes in everything else another browser tab saves as it is saved.
+   * caller adds to and deletes from. So this is a reference rather than state, and a change is drawn once `commit` has
+   * saved it, or the store's own method where it has one, as for a dismissal. Re-read from storage as the page opens,
+   * for the view: the store takes in everything else another browser tab saves as it is saved.
    */
   const [prefs] = useState(() => store.reloadPrefs());
 
@@ -317,7 +318,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /** Whether an event passes the new and dismissed events filters, each while it is on. */
   const isNarrowedTo = (ev: ParsedEvent) =>
-    (!filteringNew || isNew(ev)) && (!filteringDismissed || prefs.dismissed.has(ev.eventID));
+    (!filteringNew || isNew(ev)) && (!filteringDismissed || isDismissed(prefs, ev));
 
   /**
    * Whether an event survives the type-filter, dismissal and search-term filters of the view that is open, and the new
@@ -692,8 +693,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * otherwise leave the count pressing through to "No events to show".
    */
   const dismissedCount = events.filter(
-    (ev) =>
-      prefs.dismissed.has(ev.eventID) && admits(ev, prefs, hiddenFor(prefs, 'cards'), withDismissed) && isRevealed(ev),
+    (ev) => isDismissed(prefs, ev) && admits(ev, prefs, hiddenFor(prefs, 'cards'), withDismissed) && isRevealed(ev),
   ).length;
 
   /**
@@ -718,7 +718,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   function renderCard(ev: ParsedEvent, index: number) {
     const status = statusOf(ev, now);
-    const dismissed = prefs.dismissed.has(ev.eventID);
+    const dismissed = isDismissed(prefs, ev);
     const fresh = isNew(ev);
     const here = routeIndex[ev.eventID];
     const summary = here ? routeSummary(here) : null;
@@ -760,8 +760,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             if (dismissed) {
               store.undismiss(ev);
             } else {
-              prefs.dismissed.add(ev.eventID);
-              commit('dismissed');
+              store.dismiss(ev);
             }
           }}
         >

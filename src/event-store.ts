@@ -75,9 +75,31 @@ export function isNew(prefs: Prefs, ev: ParsedEvent) {
   return prefs.seen !== null && !RECURRING.has(ev.eventType) && !covers(prefs.seen, ev);
 }
 
-/** Whether the seen record says the reader has seen this event, by its stamp or by its ID. */
-function covers({ through, ids }: Seen, ev: Pick<ParsedEvent, 'eventID' | 'added'>) {
-  return ids.has(ev.eventID) || (through !== null && ev.added !== null && ev.added.getTime() <= through);
+/** What an event is known by: the ID it is listed under, and the ones it was before. */
+type Known = Pick<ParsedEvent, 'eventID' | 'renamedFrom'>;
+
+/** Every ID an event has been listed under, oldest first. */
+const idsOf = (ev: Known) => [...ev.renamedFrom, ev.eventID];
+
+/**
+ * The ID a dismissal or a seen event is saved by: the first the event was listed under, which a rename leaves alone. So
+ * two tabs save it alike, though only one has loaded the event's new name.
+ */
+const firstID = (ev: Known) => ev.renamedFrom[0] ?? ev.eventID;
+
+/**
+ * Whether the reader has dismissed this event. By any of its IDs, as a dismissal can have been saved by a later one,
+ * before the site knew of the rename or saved the first.
+ */
+export function isDismissed(prefs: Prefs, ev: Known) {
+  return idsOf(ev).some((id) => prefs.dismissed.has(id));
+}
+
+/** Whether the seen record says the reader has seen this event, by its stamp or by any of its IDs. */
+function covers({ through, ids }: Seen, ev: Known & Pick<ParsedEvent, 'added'>) {
+  return (
+    idsOf(ev).some((id) => ids.has(id)) || (through !== null && ev.added !== null && ev.added.getTime() <= through)
+  );
 }
 
 /**
@@ -96,7 +118,7 @@ export function admits(
     return false;
   }
 
-  if (prefs.dismissed.has(ev.eventID) && !reveals.showHidden) {
+  if (isDismissed(prefs, ev) && !reveals.showHidden) {
     return false;
   }
 
@@ -156,33 +178,6 @@ export function matchesHiddenByType(
 }
 
 /**
- * Copy each dismissal and seen ID held under an ID an event was renamed from to the event's own, so a reader who hid a
- * placeholder, or saw it while an older event was still new, finds the renamed event hidden or seen too. The old ID
- * stays beside it for another browser tab whose list is from before the rename. Run ahead of `settleSeen`, which
- * persists the seen record. The dismissals are persisted only where one was copied.
- */
-export function followRenames(prefs: Prefs, events: readonly ParsedEvent[]) {
-  let copied = false;
-
-  for (const ev of events) {
-    for (const old of ev.renamedFrom) {
-      if (prefs.dismissed.has(old) && !prefs.dismissed.has(ev.eventID)) {
-        prefs.dismissed.add(ev.eventID);
-        copied = true;
-      }
-
-      if (prefs.seen?.ids.has(old)) {
-        prefs.seen.ids.add(ev.eventID);
-      }
-    }
-  }
-
-  if (copied) {
-    persist(prefs, 'dismissed');
-  }
-}
-
-/**
  * Settle the seen record against the feed, once per fetch and as events are acknowledged.
  *
  * A first visit seeds it with everything on offer rather than marking all of it new, the mark being the difference from
@@ -208,7 +203,7 @@ export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[]) {
   }
 
   const tracked = settled.filter((ev) => !RECURRING.has(ev.eventType));
-  const seen = prefs.seen ?? { through: null, ids: new Set(tracked.map((ev) => ev.eventID)) };
+  const seen = prefs.seen ?? { through: null, ids: new Set(tracked.map(firstID)) };
 
   const stamps = tracked.flatMap((ev) =>
     ev.added === null ? [] : [{ at: ev.added.getTime(), seen: covers(seen, ev) }],
@@ -223,7 +218,7 @@ export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[]) {
 
   for (const ev of tracked) {
     if (covers(seen, ev) && !covers(folded, ev)) {
-      folded.ids.add(ev.eventID);
+      folded.ids.add(firstID(ev));
     }
   }
 
@@ -334,13 +329,29 @@ export class EventStore extends Store {
     this.emit();
   }
 
-  /** Restore a dismissed event. Its earlier IDs go too, as `followRenames` would copy the dismissal back from one. */
-  undismiss(ev: Pick<ParsedEvent, 'eventID' | 'renamedFrom'>) {
-    for (const id of [ev.eventID, ...ev.renamedFrom]) {
+  dismiss(ev: Known) {
+    this.prefs.dismissed.add(firstID(ev));
+    this.commit('dismissed');
+  }
+
+  /** Restore a dismissed event, whichever of its IDs the dismissal was saved by. */
+  undismiss(ev: Known) {
+    for (const id of idsOf(ev)) {
       this.prefs.dismissed.delete(id);
     }
 
     this.commit('dismissed');
+  }
+
+  /**
+   * Every ID of every dismissed event, for a `<pgr:event>`, which names its event by the ID it was listed under as the
+   * file was built. The saved IDs alone where the events are missing, so a renamed event's is not among them until they
+   * have loaded.
+   */
+  get dismissedIDs(): ReadonlySet<string> {
+    const dismissed = this.events.filter((ev) => isDismissed(this.prefs, ev));
+
+    return new Set([...this.prefs.dismissed, ...dismissed.flatMap(idsOf)]);
   }
 
   /** Whether the last load found both files, so that an event missing from `events` is one neither file lists. */
@@ -386,8 +397,8 @@ export class EventStore extends Store {
    * others' were all there was, and the set can be null then: before the first whole load, or for as long as loads keep
    * missing a file. Written, that null would read as a stored `seen` and stop `keyFor` reading the unprefixed one.
    */
-  acknowledge(events: Iterable<Pick<ParsedEvent, 'eventID'>>) {
-    const ids = Array.from(events, (ev) => ev.eventID);
+  acknowledge(events: Iterable<Known>) {
+    const ids = Array.from(events, firstID);
 
     if (ids.length === 0) {
       return;
@@ -425,7 +436,6 @@ export class EventStore extends Store {
    */
   settle() {
     if (this.#whole) {
-      followRenames(this.prefs, this.events);
       settleSeen(this.prefs, this.events);
     }
 
@@ -498,7 +508,6 @@ export class EventStore extends Store {
     this.#whole = feed.status === 'fulfilled' && local.status === 'fulfilled';
 
     if (this.#whole) {
-      followRenames(this.prefs, merged);
       settleSeen(this.prefs, merged);
     }
 

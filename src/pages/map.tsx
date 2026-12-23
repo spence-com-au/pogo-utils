@@ -328,10 +328,10 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * the context the badge there carries.
    *
    * The store's own set rather than what storage holds, so a dismissal the browser refused to save — full quota or
-   * blocked storage — is among them. Once it has loaded it carries a dismissal from a renamed event's old ID onto the
-   * new one the GPX files already name, so until then a row can offer to hide an entry that is already left out.
+   * blocked storage — is among them. Once it has loaded it knows a renamed event by the new ID the GPX files already
+   * name, so until then a row can offer to hide an entry that is already left out.
    */
-  const dismissedEvents: ReadonlySet<string> = useEventStore().prefs.dismissed;
+  const dismissedEvents = useEventStore().dismissedIDs;
 
   const mapNode = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -429,8 +429,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
         return;
       }
 
-      // The names of the events are only labels, so they are asked for alongside the GPX files and not waited for.
-      void eventStore.ensureLoaded();
+      // Asked for again beside the GPX files, which can name an event by an ID it was given since this tab loaded the
+      // events. They only label the rows and say which are left out, so they are not waited for.
+      void eventStore.load();
 
       /*
        * One bad file does not hide the others, but it is still reported. Each outcome is caught inside its own callback

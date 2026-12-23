@@ -427,8 +427,8 @@ test('vend adopts a GPX entry’s feed event, dates and all, once the feed drops
 
 test('vend releases an adopted event once the feed lists it again, so upstream’s corrections show', async () => {
   // `back` was adopted when the feed dropped it and is listed again, rescheduled; `local` is written by hand, so it
-  // overrides the feed for good. The feed entry keeps the stamp the adopted copy carried.
-  const back = event('back', { added: '2026-01-01T00:00:00.000Z', adopted: true });
+  // overrides the feed for good. The feed entry keeps the stamp and the earlier IDs the adopted copy carried.
+  const back = event('back', { renamedFrom: ['placeholder'], added: '2026-01-01T00:00:00.000Z', adopted: true });
   const local = event('local', { added: '2026-02-02T00:00:00.000Z' });
   const { directory, stdout } = await vend(
     {
@@ -443,6 +443,7 @@ test('vend releases an adopted event once the feed lists it again, so upstream�
   expect(events(directory, 'data/events-feed.json')[0]).toMatchObject({
     eventID: 'back',
     start: '2027-03-01T00:00:00.000Z',
+    renamedFrom: ['placeholder'],
     added: '2026-01-01T00:00:00.000Z',
   });
   expect(stdout).toContain('released back back to the feed');
