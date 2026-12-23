@@ -10,15 +10,16 @@
  * page reads the bar with `Views.dex` instead, in 0.3s, and where the walk only needs to know it reached the box, it
  * asks whether the keyboard is up.
  *
- * **The rest is read off the screen.** The panel's tiles are the one teal (`TILE`), and which of them are favourites is
- * told by the headers either side: `See More` or `See Less` above, and the next section's name below. `Favorite` and
- * `Recent` are no use as anchors, since PGSharp's overlay sits over them and OCR reads neither on the captures.
+ * **The rest is read off the screen.** The panel's tiles are the one teal (`TEAL`), and which of them are favourites is
+ * told by the headers either side: `See More` or `See Less` above, and the next section's name below. The section's
+ * own header is no anchor, since PGSharp's overlay can sit over it and OCR reads no `Favorite` on the Pixel 8 Pro's
+ * captures. Only a `Recent` read where nothing covers it is used, to tell a compact view with no favourites.
  */
 
 import { KEY, type Device } from '../../core/adb.mts';
 import { said } from '../../errors.ts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
-import { rgb, type Image } from '../../core/png.mts';
+import { chroma, rgb, type Image } from '../../core/png.mts';
 import { DEFAULTS, type Config, type Point } from '../inventory/config.mts';
 import { pokedexLines } from '../inventory/pokedex.mts';
 import { settled } from '../inventory/scroll.mts';
@@ -34,11 +35,13 @@ export interface Favourites {
   save(query: string, name: string | null): Promise<void>;
 }
 
-/** The teal every search tile is drawn in, favourite or recent, sampled flat across `fixtures/compact-5.png`. */
-const TILE: readonly [number, number, number] = [50, 142, 148];
-
-/** How far a channel may stray from `TILE` and still be a tile's. */
-const TILE_SLACK = 16;
+/**
+ * The teal every search tile is drawn in, favourite or recent, as ranges of hue, saturation and brightness rather than
+ * one colour, since no two phones draw it alike: flat at 50,142,148 on a Pixel 8 Pro in `fixtures/compact-5.png`,
+ * 44,125,130 where it draws the whole game 12% darker in `fixtures/expanded-dimmed.png`, and 77,140,147 on a Pixel 4
+ * XL in `fixtures/xl-compact-12.png`. All three are a hue of 183° to 186°.
+ */
+const TEAL = { hue: [175, 195], saturation: [0.4, 0.75], brightness: [110, 170] } as const;
 
 /**
  * The narrowest run of teal across a row that is a tile rather than a glyph or an edge, as a fraction of the screen's
@@ -46,27 +49,20 @@ const TILE_SLACK = 16;
  */
 const TILE_WIDTH = 0.08;
 
-/**
- * How much darker or lighter than `TILE` a tile may be drawn. The Pixel 8 Pro sometimes draws the whole game 12%
- * darker, its tiles at 44,125,130 in `fixtures/expanded-dimmed.png`, so the teal is matched at the brightness it is
- * drawn at.
- */
-const TILE_SHADE = { least: 0.8, most: 1.1 } as const;
-
-const TILE_SUM = TILE.reduce((sum, channel) => sum + channel, 0);
-
 /** How wide and tall a tile is, as a fraction of the screen's width: 170 of 1008 pixels on a Pixel 8 Pro. */
 const TILE_SIZE = 0.17;
 
-const isTile = (image: Image, x: number, y: number) => {
-  const colour = rgb(image, x, y);
-  const shade = colour.reduce((sum, channel) => sum + channel, 0) / TILE_SUM;
+const within = (value: number, [least, most]: readonly [number, number]) => value >= least && value <= most;
 
-  return (
-    shade >= TILE_SHADE.least &&
-    shade <= TILE_SHADE.most &&
-    colour.every((channel, i) => Math.abs(channel - (TILE[i] as number) * shade) <= TILE_SLACK)
-  );
+const isTile = (image: Image, x: number, y: number) => {
+  const [r, g, b] = rgb(image, x, y);
+  const most = Math.max(r, g, b);
+  const spread = chroma(r, g, b);
+
+  // Teal's greatest channel is green or blue, so its hue is 180° plus or minus how far they differ.
+  const hue = spread === 0 || r === most ? 0 : 180 + (60 * (b - g)) / spread;
+
+  return within(hue, TEAL.hue) && within(spread / most, TEAL.saturation) && within(most, TEAL.brightness);
 };
 
 /**
@@ -160,13 +156,19 @@ export function panelOf(lines: readonly Line[], image: Image): Panel | null {
     return tiles.some(([tx, ty]) => Math.abs(x - tx) < size / 2 && line.top > ty && line.top - ty < size);
   };
 
+  const view = fold(toggle.text).endsWith('more') ? 'compact' : 'expanded';
   const next = lines.find((line) => line.top > toggle.top && NEXT_SECTION.test(fold(line.text)) && !labels(line));
   const bottom = next?.top ?? image.height * PANEL_FOOT;
 
+  // With no favourites the compact view shows the recent searches in their place, under `Recent`, as on
+  // `fixtures/xl-compact-0.png`. OCR reads that header where nothing covers it; where PGSharp's overlay does, a panel
+  // with no favourites reads as one holding the recent searches.
+  const recent = lines.some((line) => fold(line.text) === 'recent' && Math.abs(line.top - toggle.top) < toggle.height);
+
   return {
-    view: fold(toggle.text).endsWith('more') ? 'compact' : 'expanded',
+    view,
     toggle,
-    tiles: tiles.filter(([, y]) => y < bottom),
+    tiles: view === 'compact' && recent ? [] : tiles.filter(([, y]) => y < bottom),
     overflows: next === undefined,
   };
 }
@@ -251,8 +253,9 @@ export function pieces(text: string): string[] {
 
 /**
  * Where the walk taps with nothing on the screen to find the control by, as fractions of the screen's width and height
- * on the Pixel 8 Pro's 1008x2244 it was measured on. Storage's search box, the `×` that clears it and the `<` that
- * shuts its panel sit in the bar at the top whatever the panel below shows; the `×` at the foot closes storage.
+ * on the Pixel 8 Pro's 1008x2244 it was measured on, and which land as well on a Pixel 4 XL's 1440x3040. Storage's
+ * search box, the `×` that clears it and the `<` that shuts its panel sit in the bar at the top whatever the panel
+ * below shows; the `×` at the foot closes storage.
  */
 const AT = {
   box: [0.595, 0.157],
@@ -267,6 +270,13 @@ const AT = {
  * found from its title, its OK being white on a pale green pill that reads as nothing.
  */
 const BELOW = { pokemon: 0.277, nameBox: 0.0624, nameOk: 0.153 } as const;
+
+/**
+ * The screens `AT` and `BELOW` are known to hold on, as height over width: from the Pixel 4 XL's 19:9 to the Pixel 8
+ * Pro's 20:9. The game lays storage out by the screen's shape, so a taller or squatter one could take a tap in the
+ * wrong place, and is refused before the first.
+ */
+const SHAPE = [2.1, 2.23] as const;
 
 /** How long a tile is held to save it or to open its sheet: the toast came about a second into a 1.5s hold. */
 const HOLD_MS = 1500;
@@ -496,6 +506,13 @@ export function phoneFavourites(
       // caught changing costs no more than a step, each tap being looked at again once the screen has stopped.
       const { image, lines } = await look(attempt > 0);
 
+      if (!within(image.height / image.width, SHAPE)) {
+        throw new Error(
+          `Send to phone does not know Pokémon GO's layout on a ${image.width}x${image.height} screen yet, only on ` +
+            'phones shaped from a Pixel 4 XL to a Pixel 8 Pro, so nothing was sent.',
+        );
+      }
+
       if (findLine(lines, /^eggs$/) !== undefined) {
         reached = true;
 
@@ -557,12 +574,16 @@ export function phoneFavourites(
     return found;
   };
 
-  /** The favourites' tiles, refusing a list that runs past the screen, whose tiles below it the walk cannot reach. */
+  /**
+   * The favourites' tiles. All `MOST_FAVOURITES` fit on one screen of every phone `SHAPE` admits, two-line names and
+   * all, with Recommended at 81% of the way down the squattest's `fixtures/xl-compact-12.png`, so a list that runs past
+   * the screen is a layout this does not know, and refused rather than read in part.
+   */
   const favourites = async () => {
     const found = await panel('compact');
 
     if (found.overflows) {
-      throw new Error('the game holds more favourite searches than fit on one screen, which this cannot read yet');
+      throw new Error("the favourite searches run past the foot of the screen, which Send to phone can't read");
     }
 
     return found.tiles;
@@ -661,21 +682,8 @@ export function phoneFavourites(
 
       await hold(recent);
 
-      // Read without `favourites`' refusal of a list past the screen, which this save may have just made it. The list
-      // fit before, so one more tile in sight is the new one, last, however far the section now runs.
-      const after = await panel('compact');
-      const saved = after.tiles.length === before + 1 ? after.tiles.at(-1) : undefined;
-
-      if (saved === undefined && after.overflows) {
-        if (name === null) {
-          return;
-        }
-
-        throw new Error(
-          `${query} was saved but not named ${name}: its tile is past the foot of the screen. Rename it in the game. ` +
-            'The game now holds more favourite searches than fit on one screen, which Send to phone cannot read yet.',
-        );
-      }
+      const after = await favourites();
+      const saved = after.length === before + 1 ? after.at(-1) : undefined;
 
       if (saved === undefined) {
         throw new Error(`the game did not save ${query}`);
