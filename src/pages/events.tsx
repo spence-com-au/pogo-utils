@@ -19,6 +19,7 @@ import { hiddenFor, type Prefs, type View } from '../event-prefs.js';
 import {
   addDays,
   agendaOf,
+  bySoonestEnd,
   DAY_MS,
   layoutTracks,
   overlaps,
@@ -854,9 +855,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       shown += 1;
     }
 
-    // Upcoming reads best soonest-first; ended reads best most-recent-first. `events` is already sorted by start, so
-    // reversing the ended bucket is enough.
-    buckets.ended.reverse();
+    // Each bucket reads best from what is nearest to now. `events` is sorted by start, which is that order for upcoming
+    // alone.
+    buckets.active.sort(bySoonestEnd);
+    buckets.ended.sort(bySoonestEnd).reverse();
 
     return {
       draws: isRevealed,

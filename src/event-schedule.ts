@@ -193,6 +193,14 @@ export function overlaps(win: Span | null, from: number, to: number) {
   return win !== null && win[0] < to && win[1] > from;
 }
 
+/**
+ * The soonest to end first, and an event with no end last. Among events already running, the ones that go on for months
+ * began first, so an order by start would bury the ones about to end.
+ */
+export function bySoonestEnd(a: ParsedEvent, b: ParsedEvent) {
+  return (a.end?.getTime() ?? Infinity) - (b.end?.getTime() ?? Infinity);
+}
+
 /** How an event meets a day of the agenda: starting on it, ending on it, or both, as a one-day event does. */
 export interface AgendaEntry {
   ev: ParsedEvent;
@@ -274,7 +282,7 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
     today.running = events
       .filter(({ start, end }) => start !== null && end !== null && start < today.day && end >= tomorrow)
       .filter((ev) => !allMonth.includes(ev))
-      .sort((a, b) => Number(a.end) - Number(b.end));
+      .sort(bySoonestEnd);
   }
 
   const edgeOf = ({ ev, edge }: AgendaEntry) => Number(edge === 'end' ? ev.end : ev.start);
