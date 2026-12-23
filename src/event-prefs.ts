@@ -32,7 +32,7 @@ export interface Prefs {
 }
 
 /**
- * What this browser has acknowledged, in two halves so that it does not grow with the feed.
+ * What this browser has acknowledged, in two halves so that it need not hold an ID for every event.
  *
  * `through` covers every stamped event at once: one first vended at or before it has been seen. It is advanced only
  * past events that all have been, so it never covers one that has not, and a stamp is never older than the vend that
