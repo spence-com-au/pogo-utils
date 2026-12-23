@@ -111,7 +111,8 @@ test('acknowledging folds into the instant once nothing earlier is still new', a
 
 /**
  * The case the carried stamp alone misses: `b` still new holds the instant back, so the placeholder `p` is seen by its
- * ID and nothing else. It is hidden too, and both follow it to the ID it is renamed to.
+ * ID and nothing else. It is hidden too, and both follow it to the ID it is renamed to. Once `b` is seen as well, the
+ * instant covers all three and no ID is left behind, the first one included.
  */
 test('a placeholder seen or hidden by its ID stays so once it is renamed', async () => {
   const { store, source } = storeOver([feedEvent('a', { added: day(1) })]);
@@ -138,6 +139,10 @@ test('a placeholder seen or hidden by its ID stays so once it is renamed', async
   expect(ids(store)).toEqual(['b']);
   expect(stored()).toEqual({ through: Date.parse(day(1)), ids: ['p'] });
   expect(store.dismissedIDs).toEqual(new Set(['p', 'revealed']));
+
+  store.acknowledge([listed('b')]);
+  expect(ids(store)).toEqual([]);
+  expect(stored()).toEqual({ through: Date.parse(day(3)), ids: [] });
 });
 
 /** Saved by the first ID, or as a browser may still hold it: by a later one alone, or copied from one to the next. */

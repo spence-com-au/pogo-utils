@@ -189,7 +189,8 @@ export function matchesHiddenByType(
  * events, and ones seen past an event that is still new.
  *
  * An ID missing from `settled` is kept, because another browser tab can still list the event: one opened after the feed
- * gained it, or before the feed dropped or renamed it. Forgotten, it would turn new again there.
+ * gained it, or before the feed dropped it. Forgotten, it would turn new again there. A renamed event's earlier IDs are
+ * not missing: a rename keeps the stamp, so an instant that covers the event covers it under its old name too.
  *
  * The recurring types are left out of all of it, `isNew` never marking one: they are a fifth of the feed, so storing
  * them would turn a fifth of the record over every week to answer a question nothing asks, and leaving them unseen
@@ -213,7 +214,7 @@ export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[]) {
 
   // Never moved back: an event the old instant covered is still seen, whether or not the feed still carries it.
   const through = reached.length === 0 ? seen.through : Math.max(seen.through ?? -Infinity, ...reached);
-  const known = new Set(settled.map((ev) => ev.eventID));
+  const known = new Set(settled.flatMap(idsOf));
   const folded = { through, ids: new Set([...seen.ids].filter((id) => !known.has(id))) };
 
   for (const ev of tracked) {
