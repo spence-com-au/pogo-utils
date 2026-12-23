@@ -132,6 +132,38 @@ test('only what the game does not hold is saved, compared as Copy would write it
   expect(await sendSearches(phone, searches)).toEqual({ added: 0, already: 3, cancelled: false });
 });
 
+test('a send past the 12 favourites the game keeps saves none of them, says how many fit and which the game holds', async () => {
+  const held = Array.from({ length: 10 }, (_, at) => `${at + 1}*`);
+  const searches = ['1*', 'xxl', 'xxs', 'shiny'].map((query) => ({ query, name: null }));
+  const phone = game(held);
+  const told: string[] = [];
+
+  await expect(sendSearches(phone, searches, { progress: (states) => told.push(states.join(' ')) })).rejects.toThrow(
+    'the game keeps 12 favourite searches and holds 10, so it has room for 2 of these 3 and nothing was sent. ' +
+      'Remove 1 in the game, or pick fewer, and send again.',
+  );
+  expect(phone.saved).toEqual([]);
+  expect(told).toEqual(['already waiting waiting waiting']);
+
+  await expect(sendSearches(phone, searches.slice(0, 3))).resolves.toEqual({ added: 2, already: 1, cancelled: false });
+  await expect(sendSearches(phone, searches)).rejects.toThrow(
+    'the game keeps 12 favourite searches and holds 12, so it has room for 0 of these 1 and nothing was sent. ' +
+      'Remove 1 in the game and send again.',
+  );
+
+  // Every one already held saves nothing, so a full game is no reason to refuse it.
+  await expect(sendSearches(phone, searches.slice(0, 3))).resolves.toEqual({ added: 0, already: 3, cancelled: false });
+});
+
+test('a send of more than the game keeps, which no removal makes room for, says to pick fewer', async () => {
+  const searches = Array.from({ length: 13 }, (_, at) => ({ query: `cp${1000 + at}-`, name: null }));
+
+  await expect(sendSearches(game(['shiny']), searches)).rejects.toThrow(
+    'the game keeps 12 favourite searches and holds 1, so it has room for 11 of these 13 and nothing was sent. ' +
+      'Pick fewer and send again.',
+  );
+});
+
 test('progress says which the game holds once read, then each save as it starts and ends', async () => {
   const told: string[] = [];
   const searches = ['xxl', 'shiny', 'xxs'].map((query) => ({ query, name: null }));
