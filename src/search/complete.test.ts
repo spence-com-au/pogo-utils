@@ -479,6 +479,8 @@ test('an atom’s row carries its own label, sits with what it reads with, and s
   const help = (name: string) => ATOMS.get(name)?.help;
 
   expect(help('costume')).toMatch(/part of a name/);
+  expect(help('filter')).toMatch(/whole name/);
+  expect(help('filter')).not.toMatch(/part of a name/);
   expect(help('tag')).toMatch(/start of one/);
   expect(help('iv')).toMatch(/0 to 45/);
   expect(help('attack')).toMatch(/0 to 15/);

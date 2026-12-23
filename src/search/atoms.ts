@@ -116,8 +116,8 @@ export const unquoted = (value: string): string => quoted(value) ?? value;
 /** The punctuation that would mean something outside an atom, and so is refused inside one. */
 const OUTSIDE = /([,&|!;:])/u;
 
-/** What an atom says of itself, as against what its kind and judge do. */
-type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'>;
+/** What an atom says of itself, as against what its kind and judge do. Its `help` is its kind's where it gives none. */
+type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'> & Partial<Pick<Atom, 'help'>>;
 
 /**
  * What an atom that can be left empty asks with no value, and the help that says so in place of its kind's. Empty
@@ -155,7 +155,7 @@ function atom<T>(
 
   return {
     ...about,
-    help: empty?.help ?? kind.help,
+    help: about.help ?? empty?.help ?? kind.help,
     exact: exact !== undefined,
     value: (typed) => {
       const value = typed.trim();
@@ -500,6 +500,7 @@ const REGISTRY: readonly Atom[] = [
     {
       name: 'filter',
       label: 'Search Filter',
+      help: "Type a filter's whole name, or pick it from the list.",
       description:
         'One of the filters in the Filters panel, by its name. Copy writes its search in its place, and saving the filter again changes every search that names it.',
       example: 'filter(Nundo)',
