@@ -298,6 +298,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const pending = useRef<string | null>(null);
 
+  /** Whether that link named an event neither file lists, which the count line says until the reader moves on. */
+  const [unlisted, setUnlisted] = useState(false);
+
   const toolbarRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const missedRef = useRef<HTMLParagraphElement>(null);
@@ -372,7 +375,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * A link from the Routes page arrives as `#/events?event=<eventID>` and lands by searching for that event's name.
    * Reusing the search box rather than scrolling to the card leaves the term visible, and emptying it is how a reader
    * already knows to get the other cards back. The event is always there to find, the linter rejecting a `<pgr:event>`
-   * naming an ID neither `data/events.json` nor the feed carries.
+   * naming an ID neither `data/events.json` nor the feed carries, though it may be gone by the time a link kept
+   * elsewhere, such as a bookmark, is followed.
    */
   function applyPending(against: readonly ParsedEvent[]) {
     const id = pending.current;
@@ -381,6 +385,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const match = id === null ? undefined : against.find((ev) => ev.eventID === id || ev.renamedFrom.includes(id));
 
     if (match === undefined) {
+      // Held for the next load where the last one missed a file, as the event may be in that one, and spent otherwise.
+      if (id !== null && store.complete) {
+        pending.current = null;
+        setUnlisted(true);
+      }
+
       return;
     }
 
@@ -440,6 +450,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   // find the event in. A link followed from this page changes only the fragment, so this lands that too.
   useEffect(() => {
     pending.current = new URLSearchParams(fragment).get('event');
+    setUnlisted(false);
     applyPending(events);
 
     // A load still going applies the arrival once it ends, which would acknowledge an event the reader has left unseen.
@@ -1181,11 +1192,13 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** Whether every load so far has failed, leaving no events to draw. One that fails later keeps the last ones. */
   const unloaded = failed !== null && generation === 0;
 
-  /** What is wrong with the events on the page, ahead of their count. */
+  /** What is wrong with the events on the page or with the link to one, ahead of their count. */
   const notice =
     failed !== null
       ? `Could not refresh events: ${failed} · `
-      : !store.complete && 'Some events could not be loaded · ';
+      : !store.complete
+        ? 'Some events could not be loaded · '
+        : unlisted && 'That event is no longer listed · ';
 
   /**
    * The summary stays beside a failed refresh, since a press on its dismissed count is what turns that filter off
@@ -1265,7 +1278,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             placeholder="Search events…"
             autocomplete="off"
             value={search}
-            onInput={(event) => setSearch(event.currentTarget.value)}
+            onInput={(event) => {
+              // A search leaves the link behind, whether its event is unlisted or a load may yet bring it.
+              pending.current = null;
+              setUnlisted(false);
+              setSearch(event.currentTarget.value);
+            }}
           />
           <button type="button" onClick={() => void load(store.refresh())}>
             Refresh
