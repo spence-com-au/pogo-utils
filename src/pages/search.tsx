@@ -22,7 +22,7 @@
  */
 
 import { Fragment } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { replaceQuery } from '../router.js';
@@ -201,9 +201,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * Written whenever it changes, which is what keeps the link and the pills from disagreeing about what has been
    * arranged. Keyed on the fragment rather than running after every render, which matters on the way *in*: a link
-   * arriving sets the state from an effect, so the render it arrives on still holds the previous visit's.
+   * arriving sets the state from an effect, so the render it arrives on still holds the previous visit's. A layout
+   * effect, since a press on a tab in the top bar can be what has the box read: written any later, this would go over
+   * the page the press has just gone to.
    */
-  useEffect(() => {
+  useLayoutEffect(() => {
     replaceQuery('search', mine);
   }, [mine]);
 
@@ -450,8 +452,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
                 {/*
                  * The list floats over the page rather than pushing it down, and a press anywhere on it keeps the
-                 * focus in the box: mousedown rather than click on a row, since a click arrives after the blur that
-                 * closes the list, by which point there is no row left to have been clicked.
+                 * focus in the box, as leaving the box closes it. With no list, what is said is a last line of the box.
                  *
                  * A row is keyed by its kind and label rather than by what it writes, two ranges both writing `hp`;
                  * `complete.test.ts` holds the pair unique. A kind's rows are headed by the kind, under the row back

@@ -661,6 +661,24 @@ test('a rule keyed on a shown element is not a hiding rule', () => {
   });
 });
 
+test('what the Search box says under its text covers no button, where its list floats over them', () => {
+  /*
+   * Both are drawn in the one `.popup`. The list floats, so a key does not move the page. What is said once a row is
+   * taken stays up with nothing left to pick, and floating it hid Copy, Save and `?` on a phone and Compact on a
+   * desktop, and took their presses (#1927).
+   */
+  const positions = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls('position', ({ parent, value }) => {
+    if (parent instanceof Rule) {
+      positions.set(parent.selector, value);
+    }
+  });
+
+  expect(positions.get('.output .popup')).toBe('absolute');
+  expect(positions.get('.output .popup:has(.suggestions[hidden])')).toBe('static');
+});
+
 /**
  * The modal dialog boxes a backdrop click would close by its own padding, and every box the check weighed. A `<dialog>`
  * the user agent pads `1em`, and a modal one here closes on a click whose target is the dialog itself rather than a
