@@ -754,6 +754,47 @@ test('the dialog check can tell a padded box from a reset one', () => {
   ).toEqual(['.box']);
 });
 
+/** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */
+function breakingSelectors(css: string) {
+  const breaking = new Set<string>();
+
+  postcss.parse(css).walkDecls('overflow-wrap', ({ parent, value }) => {
+    if (parent instanceof Rule && value === 'anywhere') {
+      parent.selectors.forEach((selector) => breaking.add(selector));
+    }
+  });
+
+  return breaking;
+}
+
+test("every box the Search page draws a filter's own words in breaks a word too long for it", () => {
+  /*
+   * A reader names and describes a filter as they like, a link included, and a word with no spaces sets the least width
+   * the boxes around it can have, so one that cannot break makes the whole page wider than a phone (#1926). Only
+   * `anywhere` lowers that width: `break-word` breaks the word but leaves the width asked for as it was.
+   */
+  const breaking = breakingSelectors(readFileSync(join(STYLES, 'search.css'), 'utf8'));
+  const drawn = [
+    '.filters button',
+    '.sending .pick .name',
+    ".pill:not([data-kind='range']) .face",
+    '.help code',
+    '.broken code',
+    '.results-head code',
+  ];
+
+  // Named rather than counted, so a failure says which box a long word would run out of.
+  expect(drawn.filter((selector) => !breaking.has(selector))).toEqual([]);
+});
+
+test('the breaking check reads the one value that narrows a box', () => {
+  expect(
+    breakingSelectors(
+      '.a, .b { overflow-wrap: anywhere } .c { overflow-wrap: break-word } @media print { .d { overflow-wrap: anywhere } }',
+    ),
+  ).toEqual(new Set(['.a', '.b', '.d']));
+});
+
 /**
  * The sheets under `src/` that `main.tsx` imports, resolved to paths. Only relative specifiers are this check's: a
  * package's sheet — `leaflet/dist/leaflet.css` — lives outside `src/` and is no file the walk would find.
