@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
   addDays,
   agendaOf,
+  bySoonestEnd,
   DAY_MS,
   layoutTracks,
   mergeEvents,
@@ -195,6 +196,19 @@ test('overlaps is half-open, so touching windows do not overlap', () => {
   expect(overlaps(win, 1200, 1800)).toBe(true);
   expect(overlaps(win, 2000, 3000)).toBe(false);
   expect(overlaps(win, 0, 1000)).toBe(false);
+});
+
+test('bySoonestEnd puts an event with no end last, and keeps the order of those ending together', () => {
+  const events = [
+    parsed({ eventID: 'years', start: at(2026, 3, 1), end: at(2029, 9, 12) }),
+    parsed({ eventID: 'open', start: at(2026, 5, 1) }),
+    parsed({ eventID: 'tonight', start: at(2026, 6, 1), end: at(2026, 9, 21, 20) }),
+    parsed({ eventID: 'tonight-too', start: at(2026, 9, 1), end: at(2026, 9, 21, 20) }),
+    parsed({ eventID: 'week', start: at(2026, 9, 20), end: at(2026, 9, 28) }),
+  ];
+
+  events.sort(bySoonestEnd);
+  expect(events.map((ev) => ev.eventID)).toEqual(['tonight', 'tonight-too', 'week', 'years', 'open']);
 });
 
 describe('agendaOf', () => {

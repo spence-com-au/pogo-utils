@@ -15,10 +15,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { byCodeUnit } from '../code-unit.js';
 import { routeSummary } from '../event-feed.js';
-import { hiddenFor, type Prefs, type View } from '../event-prefs.js';
+import { hiddenFor, hiddenToEdit, type Prefs, type View } from '../event-prefs.js';
 import {
   addDays,
   agendaOf,
+  bySoonestEnd,
   DAY_MS,
   layoutTracks,
   overlaps,
@@ -211,7 +212,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const store = useEventStore();
 
   /**
-   * The reader's saved choices, held as the one mutable object the store hands out: `hiddenFor` answers a set the
+   * The reader's saved choices, held as the one mutable object the store hands out: `hiddenToEdit` answers a set the
    * caller adds to and deletes from, and the dismissals and seen set are read and written the same way. So this is a
    * reference rather than state, and `commit` is the one way the page changes it. Re-read from storage as the page
    * opens, for the view: the store takes in everything else another browser tab saves as it is saved.
@@ -226,11 +227,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * The feed entries the page is drawing, sorted by start, and how the load that fetched them went. `generation` is
-   * which fetch the events on screen came from, which is what the cards' entry animation is keyed by. A CSS animation
+   * which awaited load the cards on screen came with, which is what their entry animation is keyed by. A CSS animation
    * runs when its element mounts, so a new number builds a new grid and plays it while the same number leaves the grid
-   * alone — which is what keeps the minute's re-render from twitching every card as the relative labels move.
+   * alone, and the focus on a card in it — which is what keeps the minute's re-render from twitching every card as the
+   * relative labels move, and the ten-minute refetch from throwing the reader off the card they are on.
    */
-  const { events, failed, loading, generation } = store;
+  const { events, failed, awaited, generation } = store;
 
   /**
    * How many routes and waypoints each event has here, by `eventID`. Empty until the index has loaded, and left as it
@@ -285,6 +287,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     typeof history.state === 'number' ? history.state : null,
   );
 
+  const thisMonth = now.getFullYear() * 12 + now.getMonth();
+
   // What the calendar view has unfolded: the events covering the whole month, and the days before today.
   const [showAllMonth, setShowAllMonth] = useState(false);
   const [showEarlier, setShowEarlier] = useState(false);
@@ -294,6 +298,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * is spent once: a ten-minute re-fetch must not re-apply it over whatever the reader has since typed.
    */
   const pending = useRef<string | null>(null);
+
+  /** Whether that link named an event neither file lists, which the count line says until the reader moves on. */
+  const [unlisted, setUnlisted] = useState(false);
 
   const toolbarRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -369,7 +376,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * A link from the Routes page arrives as `#/events?event=<eventID>` and lands by searching for that event's name.
    * Reusing the search box rather than scrolling to the card leaves the term visible, and emptying it is how a reader
    * already knows to get the other cards back. The event is always there to find, the linter rejecting a `<pgr:event>`
-   * naming an ID neither `data/events.json` nor the feed carries.
+   * naming an ID neither `data/events.json` nor the feed carries, though it may be gone by the time a link kept
+   * elsewhere, such as a bookmark, is followed.
    */
   function applyPending(against: readonly ParsedEvent[]) {
     const id = pending.current;
@@ -420,8 +428,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /**
    * The events and the route index, concurrently, tolerating either failing: a missing index costs the cards their map
    * link and nothing else. The events are the store's, which the top bar has usually loaded already by the time this
-   * page opens — so opening the page reuses that load, and only Refresh, the ten-minute tick and a retry after a load
-   * that failed fetch them again.
+   * page opens — so opening the page reuses that load, and only Refresh, the ten-minute tick, a retry after a load that
+   * missed a file and a link to an event not among them fetch them again.
    */
   async function load(eventsLoad: Promise<void>) {
     const [, index] = await Promise.allSettled([eventsLoad, fetchRouteIndex()]);
@@ -431,23 +439,29 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     }
 
     applyPending(store.events);
+
+    // A link that lands on nothing is spent too, unless the load missed a file, which may be the one its event is in.
+    if (pending.current !== null && store.complete) {
+      pending.current = null;
+      setUnlisted(true);
+    }
   }
 
   // The fragment's `?event=` is read before the first fetch, so the arrival is applied as soon as there is a feed to
   // find the event in. A link followed from this page changes only the fragment, so this lands that too.
   useEffect(() => {
     pending.current = new URLSearchParams(fragment).get('event');
+    setUnlisted(false);
     applyPending(events);
+
+    // The events here may be from before the link's was added, so a fresh load is what says whether it is listed.
+    void load(pending.current === null ? store.ensureLoaded() : store.load());
 
     // A load still going applies the arrival once it ends, which would acknowledge an event the reader has left unseen.
     return () => {
       pending.current = null;
     };
   }, [fragment]);
-
-  useEffect(() => {
-    void load(store.ensureLoaded());
-  }, []);
 
   /**
    * Hand the cards view's filters to the store while the page is open, so the top bar counts under the same ones bar
@@ -502,8 +516,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /**
    * Re-render every minute so relative labels stay honest, and re-fetch every tenth to catch new events. A tab coming
    * back into view re-renders straight away rather than waiting out its minute, a background tab having its timers
-   * throttled. The feed waits for the next re-fetch tick either way, unless the last load failed: then it is tried
-   * again as the connection comes back, and as the tab does, `online` saying only that there is a network.
+   * throttled. The feed waits for the next re-fetch tick either way, unless the last load missed a file: then it is
+   * tried again as the connection comes back, and as the tab does, `online` saying only that there is a network.
    */
   useEffect(() => {
     let tick = 0;
@@ -519,7 +533,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     }, TICK_MS);
 
     const retry = () => {
-      if (store.loading || store.failed !== null) {
+      if (store.loading || !store.complete) {
         void load(store.retry());
       }
     };
@@ -548,10 +562,15 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     commit('view');
   }
 
-  /** Open a month on the calendar, or the current one for `null`, and have Back and a reload return to it. */
+  /**
+   * Open a month on the calendar, or the current one for `null`, and have Back and a reload return to it. The current
+   * one is held as `null` when stepped to as well, so that the page follows the date into the next.
+   */
   function showMonth(month: number | null) {
-    setCalMonth(month);
-    history.replaceState(month, '');
+    const held = month === thisMonth ? null : month;
+
+    setCalMonth(held);
+    history.replaceState(held, '');
   }
 
   /**
@@ -577,8 +596,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       }
     }
 
-    if (!stored.delete(eventType)) {
-      stored.add(eventType);
+    const edited = hiddenToEdit(prefs, view);
+
+    if (!edited.delete(eventType)) {
+      edited.add(eventType);
     }
 
     // Named from the scope rather than the set, so the two cannot disagree about where a click just went — the one way
@@ -844,9 +865,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       shown += 1;
     }
 
-    // Upcoming reads best soonest-first; ended reads best most-recent-first. `events` is already sorted by start, so
-    // reversing the ended bucket is enough.
-    buckets.ended.reverse();
+    // Each bucket reads best from what is nearest to now. `events` is sorted by start, which is that order for upcoming
+    // alone.
+    buckets.active.sort(bySoonestEnd);
+    buckets.ended.sort(bySoonestEnd).reverse();
 
     return {
       draws: isRevealed,
@@ -918,7 +940,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * into one list above them, and in the month holding today, the days before it folded away too.
    */
   function calendar() {
-    const shown = calMonth ?? now.getFullYear() * 12 + now.getMonth();
+    const shown = calMonth ?? thisMonth;
     const year = Math.floor(shown / 12);
     const index = shown % 12;
     const month = new Date(year, index, 1);
@@ -1159,20 +1181,27 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** Whether every load so far has failed, leaving no events to draw. One that fails later keeps the last ones. */
   const unloaded = failed !== null && generation === 0;
 
+  /** What is wrong with the events on the page or with the link to one, ahead of their count. */
+  const notice =
+    failed !== null
+      ? `Could not refresh events: ${failed} · `
+      : !store.complete
+        ? 'Some events could not be loaded · '
+        : unlisted && 'That event is no longer listed · ';
+
   /**
    * The summary stays beside a failed refresh, since a press on its dismissed count is what turns that filter off
    * again. Loading comes first so that pressing Refresh after a failure shows, and reads out, that it was tried.
    */
-  const count = loading ? (
+  const count = awaited ? (
     'Loading events…'
   ) : unloaded ? (
     `Could not load events: ${failed}`
-  ) : failed !== null ? (
-    <>
-      Could not refresh events: {failed} · {drawn.count}
-    </>
   ) : (
-    drawn.count
+    <>
+      {notice}
+      {drawn.count}
+    </>
   );
 
   return (
@@ -1238,9 +1267,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             placeholder="Search events…"
             autocomplete="off"
             value={search}
-            onInput={(event) => setSearch(event.currentTarget.value)}
+            onInput={(event) => {
+              // A search leaves the link behind, whether its event is unlisted or a load may yet bring it.
+              pending.current = null;
+              setUnlisted(false);
+              setSearch(event.currentTarget.value);
+            }}
           />
-          <button type="button" onClick={() => void load(store.load())}>
+          <button type="button" onClick={() => void load(store.refresh())}>
             Refresh
           </button>
           {/*
