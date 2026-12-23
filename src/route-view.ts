@@ -19,10 +19,10 @@ export interface View {
 /** Pixels kept clear around a route, and above a popup, where they take in the tip it stands on as well. */
 const GAP = 24;
 
-/** Pixels kept clear at either side of a popup, as many as Leaflet's own `autoPan` leaves. */
+/** Pixels kept clear at either side of a popup, as many as Leaflet's own `autoPan` would leave. */
 const SIDE = 5;
 
-/** Pixels kept clear under a route on a map too short for `GAP` there, which its Start and End dots need. */
+/** Pixels kept clear under a route on a map too short for `GAP` there, or under a place, which their dots need. */
 const FOOT = 8;
 
 /** The zoom a short route stops at, rather than filling the map with a few houses. */
@@ -108,4 +108,16 @@ export function routeView(points: readonly Pair[], size: Pair, popup: Pair): Vie
 /** The view of one place at a zoom, in the middle of the map unless the map is too short for its popup above that. */
 export function placeView(at: Pair, zoom: number, size: Pair, popup: Pair): View {
   return lowered({ at, centre: at, zoom }, size, popup);
+}
+
+/**
+ * The view of a place pressed on the map, from the middle and the zoom the map has then: the zoom is kept, and the
+ * middle moves only as far as it takes to have the place and its popup inside the map.
+ */
+export function pressedView(at: Pair, [x, y]: Pair, zoom: number, size: Pair, popup: Pair): View {
+  const beside = Math.max(0, (size[0] - popup[0]) / 2 - SIDE) / 2 ** zoom;
+  const under = Math.max(0, size[1] / 2 - FOOT) / 2 ** zoom;
+  const centre: Pair = [Math.min(Math.max(x, at[0] - beside), at[0] + beside), Math.max(y, at[1] - under)];
+
+  return lowered({ at, centre, zoom }, size, popup);
 }

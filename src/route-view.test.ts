@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { placeView, routeView, type Pair, type View } from './route-view.js';
+import { placeView, pressedView, routeView, type Pair, type View } from './route-view.js';
 
 /** The map at 1280x800, on a phone at 390x844 and on one held sideways at 568x320, and a popup of the usual size. */
 const DESKTOP: Pair = [960, 759];
@@ -150,4 +150,26 @@ test('a place is in the middle of the map, or lower where its popup would not fi
   expect(placeView(place, 12, PHONE, POPUP)).toEqual({ at: place, centre: place, zoom: 12 });
   expect(drawn(lower, SIDEWAYS, place)[0]).toBe(284);
   expect(inside(box(lower, SIDEWAYS), SIDEWAYS)).toBe(true);
+});
+
+/** Where a place is drawn on the map before the view of it is made, as pixels from the middle of the map. */
+test.for<[string, Pair]>([
+  ['the top', [0, -70]],
+  ['the foot', [0, 200]],
+  ['the left', [-280, 0]],
+  ['the right', [280, 0]],
+])('a place pressed on the map and its popup are both inside it once it is turned: %s', ([, [x, y]]) => {
+  const at: Pair = [10, 10];
+  const middle: Pair = [at[0] - x / 2 ** 12, at[1] - y / 2 ** 12];
+  const view = pressedView(at, middle, 12, SIDEWAYS, POPUP);
+
+  expect(view).toMatchObject({ at, zoom: 12 });
+  expect(room(view, SIDEWAYS, [at])).toBeGreaterThan(7.9);
+  expect(inside(box(view, SIDEWAYS), SIDEWAYS)).toBe(true);
+});
+
+test('a place pressed where its popup fits leaves the map as it is', () => {
+  const middle: Pair = [10, 10];
+
+  expect(pressedView([10.005, 10.01], middle, 12, PHONE, POPUP).centre).toEqual(middle);
 });

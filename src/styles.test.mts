@@ -849,6 +849,25 @@ test('the breaking check reads the one value that narrows a box', () => {
   ).toEqual(new Set(['.a', '.b', '.d']));
 });
 
+test('every box centred by `left: 50%` is given a width', () => {
+  // One with none is only ever as wide as the half of its container to the right of its `left` (#1967).
+  const sized = new Map<string, boolean>();
+
+  for (const path of sources('.css')) {
+    postcss.parse(readFileSync(path, 'utf8')).walkDecls('left', ({ parent, value }) => {
+      if (parent instanceof Rule && value === '50%') {
+        sized.set(
+          parent.selector,
+          parent.some((node) => node.type === 'decl' && node.prop === 'width'),
+        );
+      }
+    });
+  }
+
+  expect(sized.size).toBeGreaterThan(0);
+  expect([...sized].filter(([, width]) => !width)).toEqual([]);
+});
+
 /**
  * The sheets under `src/` that `main.tsx` imports, resolved to paths. Only relative specifiers are this check's: a
  * package's sheet — `leaflet/dist/leaflet.css` — lives outside `src/` and is no file the walk would find.

@@ -25,12 +25,10 @@ import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
-import { placeView, routeView, type Pair, type View } from '../route-view.js';
+import { placeView, pressedView, routeView, type Pair, type View } from '../route-view.js';
 import { said } from '../errors.js';
 import { toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
-
-const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 /**
  * A route once the page has it: the layer drawn for it and the distance measured off it.
@@ -43,16 +41,10 @@ type RouteEntry = Route & { id: string; line: L.Polyline; distance: number };
 /** A waypoint once the page has it. No distance: the dot is the entry, so selecting it restyles the one layer. */
 type CityEntry = Waypoint & { id: string; marker: L.CircleMarker };
 
-/** Everything read off the files, and the names for the events they were added for. */
-interface Loaded extends EventIndex {
+/** Everything read off the files. */
+interface Loaded {
   routes: readonly RouteEntry[];
   cities: readonly CityEntry[];
-}
-
-/** Each event's name by its `eventID`, and each ID an event was renamed from, mapped to the one it now has. */
-interface EventIndex {
-  eventNames: ReadonlyMap<string, string>;
-  renamedTo: ReadonlyMap<string, string>;
 }
 
 /** One file that could not be read, and why. */
@@ -85,35 +77,36 @@ async function loadGpxFile(file: string): Promise<{ routes: Route[]; waypoints: 
 }
 
 /**
- * The name to show for a `<pgr:event>`, which the files record only by `eventID`, read from the same merged list the
- * Events page draws, so an override's name wins here as it does there. And the ID a renamed event has now, for a link
- * that names one it had before.
+ * The event with an ID, which is all a `<pgr:event>` or a link says of it, from the same merged list the Events page
+ * draws. A link written before a rename, as an `events.ics` a calendar has not refreshed, names the event's old ID,
+ * where the vend has since pointed the files' references at its new one.
  *
- * A load that fails leaves every entry naming its event by ID, which reads well enough and still links to the right
- * place, so a missing calendar is not worth withholding a page of routes over.
+ * There is none while the events are loading or where they could not be loaded. An entry then names its event by ID,
+ * which reads well enough and still links to the right place, so a slow or missing calendar is not worth withholding a
+ * page of routes over.
  */
-async function loadEventIndex(): Promise<EventIndex> {
-  await eventStore.ensureLoaded();
-
-  const { events } = eventStore;
-
-  return {
-    eventNames: new Map(events.map((event) => [event.eventID, event.name])),
-    renamedTo: new Map(events.flatMap((event) => event.renamedFrom.map((old) => [old, event.eventID] as const))),
-  };
-}
+const eventFor = (id: string) =>
+  eventStore.events.find((event) => event.eventID === id || event.renamedFrom.includes(id));
 
 /**
  * How an unselected line and dot are drawn. Both the layer's creation and the deselect that returns it here read these,
  * so the two cannot disagree about what "not selected" looks like — which matters because the colour is a decision
  * rather than a constant: an entry added for an event is drawn in `--event`, and the sidebar row mirrors it.
+ *
+ * Leaflet writes a colour on the SVG as it is given, so one given as a `var()` follows the theme when that changes.
  */
 function routeStyle(route: Route): L.PolylineOptions {
-  return { color: cssVar(route.event ? '--event' : '--track'), weight: 2, opacity: 0.55 };
+  return { color: route.event ? 'var(--event)' : 'var(--track)', weight: 2, opacity: 0.55 };
 }
 
 function cityStyle(place: Waypoint): L.CircleMarkerOptions {
-  return { radius: 5, color: '#fff', weight: 2, fillColor: cssVar(place.event ? '--event' : '--city'), fillOpacity: 1 };
+  return {
+    radius: 5,
+    color: '#fff',
+    weight: 2,
+    fillColor: place.event ? 'var(--event)' : 'var(--city)',
+    fillOpacity: 1,
+  };
 }
 
 /**
@@ -155,7 +148,7 @@ function buildPopup(name: string, detail: string, copyLabel: string, text: strin
 }
 
 /** A place as `route-view.ts` takes it. */
-function flat(map: L.Map, at: [number, number]): Pair {
+function flat(map: L.Map, at: L.LatLngExpression): Pair {
   const { x, y } = map.project(at, 0);
 
   return [x, y];
@@ -178,12 +171,13 @@ function afterZoom(map: L.Map, act: () => void) {
   });
 }
 
+// Leaflet's own `autoPan` measures from the view the map is leaving, so its movement and the one `show` makes would run
+// together and end in neither's place.
+L.Popup.mergeOptions({ autoPan: false });
+
 /**
  * Open a layer's popup and move the map to the view `place` makes for the two of them, from the size of the map and of
  * the popup, which has to be open to have one.
- *
- * Leaflet's own `autoPan` is held off meanwhile. It measures from the view the map is leaving, and its movement and
- * this one would then run together and end in neither's place. A press on the layer itself still has it.
  */
 function show(
   map: L.Map,
@@ -197,8 +191,6 @@ function show(
     throw new Error('the layer has no popup to open');
   }
 
-  popup.options.autoPan = false;
-
   // Opening one that is open builds its contents again, which takes the focus off its copy button.
   if (!popup.isOpen()) {
     layer.openPopup();
@@ -208,23 +200,23 @@ function show(
   const box = popup.getElement();
   const { at, centre, zoom } = place([x, y], [box?.offsetWidth ?? 0, box?.offsetHeight ?? 0]);
 
-  popup.setLatLng(map.unproject([...at], 0));
-  popup.options.autoPan = true;
+  const [anchor, middle] = [map.unproject([...at], 0), map.unproject([...centre], 0)];
 
-  const middle = map.unproject([...centre], 0);
+  popup.setLatLng(anchor);
 
   // At the same zoom Leaflet glides there, and ends in the wrong place if the size of the map changes meanwhile, which
   // one turn of a phone can do more than once.
   map.setView(middle, zoom, resized && zoom === map.getZoom() ? { animate: false } : {});
 
   // The view is made for the size of the map, so it is made again as a phone is turned on its side, unless the popup
-  // has been closed or the map moved since. Leaflet keeps the middle of the map to within a pixel or two meanwhile.
+  // has been closed or opened elsewhere or the map moved since. Leaflet keeps the middle of the map to within a pixel
+  // or two meanwhile.
   map.once('resize', () =>
     afterZoom(map, () => {
       // Asked only while the popup is open, as a map that has been removed closes it and throws at this.
       const off = () => map.latLngToContainerPoint(middle).distanceTo(map.getSize().divideBy(2));
 
-      if (popup.isOpen() && map.getZoom() === zoom && off() < 3) {
+      if (popup.isOpen() && popup.getLatLng() === anchor && map.getZoom() === zoom && off() < 3) {
         show(map, layer, place, true);
       }
     }),
@@ -336,8 +328,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * the context the badge there carries.
    *
    * The store's own set rather than what storage holds, so a dismissal the browser refused to save — full quota or
-   * blocked storage — is among them. The rows are drawn once the store has loaded, which is when it carries a dismissal
-   * from a renamed event's old ID onto the new one the GPX files already name.
+   * blocked storage — is among them. Once it has loaded it carries a dismissal from a renamed event's old ID onto the
+   * new one the GPX files already name, so until then a row can offer to hide an entry that is already left out.
    */
   const dismissedEvents: ReadonlySet<string> = useEventStore().prefs.dismissed;
 
@@ -352,7 +344,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   /**
    * An `?event=` the fragment named that has not been applied yet, because the files it names entries in had not
-   * arrived. Spent once, so a hashchange lands it and nothing else re-applies it.
+   * arrived, or the events that know the ID it had before a rename. Spent once, so a hashchange lands it and nothing
+   * else re-applies it.
    */
   const pending = useRef<string | null>(null);
 
@@ -436,9 +429,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
         return;
       }
 
-      // Started alongside the GPX files rather than ahead of them: the names are only labels, so every file fetch would
-      // otherwise queue behind this one.
-      const indexed = loadEventIndex();
+      // The names of the events are only labels, so they are asked for alongside the GPX files and not waited for.
+      void eventStore.ensureLoaded();
 
       /*
        * One bad file does not hide the others, but it is still reported. Each outcome is caught inside its own callback
@@ -483,7 +475,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
               setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
             );
           });
-          line.on('click', () => select([entry.id], { pan: false }));
+          line.on('click', ({ latlng }) => press(entry.id, line, latlng));
           routes.push(entry);
         }
 
@@ -499,18 +491,12 @@ export default function MapPage({ query: fragment }: { query: string }) {
               setToast(ok ? `Copied ${place.name} coordinates to clipboard` : 'Copy failed'),
             ),
           );
-          marker.on('click', () => select([entry.id], { pan: false }));
+          marker.on('click', ({ latlng }) => press(entry.id, marker, latlng));
           cities.push(entry);
         }
       }
 
-      const index = await indexed;
-
-      if (!live) {
-        return;
-      }
-
-      const read: Loaded = { routes, cities, ...index };
+      const read: Loaded = { routes, cities };
 
       loadedRef.current = read;
       setUnreachable(missing);
@@ -570,7 +556,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         continue;
       }
 
-      route.line.setStyle({ color: cssVar('--accent'), weight: 4, opacity: 1 });
+      route.line.setStyle({ color: 'var(--accent)', weight: 4, opacity: 1 });
       route.line.bringToFront();
 
       /*
@@ -590,8 +576,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
         );
 
       markers.current.set(route.id, [
-        dot(a, cssVar('--start'), 'Start').addTo(map),
-        dot(b, cssVar('--end'), 'End').addTo(map),
+        dot(a, 'var(--start)', 'Start').addTo(map),
+        dot(b, 'var(--end)', 'End').addTo(map),
       ]);
     }
 
@@ -601,7 +587,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         continue;
       }
 
-      city.marker.setStyle({ radius: 8, fillColor: cssVar('--accent') });
+      city.marker.setStyle({ radius: 8, fillColor: 'var(--accent)' });
       city.marker.bringToFront();
     }
   }, [selected, loaded]);
@@ -611,6 +597,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * be scrolled to, so the first stands for the rest — which the groups being open is what makes reachable.
    */
   function select(ids: readonly string[], { pan = true }: { pan?: boolean } = {}) {
+    // A link still waiting for the events gives way to what has been selected meanwhile.
+    pending.current = null;
+
     setSelected(ids);
     setOpen((was) => {
       const next = new Set(was);
@@ -666,6 +655,19 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
   }
 
+  /** Select an entry pressed on the map itself, whose popup Leaflet has opened where it was pressed. */
+  function press(id: string, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
+    const ids = [id];
+
+    select(ids, { pan: false });
+
+    moveTo(ids, (map) => {
+      const [middle, zoom] = [flat(map, map.getCenter()), map.getZoom()];
+
+      show(map, layer, (size, popup) => pressedView(flat(map, at), middle, zoom, size, popup));
+    });
+  }
+
   /** Hide an entry from the PGSharp backup, or put it back. */
   function hide(row: Row) {
     const next = toggleHidden(row.kind, row.fullName);
@@ -710,19 +712,23 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return false;
     }
 
-    // A link written before a rename, as an `events.ics` a calendar has not refreshed, names the event's old ID, where
-    // the vend has since pointed the files' references at its new one.
-    const id = against.renamedTo.get(asked) ?? asked;
-
+    const id = eventFor(asked)?.eventID ?? asked;
     const routes = against.routes.filter((route) => route.event === id);
     const places = against.cities.filter((city) => city.event === id);
-    const name = against.eventNames.get(id) ?? id;
+    const none = routes.length === 0 && places.length === 0;
+
+    // An ID from before a rename finds nothing until the events have loaded.
+    if (none && eventStore.loading) {
+      void eventStore.ensureLoaded().then(() => focusEvent(against));
+
+      return false;
+    }
 
     pending.current = null;
 
     // Said out loud rather than silently ignored: the link came from somewhere, so landing nowhere needs explaining.
-    if (routes.length === 0 && places.length === 0) {
-      setToast(`No routes or places for “${name}”`);
+    if (none) {
+      setToast(`No routes or places for “${eventFor(id)?.name ?? id}”`);
 
       return false;
     }
@@ -743,8 +749,13 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     moveTo(ids, (map) => map.fitBounds(L.featureGroup(layers).getBounds(), { padding: [24, 24], maxZoom: 16 }));
 
-    // No popup: one would name a single entry and so contradict the point of selecting all of them. The count says it.
-    setToast(`Selected all ${layers.length} entries for “${name}”`);
+    // No popup: one would name a single entry and so contradict the point of selecting all of them. The count says it,
+    // once the event's name is known, unless something else has been selected by then.
+    void eventStore.ensureLoaded().then(() => {
+      if (latest.current === ids) {
+        setToast(`Selected all ${layers.length} entries for “${eventFor(id)?.name ?? id}”`);
+      }
+    });
 
     return true;
   }
@@ -753,7 +764,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
   // which case the load above spends it once they have. Keyed on the fragment alone: keyed on `loaded` too, the render
   // the load's own `setLoaded` causes would read it back into `pending` and apply it a second time.
   useEffect(() => {
-    pending.current = new URLSearchParams(fragment).get('event');
+    // An empty one names no event, where an entry added for none has an empty one of its own and would match it.
+    pending.current = new URLSearchParams(fragment).get('event') || null;
 
     const held = loadedRef.current;
 
@@ -838,13 +850,14 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const continents = [...byContinent].sort(byKey);
 
   /**
-   * Every group reopened for the rows the filter leaves, and everything closed again when the box is emptied, so a
-   * reader's own collapsing lasts until the next keystroke. Keyed on the term, so it is the filter changing that
-   * resets them rather than any of the other reasons this component renders.
+   * Every group reopened for the rows the filter leaves, and everything but what is selected closed again when the box
+   * is emptied, so a reader's own collapsing lasts until the next keystroke. Keyed on the term, and on the entries for
+   * one typed before they arrive, so it is those changing that resets them rather than any of the other reasons this
+   * component renders.
    */
   useEffect(() => {
     if (term === '') {
-      setOpen(new Set());
+      setOpen(new Set(selected.flatMap(groupKeys)));
 
       return;
     }
@@ -861,7 +874,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
 
     setOpen(next);
-  }, [term]);
+  }, [term, loaded]);
 
   const toggle = (key: string) =>
     setOpen((was) => {
@@ -878,18 +891,24 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const cityCount = loaded?.cities.length ?? 0;
 
   const count =
-    loaded === null
-      ? 'Loading routes…'
-      : cityCount > 0
-        ? `${routeCount} routes · ${cityCount} waypoints`
-        : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
+    fatal !== null
+      ? 'No routes loaded'
+      : loaded === null
+        ? 'Loading routes…'
+        : term !== ''
+          ? `${all.filter((row) => row.hit).length} of ${all.length} match`
+          : cityCount > 0
+            ? `${routeCount} routes · ${cityCount} waypoints`
+            : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
 
   return (
     <div class="app">
       <aside id="sidebar">
         <header>
           <h1 class="sr">Routes</h1>
-          <div class="sub">{count}</div>
+          <div class="sub" aria-live="polite">
+            {count}
+          </div>
         </header>
 
         <div class="search">
@@ -1005,7 +1024,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                  * the name is the one control a keyboard reaches. It takes no handler of its own: its
                                  * click, from a pointer or Enter or Space, bubbles to the row's.
                                  */}
-                                <button type="button" class="name">
+                                <button type="button" class="name" aria-current={chosen.has(row.id) || undefined}>
                                   {row.name}
                                 </button>
                                 <span class="end">
@@ -1062,7 +1081,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                       title="Show this event on the Events page"
                                       onClick={(event) => event.stopPropagation()}
                                     >
-                                      {loaded?.eventNames.get(row.event) ?? row.event}
+                                      {eventFor(row.event)?.name ?? row.event}
                                     </a>
                                   </span>
                                 )}
@@ -1094,7 +1113,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
       </aside>
 
       <div class="map-wrap">
-        <div id="banner" hidden={fatal === null && unreachable.length === 0 && rejected.length === 0}>
+        <div id="banner" role="alert" hidden={fatal === null && unreachable.length === 0 && rejected.length === 0}>
           {fatal !== null && (
             <>
               <b>
@@ -1137,7 +1156,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
           )}
         </div>
 
-        <div id="toast" class={toast === null ? undefined : 'show'}>
+        <div id="toast" role="status" class={toast === null ? undefined : 'show'}>
           {toast}
         </div>
         <div id="map" ref={mapNode} />
