@@ -34,9 +34,9 @@ body[data-page='events'] {
   --content-w: 1100px;
 
   /**
-   * The text on a fill of --type-color: the card's badge and the timeline's bars. The dark palette is pale, so that its
-   * swatches and chips stand out on a dark panel, and white on it falls to 1.51:1 where the page colour is 6.17:1 at
-   * worst.
+   * The text on a fill of `--type-color`: the card's badge and the Tracks view's bars. The dark palette is pale, so
+   * that its swatches and chips stand out on a dark panel, and white on it falls to 1.51:1 where the page colour is
+   * 6.17:1 at worst.
    */
   --on-type: #fff;
 

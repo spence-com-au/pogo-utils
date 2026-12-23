@@ -871,10 +871,10 @@ test('every copy of a theme colour outside the stylesheets matches the token it 
 
 test('the text on an event type reads at 4.5:1 in the dark theme', () => {
   /*
-   * The dark palette is pale where the light one is deep, so a text colour that reads on one can vanish on the other:
-   * white was 1.51:1 on Wild Area, on the bar that is all Tracks has to name an event by. Weighed on every type the
-   * sheet colours, so one the feed adds later is held to it too, and on `--track`, which a type with no rule falls back
-   * to.
+   * The dark palette is pale where the light one is deep, so a text colour that reads on one can vanish on the other,
+   * as white does on the dark one, and a bar's text is all the Tracks view has to name an event by. Weighed on every
+   * type the sheet colours, so one the feed adds later is held to it too, and on `--track`, which a type with no rule
+   * falls back to.
    *
    * The dark values stand after the light ones they replace, so reading the sheet in order leaves each property at what
    * the cascade gives it in dark, and a type given no dark colour at its light one.
