@@ -6,10 +6,12 @@
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 
+import { greyed } from './focus.js';
+
 export function JsonFileButton({
   children,
   class: className,
-  disabled,
+  disabled = false,
   title,
   onFile,
 }: {
@@ -23,7 +25,7 @@ export function JsonFileButton({
 
   return (
     <>
-      <button type="button" class={className} disabled={disabled} title={title} onClick={() => picker.current?.click()}>
+      <button type="button" class={className} title={title} {...greyed(disabled, () => picker.current?.click())}>
         {children}
       </button>
 

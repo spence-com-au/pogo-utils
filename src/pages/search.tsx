@@ -24,6 +24,7 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+import { usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { replaceQuery } from '../router.js';
 import { unquoted } from '../search/atoms.js';
@@ -142,7 +143,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   const namingRef = useRef<HTMLDialogElement>(null);
   const helpRef = useRef<HTMLDialogElement>(null);
+  const outputRef = useRef<HTMLElement>(null);
   const [helping, setHelping] = useState(false);
+
+  usePinned(outputRef);
 
   const read = current(state, known);
   const { query, unshortened } = read;
@@ -431,7 +435,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       </header>
 
       <main class="builder">
-        <section class="output" aria-label="The search">
+        <section class="output" aria-label="The search" ref={outputRef}>
           <div class="string">
             {/*
              * The box as text while the reader types in it, and as pills while they do not. Around the pills, a press

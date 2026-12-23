@@ -8,6 +8,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+import { greyed } from '../focus.js';
 import type { Favourites } from '../tools/search/saved.mts';
 import { loadPicked, storePicked, type OwnFilter } from '../search/filters.js';
 import {
@@ -331,7 +332,7 @@ function Progress({ run, onShut }: { run: Run; onShut: () => void }) {
             <button ref={first} type="button" class="use" onClick={onShut}>
               Hide
             </button>
-            <button type="button" class="confirm" disabled={run.stopping} onClick={() => sends.stop()}>
+            <button type="button" class="confirm" {...greyed(run.stopping, () => sends.stop())}>
               Stop
             </button>
           </>

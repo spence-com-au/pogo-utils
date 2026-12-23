@@ -96,6 +96,15 @@ body[data-page='search'] {
   }
 
   /**
+   * The room that card, its band and the outline take over whatever the focus goes to below it, for the reason
+   * events.css gives of its toolbar. Nothing in a dialog, which the card is not over.
+   */
+
+  .output ~ * :is(button, input, summary, textarea):not(dialog *) {
+    scroll-margin-top: calc(var(--pinned-h) + 20px);
+  }
+
+  /**
    * The output row: the box the search is built in and the two buttons that act on what it holds, which sit level with
    * the box's first line rather than stretching down it as the pills wrap.
    */
@@ -444,7 +453,7 @@ body[data-page='search'] {
   .output button.copy:hover:not(:disabled),
   .output button.save:hover:not(:disabled),
   .naming button.confirm:hover:not(:disabled),
-  .sending button.confirm:hover:not(:disabled),
+  .sending button.confirm:hover:not(:disabled, [aria-disabled='true']),
   .syntax button.confirm:hover,
   .mon-detail button.confirm:hover {
     filter: brightness(1.05);
@@ -492,7 +501,7 @@ body[data-page='search'] {
 
   .output button.copy:disabled,
   .naming button.confirm:disabled,
-  .sending button.confirm:disabled {
+  .sending button.confirm:is(:disabled, [aria-disabled='true']) {
     border-color: var(--border);
     background: transparent;
     color: var(--muted);
