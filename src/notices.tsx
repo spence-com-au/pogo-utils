@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { coinBagReleaseStore } from './coin-bag/release-store.js';
 import { relative, type ParsedEvent } from './event-schedule.js';
 import { eventStore } from './event-store.js';
+import { keepFocus } from './focus.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
 import { useDismiss } from './popover.js';
 import { type ReleaseStore } from './release-store.js';
@@ -173,6 +174,8 @@ export function Notices() {
               type="button"
               class="notices-clear-all"
               onClick={() => {
+                keepFocus('.notices .menu-toggle');
+
                 for (const source of SOURCES) {
                   source.clearAll();
                 }
@@ -194,6 +197,7 @@ export function Notices() {
                   target={notice.external ? '_blank' : undefined}
                   rel={notice.external ? 'noopener' : undefined}
                   onClick={() => {
+                    keepFocus('.notices .menu-toggle');
                     setOpen(false);
 
                     if (notice.external) {
@@ -219,7 +223,10 @@ export function Notices() {
                   class="notices-clear"
                   title="Clear this notification"
                   aria-label={`Clear “${notice.title}”`}
-                  onClick={notice.clear}
+                  onClick={() => {
+                    keepFocus('.notices .menu-toggle, .notices-clear');
+                    notice.clear();
+                  }}
                 >
                   ×
                 </button>

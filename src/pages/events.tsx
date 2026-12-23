@@ -46,6 +46,7 @@ import {
   type Reveals,
 } from '../event-store.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
+import { keepFocus } from '../focus.js';
 import { ENTRIES_BY_EVENT, CALENDAR_FEED } from '../generated.js';
 import { toHash } from '../router.js';
 
@@ -635,6 +636,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * are ones the reader has never been shown, and this clears them in one press.
    */
   function markAllSeen() {
+    keepFocus('.controls .active');
     store.acknowledge(newlyVisible());
   }
 
@@ -749,6 +751,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           title={dismissed ? 'Restore this event' : 'Dismiss this event'}
           aria-label={`${dismissed ? 'Restore' : 'Dismiss'} “${ev.name}”`}
           onClick={() => {
+            keepFocus('.controls .active, .dismiss');
+
             if (dismissed) {
               store.undismiss(ev);
             } else {
@@ -772,7 +776,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             class="new-mark"
             title="Mark as seen"
             aria-label={`Mark “${ev.name}” as seen`}
-            onClick={() => store.acknowledge([ev])}
+            onClick={() => {
+              keepFocus('.card', '.card-link, .dismiss');
+              store.acknowledge([ev]);
+            }}
           >
             New
           </button>

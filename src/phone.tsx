@@ -37,7 +37,7 @@ import type { Phone as Held } from './core/browser/webusb.js';
 import { said } from './errors.js';
 import { relative } from './event-schedule.js';
 import { canKeep } from './export-file.js';
-import { greyed } from './focus.js';
+import { greyed, keepFocus } from './focus.js';
 import { inventoryStore, useInventory, type KeptFolder } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
@@ -243,6 +243,7 @@ export function ReadBar() {
   async function read() {
     setPress('reading');
     await inventoryStore.refreshFile();
+    keepFocus('.menu.phone .menu-toggle');
     setPress(inventoryStore.status.state === 'failed' ? 'failed' : 'none');
   }
 
@@ -261,7 +262,13 @@ export function ReadBar() {
         <button type="button" {...greyed(status.state === 'reading', read)}>
           Read {PGSTATS}
         </button>
-        <button type="button" onClick={() => setDismissed(true)}>
+        <button
+          type="button"
+          onClick={() => {
+            keepFocus('.menu.phone .menu-toggle');
+            setDismissed(true);
+          }}
+        >
           Not now
         </button>
       </div>
@@ -377,7 +384,8 @@ export function Phone() {
     const focused = document.activeElement;
 
     // The focus goes back to where it came from, unless it has moved on, which is one way the panel closes. It is on
-    // the body where the button last pressed in the panel has gone, as Try the demo phone goes once it has worked.
+    // the body where the button last pressed in the panel, with a mouse or a finger, has gone, as Try the demo phone
+    // goes once it has worked.
     if (focused === document.body || root.current?.contains(focused)) {
       opener?.focus();
     }
@@ -453,6 +461,15 @@ export function Phone() {
       }),
     [],
   );
+
+  // Connect, Disconnect, Forget and the rest go once they have worked, which can be a while after the press, or as a
+  // phone is plugged in or pulled out. Each store says it has changed before the panel is redrawn without them.
+  useEffect(() => {
+    const keep = () => keepFocus('.menu.phone .menu-actions', 'button');
+    const stops = [phoneStore, phoneTurn, inventoryStore].map((store) => store.subscribe(keep));
+
+    return () => stops.forEach((stop) => stop());
+  }, []);
 
   /**
    * Says `message` in the panel, opening it again where it was closed meanwhile: the page is live again once the

@@ -18,7 +18,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
 import { eventStore } from '../event-store.js';
-import { greyed } from '../focus.js';
+import { greyed, keepFocus } from '../focus.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
@@ -334,7 +334,14 @@ export default function IntegrationsPage({ query }: { query: string }) {
               <p class="note">
                 Showing builds for {PLATFORM_NAMES[platform]}
                 {platform === 'ios' ? ', since no iOS browser has the Bluetooth the web app needs' : ''}.{' '}
-                <button type="button" class="more" onClick={() => setAllBuilds(true)}>
+                <button
+                  type="button"
+                  class="more"
+                  onClick={() => {
+                    keepFocus('.actions a:first-child');
+                    setAllBuilds(true);
+                  }}
+                >
                   Show every build
                 </button>
               </p>

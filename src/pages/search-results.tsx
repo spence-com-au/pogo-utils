@@ -23,6 +23,7 @@ import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
+import { keepFocus } from '../focus.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
@@ -597,7 +598,11 @@ function Sorting({
                 class="drop"
                 aria-label={`Remove ${label}`}
                 title={`Remove ${label}`}
-                onClick={() => onSort(sort.toSpliced(at, 1))}
+                onClick={() => {
+                  // The default sort has no ✕, so the focus goes to the order itself.
+                  keepFocus('.sort-key', 'button:last-child');
+                  onSort(sort.toSpliced(at, 1));
+                }}
               >
                 ✕
               </button>

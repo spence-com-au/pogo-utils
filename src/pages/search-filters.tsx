@@ -8,6 +8,7 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+import { keepFocus } from '../focus.js';
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import {
@@ -135,8 +136,13 @@ export type Filters = ReturnType<typeof useFilters>;
 function HideToggle({ label, isHidden, onToggle }: { label: string; isHidden: boolean; onToggle: () => void }) {
   const action = isHidden ? 'Unhide' : 'Hide';
 
+  function toggle() {
+    keepFocus('#filtersLabel button, .filters .saved', '.drop');
+    onToggle();
+  }
+
   return (
-    <button type="button" class="drop" title={action} aria-label={`${action} ${label}`} onClick={onToggle}>
+    <button type="button" class="drop" title={action} aria-label={`${action} ${label}`} onClick={toggle}>
       {icon(isHidden ? EYE_OFF_ICON : EYE_ICON)}
     </button>
   );
@@ -661,7 +667,11 @@ export function FiltersPanel({
                   type="button"
                   class="drop"
                   aria-label={`Remove the ${label} filter`}
-                  onClick={() => removeOwnFilter(label)}
+                  onClick={() => {
+                    // A built-in has no ✕, so the focus goes to its eye.
+                    keepFocus('#filtersLabel button, .filters .saved', 'button:last-child');
+                    removeOwnFilter(label);
+                  }}
                 >
                   ✕
                 </button>
@@ -690,7 +700,15 @@ export function FiltersPanel({
               </label>
             )}
             {arranged && (
-              <button type="button" class="ghost" onClick={() => rearrange([])}>
+              <button
+                type="button"
+                class="ghost"
+                onClick={() => {
+                  // A grip, since pressing it again does nothing, where an eye hides its filter.
+                  keepFocus('.filters .grip');
+                  rearrange([]);
+                }}
+              >
                 Sort by name
               </button>
             )}
