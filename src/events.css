@@ -437,11 +437,12 @@ body[data-page='events'] {
 
   /**
    * Cards fade up in sequence as a grid arrives, which gives the list a direction to be read in. Only on the render
-   * that follows a fetch — the grid is keyed by the fetch's `generation`, so a new fetch mounts a new grid and plays
-   * this while the minute's re-render to keep the relative labels honest leaves it alone, where replaying this on every
-   * tick would be a twitch, not a flourish. `--i` is the card's position in its grid, capped by the page so a long
-   * bucket's last card is not left waiting. `backwards` holds the card invisible through its delay rather than letting
-   * it show, vanish and fade in again.
+   * that follows the first load or a press of **Refresh** — the grid is keyed by the store's `generation`, so either
+   * mounts a new grid and plays this while the minute's re-render to keep the relative labels honest leaves it alone,
+   * where replaying this on every tick would be a twitch, not a flourish. The ten-minute refetch leaves it alone too,
+   * and only a card it adds fades in. `--i` is the card's position in its grid, capped by the page so a long bucket's
+   * last card is not left waiting. `backwards` holds the card invisible through its delay rather than letting it show,
+   * vanish and fade in again.
    */
 
   .grid.enter .card {

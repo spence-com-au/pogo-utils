@@ -549,6 +549,44 @@ test('a retry waits for the load in flight, and tries again only if that fails',
   expect(fetchList).toHaveBeenCalledTimes(6);
 });
 
+/**
+ * The Events page announces an awaited load and rebuilds its cards as one lands, which drops the focus from the card
+ * the reader is on. So the ten-minute refetch is not one, unless they press **Refresh** while it is in flight.
+ */
+test('a load behind the events already here is awaited only once Refresh is pressed', async () => {
+  const { store, fetchList } = storeOver([feedEvent('a')]);
+
+  await store.load();
+  expect(store.generation).toBe(1);
+
+  const refetch = store.load();
+  expect(store.awaited).toBe(false);
+  await refetch;
+  expect(store.generation).toBe(1);
+
+  void store.load();
+  const refresh = store.refresh();
+  expect(store.awaited).toBe(true);
+  await refresh;
+  expect(store.awaited).toBe(false);
+  expect(store.generation).toBe(2);
+  expect(fetchList).toHaveBeenCalledTimes(6);
+});
+
+/** With no events yet there is nothing else to say, whoever asked for the load. */
+test('a load is awaited for as long as there are no events', async () => {
+  const { store, fetchList } = storeOver([feedEvent('a')]);
+
+  fetchList.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+  await store.load();
+  expect(store.awaited).toBe(false);
+
+  const again = store.load();
+  expect(store.awaited).toBe(true);
+  await again;
+  expect(store.generation).toBe(1);
+});
+
 test('reloading the preferences keeps the object every reader holds', () => {
   const store = new EventStore(async () => []);
   const held = store.prefs;

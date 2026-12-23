@@ -265,10 +265,16 @@ export class EventStore extends Store {
   /** True from the start, since the shell asks for the feed as the document loads, until that load is over. */
   loading = true;
 
+  /**
+   * Whether the reader waits for the load in flight, having no events yet or having pressed **Refresh**. One behind the
+   * events already here answers nothing they did, so the page neither announces it nor rebuilds the cards for it.
+   */
+  awaited = true;
+
   /** Why the last load found nothing, or null when it found at least one of the two files. */
   failed: string | null = null;
 
-  /** How many loads have landed, which is what the cards' entry animation is keyed by. */
+  /** How many awaited loads have landed, which is what the cards' entry animation is keyed by. */
   generation = 0;
 
   /**
@@ -427,11 +433,18 @@ export class EventStore extends Store {
    * opening together fetch once.
    */
   load(): Promise<void> {
-    this.#inflight ??= this.#fetch().finally(() => {
-      this.#inflight = null;
-    });
+    this.loading = true;
+    this.awaited ||= this.events.length === 0;
+    this.emit();
 
-    return this.#inflight;
+    return (this.#inflight ??= this.#fetch());
+  }
+
+  /** Load again for a reader who asked, and so waits, even where a load they did not ask for is in flight. */
+  refresh(): Promise<void> {
+    this.awaited = true;
+
+    return this.load();
   }
 
   /** The feed once per document: a load in flight or already landed answers, and only a failed one is tried again. */
@@ -449,12 +462,12 @@ export class EventStore extends Store {
   }
 
   async #fetch() {
-    this.loading = true;
-    this.emit();
-
     const [feed, local] = await Promise.allSettled([this.#fetchList(VENDED_EVENTS), this.#fetchList(LOCAL_EVENTS)]);
+    const { awaited } = this;
 
+    this.#inflight = null;
     this.loading = false;
+    this.awaited = false;
 
     /*
      * The events already loaded are kept rather than emptied. Every tab's notifications read them, so a refetch that
@@ -483,7 +496,7 @@ export class EventStore extends Store {
 
     this.events = merged;
     this.failed = null;
-    this.generation += 1;
+    this.generation += Number(awaited);
     this.emit();
   }
 }

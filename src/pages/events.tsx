@@ -226,11 +226,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * The feed entries the page is drawing, sorted by start, and how the load that fetched them went. `generation` is
-   * which fetch the events on screen came from, which is what the cards' entry animation is keyed by. A CSS animation
+   * which awaited load the cards on screen came with, which is what their entry animation is keyed by. A CSS animation
    * runs when its element mounts, so a new number builds a new grid and plays it while the same number leaves the grid
-   * alone — which is what keeps the minute's re-render from twitching every card as the relative labels move.
+   * alone, and the focus on a card in it — which is what keeps the minute's re-render from twitching every card as the
+   * relative labels move, and the ten-minute refetch from throwing the reader off the card they are on.
    */
-  const { events, failed, loading, generation } = store;
+  const { events, failed, awaited, generation } = store;
 
   /**
    * How many routes and waypoints each event has here, by `eventID`. Empty until the index has loaded, and left as it
@@ -1184,7 +1185,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * The summary stays beside a failed refresh, since a press on its dismissed count is what turns that filter off
    * again. Loading comes first so that pressing Refresh after a failure shows, and reads out, that it was tried.
    */
-  const count = loading ? (
+  const count = awaited ? (
     'Loading events…'
   ) : unloaded ? (
     `Could not load events: ${failed}`
@@ -1261,7 +1262,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             value={search}
             onInput={(event) => setSearch(event.currentTarget.value)}
           />
-          <button type="button" onClick={() => void load(store.load())}>
+          <button type="button" onClick={() => void load(store.refresh())}>
             Refresh
           </button>
           {/*
