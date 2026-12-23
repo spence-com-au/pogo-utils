@@ -24,7 +24,8 @@
  *     --dark         the dark theme, its files ending -dark.png
  *     --full         the whole page rather than one screen of it
  *
- * Playwright's Chromium is not part of `pnpm install`: `pnpm exec playwright install chromium` downloads it once.
+ * Playwright's Chromium is not part of `pnpm install`: `pnpm exec playwright install chromium` downloads it once. A
+ * Claude Code cloud session has a Chromium already, which is used instead.
  *
  * `--help` prints this.
  */
@@ -33,7 +34,7 @@ import { said } from '../src/errors.ts';
 import { DEPLOYED, foldOf, LOCALE, plan, SIZES, ZONE, type Shot } from '../src/tools/shot/plan.mts';
 import { usageOf } from '../src/core/node/usage.mts';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,6 +46,13 @@ const USAGE = usageOf(import.meta.url);
 
 /** The local server, which prints the addresses it listens on once it is up. */
 const SERVE = fileURLToPath(new URL('serve.mts', import.meta.url));
+
+/**
+ * Where a Claude Code cloud session keeps its Chromium, whichever build that is. Playwright looks for the one build it
+ * was made with, which moves with each release of it, and the session's network may not reach where that is downloaded
+ * from.
+ */
+const CLOUD_CHROMIUM = '/opt/pw-browsers/chromium';
 
 /** How long the server and each page get to come up before the run gives up on them. */
 const WAIT = 30_000;
@@ -264,7 +272,7 @@ async function run() {
   mkdirSync(out, { recursive: true });
 
   const base = options.before ? DEPLOYED : await serve();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(existsSync(CLOUD_CHROMIUM) ? { executablePath: CLOUD_CHROMIUM } : {});
 
   try {
     for (const shot of plan({ base, route, name: options.name, state, dark: options.dark })) {
