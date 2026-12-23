@@ -32,10 +32,17 @@ import './battle.css';
 import './integrations.css';
 
 import { byId } from './dom.js';
+import { KEYS } from './event-prefs.js';
+import { eventStore } from './event-store.js';
+import { onSavedElsewhere } from './saved-elsewhere.js';
 import { keepScroll } from './scroll.js';
 import { Shell } from './shell.js';
 
 const root = byId('root');
+
+// For as long as the document lives, the top bar reading the store on every page. Ahead of the first draw, which reads
+// the preferences for the first time, so no save falls between the two.
+onSavedElsewhere(Object.values(KEYS), () => eventStore.savedElsewhere());
 
 keepScroll(root);
 render(<Shell />, root);

@@ -156,7 +156,7 @@ export function followRenames(prefs: Prefs, events: readonly ParsedEvent[]) {
 }
 
 /**
- * Settle the seen record against the feed, once per fetch.
+ * Settle the seen record against the feed, once per fetch and as events are acknowledged.
  *
  * A first visit seeds it with everything on offer rather than marking all of it new, the mark being the difference from
  * what you last looked at. Seeding is recording every event as seen and then folding, so a feed whose events all
@@ -167,6 +167,9 @@ export function followRenames(prefs: Prefs, events: readonly ParsedEvent[]) {
  * mark because every occurrence carries its own dated ID. So the list holds only events still on the page that the
  * instant cannot speak for: unstamped ones, and ones seen past an event that is still new.
  *
+ * `forget` is off for events that did not arrive just now. A tab can hold the ones it opened with for days, and an ID
+ * missing from those can be an event another tab has loaded and seen since, not one the feed has dropped.
+ *
  * The recurring types are left out of all of it, `isNew` never marking one: they are a fifth of the feed, so storing
  * them would turn a fifth of the record over every week to answer a question nothing asks, and leaving them unseen
  * would hold `through` back behind every Spotlight Hour. Leaving them out of `tracked` is also what drops the ones a
@@ -175,7 +178,7 @@ export function followRenames(prefs: Prefs, events: readonly ParsedEvent[]) {
  * Skipped when the feed gave us nothing: seeding from an empty feed would mark the whole of the next good one new, and
  * pruning against it would forget every ID the reader had acknowledged.
  */
-export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[]) {
+export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[], { forget = true } = {}) {
   if (settled.length === 0) {
     return;
   }
@@ -191,7 +194,8 @@ export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[]) {
 
   // Never moved back: an event the old instant covered is still seen, whether or not the feed still carries it.
   const through = reached.length === 0 ? seen.through : Math.max(seen.through ?? -Infinity, ...reached);
-  const folded = { through, ids: new Set<string>() };
+  const known = new Set(settled.map((ev) => ev.eventID));
+  const folded = { through, ids: new Set([...seen.ids].filter((id) => !forget && !known.has(id))) };
 
   for (const ev of tracked) {
     if (covers(seen, ev) && !covers(folded, ev)) {
@@ -279,11 +283,26 @@ export class EventStore extends Store {
   /**
    * Read the preferences back from storage into the same object, rather than swapping it, so a holder of the old
    * reference sees the new values. What an import calls after writing, and what the Events page calls as it opens, so
-   * it starts from what another browser tab may have saved since this document loaded. A preference storage refused to
-   * save is kept as it is in memory, storage holding only an older copy of it.
+   * it opens on the view another browser tab may have saved since this document loaded, the one preference
+   * `savedElsewhere` leaves alone. A preference storage refused to save is kept as it is in memory, storage holding
+   * only an older copy of it.
    */
   reloadPrefs(): Prefs {
     return reloadInto(this.prefs);
+  }
+
+  /**
+   * Take in what another browser tab has saved, so this one neither goes on showing what was there before nor writes it
+   * back: a chip, a dismissal and the settle each refetch ends in all write a whole set from memory. The view stays the
+   * one this tab is on, the saved one being only what the Events page opens on next.
+   *
+   * Nothing is settled here, since the other tab would hear that write and the two could go on answering each other.
+   */
+  savedElsewhere() {
+    const { view } = this.prefs;
+
+    this.reloadPrefs().view = view;
+    this.emit();
   }
 
   /** What the cards view is drawing under: the Events page's own while it is open, nothing revealed otherwise. */
@@ -364,7 +383,7 @@ export class EventStore extends Store {
   settle() {
     if (this.#whole) {
       followRenames(this.prefs, this.events);
-      settleSeen(this.prefs, this.events);
+      settleSeen(this.prefs, this.events, { forget: false });
     }
 
     this.emit();

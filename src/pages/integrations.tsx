@@ -72,14 +72,13 @@ async function buildRepoFavourites() {
 
   /*
    * Once the store has loaded, which is when it moves a dismissal from a renamed event's old ID onto the new one the
-   * GPX files already name. Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal whose
-   * storage write the browser refused — a full quota or blocked storage — is still carried: the store keeps it in
-   * memory and a fresh `loadPrefs` read would not see it. The reload also picks up changes from another tab, which a
-   * cached copy would not.
+   * GPX files already name. The store's own set rather than a bare `loadPrefs()`, so a dismissal whose storage write
+   * the browser refused — a full quota or blocked storage — is still carried: the store keeps it in memory and a fresh
+   * `loadPrefs` read would not see it. It takes in what another tab saves as well.
    */
   await eventStore.ensureLoaded();
 
-  const dismissed = eventStore.reloadPrefs().dismissed;
+  const { dismissed } = eventStore.prefs;
   let hidden = 0;
 
   for (const [file, text] of texts) {
