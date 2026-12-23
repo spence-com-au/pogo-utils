@@ -1095,7 +1095,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
       </aside>
 
       <div class="map-wrap">
-        <div id="banner" hidden={fatal === null && unreachable.length === 0 && rejected.length === 0}>
+        <div id="banner" role="alert" hidden={fatal === null && unreachable.length === 0 && rejected.length === 0}>
           {fatal !== null && (
             <>
               <b>
@@ -1138,7 +1138,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
           )}
         </div>
 
-        <div id="toast" class={toast === null ? undefined : 'show'}>
+        <div id="toast" role="status" class={toast === null ? undefined : 'show'}>
           {toast}
         </div>
         <div id="map" ref={mapNode} />
