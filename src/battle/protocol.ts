@@ -26,7 +26,7 @@ export type Command = ({ type: 'start'; serial: string } & Play) | { type: 'fram
 
 /**
  * What the Worker says: that the phone has sent its first frame, the latest frame, what the run does as `run` reports
- * it, and that the run is over and the phone let go of, with the last frame it sent, why where it failed, and how it
+ * it, and that the run is over and the phone let go of, with the last frame it sent, why where it failed and how it
  * went where it finished on its own.
  */
 export type Message =
