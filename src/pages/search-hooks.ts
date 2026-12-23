@@ -92,3 +92,14 @@ export function useCopy(query: string) {
 
   return { label, ref, copy };
 }
+
+/** `value`, kept as it last was for as long as it is to hold `still`. */
+export function useHeld<T>(value: T, still: boolean): T {
+  const ref = useRef(value);
+
+  if (!still) {
+    ref.current = value;
+  }
+
+  return ref.current;
+}
