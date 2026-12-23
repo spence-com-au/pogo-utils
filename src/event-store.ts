@@ -27,6 +27,7 @@ import {
 import { mergeEvents, statusOf, type ParsedEvent, type StatusKind } from './event-schedule.js';
 import { said } from './errors.js';
 import { fetchOk } from './core/fetch-ok.mts';
+import { contains } from './pokemon/names.js';
 import { Store, useStore } from './store.js';
 
 import type { FeedEvent } from './types.js';
@@ -98,9 +99,7 @@ export function admits(
     return false;
   }
 
-  const term = search.trim().toLowerCase();
-
-  return !term || ev.name.toLowerCase().includes(term);
+  return contains(ev.name, search);
 }
 
 /**
