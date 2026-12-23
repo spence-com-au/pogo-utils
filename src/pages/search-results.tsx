@@ -31,7 +31,7 @@ import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { useInventory } from '../inventory-store.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
-import { cardLabel, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
+import { cardLabel, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { standInBySlices, type Judge } from '../search/stand-in.js';
 import { isLegacyMove } from '../search/terms.js';
@@ -951,15 +951,16 @@ export function Results({
   const opened = groups?.find(({ key }) => key === openKey) ?? null;
 
   /*
-   * The Pokémon whose detail is open, by its row's index, and the cards its arrows step through: the open group's, or
-   * every match where the cards are not grouped. A new search can take it out of that list while it is open, which
-   * leaves it showing with nowhere to step.
+   * The Pokémon whose detail is open, as the row it was opened from, and the cards its arrows step through: the open
+   * group's, or every match where the cards are not grouped. A new read of the export makes every row afresh, so it is
+   * found again among them. A new search can take it out of the cards while it is open, which leaves it showing with
+   * nowhere to step.
    */
-  const [openMon, setOpenMon] = useState<number | null>(null);
+  const [openMon, setOpenMon] = useState<Row | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cards = opened?.rows ?? (groups === null ? ungrouped : []);
-  const at = openMon === null ? -1 : cards.findIndex(({ index }) => index === openMon);
-  const shown = openMon === null ? null : (rows?.find(({ index }) => index === openMon) ?? null);
+  const shown = openMon === null || rows === null ? null : foundAgain(openMon, rows);
+  const at = shown === null ? -1 : cards.indexOf(shown);
 
   // A new grouping is a new set of groups, none of them the one open.
   const fields = group.join(',');
@@ -1100,13 +1101,20 @@ export function Results({
     }
   }
 
+  // A new read can move the open Pokémon's card a long way in the list, so the page behind the dialog goes with it.
+  useEffect(() => {
+    if (at !== -1) {
+      bringIntoView(at);
+    }
+  }, [rows]);
+
   /** Step to the neighbouring card, so the arrows walk the cards in the order the reader sees them. */
   function step(by: number) {
     const to = stepFrom(at, by, cards.length);
     const target = to === null ? undefined : cards[to];
 
     if (to !== null && target) {
-      setOpenMon(target.index);
+      setOpenMon(target);
       bringIntoView(to);
     }
   }
@@ -1241,7 +1249,7 @@ export function Results({
               items={opened.rows}
               keyOf={(row) => row.index}
               card={(row, place, of) => (
-                <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => setOpenMon(row.index)} />
+                <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => setOpenMon(row)} />
               )}
               label={textOf(opened.label)}
             />
@@ -1279,7 +1287,7 @@ export function Results({
             items={ungrouped}
             keyOf={(row) => row.index}
             card={(row, place, of) => (
-              <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => setOpenMon(row.index)} />
+              <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => setOpenMon(row)} />
             )}
             label="Matches"
           />

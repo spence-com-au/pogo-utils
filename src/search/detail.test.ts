@@ -1,10 +1,11 @@
 /**
- * What the Search page's detail dialog says about one Pokémon from the made-up export, and where its arrows step.
+ * What the Search page's detail dialog says about one Pokémon from the made-up export, where its arrows step and which
+ * Pokémon it stays on.
  */
 
 import { ROWS } from '../testing/export.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { cardLabel, dayOf, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
+import { cardLabel, dayOf, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
 import { expect, test } from 'vitest';
 
 function row(index: number): Row {
@@ -193,6 +194,27 @@ test('steps to the neighbour, and nowhere past either end', () => {
 
 test('steps nowhere from a Pokémon a new search has taken out of the list', () => {
   expect(stepFrom(-1, 1, 10)).toBeNull();
+});
+
+/** The rows a new read of the export makes once it has lost those of `gone`, numbered afresh as `rowsOf` does. */
+const readAgain = (rows: readonly Row[], ...gone: number[]) =>
+  rows.filter(({ index }) => !gone.includes(index)).map((one, place): Row => ({ ...one, index: place + 1 }));
+
+test('stays on the Pokémon opened when a new read has lost one listed before it', () => {
+  expect(foundAgain(row(3), readAgain(ROWS, 1))).toEqual({ ...row(3), index: 2 });
+});
+
+test('stays on no Pokémon once the one opened has gone from the export', () => {
+  expect(foundAgain(row(3), readAgain(ROWS, 3))).toBeNull();
+  expect(foundAgain(row(3), readAgain(ROWS, 1, 3))).toBeNull();
+});
+
+test('opens the row pressed where the export gives several one id, and stays on none of them after a new read', () => {
+  const pressed: Row = { ...row(3), id: '' };
+  const rows = [{ ...row(1), id: '' }, pressed];
+
+  expect(foundAgain(pressed, rows)).toBe(pressed);
+  expect(foundAgain(pressed, readAgain(rows))).toBeNull();
 });
 
 test('links the species’ Pokédex entry', () => {

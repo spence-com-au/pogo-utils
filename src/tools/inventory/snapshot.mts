@@ -374,6 +374,9 @@ export interface Row {
   nickname: string | null;
   dex: number | null;
 
+  /** The game's own id for it, which finds it again in a later export, where `index` is only its place in this one. */
+  id: string;
+
   /**
    * The species' number in the National Pokédex as the export gives it, which `dex` is too wherever the game master
    * has the species. A species the game master lacks still has this one, and it settles what needs no more of a species
@@ -759,6 +762,7 @@ function rowOf(
 
   return {
     index,
+    id: mon.id,
     species: form?.species ?? null,
     nickname: mon.nickname === '' ? null : mon.nickname,
     dex: form?.dex ?? null,

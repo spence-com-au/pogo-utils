@@ -42,6 +42,7 @@ import { JsonFileButton } from './json-file-button.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from './phone-store.js';
 import { phoneTurn, usePhoneTurn } from './phone-turn.js';
 import { useDismiss } from './popover.js';
+import { onSavedElsewhere } from './saved-elsewhere.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { ticked } from './ticked.js';
 import { PGSTATS } from './tools/inventory/pgstats.mts';
@@ -421,18 +422,15 @@ export function Phone() {
   }, []);
 
   // Follow Connect automatically as another tab turns it on or off, so a tab left open does not take a phone the reader
-  // turned it off for elsewhere. `storage` fires in every tab but the one that wrote, and with no key for a clear.
-  useEffect(() => {
-    const follow = (event: StorageEvent) => {
-      if (event.key === AUTO_HOLD_KEY || event.key === null) {
+  // turned it off for elsewhere.
+  useEffect(
+    () =>
+      onSavedElsewhere([AUTO_HOLD_KEY], () => {
         autoHold.enabled = loadAutoHold();
         setAutoOn(autoHold.enabled);
-      }
-    };
-
-    addEventListener('storage', follow);
-    return () => removeEventListener('storage', follow);
-  }, []);
+      }),
+    [],
+  );
 
   /**
    * Says `message` in the panel, opening it again where it was closed meanwhile: the page is live again once the

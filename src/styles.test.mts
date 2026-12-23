@@ -19,6 +19,7 @@ import postcss, { Container, Rule, type AtRule, type Declaration, type Node } fr
 import { expect, test } from 'vitest';
 
 import { PAGES } from './page-table.ts';
+import { contrast } from './testing/contrast.mts';
 
 const ROOT = join(import.meta.dirname, '..');
 const STYLES = join(ROOT, 'src');
@@ -771,6 +772,47 @@ test('the dialog check can tell a padded box from a reset one', () => {
   ).toEqual(['.box']);
 });
 
+/** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */
+function breakingSelectors(css: string) {
+  const breaking = new Set<string>();
+
+  postcss.parse(css).walkDecls('overflow-wrap', ({ parent, value }) => {
+    if (parent instanceof Rule && value === 'anywhere') {
+      parent.selectors.forEach((selector) => breaking.add(selector));
+    }
+  });
+
+  return breaking;
+}
+
+test("every box the Search page draws a filter's own words in breaks a word too long for it", () => {
+  /*
+   * A reader names and describes a filter as they like, a link included, and a word with no spaces sets the least width
+   * the boxes around it can have, so one that cannot break makes the whole page wider than a phone (#1926). Only
+   * `anywhere` lowers that width: `break-word` breaks the word but leaves the width asked for as it was.
+   */
+  const breaking = breakingSelectors(readFileSync(join(STYLES, 'search.css'), 'utf8'));
+  const drawn = [
+    '.filters button',
+    '.sending .pick .name',
+    ".pill:not([data-kind='range']) .face",
+    '.help code',
+    '.broken code',
+    '.results-head code',
+  ];
+
+  // Named rather than counted, so a failure says which box a long word would run out of.
+  expect(drawn.filter((selector) => !breaking.has(selector))).toEqual([]);
+});
+
+test('the breaking check reads the one value that narrows a box', () => {
+  expect(
+    breakingSelectors(
+      '.a, .b { overflow-wrap: anywhere } .c { overflow-wrap: break-word } @media print { .d { overflow-wrap: anywhere } }',
+    ),
+  ).toEqual(new Set(['.a', '.b', '.d']));
+});
+
 /**
  * The sheets under `src/` that `main.tsx` imports, resolved to paths. Only relative specifiers are this check's: a
  * package's sheet — `leaflet/dist/leaflet.css` — lives outside `src/` and is no file the walk would find.
@@ -884,6 +926,61 @@ test('every copy of a theme colour outside the stylesheets matches the token it 
   expect(painted).toEqual(
     new Set([token(light, '--accent'), token(light, '--text'), token(dark, '--text'), '#ffffff']),
   );
+});
+
+test('the text on an event type reads at 4.5:1 in the dark theme', () => {
+  /*
+   * The dark palette is pale where the light one is deep, so a text colour that reads on one can vanish on the other,
+   * as white does on the dark one, and a bar's text is all the Tracks view has to name an event by. Weighed on every
+   * type the sheet colours, so one the feed adds later is held to it too, and on `--track`, which a type with no rule
+   * falls back to.
+   *
+   * The dark values stand after the light ones they replace, so reading the sheet in order leaves each property at what
+   * the cascade gives it in dark, and a type given no dark colour at its light one.
+   */
+  const { dark } = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'));
+  const sheet = postcss.parse(readFileSync(join(STYLES, 'events.css'), 'utf8'));
+  const fills = new Map([['no type', 'var(--track)']]);
+
+  sheet.walkDecls(/^--/, ({ parent, prop, value }) => {
+    if (prop === '--type-color') {
+      fills.set((parent as Rule).selector, value);
+    } else {
+      dark.set(prop, value);
+    }
+  });
+
+  const painted = (value: string): string => {
+    const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+
+    return name === undefined ? hex(value) : painted(dark.get(name) ?? `missing ${name}`);
+  };
+
+  const texts: string[] = [];
+  const faint: string[] = [];
+
+  sheet.walkDecls('color', ({ parent, value }) => {
+    const { selector } = parent as Rule;
+
+    if (selector === '.card .badge' || selector === '.bar') {
+      texts.push(selector);
+
+      for (const [type, fill] of fills) {
+        const ratio = contrast(painted(value), painted(fill));
+
+        // Not `ratio < 4.5`, which a colour that could not be read, and so a ratio of NaN, would pass.
+        if (!(ratio >= 4.5)) {
+          faint.push(`${selector} on ${type}: ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+  });
+
+  expect(faint).toEqual([]);
+
+  // And that both were read, and the palette with them, rather than a walk that found nothing to weigh.
+  expect(texts).toEqual(['.card .badge', '.bar']);
+  expect(fills.size).toBeGreaterThan(1);
 });
 
 test('the palette reader keeps the light and dark tokens apart', () => {
