@@ -73,7 +73,8 @@ export class Session extends Store {
     let run: Run;
 
     try {
-      const { data, icons, typeIcons, meta, pvpoke } = await loadBattle(mode.mode === 'gbl' ? mode.league : null);
+      const league = mode.mode === 'gbl' ? mode.league : null;
+      const { data, icons, typeIcons, meta, pvpoke } = await loadBattle(league, (line) => this.#report.event(line));
 
       this.#set({ kind: 'connecting', message: 'Starting the battle and waiting for the phone’s screen…' });
 

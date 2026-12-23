@@ -87,7 +87,21 @@ test('the load is for the league of a GO Battle League run and for none of Train
   await session.start(STORE, PLAY);
   await session.start(STORE, { mode: { mode: 'training', leader: 'spark', league: 'great' }, count: 1 });
 
-  expect(vi.mocked(loadBattle).mock.calls).toStrictEqual([['great'], [null]]);
+  expect(vi.mocked(loadBattle).mock.calls.map(([league]) => league)).toStrictEqual(['great', null]);
+});
+
+test('what the load warns of is told with what the run does', async () => {
+  vi.mocked(lend).mockResolvedValue({ ...aRun().run, ended: Promise.resolve(undefined) });
+  vi.mocked(loadBattle).mockImplementation(async (_league, warn) => {
+    warn('PvPoke ranks nothing called ulta');
+
+    return LOADED as never;
+  });
+
+  const session = new Session();
+  await session.start(STORE, PLAY);
+
+  expect(session.told.map(({ line }) => line)).toStrictEqual(['PvPoke ranks nothing called ulta']);
 });
 
 test('what the run tells is kept to the latest thousand, and cleared by the next start', async () => {

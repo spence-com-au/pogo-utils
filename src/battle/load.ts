@@ -46,9 +46,10 @@ export const metaOf =
 /**
  * Everything `run` reads the screen against, as its `Options` name them, for a GO Battle League `league` as `--league`
  * takes it, or null for Training, which allows for every move rather than PvPoke's. With them, PvPoke's files its meta
- * was loaded out of, by URL, for the Worker to load the meta of the league card it taps out of.
+ * was loaded out of, by URL, for the Worker to load the meta of the league card it taps out of. A `league` PvPoke has
+ * no meta for loads all the same, and is said to `warn`.
  */
-export async function loadBattle(league: string | null) {
+export async function loadBattle(league: string | null, warn: (line: string) => void) {
   const data = await gameData();
   const pvpoke = new Map<string, Uint8Array>();
   const [silhouettes, types, meta] = await Promise.all([
@@ -56,7 +57,7 @@ export async function loadBattle(league: string | null) {
       decodeSilhouettes(JSON.parse(new TextDecoder().decode(bytes)) as Silhouettes),
     ),
     typeIcons(data, download()),
-    league === null ? null : metaOf(data, pvpoke)(league, (line) => console.error(line)),
+    league === null ? null : metaOf(data, pvpoke)(league, warn),
   ]);
 
   return { data, icons: [...silhouettes.values()], typeIcons: types, meta, pvpoke };

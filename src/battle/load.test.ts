@@ -36,11 +36,15 @@ const SERVED: Record<string, string | Uint8Array<ArrayBuffer>> = {
   'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-1500.json': '[]',
 };
 
-/** Every address asked of, in order. */
+/** Every address asked of, in order, and every line warned of. */
 let fetched: string[];
+let warned: string[];
+
+const warn = (line: string) => warned.push(line);
 
 beforeEach(() => {
   fetched = [];
+  warned = [];
   vi.stubGlobal('fetch', async (url: string) => {
     fetched.push(url);
 
@@ -53,7 +57,7 @@ afterEach(() => {
 });
 
 test('a GO Battle League run loads the game master, the silhouettes, the type icons and the league’s meta', async () => {
-  const { data, icons, typeIcons, meta } = await loadBattle('fantasy');
+  const { data, icons, typeIcons, meta } = await loadBattle('fantasy', warn);
 
   expect(data.types).toStrictEqual(['Water']);
   expect(icons).toStrictEqual([{ species: 'Squirtle', silhouette: SILHOUETTE }]);
@@ -61,18 +65,22 @@ test('a GO Battle League run loads the game master, the silhouettes, the type ic
   expect(meta && { cup: meta.cup, cap: meta.cap }).toStrictEqual({ cup: 'fantasy', cap: 1500 });
 });
 
+test('a league PvPoke ranks nothing for loads all the same, with no meta, and is warned of', async () => {
+  expect((await loadBattle('ulta', warn)).meta).toBe(null);
+  expect(warned).toStrictEqual(['  PvPoke ranks nothing called ulta; every move its species can hold is allowed for']);
+});
+
 test('Training loads no meta, allowing for every move', async () => {
-  expect((await loadBattle(null)).meta).toBe(null);
+  expect((await loadBattle(null, warn)).meta).toBe(null);
 });
 
 test('a league card tapped fetches nothing the page loaded for `--league`, and only another cup’s rankings', async () => {
-  const { data, pvpoke } = await loadBattle('fantasy');
-  const warned: string[] = [];
+  const { data, pvpoke } = await loadBattle('fantasy', warn);
   const tapped = metaOf(data, structuredClone(pvpoke));
   fetched = [];
 
-  const fantasy = await tapped('Fantasy Cup: Great League Edition', (line) => warned.push(line));
-  const great = await tapped('Great League', (line) => warned.push(line));
+  const fantasy = await tapped('Fantasy Cup: Great League Edition', warn);
+  const great = await tapped('Great League', warn);
 
   expect(fantasy && { cup: fantasy.cup, cap: fantasy.cap }).toStrictEqual({ cup: 'fantasy', cap: 1500 });
   expect(great && { cup: great.cup, cap: great.cap }).toStrictEqual({ cup: 'all', cap: 1500 });
@@ -88,15 +96,14 @@ test.each([
 ])(
   'a body of PvPoke’s %s that will not decode is named by its URL and kept for no later tap',
   async (_what, file, keptFiles) => {
-    const { data } = await loadBattle(null);
+    const { data } = await loadBattle(null, warn);
     const upstream = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data';
     const pvpoke = new Map<string, Uint8Array>();
-    const warned: string[] = [];
     vi.stubGlobal('fetch', async (url: string) =>
       url === `${upstream}/${file}` ? new Response('not JSON') : new Response(SERVED[url]),
     );
 
-    expect(await metaOf(data, pvpoke)('Fantasy Cup: Great League Edition', (line) => warned.push(line))).toBe(null);
+    expect(await metaOf(data, pvpoke)('Fantasy Cup: Great League Edition', warn)).toBe(null);
     expect(warned).toHaveLength(1);
     expect(warned[0]).toContain(`${upstream}/${file}: `);
     expect([...pvpoke.keys()]).toStrictEqual(keptFiles.map((kept) => `${upstream}/${kept}`));
