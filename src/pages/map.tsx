@@ -17,7 +17,7 @@ import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import COUNTRIES from '../countries.js';
-import { byKey, fmtDist, gpxEntries, routeDistance, type Route, type Waypoint } from '../routes.js';
+import { byKey, fmtDist, gpxEntries, matchesFilter, routeDistance, type Route, type Waypoint } from '../routes.js';
 import { copyText, el } from '../dom.js';
 import { eventStore, useEventStore } from '../event-store.js';
 import { fetchOk } from '../core/fetch-ok.mts';
@@ -691,7 +691,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         event: route.event,
         hidden: hidden.routes.has(route.fullName) || dismissed,
         dismissed,
-        hit: !term || route.name.toLowerCase().includes(term) || route.country.toLowerCase().includes(term),
+        hit: matchesFilter(route, term),
         gpx: route.gpx,
         coordStr: null,
       };
@@ -709,7 +709,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         event: city.event,
         hidden: hidden.waypoints.has(city.fullName) || dismissed,
         dismissed,
-        hit: !term || city.name.toLowerCase().includes(term) || city.country.toLowerCase().includes(term),
+        hit: matchesFilter(city, term),
         gpx: null,
         coordStr: city.coordStr,
       };
@@ -986,6 +986,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
               </div>
             );
           })}
+
+          {/* With no entries at all it is the count or the banner that says why, not the filter. */}
+          <p class="nomatch" hidden={all.length === 0 || all.some((row) => row.hit)}>
+            No routes or waypoints match that filter.
+          </p>
         </div>
 
         <footer>
