@@ -601,6 +601,7 @@ function Sorting({
                 onClick={() => {
                   // The default sort has no ✕, so the focus goes to the order itself.
                   keepFocus('.sort-key', 'button:last-child');
+
                   onSort(sort.toSpliced(at, 1));
                 }}
               >

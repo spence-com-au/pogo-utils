@@ -353,6 +353,7 @@ export default function BattlePage({ query: fragment }: { query: string }) {
 
     // Enter in a field presses Start too, and the run disables the field, which would drop the focus.
     event.submitter?.focus({ preventScroll: true });
+
     void session.start(phoneStore, options);
   }
 

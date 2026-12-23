@@ -670,6 +670,7 @@ export function FiltersPanel({
                   onClick={() => {
                     // A built-in has no ✕, so the focus goes to its eye.
                     keepFocus('#filtersLabel button, .filters .saved', 'button:last-child');
+
                     removeOwnFilter(label);
                   }}
                 >
@@ -706,6 +707,7 @@ export function FiltersPanel({
                 onClick={() => {
                   // A grip, since pressing it again does nothing, where an eye hides its filter.
                   keepFocus('.filters .grip');
+
                   rearrange([]);
                 }}
               >
