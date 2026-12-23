@@ -84,6 +84,20 @@ export function registered(entry: Entry, mode: Mode) {
   return mode === 'pokemon' ? entry.released : entry.held[mode];
 }
 
+/**
+ * How the page words a mode: its count to a screen reader, its total over the region list, a region it has filled and a
+ * tile it leaves empty. Only a hunt mode is worded as registered, since the plain dex fills a tile for every species in
+ * the game, whether or not anyone has caught it.
+ */
+export function wordsFor(mode: Mode) {
+  return mode === 'pokemon'
+    ? { count: 'Pokémon in the game', total: 'In the game', full: 'All in the game', empty: 'not in Pokémon GO' }
+    : { count: `${tabLabels[mode]} registered`, total: 'Registered', full: 'Complete!', empty: 'not registered' };
+}
+
+/** Said beside the hunt modes' counts, which are read off the lists in `src/filters/` whoever is looking. */
+export const WHOSE_HUNTS = 'The Shiny, XXL, XXS and 100% counts come from this site’s own hunts, not yours.';
+
 export function emptyState(): State {
   return { mode: 'pokemon', q: '', generation: null, availability: '', flags: new Set(), open: null };
 }

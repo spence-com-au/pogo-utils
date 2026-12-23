@@ -24,6 +24,8 @@ import {
   MODES,
   registered,
   toFragment,
+  WHOSE_HUNTS,
+  wordsFor,
   type State,
 } from '../pokedex/state.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
@@ -432,6 +434,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const generation = GENERATIONS.find(({ number }) => number === state.generation);
   const region = generation === undefined ? ALL_REGIONS.name : regionsOf(generation);
   const held = visible.filter((entry) => registered(entry, state.mode)).length;
+  const words = wordsFor(state.mode);
 
   return (
     <div class="dexroot" data-mode={state.mode}>
@@ -452,7 +455,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             {region}
           </h1>
           <p class="count" aria-live="polite">
-            <span class="sr">{MODES.find(({ id }) => id === state.mode)?.label} registered: </span>
+            <span class="sr">{words.count}: </span>
             {held} / {visible.length}
           </p>
         </div>
@@ -473,6 +476,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </li>
           ))}
         </ul>
+        <p class="whose">{WHOSE_HUNTS}</p>
       </header>
 
       <main class="dex">
@@ -480,7 +484,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           {ENTRIES.map((entry) => {
             const filled = registered(entry, state.mode);
             const owned = ownedDex.has(entry.dex);
-            const missing = filled ? '' : ', not registered';
+            const missing = filled ? '' : `, ${words.empty}`;
             const yours = owned ? ', in your collection' : '';
 
             return (
@@ -681,9 +685,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       </dialog>
 
       {/*
-       * The game's region list: a card per region with its starters, how much of it is registered in this mode and a
-       * bar for the rest — "Complete!" once there is none. Counted over the whole region rather than what a search
-       * leaves, since it is the dex's progress the card reports and not the search's.
+       * The game's region list: a card per region with its starters, how much of it this mode fills and a bar for the
+       * rest — a word for it once there is none. Counted over the whole region rather than what a search leaves, since
+       * it is the dex's progress the card reports and not the search's. The sheet covers the line under the page's own
+       * card on whose the hunts are, so a hunt mode says it again here.
        */}
       <dialog
         ref={regionsRef}
@@ -697,8 +702,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       >
         <div class="listhead">
           <h2 id="regionsTitle">Pokédex</h2>
-          <p>Registered: {ENTRIES.filter((entry) => registered(entry, state.mode)).length}</p>
+          <p>
+            {words.total}: {ENTRIES.filter((entry) => registered(entry, state.mode)).length}
+          </p>
         </div>
+        {state.mode !== 'pokemon' && <p class="whose">{WHOSE_HUNTS}</p>}
         <ul>
           {[null, ...GENERATIONS].map((row) => {
             const number = row?.number ?? null;
@@ -721,7 +729,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                   <span class="words">
                     <span class="name">{row === null ? ALL_REGIONS.name : regionsOf(row)}</span>
                     {got === of.length ? (
-                      <span class="done">Complete!</span>
+                      <span class="done">{words.full}</span>
                     ) : (
                       <span class="bar" aria-hidden="true">
                         <span style={{ width: `${(100 * got) / Math.max(1, of.length)}%` }} />

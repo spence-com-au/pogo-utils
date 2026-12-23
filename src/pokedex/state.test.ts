@@ -11,6 +11,8 @@ import {
   matchesQuery,
   toFragment,
   TOGGLES,
+  WHOSE_HUNTS,
+  wordsFor,
   type State,
 } from './state.js';
 
@@ -299,4 +301,27 @@ test('a mode fills the tiles of what its hunt list no longer wants', () => {
   const unreleased = ENTRIES.find((entry) => !entry.released);
 
   expect(unreleased && MODES.some(({ id }) => registered(unreleased, id))).toBe(false);
+});
+
+test('the plain dex is worded as what is in the game, and only a hunt mode as registered', () => {
+  expect(wordsFor('pokemon')).toEqual({
+    count: 'Pokémon in the game',
+    total: 'In the game',
+    full: 'All in the game',
+    empty: 'not in Pokémon GO',
+  });
+  expect(wordsFor('perfect')).toEqual({
+    count: '100% registered',
+    total: 'Registered',
+    full: 'Complete!',
+    empty: 'not registered',
+  });
+});
+
+/** Checked against the modes themselves, so a hunt added later cannot show a count the line leaves out. */
+test('the line on whose the hunts are names every hunt mode and not the plain dex', () => {
+  const named = MODES.filter(({ label }) => WHOSE_HUNTS.includes(label)).map(({ id }) => id);
+
+  expect(named).toEqual(MODES.map(({ id }) => id).filter((id) => id !== 'pokemon'));
+  expect(WHOSE_HUNTS).toContain('not yours');
 });

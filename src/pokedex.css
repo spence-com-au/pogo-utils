@@ -224,6 +224,12 @@ body[data-page='pokedex'] {
     text-transform: uppercase;
   }
 
+  .whose {
+    margin: 8px 0 0;
+    font-size: 13px;
+    text-align: center;
+  }
+
   .dex {
     max-width: var(--content-w);
     margin: 0 auto;
@@ -636,8 +642,8 @@ body[data-page='pokedex'] {
   }
 
   /**
-   * The region list: the dex's own title and count over a card per region, each with its name, a bar or a
-   * "Complete!", its count, and its three starters on the striped panel the game draws them on.
+   * The region list: the dex's own title and count over a card per region, each with its name, a bar or the word for a
+   * full one, its count, and its three starters on the striped panel the game draws them on.
    */
 
   .listhead {
@@ -659,6 +665,12 @@ body[data-page='pokedex'] {
     margin: 0;
     font-size: 18px;
     font-weight: 600;
+  }
+
+  .regionlist .whose {
+    margin: 0;
+    padding: 0 22px 6px;
+    text-align: left;
   }
 
   .regionlist ul {
