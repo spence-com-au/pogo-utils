@@ -643,7 +643,7 @@ body[data-page='pokedex'] {
 
   /**
    * The region list: the dex's own title and count over a card per region, each with its name, a bar or the word for a
-   * full one, its count, and its three starters on the striped panel the game draws them on.
+   * full one, its count and its three starters on the striped panel the game draws them on.
    */
 
   .listhead {

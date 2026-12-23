@@ -439,10 +439,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   return (
     <div class="dexroot" data-mode={state.mode}>
       {/*
-       * The card the game heads a region's grid with: the region's name, how many of it are registered in this mode
-       * against how many there are, and beneath that the counts for every mode but the plain one. Pressing a count
-       * switches to its mode, and pressing the one already on goes back to the plain dex — a count is a toggle, where
-       * a tab along the foot only ever selects.
+       * The card the game heads a region's grid with: the region's name, how many of its tiles this mode fills against
+       * how many there are, and beneath that the counts for every mode but the plain one. Pressing a count switches to
+       * its mode, and pressing the one already on goes back to the plain dex — a count is a toggle, where a tab along
+       * the foot only ever selects.
        *
        * The counts are over what the filters leave, which is also how the page says a filter did anything, so the card
        * carries the live region rather than a second line of text saying the same number again.
@@ -459,7 +459,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             {held} / {visible.length}
           </p>
         </div>
-        <ul class="stats" aria-label="Registered in each mode">
+        <ul class="stats" aria-label="Registered in each hunt">
           {MODES.filter(({ id }) => id !== 'pokemon').map(({ id, label }) => (
             <li key={id}>
               <button
