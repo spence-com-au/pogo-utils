@@ -531,9 +531,18 @@ body[data-page='map'] {
   .map-wrap {
     position: relative;
     min-width: 0;
+    container-type: inline-size;
   }
 
+  /**
+   * Leaflet stops at 300px, which with its margins and border is wider than the map on a small phone. The 56px are
+   * those and 5px kept clear at either side.
+   *
+   * The window's shorter side is the width of a phone held upright, so a popup opened with the phone on its side fits
+   * once it is turned. Leaflet does not centre it again if it gets narrower then.
+   */
   .leaflet-popup-content {
+    max-width: calc(min(100cqw, 100vmin) - 56px);
     font-size: 13px;
   }
 
