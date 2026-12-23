@@ -267,8 +267,22 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * clause, which inside a group can multiply the rest. The refusal is worked out from this render's tree rather than
    * inside the update, which has to stay a function of the tree it is handed, and from that tree laid out, the one the
    * cap is measured on: a removal can leave a bracket the edit fits by only until tidying takes it out.
+   *
+   * An edit can take the button that made it off the page. The focus then goes to the pill now in that place, or to
+   * *Type to add* after the last, rather than to the page: to its ✕ after a removal, so a reader can go on removing,
+   * and to its face where a `filter(…)` was opened up.
    */
   const edit = (change: (tree: Group) => Node) => {
+    const pressed = document.activeElement;
+    const place = [...document.querySelectorAll('.pills .pill')].findIndex((pill) => pill.contains(pressed));
+    const next = `.pills ${pressed?.matches('.open') ? '.face' : '.drop'}, .pills .add`;
+
+    setTimeout(() => {
+      if (place !== -1 && document.activeElement === document.body) {
+        document.querySelectorAll<HTMLElement>(next)[place]?.focus();
+      }
+    });
+
     setState((was) => ({ ...was, tree: asLayout(change(layoutOf(was.tree, known)), known) ?? was.tree }));
     typing.setRaw('');
 
