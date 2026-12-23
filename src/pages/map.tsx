@@ -292,7 +292,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * the context the badge there carries.
    *
    * The store's own set rather than what storage holds, so a dismissal the browser refused to save — full quota or
-   * blocked storage — is among them. The rows are drawn once the store has loaded, which is when it moves a dismissal
+   * blocked storage — is among them. The rows are drawn once the store has loaded, which is when it carries a dismissal
    * from a renamed event's old ID onto the new one the GPX files already name.
    */
   const dismissedEvents: ReadonlySet<string> = useEventStore().prefs.dismissed;

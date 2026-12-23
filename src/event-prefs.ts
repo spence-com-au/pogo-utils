@@ -32,13 +32,13 @@ export interface Prefs {
 }
 
 /**
- * What this browser has acknowledged, in two halves so that its size follows what is still new rather than the feed.
+ * What this browser has acknowledged, in two halves so that it need not hold an ID for every event.
  *
  * `through` covers every stamped event at once: one first vended at or before it has been seen. It is advanced only
  * past events that all have been, so it never covers one that has not, and a stamp is never older than the vend that
  * wrote it, so no event the reader has yet to be shown arrives beneath it. `ids` holds the rest the reader has seen —
- * an event not yet stamped, or one acknowledged while an earlier one is still new. Between them a first visit stores
- * one instant and nothing else.
+ * an event not yet stamped, or one acknowledged while an earlier one is still new — until the instant covers it, which
+ * is never for one the feed drops first. Between them a first visit stores one instant and nothing else.
  */
 export interface Seen {
   ids: Set<string>;
