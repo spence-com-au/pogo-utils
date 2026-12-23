@@ -640,26 +640,31 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             ))}
           </p>
 
-          <p class="help rewritten" hidden={rewrites.length === 0}>
-            <span class="pairs">
-              {rewrites.map(([from, to], index) => (
-                <span key={`${from} ${to}`} class="rewrite">
-                  <code>{from}</code> → <code>{to}</code>
-                  {index < rewrites.length - 1 ? ', ' : ''}
-                </span>
-              ))}
-            </span>
+          {/*
+           * The names Compact shortened are folded, being there to check rather than to read. How the search strays for
+           * it stays in sight, since a reader about to transfer what it finds has to know.
+           */}
+          <div class="help rewritten" hidden={rewrites.length === 0}>
+            <details>
+              <summary>
+                {rewrites.length} {rewrites.length === 1 ? 'name' : 'names'} shortened
+              </summary>
+              <p class="pairs">
+                {rewrites.map(([from, to], index) => (
+                  <span key={`${from} ${to}`} class="rewrite">
+                    <code>{from}</code> → <code>{to}</code>
+                    {index < rewrites.length - 1 ? ', ' : ''}
+                  </span>
+                ))}
+              </p>
+            </details>
             {lossy.numbered && (
-              <span class="lossy">
-                {' A dex number matches only the species, where the name would also match nicknames and tags.'}
-              </span>
+              <p>A dex number matches only the species, where the name would also match nicknames and tags.</p>
             )}
             {lossy.fragment && (
-              <span class="lossy">
-                {' A shortened name also matches nicknames that start with it, but not a tag with the full name.'}
-              </span>
+              <p>A shortened name also matches nicknames that start with it, but not a tag with the full name.</p>
             )}
-          </p>
+          </div>
         </section>
 
         <FiltersPanel

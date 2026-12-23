@@ -469,10 +469,11 @@ which is the only reading that cannot make a search broader than it was.
 It rewrites the _tree_ rather than the string, handing a second tree to the same composer, so the short string goes
 through the same distribution and the same clause writer as the long one — and the canvas and the link never stop
 carrying what was actually arranged, so switching the toggle back off restores the original rather than leaving a
-rewrite to undo. The substitutions are listed under the string, because one of them is not an equivalence: a name
-matches nicknames as well as species, where a dex number matches the species alone. Which species share a family comes
-from [`src/pokemon/evolutions.json`](src/pokemon/evolutions.json), which `pnpm vend:game-master` writes with the game
-master; a species that game master does not hold, as Basculegion, keeps the shortening a name gets.
+rewrite to undo. The substitutions are listed under the string, folded behind a count of them. How they stray stays in
+sight, because one of them is not an equivalence: a name matches nicknames as well as species, where a dex number
+matches the species alone. Which species share a family comes from
+[`src/pokemon/evolutions.json`](src/pokemon/evolutions.json), which `pnpm vend:game-master` writes with the game master;
+a species that game master does not hold, as Basculegion, keeps the shortening a name gets.
 
 ### Grouping the results
 

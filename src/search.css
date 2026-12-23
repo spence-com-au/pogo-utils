@@ -650,43 +650,32 @@ body[data-page='search'] {
     display: block;
   }
 
-  /* Laid out as pairs rather than as a sentence, so `charmander → 4` reads as one thing and wraps as one thing. */
+  .output .rewritten p {
+    margin: 4px 0 0;
+  }
 
-  .output .rewritten,
+  /* Tall enough to press on a phone, which a line of the help text's size is not. */
+
+  .output .rewritten summary {
+    padding: 4px 0;
+  }
+
+  /**
+   * Laid out as pairs rather than as a sentence, so `charmander → 4` reads as one thing and wraps as one thing. They
+   * scroll past the height the pills do, since the end of a list taller than the window could not be reached in a card
+   * pinned to the top of it.
+   */
+
   .output .pairs {
     display: flex;
+    max-height: 30dvh;
     flex-wrap: wrap;
     gap: 4px 12px;
-  }
-
-  /**
-   * A search of many names has a pair for each, which would grow the card past the window as its pills would. So the
-   * pairs scroll too, past half the height the pills are given, and what is said of them all stays in sight below. The
-   * height is a number of rows and half of the next, a cut row being what shows there are more on a phone, which draws
-   * no scrollbar until the list moves.
-   */
-
-  .output .pairs {
-    max-height: calc(round(down, 15dvh, 1lh + 4px) + 0.5lh);
     overflow-y: auto;
-  }
-
-  /**
-   * Paired with the `display: flex` above, which the UA stylesheet's own `[hidden] {display: none}` loses to: without
-   * this the paragraph would sit on screen whenever nothing was rewritten, including on every page load. `!important`
-   * because the keying alone only outranks a bare class, where the pair of selectors score alike.
-   */
-
-  .output .rewritten[hidden] {
-    display: none !important;
   }
 
   .output .rewrite {
     white-space: nowrap;
-  }
-
-  .output .rewritten .lossy {
-    flex: 1 0 100%;
   }
 
   .panel {
@@ -1412,7 +1401,7 @@ body[data-page='search'] {
     flex-basis: 100%;
   }
 
-  .stand-in summary {
+  summary {
     width: fit-content;
     cursor: pointer;
   }
@@ -1437,7 +1426,7 @@ body[data-page='search'] {
     field-sizing: content;
   }
 
-  .stand-in summary:focus-visible,
+  summary:focus-visible,
   .stand-in textarea:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
