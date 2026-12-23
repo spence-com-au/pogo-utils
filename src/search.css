@@ -622,6 +622,7 @@ body[data-page='search'] {
     background: var(--panel);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11px;
+    overflow-wrap: anywhere;
   }
 
   /**
@@ -753,6 +754,7 @@ body[data-page='search'] {
     background: var(--bg);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11px;
+    overflow-wrap: anywhere;
   }
 
   /**
@@ -794,6 +796,7 @@ body[data-page='search'] {
     font-size: 12.5px;
     font-weight: 600;
     text-align: left;
+    overflow-wrap: anywhere;
     cursor: pointer;
   }
 
@@ -828,6 +831,7 @@ body[data-page='search'] {
   }
 
   .filters .saved .drop {
+    flex: none;
     justify-content: center;
     padding: 0 8px;
     color: var(--muted);
@@ -858,6 +862,7 @@ body[data-page='search'] {
    */
 
   .filters .saved .grip {
+    flex: none;
     justify-content: center;
     padding: 0 0 0 6px;
     color: var(--muted);
@@ -1013,6 +1018,13 @@ body[data-page='search'] {
     font-weight: 600;
   }
 
+  /* Short of the row by a tick box and the gap after it, so a long name wraps beside its box rather than under it. */
+
+  .sending .pick .name {
+    max-width: calc(100% - 2em);
+    overflow-wrap: anywhere;
+  }
+
   .sending .pick .note {
     margin-inline-start: auto;
     color: var(--muted);
@@ -1097,11 +1109,10 @@ body[data-page='search'] {
     margin: 0;
   }
 
-  /* The chip `.help code` draws, a size up to sit in the dialog's larger text, and free to break in a narrow column. */
+  /* The chip `.help code` draws, a size up to sit in the dialog's larger text. */
 
   .syntax code {
     font-size: 12px;
-    overflow-wrap: anywhere;
   }
 
   .syntax .example {
@@ -1338,6 +1349,7 @@ body[data-page='search'] {
     background: var(--panel);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.85em;
+    overflow-wrap: anywhere;
   }
 
   /**
@@ -2234,6 +2246,15 @@ body[data-page='search'] {
       font-size: 14px;
       text-align: start;
       white-space: normal;
+    }
+
+    /**
+     * What the reader typed, a filter's name among it, can be one word longer than the column, so it breaks. A span's
+     * label is the site's own words, which stay whole beside its ends.
+     */
+
+    .pill:not([data-kind='range']) .face {
+      overflow-wrap: anywhere;
     }
 
     .pill .open,

@@ -25,6 +25,7 @@ import {
   relative,
   startOfDay,
   statusOf,
+  timeRange,
   trackBar,
   typeClass,
   windowOf,
@@ -67,12 +68,6 @@ const SOON_MS = DAY_MS;
  */
 const STAGGER_MAX = 14;
 
-const dateFmt = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
 const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 const monthNameFmt = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const dayFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
@@ -159,29 +154,6 @@ function Thumb({ src }: { src: string }) {
   const [failed, setFailed] = useState<string | null>(null);
 
   return failed === src ? null : <img class="thumb" src={src} alt="" loading="lazy" onError={() => setFailed(src)} />;
-}
-
-/**
- * The absolute dates as a line of prose — a range, an open start, an open end, or that there are none. Four branches
- * for four cases rather than three and a fallthrough, so the checker confirms each `format` call has a date rather
- * than taking it on trust.
- */
-function timeRange(ev: ParsedEvent) {
-  const local = ev.start && !ev.startHasZone ? ' (your local time)' : '';
-
-  if (ev.start && ev.end) {
-    return `${dateFmt.format(ev.start)} – ${dateFmt.format(ev.end)}${local}`;
-  }
-
-  if (ev.start) {
-    return `From ${dateFmt.format(ev.start)}${local}`;
-  }
-
-  if (ev.end) {
-    return `Until ${dateFmt.format(ev.end)}`;
-  }
-
-  return 'Date unknown';
 }
 
 /**
@@ -692,7 +664,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         <div class="body">
           <span class="badge">{ev.heading || ev.eventType}</span>
           <h2>{ev.name}</h2>
-          <p class="when">{timeRange(ev)}</p>
+          <p class="when">{timeRange(ev, now)}</p>
 
           {/*
            * An event already over is never urgent however recently it ended, so only a pending edge takes the `soon`
@@ -737,7 +709,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   function renderRow(ev: ParsedEvent, when: string) {
     return eventBar(
       ev,
-      { class: `agenda-row ${statusOf(ev, now).kind}${typeClass(ev.eventType)}`, title: timeRange(ev) },
+      { class: `agenda-row ${statusOf(ev, now).kind}${typeClass(ev.eventType)}`, title: timeRange(ev, now) },
       <>
         <span class="agenda-name">
           {ev.name}
@@ -1011,7 +983,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               item.ev,
               {
                 class: `bar ${status}${isNew(item.ev) ? ' new' : ''}${typeClass(item.ev.eventType)}`,
-                title: `${item.ev.name} — ${timeRange(item.ev)}`,
+                title: `${item.ev.name} — ${timeRange(item.ev, now)}`,
                 style: {
                   left: `${bar.left}px`,
                   width: `${bar.width}px`,
