@@ -772,23 +772,27 @@ test('the dialog check can tell a padded box from a reset one', () => {
   ).toEqual(['.box']);
 });
 
-test('each list the pinned search card grows with stops at a share of the window and scrolls', () => {
+test('what grows while pinned is held to a share of the window and scrolls', () => {
   /*
    * The card holding the search stays at the top of the window, so whatever grows with the search has to stop short of
-   * covering the results. The names Compact shortened did not, and thirty of them filled a phone's window (#1924).
+   * covering the results. The names Compact shortened did not, and thirty of them filled a phone's window (#1924). The
+   * Events toolbar is pinned whole, and what of it the window has no room for is out of reach (#1959).
    */
-  const lists = new Map<string, Record<string, string>>([
-    ['.output .pills', {}],
-    ['.output .pairs', {}],
-  ]);
+  const boxes = [
+    ['search.css', '.output .pills'],
+    ['search.css', '.output .pairs'],
+    ['events.css', '.toolbar'],
+  ] as const;
 
-  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
-    for (const selector of parent instanceof Rule ? parent.selectors : []) {
-      Object.assign(lists.get(selector) ?? {}, { [prop]: value });
-    }
-  });
+  for (const [sheet, selector] of boxes) {
+    const style: Record<string, string> = {};
 
-  for (const [selector, style] of lists) {
+    postcss.parse(readFileSync(join(STYLES, sheet), 'utf8')).walkDecls(({ parent, prop, value }) => {
+      if (parent instanceof Rule && parent.selectors.includes(selector)) {
+        style[prop] = value;
+      }
+    });
+
     expect(style, selector).toMatchObject({ 'max-height': expect.stringContaining('dvh'), 'overflow-y': 'auto' });
   }
 });

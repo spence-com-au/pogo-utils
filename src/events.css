@@ -137,12 +137,19 @@ body[data-page='events'] {
    * page would open them at the top of it, out of sight of a reader scrolled down far enough to need it pinned.
    * Full-bleed, because it carries the background and bottom rule across the whole viewport, and each section inside
    * lines itself up with the column.
+   *
+   * No taller than the window, and scrolled inside itself past that, because the page scrolling under it brings none of
+   * it into view: open, the filters are taller than a small phone held sideways. The padding keeps the outline of a
+   * filter the keyboard scrolls to inside the edge.
    */
 
   .toolbar {
     position: sticky;
     top: 0;
     z-index: 10;
+    max-height: 100dvh;
+    overflow-y: auto;
+    scroll-padding: 6px 0;
     border-bottom: 1px solid var(--border);
     background: var(--panel);
   }
