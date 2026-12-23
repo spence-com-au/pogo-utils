@@ -87,7 +87,21 @@ test('the load is for the league of a GO Battle League run and for none of Train
   await session.start(STORE, PLAY);
   await session.start(STORE, { mode: { mode: 'training', leader: 'spark', league: 'great' }, count: 1 });
 
-  expect(vi.mocked(loadBattle).mock.calls).toStrictEqual([['great'], [null]]);
+  expect(vi.mocked(loadBattle).mock.calls.map(([league]) => league)).toStrictEqual(['great', null]);
+});
+
+test('what the load warns of is told with what the run does', async () => {
+  vi.mocked(lend).mockResolvedValue({ ...aRun().run, ended: Promise.resolve(undefined) });
+  vi.mocked(loadBattle).mockImplementation(async (_league, warn) => {
+    warn('PvPoke ranks nothing called ulta');
+
+    return LOADED as never;
+  });
+
+  const session = new Session();
+  await session.start(STORE, PLAY);
+
+  expect(session.told.map(({ line }) => line)).toStrictEqual(['PvPoke ranks nothing called ulta']);
 });
 
 test('what the run tells is kept to the latest thousand, and cleared by the next start', async () => {
@@ -147,7 +161,7 @@ test('a run stopped reads `Stopped.`', async () => {
   resolve(undefined);
   await started;
 
-  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['Stopped.'], failed: false });
+  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['Stopped.'], failed: false, run });
 });
 
 test('a run that finished reads how its battles went, and why it stopped short of `count`', async () => {
@@ -167,6 +181,7 @@ test('a run that finished reads how its battles went, and why it stopped short o
       'GO Battle League has no battle to offer until its reward is collected',
     ],
     failed: false,
+    run,
   });
 });
 
@@ -180,7 +195,7 @@ test('a run that fails reads why', async () => {
   reject(new Error('the phone was unplugged'));
   await started;
 
-  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['the phone was unplugged'], failed: true });
+  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['the phone was unplugged'], failed: true, run });
 });
 
 test('a listener is told of each change until it unsubscribes', async () => {

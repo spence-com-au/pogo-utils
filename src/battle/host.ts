@@ -87,7 +87,12 @@ export function host(
       await restore?.();
       await ocr?.terminate().catch(() => undefined);
       await connection?.close().catch(() => undefined);
-      tell({ type: 'stopped', ...(error !== undefined && { error: said(error) }), ...(tally && { tally }) });
+      tell({
+        type: 'stopped',
+        image: phone?.last(),
+        ...(error !== undefined && { error: said(error) }),
+        ...(tally && { tally }),
+      });
       over = true;
     })());
 
