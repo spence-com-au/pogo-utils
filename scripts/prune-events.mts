@@ -12,13 +12,24 @@
  * Prune workflow re-runs `pnpm lint:xml` over what this wrote before it commits.
  *
  * Unlike the vend this reads the clock, so it is no step of `pnpm build`, which would then depend on when it ran.
+ *
+ * Usage, from the repository root:
+ *
+ *   pnpm prune:events
+ *     Remove the events that have ended and every `<pgr:event>` naming one, writing the files in place, and say what
+ *     was removed. `git diff HEAD` shows it, a GPX file left with no entry being deleted with `git rm`.
+ *
+ * `--help` prints this.
  */
 
 import { LOCAL_EVENTS, prunable, VENDED_EVENTS, type StampedEvent } from '../src/event-feed.ts';
 import { writeEvents } from '../src/event-files.mts';
 import { cutElements, entryElements, eventRefs, gpxSources, parseGpx } from '../src/gpx-source.mts';
+import { flagsOf } from '../src/core/node/flags.mts';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+
+flagsOf(import.meta.url);
 
 const events: StampedEvent[] = JSON.parse(readFileSync(LOCAL_EVENTS, 'utf8'));
 const vended: StampedEvent[] = JSON.parse(readFileSync(VENDED_EVENTS, 'utf8'));

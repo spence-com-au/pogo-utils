@@ -18,6 +18,14 @@
  *
  * And it adopts into `data/events.json` any feed event a GPX entry still names when the feed drops it, for the reason
  * `adopted` gives.
+ *
+ * Usage, from the repository root:
+ *
+ *   pnpm vend:events
+ *     Download the event feed and write it to `data/events-feed.json`, with what follows from it in `data/events.json`
+ *     and the GPX files.
+ *
+ * `--help` prints this.
  */
 
 import {
@@ -33,9 +41,12 @@ import {
   type StampedEvent,
 } from '../src/event-feed.ts';
 import { httpStatus } from '../src/core/fetch-ok.mts';
+import { flagsOf } from '../src/core/node/flags.mts';
 import { eventRefs, gpxSources, parseGpx, renameRefs } from '../src/gpx-source.mts';
 import { readEvents, writeEvents } from '../src/event-files.mts';
 import { writeFileSync } from 'node:fs';
+
+flagsOf(import.meta.url);
 
 const previous = readEvents(VENDED_EVENTS);
 const local = readEvents(LOCAL_EVENTS);

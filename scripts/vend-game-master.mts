@@ -23,6 +23,14 @@
  * file instead, kept by `src/testing/game-master.mts`, so a re-vend that moves the counts they pin fails none of them;
  * only a test of this file itself still reads it. A re-vend still changes what the pages read: a form that shares a
  * dex, types and stamina with one already here changes which forms an HP can tell apart.
+ *
+ * Usage, from the repository root:
+ *
+ *   pnpm vend:game-master
+ *     Download the game master and write `data/game-master.json`, `src/pokemon/evolutions.json` and the pictures of the
+ *     backgrounds, and the silhouettes where the form icons have changed.
+ *
+ * `--help` prints this.
  */
 
 import { GAME_MASTER, PICTURES, SILHOUETTES } from '../src/generated.ts';
@@ -30,6 +38,7 @@ import { fetchOk } from '../src/core/fetch-ok.mts';
 import { familiesOf } from '../src/core/game-master.mts';
 import { vendPictures } from '../src/core/node/backgrounds.mts';
 import { backgroundBlobs, loadGameData } from '../src/core/node/download.mts';
+import { flagsOf } from '../src/core/node/flags.mts';
 import { BACKGROUND_BASE, BACKGROUND_DIR } from '../src/pokedex/icons.ts';
 import { formIcons, type Silhouettes } from '../src/tools/battle/assets.mts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -37,6 +46,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import prettier from 'prettier';
+
+flagsOf(import.meta.url);
 
 const dir = mkdtempSync(join(tmpdir(), 'game-master-'));
 const [data, listed] = await loadGameData(dir)

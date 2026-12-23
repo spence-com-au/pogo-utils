@@ -7,10 +7,20 @@
  *
  * The clock is read only for a release not seen before, so an unchanged file after a run still means PGSharp has not
  * released.
+ *
+ * Usage, from the repository root:
+ *
+ *   pnpm vend:pgsharp
+ *     Look up the current release and write it to `data/pgsharp-release.json`.
+ *
+ * `--help` prints this.
  */
 
 import { redirectOf, writeRelease } from '../src/core/node/vended-release.mts';
+import { flagsOf } from '../src/core/node/flags.mts';
 import { DOWNLOAD_URL, releaseFromApk, VENDED_RELEASE } from '../src/pgsharp/release.ts';
+
+flagsOf(import.meta.url);
 
 let url = DOWNLOAD_URL;
 
