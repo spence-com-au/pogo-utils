@@ -192,6 +192,9 @@ export function useTypeahead({
   const addRef = useRef<HTMLButtonElement>(null);
   const refocusRef = useRef(false);
 
+  /** Whether the box has been left and its text read, while the press that left it, if one did, has still to click. */
+  const [closing, setClosing] = useState(false);
+
   /** What holds the box as text until a press that leaves it has clicked (`watchPresses`). */
   const afterPressRef = useRef((change: () => void) => change());
 
@@ -445,7 +448,8 @@ export function useTypeahead({
   /**
    * The box back to pills: whatever is still waiting to be read is read now, and the `&` that was waiting for a clause
    * that never came is dropped, as is a `cp` or an `@1` left without its number or its move. The pills themselves wait
-   * for the press that left the box, if one did, so that it clicks what it was aimed at.
+   * for the press that left the box, if one did, so that it clicks what it was aimed at, and `closing` has the notes
+   * under the box wait with them.
    */
   function stopTyping() {
     if (idleRef.current !== null) {
@@ -454,8 +458,10 @@ export function useTypeahead({
     }
 
     setRaw(finished(raw));
+    setClosing(true);
 
     afterPressRef.current(() => {
+      setClosing(false);
       setEditing(false);
       closeList();
     });
@@ -666,6 +672,7 @@ export function useTypeahead({
     setRaw,
     rawError,
     setRawError,
+    closing,
     offered,
     active,
     activeRow,
