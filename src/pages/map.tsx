@@ -25,6 +25,7 @@ import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
+import { placeView, routeView, type Pair, type View } from '../route-view.js';
 import { said } from '../errors.js';
 import { toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
@@ -153,6 +154,39 @@ function buildPopup(name: string, detail: string, copyLabel: string, text: strin
   return popup;
 }
 
+/** A place as `route-view.ts` takes it. */
+function flat(map: L.Map, at: [number, number]): Pair {
+  const { x, y } = map.project(at, 0);
+
+  return [x, y];
+}
+
+/**
+ * Open a layer's popup and move the map to the view `place` makes for the two of them, from the size of the map and of
+ * the popup, which has to be open to have one.
+ *
+ * Leaflet's own `autoPan` is held off meanwhile. It measures from the view the map is leaving, and its movement and
+ * this one would then run together and end in neither's place. A press on the layer itself still has it.
+ */
+function show(map: L.Map, layer: L.Polyline | L.CircleMarker, place: (size: Pair, popup: Pair) => View) {
+  const popup = layer.getPopup();
+
+  if (popup === undefined) {
+    throw new Error('the layer has no popup to open');
+  }
+
+  popup.options.autoPan = false;
+  layer.openPopup();
+
+  const { x, y } = map.getSize();
+  const box = popup.getElement();
+  const { at, centre, zoom } = place([x, y], [box?.offsetWidth ?? 0, box?.offsetHeight ?? 0]);
+
+  popup.setLatLng(map.unproject([...at], 0));
+  popup.options.autoPan = true;
+  map.setView(map.unproject([...centre], 0), zoom);
+}
+
 /**
  * A copy button that says how it went: the Search page's copy icon, turned to a tick for a moment once a copy has
  * worked. A copy that failed leaves the icon be, the toast saying so in words a tick has no opposite for. Its own
@@ -236,6 +270,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * entry, and an event can have been given several routes and waypoints, all selected together.
    */
   const [selected, setSelected] = useState<readonly string[]>([]);
+
+  /** The same list as of the last press, so that one waiting for the map to stop can tell it has been overtaken. */
+  const latest = useRef<readonly string[]>([]);
 
   /** Which groups are open. Everything starts closed, and the filter reopens whatever still has rows in it. */
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -547,27 +584,46 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return next;
     });
 
+    latest.current = ids;
+
+    if (pan && ids.length === 1) {
+      visit(ids);
+    }
+  }
+
+  /** Move the map to a lone selection, unless something else has been selected since. */
+  function visit(ids: readonly string[]) {
     const map = mapRef.current;
     const held = loadedRef.current;
-    const first = ids[0];
 
-    if (!pan || map === null || held === null || first === undefined || ids.length !== 1) {
+    if (map === null || held === null || latest.current !== ids) {
       return;
     }
 
-    const route = held.routes.find((candidate) => candidate.id === first);
+    // Leaflet ignores a view it is given while it animates a zoom, as it does for a quarter of a second to reach an
+    // entry near the last one. The class is what it puts on the map for as long as that lasts.
+    if (map.getPane('mapPane')?.classList.contains('leaflet-zoom-anim')) {
+      map.once('zoomend', () => visit(ids));
+
+      return;
+    }
+
+    const route = held.routes.find((candidate) => candidate.id === ids[0]);
 
     if (route) {
-      map.fitBounds(route.line.getBounds(), { padding: [24, 24], maxZoom: 17 });
-      route.line.openPopup();
+      const points = route.latlngs.map((at) => flat(map, at));
+
+      show(map, route.line, (size, popup) => routeView(points, size, popup));
+
       return;
     }
 
-    const city = held.cities.find((candidate) => candidate.id === first);
+    const city = held.cities.find((candidate) => candidate.id === ids[0]);
 
     if (city) {
-      map.setView(city.coords, Math.max(map.getZoom(), 12));
-      city.marker.openPopup();
+      const zoom = Math.max(map.getZoom(), 12);
+
+      show(map, city.marker, (size, popup) => placeView(flat(map, city.coords), zoom, size, popup));
     }
   }
 
