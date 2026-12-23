@@ -772,6 +772,27 @@ test('the dialog check can tell a padded box from a reset one', () => {
   ).toEqual(['.box']);
 });
 
+test('each list the pinned search card grows with stops at a share of the window and scrolls', () => {
+  /*
+   * The card holding the search stays at the top of the window, so whatever grows with the search has to stop short of
+   * covering the results. The names Compact shortened did not, and thirty of them filled a phone's window (#1924).
+   */
+  const lists = new Map<string, Record<string, string>>([
+    ['.output .pills', {}],
+    ['.output .pairs', {}],
+  ]);
+
+  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    for (const selector of parent instanceof Rule ? parent.selectors : []) {
+      Object.assign(lists.get(selector) ?? {}, { [prop]: value });
+    }
+  });
+
+  for (const [selector, style] of lists) {
+    expect(style, selector).toMatchObject({ 'max-height': expect.stringContaining('dvh'), 'overflow-y': 'auto' });
+  }
+});
+
 /** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */
 function breakingSelectors(css: string) {
   const breaking = new Set<string>();
