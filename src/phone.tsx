@@ -463,9 +463,15 @@ export function Phone() {
   );
 
   // Connect, Disconnect, Forget and the rest go once they have worked, which can be a while after the press, or as a
-  // phone is plugged in or pulled out. Each store says it has changed before the panel is redrawn without them.
+  // phone is plugged in or pulled out. Each store says it has changed before the panel is redrawn without them. Only
+  // where the focus is in the panel, since `tell` can open it while the focus is elsewhere on the page.
   useEffect(() => {
-    const keep = () => keepFocus('.menu.phone .menu-actions', 'button');
+    const keep = () => {
+      if (root.current?.contains(document.activeElement)) {
+        keepFocus('.menu.phone .menu-actions', 'button');
+      }
+    };
+
     const stops = [phoneStore, phoneTurn, inventoryStore].map((store) => store.subscribe(keep));
 
     return () => stops.forEach((stop) => stop());
