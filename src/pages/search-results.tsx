@@ -22,7 +22,7 @@ import { Fragment, type TargetedKeyboardEvent, type VNode } from 'preact';
 import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
-import { copyText, copyWhenReady } from '../dom.js';
+import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
@@ -1358,13 +1358,7 @@ export function Results({
         ref={dialogRef}
         class="modal mon-detail"
         aria-labelledby="monName"
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowLeft') {
-            step(-1);
-          } else if (event.key === 'ArrowRight') {
-            step(1);
-          }
-        }}
+        onKeyDown={(event) => stepByArrow(event, step)}
 
         // A click on the backdrop lands on the dialog itself, but so does one on the gaps between the dialog's own
         // parts, and on a phone the blank foot of a short entry. Only one outside the dialog's box is the backdrop.

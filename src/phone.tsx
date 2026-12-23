@@ -51,11 +51,11 @@ import { PGSTATS } from './tools/inventory/pgstats.mts';
 const unsupported = noWebUsb();
 
 /** Opens the panel from elsewhere on the page, with the focus on its button; nothing until the panel is drawn. */
-let show = () => {};
+let show: (from: HTMLElement) => void = () => {};
 
 /** Opens the phone panel, where the reader's Pokémon are read, from a control outside the bar. */
-export function openPhonePanel() {
-  show();
+export function openPhonePanel(from: HTMLElement) {
+  show(from);
 }
 
 /**
@@ -356,10 +356,21 @@ export function Phone() {
   const [about, setAbout] = useState<{ phone: Held; about?: About; failed?: string } | null>(null);
   const known = about?.phone === phone ? about : null;
 
+  /** The control outside the bar the panel was last opened from, or null where its own button opened it. */
+  const [opener, setOpener] = useState<HTMLElement | null>(null);
+
   /** Closes the panel and what the last press said with it, the connection going on without them. */
   function close() {
     setOpen(false);
     setStatus(null);
+
+    const focused = document.activeElement;
+
+    // The focus goes back to where it came from, unless it has moved on, which is one way the panel closes. It is on
+    // the body where the button last pressed in the panel has gone, as Try the demo phone goes once it has worked.
+    if (focused === document.body || root.current?.contains(focused)) {
+      opener?.focus();
+    }
   }
 
   // The chooser is the browser's own and modal, so nothing outside it reaches the page to close the panel while it is
@@ -367,11 +378,12 @@ export function Phone() {
   useDismiss(open, close, root);
 
   // The focus moved to the button rather than left where the press was, which would close the panel on the reader's
-  // next Tab.
+  // next Tab. Without a scroll to it, since the panel opens where the reader is.
   useEffect(() => {
-    show = () => {
+    show = (from) => {
+      setOpener(from);
       setOpen(true);
-      toggle.current?.focus();
+      toggle.current?.focus({ preventScroll: true });
     };
 
     return () => {
@@ -613,7 +625,15 @@ export function Phone() {
         aria-expanded={open}
         aria-label={label}
         title={label}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => {
+          setOpener(null);
+
+          if (open) {
+            close();
+          } else {
+            setOpen(true);
+          }
+        }}
       >
         <span aria-hidden="true">📱</span>
         {/*
@@ -627,7 +647,7 @@ export function Phone() {
       </button>
 
       {open && (
-        <div class="menu-panel">
+        <div class={opener === null ? 'menu-panel' : 'menu-panel floating'}>
           <div class="menu-head">
             <span>{phone ? phone.name : elsewhere ? elsewhere.name : 'No phone connected'}</span>
           </div>

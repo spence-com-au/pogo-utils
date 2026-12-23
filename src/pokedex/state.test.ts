@@ -161,6 +161,20 @@ test('a name fragment matches anywhere in the name', () => {
 });
 
 /**
+ * Symbols alone fold to nothing, which every name holds, so they find the names that show them and no others. Beside
+ * letters they fold away, so `Nidoran♀` finds both Nidoran.
+ */
+test('a search made only of symbols finds the names that show them', () => {
+  const found = (q: string) => admitted({ q }).map((entry) => entry.name);
+
+  expect(['!!!', '×', '#'].map(found)).toEqual([[], [], []]);
+  expect(found('♀')).toEqual(['Nidoran♀']);
+  expect(found('-')).toContain('Ho-Oh');
+  expect(found('-').every((name) => name.includes('-'))).toBe(true);
+  expect(found('Nidoran♀')).toEqual(['Nidoran♀', 'Nidoran♂']);
+});
+
+/**
  * A query comes out of the fragment of a link someone shared, and is tested against every entry on every render, so a
  * long one has to cost its length rather than its square. A long run of zeros ending in something other than a digit is
  * the shape that backtracks when the leading zeros and the digits after them can trade characters, and leading zeros

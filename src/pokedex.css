@@ -1185,6 +1185,14 @@ body[data-page='pokedex'] {
     }
   }
 
+  /* The pill gives up some of its width on the narrowest phones, so "All regions" is drawn whole beside it. */
+  @media (width <= 340px) {
+    .dexhead .count {
+      padding-inline: 10px;
+      font-size: 18px;
+    }
+  }
+
   /**
    * The footer runs on under the bar floating over the foot of the screen, so the room the last of it needs to scroll
    * clear of that bar is below it rather than below the grid. Its words are in the page's ink: the theme's muted grey

@@ -19,7 +19,6 @@ import {
 } from './entries.js';
 import PGSHARP_FILTERS from '../pgsharp/filters.js';
 import { GENERATIONS } from '../pokemon/generations.js';
-import { fold } from '../pokemon/names.js';
 import POKEMON, { PALDEA } from '../pokemon/pokedex.js';
 import Pokemon from '../pokemon/pokemon.js';
 
@@ -241,22 +240,6 @@ test('a form of a regional variant is named by both, so it is not read as a form
   // that names it.
   expect(entry('Articuno').variants.map(({ name }) => name)).toEqual(['Galarian Articuno']);
   expect(entry('Flabébé').variants[0]?.name).toBe('Flabébé (Red Flower)');
-});
-
-test('the searchable name is folded from what the page shows rather than from the constant', () => {
-  // Nidoran is the one place the two disagree, and the accented names cannot show it: the constant spells the symbol as
-  // a letter, so folding it leaves an `f` the displayed name has no character for. A reader typing `nidoran` would then
-  // match neither, and `nidoranf` — which nobody can type at all — would be the only way to either.
-  expect([entry('Nidoran♀').constant, entry('Nidoran♀').folded]).toEqual(['NIDORAN_F', 'nidoran']);
-  expect(fold('NIDORAN_F')).toBe('nidoranf');
-
-  // Which also makes the two Nidoran one search, as the game has them, so nothing downstream may take a fold as unique.
-  expect(entry('Nidoran♂').folded).toBe('nidoran');
-
-  // The accent and the punctuation fold too; those two agree with the constant, which is what left them unable to say
-  // where the fold was read from.
-  expect([entry('Flabébé').name, entry('Flabébé').folded]).toEqual(['Flabébé', 'flabebe']);
-  expect([entry('Mime Jr.').name, entry('Mime Jr.').folded]).toEqual(['Mime Jr.', 'mimejr']);
 });
 
 test('the rows are the whole dex in strictly ascending order', () => {

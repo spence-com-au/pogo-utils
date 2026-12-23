@@ -1,12 +1,13 @@
 /**
  * `copyWhenReady` asks the clipboard while the press is fresh and hands it the text once it is worked out, and copies
  * the text once it is ready where the browser cannot take it that way. `copyText` falls back to a hidden textarea and
- * `execCommand` where the async Clipboard API is missing or refuses.
+ * `execCommand` where the async Clipboard API is missing or refuses. `stepByArrow` takes a bare arrow alone, and leaves
+ * the ones pressed in a box that scrolls to it.
  */
 
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { copyText, copyWhenReady } from './dom.js';
+import { copyText, copyWhenReady, stepByArrow } from './dom.js';
 
 /** What reached the clipboard, through either way of writing to it. */
 let copied: string[];
@@ -151,4 +152,26 @@ test('a legacy copy that is refused or throws copies nothing', async () => {
 
   stubLegacyCopy(new Error('unsupported'));
   expect(await copyText('25&costume')).toBe(false);
+});
+
+/** The steps taken by a key pressed with `held` down, on something inside `box`. */
+function steps(key: string, held: Partial<KeyboardEvent> = {}, box?: string) {
+  const taken: number[] = [];
+  const target = { closest: (selector: string) => (selector === box ? {} : null) };
+
+  stepByArrow({ key, target, ...held } as unknown as KeyboardEvent, (by) => taken.push(by));
+
+  return taken;
+}
+
+test('an arrow steps back or on, and no other key steps', () => {
+  expect(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Tab'].map((key) => steps(key))).toEqual([[-1], [1], [], []]);
+});
+
+test.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('an arrow with `%s` held is left to the browser', (held) => {
+  expect(steps('ArrowLeft', { [held]: true })).toEqual([]);
+});
+
+test('an arrow pressed in a box that scrolls is left to scroll it', () => {
+  expect(steps('ArrowRight', {}, '.scroll')).toEqual([]);
 });
