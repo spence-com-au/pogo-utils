@@ -651,10 +651,23 @@ body[data-page='search'] {
 
   /* Laid out as pairs rather than as a sentence, so `charmander → 4` reads as one thing and wraps as one thing. */
 
-  .output .rewritten {
+  .output .rewritten,
+  .output .pairs {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 12px;
+  }
+
+  /**
+   * A search of many names has a pair for each, which would grow the card past the window as its pills would. So the
+   * pairs scroll too, past half the height the pills are given, and what is said of them all stays in sight below. The
+   * height is a number of rows and half of the next, a cut row being what shows there are more on a phone, which draws
+   * no scrollbar until the list moves.
+   */
+
+  .output .pairs {
+    max-height: calc(round(down, 15dvh, 1lh + 4px) + 0.5lh);
+    overflow-y: auto;
   }
 
   /**

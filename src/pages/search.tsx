@@ -641,12 +641,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           </p>
 
           <p class="help rewritten" hidden={rewrites.length === 0}>
-            {rewrites.map(([from, to], index) => (
-              <span key={`${from} ${to}`} class="rewrite">
-                <code>{from}</code> → <code>{to}</code>
-                {index < rewrites.length - 1 ? ', ' : ''}
-              </span>
-            ))}
+            <span class="pairs">
+              {rewrites.map(([from, to], index) => (
+                <span key={`${from} ${to}`} class="rewrite">
+                  <code>{from}</code> → <code>{to}</code>
+                  {index < rewrites.length - 1 ? ', ' : ''}
+                </span>
+              ))}
+            </span>
             {lossy.numbered && (
               <span class="lossy">
                 {' A dex number matches only the species, where the name would also match nicknames and tags.'}
