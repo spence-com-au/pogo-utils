@@ -293,7 +293,13 @@ async function open(device: AdbDaemonWebUsbDevice): Promise<Phone> {
       screencap: () => run(['screencap', '-p']),
     },
     spawn,
-    close: () => adb.close(),
+
+    // Tango's `close` answers while the device is still closing, and nothing else can claim the phone until it has.
+    close: async () => {
+      await adb.close();
+      await adb.disconnected.catch(() => undefined);
+    },
+
     disconnected: adb.disconnected,
   };
 }
