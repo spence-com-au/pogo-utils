@@ -1308,7 +1308,7 @@ function endsFinished(text: string) {
  * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`.
  *
  * Punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could have either
- * after them, so they say nothing yet (`stillJoins`).
+ * after them, so they say nothing yet (`stillWaits`).
  */
 export function joinerFor(front: string, added: string) {
   const first = added.trimStart()[0];
