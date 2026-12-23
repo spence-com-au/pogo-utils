@@ -27,7 +27,8 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
     };
 
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      // A dialog open over the menu closes on the same press, and the menu stays.
+      if (event.key === 'Escape' && !root.current?.querySelector('dialog[open]')) {
         close();
       }
     };
