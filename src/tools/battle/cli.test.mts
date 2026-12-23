@@ -326,14 +326,22 @@ test('refuses a recording with nowhere to go', async () => {
  * master is the least that loads and still names one form, because a run with no form icon to outline stops before it
  * changes the phone; its icon is a single pixel, which outlines as readily as any. The model is the installed
  * Tesseract's own, the one file that cannot be made up, since `run` holds it to the hash of `tessdata_fast` 4.1.0.
+ * With `spoilt` a second form's icon is there and is no picture, which the run warns of before it changes the phone.
  */
-function seeded(): string {
-  const bulbasaur = {
-    templateId: 'V0001_POKEMON_BULBASAUR',
-    data: { pokemonSettings: { pokemonId: 'BULBASAUR', stats: {} } },
-  };
-  const dir = reads([bulbasaur], ['pm1.icon.png']);
-  const model = join(dir, '.cache', 'inventory', 'tessdata');
+function seeded(spoilt: boolean): string {
+  const form = (dex: number, pokemonId: string) => ({
+    templateId: `V000${dex}_POKEMON_${pokemonId}`,
+    data: { pokemonSettings: { pokemonId, stats: {} } },
+  });
+  const dir = spoilt
+    ? reads([form(1, 'BULBASAUR'), form(2, 'IVYSAUR')], ['pm1.icon.png', 'pm2.icon.png'])
+    : reads([form(1, 'BULBASAUR')], ['pm1.icon.png']);
+  const cache = join(dir, '.cache', 'inventory');
+  const model = join(cache, 'tessdata');
+
+  if (spoilt) {
+    writeFileSync(join(cache, 'icons', 'pm2.icon.png'), 'no picture');
+  }
 
   mkdirSync(model);
   copyFileSync(join(tessdata(), 'eng.traineddata'), join(model, 'eng.traineddata'));
@@ -345,7 +353,8 @@ function seeded(): string {
  * An `adb` that logs each call's arguments to `$LOG`, one line apiece, and answers as a phone does: the setting as
  * `$SETTING`, and a screenshot that fails, the first thing a run asks of the screen. With `$HANG` it fails only once a
  * `settings put` has been logged, so that a run held at its screenshot is stopped by the test and not by the fake. The
- * `put` takes its time after logging, so that a second one a run started would be logged well before the first ended.
+ * `put` takes its time after logging, so that a second one a run started would be logged well before the first ended,
+ * and logs `put back` as it ends, which a run that did not wait for it is over before.
  */
 const ADB = `#!/bin/sh
 echo "$*" >> "$LOG"
@@ -353,7 +362,7 @@ case "$*" in
   get-state) echo device ;;
   get-devpath) echo usb:1-1 ;;
   'shell settings get '*) echo "$SETTING" ;;
-  'shell settings put '*) sleep 0.3 ;;
+  'shell settings put '*) sleep 0.3; echo 'put back' >> "$LOG" ;;
   shell) cat > /dev/null ;;
   'shell screencap')
     i=0
@@ -366,10 +375,11 @@ esac
 /**
  * `run` against that `adb`, the setting reading `setting`. Its working directory is the child's own, so a relative
  * `--keep-video` lands there. `calls` is what the `adb` has been asked so far, and `changes` in the result the part of
- * that which changes the phone, taken once the run is over and its directory removed.
+ * that which changes the phone, taken once the run is over and its directory removed. `waited` is whether the run saw
+ * the setting put back before it ended.
  */
-function drive(setting: string, args: string[] = [], hang = false) {
-  const dir = seeded();
+function drive(setting: string, args: string[] = [], { hang = false, spoilt = false } = {}) {
+  const dir = seeded(spoilt);
   const bin = join(dir, 'bin');
   const log = join(dir, 'adb.log');
 
@@ -400,9 +410,10 @@ function drive(setting: string, args: string[] = [], hang = false) {
       )
       .then(({ code, stderr }) => {
         const changes = calls().filter((call) => /^shell (svc|settings put) /.test(call));
+        const waited = calls().includes('put back');
         rmSync(dir, { recursive: true, force: true });
 
-        return { code, stderr, changes };
+        return { code, stderr, changes, waited };
       }),
   };
 }
@@ -422,7 +433,7 @@ test.each([
 });
 
 test('puts the setting back once where a signal stops the run, and exits as the signal does', async () => {
-  const { calls, process: child, result } = drive('2', [], true);
+  const { calls, process: child, result } = drive('2', [], { hang: true });
 
   // The handler is in place before the phone is changed, which comes before its screen is asked for.
   await expect.poll(() => calls().some((call) => call === 'shell screencap'), { timeout: 20_000 }).toBe(true);
@@ -442,6 +453,20 @@ test('tells a --keep-video nothing reached, and still puts the setting back', as
   expect(code).toBe(1);
   expect(stderr).toContain('no picture of the screen came, so video.ts is empty');
   expect(changes.at(-1)).toBe('shell settings put global stay_on_while_plugged_in 2');
+});
+
+test('puts the setting back where what reads its output has gone, as under `| head`', async () => {
+  // Node passes over the first write to a closed pipe and reports a later one, so the run needs something to say before
+  // it changes the phone as well as the line it fails with.
+  const { process: child, result } = drive('2', [], { spoilt: true });
+  child.stdout?.destroy();
+  child.stderr?.destroy();
+
+  const { code, changes, waited } = await result;
+
+  expect(code).toBe(1);
+  expect(changes).toEqual(['shell svc power stayon usb', 'shell settings put global stay_on_while_plugged_in 2']);
+  expect(waited, 'the run was over before the setting was back').toBe(true);
 });
 
 test('refuses a --keep-video it cannot open before the phone is changed', async () => {

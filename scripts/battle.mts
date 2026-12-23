@@ -242,6 +242,12 @@ if (command === 'run') {
   const metaOf = (league: string, warn: (line: string) => void) => loadMeta(cache, data, league, warn);
   const meta = mode.mode === 'gbl' ? await ready(metaOf(mode.league, (line) => console.error(line))) : null;
 
+  // A write to a pipe whose reader has gone, as `| head` leaves it, fails as an `error` event. With no listener that is
+  // an uncaught exception, which ends the run without putting the setting back. The run plays on unread instead.
+  for (const stream of [process.stdout, process.stderr]) {
+    stream.on('error', () => undefined);
+  }
+
   // Awake for as long as it runs: the setting is read first and put back as found on every way out, `restore` and the
   // signal handler in place before it is changed.
   const before = await ready(readStayOn(transport));
