@@ -195,8 +195,11 @@ function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null
             Open {PGSTATS}
           </JsonFileButton>
         )}
-        {/* On a failure too: a kept export that no longer parses fails as the page loads, with no rows to show. */}
-        {(owned !== null || status.state === 'failed' || folder !== null) && (
+        {/*
+         * On a failure too: a kept export that no longer parses fails as the page loads, with no rows to show. Not with
+         * the demo phone, whose Pokémon are kept nowhere: the export Forget would delete is the reader's own.
+         */}
+        {phone?.serial !== DEMO_SERIAL && (owned !== null || status.state === 'failed' || folder !== null) && (
           <button type="button" onClick={() => void inventoryStore.clear()}>
             Forget
           </button>
