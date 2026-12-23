@@ -343,6 +343,11 @@ export class EventStore extends Store {
     this.commit('dismissed');
   }
 
+  /** Whether the last load found both files, so that an event missing from `events` is one neither file lists. */
+  get complete() {
+    return this.#whole && this.failed === null;
+  }
+
   /** What the cards view is drawing under: the Events page's own while it is open, nothing revealed otherwise. */
   get filter(): CardsFilter {
     return this.#filter ?? { reveals: NOTHING_REVEALED, search: '', now: new Date() };
@@ -447,14 +452,17 @@ export class EventStore extends Store {
     return this.load();
   }
 
-  /** The feed once per document: a load in flight or already landed answers, and only a failed one is tried again. */
+  /**
+   * The feed once per document: a load in flight or already landed answers, and only one that missed a file is tried
+   * again.
+   */
   ensureLoaded(): Promise<void> {
-    return this.#inflight ?? (this.generation > 0 && this.failed === null ? Promise.resolve() : this.load());
+    return this.#inflight ?? (this.complete ? Promise.resolve() : this.load());
   }
 
   /**
-   * Try a failed load again now that the connection may be back. A load still in flight may have started without one,
-   * so how it ends is waited for, where `ensureLoaded` would hand back its failure as the answer.
+   * Try a load that missed a file again now that the connection may be back. A load still in flight may have started
+   * without one, so how it ends is waited for, where `ensureLoaded` would hand back its failure as the answer.
    */
   async retry() {
     await this.#inflight;

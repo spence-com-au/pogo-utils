@@ -535,6 +535,24 @@ test.each(['retry', 'ensureLoaded'] as const)(
   },
 );
 
+/** The events that did load are drawn, so `failed` stays null and only `complete` says that some are missing. */
+test.each(['retry', 'ensureLoaded'] as const)('%s tries again for the one file a load missed', async (ask) => {
+  const { store, fetchList } = storeOver([feedEvent('a')], [feedEvent('l')]);
+
+  fetchList.mockRejectedValueOnce(new Error('offline'));
+  await store.load();
+
+  expect(store.events.map((ev) => ev.eventID)).toEqual(['l']);
+  expect(store.failed).toBeNull();
+  expect(store.complete).toBe(false);
+
+  await store[ask]();
+
+  expect(store.events.map((ev) => ev.eventID)).toEqual(['a', 'l']);
+  expect(store.complete).toBe(true);
+  expect(fetchList).toHaveBeenCalledTimes(4);
+});
+
 /** The connection can come back while a load that started without it is still on its way to failing. */
 test('a retry waits for the load in flight, and tries again only if that fails', async () => {
   const { store, fetchList } = storeOver([feedEvent('a')]);

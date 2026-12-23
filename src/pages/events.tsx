@@ -424,7 +424,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * The events and the route index, concurrently, tolerating either failing: a missing index costs the cards their map
    * link and nothing else. The events are the store's, which the top bar has usually loaded already by the time this
    * page opens — so opening the page reuses that load, and only Refresh, the ten-minute tick and a retry after a load
-   * that failed fetch them again.
+   * that missed a file fetch them again.
    */
   async function load(eventsLoad: Promise<void>) {
     const [, index] = await Promise.allSettled([eventsLoad, fetchRouteIndex()]);
@@ -522,8 +522,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /**
    * Re-render every minute so relative labels stay honest, and re-fetch every tenth to catch new events. A tab coming
    * back into view re-renders straight away rather than waiting out its minute, a background tab having its timers
-   * throttled. The feed waits for the next re-fetch tick either way, unless the last load failed: then it is tried
-   * again as the connection comes back, and as the tab does, `online` saying only that there is a network.
+   * throttled. The feed waits for the next re-fetch tick either way, unless the last load missed a file: then it is
+   * tried again as the connection comes back, and as the tab does, `online` saying only that there is a network.
    */
   useEffect(() => {
     let tick = 0;
@@ -539,7 +539,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     }, TICK_MS);
 
     const retry = () => {
-      if (store.loading || store.failed !== null) {
+      if (store.loading || !store.complete) {
         void load(store.retry());
       }
     };
@@ -1181,6 +1181,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** Whether every load so far has failed, leaving no events to draw. One that fails later keeps the last ones. */
   const unloaded = failed !== null && generation === 0;
 
+  /** What is wrong with the events on the page, ahead of their count. */
+  const notice =
+    failed !== null
+      ? `Could not refresh events: ${failed} · `
+      : !store.complete && 'Some events could not be loaded · ';
+
   /**
    * The summary stays beside a failed refresh, since a press on its dismissed count is what turns that filter off
    * again. Loading comes first so that pressing Refresh after a failure shows, and reads out, that it was tried.
@@ -1189,12 +1195,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     'Loading events…'
   ) : unloaded ? (
     `Could not load events: ${failed}`
-  ) : failed !== null ? (
-    <>
-      Could not refresh events: {failed} · {drawn.count}
-    </>
   ) : (
-    drawn.count
+    <>
+      {notice}
+      {drawn.count}
+    </>
   );
 
   return (
