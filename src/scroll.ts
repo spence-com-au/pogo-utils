@@ -1,0 +1,85 @@
+/**
+ * Keeps the reader's place on a page through Back, Forward and a reload.
+ *
+ * The browser's own restoration scrolls once, before the shell has drawn the page being gone back to, so a document one
+ * window tall holds it to the top. The place is kept here instead, and scrolled to as the page grows.
+ *
+ * It is kept as the history entry's state in the Navigation API, which lasts as long as the entry does and is gone with
+ * it. `replaceQuery` clears that state, which loses nothing: it is read on arrival, before a page can write its query,
+ * and written as the reader leaves. A browser without the API is left to its own restoration.
+ */
+
+/** How long a page has to load what it draws before its place is given up, so that nothing later moves the reader. */
+const PATIENCE_MS = 10_000;
+
+/**
+ * What says the reader has taken over, and is not to be moved again. A press is how a scrollbar is dragged, and a
+ * screen reader may send the click alone.
+ */
+const TAKING_OVER = ['wheel', 'touchmove', 'keydown', 'pointerdown', 'click'] as const;
+
+/** `root` is what grows as a page is drawn, the body being held to the window's height. */
+export function keepScroll(root: HTMLElement) {
+  if (!('navigation' in window)) {
+    return;
+  }
+
+  let patience: ReturnType<typeof setTimeout> | undefined;
+
+  /** The place being gone back to, until the page has had its time to reach it. */
+  let place: number | null = null;
+
+  /** Where the reader was last put, which is short of the place while the page is. */
+  let put = 0;
+
+  // Called before each new height is painted, and once as the watch starts. It scrolls at every height rather than
+  // until the place is reached, since what is above the place can go on filling in after that.
+  const growth = new ResizeObserver(() => {
+    if (place !== null) {
+      scrollTo({ top: place });
+      put = scrollY;
+    }
+  });
+
+  const stop = () => {
+    clearTimeout(patience);
+    growth.disconnect();
+    place = null;
+  };
+
+  const restore = () => {
+    const kept: unknown = navigation.currentEntry?.getState();
+
+    stop();
+
+    if (typeof kept === 'number') {
+      place = kept;
+      patience = setTimeout(stop, PATIENCE_MS);
+      growth.observe(root);
+    }
+  };
+
+  // A place not reached yet is kept as it was, for a reader who leaves again before the page has loaded. Leaving can
+  // take a key or a press, which is taking over, so what says they chose another place is having moved.
+  const keep = () => navigation.updateCurrentEntry({ state: place !== null && scrollY === put ? place : scrollY });
+
+  history.scrollRestoration = 'manual';
+
+  // The first is sent before the entry changes. The second is sent as the page is reloaded, and as it goes into the
+  // background, where a phone may throw it away and reload it later.
+  navigation.addEventListener('navigate', keep);
+  document.addEventListener('visibilitychange', keep);
+
+  // An entry a link has just made starts with a copy of the last one's state, so it is not one to restore.
+  navigation.addEventListener('currententrychange', ({ navigationType }) => {
+    if (navigationType === 'traverse') {
+      restore();
+    } else if (navigationType === 'push') {
+      stop();
+    }
+  });
+
+  TAKING_OVER.forEach((type) => addEventListener(type, () => growth.disconnect(), { passive: true }));
+
+  restore();
+}
