@@ -13,7 +13,10 @@
 import type { RefObject, TargetedMouseEvent } from 'preact';
 import { useEffect } from 'preact/hooks';
 
-/** Close the menu under `root` on a pointer down or focus outside it, or on Escape, for as long as it is open. */
+/**
+ * Close the menu under `root` on a pointer down or focus outside it, or on Escape, for as long as it is open. Escape
+ * puts the focus on the menu's button, found by its `aria-expanded`, rather than lose it with the panel.
+ */
 export function useDismiss(open: boolean, close: () => void, root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!open) {
@@ -27,9 +30,22 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
     };
 
     const escape = (event: KeyboardEvent) => {
+      const menu = root.current;
+
       // A dialog open over the menu closes on the same press, and the menu stays.
-      if (event.key === 'Escape' && !root.current?.querySelector('dialog[open]')) {
-        close();
+      if (event.key !== 'Escape' || menu?.querySelector('dialog[open]')) {
+        return;
+      }
+
+      close();
+
+      const focused = document.activeElement;
+
+      // Asked once `close` has run, since the phone panel's sends the focus back to the control outside the bar that
+      // opened it. The focus is on the body where the control last pressed in the menu has gone, as a cleared
+      // notification does. Without a scroll to the button, since the reader may have scrolled away from it.
+      if (focused === document.body || menu?.contains(focused)) {
+        menu?.querySelector<HTMLElement>('[aria-expanded]')?.focus({ preventScroll: true });
       }
     };
 

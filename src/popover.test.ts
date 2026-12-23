@@ -1,7 +1,7 @@
 /**
  * What Escape does to an open menu, and what closes a modal dialog: a click that begins and ends on its backdrop. The
  * menu is what `useDismiss` asks of its root, on a bare `EventTarget` for a document. The dialog's handlers are called
- * with the places a browser gives, a click that ends on something else than it began on being the dialog's own.
+ * with what a browser gives them: a click that begins on one thing and ends on another lands on the dialog.
  */
 
 import { afterEach, expect, test, vi } from 'vitest';
@@ -14,21 +14,47 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Whether Escape closes an open menu with the dialog `over` it. */
-function escapeCloses(over: object | null) {
-  const close = vi.fn();
-  const menu = { querySelector: (selector: string) => (selector === 'dialog[open]' ? over : null) };
+const button = { focus: () => Object.assign(document, { activeElement: button }) };
+const inPanel = {};
+const elsewhere = {};
+const body = {};
 
-  vi.stubGlobal('document', new EventTarget());
+/** Presses Escape with the focus on `focused` and a menu open, holding `button`, `inPanel` and the dialog `over` it. */
+function escape(focused: object, { over = null as object | null, close = vi.fn() } = {}) {
+  const menu = {
+    contains: (node: object) => node === button || node === inPanel,
+    querySelector: (selector: string) => ({ 'dialog[open]': over, '[aria-expanded]': button })[selector],
+  };
+
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { body, activeElement: focused }));
   useDismiss(true, close, { current: menu as never });
   document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
 
-  return close.mock.calls.length === 1;
+  return { closed: close.mock.calls.length === 1, focused: document.activeElement as object };
 }
 
-test('Escape closes a menu, but not from a dialog over it', () => {
-  expect(escapeCloses(null)).toBe(true);
-  expect(escapeCloses({})).toBe(false);
+test.each([
+  ['in the panel goes to the button', inPanel, button],
+  ['on the page, a control pressed in the panel having gone, goes to the button', body, button],
+  ['outside the menu stays there', elsewhere, elsewhere],
+])('Escape closes a menu, and the focus %s', (_name, before, after) => {
+  const { closed, focused } = escape(before);
+
+  expect(closed).toBe(true);
+  expect(focused).toBe(after);
+});
+
+test('a menu that sends the focus elsewhere as it closes is left to', () => {
+  const close = vi.fn(() => Object.assign(document, { activeElement: elsewhere }));
+
+  expect(escape(inPanel, { close }).focused).toBe(elsewhere);
+});
+
+test('Escape in a dialog over a menu leaves the menu open and the focus where it is', () => {
+  const { closed, focused } = escape(inPanel, { over: {} });
+
+  expect(closed).toBe(false);
+  expect(focused).toBe(inPanel);
 });
 
 const dialog = { getBoundingClientRect: () => ({ left: 100, right: 300, top: 100, bottom: 300 }), close: vi.fn() };
