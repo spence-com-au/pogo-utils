@@ -113,6 +113,32 @@ test('a map too short for both keeps the route its size, with the popup inside t
   expect(inside(box(view, SIDEWAYS), SIDEWAYS)).toBe(true);
 });
 
+/** The lowest part is off to the side, and a popup in the middle of the map would push it past the foot. */
+test.for<[string, Pair[]]>([
+  [
+    'one side',
+    [
+      [10, 10],
+      [10.01, 10],
+      [10.01, 10.002],
+    ],
+  ],
+  [
+    'both sides',
+    [
+      [10, 10.002],
+      [10, 10],
+      [10.01, 10],
+      [10.01, 10.002],
+    ],
+  ],
+])('a map too short for both still has all of a route that is lowest at %s', ([, points]) => {
+  const view = routeView(points, SIDEWAYS, POPUP);
+
+  expect(room(view, SIDEWAYS, points)).toBeGreaterThan(7.9);
+  expect(inside(box(view, SIDEWAYS), SIDEWAYS)).toBe(true);
+});
+
 test('a map that has shrunk to nothing still gets a view', () => {
   expect(routeView(OUT_AND_BACK, [390, 20], POPUP).zoom).toBeGreaterThan(10);
 });

@@ -22,6 +22,9 @@ const GAP = 24;
 /** Pixels kept clear at either side of a popup, as many as Leaflet's own `autoPan` leaves. */
 const SIDE = 5;
 
+/** Pixels kept clear under a route on a map too short for `GAP` there, which its Start and End dots need. */
+const FOOT = 8;
+
 /** The zoom a short route stops at, rather than filling the map with a few houses. */
 const CLOSEST = 17;
 
@@ -56,9 +59,10 @@ function between(points: readonly Pair[], from: number, to: number): Pair[] {
  * The popup opens at the most northern part of the route that is near enough the middle for the popup to fit across the
  * map, which is where it covers least of the route, passing over any where it would cover the Start or End.
  *
- * A map too short to leave the route as much height as the popup takes, as on a phone held sideways, gives the route
- * the whole of it and opens the popup at the southern end instead. The popup is then over the route, but both are
- * inside the map, so closing it shows all of the route.
+ * A map too short to leave the route as much height as the popup takes, as on a phone held sideways, opens the popup
+ * over the route instead, at the most southern part of it that keeps the route its size. Where every such part would
+ * leave some of the route past the foot of the map, it is the part that has the route drawn least smaller. Both are
+ * inside the map, so closing the popup shows all of the route.
  */
 export function routeView(points: readonly Pair[], size: Pair, popup: Pair): View {
   const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)];
@@ -67,11 +71,17 @@ export function routeView(points: readonly Pair[], size: Pair, popup: Pair): Vie
 
   // Never less than the gap, for a map that has shrunk to nothing behind an on-screen keyboard.
   const [width, height] = [Math.max(GAP, size[0] - 2 * GAP), Math.max(GAP, size[1] - 2 * GAP)];
-  const under = height - popup[1];
   const fitted = Math.min(2 ** CLOSEST, width / (east - west), height / (south - north));
 
-  // With the popup open at a place, what is south of there has only the height under the popup to fit into.
-  const scaleAt = ([, y]: Pair) => (under < popup[1] ? fitted : Math.min(fitted, under / Math.max(0, south - y)));
+  const spare = height - popup[1];
+  const short = spare < popup[1];
+
+  // For both to be inside the map, how far the route can go south of the place its popup opens at, and how far that
+  // place can be from the middle. Never nothing, for a popup as big as the map.
+  const under = Math.max(1, short ? spare + GAP - FOOT : spare);
+  const beside = Math.max(1, (size[0] - popup[0]) / 2 - SIDE);
+
+  const scaleAt = ([x, y]: Pair) => Math.min(fitted, under / Math.max(0, south - y), beside / Math.abs(x - centre[0]));
 
   const covers = (place: Pair) =>
     [points[0], points.at(-1)].some(
@@ -82,10 +92,11 @@ export function routeView(points: readonly Pair[], size: Pair, popup: Pair): Vie
         (place[1] - end[1]) * scaleAt(place) < popup[1] + GAP,
     );
 
-  const reach = Math.max(0, (size[0] - popup[0]) / 2 - SIDE) / fitted;
-  const [at] = between(points, centre[0] - reach, centre[0] + reach).sort((a, b) =>
-    under < popup[1] ? b[1] - a[1] : Number(covers(a)) - Number(covers(b)) || a[1] - b[1],
-  );
+  const reach = beside / fitted;
+  const middle = between(points, centre[0] - reach, centre[0] + reach);
+  const [at] = short
+    ? [...middle, ...points].sort((a, b) => scaleAt(b) - scaleAt(a) || b[1] - a[1])
+    : middle.sort((a, b) => Number(covers(a)) - Number(covers(b)) || a[1] - b[1]);
 
   if (at === undefined) {
     throw new Error('a route with no points has no view');
