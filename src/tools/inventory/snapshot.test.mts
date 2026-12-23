@@ -48,6 +48,7 @@ test('an egg is left out and the rest are numbered from 1 in order', () => {
 
 test('an ordinary Pokémon reads straight off the export', () => {
   expect(byDex(25)).toMatchObject({
+    id: '1000000000000000001',
     species: 'Pikachu',
     nickname: null,
     dex: 25,
