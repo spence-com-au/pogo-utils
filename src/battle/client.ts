@@ -26,7 +26,10 @@ export interface Endpoint {
 }
 
 export interface Run {
-  /** The latest frame the phone has sent, for a canvas, or `undefined` once the run has stopped. */
+  /**
+   * The latest frame the phone has sent, for a canvas, which stays its last once the run has stopped. A Worker that
+   * throws hands over no last frame, so that is then the last one asked for, or `undefined` where none was.
+   */
   frame(): Promise<Image | undefined>;
   stop(): void;
 
@@ -65,15 +68,13 @@ export async function lend(
 
   const { serial } = phone;
 
-  const another = () => store.phone !== null && store.phone.serial !== DEMO_SERIAL;
+  const another = () => store.phone !== null;
 
   /**
    * The phone held by the page again, unless the phone button connected another meanwhile: that one is the user's
    * choice and stays held, so this one is not reopened, or is let go of again where the connect landed while it was
-   * being. The demo phone is no other, the phone button holding it while this one is lent only because nothing is held
-   * then, so it is put away for this one rather than left in its place with nothing to play on. Failing to come back is
-   * told after `error`, the run's own failure, where there is one, that being the news, and is no failure at all where
-   * a phone was connected meanwhile, which may be why it failed.
+   * being. Failing to come back is told after `error`, the run's own failure, where there is one, that being the news,
+   * and is no failure at all where a phone was connected meanwhile, which may be why it failed.
    *
    * Taken back, it is connected again as far as `awake.ts` is concerned: a setting the Worker could not put back, its
    * shell gone with the run, is put back now, and where that fails too it is told and kept for the connect after.
@@ -101,9 +102,7 @@ export async function lend(
 
         throw error === undefined
           ? failure
-          : new Error(
-              `${error}; the phone could not be taken back, so connect it again with 📱 in the top bar: ${said(failure)}`,
-            );
+          : new Error(`${error}; the phone could not be taken back: ${said(failure)}`);
       });
   };
 
@@ -137,6 +136,7 @@ export async function lend(
   const asked: ((image: Image | undefined) => void)[] = [];
   let started = false;
   let over = false;
+  let last: Image | undefined;
   let running = () => {};
   const first = new Promise<void>((resolve) => (running = resolve));
 
@@ -148,7 +148,7 @@ export async function lend(
 
       over = true;
       worker.terminate();
-      asked.splice(0).forEach((answer) => answer(undefined));
+      asked.splice(0).forEach((answer) => answer(last));
 
       takeBack(error).then(() => (error === undefined ? resolve(tally) : reject(new Error(error))), reject);
     };
@@ -158,12 +158,14 @@ export async function lend(
         started = true;
         running();
       } else if (data.type === 'frame') {
+        last = data.image ?? last;
         asked.shift()?.(data.image);
       } else if (data.type === 'event') {
         report.event(data.line, data.side, data.why);
       } else if (data.type === 'status') {
         report.status(data.status);
       } else {
+        last = data.image;
         end(data.error, data.tally);
       }
     });
@@ -187,7 +189,7 @@ export async function lend(
   return {
     frame: () =>
       over
-        ? Promise.resolve(undefined)
+        ? Promise.resolve(last)
         : new Promise((answer) => {
             asked.push(answer);
             worker.postMessage({ type: 'frame' });

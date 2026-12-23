@@ -26,12 +26,11 @@ const logBlocked = (kind: string, onBlocked?: () => void) => () => {
   onBlocked?.();
 };
 
-/** Once `transaction` has committed. */
+/** Once `transaction` has committed. A request that fails aborts it, and why is in its `error` only once it has. */
 const committed = (transaction: IDBTransaction) =>
   new Promise<void>((resolve, reject) => {
     transaction.oncomplete = () => resolve();
-    transaction.onerror = transaction.onabort = () =>
-      reject(transaction.error ?? new Error('IndexedDB did not commit a transaction'));
+    transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB did not commit a transaction'));
   });
 
 /**
@@ -125,21 +124,21 @@ export async function readDatabase(name: string): Promise<Stores> {
       return {};
     }
 
-    // Every request made before any is awaited: a transaction commits once it is left with none pending.
     const transaction = opened.transaction(names, 'readonly');
     const asked = names.map((store) => {
       const objectStore = transaction.objectStore(store);
 
-      return [store, answered(objectStore.getAllKeys()), answered(objectStore.getAll())] as const;
+      return [store, objectStore.getAllKeys(), objectStore.getAll()] as const;
     });
+
+    // Closed sooner, the connection would still hold up a `replaceDatabase`, as another tab's does, until this is over.
+    await committed(transaction);
 
     const stores: Stores = {};
 
     for (const [store, keys, values] of asked) {
-      const held = await values;
-
       stores[store] = Object.fromEntries(
-        (await keys).flatMap((key, index) => (typeof key === 'string' ? [[key, held[index]]] : [])),
+        keys.result.flatMap((key, index) => (typeof key === 'string' ? [[key, values.result[index]]] : [])),
       );
     }
 

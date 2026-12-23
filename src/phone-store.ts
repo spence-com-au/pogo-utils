@@ -22,8 +22,8 @@ export class PhoneStore extends Store {
   phone: Phone | null = null;
 
   /**
-   * The phone lent to a battle's Worker, its connection here closed, while the run has it: so the site's other browser
-   * tabs are told it is in a battle rather than let go. Null with none lent.
+   * The phone lent to a battle's Worker, its connection here closed, while the run has it: so every one of the site's
+   * browser tabs, this one included, says it is in a battle rather than let go. Null with none lent.
    */
   lent: Phone | null = null;
 

@@ -13,12 +13,12 @@
  * is — but this is the page for the third-party tools the game is played beside, and it is one.
  */
 
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
 import { eventStore } from '../event-store.js';
-import { fetchOk } from '../core/fetch-ok.mts';
+import { fetchOrCached } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
@@ -58,7 +58,7 @@ async function buildRepoFavourites() {
   const texts = await Promise.all(
     files.map(async (file): Promise<[string, string]> => {
       try {
-        return [file, await (await fetchOk(encodeURI(file))).text()];
+        return [file, await (await fetchOrCached(encodeURI(file))).text()];
       } catch (e) {
         throw new Error(`${file}: ${said(e)}`, { cause: e });
       }
@@ -71,7 +71,7 @@ async function buildRepoFavourites() {
   const hide = loadHidden();
 
   /*
-   * Once the store has loaded, which is when it moves a dismissal from a renamed event's old ID onto the new one the
+   * Once the store has loaded, which is when it carries a dismissal from a renamed event's old ID onto the new one the
    * GPX files already name. The store's own set rather than a bare `loadPrefs()`, so a dismissal whose storage write
    * the browser refused — a full quota or blocked storage — is still carried: the store keeps it in memory and a fresh
    * `loadPrefs` read would not see it. It takes in what another tab saves as well.
@@ -138,7 +138,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
   // A link followed while this page is open hands it a new query rather than building it again. The tab is written back
   // to the address, which names none when the tab is the one last picked.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const next = toolOf(query);
 
     setTool(next);

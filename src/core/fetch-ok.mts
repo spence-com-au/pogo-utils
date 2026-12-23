@@ -23,3 +23,11 @@ export async function fetchOk(url: string, init?: RequestInit): Promise<Response
 
   return response;
 }
+
+/**
+ * `fetchOk`, or, where that fails, the browser's own copy from the last time, however old. For what a page fetches each
+ * time it is built, so that one built again with no connection still has it. A page that says when a refresh has failed
+ * needs `fetchOk`, as this hides it.
+ */
+export const fetchOrCached = (url: string): Promise<Response> =>
+  fetchOk(url).catch(() => fetchOk(url, { cache: 'force-cache' }));

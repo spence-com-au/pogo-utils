@@ -13,7 +13,7 @@ import { loadChunk } from './chunks.js';
 import { said } from './errors.js';
 import { Nav } from './nav.js';
 import { ReadBar } from './phone.js';
-import { arrive, fromHash, pageOf, UNDER_CONSTRUCTION, type Arrival, type Page } from './router.js';
+import { arrive, fromHash, pageOf, readFragment, UNDER_CONSTRUCTION, type Arrival, type Page } from './router.js';
 
 /** What every page exports: a component handed the query string it is to read its own state out of. */
 export type PageComponent = FunctionComponent<{ query: string }>;
@@ -41,10 +41,12 @@ const PAGES: Record<Page, () => Promise<{ default: PageComponent }>> = {
  * Back button, which are the three ways a reader changes page.
  */
 function useRoute(): Arrival {
-  const [route, setRoute] = useState<Arrival>(() => ({ ...fromHash(location.hash), visit: 0 }));
+  const [route, setRoute] = useState<Arrival>(() => ({ ...fromHash(readFragment()), visit: 0 }));
 
-  useEffect(() => {
-    const reread = () => setRoute((last) => arrive(last, location.hash));
+  // A layout effect, so that it listens before the browser can change the address again. An ordinary one waits for the
+  // first paint, and a Back pressed before then would be heard by nobody.
+  useLayoutEffect(() => {
+    const reread = () => setRoute((last) => arrive(last, readFragment()));
 
     addEventListener('hashchange', reread);
 
@@ -64,11 +66,13 @@ function useRoute(): Arrival {
  * A failure is kept with its page too: the effect that clears it runs only after the next page has painted, which would
  * otherwise name the next page beside the last one's error. Every arrival loads again, not only one at a new page, so a
  * page whose chunk failed is retried by arriving at it again rather than only by leaving it and coming back. A page
- * already loaded gets the same module straight back.
+ * already loaded gets the same module straight back. A press of the page's own tab is an arrival only where it changes
+ * the address, so a page that failed comes with a `retry` for that press.
  */
 function usePageComponent({ page, query, visit }: Arrival) {
   const [loaded, setLoaded] = useState<{ page: Page; Component: PageComponent } | null>(null);
   const [failed, setFailed] = useState<{ page: Page; error: string } | null>(null);
+  const [retries, setRetries] = useState(0);
 
   useEffect(() => {
     let current = true;
@@ -90,11 +94,12 @@ function usePageComponent({ page, query, visit }: Arrival) {
     return () => {
       current = false;
     };
-  }, [page, query, visit]);
+  }, [page, query, visit, retries]);
 
   return {
     Component: loaded?.page === page ? loaded.Component : null,
     failed: failed?.page === page ? failed.error : null,
+    retry: failed?.page === page ? () => setRetries(retries + 1) : undefined,
   };
 }
 
@@ -119,13 +124,13 @@ function useDocument(page: Page) {
 export function Shell() {
   const route = useRoute();
   const { page, query, visit } = route;
-  const { Component, failed } = usePageComponent(route);
+  const { Component, failed, retry } = usePageComponent(route);
 
   useDocument(page);
 
   return (
     <>
-      <Nav current={page} />
+      <Nav current={page} retry={retry} />
 
       {/* The read bar, on every page as the phone control it belongs to is. Nothing until a read waits for a press. */}
       <ReadBar />

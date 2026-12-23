@@ -120,9 +120,9 @@
 }
 
 /**
- * On the phone control, red while no phone is held and green while one, the demo's included, is: the bar says which
- * from any page without opening the panel, the icon itself drawn the same either way. A green outline says another
- * browser tab holds one.
+ * On the phone control, red with no phone and green while one, the demo's included, is held or in a battle: the bar
+ * says which from any page without opening the panel, the icon itself drawn the same either way. A green outline says
+ * another browser tab holds one.
  */
 .phone-dot {
   position: absolute;
@@ -201,7 +201,7 @@
   padding: 1px 5px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--panel);
   font-size: 10.5px;
   font-weight: 700;
   line-height: 1.5;
@@ -226,6 +226,15 @@
   border-radius: 10px;
   box-shadow: var(--shadow-lift);
   font-size: 13px;
+}
+
+/**
+ * Opened from a control down the page, where the bar may be out of view: held to the window in the place the panel has
+ * under the bar at the top of the page, so the reader keeps theirs.
+ */
+.menu-panel.floating {
+  position: fixed;
+  top: 50px;
 }
 
 .menu-head {
@@ -425,6 +434,7 @@
  */
 .replace-buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 16px;
@@ -441,7 +451,7 @@
   cursor: pointer;
 }
 
-.replace-accept {
+.replace-buttons .replace-accept {
   background: var(--track);
   border-color: var(--track);
   color: var(--panel);
@@ -455,6 +465,10 @@
 .replace-cancel:hover,
 .replace-cancel:focus-visible {
   color: var(--track);
+}
+
+.replace-accept:hover {
+  filter: brightness(1.05);
 }
 
 /**

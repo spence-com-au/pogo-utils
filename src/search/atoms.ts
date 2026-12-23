@@ -18,10 +18,11 @@
  *
  * **Quotes ask for the whole name.** An atom that looks a name up takes its value in quotes as an exact match:
  * `form(a)` is every form with an `a` in it and `form("A")` Unown's A alone. Folding still applies, so case, accents
- * and punctuation are no part of it. The quotes stay on the pill's value, which is what the pill writes back, and
- * only count where they wrap the whole of it, so a nickname with a `"` inside it is still found by `nickname(…)`, and
- * one opened and never closed is refused as a value still being typed. No
- * game term asks for a whole name, so an exact atom is always local-only, `tag("keep")` included.
+ * and punctuation are no part of it. The quotes can be straight or curly, as text pasted from a chat app or a document
+ * often has the curly kind. They stay on the pill's value, which is what the pill writes back, and only count where
+ * they wrap the whole of it, so a nickname with a `"` inside it is still found by `nickname(…)`, and one opened and
+ * never closed is refused as a value still being typed. No game term asks for a whole name, so an exact atom is always
+ * local-only, `tag("keep")` included.
  */
 
 import { fold } from '../pokemon/names.js';
@@ -105,9 +106,7 @@ export const tagged = (typed: string, row: Row): boolean => row.tags.some((tag) 
  * quotes have to wrap the whole value, so `"` alone or one with no closing quote is not one; `atom` refuses those.
  */
 export function quoted(value: string): string | null {
-  const trimmed = value.trim();
-
-  return trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"') ? trimmed.slice(1, -1) : null;
+  return /^["“”](.*)["“”]$/su.exec(value.trim())?.[1] ?? null;
 }
 
 /** An atom's value without the quotes an exact match wraps it in, which is the name it asks for either way. */
@@ -116,8 +115,8 @@ export const unquoted = (value: string): string => quoted(value) ?? value;
 /** The punctuation that would mean something outside an atom, and so is refused inside one. */
 const OUTSIDE = /([,&|!;:])/u;
 
-/** What an atom says of itself, as against what its kind and judge do. */
-type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'>;
+/** What an atom says of itself, as against what its kind and judge do. Its `help` is its kind's where it gives none. */
+type About = Pick<Atom, 'name' | 'label' | 'description' | 'example'> & Partial<Pick<Atom, 'help'>>;
 
 /**
  * What an atom that can be left empty asks with no value, and the help that says so in place of its kind's. Empty
@@ -155,7 +154,7 @@ function atom<T>(
 
   return {
     ...about,
-    help: empty?.help ?? kind.help,
+    help: about.help ?? empty?.help ?? kind.help,
     exact: exact !== undefined,
     value: (typed) => {
       const value = typed.trim();
@@ -163,7 +162,7 @@ function atom<T>(
 
       // Only a quote opened and never closed again is refused, as a value still being typed: `"Ace" Pika` is a
       // nickname, quotes and all.
-      if (value.startsWith('"') && !value.slice(1).includes('"')) {
+      if (/^["“”][^"“”]*$/u.test(value)) {
         throw new Error(`Close the quotes in \`${name}(…)\``);
       }
 
@@ -500,6 +499,7 @@ const REGISTRY: readonly Atom[] = [
     {
       name: 'filter',
       label: 'Search Filter',
+      help: "Type a filter's whole name, or pick it from the list.",
       description:
         'One of the filters in the Filters panel, by its name. Copy writes its search in its place, and saving the filter again changes every search that names it.',
       example: 'filter(Nundo)',

@@ -137,14 +137,31 @@ body[data-page='events'] {
    * page would open them at the top of it, out of sight of a reader scrolled down far enough to need it pinned.
    * Full-bleed, because it carries the background and bottom rule across the whole viewport, and each section inside
    * lines itself up with the column.
+   *
+   * No taller than the window, and scrolled inside itself past that, because the page scrolling under it brings none of
+   * it into view: open, the filters are taller than a small phone held sideways. The padding keeps the outline of a
+   * filter the keyboard scrolls to inside the edge.
    */
 
   .toolbar {
     position: sticky;
     top: 0;
     z-index: 10;
+    max-height: 100dvh;
+    overflow-y: auto;
+    scroll-padding: 6px 0;
     border-bottom: 1px solid var(--border);
     background: var(--panel);
+  }
+
+  /**
+   * The room the toolbar takes over whatever the focus goes to, its height measured by the page, and the outline's
+   * besides. Tabbing back up the page would otherwise scroll a link only as far as the window's top edge, behind the
+   * toolbar. Not `scroll-padding` on the page, which moves it at every key typed in the search box pinned up there.
+   */
+
+  main :is(a, button) {
+    scroll-margin-top: calc(var(--toolbar-h) + 6px);
   }
 
   .controls {
@@ -177,7 +194,7 @@ body[data-page='events'] {
     padding: 8px 12px;
     border: 1px solid var(--accent);
     background: var(--accent);
-    color: #fff;
+    color: var(--panel);
     border-radius: 8px;
     font-size: 13px;
     font-weight: 600;
@@ -495,6 +512,7 @@ body[data-page='events'] {
 
   .dismiss:hover {
     background: var(--accent);
+    color: var(--panel);
   }
 
   /* Touch devices have no hover — always show the dismiss control there. */
@@ -523,7 +541,7 @@ body[data-page='events'] {
     border: none;
     border-radius: 999px;
     background: var(--accent);
-    color: #fff;
+    color: var(--panel);
     font-size: 10px;
     font-weight: 700;
     line-height: 1.5;
@@ -571,6 +589,9 @@ body[data-page='events'] {
    * card badge, the calendar's swatches and the timeline's bars that carry the same class. Kept in CSS rather than JS
    * so the dark-mode overrides below sit beside the light values; the slugs are the feed's stable `eventType`, and a
    * type the feed adds later simply has no rule and falls back to the neutral default in each consumer.
+   *
+   * The light ones are all deep enough for white text. That brings the raid types' oranges close together, so Raid Day,
+   * whose row on Tracks is between the other two, is a darker brown than its text needs.
    */
 
   .type-choose-your-path {
@@ -578,7 +599,7 @@ body[data-page='events'] {
   }
 
   .type-community-day {
-    --type-color: #16a34a;
+    --type-color: #00893a;
   }
 
   .type-event {
@@ -590,11 +611,11 @@ body[data-page='events'] {
   }
 
   .type-go-pass {
-    --type-color: #0891b2;
+    --type-color: #00819f;
   }
 
   .type-pokemon-go-tour {
-    --type-color: #ca8a04;
+    --type-color: #a06c00;
   }
 
   .type-max-battles {
@@ -606,15 +627,15 @@ body[data-page='events'] {
   }
 
   .type-raid-battles {
-    --type-color: #ea580c;
+    --type-color: #cf4b00;
   }
 
   .type-raid-day {
-    --type-color: #b45309;
+    --type-color: #940;
   }
 
   .type-raid-hour {
-    --type-color: #f97316;
+    --type-color: #b95c00;
   }
 
   .type-regional-event {
@@ -622,7 +643,7 @@ body[data-page='events'] {
   }
 
   .type-research {
-    --type-color: #0d9488;
+    --type-color: #00857a;
   }
 
   .type-pokemon-spotlight-hour {
@@ -630,11 +651,11 @@ body[data-page='events'] {
   }
 
   .type-timed-research {
-    --type-color: #059669;
+    --type-color: #00875e;
   }
 
   .type-wild-area {
-    --type-color: #65a30d;
+    --type-color: #508400;
   }
 
   .type-season {
@@ -870,7 +891,7 @@ body[data-page='events'] {
 
   .viewtoggle button.active {
     background: var(--accent);
-    color: #fff;
+    color: var(--panel);
   }
 
   /**
@@ -880,6 +901,7 @@ body[data-page='events'] {
 
   .calbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     margin: 16px 0 12px;
@@ -1029,7 +1051,7 @@ body[data-page='events'] {
     padding: 1px 7px;
     border-radius: 999px;
     background: var(--accent);
-    color: #fff;
+    color: var(--panel);
     letter-spacing: normal;
     text-transform: none;
   }
@@ -1110,7 +1132,7 @@ body[data-page='events'] {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     vertical-align: 2px;
-    color: #fff;
+    color: var(--panel);
   }
 
   .agenda-sub {
@@ -1248,10 +1270,10 @@ body[data-page='events'] {
    * An event that has arrived since the reader last acknowledged the page. A ring rather than a badge or a leading dot
    * because it costs no label width, and these labels have none to spare.
    *
-   * Two rings, because one cannot work: the accent against the fifteen type colours measures 1.04 to 1.28 contrast in
-   * both themes, which is no ring at all. The page colour is the only value that clears every type colour (2.80 worst
-   * in light, 6.13 in dark), so it goes inside — and the accent then sits outside it, against the page, where it
-   * measures 4.39 and 5.91. The drop shadow is repeated because a `box-shadow` declaration replaces the list rather
+   * Two rings, because one cannot work: the accent against the fifteen type colours falls to 1.03 contrast in light and
+   * 1.04 in dark, which is no ring at all. The page colour is the only value that clears every type colour (4.24 worst
+   * in light, 6.17 in dark), so it goes inside — and the accent then sits outside it, against the page, where it
+   * measures 4.13 and 5.94. The drop shadow is repeated because a `box-shadow` declaration replaces the list rather
    * than adds to it.
    *
    * One pixel of page colour and two of accent, because the whole ring has to fit the gap between the lanes: wider and

@@ -89,8 +89,8 @@ export const formNameOf = (form: string): string => FORM_SPELLINGS[form] ?? titl
  * Separators go the same way as the punctuation rather than becoming spaces, because a hyphen is read both ways and one
  * fold has to answer both: `Porygon-Z` is typed `porygon z` as readily as `porygonz`, and `Ho-Oh` as `ho oh` or `hooh`.
  * Every consumer only compares the folded name with the folded query — `indexOf` for whether it is a prefix in
- * `search/species.ts`, `includes` in `pokedex/state.ts` and `contains` — so nothing reads an offset back into the
- * unfolded name and dropping a character cannot misplace anything.
+ * `search/species.ts` and `includes` in `contains` — so nothing reads an offset back into the unfolded name and
+ * dropping a character cannot misplace anything.
  */
 export const fold = (name: string): string =>
   name

@@ -16,7 +16,8 @@
  * part of the query rules out, and every ball and background (`possible`).
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
- * an empty atom, every named level by its own word and the move slots — with the species list behind them.
+ * an empty atom, every named level by its own word and the move slots — with the species list behind them, or the open
+ * export's tags where the word starts with a `#`.
  */
 
 import { ATOMS, quoted, type Answer } from './atoms.js';
@@ -410,8 +411,11 @@ function rank(entry: Entry, sought: string) {
  * Catalogue rows leading with the word come first, then the species, then the rest of the catalogue: a reader typing
  * `dra` is more likely after the Dragon type than a label holding those letters in the middle, and as likely after
  * Dratini as either. The species list has its own floor of two letters, both `species.js`'s to keep.
+ *
+ * A word starting with one of the `MARKED` marks asks for no species and is offered none. After a `#` the `tags` take
+ * their place, all but Remote Trade, which is a term with a row already.
  */
-export function completions(typed: string): Completion[] {
+export function completions(typed: string, tags: readonly string[] = []): Completion[] {
   const sought = typed.trim().toLowerCase();
 
   if (sought === '') {
@@ -424,7 +428,11 @@ export function completions(typed: string): Completion[] {
 
   const leading = matched.filter((one) => one.rank < 2).sort((a, b) => a.rank - b.rank);
 
-  const species = suggestions(sought).map((offer): Completion => {
+  const tagRows = (sought.startsWith('#') ? named(tags, sought) : [])
+    .map((name) => ({ writes: `#${atomValue(name)}`, label: name, kind: 'Tag' }))
+    .filter(({ writes }) => !IDS_BY_TERM.has(writes.toLowerCase()));
+
+  const species = (MARKED.test(sought) ? [] : suggestions(sought)).map((offer): Completion => {
     const writes = speciesTerm(offer);
 
     return offer.family
@@ -435,6 +443,7 @@ export function completions(typed: string): Completion[] {
   return [
     ...leading.map(({ entry }) => entry.row),
     ...namedSpans(sought),
+    ...tagRows,
     ...species,
     ...matched.filter((one) => one.rank === 2).map(({ entry }) => entry.row),
   ]
@@ -465,7 +474,7 @@ const atomValue = (name: string) =>
     .join('')
     .replace(/\s+/gu, ' ')
     .trim()
-    .replace(/^"+|"+$/gu, '')
+    .replace(/^["“”]+|["“”]+$/gu, '')
     .trim();
 
 /** What two names an atom would write alike share. */
@@ -781,7 +790,7 @@ function findsMore(atom: string, name: string, names: readonly string[]) {
 function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const kind = ATOMS.get(word.atom)?.label ?? word.atom;
   const typed = word.typed.trim();
-  const quoting = typed.startsWith('"');
+  const quoting = /^["“”]/u.test(typed);
   const names = offeredFor(word.atom, owned);
   const wantsExact = ATOMS.get(word.atom)?.exact === true && word.atom !== 'filter';
 
@@ -846,7 +855,7 @@ export function offers(word: Word | null, owned: Owned, asked: boolean): Complet
   const sought = word.typed.trim().toLowerCase();
   const keywords = word.view === 'keyword' ? KEYWORD_ROWS.filter(({ writes }) => writes.startsWith(sought)) : [];
 
-  return word.inKeyword ? keywords : [...keywords, ...completions(word.typed)];
+  return word.inKeyword ? keywords : [...keywords, ...completions(word.typed, owned.tag)];
 }
 
 /**
@@ -957,8 +966,8 @@ export interface Word {
   inKeyword?: boolean;
 
   /**
-   * What a row taken writes in front of itself, for a word not yet started at the end of a clause with nothing joining
-   * the next one to it: ` & `, so a box opened on `shiny` holds no `&` until a second term goes in.
+   * What goes in front of a row taken or a term typed, for a word not yet started at the end of a clause with nothing
+   * joining the next one to it: ` & `, so a box opened on `shiny` holds no `&` until a second term goes in.
    */
   joiner?: string;
 }
@@ -1262,6 +1271,58 @@ export function joined(text: string) {
 
   return JOINERS.includes(done.at(-1) ?? '') ? `${done} ` : `${done} & `;
 }
+
+/**
+ * Whether the text ends in a finished pill or group: a term, a range with its number, an atom or a group with its `)`.
+ * A name is finished only where it is a whole species, since any other could have its next letter still to come, as
+ * `pika` does.
+ */
+function endsFinished(text: string) {
+  const last = words(text).at(-1);
+
+  if (last === undefined || last.end < text.length) {
+    return text.endsWith(')');
+  }
+
+  const { leaf, closed } = last;
+
+  if (leaf.kind !== 'name') {
+    return closed !== false;
+  }
+
+  return !MARKED.test(leaf.text) && SPECIES_NAMES.some((name) => fold(name) === fold(leaf.text));
+}
+
+/**
+ * What goes in front of `added` where it is typed or pasted at the end of the search `front`: an `&` where it starts
+ * another clause, making up the spaces around it that are not there already, and nothing where it goes on with the last
+ * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`.
+ *
+ * Punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could have either
+ * after them, so they say nothing yet (`stillJoins`).
+ */
+export function joinerFor(front: string, added: string) {
+  const first = added.trimStart()[0];
+
+  if (first === undefined || first === '-' || breaks(first) || !endsFinished(front.trimEnd())) {
+    return '';
+  }
+
+  if (/[\d-]$/.test(front) && /^\d/.test(added)) {
+    return '';
+  }
+
+  return `${space(front.at(-1)) ? '' : ' '}&${space(added[0]) ? '' : ' '}`;
+}
+
+/**
+ * What a word's joiner has left to write once `text` is in the box with the caret at `caret`: all but the space it
+ * starts with where the reader has typed only spaces, and nothing once they have done anything else.
+ */
+export const stillJoins = (word: Word | null, text: string, caret: number) =>
+  word?.joiner !== undefined && caret > word.start && text.slice(word.start, caret).trim() === ''
+    ? word.joiner.trimStart()
+    : '';
 
 /** A name no key types, which stands in for the atom at the caret while the rest of the query is read around it. */
 const HERE = '\u0000';

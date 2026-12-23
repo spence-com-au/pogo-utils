@@ -1,11 +1,11 @@
 /**
  * The phone control in the top bar, between the notifications and the settings, on every tab: a phone with a dot, red
- * while no Android phone is held over WebUSB and green while one is, so the bar says which from any tab. A press opens
- * a panel. With a phone held, it says which phone it is, with a button to let it go; with none, its button offers the
- * browser's chooser to connect one, so the press itself touches nothing. With none held or plugged in, a second button
- * holds the demo phone, which answers with a made-up PGSharp export in place of a phone, the browser's chooser
- * listing USB devices alone. A browser that cannot reach a phone at all, as on iOS, gets the reason in place of the
- * Connect button, and the demo phone alone.
+ * while no Android phone is held over WebUSB and green while one is, or is lent to a battle, so the bar says which from
+ * any tab. A press opens a panel. With a phone held, it says which phone it is, with a button to let it go; with none,
+ * its button offers the browser's chooser to connect one, so the press itself touches nothing. With none held, lent or
+ * plugged in, a second button holds the demo phone, which answers with a made-up PGSharp export in place of a phone,
+ * the browser's chooser listing USB devices alone. A browser that cannot reach a phone at all, as on iOS, gets the
+ * reason in place of the Connect button, and the demo phone alone.
  *
  * A phone this site was allowed before, plugged in on its own, is held without the chooser or the panel — at the
  * document's load and as a phone is plugged in later. Pressing Disconnect blocks that for the rest of the tab, so a
@@ -39,11 +39,12 @@ import { relative } from './event-schedule.js';
 import { canKeep } from './export-file.js';
 import { inventoryStore, useInventory, type KeptFolder } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
-import { DEMO_SERIAL, phoneStore, usePhone } from './phone-store.js';
+import { DEMO_SERIAL, phoneStore } from './phone-store.js';
 import { phoneTurn, usePhoneTurn } from './phone-turn.js';
 import { useDismiss } from './popover.js';
 import { onSavedElsewhere } from './saved-elsewhere.js';
 import { KEY_PREFIX } from './storage-namespace.js';
+import { useStore } from './store.js';
 import { ticked } from './ticked.js';
 import { PGSTATS } from './tools/inventory/pgstats.mts';
 
@@ -51,11 +52,11 @@ import { PGSTATS } from './tools/inventory/pgstats.mts';
 const unsupported = noWebUsb();
 
 /** Opens the panel from elsewhere on the page, with the focus on its button; nothing until the panel is drawn. */
-let show = () => {};
+let show: (from: HTMLElement) => void = () => {};
 
 /** Opens the phone panel, where the reader's Pokémon are read, from a control outside the bar. */
-export function openPhonePanel() {
-  show();
+export function openPhonePanel(from: HTMLElement) {
+  show(from);
 }
 
 /**
@@ -127,9 +128,13 @@ const folderNote = ({ asks }: KeptFolder) =>
  * What was read of the reader's Pokémon and how long ago, with buttons to read the held phone or the kept folder again,
  * open the export or choose its folder, and forget what was read.
  */
-function Yours({ held, elsewhere }: { held: Held | null; elsewhere: boolean }) {
+function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null; elsewhere: boolean }) {
   const { rows: owned, trainer, readAt, status, folder } = useInventory();
   const reading = status.state === 'reading';
+  const phone = held ?? lent;
+
+  // Whether to suggest connecting a phone, which is no help while there is one already, here or in another tab.
+  const suggested = unsupported === null && phone === null && !elsewhere;
 
   // The trainer name leads the line so it reads as whose Pokémon these are; where the export carries no name — an older
   // one, or the demo phone's — the count stands on its own as it always has.
@@ -151,23 +156,24 @@ function Yours({ held, elsewhere }: { held: Held | null; elsewhere: boolean }) {
         ) : landed !== null ? (
           <>
             {landed}
-            {!held &&
+            {phone === null &&
               (folder !== null
                 ? ` ${folderNote(folder)}`
                 : canKeep()
                   ? ` Choose the folder PGSharp saves ${PGSTATS} in to keep them up to date.`
-                  : unsupported === null && !elsewhere && ' Connect a phone to read them again.')}
+                  : suggested && ' Connect a phone to read them again.')}
           </>
+        ) : held ? (
+          'Press Refresh to read your Pokémon from the phone.'
         ) : folder !== null ? (
           folderNote(folder)
         ) : canKeep() ? (
           <>
-            {unsupported === null ? 'Connect a phone or choose' : 'Choose'} the folder PGSharp saves{' '}
-            <code>{PGSTATS}</code> in.
+            {suggested ? 'Connect a phone or choose' : 'Choose'} the folder PGSharp saves <code>{PGSTATS}</code> in.
           </>
         ) : (
           <>
-            {unsupported === null ? 'Connect a phone or open' : 'Open'} PGSharp’s <code>{PGSTATS}</code>.
+            {suggested ? 'Connect a phone or open' : 'Open'} PGSharp’s <code>{PGSTATS}</code>.
           </>
         )}
       </p>
@@ -191,8 +197,11 @@ function Yours({ held, elsewhere }: { held: Held | null; elsewhere: boolean }) {
             Open {PGSTATS}
           </JsonFileButton>
         )}
-        {/* On a failure too: a kept export that no longer parses fails as the page loads, with no rows to show. */}
-        {(owned !== null || status.state === 'failed' || folder !== null) && (
+        {/*
+         * On a failure too: a kept export that no longer parses fails as the page loads, with no rows to show. Not with
+         * the demo phone, whose Pokémon are kept nowhere: the export Forget would delete is the reader's own.
+         */}
+        {phone?.serial !== DEMO_SERIAL && (owned !== null || status.state === 'failed' || folder !== null) && (
           <button type="button" onClick={() => void inventoryStore.clear()}>
             Forget
           </button>
@@ -212,17 +221,18 @@ function Yours({ held, elsewhere }: { held: Held | null; elsewhere: boolean }) {
  * by itself, as it comes back into view, shows in the panel alone.
  */
 export function ReadBar() {
-  const phone = usePhone();
+  const { phone, lent } = useStore(phoneStore);
   const { rows: owned, readAt, status, folder } = useInventory();
 
   /** What came of the last press here: a read under way, one that failed, or nothing to show. */
   const [press, setPress] = useState<'none' | 'reading' | 'failed'>('none');
   const [dismissed, setDismissed] = useState(false);
 
-  // A held phone is read in the folder's place, so Refresh in the panel reads the phone and this has nothing to offer.
+  // A phone is read in the folder's place, so this has nothing to offer while one is held or in a battle.
   const shown =
     !dismissed &&
     phone === null &&
+    lent === null &&
     folder !== null &&
     (folder.asks || press === 'reading' || (press === 'failed' && status.state === 'failed'));
 
@@ -310,12 +320,12 @@ export function Phone() {
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
-  const phone = usePhone();
+  const { phone, lent } = useStore(phoneStore);
   const demo = phone?.serial === DEMO_SERIAL;
 
-  // The phone another tab holds, shown only while this one holds none.
+  // The phone another tab holds, shown only while this one has none, held or lent.
   const { elsewhere: there } = usePhoneTurn();
-  const elsewhere = phone === null ? there : null;
+  const elsewhere = phone === null && lent === null ? there : null;
 
   // The replace prompt lives in the root rather than inside `{open && …}`'s `Yours`: a read that fires while the panel
   // is closed — an autohold on load, a plug-in, or a battle handing the phone back — still shows and still decides,
@@ -356,10 +366,21 @@ export function Phone() {
   const [about, setAbout] = useState<{ phone: Held; about?: About; failed?: string } | null>(null);
   const known = about?.phone === phone ? about : null;
 
+  /** The control outside the bar the panel was last opened from, or null where its own button opened it. */
+  const [opener, setOpener] = useState<HTMLElement | null>(null);
+
   /** Closes the panel and what the last press said with it, the connection going on without them. */
   function close() {
     setOpen(false);
     setStatus(null);
+
+    const focused = document.activeElement;
+
+    // The focus goes back to where it came from, unless it has moved on, which is one way the panel closes. It is on
+    // the body where the button last pressed in the panel has gone, as Try the demo phone goes once it has worked.
+    if (focused === document.body || root.current?.contains(focused)) {
+      opener?.focus();
+    }
   }
 
   // The chooser is the browser's own and modal, so nothing outside it reaches the page to close the panel while it is
@@ -367,11 +388,12 @@ export function Phone() {
   useDismiss(open, close, root);
 
   // The focus moved to the button rather than left where the press was, which would close the panel on the reader's
-  // next Tab.
+  // next Tab. Without a scroll to it, since the panel opens where the reader is.
   useEffect(() => {
-    show = () => {
+    show = (from) => {
+      setOpener(from);
       setOpen(true);
-      toggle.current?.focus();
+      toggle.current?.focus({ preventScroll: true });
     };
 
     return () => {
@@ -543,8 +565,7 @@ export function Phone() {
 
   /**
    * Hold the demo phone. Never in place of a real one, which may be partway through something: its button is offered
-   * only while none is held, and `lend` sees to one lent to a battle, which nothing is held in place of, by taking it
-   * back over the demo once the battle ends.
+   * only while none is held or lent to a battle.
    */
   async function holdDemo() {
     setStatus(null);
@@ -552,9 +573,9 @@ export function Phone() {
     try {
       const { demoPhone } = await loadChunk(() => import('./demo-phone.js'));
 
-      // Asked again once the module is in, which a first use waits on: a phone picked in the chooser meanwhile, or
-      // taken back by a battle that ended, is real, and `hold` would close it.
-      if (phoneStore.phone === null) {
+      // Asked again once the module is in, which a first use waits on: a phone picked in the chooser meanwhile is real,
+      // and `hold` would close it, or have 📱 forget that it is in a battle.
+      if (phoneStore.phone === null && phoneStore.lent === null) {
         await phoneStore.hold(demoPhone());
       }
     } catch (e) {
@@ -600,9 +621,11 @@ export function Phone() {
       ? demo
         ? 'Using the demo phone'
         : `Connected to ${phone.name}`
-      : elsewhere !== null
-        ? `${elsewhere.name} is ${elsewhere.lent ? 'in a battle' : 'connected'} in another tab`
-        : 'No phone connected';
+      : lent !== null
+        ? `${lent.name} is in a battle`
+        : elsewhere !== null
+          ? `${elsewhere.name} is ${elsewhere.lent ? 'in a battle' : 'connected'} in another tab`
+          : 'No phone connected';
 
   return (
     <div class="menu phone" ref={root}>
@@ -613,28 +636,38 @@ export function Phone() {
         aria-expanded={open}
         aria-label={label}
         title={label}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => {
+          setOpener(null);
+
+          if (open) {
+            close();
+          } else {
+            setOpen(true);
+          }
+        }}
       >
         <span aria-hidden="true">📱</span>
         {/*
-         * A dot rather than a count, there being one phone at most: green while one is held, red while none is, and a
-         * green outline while another tab holds one.
+         * A dot rather than a count, there being one phone at most: green while one is held or lent, red while none is,
+         * and a green outline while another tab holds one.
          */}
         <span
-          class={phone ? 'phone-dot phone-held' : elsewhere ? 'phone-dot phone-elsewhere' : 'phone-dot'}
+          class={(phone ?? lent) ? 'phone-dot phone-held' : elsewhere ? 'phone-dot phone-elsewhere' : 'phone-dot'}
           aria-hidden="true"
         />
       </button>
 
       {open && (
-        <div class="menu-panel">
+        <div class={opener === null ? 'menu-panel' : 'menu-panel floating'}>
           <div class="menu-head">
-            <span>{phone ? phone.name : elsewhere ? elsewhere.name : 'No phone connected'}</span>
+            <span>{(phone ?? lent ?? elsewhere)?.name ?? 'No phone connected'}</span>
           </div>
 
           <section class="menu-section">
             {elsewhere ? (
               <p class="menu-note">{elsewhere.lent ? 'In a battle in another tab.' : 'Connected in another tab.'}</p>
+            ) : lent ? (
+              <p class="menu-note">In a battle.</p>
             ) : phone === null ? (
               <p class="menu-note">
                 {unsupported ?? 'Plug in an Android phone with USB debugging on, then connect it.'}
@@ -678,7 +711,7 @@ export function Phone() {
                       Connect
                     </button>
                   )}
-                  {!plugged && (
+                  {!plugged && lent === null && (
                     <button type="button" disabled={connecting} onClick={() => void holdDemo()}>
                       Try the demo phone
                     </button>
@@ -710,7 +743,7 @@ export function Phone() {
             )}
           </section>
 
-          <Yours held={phone} elsewhere={elsewhere !== null} />
+          <Yours held={phone} lent={lent} elsewhere={elsewhere !== null} />
         </div>
       )}
 
@@ -740,7 +773,7 @@ export function Phone() {
             Replace {pendingReplace?.previous.name}’s Pokémon with {pendingReplace?.next.name}’s?
           </h2>
           <p>
-            This file is <strong>{pendingReplace?.next.name}</strong>’s, not{' '}
+            The Pokémon just read are <strong>{pendingReplace?.next.name}</strong>’s, not{' '}
             <strong>{pendingReplace?.previous.name}</strong>’s.
           </p>
           <div class="replace-buttons">

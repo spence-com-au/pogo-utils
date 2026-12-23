@@ -156,28 +156,28 @@ export function matchesHiddenByType(
 }
 
 /**
- * Move each dismissal and seen ID held under an ID an event was renamed from onto the event's own, so a reader who hid
- * a placeholder, or saw it while an older event was still new, finds the renamed event hidden or seen too. Run ahead
- * of `settleSeen`, which persists the seen record and would otherwise forget the old ID as one the feed has dropped.
- * The dismissals are persisted only where one moved.
+ * Copy each dismissal and seen ID held under an ID an event was renamed from to the event's own, so a reader who hid a
+ * placeholder, or saw it while an older event was still new, finds the renamed event hidden or seen too. The old ID
+ * stays beside it for another browser tab whose list is from before the rename. Run ahead of `settleSeen`, which
+ * persists the seen record. The dismissals are persisted only where one was copied.
  */
 export function followRenames(prefs: Prefs, events: readonly ParsedEvent[]) {
-  let moved = false;
+  let copied = false;
 
   for (const ev of events) {
     for (const old of ev.renamedFrom) {
-      if (prefs.dismissed.delete(old)) {
+      if (prefs.dismissed.has(old) && !prefs.dismissed.has(ev.eventID)) {
         prefs.dismissed.add(ev.eventID);
-        moved = true;
+        copied = true;
       }
 
-      if (prefs.seen?.ids.delete(old)) {
+      if (prefs.seen?.ids.has(old)) {
         prefs.seen.ids.add(ev.eventID);
       }
     }
   }
 
-  if (moved) {
+  if (copied) {
     persist(prefs, 'dismissed');
   }
 }
@@ -190,22 +190,19 @@ export function followRenames(prefs: Prefs, events: readonly ParsedEvent[]) {
  * carry stamps leaves one instant and an empty list — the size of the fact, rather than of the feed.
  *
  * The fold moves `through` up to just short of the earliest stamped event still new, or to the latest stamp when none
- * is, and drops from `ids` what it now covers. IDs the feed has dropped are forgotten too, which cannot resurrect a
- * mark because every occurrence carries its own dated ID. So the list holds only events still on the page that the
- * instant cannot speak for: unstamped ones, and ones seen past an event that is still new.
+ * is, and drops from `ids` what it now covers. So the list holds only what the instant cannot speak for: unstamped
+ * events, and ones seen past an event that is still new.
  *
- * `forget` is off for events that did not arrive just now. A tab can hold the ones it opened with for days, and an ID
- * missing from those can be an event another tab has loaded and seen since, not one the feed has dropped.
+ * An ID missing from `settled` is kept, because another browser tab can still list the event: one opened after the feed
+ * gained it, or before the feed dropped or renamed it. Forgotten, it would turn new again there.
  *
  * The recurring types are left out of all of it, `isNew` never marking one: they are a fifth of the feed, so storing
  * them would turn a fifth of the record over every week to answer a question nothing asks, and leaving them unseen
- * would hold `through` back behind every Spotlight Hour. Leaving them out of `tracked` is also what drops the ones a
- * record from before this stored, the prune keeping only what `tracked` holds.
+ * would hold `through` back behind every Spotlight Hour.
  *
- * Skipped when the feed gave us nothing: seeding from an empty feed would mark the whole of the next good one new, and
- * pruning against it would forget every ID the reader had acknowledged.
+ * Skipped when the feed gave us nothing: seeding from an empty feed would mark the whole of the next good one new.
  */
-export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[], { forget = true } = {}) {
+export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[]) {
   if (settled.length === 0) {
     return;
   }
@@ -222,7 +219,7 @@ export function settleSeen(prefs: Prefs, settled: readonly ParsedEvent[], { forg
   // Never moved back: an event the old instant covered is still seen, whether or not the feed still carries it.
   const through = reached.length === 0 ? seen.through : Math.max(seen.through ?? -Infinity, ...reached);
   const known = new Set(settled.map((ev) => ev.eventID));
-  const folded = { through, ids: new Set([...seen.ids].filter((id) => !forget && !known.has(id))) };
+  const folded = { through, ids: new Set([...seen.ids].filter((id) => !known.has(id))) };
 
   for (const ev of tracked) {
     if (covers(seen, ev) && !covers(folded, ev)) {
@@ -287,9 +284,8 @@ export class EventStore extends Store {
 
   /**
    * Whether `events` came from both files. A load that lost one still draws the other, but settles nothing against it:
-   * pruning against half the events would forget every ID the reader had acknowledged in the missing file, seeding
-   * from them would mark the whole of that file new on the next good load, and folding against them would let
-   * `through` climb past a new event the missing file carries.
+   * seeding from half the events would mark the whole of the missing file new on the next good load, and folding
+   * against them would let `through` climb past a new event that file carries.
    */
   #whole = false;
 
@@ -330,6 +326,15 @@ export class EventStore extends Store {
 
     this.reloadPrefs().view = view;
     this.emit();
+  }
+
+  /** Restore a dismissed event. Its earlier IDs go too, as `followRenames` would copy the dismissal back from one. */
+  undismiss(ev: Pick<ParsedEvent, 'eventID' | 'renamedFrom'>) {
+    for (const id of [ev.eventID, ...ev.renamedFrom]) {
+      this.prefs.dismissed.delete(id);
+    }
+
+    this.commit('dismissed');
   }
 
   /** What the cards view is drawing under: the Events page's own while it is open, nothing revealed otherwise. */
@@ -410,7 +415,7 @@ export class EventStore extends Store {
   settle() {
     if (this.#whole) {
       followRenames(this.prefs, this.events);
-      settleSeen(this.prefs, this.events, { forget: false });
+      settleSeen(this.prefs, this.events);
     }
 
     this.emit();

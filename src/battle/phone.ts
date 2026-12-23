@@ -12,6 +12,7 @@ import { streamSize } from '../tools/battle/record-command.mts';
 import { Screen, type Feed } from '../tools/battle/screen.mts';
 import { Device } from '../core/adb.mts';
 import { heldShell } from '../core/browser/held-shell.js';
+import { type Image } from '../core/png.mts';
 import { touchscreen } from '../core/touchscreen.mts';
 import { feed } from './feed.js';
 
@@ -21,14 +22,15 @@ import { feed } from './feed.js';
  *
  * `failed` settles with why the phone stopped answering, where it did before `close`: its screen's recording failing or
  * its shell ending. The loop would hear of either from its next frame or touch, but a Worker that is asked for nothing
- * meanwhile would hold the phone until it was.
+ * meanwhile would hold the phone until it was. `last` is the latest frame as `frame` answers it, and goes on answering
+ * once the recording has failed.
  *
  * Its screen is watched through `watch`: WebCodecs' `feed`, or in a test one decoding with `ffmpeg`, Node having none.
  */
 export async function battlePhone(
   connection: Pick<Connection, 'transport' | 'spawn'>,
   watch: (connection: Pick<Connection, 'spawn'>, size: Size) => Feed = feed,
-): Promise<Phone & { close(): void; failed: Promise<Error> }> {
+): Promise<Phone & { close(): void; failed: Promise<Error>; last(): Image | undefined }> {
   // Shell commands through the shell held open, as `pnpm battle` sends them, and the screenshot a process of its own.
   const held = await heldShell(connection);
   const transport = { ...connection.transport, shell: held.shell };
@@ -56,7 +58,12 @@ export async function battlePhone(
     const touch = await touchscreen(transport);
     await shown.first();
 
-    return { ...phoneOf(shown, device, touch), close, failed: Promise.race([shown.failed, shellEnded]) };
+    return {
+      ...phoneOf(shown, device, touch),
+      close,
+      failed: Promise.race([shown.failed, shellEnded]),
+      last: () => shown.last?.image,
+    };
   } catch (error) {
     close();
     throw error;

@@ -8,7 +8,7 @@
  * Pokédex mode with no other edit.
  */
 
-import { fold, formNameOf, nameOf } from '../pokemon/names.js';
+import { formNameOf, nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { allOf, SHINY_HUNTING_FILTERS, WILD_SPAWN_FILTERS, type Predicate } from '../filters/narrow.js';
 import PERFECT_IV_POKEMON from '../filters/perfect-ivs.js';
@@ -52,7 +52,6 @@ export interface Entry {
   constant: string;
   dex: number;
   name: string;
-  folded: string;
   generation: number | null;
   species: Pokemon;
   variants: Variant[];
@@ -217,7 +216,6 @@ export function entryOf(constant: string, species: Pokemon): Entry {
     constant,
     dex: species.dex,
     name,
-    folded: fold(name),
     generation: generationOf(species.dex),
     species,
     variants,

@@ -69,7 +69,7 @@ export interface PendingReplace {
   next: Trainer;
 }
 
-/** What a tab tells the site's other tabs of the kept copy: a read kept in place of it, or a Forget. */
+/** What a tab tells the site's other tabs of the kept copy: another kept in place of it, or a Forget. */
 export type KeptNotice = { type: 'kept' } | { type: 'forgot' };
 
 /** What is used of a BroadcastChannel, so a test can pass its own. */
@@ -148,11 +148,11 @@ export class InventoryStore extends Store {
     this.#phones = phones;
 
     phones.subscribe(() => {
-      const { phone } = phones;
+      const { phone, lent } = phones;
 
       if (phone !== null && phone.serial !== this.#serial) {
         void this.read(phone);
-      } else if (phone === null && this.#serial === DEMO_SERIAL) {
+      } else if (phone === null && lent === null && this.#serial === DEMO_SERIAL) {
         // The demo's made-up rows go with the demo phone, but any real export the reader had kept before trying the
         // demo is restored from IndexedDB — a Forget would take it too, which the demo was never supposed to do.
         this.#dropDemo();
@@ -169,8 +169,8 @@ export class InventoryStore extends Store {
       return;
     }
 
-    // The demo's made-up rows go with the demo phone even when another takes its place in one step, as a battle handing
-    // a phone back over the demo does, so a read that fails falls back to the kept copy rather than leaving them.
+    // The demo's made-up rows go with the demo phone even when another takes its place in one step, as one connected
+    // during its battle does, so a read that fails falls back to the kept copy rather than leaving them.
     if (this.#serial === DEMO_SERIAL && phone.serial !== DEMO_SERIAL) {
       this.#blank();
     }
@@ -208,6 +208,15 @@ export class InventoryStore extends Store {
     } else if (!demo && this.status.state !== 'reading' && this.pendingReplace === null) {
       void this.restore();
     }
+  }
+
+  /**
+   * A site backup was restored in this tab, which may have replaced the kept copy: reads it again here, and tells the
+   * other tabs to. They answer with `restore`, which tells nobody, so no two tabs go on telling each other.
+   */
+  async restored(): Promise<void> {
+    this.#channel?.postMessage({ type: 'kept' });
+    await this.restore();
   }
 
   /**

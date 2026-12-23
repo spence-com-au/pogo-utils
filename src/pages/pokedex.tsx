@@ -9,7 +9,7 @@
  * What is chosen lives in the fragment, as on the search page, so a filtered view or an open species is a link.
  */
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { CATEGORIES, ENTRIES, HUNTS, numbered, tileNumber, type Entry } from '../pokedex/entries.js';
 import { spriteOf, typeIcon, type Icons } from '../pokedex/icons.js';
@@ -27,6 +27,7 @@ import {
   type State,
 } from '../pokedex/state.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
+import { isComposingKey, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
 import { fetchOk } from '../core/fetch-ok.mts';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
@@ -368,13 +369,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   // A link pasted into the address bar of a page already open changes the fragment without reloading; the shell hands
   // the new query down, and reading it here is what stops the controls describing the previous visit.
-  useEffect(() => {
+  useLayoutEffect(() => {
     setState(fromFragment(fragment));
   }, [fragment]);
 
   // Keyed on the fragment for the reason the search page's is: on the render a link arrives on, the state is still the
   // previous visit's, and writing it back would overwrite the link the reader had just pasted.
-  useEffect(() => {
+  useLayoutEffect(() => {
     replaceQuery('pokedex', mine);
   }, [mine]);
 
@@ -557,7 +558,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           </button>
           <span class="middle">
             {/* Read in the phone panel, which this opens; the tag counts what the grid shows of it once it is read. */}
-            <button type="button" class="round mine" onClick={openPhonePanel}>
+            <button type="button" class="round mine" onClick={(event) => openPhonePanel(event.currentTarget)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
@@ -618,6 +619,15 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
               aria-label="Name or dex number"
               value={state.q}
               onInput={(event) => setState((was) => ({ ...was, q: event.currentTarget.value }))}
+
+              // Escape would empty the box and leave the sheet open, as a browser does with a search box. Either key
+              // may be the one that ends a word being composed.
+              onKeyDown={(event) => {
+                if ((event.key === 'Enter' || event.key === 'Escape') && !isComposingKey(event)) {
+                  event.preventDefault();
+                  searchRef.current?.close();
+                }
+              }}
             />
             <select
               aria-label="In Pokémon GO"
@@ -752,13 +762,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         ref={dialogRef}
         class="detail"
         aria-labelledby="detailName"
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowLeft') {
-            step(-1);
-          } else if (event.key === 'ArrowRight') {
-            step(1);
-          }
-        }}
+        onKeyDown={(event) => stepByArrow(event, step)}
 
         // A click on the backdrop lands on the dialog itself rather than on anything inside it, which is the one way to
         // tell the two apart without a wrapper element.

@@ -11,7 +11,7 @@
  */
 
 import { type ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useSession, session, type Told } from '../battle/session.js';
 import { DEMO_BATTLE } from '../generated.js';
@@ -144,14 +144,15 @@ function draw(canvas: HTMLCanvasElement, { width, height, data }: Image) {
 }
 
 /**
- * The phone's screen on a canvas while a run goes on, and its last frame once it is over. Frames are asked for by
- * animation frame, which a hidden page is given none of, so a page out of sight asks the Worker for nothing while its
- * run plays on, and asks again once it is looked at.
+ * The phone's screen on a canvas while a run goes on, and its last frame once it is over, whichever page was open as it
+ * ended. Frames are asked for by animation frame, which a hidden page is given none of, so a page out of sight asks the
+ * Worker for nothing while its run plays on, and asks again once it is looked at.
  */
 function Phone() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { phase } = session;
-  const run = phase.kind === 'running' ? phase.run : null;
+  const run = 'run' in phase ? phase.run : undefined;
+  const over = phase.kind === 'over';
 
   useEffect(() => {
     if (!run) {
@@ -161,7 +162,9 @@ function Phone() {
     let asking = false;
     let askedAt = -Infinity;
     let next = requestAnimationFrame(function look(now) {
-      next = requestAnimationFrame(look);
+      if (!over) {
+        next = requestAnimationFrame(look);
+      }
 
       if (asking || now - askedAt < PICTURE_MS) {
         return;
@@ -180,7 +183,7 @@ function Phone() {
     });
 
     return () => cancelAnimationFrame(next);
-  }, [run]);
+  }, [run, over]);
 
   return <canvas class="screen" ref={canvas} width={9} height={19} aria-label="The phone’s screen" />;
 }
@@ -304,14 +307,13 @@ export default function BattlePage({ query: fragment }: { query: string }) {
   const mine = toFragment(fields);
 
   // A link or Back from one form to another hands the page a new query rather than building it again.
-  useEffect(() => {
+  useLayoutEffect(() => {
     setFields(arrived(fragment, running));
-    setRefused(null);
   }, [fragment]);
 
   // Keyed on the fragment for the reason the Pokédex page's is: on the render a link arrives on, the fields are still
   // the previous visit's.
-  useEffect(() => {
+  useLayoutEffect(() => {
     replaceQuery('battle', mine);
   }, [mine]);
 
@@ -324,6 +326,11 @@ export default function BattlePage({ query: fragment }: { query: string }) {
       ? { ...fields, mode: 'training', leader: DEMO_BATTLE.leader, league: DEMO_BATTLE.league }
       : fields;
   const recorded = demo && !busy ? 'The demo phone only plays its recorded battle' : undefined;
+
+  // A refusal is of the form as it was when Start was pressed, so any change to the form takes it down. A layout
+  // effect, as an ordinary one waits for a paint and could then take down the refusal of an Enter right behind the last
+  // keystroke.
+  useLayoutEffect(() => setRefused(null), [toFragment(shown)]);
 
   const field = (name: keyof Fields) => (event: Event) =>
     setFields({ ...fields, [name]: (event.currentTarget as HTMLInputElement | HTMLSelectElement).value });
@@ -338,7 +345,6 @@ export default function BattlePage({ query: fragment }: { query: string }) {
       return;
     }
 
-    setRefused(null);
     void session.start(phoneStore, options);
   }
 
@@ -469,6 +475,13 @@ export default function BattlePage({ query: fragment }: { query: string }) {
         <p class={phase.kind === 'over' && phase.failed ? 'status err' : 'status'} role="status">
           {phase.kind === 'over' ? phase.lines.map((line) => <span key={line}>{line}</span>) : state}
         </p>
+
+        {/* Start cannot be pressed with no phone held, and how the last run ended does not say so. */}
+        {phase.kind === 'over' && phone === null && (
+          <p class="status" role="status">
+            {state}
+          </p>
+        )}
 
         {phase.kind !== 'idle' && phase.kind !== 'connecting' && (
           <div class="arena">

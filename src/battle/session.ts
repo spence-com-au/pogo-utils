@@ -24,8 +24,9 @@ export type Phase =
   | { kind: 'connecting'; message: string }
   | { kind: 'running'; run: Run; stopping: boolean }
 
-  // How it ended, in lines: how the battles went, `Stopped.`, or why it failed where `failed`.
-  | { kind: 'over'; lines: string[]; failed: boolean };
+  // How it ended, in lines: how the battles went, `Stopped.`, or why it failed where `failed`. With the run, where one
+  // began, for the phone's last frame.
+  | { kind: 'over'; lines: string[]; failed: boolean; run?: Run };
 
 /** Events kept, the oldest let go: far more than the tab shows, as `live` keeps more than a terminal is tall. */
 const KEPT = 1_000;
@@ -72,7 +73,8 @@ export class Session extends Store {
     let run: Run;
 
     try {
-      const { data, icons, typeIcons, meta, pvpoke } = await loadBattle(mode.mode === 'gbl' ? mode.league : null);
+      const league = mode.mode === 'gbl' ? mode.league : null;
+      const { data, icons, typeIcons, meta, pvpoke } = await loadBattle(league, (line) => this.#report.event(line));
 
       this.#set({ kind: 'connecting', message: 'Starting the battle and waiting for the phone’s screen…' });
 
@@ -90,9 +92,9 @@ export class Session extends Store {
 
     try {
       const tally = await run.ended;
-      this.#set({ kind: 'over', lines: tally ? ending(tally, count) : ['Stopped.'], failed: false });
+      this.#set({ kind: 'over', lines: tally ? ending(tally, count) : ['Stopped.'], failed: false, run });
     } catch (error) {
-      this.#set({ kind: 'over', lines: [said(error)], failed: true });
+      this.#set({ kind: 'over', lines: [said(error)], failed: true, run });
     }
   }
 

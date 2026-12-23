@@ -13,6 +13,7 @@ import {
   finished,
   hint,
   joined,
+  joinerFor,
   keptBy,
   offers,
   ownedBy,
@@ -21,6 +22,7 @@ import {
   restOf,
   startsClause,
   stepped,
+  stillJoins,
   tabbed,
   taken,
   tints,
@@ -28,7 +30,7 @@ import {
   type Completion,
   type Owned,
 } from './complete.js';
-import { read } from './parse.js';
+import { PUNCTUATION, read } from './parse.js';
 import { SPECIES_NAMES } from './species.js';
 import { CATEGORIES, RANGES, TERMS_BY_ID } from './terms.js';
 import { arranged, isGroup, leafText } from './tree.js';
@@ -229,7 +231,7 @@ test('no two rows share a kind and a label, which is what the list tells them ap
    * Not what they write: the HP range and the HP IV range both write `hp`, the one with the caret after it and the
    * other before. A pair the page keys two rows alike by would draw one of them in the other's place.
    */
-  for (const rows of [...['', 'hp', 'dra', 'bud', 'a'].map(completions), catalogue()]) {
+  for (const rows of [...['', 'hp', 'dra', 'bud', 'a'].map((typed) => completions(typed)), catalogue()]) {
     const keys = rows.map((row) => `${row.kind}:${row.label}`);
 
     expect(keys.filter((key, at) => keys.indexOf(key) !== at)).toEqual([]);
@@ -320,6 +322,24 @@ test('a move slot is found by what it is called', () => {
   expect(writes('@')).toEqual(expect.arrayContaining(['@special', '@3move', '@fire']));
   expect(writes('@4')).toEqual(['@4']);
   expect(browse('Move slots').map((row) => row.writes)).toEqual(['', '@1', '@2', '@3', '@4']);
+});
+
+test('a word behind a `#` is offered the export’s tags, and one behind any mark but `+` no species', () => {
+  const owned: Owned = { tag: ['Keepers', 'Remote Trade', 'PvP:Great'] };
+  const written = (text: string) => everyAt(text, owned).map((row) => row.writes);
+
+  expect(everyAt('#ke|', owned)).toEqual([{ writes: '#Keepers', label: 'Keepers', kind: 'Tag', note: 'Tag' }]);
+  expect(take('shiny & !#ke|', '#Keepers', owned)).toBe('shiny & !#Keepers|');
+
+  // A tag's punctuation is written as a space, and the tag that is a term is offered as the term alone.
+  expect(written('#pvp|')).toEqual(['#PvP Great']);
+  expect(written('#|')).toEqual(['#', '#remote trade', '#Keepers', '#PvP Great']);
+
+  // With no export open there is nothing to offer, and no Pokémon is offered in its place.
+  expect(writes('#ke')).toEqual([]);
+  expect(writes('@hyd')).toEqual([]);
+  expect(writes('<dra')).toEqual(['<dragon']);
+  expect(writes('>dra')).toEqual(['>dragon']);
 });
 
 test('a family row says what it adds to the species', () => {
@@ -477,6 +497,8 @@ test('an atom’s row carries its own label, sits with what it reads with, and s
   const help = (name: string) => ATOMS.get(name)?.help;
 
   expect(help('costume')).toMatch(/part of a name/);
+  expect(help('filter')).toMatch(/whole name/);
+  expect(help('filter')).not.toMatch(/part of a name/);
   expect(help('tag')).toMatch(/start of one/);
   expect(help('iv')).toMatch(/0 to 45/);
   expect(help('attack')).toMatch(/0 to 15/);
@@ -951,6 +973,63 @@ test('a word with a joiner writes it in front of the row taken, and leaves the c
   });
 });
 
+test('a term typed or pasted after a finished search has an `&` put in front of it', () => {
+  // After a term, a range with its number, an atom and a group.
+  expect(joinerFor('shiny', 'p')).toBe(' & ');
+  expect(joinerFor('4*', 'p')).toBe(' & ');
+  expect(joinerFor('cp1500', 's')).toBe(' & ');
+  expect(joinerFor('nickname(bob)', 'p')).toBe(' & ');
+  expect(joinerFor('(shiny, lucky)', 'p')).toBe(' & ');
+  expect(joinerFor('shiny', 'cp1000-1500&pikachu,raichu')).toBe(' & ');
+  expect(joinerFor('shiny', '4')).toBe(' & ');
+
+  // A name is finished only where it is a whole species, or the letter may be the next of it.
+  expect(joinerFor('shiny & pikachu', 's')).toBe(' & ');
+  expect(joinerFor('+pikachu', 's')).toBe(' & ');
+  expect(joinerFor('Mr. Mime', 's')).toBe(' & ');
+  expect(joinerFor('pika', 'c')).toBe('');
+  expect(joinerFor('#pikachu', 's')).toBe('');
+  expect(joinerFor('species(pi', 'k')).toBe('');
+});
+
+test('a digit after a number or an open range goes on with it, where a letter starts a term', () => {
+  expect(joinerFor('cp1500-', '2')).toBe('');
+  expect(joinerFor('cp1500-', '2000')).toBe('');
+  expect(joinerFor('cp150', '0')).toBe('');
+  expect(joinerFor('cp1500', '-')).toBe('');
+  expect(joinerFor('cp1500-', 's')).toBe(' & ');
+});
+
+test('punctuation typed after a finished search has nothing put in front of it', () => {
+  for (const first of [...Object.keys(PUNCTUATION), '-']) {
+    expect(joinerFor('shiny', first)).toBe('');
+    expect(joinerFor('shiny', ` ${first}pikachu`)).toBe('');
+  }
+
+  // Nor does anything after an `&` or a bracket already there, or in an empty box.
+  expect(joinerFor('shiny &', 'p')).toBe('');
+  expect(joinerFor('shiny & (', 'p')).toBe('');
+  expect(joinerFor('', 'p')).toBe('');
+});
+
+test('an `&` put in goes by the spaces typed around it, and waits for what comes after them', () => {
+  expect(joinerFor('shiny', ' pikachu')).toBe(' &');
+  expect(joinerFor('shiny ', 'p')).toBe('& ');
+  expect(joinerFor('shiny', ' ')).toBe('');
+
+  const word = { start: 5, end: 5, typed: '', joiner: ' & ' };
+
+  expect(stillJoins(word, 'shiny ', 6)).toBe('& ');
+  expect(stillJoins(word, 'shiny  | group by family', 6)).toBe('& ');
+  expect(stillJoins({ ...word, start: 6, end: 6, joiner: '& ' }, 'shiny  ', 7)).toBe('& ');
+
+  // Nor after anything else typed, a letter taken out or a word that was waiting for nothing.
+  expect(stillJoins(word, 'shiny,', 6)).toBe('');
+  expect(stillJoins(word, 'shin', 4)).toBe('');
+  expect(stillJoins({ start: 0, end: 5, typed: 'shiny' }, 'shiny ', 6)).toBe('');
+  expect(stillJoins(null, 'shiny ', 6)).toBe('');
+});
+
 test('each word is tinted by what it reads as, its category’s hue for a term', () => {
   const text = 'shiny & !fire,pikachu & cp1500- & costume(gofest)';
   const hue = (id: string) => CATEGORIES.find((category) => category.terms.some((term) => term.id === id))?.hue;
@@ -1249,6 +1328,7 @@ test('an atom whose quote is open is offered only the names in quotes, and a fil
   expect(everyAt('form("|', owned).map((row) => row.writes)).toEqual(['"A")', '"Alola")', '"R")']);
   expect(everyAt('form("al|', owned).map((row) => row.label)).toEqual(['Only "Alola"']);
   expect(take('form("al|', '"Alola")', owned)).toBe('form("Alola")|');
+  expect(everyAt('form(“al|', owned)).toEqual(everyAt('form("al|', owned));
 
   expect(everyAt('filter(|', { filter: ['Nundo', 'Nundo 2'] } as Owned).some(isExact)).toBe(false);
 });
@@ -1283,6 +1363,7 @@ test('a name with a quote at either end is offered without it, so its plain row 
   const owned: Owned = { nickname: ['"Ace', '"Ace"', '"Ace" Jr'] };
 
   expect(everyAt('nickname(|', owned).map((row) => row.writes)).toEqual(['Ace)', '"Ace")', 'Ace" Jr)']);
+  expect(everyAt('nickname(|', { nickname: ['“Ace”'] }).map((row) => row.writes)).toEqual(['Ace)']);
 
   for (const row of everyAt('nickname(|', owned)) {
     expect({ writes: row.writes, error: read(`nickname(${row.writes}`).error }).toEqual({

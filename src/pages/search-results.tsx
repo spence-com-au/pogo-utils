@@ -17,18 +17,19 @@
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Fragment, type VNode } from 'preact';
+import { Fragment, type TargetedKeyboardEvent, type VNode } from 'preact';
 
 import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
-import { copyText, copyWhenReady } from '../dom.js';
+import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { useInventory } from '../inventory-store.js';
+import { usePhone } from '../phone-store.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import { cardLabel, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
@@ -482,6 +483,73 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
 }
 
 /**
+ * The **+** and the list of orders it opens, which shuts as the Group list does and once one is pressed. The arrow keys
+ * go round the **+** and the orders, as they do in a list the browser draws, and Escape goes back to the **+**.
+ */
+function Adding({
+  says,
+  orders,
+  onAdd,
+}: {
+  says: string;
+  orders: readonly { id: Sort; label: string }[];
+  onAdd: (by: Sort) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useDismiss(open, () => setOpen(false), rootRef);
+
+  function onKeyDown(event: TargetedKeyboardEvent<HTMLDivElement>) {
+    const buttons = [...event.currentTarget.querySelectorAll('button')];
+    const at = buttons.findIndex((button) => button === event.target);
+    const places: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Escape: 0 };
+    const to = places[event.key];
+
+    if (open && to !== undefined) {
+      event.preventDefault();
+      buttons.at(to % buttons.length)?.focus();
+    }
+  }
+
+  /**
+   * An order pressed leaves the list, so the focus moves to the **+**, or to the key before it where that was the last
+   * order and the **+** goes too.
+   */
+  function add(by: Sort) {
+    const next = orders.length > 1 ? rootRef.current : rootRef.current?.previousElementSibling;
+
+    next?.querySelector('button')?.focus();
+    setOpen(false);
+    onAdd(by);
+  }
+
+  return (
+    <div ref={rootRef} onKeyDown={onKeyDown}>
+      <button
+        type="button"
+        class="add-key"
+        aria-label={says}
+        title={says}
+        aria-expanded={open}
+        aria-controls="sortOrders"
+        onClick={() => setOpen((was) => !was)}
+      >
+        +
+      </button>
+      <fieldset id="sortOrders" class="sort-orders" hidden={!open}>
+        <legend>{says}</legend>
+        {orders.map(({ id, label }) => (
+          <button key={id} type="button" onClick={() => add(id)}>
+            {label}
+          </button>
+        ))}
+      </fieldset>
+    </div>
+  );
+}
+
+/**
  * The sort as a row of pills beside the Group button, one to each key, in the order they apply: each key after the
  * first orders only what the keys before it leave level. Pressing a pill turns its key the other way, its arrow showing
  * which, and its ✕ takes it off, but for the default Recent, where there is nothing to take off. **+** adds a key from
@@ -498,7 +566,6 @@ function Sorting({
 }) {
   const unused = SORTS.filter(({ id }) => (grouped || id !== 'count') && !sort.some(({ by }) => by === id));
   const fresh = isDefaultSort(sort);
-  const adding = fresh ? 'Sort by' : 'Then sort by';
 
   return (
     <div class="sorting" role="group" aria-labelledby="sortLabel">
@@ -539,22 +606,7 @@ function Sorting({
         );
       })}
       {unused.length > 0 && (
-        <select
-          class="add-key"
-          aria-label={adding}
-          title={adding}
-          value=""
-          onChange={(event) => onSort(withKey(sort, event.currentTarget.value as Sort))}
-        >
-          <option value="" disabled hidden>
-            +
-          </option>
-          {unused.map(({ id, label }) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <Adding says={fresh ? 'Sort by' : 'Then sort by'} orders={unused} onAdd={(by) => onSort(withKey(sort, by))} />
       )}
     </div>
   );
@@ -886,6 +938,7 @@ export function Results({
   folded,
   onFold,
   local,
+  canCopy,
   data,
   judge,
 }: {
@@ -902,12 +955,16 @@ export function Results({
    * results group is offered one whatever the search holds.
    */
   local: boolean;
+
+  /** Whether Copy is on, and so whether to send the reader to the game with the search. */
+  canCopy: boolean;
   onGroup: (group: GroupField[]) => void;
   onSort: (sort: SortKey[]) => void;
   folded: boolean;
   onFold: () => void;
 }) {
   const { rows, status } = useInventory();
+  const phone = usePhone();
   const [icons, setIcons] = useState<Icons>({});
   const { group, sort } = view;
   const grouped = group.length > 0;
@@ -1143,9 +1200,16 @@ export function Results({
     return (
       <section class="results" aria-label="Your Pokémon">
         <p class="empty">
-          {status.state === 'reading' || held
-            ? 'Reading your Pokémon…'
-            : 'No export open yet. Connect your phone or open your PGSharp export with 📱 in the top bar to see which of your Pokémon match.'}
+          {status.state === 'reading' || held ? (
+            'Reading your Pokémon…'
+          ) : phone ? (
+            'No export open yet. Press Refresh in 📱 in the top bar to read your Pokémon from the phone.'
+          ) : (
+            <>
+              No export open yet. Connect your phone or open your PGSharp export with 📱 in the top bar to see which of
+              your Pokémon match.
+            </>
+          )}
         </p>
       </section>
     );
@@ -1163,7 +1227,7 @@ export function Results({
             Can't check <Unchecked terms={found.unchecked} /> against your export
           </h2>
         </div>
-        <p class="empty">Run this search in the game instead.</p>
+        {canCopy && <p class="empty">Run this search in the game instead.</p>}
       </section>
     );
   }
@@ -1208,15 +1272,15 @@ export function Results({
 
       {/*
        * The Pokémon the game data does not know yet, which the search could not judge and the cards leave out. Said
-       * outside the fold, since a reader counting on the cards needs it whether or not they are shown. A search the
-       * game cannot read is not sent there, and the stand-in finds the cards alone, so neither finds them.
+       * outside the fold, since a reader counting on the cards needs it whether or not they are shown. A search Copy is
+       * off for is not sent to the game, and the stand-in finds the cards alone, so neither finds them.
        */}
       {found.unknown.length > 0 && (
         <p class="empty">
           Not checked: {counted(found.unknown.length)} the site doesn't know yet.{' '}
-          {local
-            ? `${found.unknown.length === 1 ? "It isn't" : "They aren't"} among these.`
-            : `Run this search in the game to include ${found.unknown.length === 1 ? 'it' : 'them'}.`}
+          {canCopy
+            ? `Run this search in the game to include ${found.unknown.length === 1 ? 'it' : 'them'}.`
+            : `${found.unknown.length === 1 ? "It isn't" : "They aren't"} among these.`}
         </p>
       )}
 
@@ -1303,13 +1367,7 @@ export function Results({
         ref={dialogRef}
         class="modal mon-detail"
         aria-labelledby="monName"
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowLeft') {
-            step(-1);
-          } else if (event.key === 'ArrowRight') {
-            step(1);
-          }
-        }}
+        onKeyDown={(event) => stepByArrow(event, step)}
 
         // A click on the backdrop lands on the dialog itself, but so does one on the gaps between the dialog's own
         // parts, and on a phone the blank foot of a short entry. Only one outside the dialog's box is the backdrop.

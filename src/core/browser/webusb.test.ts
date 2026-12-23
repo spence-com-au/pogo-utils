@@ -19,12 +19,15 @@ const mocks = vi.hoisted(() => ({
     shellProtocol?: { spawnWait: Mock; spawn: Mock };
     noneProtocol: { spawnWait: Mock };
   },
+  close: vi.fn(),
+  disconnected: new Promise<void>(() => undefined),
 }));
 
 vi.mock('@yume-chan/adb', () => ({
   Adb: class {
     subprocess = mocks.subprocess;
-    disconnected = new Promise<void>(() => undefined);
+    close = mocks.close;
+    disconnected = mocks.disconnected;
   },
   AdbDaemonTransport: { authenticate: mocks.authenticate },
 }));
@@ -259,6 +262,27 @@ test('a phone left unanswered is closed after 60s, failing the connect, and an a
   } finally {
     vi.useRealTimers();
   }
+});
+
+test.for(['closed', 'unplugged'])('closing a phone answers only once its connection is over, %s', async (ended) => {
+  let end = () => {};
+
+  mocks.close.mockResolvedValue(undefined);
+  mocks.disconnected = new Promise((resolve, reject) => {
+    end = ended === 'closed' ? resolve : () => reject(new Error('the phone was unplugged'));
+  });
+
+  const { close } = await phone({ noneProtocol: { spawnWait: vi.fn() } });
+  const closed = vi.fn();
+  const closing = close().then(closed);
+
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(mocks.close).toHaveBeenCalledOnce();
+  expect(closed, 'while the device is still closing').not.toHaveBeenCalled();
+
+  end();
+  await closing;
+  expect(closed).toHaveBeenCalledOnce();
 });
 
 test('a phone with no shell protocol runs a command through the old one, its status printed and cut back off', async () => {
