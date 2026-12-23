@@ -411,7 +411,16 @@ export class EventStore extends Store {
 
   /** The feed once per document: a load in flight or already landed answers, and only a failed one is tried again. */
   ensureLoaded(): Promise<void> {
-    return this.#inflight ?? (this.generation > 0 ? Promise.resolve() : this.load());
+    return this.#inflight ?? (this.generation > 0 && this.failed === null ? Promise.resolve() : this.load());
+  }
+
+  /**
+   * Try a failed load again now that the connection may be back. A load still in flight may have started without one,
+   * so how it ends is waited for, where `ensureLoaded` would hand back its failure as the answer.
+   */
+  async retry() {
+    await this.#inflight;
+    await this.ensureLoaded();
   }
 
   async #fetch() {
@@ -425,7 +434,7 @@ export class EventStore extends Store {
     /*
      * The events already loaded are kept rather than emptied. Every tab's notifications read them, so a refetch that
      * fails — offline, say — would otherwise drop each tab's count to nothing, which reads as "nothing new" rather
-     * than as a failure. The Events page says the load failed and draws none of them meanwhile.
+     * than as a failure. The Events page goes on drawing them too, under a line saying they could not be refreshed.
      */
     if (feed.status === 'rejected' && local.status === 'rejected') {
       this.failed = said(feed.reason);

@@ -473,6 +473,40 @@ test('a first load that failed is tried again by the next ensureLoaded', async (
   expect(fetchList).toHaveBeenCalledTimes(2);
 });
 
+/** What the Events page asks for as the connection comes back, and what opening it again asks for. */
+test.each(['retry', 'ensureLoaded'] as const)(
+  '%s tries a failed refetch again, and not a load that worked',
+  async (ask) => {
+    const { store, fetchList } = storeOver([feedEvent('a')]);
+
+    await store.load();
+    await store[ask]();
+    expect(fetchList).toHaveBeenCalledTimes(2);
+
+    fetchList.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+    await store.load();
+    expect(store.failed).toBe('offline');
+
+    await store[ask]();
+    expect(store.failed).toBeNull();
+    expect(fetchList).toHaveBeenCalledTimes(6);
+  },
+);
+
+/** The connection can come back while a load that started without it is still on its way to failing. */
+test('a retry waits for the load in flight, and tries again only if that fails', async () => {
+  const { store, fetchList } = storeOver([feedEvent('a')]);
+
+  fetchList.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+  await Promise.all([store.load(), store.retry(), store.retry()]);
+
+  expect(store.failed).toBeNull();
+  expect(fetchList).toHaveBeenCalledTimes(4);
+
+  await Promise.all([store.load(), store.retry()]);
+  expect(fetchList).toHaveBeenCalledTimes(6);
+});
+
 test('reloading the preferences keeps the object every reader holds', () => {
   const store = new EventStore(async () => []);
   const held = store.prefs;
