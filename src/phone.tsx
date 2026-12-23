@@ -562,7 +562,7 @@ export function Phone() {
       const { demoPhone } = await loadChunk(() => import('./demo-phone.js'));
 
       // Asked again once the module is in, which a first use waits on: a phone picked in the chooser meanwhile is real,
-      // and `hold` would close it.
+      // and `hold` would close it, or have 📱 forget that it is in a battle.
       if (phoneStore.phone === null && phoneStore.lent === null) {
         await phoneStore.hold(demoPhone());
       }

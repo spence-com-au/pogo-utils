@@ -966,9 +966,9 @@ test('a kept record saved before the trainer field still prompts, re-parsed to f
 });
 
 test('declining over demo rows restores the kept copy rather than leaving the demo rows on screen', async () => {
-  // Alice kept, the demo takes the panel over without clearing the kept copy, and Bob takes the panel over from the
-  // demo without going through null (the path `PhoneStore.hold` takes when a battle hands a phone back). The declined
-  // Bob read must fall back to Alice's rows, not leave the demo's on screen.
+  // Alice kept, the demo takes the panel over without clearing the kept copy, and Bob takes the panel over straight
+  // from the demo, as a phone connected during the demo's battle does. The declined Bob read must fall back to Alice's
+  // rows, not leave the demo's on screen.
   parsed({ alice: 'Alice', bob: 'Bob' });
   mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) => {
     const name = snapshot.account?.name;
