@@ -457,6 +457,10 @@ body[data-page='map'] {
     transition:
       opacity 0.18s,
       transform 0.18s;
+
+    /* With no width set, `left: 50%` leaves a box only the half of the map to the right of it. */
+    width: max-content;
+    max-width: calc(100% - 24px);
   }
 
   #toast.show {
@@ -492,7 +496,8 @@ body[data-page='map'] {
     top: 12px;
     left: 50%;
     transform: translateX(-50%);
-    max-width: 620px;
+    width: max-content;
+    max-width: min(620px, 100% - 24px);
 
     /* A rejected-file list can run long; keep it inside the map. */
     max-height: calc(100% - 24px);
