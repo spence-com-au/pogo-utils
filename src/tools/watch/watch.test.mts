@@ -476,6 +476,13 @@ test("a publish goes to the ntfy server's own root, a subpath and all", () => {
   expect(String(publishUrl('https://example.com/ntfy/'))).toBe('https://example.com/ntfy/');
 });
 
+test.each(['ntfy.example.com', '127.0.0.1:8080', 'localhost:8080', 'ntfy.example.com:8080', 'ftp://ntfy.example.com'])(
+  'a publish has nowhere to go on %s, which is no web address',
+  (server) => {
+    expect(() => publishUrl(server)).toThrow();
+  },
+);
+
 /**
  * A server need not send a reason phrase with its status, and over HTTP/2 has none to send, so the status a publish was
  * refused with can be the bare number, which then ends the failure rather than a space after it.

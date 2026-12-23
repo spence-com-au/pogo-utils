@@ -103,7 +103,7 @@ if (ntfy) {
   try {
     publishUrl(ntfy.server);
   } catch {
-    fail(`NTFY_SERVER is not a URL: ${ntfy.server}`);
+    fail(`NTFY_SERVER is not an http:// or https:// URL: ${ntfy.server}`);
   }
 }
 
