@@ -327,9 +327,9 @@ wheel for fifteen and no more, so the operator in each term's label tells the ro
 its group in words: `Weak to: Fire`.
 
 Two shapes the catalogue cannot hold are typed as they are: a move behind `@` and its slot, `@3crunch`, for which the
-completions offer the four slots, and a tag behind `#`, where only the reader knows what they called theirs. The game's
-own priority is what lets one mark serve the whole `@` family — a type is read before a move of the same name — and it
-is also the catch, so the move Psychic answers to `@psychi`. The one tag the game names itself is the exception to the
+completions offer the four slots, and a tag behind `#`, for which they offer the tags in the open export. The game's own
+priority is what lets one mark serve the whole `@` family — a type is read before a move of the same name — and it is
+also the catch, so the move Psychic answers to `@psychi`. The one tag the game names itself is the exception to the
 second: the Remote Trade tag it makes for trading with Forever Friends is a term, which writes `#remote trade` and reads
 the bare `remote trade` as well. A pill holding either shape, or a family behind `+`, says in words what its mark asks
 for, as a type's pill does: `@3crunch` reads `Second charged move: crunch`, `#keepers` reads `Tag: keepers` and `+eevee`
@@ -390,10 +390,10 @@ link carries the arrangement, and the text seeds from it on the way in.
 While the reader types, [`src/search/complete.ts`](src/search/complete.ts) tints each word by what it reads as — a term
 in its category's hue, a span in blue, a name in grey — and offers the word at the caret whatever it could become: the
 terms whose label, word or alias it matches, each range by its phrase, each atom empty with the caret between its
-brackets, each named level, the move slots, and the species, the first of them with its family. That list is eight rows
-at most, with each row's kind beside it, so a reader who has not found theirs types on rather than reads on. A word not
-yet started is offered the catalogue's kinds instead — Status, Type, Ranges and the rest — each opening its own rows,
-which is how a reader who does not know what to type finds out what there is.
+brackets, each named level, the move slots, the open export's tags behind a `#`, and the species, the first of them with
+its family. That list is eight rows at most, with each row's kind beside it, so a reader who has not found theirs types
+on rather than reads on. A word not yet started is offered the catalogue's kinds instead — Status, Type, Ranges and the
+rest — each opening its own rows, which is how a reader who does not know what to type finds out what there is.
 
 Between an atom's brackets the box offers its value: the species for `species(…)`, every filter's name for `filter(…)`,
 and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` and `ball(…)` the names in the open export, the one

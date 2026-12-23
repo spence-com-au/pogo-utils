@@ -231,7 +231,7 @@ test('no two rows share a kind and a label, which is what the list tells them ap
    * Not what they write: the HP range and the HP IV range both write `hp`, the one with the caret after it and the
    * other before. A pair the page keys two rows alike by would draw one of them in the other's place.
    */
-  for (const rows of [...['', 'hp', 'dra', 'bud', 'a'].map(completions), catalogue()]) {
+  for (const rows of [...['', 'hp', 'dra', 'bud', 'a'].map((typed) => completions(typed)), catalogue()]) {
     const keys = rows.map((row) => `${row.kind}:${row.label}`);
 
     expect(keys.filter((key, at) => keys.indexOf(key) !== at)).toEqual([]);
@@ -322,6 +322,24 @@ test('a move slot is found by what it is called', () => {
   expect(writes('@')).toEqual(expect.arrayContaining(['@special', '@3move', '@fire']));
   expect(writes('@4')).toEqual(['@4']);
   expect(browse('Move slots').map((row) => row.writes)).toEqual(['', '@1', '@2', '@3', '@4']);
+});
+
+test('a word behind a `#` is offered the export’s tags, and one behind any mark but `+` no species', () => {
+  const owned: Owned = { tag: ['Keepers', 'Remote Trade', 'PvP:Great'] };
+  const written = (text: string) => everyAt(text, owned).map((row) => row.writes);
+
+  expect(everyAt('#ke|', owned)).toEqual([{ writes: '#Keepers', label: 'Keepers', kind: 'Tag', note: 'Tag' }]);
+  expect(take('shiny & !#ke|', '#Keepers', owned)).toBe('shiny & !#Keepers|');
+
+  // A tag's punctuation is written as a space, and the tag that is a term is offered as the term alone.
+  expect(written('#pvp|')).toEqual(['#PvP Great']);
+  expect(written('#|')).toEqual(['#', '#remote trade', '#Keepers', '#PvP Great']);
+
+  // With no export open there is nothing to offer, and no Pokémon is offered in its place.
+  expect(writes('#ke')).toEqual([]);
+  expect(writes('@hyd')).toEqual([]);
+  expect(writes('<dra')).toEqual(['<dragon']);
+  expect(writes('>dra')).toEqual(['>dragon']);
 });
 
 test('a family row says what it adds to the species', () => {
