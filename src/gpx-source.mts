@@ -25,11 +25,15 @@ export type EventRef = { element: Element; entry: Element | undefined; eventID: 
  * Every GPX file in the repository, with its contents. `git ls-files` rather than a walk of `data/`, so an untracked
  * file is neither checked nor pruned, and it sorts its own output — which is what lets `GPX_PATHS` be written from
  * this list and still give the same bytes on two runs.
+ *
+ * Without the byte order mark some editors open a file with, which xmldom refuses ahead of an XML declaration. It is
+ * taken off here rather than in `parseGpx` because `cutElements` finds an element by where the parser put it, so the
+ * two have to be handed the same text.
  */
 export function gpxSources() {
   const files = execFileSync('git', ['ls-files', '-z', '*.gpx'], { encoding: 'utf8' }).split('\0').filter(Boolean);
 
-  return files.map((fileName) => ({ fileName, contents: readFileSync(fileName, 'utf8') }));
+  return files.map((fileName) => ({ fileName, contents: readFileSync(fileName, 'utf8').replace(/^\uFEFF/, '') }));
 }
 
 /**

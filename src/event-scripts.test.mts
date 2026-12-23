@@ -135,6 +135,21 @@ test('prune drops an ended event from the list and every reference to it from th
   expect(read(directory, 'data/two.gpx')).toBe(waypoint('live-2999'));
 });
 
+test('prune cuts a reference on the line a byte order mark opens, which moves no column it is cut by', async () => {
+  const oneLine = (reference: string) => gpx(`<wpt lat="0" lon="0"><extensions>${reference}</extensions></wpt>`);
+  const flat = (contents: string) => contents.replaceAll(/\n */g, ' ');
+  const directory = repository({
+    'data/events.json': json([ended('over-2020'), event('live-2999')]),
+    'data/events-feed.json': json([]),
+    'data/one.gpx': `\uFEFF${flat(oneLine('<pgr:event>over-2020</pgr:event>'))}`,
+  });
+
+  const { code } = await run(directory, [PRUNE]);
+
+  expect(code).toBe(0);
+  expect(read(directory, 'data/one.gpx')).toBe(flat(oneLine('')));
+});
+
 test('prune writes what it keeps as Prettier would, a renamed entry’s earlier IDs and all', async () => {
   // An adopted entry is the previous feed's copy whole, so it can carry `renamedFrom`, and the prune rewrites the
   // whole file whenever anything in it ends.
@@ -538,6 +553,21 @@ test('validate writes both indexes for files that pass, an event from either lis
     'local-2999': { routes: 0, waypoints: 1 },
     'vended-2999': { routes: 0, waypoints: 1 },
   });
+});
+
+test('validate reads a file that opens with a byte order mark as it does any other', async () => {
+  const marked = validated(`\uFEFF${place('local-2999')}`);
+  const { code } = await run(marked, [VALIDATE, '--write']);
+
+  expect(code).toBe(0);
+  expect(JSON.parse(read(marked, 'data/entries-by-event.json'))).toEqual({
+    'local-2999': { routes: 0, waypoints: 1 },
+  });
+
+  const refused = await run(validated(`\uFEFF${place().replace(/.*<pgr:country>.*\n/, '')}`), [VALIDATE]);
+
+  expect(refused.code).toBe(1);
+  expect(refused.stderr).toContain('data/one.gpx:4: <wpt> has no <pgr:country>');
 });
 
 test('validate writes the paths but refuses the event index when a file does not validate', async () => {

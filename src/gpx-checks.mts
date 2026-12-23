@@ -6,6 +6,7 @@
  */
 
 import { byCodeUnit } from './code-unit.ts';
+import { said } from './errors.ts';
 import { MIN_TRKPTS, PGR_FIELDS, PGR_NS } from './gpx-dialect.ts';
 import { elementChildren, entryElements, eventRefs, parseGpx } from './gpx-source.mts';
 import type { RouteCounts } from './types.js';
@@ -75,8 +76,10 @@ export function entryProblems(sources: readonly GpxSource[], { eventIds, countri
 
     try {
       doc = parseGpx(contents);
-    } catch {
-      // Not well-formed — the schema pass has already said so; there is nothing this pass can add.
+    } catch (error) {
+      // Reported even though the schema pass turns down a malformed file too: that pass is another parser, and a file
+      // it takes and this one cannot read would otherwise go unchecked.
+      problems.push(`${fileName}: ${said(error)}`);
       continue;
     }
 
