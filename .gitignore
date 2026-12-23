@@ -2,8 +2,8 @@
 /dist/
 /.types/
 
-# Caches
-/.cache/
+# Caches, wherever a command was run from
+.cache/
 *.tsbuildinfo
 
 # Claude
@@ -12,9 +12,9 @@
 # Credentials
 /.env
 
-# Inventory scans, and the Pokédex's
-/inventory*.jsonl
-/pokedex.jsonl
+# Inventory scans, and the Pokédex's, wherever a command was run from: they describe a player's own account
+inventory*.jsonl
+pokedex.jsonl
 
 # Generated files
 /data/entries-by-event.json

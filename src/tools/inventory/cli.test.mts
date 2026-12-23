@@ -21,6 +21,7 @@ import { cliSource, offered } from '../../core/node/test-cli-source.mts';
 
 const run = promisify(execFile);
 
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('../../../scripts/inventory.mts', import.meta.url));
 const SOURCE = readFileSync(SCRIPT, 'utf8');
 
@@ -189,4 +190,18 @@ test.each([
 
   expect(failure).toMatchObject({ code: 1 });
   expect((failure as { stderr: string }).stderr).toContain(message);
+});
+
+/**
+ * What the commands write is the account's, and lands wherever they were run from, so git has to ignore it in every
+ * directory and not in the root alone: this repository is public. git exits 0 where it ignores any of the paths, so
+ * what is compared is the ones it prints.
+ */
+test.each(['', 'src/', 'src/tools/inventory/'])('git ignores what the commands write in %j', async (directory) => {
+  const written = ['inventory.jsonl', 'inventory-2.jsonl', 'pokedex.jsonl', '.cache/inventory/english.json'].map(
+    (file) => directory + file,
+  );
+  const { stdout } = await run('git', ['check-ignore', '--no-index', ...written], { cwd: ROOT });
+
+  expect(stdout.trim().split('\n')).toEqual(written);
 });
