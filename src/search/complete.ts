@@ -965,11 +965,20 @@ export interface Word {
    */
   inKeyword?: boolean;
 
-  /**
-   * What goes in front of a row taken or a term typed, for a word not yet started at the end of a clause with nothing
-   * joining the next one to it: ` & `, so a box opened on `shiny` holds no `&` until a second term goes in.
-   */
+  /** What goes in front of a row taken, for a word at the end of a search with a joiner `Waiting`. */
   joiner?: string;
+}
+
+/**
+ * The joiner waiting at the end of a search for the next term: ` & ` after `shiny`, so a box opened on it holds no `&`
+ * until a second term goes in.
+ */
+export interface Waiting {
+  joiner: string;
+
+  /** The search the joiner goes in after, and what the box opened with behind it: the view tail, where there is one. */
+  front: string;
+  rest: string;
 }
 
 /**
@@ -1316,13 +1325,27 @@ export function joinerFor(front: string, added: string) {
 }
 
 /**
- * What a word's joiner has left to write once `text` is in the box with the caret at `caret`: all but the space it
- * starts with where the reader has typed only spaces, and nothing once they have done anything else.
+ * What of a waiting joiner goes in at `caret`, in a box whose text it is waiting in: all of it right after the search,
+ * all but the space it starts with after spaces, and nothing anywhere else.
  */
-export const stillJoins = (word: Word | null, text: string, caret: number) =>
-  word?.joiner !== undefined && caret > word.start && text.slice(word.start, caret).trim() === ''
-    ? word.joiner.trimStart()
-    : '';
+export function joinerAt(waiting: Waiting | null, text: string, caret: number) {
+  if (waiting === null || caret < waiting.front.length || text.slice(waiting.front.length, caret).trim() !== '') {
+    return '';
+  }
+
+  return caret === waiting.front.length ? waiting.joiner : waiting.joiner.trimStart();
+}
+
+/**
+ * Whether a joiner is still waiting once an edit has left `text` in the box: where it only put spaces after the search,
+ * or was an undo back to the text the box opened on. Reached any other way, that text is the end of the search typed
+ * again, as the `w` of `mew` is on the way to `mewtwo`.
+ */
+export function stillWaits({ front, rest }: Waiting, text: string, undone: boolean) {
+  const spaces = text.slice(front.length, text.length - rest.length);
+
+  return text === front + spaces + rest && spaces.trim() === '' && (undone || spaces !== '');
+}
 
 /** A name no key types, which stands in for the atom at the caret while the rest of the query is read around it. */
 const HERE = '\u0000';

@@ -17,6 +17,7 @@ import {
   finished,
   hint,
   joined,
+  joinerAt,
   joinerFor,
   keptBy,
   offers,
@@ -25,12 +26,13 @@ import {
   restOf,
   startsClause,
   stepped,
-  stillJoins,
+  stillWaits,
   tabbed,
   taken,
   wordAt,
   type Completion,
   type Owned,
+  type Waiting,
   type Word,
 } from '../search/complete.js';
 import { expanded, type Lookup, type Views } from '../search/filters.js';
@@ -176,6 +178,14 @@ export function useTypeahead({
   const [active, setActive] = useState(-1);
 
   /**
+   * The joiner waiting for the next term, and the one the box opened with, which undoing back to that text brings back.
+   * Apart from `word`, which goes with the list: a reader who closes it, or presses in the box again, has still to type
+   * the term they opened the box for.
+   */
+  const waitingRef = useRef<Waiting | null>(null);
+  const openedRef = useRef<Waiting | null>(null);
+
+  /**
    * What the space under the box says once a row was just taken and nothing typed since: how to add another term or
    * another field. The list has closed, and a reader who has not met `&` has nothing on screen to tell them what comes
    * next.
@@ -279,18 +289,21 @@ export function useTypeahead({
 
   /**
    * The rows for the word at the caret. A word not yet started is offered the kinds where the reader asked — opening
-   * the box, an arrow key, emptying the box, or a joiner just typed (`startsClause`) — and not elsewhere, or a caret
-   * moved back into the spaces of a query would cover the page with them.
+   * the box, an arrow key, emptying the box, or a joiner waiting or just typed (`startsClause`) — and not elsewhere, or
+   * a caret moved back into the spaces of a query would cover the page with them.
    *
-   * A `joiner` offers the rows for a clause after the caret instead, read as though the joiner were already typed
-   * there, and has the row taken or the term typed go in with it in front.
+   * Where a joiner is waiting at the caret, the rows are those for a clause after it instead, read as though it were
+   * already typed there, and the row taken goes in with it in front.
    */
-  function offer(text: string, caret: number, asked: boolean, joiner = '') {
+  function offer(text: string, caret: number, asked: boolean) {
+    const joiner = joinerAt(waitingRef.current, text, caret);
     const shown = text.slice(0, caret) + joiner + text.slice(caret);
     const at = wordAt(shown, caret + joiner.length);
 
     setWord(at !== null && joiner !== '' ? { ...at, start: caret, end: caret, joiner } : at);
-    setOffered(offers(at, { ...ownedAround(shown, at), filter: named }, asked || startsClause(shown, caret)));
+    setOffered(
+      offers(at, { ...ownedAround(shown, at), filter: named }, asked || joiner !== '' || startsClause(shown, caret)),
+    );
     setActive(-1);
     setPicked(undefined);
   }
@@ -446,10 +459,15 @@ export function useTypeahead({
     const tail = writeTail(view, readBox(before, views).view);
     const text = tail === '' ? search : `${search} ${tail}`;
 
+    const joiner = rawError !== null ? '' : joined(search).slice(search.length);
+
+    openedRef.current = joiner === '' ? null : { joiner, front: search, rest: text.slice(search.length) };
+    waitingRef.current = openedRef.current;
+
     setRaw(text);
     setEditing(true);
     setCaretAt(search.length);
-    offer(text, search.length, true, rawError !== null ? '' : joined(search).slice(search.length));
+    offer(text, search.length, true);
   }
 
   /**
@@ -495,6 +513,7 @@ export function useTypeahead({
     const after = taken(raw, word, row);
     const next = wordAt(after.text, after.caret);
 
+    waitingRef.current = null;
     typeText(after.text);
     setCaretAt(after.caret);
 
@@ -513,7 +532,7 @@ export function useTypeahead({
   }
 
   /**
-   * The word's joiner put in ahead of what is about to be typed or pasted, where that starts another clause, so typing
+   * The waiting joiner put in ahead of what is about to be typed or pasted, where that starts another clause, so typing
    * after *Type to add* adds one as taking a row does. Only at a bare caret where the joiner is waiting: text going in
    * over a selection or anywhere else in the box is the reader's own edit.
    *
@@ -527,18 +546,19 @@ export function useTypeahead({
    */
   function onBeforeInput(event: InputEvent) {
     const input = inputRef.current;
+    const caret = input?.selectionStart ?? null;
 
     if (
       input === null ||
       event.data === null ||
-      word?.joiner === undefined ||
-      input.selectionStart !== word.start ||
-      input.selectionEnd !== word.start
+      caret === null ||
+      input.selectionEnd !== caret ||
+      joinerAt(waitingRef.current, input.value, caret) === ''
     ) {
       return;
     }
 
-    const joiner = joinerFor(input.value.slice(0, word.start), event.data);
+    const joiner = joinerFor(input.value.slice(0, caret), event.data);
 
     if (joiner === '') {
       return;
@@ -556,9 +576,9 @@ export function useTypeahead({
       return;
     }
 
-    const following = input.value.length - word.start;
+    const following = input.value.length - caret;
 
-    input.setRangeText(joiner, word.start, word.start, 'end');
+    input.setRangeText(joiner, caret, caret, 'end');
 
     // Chromium puts composed text after the joiner and the caret where it would be without one, so the caret is put
     // after the text before `onInput` reads where it is. Only where it is wrong, as moving it ends a composition in
@@ -566,18 +586,21 @@ export function useTypeahead({
     input.addEventListener(
       'input',
       () => {
-        const caret = input.value.length - following;
+        const end = input.value.length - following;
 
-        if (input.selectionEnd !== caret) {
-          input.setSelectionRange(caret, caret);
+        if (input.selectionEnd !== end) {
+          input.setSelectionRange(end, end);
         }
       },
       { capture: true, once: true },
     );
   }
 
-  /** What was typed, read once the reader pauses, and the rows for the word the caret is now in. */
-  function onInput() {
+  /**
+   * What was typed, read once the reader pauses, and the rows for the word the caret is now in. An undo has the joiner
+   * the box opened with to go by, as what it takes back may have spent it.
+   */
+  function onInput(event?: InputEvent) {
     const input = inputRef.current;
 
     if (input === null) {
@@ -586,12 +609,14 @@ export function useTypeahead({
 
     const { value } = input;
     const caret = input.selectionStart ?? value.length;
-    const joiner = stillJoins(word, value, caret);
+    const undone = event?.inputType === 'historyUndo';
+    const waiting = undone ? openedRef.current : waitingRef.current;
 
+    waitingRef.current = waiting !== null && stillWaits(waiting, value, undone) ? waiting : null;
     typeText(value);
 
-    // Emptying the box puts it back as it was on opening, kinds and all, and a space typed first leaves it that way.
-    offer(value, caret, joiner !== '' || value.trim() === '', joiner);
+    // Emptying the box puts it back as it was on opening, kinds and all.
+    offer(value, caret, value.trim() === '');
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -707,6 +732,7 @@ export function useTypeahead({
     reset() {
       setRaw('');
       setRawError(null);
+      waitingRef.current = null;
       closeList();
       settle();
     },

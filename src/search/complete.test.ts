@@ -13,6 +13,7 @@ import {
   finished,
   hint,
   joined,
+  joinerAt,
   joinerFor,
   keptBy,
   offers,
@@ -22,7 +23,7 @@ import {
   restOf,
   startsClause,
   stepped,
-  stillJoins,
+  stillWaits,
   tabbed,
   taken,
   tints,
@@ -1017,17 +1018,36 @@ test('an `&` put in goes by the spaces typed around it, and waits for what comes
   expect(joinerFor('shiny ', 'p')).toBe('& ');
   expect(joinerFor('shiny', ' ')).toBe('');
 
-  const word = { start: 5, end: 5, typed: '', joiner: ' & ' };
+  const waiting = { joiner: ' & ', front: 'shiny', rest: ' | group by family' };
 
-  expect(stillJoins(word, 'shiny ', 6)).toBe('& ');
-  expect(stillJoins(word, 'shiny  | group by family', 6)).toBe('& ');
-  expect(stillJoins({ ...word, start: 6, end: 6, joiner: '& ' }, 'shiny  ', 7)).toBe('& ');
+  expect(joinerAt(waiting, 'shiny | group by family', 5)).toBe(' & ');
+  expect(joinerAt(waiting, 'shiny | group by family', 6)).toBe('& ');
+  expect(joinerAt(waiting, 'shiny   | group by family', 7)).toBe('& ');
 
-  // Nor after anything else typed, a letter taken out or a word that was waiting for nothing.
-  expect(stillJoins(word, 'shiny,', 6)).toBe('');
-  expect(stillJoins(word, 'shin', 4)).toBe('');
-  expect(stillJoins({ start: 0, end: 5, typed: 'shiny' }, 'shiny ', 6)).toBe('');
-  expect(stillJoins(null, 'shiny ', 6)).toBe('');
+  // Nor anywhere else the caret has gone, or once none is waiting.
+  expect(joinerAt(waiting, 'shiny | group by family', 4)).toBe('');
+  expect(joinerAt(waiting, 'shiny | group by family', 7)).toBe('');
+  expect(joinerAt(null, 'shiny | group by family', 5)).toBe('');
+});
+
+test('an `&` goes on waiting past spaces and an undo, and past nothing else typed or taken out', () => {
+  const waiting = { joiner: ' & ', front: 'mew', rest: ' | group by family' };
+
+  expect(stillWaits(waiting, 'mew  | group by family', false)).toBe(true);
+  expect(stillWaits(waiting, 'mew | group by family', true)).toBe(true);
+  expect(stillWaits(waiting, 'mew  | group by family', true)).toBe(true);
+  expect(stillWaits({ ...waiting, rest: '' }, 'mew', true)).toBe(true);
+
+  // The end of the word typed again, by itself or over a selection, which `mewtwo` can still follow.
+  expect(stillWaits(waiting, 'mew | group by family', false)).toBe(false);
+
+  for (const undone of [false, true]) {
+    expect(stillWaits(waiting, 'me | group by family', undone)).toBe(false);
+    expect(stillWaits(waiting, 'mewt | group by family', undone)).toBe(false);
+    expect(stillWaits(waiting, 'mew & shiny | group by family', undone)).toBe(false);
+    expect(stillWaits(waiting, 'mew | group by species', undone)).toBe(false);
+    expect(stillWaits({ ...waiting, rest: '' }, 'mew & shiny', undone)).toBe(false);
+  }
 });
 
 test('each word is tinted by what it reads as, its category’s hue for a term', () => {
