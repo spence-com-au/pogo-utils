@@ -346,7 +346,7 @@ test('fails a run that ended cleanly with why the phone could not be taken back'
   expect(store.lent, 'no battle left to tell of').toBeNull();
 });
 
-test('tells the user to connect the phone again where a failed run could not take it back either', async () => {
+test('fails a run that failed with why, and why the phone could not be taken back either', async () => {
   const there = fakeConnection('pixel', H264);
   const { store, start } = await setUp([], () => Promise.resolve(there.connection));
   const reconnect = () => Promise.reject(new Error('the phone pixel is unplugged'));
@@ -355,10 +355,7 @@ test('tells the user to connect the phone again where a failed run could not tak
   there.unplug(new Error('the device was unplugged'));
 
   await expect(run.ended).rejects.toThrow(
-    new Error(
-      'the device was unplugged; the phone could not be taken back, so connect it again with 📱 in the top bar: ' +
-        'the phone pixel is unplugged',
-    ),
+    new Error('the device was unplugged; the phone could not be taken back: the phone pixel is unplugged'),
   );
   expect(store.phone).toBeNull();
 });

@@ -104,9 +104,7 @@ export async function lend(
 
         throw error === undefined
           ? failure
-          : new Error(
-              `${error}; the phone could not be taken back, so connect it again with 📱 in the top bar: ${said(failure)}`,
-            );
+          : new Error(`${error}; the phone could not be taken back: ${said(failure)}`);
       });
   };
 

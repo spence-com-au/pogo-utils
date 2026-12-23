@@ -474,6 +474,13 @@ export default function BattlePage({ query: fragment }: { query: string }) {
           {phase.kind === 'over' ? phase.lines.map((line) => <span key={line}>{line}</span>) : state}
         </p>
 
+        {/* Start cannot be pressed with no phone held, and how the last run ended does not say so. */}
+        {phase.kind === 'over' && phone === null && (
+          <p class="status" role="status">
+            {state}
+          </p>
+        )}
+
         {phase.kind !== 'idle' && phase.kind !== 'connecting' && (
           <div class="arena">
             <Phone />
