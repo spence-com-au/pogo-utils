@@ -263,13 +263,13 @@ const Line = ({ told: { line, why } }: { told: Told }) => (
  * theirs at the right, and the menus the run tapped through below.
  */
 function Panel() {
-  const { status, told } = session;
+  const { phase, status, told } = session;
   const sides = told.filter(({ side }) => side).slice(-SHOWN);
   const runs = told.filter(({ side }) => !side).slice(-RUN_SHOWN);
 
   return (
     <section class="panel">
-      <p class="summary">{summary(status)}</p>
+      <p class="summary">{summary(status, phase.kind === 'over')}</p>
       <Battle fight={status?.fight} />
       {/* Newest at the foot, kept in view by laying the list out from the foot up. */}
       <ol class="did">

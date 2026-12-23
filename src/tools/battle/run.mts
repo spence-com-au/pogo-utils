@@ -744,6 +744,9 @@ export async function run(
         const unread = done.menu.screen === 'result' ? 'its result unread' : 'with no result';
         log(`battle ${battles} ${done.outcome ?? `finished, ${unread}`}`);
 
+        // Told at once, as the last battle wanted ends the loop with no later turn to tell it.
+        status();
+
         // The last battle wanted ending with no result leaves the screen it ended on alone: BATTLE on GO Battle
         // League's card would start another. Its result's ✓ is tapped as ever.
         if (battles >= count && done.menu.screen !== 'result') {
