@@ -26,7 +26,10 @@ export interface Endpoint {
 }
 
 export interface Run {
-  /** The latest frame the phone has sent, for a canvas, or `undefined` once the run has stopped. */
+  /**
+   * The latest frame the phone has sent, for a canvas, which stays its last once the run has stopped. A Worker that
+   * throws hands over no last frame, so that is then the last one asked for, or `undefined` where none was.
+   */
   frame(): Promise<Image | undefined>;
   stop(): void;
 
@@ -137,6 +140,7 @@ export async function lend(
   const asked: ((image: Image | undefined) => void)[] = [];
   let started = false;
   let over = false;
+  let last: Image | undefined;
   let running = () => {};
   const first = new Promise<void>((resolve) => (running = resolve));
 
@@ -148,7 +152,7 @@ export async function lend(
 
       over = true;
       worker.terminate();
-      asked.splice(0).forEach((answer) => answer(undefined));
+      asked.splice(0).forEach((answer) => answer(last));
 
       takeBack(error).then(() => (error === undefined ? resolve(tally) : reject(new Error(error))), reject);
     };
@@ -158,12 +162,14 @@ export async function lend(
         started = true;
         running();
       } else if (data.type === 'frame') {
+        last = data.image ?? last;
         asked.shift()?.(data.image);
       } else if (data.type === 'event') {
         report.event(data.line, data.side, data.why);
       } else if (data.type === 'status') {
         report.status(data.status);
       } else {
+        last = data.image;
         end(data.error, data.tally);
       }
     });
@@ -187,7 +193,7 @@ export async function lend(
   return {
     frame: () =>
       over
-        ? Promise.resolve(undefined)
+        ? Promise.resolve(last)
         : new Promise((answer) => {
             asked.push(answer);
             worker.postMessage({ type: 'frame' });

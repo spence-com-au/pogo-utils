@@ -147,7 +147,7 @@ test('a run stopped reads `Stopped.`', async () => {
   resolve(undefined);
   await started;
 
-  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['Stopped.'], failed: false });
+  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['Stopped.'], failed: false, run });
 });
 
 test('a run that finished reads how its battles went, and why it stopped short of `count`', async () => {
@@ -167,6 +167,7 @@ test('a run that finished reads how its battles went, and why it stopped short o
       'GO Battle League has no battle to offer until its reward is collected',
     ],
     failed: false,
+    run,
   });
 });
 
@@ -180,7 +181,7 @@ test('a run that fails reads why', async () => {
   reject(new Error('the phone was unplugged'));
   await started;
 
-  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['the phone was unplugged'], failed: true });
+  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['the phone was unplugged'], failed: true, run });
 });
 
 test('a listener is told of each change until it unsubscribes', async () => {

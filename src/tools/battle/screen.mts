@@ -43,7 +43,6 @@ export interface Frame {
 export class Screen {
   readonly #record: () => Feed;
   readonly #segmentMs: number;
-  #latest: Frame | undefined;
   #failure: Error | undefined;
   #current: Feed | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -54,6 +53,9 @@ export class Screen {
    * hand-over its successor is running too, unadopted until its first frame.
    */
   readonly #running = new Set<Feed>();
+
+  /** The most recent frame, or `undefined` before the first, still here once a recording has failed. */
+  last: Frame | undefined;
 
   /** How many recordings have started, and which of them is the one `latest` answers from. */
   #started = 0;
@@ -80,7 +82,7 @@ export class Screen {
       throw this.#failure;
     }
 
-    return this.#latest;
+    return this.last;
   }
 
   /** The first frame, which a recording that will not start never sends. */
@@ -132,7 +134,7 @@ export class Screen {
         }
 
         if (generation === this.#live) {
-          this.#latest = { image, at: performance.now() };
+          this.last = { image, at: performance.now() };
         }
       }
     })();

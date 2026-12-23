@@ -24,8 +24,9 @@ export type Phase =
   | { kind: 'connecting'; message: string }
   | { kind: 'running'; run: Run; stopping: boolean }
 
-  // How it ended, in lines: how the battles went, `Stopped.`, or why it failed where `failed`.
-  | { kind: 'over'; lines: string[]; failed: boolean };
+  // How it ended, in lines: how the battles went, `Stopped.`, or why it failed where `failed`. With the run, where one
+  // began, for the phone's last frame.
+  | { kind: 'over'; lines: string[]; failed: boolean; run?: Run };
 
 /** Events kept, the oldest let go: far more than the tab shows, as `live` keeps more than a terminal is tall. */
 const KEPT = 1_000;
@@ -90,9 +91,9 @@ export class Session extends Store {
 
     try {
       const tally = await run.ended;
-      this.#set({ kind: 'over', lines: tally ? ending(tally, count) : ['Stopped.'], failed: false });
+      this.#set({ kind: 'over', lines: tally ? ending(tally, count) : ['Stopped.'], failed: false, run });
     } catch (error) {
-      this.#set({ kind: 'over', lines: [said(error)], failed: true });
+      this.#set({ kind: 'over', lines: [said(error)], failed: true, run });
     }
   }
 

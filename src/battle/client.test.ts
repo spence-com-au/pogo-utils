@@ -147,7 +147,7 @@ test('lends the phone to the Worker for a run, answers its frames, and takes it 
     'worker ended',
     'page opened pixel',
   ]);
-  expect(await run.frame(), 'a frame asked for once stopped').toBeUndefined();
+  expect(await run.frame(), 'the last frame, asked for once stopped').toMatchObject({ width: 360, height: 760 });
 });
 
 test('plays the battle in the Worker, telling the page what it does, and puts the phone back as found when stopped', async () => {
@@ -241,6 +241,19 @@ test.for([
   expect(log.slice(-2)).toEqual(['worker ended', 'page opened pixel']);
 });
 
+test('answers with the last frame asked for once the Worker has thrown, which hands over none', async () => {
+  const there = fakeConnection('pixel', H264);
+  const { store, start, reconnect } = await setUp([], () => Promise.resolve(there.connection));
+  const run = await lend(store, PLAY, told().report, start, reconnect);
+  const image = await run.frame();
+
+  channel.port2.dispatchEvent(Object.assign(new Event('error'), { message: 'the Worker threw' }));
+
+  await expect(run.ended).rejects.toThrow('the Worker threw');
+  expect(image).toBeDefined();
+  expect(await run.frame()).toBe(image);
+});
+
 test('ends the run when the phone is unplugged, saying so once the page has tried to take it back', async () => {
   const log: string[] = [];
   const there = fakeConnection('pixel', H264, log);
@@ -268,6 +281,7 @@ test.for([
 
   await expect(run.ended).rejects.toThrow(reason);
   expect(store.phone).toBe(back.connection);
+  expect(await run.frame(), 'the last frame it sent').toMatchObject({ width: 360, height: 760 });
 });
 
 test('answers a frame asked for as the recording fails with none, and ends the run with why', async () => {

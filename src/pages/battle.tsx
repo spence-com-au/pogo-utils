@@ -144,14 +144,15 @@ function draw(canvas: HTMLCanvasElement, { width, height, data }: Image) {
 }
 
 /**
- * The phone's screen on a canvas while a run goes on, and its last frame once it is over. Frames are asked for by
- * animation frame, which a hidden page is given none of, so a page out of sight asks the Worker for nothing while its
- * run plays on, and asks again once it is looked at.
+ * The phone's screen on a canvas while a run goes on, and its last frame once it is over, whichever page was open as it
+ * ended. Frames are asked for by animation frame, which a hidden page is given none of, so a page out of sight asks the
+ * Worker for nothing while its run plays on, and asks again once it is looked at.
  */
 function Phone() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { phase } = session;
-  const run = phase.kind === 'running' ? phase.run : null;
+  const run = 'run' in phase ? phase.run : undefined;
+  const over = phase.kind === 'over';
 
   useEffect(() => {
     if (!run) {
@@ -161,7 +162,9 @@ function Phone() {
     let asking = false;
     let askedAt = -Infinity;
     let next = requestAnimationFrame(function look(now) {
-      next = requestAnimationFrame(look);
+      if (!over) {
+        next = requestAnimationFrame(look);
+      }
 
       if (asking || now - askedAt < PICTURE_MS) {
         return;
@@ -180,7 +183,7 @@ function Phone() {
     });
 
     return () => cancelAnimationFrame(next);
-  }, [run]);
+  }, [run, over]);
 
   return <canvas class="screen" ref={canvas} width={9} height={19} aria-label="The phone’s screen" />;
 }
