@@ -148,7 +148,15 @@ test('a reader who scrolls before the page has loaded is not moved again', () =>
   dispatchEvent(new Event('wheel'));
   scroll(500);
   draw(5000);
+  expect(scrollY).toBe(500);
 
+  dispatchEvent(new Event('pointerdown'));
+  navigation.traverse(1);
+  draw(0);
+  draw(5000);
+  navigation.traverse(-1);
+  draw(0);
+  draw(5000);
   expect(scrollY).toBe(500);
 });
 
@@ -171,11 +179,18 @@ test('a page that takes too long to load is left where it is', () => {
   expect(scrollY).toBe(0);
 });
 
-test('a page left again before it has loaded keeps its place', () => {
+test.each([
+  ['the toolbar', []],
+  ['a key', ['keydown']],
+  ['a press', ['pointerdown', 'click']],
+])('a page left again by %s before it has loaded keeps its place', (_, events) => {
   follow();
   navigation.traverse(-1);
   draw(0);
+  draw(2000);
+  events.forEach((type) => dispatchEvent(new Event(type)));
   navigation.traverse(1);
+  draw(0);
   draw(5000);
   navigation.traverse(-1);
   draw(0);

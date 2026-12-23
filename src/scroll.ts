@@ -24,15 +24,20 @@ export function keepScroll(root: HTMLElement) {
     return;
   }
 
-  /** The place being gone back to, until the reader takes over or the page has had its time to reach it. */
-  let place: number | null = null;
   let patience: ReturnType<typeof setTimeout> | undefined;
+
+  /** The place being gone back to, until the page has had its time to reach it. */
+  let place: number | null = null;
+
+  /** Where the reader was last put, which is short of the place while the page is. */
+  let put = 0;
 
   // Called before each new height is painted, and once as the watch starts. It scrolls at every height rather than
   // until the place is reached, since what is above the place can go on filling in after that.
   const growth = new ResizeObserver(() => {
     if (place !== null) {
       scrollTo({ top: place });
+      put = scrollY;
     }
   });
 
@@ -54,8 +59,9 @@ export function keepScroll(root: HTMLElement) {
     }
   };
 
-  // A place not reached yet is kept as it was, for a reader who leaves again before the page has loaded.
-  const keep = () => navigation.updateCurrentEntry({ state: place ?? scrollY });
+  // A place not reached yet is kept as it was, for a reader who leaves again before the page has loaded. Leaving can
+  // take a key or a press, which is taking over, so what says they chose another place is having moved.
+  const keep = () => navigation.updateCurrentEntry({ state: place !== null && scrollY === put ? place : scrollY });
 
   history.scrollRestoration = 'manual';
 
@@ -73,7 +79,7 @@ export function keepScroll(root: HTMLElement) {
     }
   });
 
-  TAKING_OVER.forEach((type) => addEventListener(type, stop, { passive: true }));
+  TAKING_OVER.forEach((type) => addEventListener(type, () => growth.disconnect(), { passive: true }));
 
   restore();
 }
