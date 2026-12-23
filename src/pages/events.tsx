@@ -10,7 +10,7 @@
  * dismissals apply to all three.
  */
 
-import { Fragment, type ComponentChildren, type HTMLAttributes } from 'preact';
+import { Fragment, type ComponentChildren, type HTMLAttributes, type TargetedKeyboardEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { byCodeUnit } from '../code-unit.js';
@@ -26,6 +26,7 @@ import {
   startOfDay,
   statusOf,
   timeRange,
+  TRACK_MAX_DAYS,
   trackBar,
   typeClass,
   windowOf,
@@ -38,6 +39,7 @@ import {
   isFolded as isFoldedIn,
   isNew as isNewIn,
   isRevealed as isRevealedIn,
+  matchesHiddenByType,
   newlyVisible as newlyVisibleIn,
   NOTHING_REVEALED,
   useEventStore,
@@ -135,8 +137,9 @@ const REVEALS = [
 
 // Tracks view geometry. TRACK_DAY_PX is the single source for a day column's width: the bars are positioned in pixels
 // from it, and the same value is handed to CSS as the --track-day custom property for the gridline background, so the
-// two cannot drift. The timeline runs from a couple of days before today to the latest event end, clamped to a sane
-// span (see `layoutTracks`).
+// two cannot drift. TRACK_LABEL_PX, the pinned left column's width, is handed over as --track-label for the scroll
+// padding in the same way. The timeline runs from a couple of days before today to the latest event end, clamped to a
+// sane span (see `layoutTracks`).
 const TRACK_DAY_PX = 40;
 const TRACK_BAR_H = 22;
 const TRACK_LANE_GAP = 4;
@@ -186,6 +189,17 @@ function eventBar(
  */
 async function fetchRouteIndex(): Promise<RouteIndex> {
   return (await fetchOrCached(ENTRIES_BY_EVENT)).json();
+}
+
+/**
+ * Bring a bar into view once Tab has reached it. WebKit leaves one where it is while enough of it is inside the
+ * timeline's box, though the pinned names or the edge of the box hide it. Told by the key's `code`, as WebKit on Linux
+ * has no name for it while Shift is held.
+ */
+function showTabbedTo({ code, target, currentTarget }: TargetedKeyboardEvent<HTMLElement>) {
+  if (code === 'Tab' && target !== currentTarget) {
+    (target as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 }
 
 export default function EventsPage({ query: fragment }: { query: string }) {
@@ -240,10 +254,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const [reveals, setReveals] = useState<Reveals>(NOTHING_REVEALED);
 
   /**
-   * The type an `?event=` link unhid to land on its event, let through on every view while storage goes on hiding it.
-   * Held here rather than taken out of the stored set, which every chip writes back whole, so no click can save it.
+   * The types unhidden for this visit, by an `?event=` link to land on its event or by **Show them** over a search, let
+   * through on every view while storage goes on hiding them. Held here rather than taken out of the stored set, which
+   * every chip writes back whole, so no click can save them.
    */
-  const [unhidden, setUnhidden] = useState<string>();
+  const [unhidden, setUnhidden] = useState<ReadonlySet<string>>(new Set());
 
   /** The event that link landed on, whose status bucket is unfolded to show it, held here for the same reason. */
   const [landed, setLanded] = useState<ParsedEvent>();
@@ -281,6 +296,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   const toolbarRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const missedRef = useRef<HTMLParagraphElement>(null);
 
   /** Whether the month about to be drawn was opened from the foot of the last one; spent as it is drawn. */
   const fromFoot = useRef(false);
@@ -288,21 +304,20 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** What the cards view is drawing under beyond the saved filters, which the top bar's count reads too. */
   const filter = { reveals, search, now, unhidden };
 
+  /** The same with the dismissed events let through, whichever way the "Hidden" chip is set. */
+  const withDismissed = { ...filter, reveals: { ...reveals, showHidden: true } };
+
+  /** Whether an event passes the new and dismissed events filters, each while it is on. */
+  const isNarrowedTo = (ev: ParsedEvent) =>
+    (!filteringNew || isNew(ev)) && (!filteringDismissed || prefs.dismissed.has(ev.eventID));
+
   /**
    * Whether an event survives the type-filter, dismissal and search-term filters of the view that is open, and the new
    * and dismissed events filters while they are on. `newlyVisible` is not built on this, so narrowing the page does not
-   * change the count the reader pressed to narrow it, nor the top bar's. Narrowed to the dismissed events, the page
-   * lets them through whichever way the "Hidden" chip is set.
+   * change the count the reader pressed to narrow it, nor the top bar's.
    */
   const isVisible = (ev: ParsedEvent) =>
-    admits(
-      ev,
-      prefs,
-      hiddenFor(prefs, view),
-      filteringDismissed ? { ...filter, reveals: { ...reveals, showHidden: true } } : filter,
-    ) &&
-    (!filteringNew || isNew(ev)) &&
-    (!filteringDismissed || prefs.dismissed.has(ev.eventID));
+    admits(ev, prefs, hiddenFor(prefs, view), filteringDismissed ? withDismissed : filter) && isNarrowedTo(ev);
 
   /** Whether the reader has revealed the status bucket this event falls in. */
   const isRevealed = (ev: ParsedEvent) => isRevealedIn(ev, filter);
@@ -372,7 +387,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
      * this is for the one arrival. A card dismissed individually stays dismissed, that being a decision about the
      * event rather than a blanket rule.
      */
-    setUnhidden(match.eventType);
+    setUnhidden(new Set([match.eventType]));
     setSearch(match.name);
     setArrived(true);
 
@@ -435,8 +450,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * Hand the cards view's filters to the store while the page is open, so the top bar counts under the same ones bar
-   * the search, and take them back as it closes. A type `applyPending` unhid goes with them, so every other tab counts
-   * under what is stored.
+   * the search, and take them back as it closes. The types unhidden for the visit go with them, so every other tab
+   * counts under what is stored.
    */
   useEffect(() => {
     store.publish(filter);
@@ -456,7 +471,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     if (store.restores !== restores.current) {
       restores.current = store.restores;
       setReveals(NOTHING_REVEALED);
-      setUnhidden(undefined);
+      setUnhidden(new Set());
       setLanded(undefined);
     }
   }, [store.restores]);
@@ -568,10 +583,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   function toggleType(eventType: string) {
     const stored = hiddenFor(prefs, view);
 
-    // The unhidden type's chip shows as on whatever storage says, so a click on it turns it off. Where storage hides
-    // the type already, dropping the un-hide is all that takes.
-    if (eventType === unhidden) {
-      setUnhidden(undefined);
+    // An unhidden type's chip shows as on whatever storage says, so a click on it turns it off. Where storage hides the
+    // type already, dropping the un-hide is all that takes.
+    if (unhidden.has(eventType)) {
+      setUnhidden(new Set([...unhidden].filter((type) => type !== eventType)));
 
       if (stored.has(eventType)) {
         return;
@@ -645,8 +660,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   const types = [...labels].sort(([, a], [, b]) => byCodeUnit(a, b));
 
-  /** The types the chips draw as off and the tracks drop a row for: the stored set, less the one a link unhid. */
-  const hidden = new Set([...hiddenFor(prefs, view)].filter((eventType) => eventType !== unhidden));
+  /** The types the chips draw as off and the tracks drop a row for: the stored set, less the ones unhidden for now. */
+  const hidden = new Set([...hiddenFor(prefs, view)].filter((eventType) => !unhidden.has(eventType)));
 
   const newly = newlyVisible().length;
 
@@ -672,9 +687,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const dismissedCount = events.filter(
     (ev) =>
-      prefs.dismissed.has(ev.eventID) &&
-      admits(ev, prefs, hiddenFor(prefs, 'cards'), { ...filter, reveals: { ...reveals, showHidden: true } }) &&
-      isRevealed(ev),
+      prefs.dismissed.has(ev.eventID) && admits(ev, prefs, hiddenFor(prefs, 'cards'), withDismissed) && isRevealed(ev),
   ).length;
 
   /**
@@ -846,6 +859,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     buckets.ended.reverse();
 
     return {
+      draws: isRevealed,
+
       /**
        * The dismissed count is a toggle narrowing the cards to the dismissed events, `aria-pressed` saying which way it
        * is set.
@@ -921,7 +936,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const today = startOfDay(now).getTime();
     const visible = events.filter(isVisible);
     const { allMonth, days } = agendaOf(visible, month, now);
-    const inMonth = visible.filter((ev) => overlaps(windowOf(ev), month.getTime(), next.getTime())).length;
+    const draws = (ev: ParsedEvent) => overlaps(windowOf(ev), month.getTime(), next.getTime());
+    const inMonth = visible.filter(draws).length;
 
     /**
      * How many of the days come before today, which are the first that many since the days run in order. Counted in the
@@ -953,6 +969,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const until = ({ end }: ParsedEvent) => (end === null ? '' : `Ends ${date(end)}`);
 
     return {
+      draws,
       count: `${monthFmt.format(month)} · ${inMonth} event${inMonth === 1 ? '' : 's'}`,
       body: (
         <>
@@ -1095,10 +1112,15 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     });
 
     return {
+      /** Against the longest the timeline gets rather than its length now, which a type let through can add to. */
+      draws: (ev: ParsedEvent) =>
+        TRACKS.some(({ type }) => type === ev.eventType) &&
+        overlaps(windowOf(ev), rangeStartMs, rangeStartMs + TRACK_MAX_DAYS * DAY_MS),
+
       count: shown ? `${shown} event${shown === 1 ? '' : 's'}` : 'No events to show',
       body: (
         <div class="tracks">
-          <div class="tracks-scroll">
+          <div class="tracks-scroll" style={{ '--track-label': `${TRACK_LABEL_PX}px` }} onKeyUp={showTabbedTo}>
             <div
               class="tracks-inner"
               style={{ 'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`, '--track-day': `${TRACK_DAY_PX}px` }}
@@ -1121,7 +1143,28 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     };
   }
 
+  /** The view that is open: its count, its body and `draws`, whether it has a place for an event the filters admit. */
   const drawn = view === 'calendar' ? calendar() : view === 'tracks' ? tracks() : cards();
+
+  /**
+   * The matches of the search that the view would draw were their type not hidden, so that **Show them** brings as many
+   * as the line over the view says.
+   */
+  const missed = matchesHiddenByType(
+    events,
+    prefs,
+    hiddenFor(prefs, view),
+    filteringDismissed ? withDismissed : filter,
+  ).filter((ev) => isNarrowedTo(ev) && drawn.draws(ev));
+
+  function showMissed() {
+    setUnhidden(new Set([...unhidden, ...missed.map((ev) => ev.eventType)]));
+
+    // The button goes once pressed, and the focus with it. The line it was in is just ahead of the events it brings,
+    // where the search box would raise a phone's keyboard over them. Not `<main>`, which would take the focus at every
+    // press on a gap in it, and the arrow keys from the timeline.
+    missedRef.current?.focus({ preventScroll: true });
+  }
 
   /** Whether every load so far has failed, leaving no events to draw. One that fails later keeps the last ones. */
   const unloaded = failed !== null && generation === 0;
@@ -1147,8 +1190,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       <header class="page">
         <h1 class="sr">Events</h1>
         {/*
-         * The live region, rather than `<main>`: the count is the one line that answers a search, a filter or a load,
-         * where the body under it changes on every keystroke and with the relative times on the minute tick.
+         * A live region, rather than `<main>`: the count answers a search, a filter or a load in one line, where the
+         * body under it changes on every keystroke and with the relative times on the minute tick.
          */}
         <p class="sub count" aria-live="polite">
           {count}
@@ -1311,7 +1354,28 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         </section>
       </div>
 
-      <main ref={mainRef}>{!unloaded && drawn.body}</main>
+      <main ref={mainRef}>
+        {/*
+         * A live region, as the count is, so a reader told that a search found nothing hears what is hidden from it.
+         * Drawn empty where there is nothing to say, since a screen reader follows only a region already on the page.
+         */}
+        <p class="missed" ref={missedRef} tabIndex={-1} aria-live="polite">
+          {missed.length > 0 && (
+            <>
+              <span>
+                {missed.length === 1
+                  ? '1 more event matches, but the type filters hide it.'
+                  : `${missed.length} more events match, but the type filters hide them.`}
+              </span>
+              <button type="button" class="navbtn" onClick={showMissed}>
+                {missed.length === 1 ? 'Show it' : 'Show them'}
+              </button>
+            </>
+          )}
+        </p>
+
+        {!unloaded && drawn.body}
+      </main>
 
       <footer>
         <p>
