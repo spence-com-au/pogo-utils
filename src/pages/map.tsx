@@ -25,7 +25,7 @@ import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
-import { placeView, routeView, type Pair, type View } from '../route-view.js';
+import { placeView, pressedView, routeView, type Pair, type View } from '../route-view.js';
 import { said } from '../errors.js';
 import { toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
@@ -148,7 +148,7 @@ function buildPopup(name: string, detail: string, copyLabel: string, text: strin
 }
 
 /** A place as `route-view.ts` takes it. */
-function flat(map: L.Map, at: [number, number]): Pair {
+function flat(map: L.Map, at: L.LatLngExpression): Pair {
   const { x, y } = map.project(at, 0);
 
   return [x, y];
@@ -171,12 +171,13 @@ function afterZoom(map: L.Map, act: () => void) {
   });
 }
 
+// Leaflet's own `autoPan` measures from the view the map is leaving, so its movement and the one `show` makes would run
+// together and end in neither's place.
+L.Popup.mergeOptions({ autoPan: false });
+
 /**
  * Open a layer's popup and move the map to the view `place` makes for the two of them, from the size of the map and of
  * the popup, which has to be open to have one.
- *
- * Leaflet's own `autoPan` is held off meanwhile. It measures from the view the map is leaving, and its movement and
- * this one would then run together and end in neither's place. A press on the layer itself still has it.
  */
 function show(
   map: L.Map,
@@ -190,8 +191,6 @@ function show(
     throw new Error('the layer has no popup to open');
   }
 
-  popup.options.autoPan = false;
-
   // Opening one that is open builds its contents again, which takes the focus off its copy button.
   if (!popup.isOpen()) {
     layer.openPopup();
@@ -201,23 +200,23 @@ function show(
   const box = popup.getElement();
   const { at, centre, zoom } = place([x, y], [box?.offsetWidth ?? 0, box?.offsetHeight ?? 0]);
 
-  popup.setLatLng(map.unproject([...at], 0));
-  popup.options.autoPan = true;
+  const [anchor, middle] = [map.unproject([...at], 0), map.unproject([...centre], 0)];
 
-  const middle = map.unproject([...centre], 0);
+  popup.setLatLng(anchor);
 
   // At the same zoom Leaflet glides there, and ends in the wrong place if the size of the map changes meanwhile, which
   // one turn of a phone can do more than once.
   map.setView(middle, zoom, resized && zoom === map.getZoom() ? { animate: false } : {});
 
   // The view is made for the size of the map, so it is made again as a phone is turned on its side, unless the popup
-  // has been closed or the map moved since. Leaflet keeps the middle of the map to within a pixel or two meanwhile.
+  // has been closed or opened elsewhere or the map moved since. Leaflet keeps the middle of the map to within a pixel
+  // or two meanwhile.
   map.once('resize', () =>
     afterZoom(map, () => {
       // Asked only while the popup is open, as a map that has been removed closes it and throws at this.
       const off = () => map.latLngToContainerPoint(middle).distanceTo(map.getSize().divideBy(2));
 
-      if (popup.isOpen() && map.getZoom() === zoom && off() < 3) {
+      if (popup.isOpen() && popup.getLatLng() === anchor && map.getZoom() === zoom && off() < 3) {
         show(map, layer, place, true);
       }
     }),
@@ -476,7 +475,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
               setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
             );
           });
-          line.on('click', () => select([entry.id], { pan: false }));
+          line.on('click', ({ latlng }) => press(entry.id, line, latlng));
           routes.push(entry);
         }
 
@@ -492,7 +491,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
               setToast(ok ? `Copied ${place.name} coordinates to clipboard` : 'Copy failed'),
             ),
           );
-          marker.on('click', () => select([entry.id], { pan: false }));
+          marker.on('click', ({ latlng }) => press(entry.id, marker, latlng));
           cities.push(entry);
         }
       }
@@ -654,6 +653,19 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       show(map, city.marker, (size, popup) => placeView(flat(map, city.coords), zoom, size, popup));
     }
+  }
+
+  /** Select an entry pressed on the map itself, whose popup Leaflet has opened where it was pressed. */
+  function press(id: string, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
+    const ids = [id];
+
+    select(ids, { pan: false });
+
+    moveTo(ids, (map) => {
+      const [middle, zoom] = [flat(map, map.getCenter()), map.getZoom()];
+
+      show(map, layer, (size, popup) => pressedView(flat(map, at), middle, zoom, size, popup));
+    });
   }
 
   /** Hide an entry from the PGSharp backup, or put it back. */
