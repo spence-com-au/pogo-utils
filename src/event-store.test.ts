@@ -496,6 +496,99 @@ test('an import re-reads storage, settles a seen set the file left out, and tell
   expect(listener).toHaveBeenCalled();
 });
 
+/**
+ * A second store over the one storage is a second browser tab with the page open. Each hears of the other's saves the
+ * way `src/main.tsx` has the document's store hear them, the fake storage firing no `storage` event of its own.
+ */
+test('a dismissal and a type filter each keep what another open tab has saved', () => {
+  const one = new EventStore(async () => []);
+  const two = new EventStore(async () => []);
+  const held = two.prefs;
+  const listener = vi.fn();
+
+  two.subscribe(listener);
+  one.prefs.dismissed.add('red');
+  one.commit('dismissed');
+  one.prefs.hiddenTypes.add('regional-event');
+  one.commit('hiddenTypes');
+  two.savedElsewhere();
+
+  expect(two.prefs).toBe(held);
+  expect(listener).toHaveBeenCalled();
+
+  two.prefs.dismissed.add('green');
+  two.commit('dismissed');
+  two.prefs.hiddenTypes.add('research');
+  two.commit('hiddenTypes');
+  one.savedElsewhere();
+
+  for (const { dismissed, hiddenTypes } of [one.prefs, loadPrefs()]) {
+    expect(dismissed).toEqual(new Set(['red', 'green']));
+    expect([...hiddenTypes]).toEqual(expect.arrayContaining(['regional-event', 'research']));
+  }
+});
+
+test('a refetch keeps the events another tab has marked as seen', async () => {
+  const { store: one, source, fetchList } = storeOver([feedEvent('a')]);
+
+  await one.load();
+  source.feed = [feedEvent('a'), feedEvent('b'), feedEvent('c', { added: day(2) })];
+  await one.load();
+
+  const two = new EventStore(fetchList);
+
+  await two.load();
+  two.acknowledge(two.newlyVisible());
+  one.savedElsewhere();
+  await one.load();
+
+  const three = new EventStore(fetchList);
+
+  await three.load();
+  expect(ids(three)).toEqual([]);
+});
+
+/** A page other than Events keeps the feed it opened with, so its list can lack an event another tab has seen since. */
+test('acknowledging in a tab holding an older feed keeps what a newer one has seen', async () => {
+  const { store: older, source, fetchList } = storeOver([feedEvent('a', { added: day(1) })]);
+
+  await older.load();
+  source.feed = [feedEvent('a', { added: day(1) }), feedEvent('b', { added: day(2) })];
+  await older.load();
+  source.feed = [...source.feed, feedEvent('c', { added: day(3) }), feedEvent('d', { added: day(4) })];
+
+  const newer = new EventStore(fetchList);
+
+  await newer.load();
+  newer.acknowledge([{ eventID: 'd' }]);
+  older.savedElsewhere();
+  older.acknowledge([{ eventID: 'b' }]);
+  newer.savedElsewhere();
+
+  expect(ids(newer)).toEqual(['c']);
+});
+
+/** Each tab is on a view of its own, and a write here would be heard by the tab that saved, and answered. */
+test("what another tab saves leaves this tab's view alone, and nothing is written for it", () => {
+  const one = new EventStore(async () => []);
+  const two = new EventStore(async () => []);
+
+  expect(two.prefs.view).toBe('cards');
+  one.prefs.view = 'calendar';
+  one.commit('view');
+  one.prefs.collapsed.add('live');
+  one.commit('collapsed');
+
+  const saved = storage.snapshot();
+
+  two.savedElsewhere();
+
+  expect(two.prefs.view).toBe('cards');
+  expect(two.prefs.collapsed).toEqual(new Set(['live']));
+  expect(storage.snapshot()).toEqual(saved);
+  expect(two.reloadPrefs().view).toBe('calendar');
+});
+
 test('a load that finds only one file keeps the seen set the other file earned', async () => {
   const source = { feed: [feedEvent('a'), feedEvent('b')], local: [feedEvent('c')], feedFails: false };
   const fetchList = vi.fn(async (url: string) => {

@@ -19,14 +19,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import COUNTRIES from '../countries.js';
 import { byKey, fmtDist, gpxEntries, routeDistance, type Route, type Waypoint } from '../routes.js';
 import { copyText, el } from '../dom.js';
-import { eventStore } from '../event-store.js';
+import { eventStore, useEventStore } from '../event-store.js';
 import { fetchOk } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
-import { loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
+import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { said } from '../errors.js';
 import { toHash } from '../router.js';
+import { onSavedElsewhere } from '../saved-elsewhere.js';
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -47,21 +48,10 @@ interface Loaded extends EventIndex {
   cities: readonly CityEntry[];
 }
 
-/**
- * Each event's name by its `eventID`, each ID an event was renamed from, mapped to the one it now has, and the events
- * the reader has dismissed on the Events page.
- */
+/** Each event's name by its `eventID`, and each ID an event was renamed from, mapped to the one it now has. */
 interface EventIndex {
   eventNames: ReadonlyMap<string, string>;
   renamedTo: ReadonlyMap<string, string>;
-
-  /**
-   * The PGSharp backup leaves out every entry added for a dismissed event, so the rows have to say so too — otherwise
-   * the eye reads as "Hide" when the entry is already out, and "Put back" when toggling it will not put it back.
-   * Read-only here: dismissing an event is the Events page's job, and a round trip through this page would only lose
-   * the context the badge there carries.
-   */
-  dismissedEvents: ReadonlySet<string>;
 }
 
 /** One file that could not be read, and why. */
@@ -109,14 +99,6 @@ async function loadEventIndex(): Promise<EventIndex> {
   return {
     eventNames: new Map(events.map((event) => [event.eventID, event.name])),
     renamedTo: new Map(events.flatMap((event) => event.renamedFrom.map((old) => [old, event.eventID] as const))),
-
-    /*
-     * Read once the store has loaded, which is when it moves a dismissal from a renamed event's old ID onto the new one
-     * the GPX files already name. Through `eventStore.reloadPrefs()` rather than a bare `loadPrefs()`, so a dismissal
-     * the browser refused to save — full quota or blocked storage — is still carried from the store's in-memory copy,
-     * which a fresh read would miss. The reload also picks up changes made by another tab.
-     */
-    dismissedEvents: eventStore.reloadPrefs().dismissed,
   };
 }
 
@@ -261,10 +243,22 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const [toast, setToast] = useState<string | null>(null);
 
   /**
-   * What the reader has hidden from the PGSharp backup, as storage had it when the page opened or as the last toggle
-   * left it. Only the rows say so: the map draws every entry either way, hiding being for the PGSharp backup.
+   * What the reader has hidden from the PGSharp backup, as storage has it. Only the rows say so: the map draws every
+   * entry either way, hiding being for the PGSharp backup.
    */
   const [hidden, setHidden] = useState(loadHidden);
+
+  /**
+   * The PGSharp backup leaves out every entry added for a dismissed event, so the rows have to say so too — otherwise
+   * the eye reads as "Hide" when the entry is already out, and "Put back" when toggling it will not put it back.
+   * Read-only here: dismissing an event is the Events page's job, and a round trip through this page would only lose
+   * the context the badge there carries.
+   *
+   * The store's own set rather than what storage holds, so a dismissal the browser refused to save — full quota or
+   * blocked storage — is among them. The rows are drawn once the store has loaded, which is when it moves a dismissal
+   * from a renamed event's old ID onto the new one the GPX files already name.
+   */
+  const dismissedEvents: ReadonlySet<string> = useEventStore().prefs.dismissed;
 
   const mapNode = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -284,6 +278,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
   useEffect(() => {
     loadedRef.current = loaded;
   }, [loaded]);
+
+  useEffect(() => onSavedElsewhere(Object.values(HIDDEN_KEYS), () => setHidden(loadHidden())), []);
 
   /** The first of a selection, scrolled to once the groups above it are open — which is the render this runs after. */
   useEffect(() => {
@@ -680,7 +676,6 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * rather than attributes written onto their rows, the store already holding both strings.
    */
   const term = filter.trim().toLowerCase();
-  const dismissedEvents: ReadonlySet<string> = loaded?.dismissedEvents ?? new Set();
 
   const all: Row[] = [
     ...(loaded?.routes ?? []).map((route) => {

@@ -80,6 +80,10 @@ export function addDays(d: Date, n: number) {
 /**
  * The largest unit that keeps a relative label's number readable, and that number — whether "in 90 minutes" reads as
  * hours. The wording is Intl's: `relative()` hands this to a `RelativeTimeFormat`.
+ *
+ * Days are counted on the reader's calendar rather than off the hours elapsed, since Intl words one as "tomorrow" or
+ * "yesterday" and each of those names a day: on Wednesday evening Friday starts in 2 days, though 28 hours are left.
+ * The count is rounded because a day the clocks change on is 23 or 25 hours long.
  */
 export function relativeUnit(target: Date, now: Date) {
   const mins = Math.round((target.getTime() - now.getTime()) / 60_000);
@@ -93,7 +97,9 @@ export function relativeUnit(target: Date, now: Date) {
     return { value: Math.round(mins / 60), unit: 'hour' as const };
   }
 
-  return { value: Math.round(mins / (60 * 24)), unit: 'day' as const };
+  const days = (startOfDay(target).getTime() - startOfDay(now).getTime()) / DAY_MS;
+
+  return { value: Math.round(days), unit: 'day' as const };
 }
 
 const relFmt = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
@@ -105,6 +111,37 @@ export function relative(target: Date, now: Date) {
   const { value, unit } = relativeUnit(target, now);
 
   return relFmt.format(value, unit);
+}
+
+const DATE_TIME = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } as const;
+const dateFmt = new Intl.DateTimeFormat(undefined, DATE_TIME);
+const dateYearFmt = new Intl.DateTimeFormat(undefined, { ...DATE_TIME, year: 'numeric' });
+
+/**
+ * The absolute dates as a line of prose — a range, an open start, an open end, or that there are none. Four branches
+ * for four cases rather than three and a fallthrough, so the checker confirms each `date` call has a date rather than
+ * taking it on trust.
+ *
+ * A date outside the current year says which it is in, without which 12 September to 11 September reads as a range that
+ * ends before it starts.
+ */
+export function timeRange(ev: ParsedEvent, now: Date) {
+  const local = ev.start && !ev.startHasZone ? ' (your local time)' : '';
+  const date = (at: Date) => (at.getFullYear() === now.getFullYear() ? dateFmt : dateYearFmt).format(at);
+
+  if (ev.start && ev.end) {
+    return `${date(ev.start)} – ${date(ev.end)}${local}`;
+  }
+
+  if (ev.start) {
+    return `From ${date(ev.start)}${local}`;
+  }
+
+  if (ev.end) {
+    return `Until ${date(ev.end)}`;
+  }
+
+  return 'Date unknown';
 }
 
 /**

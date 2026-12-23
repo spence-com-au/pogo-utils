@@ -34,6 +34,17 @@ body[data-page='events'] {
   --content-w: 1100px;
 
   /**
+   * The text on a fill of `--type-color`: the card's badge and the Tracks view's bars. The dark palette is pale, so
+   * that its swatches and chips stand out on a dark panel, and white on it falls to 1.51:1 where the page colour is
+   * 6.17:1 at worst.
+   */
+  --on-type: #fff;
+
+  @media (prefers-color-scheme: dark) {
+    --on-type: var(--bg);
+  }
+
+  /**
    * Everything the page shows and hides is toggled with `hidden`, and an author `display` beats the UA stylesheet's
    * `[hidden] {display: none}` — `.newly`, `.filters`, `.chip` and `.grid` all carry one, so each would be laid out
    * regardless. Keyed on `[hidden]` rather than on a `:not([hidden])` beside each `display`, so that it also outranks
@@ -709,7 +720,7 @@ body[data-page='events'] {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #fff;
+    color: var(--on-type);
     background: var(--type-color, var(--track));
     border-radius: 999px;
     padding: 2px 8px;
@@ -1182,7 +1193,7 @@ body[data-page='events'] {
     padding: 0 7px;
     border-radius: 5px;
     background: var(--type-color, var(--track));
-    color: #fff;
+    color: var(--on-type);
     font-size: 11px;
     line-height: 22px;
     text-decoration: none;
