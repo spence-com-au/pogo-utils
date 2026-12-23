@@ -234,6 +234,12 @@ export function useTypeahead({
       input.focus();
       input.setSelectionRange(caretAt, caretAt);
       setCaretAt(null);
+
+      // Setting the caret does not scroll the box to it, so what a row wrote at the end of a search longer than the box
+      // would be cut off. An atom's row leaves its closing bracket after the caret, and an IV's its name.
+      if (/^[^\s,&]*$/.test(input.value.slice(caretAt))) {
+        input.scrollLeft = input.scrollWidth;
+      }
     }
   }, [caretAt]);
 
