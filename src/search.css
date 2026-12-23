@@ -325,20 +325,20 @@ body[data-page='search'] {
   }
 
   .suggestions .called {
-    flex: none;
+    overflow-wrap: anywhere;
   }
 
   /**
-   * Beside the label, and the first thing to give way: a kind's preview trails off rather than wrapping the row onto a
-   * second line.
+   * Beside the label, in the room it leaves: a kind's preview trails off rather than wrapping the row onto a second
+   * line, and only a label wider than the list wraps.
    */
 
   .suggestions .note {
+    flex: 1;
     overflow: hidden;
-    min-width: 0;
-    margin-left: auto;
     color: var(--muted);
     font-size: 12px;
+    text-align: right;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
