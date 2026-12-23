@@ -225,9 +225,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /**
    * The reader's saved choices, held as the one mutable object the store hands out: `hiddenFor` answers a set the
    * caller adds to and deletes from, and the dismissals and seen set are read and written the same way. So this is a
-   * reference rather than state, and `commit` is the one way it changes. Re-read from storage as the page opens:
-   * another browser tab may have saved a change since this document loaded, and a chip or a dismissal writes its whole
-   * set back over it.
+   * reference rather than state, and `commit` is the one way the page changes it. Re-read from storage as the page
+   * opens, for the view: the store takes in everything else another browser tab saves as it is saved.
    */
   const [prefs] = useState(() => store.reloadPrefs());
 
