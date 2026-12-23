@@ -69,7 +69,7 @@ export interface PendingReplace {
   next: Trainer;
 }
 
-/** What a tab tells the site's other tabs of the kept copy: a read kept in place of it, or a Forget. */
+/** What a tab tells the site's other tabs of the kept copy: another kept in place of it, or a Forget. */
 export type KeptNotice = { type: 'kept' } | { type: 'forgot' };
 
 /** What is used of a BroadcastChannel, so a test can pass its own. */
@@ -208,6 +208,15 @@ export class InventoryStore extends Store {
     } else if (!demo && this.status.state !== 'reading' && this.pendingReplace === null) {
       void this.restore();
     }
+  }
+
+  /**
+   * A site backup was restored in this tab, which may have replaced the kept copy: reads it again here, and tells the
+   * other tabs to. They answer with `restore`, which tells nobody, so no two tabs go on telling each other.
+   */
+  async restored(): Promise<void> {
+    this.#channel?.postMessage({ type: 'kept' });
+    await this.restore();
   }
 
   /**
