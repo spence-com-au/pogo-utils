@@ -385,12 +385,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const match = id === null ? undefined : against.find((ev) => ev.eventID === id || ev.renamedFrom.includes(id));
 
     if (match === undefined) {
-      // Held for the next load where the last one missed a file, as the event may be in that one, and spent otherwise.
-      if (id !== null && store.complete) {
-        pending.current = null;
-        setUnlisted(true);
-      }
-
       return;
     }
 
@@ -433,8 +427,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /**
    * The events and the route index, concurrently, tolerating either failing: a missing index costs the cards their map
    * link and nothing else. The events are the store's, which the top bar has usually loaded already by the time this
-   * page opens — so opening the page reuses that load, and only Refresh, the ten-minute tick and a retry after a load
-   * that missed a file fetch them again.
+   * page opens — so opening the page reuses that load, and only Refresh, the ten-minute tick, a retry after a load that
+   * missed a file and a link to an event not among them fetch them again.
    */
   async function load(eventsLoad: Promise<void>) {
     const [, index] = await Promise.allSettled([eventsLoad, fetchRouteIndex()]);
@@ -444,6 +438,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     }
 
     applyPending(store.events);
+
+    // A link that lands on nothing is spent too, unless the load missed a file, which may be the one its event is in.
+    if (pending.current !== null && store.complete) {
+      pending.current = null;
+      setUnlisted(true);
+    }
   }
 
   // The fragment's `?event=` is read before the first fetch, so the arrival is applied as soon as there is a feed to
@@ -453,15 +453,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     setUnlisted(false);
     applyPending(events);
 
+    // The events here may be from before the link's was added, so a fresh load is what says whether it is listed.
+    void load(pending.current === null ? store.ensureLoaded() : store.load());
+
     // A load still going applies the arrival once it ends, which would acknowledge an event the reader has left unseen.
     return () => {
       pending.current = null;
     };
   }, [fragment]);
-
-  useEffect(() => {
-    void load(store.ensureLoaded());
-  }, []);
 
   /**
    * Hand the cards view's filters to the store while the page is open, so the top bar counts under the same ones bar
