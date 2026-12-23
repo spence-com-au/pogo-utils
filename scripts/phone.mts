@@ -47,7 +47,7 @@ import { Device } from '../src/core/adb.mts';
 import { said } from '../src/errors.ts';
 import { screenPower } from '../src/tools/adb/screen-power.mts';
 import { adbCli, usbOnly } from '../src/core/node/adb-cli.mts';
-import { usageOf } from '../src/core/node/usage.mts';
+import { refuse, usageOf } from '../src/core/node/usage.mts';
 import { execFile } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -55,6 +55,15 @@ import { parseArgs, promisify } from 'node:util';
 
 /** The synopsis out of this file's own header. */
 const USAGE = usageOf(import.meta.url);
+
+/** What each command takes beyond its flags, for refusing it anything else. */
+const TAKES: Record<string, string> = {
+  'about': 'no arguments',
+  'find': 'one NAME',
+  'pull': 'a NAME and at most one LOCAL',
+  'screen-off': 'no arguments',
+  'screen-on': 'no arguments',
+};
 
 // Everything that can throw, `parseArgs` on a bad flag included, runs in here so the one `catch` below reports it.
 async function run() {
@@ -127,9 +136,15 @@ async function run() {
     // succeeded, since reporting a readable path beats an ENOENT from the follow-up stat.
     const landed = statSync(dest, { throwIfNoEntry: false })?.isDirectory() ? join(dest, basename(remote)) : dest;
     console.log(landed);
+  } else if (command === 'help') {
+    console.log(USAGE);
   } else {
-    (command === 'help' ? console.log : console.error)(USAGE);
-    process.exitCode = command === 'help' ? 0 : 1;
+    refuse(
+      USAGE,
+      Object.hasOwn(TAKES, command)
+        ? `${command} takes ${TAKES[command]}`
+        : `no command is called ${JSON.stringify(command)}`,
+    );
   }
 }
 

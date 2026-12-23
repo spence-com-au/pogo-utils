@@ -78,7 +78,7 @@ import { CACHE, cachedAs, loadGameData } from '../src/core/node/download.mts';
 import { type GameData } from '../src/core/game-master.mts';
 import { useEngine } from '../src/core/ocr.mts';
 import { MODEL, MODEL_SHA256, tesseractWasm } from '../src/core/ocr-wasm.mts';
-import { usageOf } from '../src/core/node/usage.mts';
+import { refuse, usageOf } from '../src/core/node/usage.mts';
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { constants } from 'node:os';
@@ -92,9 +92,7 @@ const USAGE = usageOf(import.meta.url);
 
 /** Fails with the usage rather than driving the phone, for anything a command cannot take. */
 function fail(message: string): never {
-  console.error(`${message}\n`);
-  console.error(USAGE);
-  process.exit(1);
+  return refuse(USAGE, message);
 }
 
 /**
@@ -457,7 +455,8 @@ if (command === 'run') {
     console.error(`screenrecord failed: ${stderr.trim() || `exit ${code}, nothing recorded`}`);
     process.exit(1);
   }
+} else if (command === 'help') {
+  console.log(USAGE);
 } else {
-  (command === 'help' ? console.log : console.error)(USAGE);
-  process.exit(command === 'help' ? 0 : 1);
+  fail(`no command is called ${JSON.stringify(command)}`);
 }

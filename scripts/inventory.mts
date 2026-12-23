@@ -58,7 +58,7 @@ import { pokedex, TABS, type Entry } from '../src/tools/inventory/pokedex-walk.m
 import { readExport, unreadExport } from '../src/tools/inventory/pgstats.mts';
 import { parseSnapshot, rowsOf } from '../src/tools/inventory/snapshot.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
-import { usageOf } from '../src/core/node/usage.mts';
+import { refuse, usageOf } from '../src/core/node/usage.mts';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
@@ -71,9 +71,7 @@ const USAGE = usageOf(import.meta.url);
 
 /** Fails with the usage before the phone is reached, for a flag or an argument a command cannot take. */
 function fail(message: string): never {
-  console.error(`${message}\n`);
-  console.error(USAGE);
-  process.exit(1);
+  return refuse(USAGE, message);
 }
 
 /**
@@ -128,7 +126,7 @@ const HONOURED: Record<string, readonly string[]> = {
 const honoured = Object.hasOwn(HONOURED, command) ? HONOURED[command] : undefined;
 const ignored = honoured ? Object.keys(options).filter((flag) => !honoured.includes(flag)) : [];
 
-// Only for a command that has a list: `help` and a typo fall through to the usage below, which says more than this can.
+// Only for a command that has a list: `help` and a typo fall through to the foot of the script, which answers both.
 if (ignored.length > 0) {
   fail(`${command} does not act on ${ignored.map((flag) => `--${flag}`).join(', ')}`);
 }
@@ -344,7 +342,8 @@ if (command === 'scan' || command === 'dex') {
     console.error(said(error));
     process.exitCode = 1;
   }
+} else if (command === 'help') {
+  console.log(USAGE);
 } else {
-  (command === 'help' ? console.log : console.error)(USAGE);
-  process.exit(command === 'help' ? 0 : 1);
+  fail(`no command is called ${JSON.stringify(command)}`);
 }
