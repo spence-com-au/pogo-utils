@@ -18,7 +18,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
 import { eventStore } from '../event-store.js';
-import { fetchOk } from '../core/fetch-ok.mts';
+import { fetchOrCached } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
@@ -58,7 +58,7 @@ async function buildRepoFavourites() {
   const texts = await Promise.all(
     files.map(async (file): Promise<[string, string]> => {
       try {
-        return [file, await (await fetchOk(encodeURI(file))).text()];
+        return [file, await (await fetchOrCached(encodeURI(file))).text()];
       } catch (e) {
         throw new Error(`${file}: ${said(e)}`, { cause: e });
       }
