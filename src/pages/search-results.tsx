@@ -29,6 +29,7 @@ import { backgroundArt, type Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { useInventory } from '../inventory-store.js';
+import { usePhone } from '../phone-store.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import { cardLabel, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
@@ -908,6 +909,7 @@ export function Results({
   onFold: () => void;
 }) {
   const { rows, status } = useInventory();
+  const phone = usePhone();
   const [icons, setIcons] = useState<Icons>({});
   const { group, sort } = view;
   const grouped = group.length > 0;
@@ -1143,9 +1145,16 @@ export function Results({
     return (
       <section class="results" aria-label="Your Pokémon">
         <p class="empty">
-          {status.state === 'reading' || held
-            ? 'Reading your Pokémon…'
-            : 'No export open yet. Connect your phone or open your PGSharp export with 📱 in the top bar to see which of your Pokémon match.'}
+          {status.state === 'reading' || held ? (
+            'Reading your Pokémon…'
+          ) : phone ? (
+            'No export open yet. Press Refresh in 📱 in the top bar to read your Pokémon from the phone.'
+          ) : (
+            <>
+              No export open yet. Connect your phone or open your PGSharp export with 📱 in the top bar to see which of
+              your Pokémon match.
+            </>
+          )}
         </p>
       </section>
     );

@@ -163,6 +163,8 @@ function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null
                   ? ` Choose the folder PGSharp saves ${PGSTATS} in to keep them up to date.`
                   : suggested && ' Connect a phone to read them again.')}
           </>
+        ) : held ? (
+          'Press Refresh to read your Pokémon from the phone.'
         ) : folder !== null ? (
           folderNote(folder)
         ) : canKeep() ? (
