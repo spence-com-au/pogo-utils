@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { DEFAULT_HIDDEN, hiddenFor, KEYS, loadPrefs, persist, RECURRING, type Prefs } from './event-prefs.js';
+import {
+  DEFAULT_HIDDEN,
+  hiddenFor,
+  hiddenToEdit,
+  KEYS,
+  loadPrefs,
+  persist,
+  RECURRING,
+  type Prefs,
+} from './event-prefs.js';
 import RECURRING_TYPES from './recurring-types.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
@@ -578,38 +587,42 @@ test.for([
   expect(loadPrefs().seen).toEqual(reads);
 });
 
-test('hiddenFor answers the global set where the scope is global', () => {
+test('the global set is the one read and edited where the scope is global', () => {
   const prefs = prefsFor({ filterScope: 'global', hiddenTypes: new Set(['community-day']) });
 
   expect(hiddenFor(prefs, 'cards')).toBe(prefs.hiddenTypes);
+  expect(hiddenToEdit(prefs, 'cards')).toBe(prefs.hiddenTypes);
   expect(prefs.hiddenByView).toEqual({});
 });
 
 /**
- * A view filtered on its own for the first time is seeded from the global set, so flipping the scope toggle changes
- * nothing on screen until a chip is clicked — a control that rearranged the page the moment it was touched would read
- * as a bug. The seed is a copy rather than the same set, which is what lets the two then diverge.
+ * A view with no set of its own follows the global one, so flipping the scope toggle changes nothing on screen until a
+ * chip is clicked — a control that rearranged the page the moment it was touched would read as a bug. Reading it leaves
+ * no copy behind, which would miss what is changed under the global scope next.
  */
-test('hiddenFor seeds a view from the global set, as a copy', () => {
+test('hiddenFor answers the global set for a view with none of its own, as it changes', () => {
   const prefs = prefsFor({ filterScope: 'view', hiddenTypes: new Set(['community-day']) });
-  const forCards = hiddenFor(prefs, 'cards');
 
-  expect(forCards).toEqual(new Set(['community-day']));
-  expect(forCards).not.toBe(prefs.hiddenTypes);
+  expect(hiddenFor(prefs, 'cards')).toEqual(new Set(['community-day']));
 
-  forCards.add('raid-hour');
+  prefs.hiddenTypes.add('raid-battles');
+  expect(hiddenFor(prefs, 'cards')).toEqual(new Set(['community-day', 'raid-battles']));
+  expect(prefs.hiddenByView).toEqual({});
+});
+
+/** The first click in a view starts a set of its own from a copy, so neither the global set nor another view moves. */
+test('hiddenToEdit gives the view a set of its own, and answers the same one after', () => {
+  const prefs = prefsFor({ filterScope: 'view', hiddenTypes: new Set(['community-day']) });
+
+  hiddenToEdit(prefs, 'cards').add('raid-hour');
+  hiddenToEdit(prefs, 'cards').delete('community-day');
+
+  expect(hiddenFor(prefs, 'cards')).toEqual(new Set(['raid-hour']));
   expect(prefs.hiddenTypes).toEqual(new Set(['community-day']));
   expect(hiddenFor(prefs, 'calendar')).toEqual(new Set(['community-day']));
 });
 
-/** A view that has been filtered keeps what it holds rather than being re-seeded on every read. */
-test('hiddenFor returns the same set for a view it has already seeded', () => {
-  const prefs = prefsFor({ filterScope: 'view', hiddenTypes: new Set(['community-day']) });
-
-  expect(hiddenFor(prefs, 'cards')).toBe(hiddenFor(prefs, 'cards'));
-});
-
-/** An empty stored set for a view is a view whose chips are all on, so it is not re-seeded from the global set. */
+/** An empty stored set for a view is a view whose chips are all on, so it does not follow the global set. */
 test('hiddenFor leaves a stored empty set empty', () => {
   const prefs = prefsFor({
     filterScope: 'view',

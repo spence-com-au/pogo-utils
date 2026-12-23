@@ -217,7 +217,7 @@ function readSeen(key: string): Seen | null {
 
 /**
  * The per-view hidden sets, as far as storage carries them. Left sparse rather than filled out with an empty set per
- * view, because absent is what tells `hiddenFor` to seed a view from the global set.
+ * view, because absent is what tells `hiddenFor` to answer the global set.
  *
  * Built on no prototype, because the names are whatever storage holds and `JSON.parse` answers `__proto__` as an own
  * key. Assigned onto a plain object, that name runs `Object.prototype`'s setter instead, and the record would inherit
@@ -462,14 +462,17 @@ export function forgetUnsaved(prefs: Prefs) {
 }
 
 /**
- * The hidden set the chips are editing, seeded from the global set the first time a view is filtered on its own so
- * switching to per-view filtering keeps what was already hidden. Seeding does not write to storage: a click does, and
- * a seed nothing has clicked says the same as the global set it came from.
+ * The hidden set a view is filtered by: its own where a chip has given it one, and the global set until then, so that
+ * switching to per-view filtering changes nothing on screen.
  */
-export function hiddenFor(prefs: Prefs, view: string) {
-  if (prefs.filterScope !== 'view') {
-    return prefs.hiddenTypes;
-  }
+export function hiddenFor(prefs: Prefs, view: string): ReadonlySet<string> {
+  return prefs.filterScope === 'view' ? (prefs.hiddenByView[view] ?? prefs.hiddenTypes) : prefs.hiddenTypes;
+}
 
-  return (prefs.hiddenByView[view] ??= new Set(prefs.hiddenTypes));
+/**
+ * The same set for a chip to change. A view's own starts here as a copy of the global set, rather than where it is
+ * read, so that a view no chip has been clicked in goes on following the global one.
+ */
+export function hiddenToEdit(prefs: Prefs, view: string) {
+  return prefs.filterScope === 'view' ? (prefs.hiddenByView[view] ??= new Set(prefs.hiddenTypes)) : prefs.hiddenTypes;
 }

@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { byCodeUnit } from '../code-unit.js';
 import { routeSummary } from '../event-feed.js';
-import { hiddenFor, type Prefs, type View } from '../event-prefs.js';
+import { hiddenFor, hiddenToEdit, type Prefs, type View } from '../event-prefs.js';
 import {
   addDays,
   agendaOf,
@@ -211,7 +211,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const store = useEventStore();
 
   /**
-   * The reader's saved choices, held as the one mutable object the store hands out: `hiddenFor` answers a set the
+   * The reader's saved choices, held as the one mutable object the store hands out: `hiddenToEdit` answers a set the
    * caller adds to and deletes from, and the dismissals and seen set are read and written the same way. So this is a
    * reference rather than state, and `commit` is the one way the page changes it. Re-read from storage as the page
    * opens, for the view: the store takes in everything else another browser tab saves as it is saved.
@@ -601,8 +601,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       }
     }
 
-    if (!stored.delete(eventType)) {
-      stored.add(eventType);
+    const edited = hiddenToEdit(prefs, view);
+
+    if (!edited.delete(eventType)) {
+      edited.add(eventType);
     }
 
     // Named from the scope rather than the set, so the two cannot disagree about where a click just went — the one way
