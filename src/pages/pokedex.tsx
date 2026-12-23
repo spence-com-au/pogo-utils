@@ -558,7 +558,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           </button>
           <span class="middle">
             {/* Read in the phone panel, which this opens; the tag counts what the grid shows of it once it is read. */}
-            <button type="button" class="round mine" onClick={openPhonePanel}>
+            <button type="button" class="round mine" onClick={(event) => openPhonePanel(event.currentTarget)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
