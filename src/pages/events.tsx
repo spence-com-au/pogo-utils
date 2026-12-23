@@ -460,6 +460,25 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }, [calMonth]);
 
   /**
+   * The pinned toolbar's height, handed to the stylesheet as the room to keep above a link or button the focus goes to.
+   * Followed rather than measured once, for the reason it is measured each time above.
+   */
+  useEffect(() => {
+    const toolbar = toolbarRef.current;
+    const main = mainRef.current;
+
+    if (toolbar === null || main === null) {
+      return;
+    }
+
+    const size = new ResizeObserver(() => main.style.setProperty('--toolbar-h', `${toolbar.offsetHeight}px`));
+
+    size.observe(toolbar);
+
+    return () => size.disconnect();
+  }, []);
+
+  /**
    * Re-render every minute so relative labels stay honest, and re-fetch every tenth to catch new events. A tab coming
    * back into view re-renders straight away rather than waiting out its minute, a background tab having its timers
    * throttled. The feed waits for the next re-fetch tick either way, unless the last load failed: then it is tried

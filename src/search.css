@@ -428,7 +428,7 @@ body[data-page='search'] {
     border: 1px solid var(--accent);
     border-radius: 8px;
     background: var(--accent);
-    color: #fff;
+    color: var(--panel);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -1714,7 +1714,7 @@ body[data-page='search'] {
     grid-column: 3;
     justify-self: end;
     background: var(--accent);
-    color: #fff;
+    color: var(--panel);
     font-size: 12px;
     line-height: 16px;
     text-align: center;

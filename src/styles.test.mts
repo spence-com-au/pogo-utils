@@ -772,25 +772,39 @@ test('the dialog check can tell a padded box from a reset one', () => {
   ).toEqual(['.box']);
 });
 
-test('each list the pinned search card grows with stops at a share of the window and scrolls', () => {
+test('what grows while pinned is held to a share of the window and scrolls', () => {
   /*
    * The card holding the search stays at the top of the window, so whatever grows with the search has to stop short of
-   * covering the results. The names Compact shortened did not, and thirty of them filled a phone's window (#1924).
+   * covering the results. The names Compact shortened did not, and thirty of them filled a phone's window (#1924). The
+   * Events toolbar is pinned whole, and what of it the window has no room for is out of reach (#1959).
    */
-  const lists = new Map<string, Record<string, string>>([
-    ['.output .pills', {}],
-    ['.output .pairs', {}],
-  ]);
+  const boxes = [
+    ['search.css', '.output .pills'],
+    ['search.css', '.output .pairs'],
+    ['events.css', '.toolbar'],
+  ] as const;
 
-  postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
-    for (const selector of parent instanceof Rule ? parent.selectors : []) {
-      Object.assign(lists.get(selector) ?? {}, { [prop]: value });
-    }
-  });
+  for (const [sheet, selector] of boxes) {
+    const style: Record<string, string> = {};
 
-  for (const [selector, style] of lists) {
+    postcss.parse(readFileSync(join(STYLES, sheet), 'utf8')).walkDecls(({ parent, prop, value }) => {
+      if (parent instanceof Rule && parent.selectors.includes(selector)) {
+        style[prop] = value;
+      }
+    });
+
     expect(style, selector).toMatchObject({ 'max-height': expect.stringContaining('dvh'), 'overflow-y': 'auto' });
   }
+});
+
+test('the room the Events sheet keeps above a focused link is the height the page measures', () => {
+  // A property the page did not set would drop the room in silence, and tabbing back up the page would go behind the
+  // pinned toolbar again (#1960).
+  const sheet = readFileSync(join(STYLES, 'events.css'), 'utf8');
+  const [, measured] = /scroll-margin-top:[^;]*var\((--[\w-]+)\)/.exec(sheet) ?? [];
+
+  expect(measured).toBeDefined();
+  expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toContain(`setProperty('${measured}'`);
 });
 
 /** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */
@@ -884,6 +898,14 @@ function hex(colour: string) {
   return `#${digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits}`;
 }
 
+/** Whether a rule or a declaration sits under the `prefers-color-scheme: dark` query, however deep. */
+function inDark({ parent }: Node): boolean {
+  return (
+    parent !== undefined &&
+    ((parent.type === 'atrule' && /prefers-color-scheme:\s*dark/.test((parent as AtRule).params)) || inDark(parent))
+  );
+}
+
 /**
  * The custom properties `theme.css` sets on `:root`, in the light palette and in the dark one: a `:root` rule at the
  * top level is light, one under the `prefers-color-scheme: dark` query is dark, and one anywhere else is neither.
@@ -893,10 +915,7 @@ function palettes(css: string) {
   const dark = new Map<string, string>();
 
   postcss.parse(css).walkRules(':root', (rule) => {
-    const parent = rule.parent;
-    const query = parent?.type === 'atrule' ? (parent as AtRule).params : undefined;
-    const into =
-      parent?.type === 'root' ? light : query !== undefined && /prefers-color-scheme:\s*dark/.test(query) ? dark : null;
+    const into = rule.parent?.type === 'root' ? light : inDark(rule) ? dark : null;
 
     for (const node of rule.nodes) {
       if (into !== null && node.type === 'decl' && node.prop.startsWith('--')) {
@@ -949,7 +968,45 @@ test('every copy of a theme colour outside the stylesheets matches the token it 
   );
 });
 
-test('the text on an event type reads at 4.5:1 in the dark theme', () => {
+/** The colour `value` paints under `palette`, followed through each custom property it names. */
+function colourOf(value: string, palette: Map<string, string>): string {
+  const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+
+  return name === undefined ? hex(value) : colourOf(palette.get(name) ?? `missing ${name}`, palette);
+}
+
+test('the text on a fill of the accent reads at 4.5:1 in the dark theme', () => {
+  /*
+   * The dark accent is a brighter red, to be read as text on a dark panel, and white on it falls to 3.1:1. Dark alone,
+   * as white on the light accent is 4.39:1 and that red is the tab icon's and the page's red words' as well.
+   */
+  const { dark } = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'));
+  const faint: string[] = [];
+  let found = 0;
+
+  for (const sheet of sources('.css')) {
+    postcss.parse(readFileSync(sheet, 'utf8')).walkDecls('background', ({ parent, value }) => {
+      const { nodes, selector } = parent as Rule;
+      const text = nodes.find((node): node is Declaration => node.type === 'decl' && node.prop === 'color');
+
+      // A stripe or a line filled with it carries no text.
+      if (value === 'var(--accent)' && text !== undefined) {
+        const ratio = contrast(colourOf(text.value, dark), colourOf(value, dark));
+
+        found += 1;
+
+        if (!(ratio >= 4.5)) {
+          faint.push(`${sheet.slice(ROOT.length + 1)} ${selector}: ${ratio.toFixed(2)}`);
+        }
+      }
+    });
+  }
+
+  expect(faint).toEqual([]);
+  expect(found).toBeGreaterThan(0);
+});
+
+test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 in the %s theme', (theme) => {
   /*
    * The dark palette is pale where the light one is deep, so a text colour that reads on one can vanish on the other,
    * as white does on the dark one, and a bar's text is all the Tracks view has to name an event by. Weighed on every
@@ -957,25 +1014,25 @@ test('the text on an event type reads at 4.5:1 in the dark theme', () => {
    * falls back to.
    *
    * The dark values stand after the light ones they replace, so reading the sheet in order leaves each property at what
-   * the cascade gives it in dark, and a type given no dark colour at its light one.
+   * the cascade gives it in dark, and a type given no dark colour at its light one. Light passes over them.
    */
-  const { dark } = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'));
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const sheet = postcss.parse(readFileSync(join(STYLES, 'events.css'), 'utf8'));
   const fills = new Map([['no type', 'var(--track)']]);
 
-  sheet.walkDecls(/^--/, ({ parent, prop, value }) => {
+  sheet.walkDecls(/^--/, (declaration) => {
+    const { parent, prop, value } = declaration;
+
+    if (theme === 'light' && inDark(declaration)) {
+      return;
+    }
+
     if (prop === '--type-color') {
       fills.set((parent as Rule).selector, value);
     } else {
-      dark.set(prop, value);
+      palette.set(prop, value);
     }
   });
-
-  const painted = (value: string): string => {
-    const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
-
-    return name === undefined ? hex(value) : painted(dark.get(name) ?? `missing ${name}`);
-  };
 
   const texts: string[] = [];
   const faint: string[] = [];
@@ -987,7 +1044,7 @@ test('the text on an event type reads at 4.5:1 in the dark theme', () => {
       texts.push(selector);
 
       for (const [type, fill] of fills) {
-        const ratio = contrast(painted(value), painted(fill));
+        const ratio = contrast(colourOf(value, palette), colourOf(fill, palette));
 
         // Not `ratio < 4.5`, which a colour that could not be read, and so a ratio of NaN, would pass.
         if (!(ratio >= 4.5)) {
