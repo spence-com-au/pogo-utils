@@ -22,8 +22,8 @@
  * Usage, from the repository root:
  *
  *   pnpm vend:events
- *     Download the event feed and write it to `data/events-feed.json`, with what follows from it in
- *     `data/events.json` and the GPX files.
+ *     Download the event feed and write it to `data/events-feed.json`, with what follows from it in `data/events.json`
+ *     and the GPX files.
  *
  * `--help` prints this.
  */
