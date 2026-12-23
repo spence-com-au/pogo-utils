@@ -17,7 +17,7 @@
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Fragment, type VNode } from 'preact';
+import { Fragment, type TargetedKeyboardEvent, type VNode } from 'preact';
 
 import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
@@ -482,6 +482,73 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
 }
 
 /**
+ * The **+** and the list of orders it opens, which shuts as the Group list does and once one is pressed. The arrow keys
+ * go round the **+** and the orders, as they do in a list the browser draws, and Escape goes back to the **+**.
+ */
+function Adding({
+  says,
+  orders,
+  onAdd,
+}: {
+  says: string;
+  orders: readonly { id: Sort; label: string }[];
+  onAdd: (by: Sort) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useDismiss(open, () => setOpen(false), rootRef);
+
+  function onKeyDown(event: TargetedKeyboardEvent<HTMLDivElement>) {
+    const buttons = [...event.currentTarget.querySelectorAll('button')];
+    const at = buttons.findIndex((button) => button === event.target);
+    const places: Record<string, number> = { ArrowDown: at + 1, ArrowUp: at - 1, Escape: 0 };
+    const to = places[event.key];
+
+    if (open && to !== undefined) {
+      event.preventDefault();
+      buttons.at(to % buttons.length)?.focus();
+    }
+  }
+
+  /**
+   * An order pressed leaves the list, so the focus moves to the **+**, or to the key before it where that was the last
+   * order and the **+** goes too.
+   */
+  function add(by: Sort) {
+    const next = orders.length > 1 ? rootRef.current : rootRef.current?.previousElementSibling;
+
+    next?.querySelector('button')?.focus();
+    setOpen(false);
+    onAdd(by);
+  }
+
+  return (
+    <div ref={rootRef} onKeyDown={onKeyDown}>
+      <button
+        type="button"
+        class="add-key"
+        aria-label={says}
+        title={says}
+        aria-expanded={open}
+        aria-controls="sortOrders"
+        onClick={() => setOpen((was) => !was)}
+      >
+        +
+      </button>
+      <fieldset id="sortOrders" class="sort-orders" hidden={!open}>
+        <legend>{says}</legend>
+        {orders.map(({ id, label }) => (
+          <button key={id} type="button" onClick={() => add(id)}>
+            {label}
+          </button>
+        ))}
+      </fieldset>
+    </div>
+  );
+}
+
+/**
  * The sort as a row of pills beside the Group button, one to each key, in the order they apply: each key after the
  * first orders only what the keys before it leave level. Pressing a pill turns its key the other way, its arrow showing
  * which, and its ✕ takes it off, but for the default Recent, where there is nothing to take off. **+** adds a key from
@@ -498,7 +565,6 @@ function Sorting({
 }) {
   const unused = SORTS.filter(({ id }) => (grouped || id !== 'count') && !sort.some(({ by }) => by === id));
   const fresh = isDefaultSort(sort);
-  const adding = fresh ? 'Sort by' : 'Then sort by';
 
   return (
     <div class="sorting" role="group" aria-labelledby="sortLabel">
@@ -539,22 +605,7 @@ function Sorting({
         );
       })}
       {unused.length > 0 && (
-        <select
-          class="add-key"
-          aria-label={adding}
-          title={adding}
-          value=""
-          onChange={(event) => onSort(withKey(sort, event.currentTarget.value as Sort))}
-        >
-          <option value="" disabled hidden>
-            +
-          </option>
-          {unused.map(({ id, label }) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <Adding says={fresh ? 'Sort by' : 'Then sort by'} orders={unused} onAdd={(by) => onSort(withKey(sort, by))} />
       )}
     </div>
   );
