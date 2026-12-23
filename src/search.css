@@ -444,7 +444,7 @@ body[data-page='search'] {
   .output button.copy:hover:not(:disabled),
   .output button.save:hover:not(:disabled),
   .naming button.confirm:hover:not(:disabled),
-  .sending button.confirm:hover:not(:disabled),
+  .sending button.confirm:hover:not(:disabled, [aria-disabled='true']),
   .syntax button.confirm:hover,
   .mon-detail button.confirm:hover {
     filter: brightness(1.05);
@@ -492,7 +492,7 @@ body[data-page='search'] {
 
   .output button.copy:disabled,
   .naming button.confirm:disabled,
-  .sending button.confirm:disabled {
+  .sending button.confirm:is(:disabled, [aria-disabled='true']) {
     border-color: var(--border);
     background: transparent;
     color: var(--muted);

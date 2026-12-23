@@ -359,16 +359,16 @@
   cursor: pointer;
 }
 
-.menu-actions button:hover:not(:disabled),
+.menu-actions button:hover:not([aria-disabled='true']),
 .menu-actions button:focus-visible,
-.read-bar button:hover:not(:disabled),
+.read-bar button:hover:not([aria-disabled='true']),
 .read-bar button:focus-visible {
   border-color: var(--track);
   color: var(--track);
 }
 
-.menu-actions button:disabled,
-.read-bar button:disabled {
+.menu-actions button[aria-disabled='true'],
+.read-bar button[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
 }

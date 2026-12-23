@@ -14,6 +14,7 @@ import { type ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useSession, session, type Told } from '../battle/session.js';
+import { greyed } from '../focus.js';
 import { DEMO_BATTLE } from '../generated.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import { usePhoneTurn } from '../phone-turn.js';
@@ -300,6 +301,7 @@ export default function BattlePage({ query: fragment }: { query: string }) {
 
   const busy = phase.kind === 'connecting' || phase.kind === 'running';
   const running = busy ? playing : undefined;
+  const ready = !busy && phone !== null;
 
   const [fields, setFields] = useState(() => arrived(fragment, running));
   const [refused, setRefused] = useState<string | null>(null);
@@ -335,8 +337,12 @@ export default function BattlePage({ query: fragment }: { query: string }) {
   const field = (name: keyof Fields) => (event: Event) =>
     setFields({ ...fields, [name]: (event.currentTarget as HTMLInputElement | HTMLSelectElement).value });
 
-  function start(event: Event) {
+  function start(event: SubmitEvent) {
     event.preventDefault();
+
+    if (!ready) {
+      return;
+    }
 
     const options = optionsOf(shown);
 
@@ -345,6 +351,8 @@ export default function BattlePage({ query: fragment }: { query: string }) {
       return;
     }
 
+    // Enter in a field presses Start too, and the run disables the field, which would drop the focus.
+    event.submitter?.focus({ preventScroll: true });
     void session.start(phoneStore, options);
   }
 
@@ -452,14 +460,13 @@ export default function BattlePage({ query: fragment }: { query: string }) {
           </div>
 
           <div class="actions">
-            <button class="run" type="submit" disabled={busy || phone === null}>
+            <button class="run" type="submit" aria-disabled={!ready}>
               Start
             </button>
             <button
               class="ghost"
               type="button"
-              disabled={phase.kind !== 'running' || phase.stopping}
-              onClick={() => session.stop()}
+              {...greyed(phase.kind !== 'running' || phase.stopping, () => session.stop())}
             >
               Stop
             </button>

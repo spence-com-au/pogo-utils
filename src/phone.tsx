@@ -37,6 +37,7 @@ import type { Phone as Held } from './core/browser/webusb.js';
 import { said } from './errors.js';
 import { relative } from './event-schedule.js';
 import { canKeep } from './export-file.js';
+import { greyed } from './focus.js';
 import { inventoryStore, useInventory, type KeptFolder } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
@@ -182,14 +183,13 @@ function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null
         {(held || folder) && (
           <button
             type="button"
-            disabled={reading}
-            onClick={() => void (held ? inventoryStore.read(held) : inventoryStore.refreshFile())}
+            {...greyed(reading, () => (held ? inventoryStore.read(held) : inventoryStore.refreshFile()))}
           >
             Refresh
           </button>
         )}
         {canKeep() ? (
-          <button type="button" disabled={reading} onClick={() => void inventoryStore.pick()}>
+          <button type="button" {...greyed(reading, () => inventoryStore.pick())}>
             Choose folder
           </button>
         ) : (
@@ -258,7 +258,7 @@ export function ReadBar() {
               : 'Your Pokémon have not been read yet.'}
       </p>
       <div class="read-bar-actions">
-        <button type="button" disabled={status.state === 'reading'} onClick={() => void read()}>
+        <button type="button" {...greyed(status.state === 'reading', read)}>
           Read {PGSTATS}
         </button>
         <button type="button" onClick={() => setDismissed(true)}>
@@ -698,7 +698,7 @@ export function Phone() {
                 <>
                   {/* A battle there keeps its phone until it stops. */}
                   {!elsewhere.lent && (
-                    <button type="button" disabled={connecting} onClick={() => void useHere()}>
+                    <button type="button" {...greyed(connecting, useHere)}>
                       Use here
                     </button>
                   )}
@@ -707,12 +707,12 @@ export function Phone() {
                 <>
                   {/* Left out where it could only fail, the note above saying why. */}
                   {unsupported === null && (
-                    <button type="button" disabled={connecting} onClick={() => void connectPhone()}>
+                    <button type="button" {...greyed(connecting, connectPhone)}>
                       Connect
                     </button>
                   )}
                   {!plugged && lent === null && (
-                    <button type="button" disabled={connecting} onClick={() => void holdDemo()}>
+                    <button type="button" {...greyed(connecting, holdDemo)}>
                       Try the demo phone
                     </button>
                   )}

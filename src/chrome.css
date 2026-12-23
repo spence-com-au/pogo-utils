@@ -103,11 +103,11 @@ footer a {
   cursor: pointer;
 }
 
-.run:hover:not(:disabled) {
+.run:hover:not([aria-disabled='true']) {
   filter: brightness(1.05);
 }
 
-.run:disabled {
+.run[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
 }

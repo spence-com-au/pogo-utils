@@ -101,12 +101,12 @@ body[data-page='battle'] {
     cursor: pointer;
   }
 
-  .ghost:hover:not(:disabled) {
+  .ghost:hover:not([aria-disabled='true']) {
     border-color: var(--track);
     color: var(--track);
   }
 
-  .ghost:disabled {
+  .ghost[aria-disabled='true'] {
     opacity: 0.5;
     cursor: default;
   }

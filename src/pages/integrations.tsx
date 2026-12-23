@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
 import { eventStore } from '../event-store.js';
+import { greyed } from '../focus.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
@@ -239,7 +240,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
               rest of your PGSharp profile is left alone. Password on import: <code>{DEFAULT_BACKUP_PASSWORD}</code>.
             </p>
 
-            <button class="run" type="button" disabled={running} onClick={run}>
+            <button class="run" type="button" {...greyed(running, run)}>
               Download
             </button>
 
