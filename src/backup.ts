@@ -59,7 +59,7 @@ const keyOf = (path: readonly string[]) => `${KEY_PREFIX}${path.join(':')}`;
  * Read off the local calendar, because the only clock a reader checks the name against is their own: a `toISOString`
  * here named the file 9 October for an export taken at 09:00 on the 10th anywhere east of UTC. Spelled out rather than
  * formatted through `Intl`, which answers a locale's shape where a filename wants one that sorts — the page's
- * `dateFmt` and the rest are for prose a reader reads, not for a name they scan a directory of.
+ * `dayFmt` and the rest are for prose a reader reads, not for a name they scan a directory of.
  */
 const dated = (when: Date) => `${when.getFullYear()}-${twoDigit(when.getMonth() + 1)}-${twoDigit(when.getDate())}`;
 
