@@ -95,8 +95,8 @@ writeFileSync(
   await prettier.format(JSON.stringify(familiesOf(data.forms)), { ...options, filepath: FAMILIES }),
 );
 
-// The lines of the few families a regional form splits, inlined as the families are: Copy has to know which
-// `family(…)` finds less than the game's `+` with no game master fetched.
+// The lines of the few families a regional form splits, inlined as the families are: Copy has to know which `family(…)`
+// finds less than the game's `+` with no game master fetched.
 const LINES = 'src/pokemon/lines.json';
 
 writeFileSync(LINES, await prettier.format(JSON.stringify(linesOf(data.forms)), { ...options, filepath: LINES }));
