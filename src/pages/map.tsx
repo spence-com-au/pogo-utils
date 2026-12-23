@@ -162,6 +162,23 @@ function flat(map: L.Map, at: [number, number]): Pair {
 }
 
 /**
+ * Move the map, or remove it, once it is not animating a zoom, which takes it a quarter of a second. Leaflet ignores a
+ * view it is given meanwhile, and throws as the zoom ends if the map has been removed.
+ *
+ * A zoom starts on the frame after it is asked for, with no sign of it before that, so this looks on the next frame.
+ */
+function afterZoom(map: L.Map, act: () => void) {
+  requestAnimationFrame(() => {
+    // The class is what Leaflet puts on the map for as long as the zoom lasts.
+    if (map.getPane('mapPane')?.classList.contains('leaflet-zoom-anim')) {
+      map.once('zoomend', act);
+    } else {
+      act();
+    }
+  });
+}
+
+/**
  * Open a layer's popup and move the map to the view `place` makes for the two of them, from the size of the map and of
  * the popup, which has to be open to have one.
  *
@@ -184,7 +201,22 @@ function show(map: L.Map, layer: L.Polyline | L.CircleMarker, place: (size: Pair
 
   popup.setLatLng(map.unproject([...at], 0));
   popup.options.autoPan = true;
-  map.setView(map.unproject([...centre], 0), zoom);
+
+  const middle = map.unproject([...centre], 0);
+
+  map.setView(middle, zoom);
+
+  // The view is made for the size of the map, so it is made again as a phone is turned on its side, unless the popup
+  // has been closed or the map moved since. Leaflet keeps the middle of the map to within a pixel or two meanwhile.
+  map.once('resize', () =>
+    afterZoom(map, () => {
+      const off = map.latLngToContainerPoint(middle).distanceTo(map.getSize().divideBy(2));
+
+      if (popup.isOpen() && map.getZoom() === zoom && off < 3) {
+        show(map, layer, place);
+      }
+    }),
+  );
 }
 
 /**
@@ -360,8 +392,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to remove them.
     return () => {
-      map.remove();
       mapRef.current = null;
+      afterZoom(map, () => map.remove());
     };
   }, []);
 
@@ -478,11 +510,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         return;
       }
 
-      /*
-       * One fit or the other, never both. Leaflet animates a zoom of less than `zoomAnimationThreshold` levels as a CSS
-       * transition and defers the move to its end, so fitting the world first and the event second would leave the
-       * transition to finish afterwards and restore the world. Ordering cannot fix it.
-       */
+      // One fit or the other: with both, the map would zoom to every entry and only then to the event's.
       if (!focusEvent(read)) {
         const world = L.featureGroup([...routes.map((r) => r.line), ...cities.map((c) => c.marker)]);
 
@@ -587,28 +615,27 @@ export default function MapPage({ query: fragment }: { query: string }) {
     latest.current = ids;
 
     if (pan && ids.length === 1) {
-      visit(ids);
+      moveTo(ids, (map) => visit(map, ids[0]));
     }
   }
 
-  /** Move the map to a lone selection, unless something else has been selected since. */
-  function visit(ids: readonly string[]) {
+  /** Move the map to a selection once it can move, unless something else is selected or the page is left by then. */
+  function moveTo(ids: readonly string[], move: (map: L.Map) => void) {
     const map = mapRef.current;
+
+    if (map !== null) {
+      afterZoom(map, () => {
+        if (mapRef.current === map && latest.current === ids) {
+          move(map);
+        }
+      });
+    }
+  }
+
+  /** Move the map to one entry and its popup. */
+  function visit(map: L.Map, id: string | undefined) {
     const held = loadedRef.current;
-
-    if (map === null || held === null || latest.current !== ids) {
-      return;
-    }
-
-    // Leaflet ignores a view it is given while it animates a zoom, as it does for a quarter of a second to reach an
-    // entry near the last one. The class is what it puts on the map for as long as that lasts.
-    if (map.getPane('mapPane')?.classList.contains('leaflet-zoom-anim')) {
-      map.once('zoomend', () => visit(ids));
-
-      return;
-    }
-
-    const route = held.routes.find((candidate) => candidate.id === ids[0]);
+    const route = held?.routes.find((candidate) => candidate.id === id);
 
     if (route) {
       const points = route.latlngs.map((at) => flat(map, at));
@@ -618,7 +645,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return;
     }
 
-    const city = held.cities.find((candidate) => candidate.id === ids[0]);
+    const city = held?.cities.find((candidate) => candidate.id === id);
 
     if (city) {
       const zoom = Math.max(map.getZoom(), 12);
@@ -700,13 +727,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     select(ids, { pan: false });
 
-    /*
-     * One fit, not two, for the reason the load effect gives: selecting an entry with its own pan and then widening to
-     * the set would land the wide view and have it silently undone a moment later.
-     */
     const layers = [...routes.map((route) => route.line), ...places.map((city) => city.marker)];
 
-    mapRef.current?.fitBounds(L.featureGroup(layers).getBounds(), { padding: [24, 24], maxZoom: 16 });
+    moveTo(ids, (map) => map.fitBounds(L.featureGroup(layers).getBounds(), { padding: [24, 24], maxZoom: 16 }));
 
     // No popup: one would name a single entry and so contradict the point of selecting all of them. The count says it.
     setToast(`Selected all ${layers.length} entries for “${name}”`);
