@@ -30,8 +30,6 @@ import { said } from '../errors.js';
 import { toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 
-const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
 /**
  * A route once the page has it: the layer drawn for it and the distance measured off it.
  *
@@ -94,13 +92,21 @@ const eventFor = (id: string) =>
  * How an unselected line and dot are drawn. Both the layer's creation and the deselect that returns it here read these,
  * so the two cannot disagree about what "not selected" looks like — which matters because the colour is a decision
  * rather than a constant: an entry added for an event is drawn in `--event`, and the sidebar row mirrors it.
+ *
+ * Leaflet writes a colour on the SVG as it is given, so one given as a `var()` follows the theme when that changes.
  */
 function routeStyle(route: Route): L.PolylineOptions {
-  return { color: cssVar(route.event ? '--event' : '--track'), weight: 2, opacity: 0.55 };
+  return { color: route.event ? 'var(--event)' : 'var(--track)', weight: 2, opacity: 0.55 };
 }
 
 function cityStyle(place: Waypoint): L.CircleMarkerOptions {
-  return { radius: 5, color: '#fff', weight: 2, fillColor: cssVar(place.event ? '--event' : '--city'), fillOpacity: 1 };
+  return {
+    radius: 5,
+    color: '#fff',
+    weight: 2,
+    fillColor: place.event ? 'var(--event)' : 'var(--city)',
+    fillOpacity: 1,
+  };
 }
 
 /**
@@ -551,7 +557,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         continue;
       }
 
-      route.line.setStyle({ color: cssVar('--accent'), weight: 4, opacity: 1 });
+      route.line.setStyle({ color: 'var(--accent)', weight: 4, opacity: 1 });
       route.line.bringToFront();
 
       /*
@@ -571,8 +577,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
         );
 
       markers.current.set(route.id, [
-        dot(a, cssVar('--start'), 'Start').addTo(map),
-        dot(b, cssVar('--end'), 'End').addTo(map),
+        dot(a, 'var(--start)', 'Start').addTo(map),
+        dot(b, 'var(--end)', 'End').addTo(map),
       ]);
     }
 
@@ -582,7 +588,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         continue;
       }
 
-      city.marker.setStyle({ radius: 8, fillColor: cssVar('--accent') });
+      city.marker.setStyle({ radius: 8, fillColor: 'var(--accent)' });
       city.marker.bringToFront();
     }
   }, [selected, loaded]);
