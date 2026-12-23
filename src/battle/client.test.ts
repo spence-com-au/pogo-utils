@@ -9,7 +9,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import type { Phone as Connection } from '../core/browser/webusb.js';
-import { DEMO_SERIAL, PhoneStore } from '../phone-store.js';
+import { PhoneStore } from '../phone-store.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
 import { type Status } from '../tools/battle/reporter.mts';
@@ -366,21 +366,6 @@ test('holds the phone all the same, telling the page, where its stay-awake setti
     'Stay-awake setting still not put back, so kept for the next connect: the shell has gone again',
   );
   expect(store.phone).toBe(back.connection);
-});
-
-test('takes the lent phone back over the demo phone, which the phone button holds while none is held', async () => {
-  const log: string[] = [];
-  const there = fakeConnection('pixel', H264, log);
-  const { store, start, reconnect, back } = await setUp(log, () => Promise.resolve(there.connection));
-  const run = await lend(store, PLAY, told().report, start, reconnect);
-  const demo = fakeConnection(DEMO_SERIAL, H264, log);
-
-  await store.hold(demo.connection);
-  run.stop();
-  await run.ended;
-
-  expect(store.phone).toBe(back.connection);
-  await expect(demo.connection.disconnected).resolves.toBeUndefined();
 });
 
 test('lets the lent phone go again where another is connected while it is being reopened', async () => {

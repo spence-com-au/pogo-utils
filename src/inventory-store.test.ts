@@ -420,6 +420,18 @@ test('the demo phone being let go drops its made-up rows, with nothing kept and 
   expect(await indexedDB.databases()).toEqual([]);
 });
 
+test("the demo phone's rows stay through its battle, and go where it does not come back from one", async () => {
+  const store = new InventoryStore(phones);
+
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+  phones.lend();
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  phones.returned();
+  expect(store.rows).toBeNull();
+});
+
 test('a real export kept before the demo is brought back when the demo is let go', async () => {
   mocks.rowsOf
     .mockReturnValueOnce([{ dex: 150 }])
@@ -977,9 +989,9 @@ test('a kept record saved before the trainer field still prompts, re-parsed to f
 });
 
 test('declining over demo rows restores the kept copy rather than leaving the demo rows on screen', async () => {
-  // Alice kept, the demo takes the panel over without clearing the kept copy, and Bob takes the panel over from the
-  // demo without going through null (the path `PhoneStore.hold` takes when a battle hands a phone back). The declined
-  // Bob read must fall back to Alice's rows, not leave the demo's on screen.
+  // Alice kept, the demo takes the panel over without clearing the kept copy, and Bob takes the panel over straight
+  // from the demo, as a phone connected during the demo's battle does. The declined Bob read must fall back to Alice's
+  // rows, not leave the demo's on screen.
   parsed({ alice: 'Alice', bob: 'Bob' });
   mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) => {
     const name = snapshot.account?.name;
