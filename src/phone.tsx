@@ -364,8 +364,11 @@ export function Phone() {
     setOpen(false);
     setStatus(null);
 
-    // The focus goes back to where it came from, unless it has moved on, which is one way the panel closes.
-    if (root.current?.contains(document.activeElement)) {
+    const focused = document.activeElement;
+
+    // The focus goes back to where it came from, unless it has moved on, which is one way the panel closes. It is on
+    // the body where the button last pressed in the panel has gone, as Try the demo phone goes once it has worked.
+    if (focused === document.body || root.current?.contains(focused)) {
       opener?.focus();
     }
   }
