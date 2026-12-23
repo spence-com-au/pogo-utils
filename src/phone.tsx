@@ -753,7 +753,7 @@ export function Phone() {
             Replace {pendingReplace?.previous.name}’s Pokémon with {pendingReplace?.next.name}’s?
           </h2>
           <p>
-            This file is <strong>{pendingReplace?.next.name}</strong>’s, not{' '}
+            The Pokémon just read are <strong>{pendingReplace?.next.name}</strong>’s, not{' '}
             <strong>{pendingReplace?.previous.name}</strong>’s.
           </p>
           <div class="replace-buttons">
