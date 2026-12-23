@@ -10,19 +10,30 @@
  * putting two writers on one file.
  *
  * The schema is vendored rather than fetched, GPX 1.1 not having moved since 2004.
+ *
+ * Usage, from the repository root:
+ *
+ *   pnpm lint:xml
+ *     Check the files and print what is wrong with them.
+ *
+ *   pnpm build:data
+ *     Check them and write the two files the pages read, which is `--write`.
+ *
+ * `--help` prints this.
  */
 
 import COUNTRIES from '../src/countries.ts';
 import { eventProblems } from '../src/event-checks.mts';
 import { LOCAL_EVENTS, VENDED_EVENTS } from '../src/event-feed.ts';
 import { ENTRIES_BY_EVENT, GPX_PATHS } from '../src/generated.ts';
+import { flagsOf } from '../src/core/node/flags.mts';
 import { gpxSources } from '../src/gpx-source.mts';
 import type { FeedEvent } from '../src/types.js';
 import { entriesByEvent, entryProblems, schemaProblems } from '../src/gpx-checks.mts';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 // `--write` generates the two indexes beside the checks rather than instead of them: what it writes is what passed.
-const writeIndex = process.argv.includes('--write');
+const writeIndex = flagsOf(import.meta.url, ['write']).has('write');
 
 const sources = gpxSources();
 const files = sources.map(({ fileName }) => fileName);

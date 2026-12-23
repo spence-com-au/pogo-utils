@@ -17,14 +17,24 @@
  * the only one that never has to guess a type.
  *
  * No `fallback` for deep links: `src/router.ts` reads the route out of the fragment, so `#/map` is a request for `/`.
+ *
+ * Usage, from the repository root:
+ *
+ *   pnpm serve
+ *     Serve `dist/` as `pnpm build` left it, on port 8000 or the next one free, and print the addresses.
+ *
+ * `--help` prints this.
  */
 
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { extname, relative, resolve } from 'node:path';
+import { flagsOf } from '../src/core/node/flags.mts';
 import { SERVED_TYPES } from '../src/served-types.mts';
 import { DIST } from '../src/generated.ts';
+
+flagsOf(import.meta.url);
 
 /**
  * Where to start looking for a port, which is the one the README prints. It is where to *start* because a second

@@ -8,16 +8,26 @@
  * would be a download per form icon on every deploy and on every pull request's `lint:types`. As with the game master,
  * the icons go into an empty directory rather than `CACHE`, so the output is a function of upstream as it is now and
  * `git diff` after a run says whether any outline has moved.
+ *
+ * Usage, from the repository root:
+ *
+ *   pnpm vend:silhouettes
+ *     Download every form icon and write their outlines to `data/silhouettes.json`.
+ *
+ * `--help` prints this.
  */
 
 import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
 import { encodeSilhouettes, formIcons, silhouettesFor, type Download } from '../src/tools/battle/assets.mts';
 import { cachedAs } from '../src/core/node/download.mts';
+import { flagsOf } from '../src/core/node/flags.mts';
 import { type GameData } from '../src/core/game-master.mts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import prettier from 'prettier';
+
+flagsOf(import.meta.url);
 
 const data = JSON.parse(readFileSync(GAME_MASTER, 'utf8')) as GameData;
 const wanted = formIcons(data).size;

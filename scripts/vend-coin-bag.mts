@@ -8,9 +8,19 @@
  *
  * The clock is read only for a release not seen before, so an unchanged file after a run still means nothing was
  * released.
+ *
+ * Usage, from the repository root:
+ *
+ *   pnpm vend:coin-bag
+ *     Look up the current release and write it to `data/coin-bag-release.json`.
+ *
+ * `--help` prints this.
  */
 
 import { redirectOf, writeRelease } from '../src/core/node/vended-release.mts';
+import { flagsOf } from '../src/core/node/flags.mts';
 import { LATEST_URL, releaseFromTagPage, VENDED_RELEASE } from '../src/coin-bag/release.ts';
+
+flagsOf(import.meta.url);
 
 writeRelease(VENDED_RELEASE, releaseFromTagPage(await redirectOf(LATEST_URL)), 'Coin Bag');
