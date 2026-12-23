@@ -9,6 +9,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import type { GameData } from '../core/game-master.mts';
+import { isComposingKey } from '../dom.js';
 import { clausesOf } from '../search/clauses.js';
 import {
   awaiting,
@@ -594,9 +595,7 @@ export function useTypeahead({
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    // 229 marks a key an input method is composing text with, such as the Enter that accepts it. `isComposing` misses
-    // that Enter in [Safari](https://bugs.webkit.org/show_bug.cgi?id=165004).
-    if (event.keyCode === 229) {
+    if (isComposingKey(event)) {
       return;
     }
 

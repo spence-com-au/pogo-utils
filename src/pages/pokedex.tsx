@@ -27,7 +27,7 @@ import {
   type State,
 } from '../pokedex/state.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
-import { stepByArrow } from '../dom.js';
+import { isComposingKey, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
 import { fetchOk } from '../core/fetch-ok.mts';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
@@ -623,7 +623,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
               // Escape would empty the box and leave the sheet open, as a browser does with a search box. Either key
               // may be the one that ends a word being composed.
               onKeyDown={(event) => {
-                if ((event.key === 'Enter' || event.key === 'Escape') && !event.isComposing) {
+                if ((event.key === 'Enter' || event.key === 'Escape') && !isComposingKey(event)) {
                   event.preventDefault();
                   searchRef.current?.close();
                 }
