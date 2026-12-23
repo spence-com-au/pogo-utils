@@ -246,8 +246,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const { events, failed, loading, generation } = store;
 
   /**
-   * How many routes and waypoints each event has here, by `eventID`. Empty until the index has loaded, and it stays
-   * empty if that fetch fails — see `load`, which tolerates any one of the three sources going missing.
+   * How many routes and waypoints each event has here, by `eventID`. Empty until the index has loaded, and left as it
+   * is by a fetch that fails — see `load`, which tolerates any one of the three sources going missing.
    */
   const [routeIndex, setRouteIndex] = useState<RouteIndex>({});
 
@@ -400,12 +400,16 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /**
    * The events and the route index, concurrently, tolerating either failing: a missing index costs the cards their map
    * link and nothing else. The events are the store's, which the top bar has usually loaded already by the time this
-   * page opens — so opening the page reuses that load, and only Refresh and the ten-minute tick fetch them again.
+   * page opens — so opening the page reuses that load, and only Refresh, the ten-minute tick and a retry after a load
+   * that failed fetch them again.
    */
-  async function load(fresh: boolean) {
-    const [, index] = await Promise.allSettled([fresh ? store.load() : store.ensureLoaded(), fetchRouteIndex()]);
+  async function load(eventsLoad: Promise<void>) {
+    const [, index] = await Promise.allSettled([eventsLoad, fetchRouteIndex()]);
 
-    setRouteIndex(index.status === 'fulfilled' ? index.value : {});
+    if (index.status === 'fulfilled') {
+      setRouteIndex(index.value);
+    }
+
     applyPending(store.events);
   }
 
@@ -417,7 +421,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }, [fragment]);
 
   useEffect(() => {
-    void load(false);
+    void load(store.ensureLoaded());
   }, []);
 
   /**
@@ -450,7 +454,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /**
    * Re-render every minute so relative labels stay honest, and re-fetch every tenth to catch new events. A tab coming
    * back into view re-renders straight away rather than waiting out its minute, a background tab having its timers
-   * throttled. The feed waits for the next re-fetch tick either way.
+   * throttled. The feed waits for the next re-fetch tick either way, unless the last load failed: then it is tried
+   * again as the connection comes back, and as the tab does, `online` saying only that there is a network.
    */
   useEffect(() => {
     let tick = 0;
@@ -459,22 +464,31 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       tick += 1;
 
       if (tick % REFETCH_EVERY === 0) {
-        void load(true);
+        void load(store.load());
       } else {
         setNow(new Date());
       }
     }, TICK_MS);
 
-    const woken = () => {
-      if (!document.hidden) {
-        setNow(new Date());
+    const retry = () => {
+      if (store.loading || store.failed !== null) {
+        void load(store.retry());
       }
     };
 
+    const woken = () => {
+      if (!document.hidden) {
+        setNow(new Date());
+        retry();
+      }
+    };
+
+    window.addEventListener('online', retry);
     document.addEventListener('visibilitychange', woken);
 
     return () => {
       clearInterval(timer);
+      window.removeEventListener('online', retry);
       document.removeEventListener('visibilitychange', woken);
     };
   }, []);
@@ -1056,7 +1070,24 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   const drawn = view === 'calendar' ? calendar() : view === 'tracks' ? tracks() : cards();
 
-  const count = failed !== null ? `Could not load events: ${failed}` : loading ? 'Loading events…' : drawn.count;
+  /** Whether every load so far has failed, leaving no events to draw. One that fails later keeps the last ones. */
+  const unloaded = failed !== null && generation === 0;
+
+  /**
+   * The summary stays beside a failed refresh, since a press on its dismissed count is what turns that filter off
+   * again. Loading comes first so that pressing Refresh after a failure shows, and reads out, that it was tried.
+   */
+  const count = loading ? (
+    'Loading events…'
+  ) : unloaded ? (
+    `Could not load events: ${failed}`
+  ) : failed !== null ? (
+    <>
+      Could not refresh events: {failed} · {drawn.count}
+    </>
+  ) : (
+    drawn.count
+  );
 
   return (
     <>
@@ -1123,7 +1154,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             value={search}
             onInput={(event) => setSearch(event.currentTarget.value)}
           />
-          <button type="button" onClick={() => void load(true)}>
+          <button type="button" onClick={() => void load(store.load())}>
             Refresh
           </button>
           {/*
@@ -1227,7 +1258,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         </section>
       </div>
 
-      <main>{failed === null && drawn.body}</main>
+      <main>{!unloaded && drawn.body}</main>
 
       <footer>
         <p>
