@@ -289,6 +289,17 @@ body[data-page='search'] {
     box-shadow: var(--shadow-lift);
   }
 
+  /**
+   * With no list, what is said stays up for as long as the reader takes to go on, and the next press is often on one of
+   * the buttons under the box. So it is a last line of the box, moving them down once, rather than floating over them.
+   */
+  .output .popup:has(.suggestions[hidden]) {
+    position: static;
+    border-width: 1px 0 0;
+    border-radius: 0 0 8px 8px;
+    box-shadow: none;
+  }
+
   .output .popup[hidden] {
     display: none !important;
   }
