@@ -63,10 +63,10 @@ import { type Icon } from '../src/tools/battle/party.mts';
 import { pictures } from '../src/tools/battle/node/kitty.mts';
 import { live, plain } from '../src/tools/battle/node/report.mts';
 import { phoneOf } from '../src/tools/battle/phone.mts';
-import { ending } from '../src/tools/battle/reporter.mts';
+import { ending, tallied, type Reporter } from '../src/tools/battle/reporter.mts';
 import { keepFrames } from '../src/tools/battle/node/keep-frames.mts';
 import { keepVideo } from '../src/tools/battle/node/keep-video.mts';
-import { Lost, run, type Clock } from '../src/tools/battle/run.mts';
+import { Lost, run, type Clock, type Tally } from '../src/tools/battle/run.mts';
 import { RECORD_LIMIT_S, streamSize } from '../src/tools/battle/record-command.mts';
 import { Screen } from '../src/tools/battle/screen.mts';
 import { putStayOn, readStayOn, stayOnUsb } from '../src/tools/battle/stay-on.mts';
@@ -276,7 +276,7 @@ if (command === 'run') {
   const started = clock.now();
 
   const panel = process.stderr.isTTY ? live(process.stderr, drawn && { pictures: drawn, frame }) : undefined;
-  const report =
+  const drawing: Reporter | undefined =
     panel ??
     (options.verbose
       ? plain(
@@ -284,6 +284,28 @@ if (command === 'run') {
           () => clock.now() - started,
         )
       : undefined);
+
+  // The tally as the run last told it, for the ways out that `run` does not answer on: a signal, and an error thrown
+  // from it. Nothing is said where no battle finished, as where it failed before it began.
+  let tally: Tally | undefined;
+
+  const tellTally = () => {
+    if (tally && tally.battles > 0) {
+      console.log(tallied(tally));
+    }
+  };
+
+  // How the battles went may have nobody left to read it, as piped into `head`. Unheard, that is an uncaught exception,
+  // which would end the script before the setting is put back.
+  process.stdout.on('error', () => {});
+
+  const report: Reporter = {
+    event: (...told) => drawing?.event(...told),
+    status: (status) => {
+      tally = status;
+      drawing?.status(status);
+    },
+  };
 
   const dir = options['keep-frames'];
   let frames: ReturnType<typeof keepFrames> | undefined;
@@ -330,6 +352,7 @@ if (command === 'run') {
     signals.forEach((other) => process.off(other, stop));
     interrupted = true;
     panel?.done();
+    tellTally();
     release();
     void restore().finally(() => process.exit(128 + constants.signals[signal]));
   };
@@ -354,14 +377,14 @@ if (command === 'run') {
     // Started once the phone has a frame to draw, so the panel's first draw already has the phone beside it.
     await recording.first();
 
-    const tally = await run(
+    const finished = await run(
       phone,
       { mode, data, icons, typeIcons: types, meta, metaOf, count, ...(frames && { keep: frames.keep }) },
       clock,
       report,
     ).finally(() => panel?.done());
 
-    ending(tally, count).forEach((line) => console.log(line));
+    ending(finished, count).forEach((line) => console.log(line));
   } catch (error) {
     // The terminal back first, from a run that failed before it began as from one that failed in it: the reason written
     // into the screen taken over would go with it.
@@ -370,6 +393,7 @@ if (command === 'run') {
 
     if (!interrupted) {
       console.error(said(error));
+      tellTally();
     }
 
     if (error instanceof Lost) {

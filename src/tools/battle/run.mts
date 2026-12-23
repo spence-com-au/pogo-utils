@@ -487,6 +487,7 @@ export async function run(
   const status = () =>
     report.status({
       battles,
+      ...outcomes,
       count,
       screen,
       lostIn: LOST_MS - (clock.now() - known),
