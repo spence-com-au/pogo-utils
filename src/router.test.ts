@@ -84,7 +84,7 @@ test('the tab table names distinct pages, since a duplicate silently hides one o
   expect(names).toContain(HOME satisfies Page);
 });
 
-test('an arrival at the route the page was handed or its bare fragment counts as a new visit, and no other does', () => {
+test('an arrival at the route the page was handed or at its bare fragment is a new visit, and no other is', () => {
   // The Pokédex opened from its tab and `pika` typed into it: the address reads `?q=pika` by `replaceQuery`, the shell
   // still holds `''`, and clicking the tab again changes the hash back to a route equal to the one held. Without the
   // count the page is handed the same `query`, keeps its filter and leaves the address disagreeing with the screen.
