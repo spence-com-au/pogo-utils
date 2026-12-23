@@ -19,8 +19,11 @@ import { Settings } from './settings.js';
  * `aria-current` is derived from which page is open, which is what it is for — a reader on a screen reader is told
  * which tab they are on, and the stylesheet draws the same fact from the same attribute rather than from a second
  * class.
+ *
+ * `retry` comes with an open page that failed to load, and loads it again as its tab is pressed. The link alone would
+ * not, going to the address already open.
  */
-export function Nav({ current }: { current: Page }) {
+export function Nav({ current, retry }: { current: Page; retry: (() => void) | undefined }) {
   const nav = useRef<HTMLElement>(null);
 
   /**
@@ -54,6 +57,7 @@ export function Nav({ current }: { current: Page }) {
             href={toHash(name)}
             title={label}
             aria-current={name === current ? 'page' : undefined}
+            onClick={name === current ? retry : undefined}
           >
             <span class="tab-icon" aria-hidden="true">
               {icon}
