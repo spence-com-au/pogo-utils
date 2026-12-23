@@ -44,6 +44,27 @@ test('waits out countdowns in a row for longer than the run takes to give up as 
 });
 
 /**
+ * A run that plays every battle it was asked for ends as the last is counted: on its result, whose ✓ is tapped, or on
+ * GO Battle League's card where the game ends the battle without one. What it last told is what is left showing.
+ */
+test.each([
+  { ends: 'on its result', mode: ULTRA, scenes: battleAndBack(), count: 1 },
+  {
+    ends: 'without a result',
+    mode: GBL,
+    scenes: { ...league(), won: { frame: fixture('other-vs-fade'), lasts: { ms: 3000, to: 'tab' } } },
+    count: 2,
+  },
+])('tells the last battle finished where it ends $ends', async ({ mode, scenes, count }) => {
+  const { phone, clock } = scripted(scenes, 'party');
+  const told: number[] = [];
+
+  await play(phone, { mode, count }, clock, { event: () => {}, status: ({ battles }) => told.push(battles) });
+
+  expect(told.at(-1)).toBe(count);
+});
+
+/**
  * The switch prompt carries a countdown too, as after Moltres fainted to a Garganacl, recorded off a Pixel 8 Pro. With
  * its grey Poké Ball painted red, no faint of ours accounts for the prompt, and the run takes it for `other`, as it
  * does a dark field that matches the prompt's slate. With none of our shields left, its countdown is still no throw.

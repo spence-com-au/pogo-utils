@@ -83,6 +83,12 @@ test('says how the run stands, counting down to its stopping once nothing has be
   expect(summary({ ...STATUS, screen: 'other', lostIn: 12_300 })).toBe('1 of 3 finished; other, stopping in 13s');
 });
 
+test('says only how many battles a run that is over finished, with no screen and nothing left to stop', () => {
+  expect(summary({ ...STATUS, screen: 'other', lostIn: 12_300 }, true)).toBe('1 of 3 finished');
+  expect(summary({ ...STATUS, count: Infinity }, true)).toBe('1 finished');
+  expect(summary(undefined, true)).toBe('0 finished');
+});
+
 test('tells how a run that ended on its own went, and why it stopped short of its count', () => {
   expect(ending({ battles: 3, won: 2, lost: 1 }, 3)).toEqual(['3 battles finished: 2 won and 1 lost']);
   expect(ending({ battles: 1, won: 0, lost: 0 }, Infinity)).toEqual([
@@ -347,7 +353,7 @@ test('gives the terminal back when done, writing the last screen into it a line 
 
   report.status(STATUS);
   report.event('tap shield', 'own');
-  report.status({ ...STATUS, battles: 2 });
+  report.status({ ...STATUS, battles: 2, screen: 'other', lostIn: 12_300 });
   report.done();
 
   const left = written().split('\x1b[?25h\x1b[?1049l');
@@ -358,7 +364,7 @@ test('gives the terminal back when done, writing the last screen into it a line 
 
   expect(lines).toHaveLength(24);
   expect(lines.slice(0, 11)).toEqual([
-    faded('2 of 3 finished; battle'),
+    faded('2 of 3 finished'),
     '',
     rule(80, '┬'),
     ...panel(FIGHT, 80).split('\n'),
