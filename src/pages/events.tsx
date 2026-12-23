@@ -35,6 +35,7 @@ import {
 } from '../event-schedule.js';
 import {
   admits,
+  isFolded as isFoldedIn,
   isNew as isNewIn,
   isRevealed as isRevealedIn,
   newlyVisible as newlyVisibleIn,
@@ -244,6 +245,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const [unhidden, setUnhidden] = useState<string>();
 
+  /** The status bucket that link unfolded to show its event, held here for the same reason. */
+  const [unfolded, setUnfolded] = useState<StatusKind>();
+
   /**
    * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read
    * live rather than as a snapshot of the IDs, so a card opened or marked as seen drops out as its mark does.
@@ -287,6 +291,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /** Whether the reader has revealed the status bucket this event falls in. */
   const isRevealed = (ev: ParsedEvent) => isRevealedIn(ev, filter);
+
+  /** Whether a status bucket is folded under its heading. */
+  const isFolded = (kind: StatusKind) => isFoldedIn(prefs, kind, unfolded);
 
   /** Whether the event has turned up since the reader last acknowledged what was on the page. */
   const isNew = (ev: ParsedEvent) => isNewIn(prefs, ev);
@@ -356,6 +363,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       showUndated: was.showUndated || kind === 'tbd',
     }));
 
+    // Unfold that bucket too, which hides the card just the same while folded. Not persisted either.
+    setUnfolded(kind);
+
     // Arriving acknowledges the event, so the new events filter would hide the very card the link was followed to, as
     // the dismissed events filter would one still showing.
     setOnlyNew(false);
@@ -404,9 +414,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * An import from the top bar's settings has written over storage, which the store has re-read already. What is left
-   * is the page's own: a change this wholesale cannot leave a session reveal or an unhidden type widening the page.
-   * Skipped on the first render, so opening the page after an import keeps the defaults it opened with rather than
-   * resetting them for an import it never saw.
+   * is the page's own: a change this wholesale cannot leave a session reveal, an unhidden type or an unfolded bucket
+   * widening the page. Skipped on the first render, so opening the page after an import keeps the defaults it opened
+   * with rather than resetting them for an import it never saw.
    */
   const restores = useRef(store.restores);
 
@@ -415,6 +425,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       restores.current = store.restores;
       setReveals(NOTHING_REVEALED);
       setUnhidden(undefined);
+      setUnfolded(undefined);
     }
   }, [store.restores]);
 
@@ -490,6 +501,16 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   function toggleGroup(kind: StatusKind) {
+    // The bucket a link unfolded shows as open whatever storage says, so a press on its heading folds it. Where storage
+    // has it folded already, dropping the unfold is all that takes.
+    if (kind === unfolded) {
+      setUnfolded(undefined);
+
+      if (prefs.collapsed.has(kind)) {
+        return;
+      }
+    }
+
     if (!prefs.collapsed.delete(kind)) {
       prefs.collapsed.add(kind);
     }
@@ -786,19 +807,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               type="button"
               class="fold"
               aria-controls={`group-${kind}`}
-              aria-expanded={!prefs.collapsed.has(kind)}
+              aria-expanded={!isFolded(kind)}
               onClick={() => toggleGroup(kind)}
             >
               {label}
               <span class="gcount">{buckets[kind].length}</span>
             </button>
           </h2>
-          <div
-            key={`g-${kind}-${generation}`}
-            id={`group-${kind}`}
-            class="grid enter"
-            hidden={prefs.collapsed.has(kind)}
-          >
+          <div key={`g-${kind}-${generation}`} id={`group-${kind}`} class="grid enter" hidden={isFolded(kind)}>
             {buckets[kind].map(renderCard)}
           </div>
         </Fragment>

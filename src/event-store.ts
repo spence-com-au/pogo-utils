@@ -24,7 +24,7 @@ import {
   type Prefs,
   type Seen,
 } from './event-prefs.js';
-import { mergeEvents, statusOf, type ParsedEvent } from './event-schedule.js';
+import { mergeEvents, statusOf, type ParsedEvent, type StatusKind } from './event-schedule.js';
 import { said } from './errors.js';
 import { fetchOk } from './core/fetch-ok.mts';
 import { Store, useStore } from './store.js';
@@ -114,6 +114,14 @@ export function isRevealed(ev: ParsedEvent, { reveals, now }: Pick<CardsFilter, 
   const kind = statusOf(ev, now).kind;
 
   return (kind !== 'ended' || reveals.showPast) && (kind !== 'tbd' || reveals.showUndated);
+}
+
+/**
+ * Whether a status bucket is folded under its heading. The one an `?event=` link unfolded to show its event is open
+ * however the reader left it, as `unhidden` lets that event's type through.
+ */
+export function isFolded(prefs: Prefs, kind: StatusKind, unfolded?: StatusKind) {
+  return prefs.collapsed.has(kind) && kind !== unfolded;
 }
 
 /**
