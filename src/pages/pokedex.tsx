@@ -619,6 +619,15 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
               aria-label="Name or dex number"
               value={state.q}
               onInput={(event) => setState((was) => ({ ...was, q: event.currentTarget.value }))}
+
+              // Escape would empty the box and leave the sheet open, as a browser does with a search box. Either key
+              // may be the one that ends a word being composed.
+              onKeyDown={(event) => {
+                if ((event.key === 'Enter' || event.key === 'Escape') && !event.isComposing) {
+                  event.preventDefault();
+                  searchRef.current?.close();
+                }
+              }}
             />
             <select
               aria-label="In Pokémon GO"
