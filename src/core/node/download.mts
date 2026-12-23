@@ -246,11 +246,37 @@ function authorised(url: string): Record<string, string> {
   return token && new URL(url).host === 'api.github.com' ? { Authorization: `Bearer ${token}` } : {};
 }
 
+/** What `cached` says of a file it has no copy of from this week. */
+export interface Telling {
+  downloading(url: string): void;
+
+  /** It could not be downloaded, for `reason`, so the copy from before is read. */
+  stale(url: string, reason: string): void;
+}
+
+/**
+ * A line for each file on stderr, for a few large ones: a caller with many small ones says so of them together.
+ *
+ * The second names the URL rather than leaning on the line above it, so a `fetch failed; using the copy from before`
+ * says which file went stale rather than reading as a continuation of whichever `Downloading` was last printed, which
+ * with downloads running at once need not be the line before it.
+ */
+const LINES: Telling = {
+  downloading: (url) => console.error(`Downloading ${url}`),
+  stale: (url, reason) => console.error(`  ${url}: ${reason}; using the copy from before`),
+};
+
 /**
  * A download kept under `dir` for a week, or the copy from before where the network fails. Throws where there is
  * neither.
  */
-export async function cached(dir: string, file: string, url: string, refresh: boolean): Promise<Buffer> {
+export async function cached(
+  dir: string,
+  file: string,
+  url: string,
+  refresh: boolean,
+  telling = LINES,
+): Promise<Buffer> {
   const path = join(dir, file);
 
   if (!refresh && existsSync(path) && Date.now() - statSync(path).mtimeMs < WEEK) {
@@ -260,7 +286,7 @@ export async function cached(dir: string, file: string, url: string, refresh: bo
   // Ungated, because the week's grace above already gates it: this line is reached only where the copy is missing or
   // out of date, so it prints on the cold or stale run and never on the warm one. That is also the run that has minutes
   // of silence to account for, and a flag cannot be added once the wait has started.
-  console.error(`Downloading ${url}`);
+  telling.downloading(url);
 
   let bytes: Buffer;
 
@@ -273,11 +299,8 @@ export async function cached(dir: string, file: string, url: string, refresh: bo
   } catch (error) {
     const reason = said(error);
 
-    // Naming the URL rather than leaning on the line above it, so a `fetch failed; using the copy from before` says
-    // which file went stale rather than reading as a continuation of whichever `Downloading` was last printed, which
-    // with downloads running at once need not be the line before it.
     if (existsSync(path)) {
-      console.error(`  ${url}: ${reason}; using the copy from before`);
+      telling.stale(url, reason);
       return readFileSync(path);
     }
 
@@ -314,8 +337,9 @@ export async function cachedAs<T>(
   url: string,
   refresh: boolean,
   decode: (bytes: Buffer) => T,
+  telling = LINES,
 ): Promise<T> {
-  const bytes = await cached(dir, file, url, refresh);
+  const bytes = await cached(dir, file, url, refresh, telling);
 
   try {
     return decode(bytes);
