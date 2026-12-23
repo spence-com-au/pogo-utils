@@ -746,7 +746,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
   // which case the load above spends it once they have. Keyed on the fragment alone: keyed on `loaded` too, the render
   // the load's own `setLoaded` causes would read it back into `pending` and apply it a second time.
   useEffect(() => {
-    pending.current = new URLSearchParams(fragment).get('event');
+    // An empty one names no event, where an entry added for none has an empty one of its own and would match it.
+    pending.current = new URLSearchParams(fragment).get('event') || null;
 
     const held = loadedRef.current;
 
