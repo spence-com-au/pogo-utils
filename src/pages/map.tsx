@@ -185,7 +185,12 @@ function afterZoom(map: L.Map, act: () => void) {
  * Leaflet's own `autoPan` is held off meanwhile. It measures from the view the map is leaving, and its movement and
  * this one would then run together and end in neither's place. A press on the layer itself still has it.
  */
-function show(map: L.Map, layer: L.Polyline | L.CircleMarker, place: (size: Pair, popup: Pair) => View) {
+function show(
+  map: L.Map,
+  layer: L.Polyline | L.CircleMarker,
+  place: (size: Pair, popup: Pair) => View,
+  resized = false,
+) {
   const popup = layer.getPopup();
 
   if (popup === undefined) {
@@ -193,7 +198,11 @@ function show(map: L.Map, layer: L.Polyline | L.CircleMarker, place: (size: Pair
   }
 
   popup.options.autoPan = false;
-  layer.openPopup();
+
+  // Opening one that is open builds its contents again, which takes the focus off its copy button.
+  if (!popup.isOpen()) {
+    layer.openPopup();
+  }
 
   const { x, y } = map.getSize();
   const box = popup.getElement();
@@ -204,16 +213,19 @@ function show(map: L.Map, layer: L.Polyline | L.CircleMarker, place: (size: Pair
 
   const middle = map.unproject([...centre], 0);
 
-  map.setView(middle, zoom);
+  // At the same zoom Leaflet glides there, and ends in the wrong place if the size of the map changes meanwhile, which
+  // one turn of a phone can do more than once.
+  map.setView(middle, zoom, resized && zoom === map.getZoom() ? { animate: false } : {});
 
   // The view is made for the size of the map, so it is made again as a phone is turned on its side, unless the popup
   // has been closed or the map moved since. Leaflet keeps the middle of the map to within a pixel or two meanwhile.
   map.once('resize', () =>
     afterZoom(map, () => {
-      const off = map.latLngToContainerPoint(middle).distanceTo(map.getSize().divideBy(2));
+      // Asked only while the popup is open, as a map that has been removed closes it and throws at this.
+      const off = () => map.latLngToContainerPoint(middle).distanceTo(map.getSize().divideBy(2));
 
-      if (popup.isOpen() && map.getZoom() === zoom && off < 3) {
-        show(map, layer, place);
+      if (popup.isOpen() && map.getZoom() === zoom && off() < 3) {
+        show(map, layer, place, true);
       }
     }),
   );
