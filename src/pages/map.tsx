@@ -43,16 +43,10 @@ type RouteEntry = Route & { id: string; line: L.Polyline; distance: number };
 /** A waypoint once the page has it. No distance: the dot is the entry, so selecting it restyles the one layer. */
 type CityEntry = Waypoint & { id: string; marker: L.CircleMarker };
 
-/** Everything read off the files, and the names for the events they were added for. */
-interface Loaded extends EventIndex {
+/** Everything read off the files. */
+interface Loaded {
   routes: readonly RouteEntry[];
   cities: readonly CityEntry[];
-}
-
-/** Each event's name by its `eventID`, and each ID an event was renamed from, mapped to the one it now has. */
-interface EventIndex {
-  eventNames: ReadonlyMap<string, string>;
-  renamedTo: ReadonlyMap<string, string>;
 }
 
 /** One file that could not be read, and why. */
@@ -85,23 +79,16 @@ async function loadGpxFile(file: string): Promise<{ routes: Route[]; waypoints: 
 }
 
 /**
- * The name to show for a `<pgr:event>`, which the files record only by `eventID`, read from the same merged list the
- * Events page draws, so an override's name wins here as it does there. And the ID a renamed event has now, for a link
- * that names one it had before.
+ * The event with an ID, which is all a `<pgr:event>` or a link says of it, from the same merged list the Events page
+ * draws. A link written before a rename, as an `events.ics` a calendar has not refreshed, names the event's old ID,
+ * where the vend has since pointed the files' references at its new one.
  *
- * A load that fails leaves every entry naming its event by ID, which reads well enough and still links to the right
- * place, so a missing calendar is not worth withholding a page of routes over.
+ * There is none while the events are loading or where they could not be loaded. An entry then names its event by ID,
+ * which reads well enough and still links to the right place, so a slow or missing calendar is not worth withholding a
+ * page of routes over.
  */
-async function loadEventIndex(): Promise<EventIndex> {
-  await eventStore.ensureLoaded();
-
-  const { events } = eventStore;
-
-  return {
-    eventNames: new Map(events.map((event) => [event.eventID, event.name])),
-    renamedTo: new Map(events.flatMap((event) => event.renamedFrom.map((old) => [old, event.eventID] as const))),
-  };
-}
+const eventFor = (id: string) =>
+  eventStore.events.find((event) => event.eventID === id || event.renamedFrom.includes(id));
 
 /**
  * How an unselected line and dot are drawn. Both the layer's creation and the deselect that returns it here read these,
@@ -336,8 +323,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * the context the badge there carries.
    *
    * The store's own set rather than what storage holds, so a dismissal the browser refused to save — full quota or
-   * blocked storage — is among them. The rows are drawn once the store has loaded, which is when it carries a dismissal
-   * from a renamed event's old ID onto the new one the GPX files already name.
+   * blocked storage — is among them. Once it has loaded it carries a dismissal from a renamed event's old ID onto the
+   * new one the GPX files already name, so until then a row can offer to hide an entry that is already left out.
    */
   const dismissedEvents: ReadonlySet<string> = useEventStore().prefs.dismissed;
 
@@ -352,7 +339,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   /**
    * An `?event=` the fragment named that has not been applied yet, because the files it names entries in had not
-   * arrived. Spent once, so a hashchange lands it and nothing else re-applies it.
+   * arrived, or the events that know the ID it had before a rename. Spent once, so a hashchange lands it and nothing
+   * else re-applies it.
    */
   const pending = useRef<string | null>(null);
 
@@ -436,9 +424,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
         return;
       }
 
-      // Started alongside the GPX files rather than ahead of them: the names are only labels, so every file fetch would
-      // otherwise queue behind this one.
-      const indexed = loadEventIndex();
+      // The names of the events are only labels, so they are asked for alongside the GPX files and not waited for.
+      void eventStore.ensureLoaded();
 
       /*
        * One bad file does not hide the others, but it is still reported. Each outcome is caught inside its own callback
@@ -504,13 +491,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         }
       }
 
-      const index = await indexed;
-
-      if (!live) {
-        return;
-      }
-
-      const read: Loaded = { routes, cities, ...index };
+      const read: Loaded = { routes, cities };
 
       loadedRef.current = read;
       setUnreachable(missing);
@@ -611,6 +592,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * be scrolled to, so the first stands for the rest — which the groups being open is what makes reachable.
    */
   function select(ids: readonly string[], { pan = true }: { pan?: boolean } = {}) {
+    // A link still waiting for the events gives way to what has been selected meanwhile.
+    pending.current = null;
+
     setSelected(ids);
     setOpen((was) => {
       const next = new Set(was);
@@ -710,19 +694,23 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return false;
     }
 
-    // A link written before a rename, as an `events.ics` a calendar has not refreshed, names the event's old ID, where
-    // the vend has since pointed the files' references at its new one.
-    const id = against.renamedTo.get(asked) ?? asked;
-
+    const id = eventFor(asked)?.eventID ?? asked;
     const routes = against.routes.filter((route) => route.event === id);
     const places = against.cities.filter((city) => city.event === id);
-    const name = against.eventNames.get(id) ?? id;
+    const none = routes.length === 0 && places.length === 0;
+
+    // An ID from before a rename finds nothing until the events have loaded.
+    if (none && eventStore.loading) {
+      void eventStore.ensureLoaded().then(() => focusEvent(against));
+
+      return false;
+    }
 
     pending.current = null;
 
     // Said out loud rather than silently ignored: the link came from somewhere, so landing nowhere needs explaining.
-    if (routes.length === 0 && places.length === 0) {
-      setToast(`No routes or places for “${name}”`);
+    if (none) {
+      setToast(`No routes or places for “${eventFor(id)?.name ?? id}”`);
 
       return false;
     }
@@ -743,8 +731,13 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     moveTo(ids, (map) => map.fitBounds(L.featureGroup(layers).getBounds(), { padding: [24, 24], maxZoom: 16 }));
 
-    // No popup: one would name a single entry and so contradict the point of selecting all of them. The count says it.
-    setToast(`Selected all ${layers.length} entries for “${name}”`);
+    // No popup: one would name a single entry and so contradict the point of selecting all of them. The count says it,
+    // once the event's name is known, unless something else has been selected by then.
+    void eventStore.ensureLoaded().then(() => {
+      if (latest.current === ids) {
+        setToast(`Selected all ${layers.length} entries for “${eventFor(id)?.name ?? id}”`);
+      }
+    });
 
     return true;
   }
@@ -838,13 +831,14 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const continents = [...byContinent].sort(byKey);
 
   /**
-   * Every group reopened for the rows the filter leaves, and everything closed again when the box is emptied, so a
-   * reader's own collapsing lasts until the next keystroke. Keyed on the term, so it is the filter changing that
-   * resets them rather than any of the other reasons this component renders.
+   * Every group reopened for the rows the filter leaves, and everything but what is selected closed again when the box
+   * is emptied, so a reader's own collapsing lasts until the next keystroke. Keyed on the term, and on the entries for
+   * one typed before they arrive, so it is those changing that resets them rather than any of the other reasons this
+   * component renders.
    */
   useEffect(() => {
     if (term === '') {
-      setOpen(new Set());
+      setOpen(new Set(selected.flatMap(groupKeys)));
 
       return;
     }
@@ -861,7 +855,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
 
     setOpen(next);
-  }, [term]);
+  }, [term, loaded]);
 
   const toggle = (key: string) =>
     setOpen((was) => {
@@ -1062,7 +1056,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                       title="Show this event on the Events page"
                                       onClick={(event) => event.stopPropagation()}
                                     >
-                                      {loaded?.eventNames.get(row.event) ?? row.event}
+                                      {eventFor(row.event)?.name ?? row.event}
                                     </a>
                                   </span>
                                 )}
