@@ -1116,24 +1116,33 @@ body[data-page='events'] {
   /**
    * Tracks view: a Gantt-style timeline. Fixed category rows run down a left column that stays pinned while the
    * day-scaled timeline scrolls horizontally; each event is a bar positioned and sized by its date window, stacked into
-   * sub-lanes where several overlap. --track-day (a day column's width) is set from JS so the gridline background
-   * matches the bar positions it computes.
+   * sub-lanes where several overlap. --track-day (a day column's width) and --track-label (the left column's) are set
+   * from JS so the gridline background and the scroll padding match the positions it computes.
    */
 
   .tracks {
     margin-top: 16px;
   }
 
+  /* The left column covers this edge, so a bar the keyboard scrolls to here stops beside it rather than behind it. */
+
   .tracks-scroll {
     overflow-x: auto;
+    scroll-padding-left: var(--track-label);
     border: 1px solid var(--border);
     border-radius: 10px;
     box-shadow: var(--shadow);
   }
 
+  /**
+   * As wide as its columns, because a sticky element cannot leave the box that holds it: in a grid only as wide as the
+   * scroller, the left column would slide away once the timeline had scrolled about that far.
+   */
+
   .tracks-inner {
     display: grid;
     position: relative;
+    width: max-content;
   }
 
   .track-corner,

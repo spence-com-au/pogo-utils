@@ -10,7 +10,7 @@
  * dismissals apply to all three.
  */
 
-import { Fragment, type ComponentChildren, type HTMLAttributes } from 'preact';
+import { Fragment, type ComponentChildren, type HTMLAttributes, type TargetedKeyboardEvent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { byCodeUnit } from '../code-unit.js';
@@ -135,8 +135,9 @@ const REVEALS = [
 
 // Tracks view geometry. TRACK_DAY_PX is the single source for a day column's width: the bars are positioned in pixels
 // from it, and the same value is handed to CSS as the --track-day custom property for the gridline background, so the
-// two cannot drift. The timeline runs from a couple of days before today to the latest event end, clamped to a sane
-// span (see `layoutTracks`).
+// two cannot drift. TRACK_LABEL_PX, the pinned left column's width, is handed over as --track-label for the scroll
+// padding in the same way. The timeline runs from a couple of days before today to the latest event end, clamped to a
+// sane span (see `layoutTracks`).
 const TRACK_DAY_PX = 40;
 const TRACK_BAR_H = 22;
 const TRACK_LANE_GAP = 4;
@@ -186,6 +187,17 @@ function eventBar(
  */
 async function fetchRouteIndex(): Promise<RouteIndex> {
   return (await fetchOk(ENTRIES_BY_EVENT)).json();
+}
+
+/**
+ * Bring a bar into view once Tab has reached it. WebKit leaves one where it is while enough of it is inside the
+ * timeline's box, though the pinned names or the edge of the box hide it. Told by the key's `code`, as WebKit on Linux
+ * has no name for it while Shift is held.
+ */
+function showTabbedTo({ code, target, currentTarget }: TargetedKeyboardEvent<HTMLElement>) {
+  if (code === 'Tab' && target !== currentTarget) {
+    (target as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 }
 
 export default function EventsPage({ query: fragment }: { query: string }) {
@@ -1065,7 +1077,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       count: shown ? `${shown} event${shown === 1 ? '' : 's'}` : 'No events to show',
       body: (
         <div class="tracks">
-          <div class="tracks-scroll">
+          <div class="tracks-scroll" style={{ '--track-label': `${TRACK_LABEL_PX}px` }} onKeyUp={showTabbedTo}>
             <div
               class="tracks-inner"
               style={{ 'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`, '--track-day': `${TRACK_DAY_PX}px` }}

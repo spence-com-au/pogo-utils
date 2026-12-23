@@ -1004,6 +1004,32 @@ test('the text on an event type reads at 4.5:1 in the dark theme', () => {
   expect(fills.size).toBeGreaterThan(1);
 });
 
+test('the row names in the Tracks view stay pinned, and off a bar the keyboard reaches', () => {
+  /*
+   * A sticky element cannot leave the box that holds it, so the names stay at the left edge only in a grid as wide as
+   * its columns, and a grid given no width is only as wide as the scroller. The view opens looking right either way:
+   * the names slide off once the timeline has scrolled about that far.
+   *
+   * Pinned, they cover the edge a browser scrolls a bar to when Shift+Tab reaches it, so the scroller is padded by
+   * their width. That width is the page's to set, and a property the page did not set would drop the padding in
+   * silence, so the name the sheet reads is looked for in the page.
+   */
+  const declared = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'events.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    declared.set(`${(parent as Rule).selector} ${prop}`, value);
+  });
+
+  expect(declared.get('.tracks-inner width')).toBe('max-content');
+
+  const padding = declared.get('.tracks-scroll scroll-padding-left');
+
+  expect(padding).toMatch(/^var\(--[\w-]+\)$/);
+  expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toContain(
+    `'${padding?.slice('var('.length, -1)}': \`\${TRACK_LABEL_PX}px\``,
+  );
+});
+
 test('the palette reader keeps the light and dark tokens apart', () => {
   // The same reason the others have one: a reader that found nothing would hold every copy against nothing.
   const both =
