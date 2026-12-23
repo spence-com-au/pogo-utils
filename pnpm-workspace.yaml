@@ -7,3 +7,7 @@ overrides:
   # Only the typings in `@na-ji/pogo-protos` are read, as text, so the `protobufjs` its module runs on is never loaded.
   # It pins a 6.x that no patched release follows, so its advisories stay open while it is installed.
   '@na-ji/pogo-protos>protobufjs': '-'
+
+# What pnpm says of itself goes to stderr. It installs before a command where a pull has left the install out of date,
+# and on stdout it would say so into the file or pipe the command's own output was sent to, as `pnpm pgsdata … > FILE`.
+useStderr: true
