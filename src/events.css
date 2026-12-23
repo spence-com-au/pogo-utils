@@ -194,7 +194,7 @@ body[data-page='events'] {
     padding: 8px 12px;
     border: 1px solid var(--accent);
     background: var(--accent);
-    color: #fff;
+    color: var(--panel);
     border-radius: 8px;
     font-size: 13px;
     font-weight: 600;
@@ -485,6 +485,7 @@ body[data-page='events'] {
 
   .dismiss:hover {
     background: var(--accent);
+    color: var(--panel);
   }
 
   /* Touch devices have no hover — always show the dismiss control there. */
@@ -513,7 +514,7 @@ body[data-page='events'] {
     border: none;
     border-radius: 999px;
     background: var(--accent);
-    color: #fff;
+    color: var(--panel);
     font-size: 10px;
     font-weight: 700;
     line-height: 1.5;
@@ -860,7 +861,7 @@ body[data-page='events'] {
 
   .viewtoggle button.active {
     background: var(--accent);
-    color: #fff;
+    color: var(--panel);
   }
 
   /**
@@ -1020,7 +1021,7 @@ body[data-page='events'] {
     padding: 1px 7px;
     border-radius: 999px;
     background: var(--accent);
-    color: #fff;
+    color: var(--panel);
     letter-spacing: normal;
     text-transform: none;
   }
@@ -1101,7 +1102,7 @@ body[data-page='events'] {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     vertical-align: 2px;
-    color: #fff;
+    color: var(--panel);
   }
 
   .agenda-sub {

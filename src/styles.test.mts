@@ -963,6 +963,44 @@ test('every copy of a theme colour outside the stylesheets matches the token it 
   );
 });
 
+/** The colour `value` paints under `palette`, followed through each custom property it names. */
+function colourOf(value: string, palette: Map<string, string>): string {
+  const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+
+  return name === undefined ? hex(value) : colourOf(palette.get(name) ?? `missing ${name}`, palette);
+}
+
+test('the text on a fill of the accent reads at 4.5:1 in the dark theme', () => {
+  /*
+   * The dark accent is a brighter red, to be read as text on a dark panel, and white on it falls to 3.1:1. Dark alone,
+   * as white on the light accent is 4.39:1 and that red is the tab icon's and the page's red words' as well.
+   */
+  const { dark } = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'));
+  const faint: string[] = [];
+  let found = 0;
+
+  for (const sheet of sources('.css')) {
+    postcss.parse(readFileSync(sheet, 'utf8')).walkDecls('background', ({ parent, value }) => {
+      const { nodes, selector } = parent as Rule;
+      const text = nodes.find((node): node is Declaration => node.type === 'decl' && node.prop === 'color');
+
+      // A stripe or a line filled with it carries no text.
+      if (value === 'var(--accent)' && text !== undefined) {
+        const ratio = contrast(colourOf(text.value, dark), colourOf(value, dark));
+
+        found += 1;
+
+        if (!(ratio >= 4.5)) {
+          faint.push(`${sheet.slice(ROOT.length + 1)} ${selector}: ${ratio.toFixed(2)}`);
+        }
+      }
+    });
+  }
+
+  expect(faint).toEqual([]);
+  expect(found).toBeGreaterThan(0);
+});
+
 test('the text on an event type reads at 4.5:1 in the dark theme', () => {
   /*
    * The dark palette is pale where the light one is deep, so a text colour that reads on one can vanish on the other,
@@ -985,12 +1023,6 @@ test('the text on an event type reads at 4.5:1 in the dark theme', () => {
     }
   });
 
-  const painted = (value: string): string => {
-    const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
-
-    return name === undefined ? hex(value) : painted(dark.get(name) ?? `missing ${name}`);
-  };
-
   const texts: string[] = [];
   const faint: string[] = [];
 
@@ -1001,7 +1033,7 @@ test('the text on an event type reads at 4.5:1 in the dark theme', () => {
       texts.push(selector);
 
       for (const [type, fill] of fills) {
-        const ratio = contrast(painted(value), painted(fill));
+        const ratio = contrast(colourOf(value, dark), colourOf(fill, dark));
 
         // Not `ratio < 4.5`, which a colour that could not be read, and so a ratio of NaN, would pass.
         if (!(ratio >= 4.5)) {
