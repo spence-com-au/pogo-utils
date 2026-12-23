@@ -60,6 +60,7 @@ import { formIcons, silhouettesFor, typeIcons, type Download } from '../src/tool
 import { loadMeta } from '../src/tools/battle/meta.mts';
 import { readOptions } from '../src/tools/battle/options.mts';
 import { type Icon } from '../src/tools/battle/party.mts';
+import { together } from '../src/tools/battle/node/downloads.mts';
 import { pictures } from '../src/tools/battle/node/kitty.mts';
 import { live, plain } from '../src/tools/battle/node/report.mts';
 import { phoneOf } from '../src/tools/battle/phone.mts';
@@ -146,11 +147,8 @@ if (ignored.length > 0) {
   fail(`${command} does not act on ${ignored.map((flag) => `--${flag}`).join(', ')}`);
 }
 
-/** What `assets.mts` and `meta.mts` fetch, kept under `dir` for a week as the game master is. */
-const cache =
-  (dir: string): Download =>
-  (file, url, decode) =>
-    cachedAs(dir, file, url, false, decode);
+/** What `meta.mts` fetches, kept for a week as the game master is. */
+const cache: Download = (file, url, decode) => cachedAs(CACHE, file, url, false, decode);
 
 /**
  * Every form's outline, which the party screen is read against, outlined from the icons out of the game master the run
@@ -160,7 +158,9 @@ const cache =
  */
 async function silhouettes(data: GameData): Promise<Icon[]> {
   const wanted = formIcons(data).size;
-  const read = await silhouettesFor(data, cache(join(CACHE, 'icons')));
+  const read = await together({ dir: join(CACHE, 'icons'), what: 'form icons', total: wanted }, (download) =>
+    silhouettesFor(data, download),
+  );
 
   if (read.size < wanted) {
     console.error(`${wanted - read.size} of ${wanted} form icons could not be had; those forms go unmatched`);
@@ -231,13 +231,17 @@ if (command === 'run') {
   const icons = await ready(silhouettes(data));
 
   // The type icons are 18 small files, cached beside the form icons.
-  const types = await ready(typeIcons(data, cache(join(CACHE, 'types'))));
+  const types = await ready(
+    together({ dir: join(CACHE, 'types'), what: 'type icons', total: data.types.length }, (download) =>
+      typeIcons(data, download),
+    ),
+  );
 
   // What GO Battle League's players run in the league, out of PvPoke's rankings; Training allows for every move.
   // Loaded for `--league` as a fallback that stands until the run taps a card, since `--league` names only the start of
   // the title: `master` taps `Master League: Mega Edition` while that is on, which PvPoke ranks apart from the open
   // league, and the run calls `metaOf` again on the tapped title to replace this.
-  const metaOf = (league: string, warn: (line: string) => void) => loadMeta(cache(CACHE), data, league, warn);
+  const metaOf = (league: string, warn: (line: string) => void) => loadMeta(cache, data, league, warn);
   const meta = mode.mode === 'gbl' ? await ready(metaOf(mode.league, (line) => console.error(line))) : null;
 
   // Awake for as long as it runs: the setting is read first and put back as found on every way out, `restore` and the
