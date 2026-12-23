@@ -285,6 +285,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     typeof history.state === 'number' ? history.state : null,
   );
 
+  const thisMonth = now.getFullYear() * 12 + now.getMonth();
+
   // What the calendar view has unfolded: the events covering the whole month, and the days before today.
   const [showAllMonth, setShowAllMonth] = useState(false);
   const [showEarlier, setShowEarlier] = useState(false);
@@ -565,10 +567,15 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     commit('view');
   }
 
-  /** Open a month on the calendar, or the current one for `null`, and have Back and a reload return to it. */
+  /**
+   * Open a month on the calendar, or the current one for `null`, and have Back and a reload return to it. The current
+   * one is held as `null` when stepped to as well, so that the page follows the date into the next.
+   */
   function showMonth(month: number | null) {
-    setCalMonth(month);
-    history.replaceState(month, '');
+    const held = month === thisMonth ? null : month;
+
+    setCalMonth(held);
+    history.replaceState(held, '');
   }
 
   /**
@@ -930,7 +937,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * into one list above them, and in the month holding today, the days before it folded away too.
    */
   function calendar() {
-    const shown = calMonth ?? now.getFullYear() * 12 + now.getMonth();
+    const shown = calMonth ?? thisMonth;
     const year = Math.floor(shown / 12);
     const index = shown % 12;
     const month = new Date(year, index, 1);
