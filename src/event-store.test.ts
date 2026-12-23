@@ -300,6 +300,41 @@ test("a filter's unhidden type passes the type filters alone", () => {
 });
 
 /**
+ * The search box finds a name typed without its accents, its spaces or its punctuation, or with the curly apostrophe a
+ * phone writes. A symbol, which folds to nothing, is still looked for as typed rather than found in every name.
+ */
+test('the search reads a name as a reader types it, and a symbol as itself', () => {
+  const names = [
+    'Pokémon GO × European Space Agency',
+    "New Year's 2027",
+    'Ho-Oh in 5-star Raid Battles',
+    'GO Pass: December',
+  ];
+  const [agency, newYear, raids, pass] = names;
+  const prefs = loadPrefs();
+  const events = mergeEvents(
+    names.map((name) => feedEvent(name, { name })),
+    [],
+  );
+
+  const found = (search: string) =>
+    events.filter((ev) => admits(ev, prefs, new Set(), { reveals: NOTHING_REVEALED, search })).map((ev) => ev.name);
+
+  expect(found(' ')).toEqual(names);
+  expect(names.map(found)).toEqual(names.map((name) => [name]));
+
+  expect(found('pokemon')).toEqual([agency]);
+  expect(found('Poke\u0301mon')).toEqual([agency]);
+  expect(found('new year\u2019s')).toEqual([newYear]);
+  expect(['5-star', '5 star', 'ho oh'].map(found)).toEqual([[raids], [raids], [raids]]);
+  expect(found('go pass december')).toEqual([pass]);
+
+  expect(found('×')).toEqual([agency]);
+  expect(found('&')).toEqual([]);
+  expect(found('zubat')).toEqual([]);
+});
+
+/**
  * The type a link unhid lives in the filter the Events page publishes rather than in the stored set, which every chip
  * writes back whole: the top bar counts it while the page is open, a chip saving the set keeps it hidden, and closing
  * the page puts the count back on what is stored.
