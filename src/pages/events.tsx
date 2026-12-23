@@ -261,10 +261,13 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const [onlyDismissed, setOnlyDismissed] = useState(false);
 
   /**
-   * The first-of-month the calendar view is showing, or the current month until the reader steps off it. `showMonth`
-   * keeps it with the history entry, as `keepScroll` keeps the scroll, which is a place in that month and no other.
+   * The month the calendar view is showing, or the current one until the reader steps off it. `showMonth` keeps it with
+   * the history entry, as `keepScroll` keeps the scroll, which is a place in that month and no other. A count of months
+   * from year 0 rather than a `Date`, which a reader who has flown west since would find in the month before.
    */
-  const [calMonth, setCalMonth] = useState<Date | null>(() => (history.state instanceof Date ? history.state : null));
+  const [calMonth, setCalMonth] = useState<number | null>(() =>
+    typeof history.state === 'number' ? history.state : null,
+  );
 
   // What the calendar view has unfolded: the events covering the whole month, and the days before today.
   const [showAllMonth, setShowAllMonth] = useState(false);
@@ -528,7 +531,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   /** Open a month on the calendar, or the current one for `null`, and have Back and a reload return to it. */
-  function showMonth(month: Date | null) {
+  function showMonth(month: number | null) {
     setCalMonth(month);
     history.replaceState(month, '');
   }
@@ -892,11 +895,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * into one list above them, and in the month holding today, the days before it folded away too.
    */
   function calendar() {
-    const shown = calMonth ?? now;
-    const year = shown.getFullYear();
-    const index = shown.getMonth();
-
-    // Made afresh, since a month kept in another timezone does not start at midnight here.
+    const shown = calMonth ?? now.getFullYear() * 12 + now.getMonth();
+    const year = Math.floor(shown / 12);
+    const index = shown % 12;
     const month = new Date(year, index, 1);
     const next = new Date(year, index + 1, 1);
     const today = startOfDay(now).getTime();
@@ -938,21 +939,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       body: (
         <>
           <div class="calbar">
-            <button
-              type="button"
-              class="navbtn"
-              aria-label="Previous month"
-              onClick={() => showMonth(new Date(year, index - 1, 1))}
-            >
+            <button type="button" class="navbtn" aria-label="Previous month" onClick={() => showMonth(shown - 1)}>
               ‹
             </button>
             <span class="callabel">{monthFmt.format(month)}</span>
-            <button
-              type="button"
-              class="navbtn"
-              aria-label="Next month"
-              onClick={() => showMonth(new Date(year, index + 1, 1))}
-            >
+            <button type="button" class="navbtn" aria-label="Next month" onClick={() => showMonth(shown + 1)}>
               ›
             </button>
             <button type="button" class="navbtn" onClick={() => showMonth(null)}>
@@ -1029,7 +1020,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               class="navbtn agenda-next"
               onClick={() => {
                 fromFoot.current = true;
-                showMonth(next);
+                showMonth(shown + 1);
               }}
             >
               {monthNameFmt.format(next)} ›
