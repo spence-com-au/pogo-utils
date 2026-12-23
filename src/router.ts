@@ -70,8 +70,26 @@ export function arrive(last: Arrival, hash: string): Arrival {
 }
 
 /**
+ * The fragment last read by `readFragment` or written by `replaceQuery`, which is the one the open page goes by. Any
+ * other in the address bar is one the reader has just gone to, which the shell reads once its `hashchange` comes.
+ */
+let known: string | undefined;
+
+/** The fragment in the address bar, read by the shell for the page it is about to show. */
+export const readFragment = () => (known = location.hash);
+
+/**
  * Writes a page's own state into the address bar without navigating. `replaceState` rather than assigning
  * `location.hash`, so typing in a filter does not fill the Back button with every keystroke. It also fires no
  * `hashchange`, which stops the shell reading back a fragment it has just written and re-rendering the page.
+ *
+ * Written only over the fragment the page goes by. Over one the reader has just gone to, it would take that entry out
+ * of the history, and the shell would read this page's address in its place. A page takes in the query it is handed and
+ * calls this from layout effects, so that the browser cannot change the address between the two.
  */
-export const replaceQuery = (page: Page, query: string) => history.replaceState(null, '', toHash(page, query));
+export function replaceQuery(page: Page, query: string) {
+  if (location.hash === known) {
+    history.replaceState(null, '', toHash(page, query));
+    readFragment();
+  }
+}

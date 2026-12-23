@@ -13,7 +13,7 @@
  * is — but this is the page for the third-party tools the game is played beside, and it is one.
  */
 
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 
 import { copyText, download } from '../dom.js';
 import { said } from '../errors.js';
@@ -138,7 +138,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
   // A link followed while this page is open hands it a new query rather than building it again. The tab is written back
   // to the address, which names none when the tab is the one last picked.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const next = toolOf(query);
 
     setTool(next);

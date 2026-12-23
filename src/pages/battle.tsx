@@ -11,7 +11,7 @@
  */
 
 import { type ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { useSession, session, type Told } from '../battle/session.js';
 import { DEMO_BATTLE } from '../generated.js';
@@ -304,14 +304,14 @@ export default function BattlePage({ query: fragment }: { query: string }) {
   const mine = toFragment(fields);
 
   // A link or Back from one form to another hands the page a new query rather than building it again.
-  useEffect(() => {
+  useLayoutEffect(() => {
     setFields(arrived(fragment, running));
     setRefused(null);
   }, [fragment]);
 
   // Keyed on the fragment for the reason the Pokédex page's is: on the render a link arrives on, the fields are still
   // the previous visit's.
-  useEffect(() => {
+  useLayoutEffect(() => {
     replaceQuery('battle', mine);
   }, [mine]);
 

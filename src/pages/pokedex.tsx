@@ -9,7 +9,7 @@
  * What is chosen lives in the fragment, as on the search page, so a filtered view or an open species is a link.
  */
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { CATEGORIES, ENTRIES, HUNTS, numbered, tileNumber, type Entry } from '../pokedex/entries.js';
 import { spriteOf, typeIcon, type Icons } from '../pokedex/icons.js';
@@ -368,13 +368,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   // A link pasted into the address bar of a page already open changes the fragment without reloading; the shell hands
   // the new query down, and reading it here is what stops the controls describing the previous visit.
-  useEffect(() => {
+  useLayoutEffect(() => {
     setState(fromFragment(fragment));
   }, [fragment]);
 
   // Keyed on the fragment for the reason the search page's is: on the render a link arrives on, the state is still the
   // previous visit's, and writing it back would overwrite the link the reader had just pasted.
-  useEffect(() => {
+  useLayoutEffect(() => {
     replaceQuery('pokedex', mine);
   }, [mine]);
 
