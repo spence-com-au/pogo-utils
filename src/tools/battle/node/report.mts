@@ -266,8 +266,9 @@ export function live(
     return image && taken > 0 && columns - taken >= TABLE_MIN ? { image, taken } : undefined;
   };
 
-  // The screen's `rows` lines, `width` wide, each cut to the width and faint where it is outside the table.
-  const screen = (rows: number, width: number) => {
+  // The screen's `rows` lines, `width` wide, each cut to the width and faint where it is outside the table, of a run
+  // still going on or `over`.
+  const screen = (rows: number, width: number, over = false) => {
     const cut = (line: string) => [...line].slice(0, width).join('');
 
     // What the sides did fills what the summary and a blank line, the table's rules and panel, and a blank line and
@@ -296,7 +297,7 @@ export function live(
     }
 
     return [
-      faded(cut(summary(latest))),
+      faded(cut(summary(latest, over))),
       '',
       rule(width, '┬'),
       ...panel(latest?.fight, width).split('\n').map(cut),
@@ -407,7 +408,7 @@ export function live(
       stream.off('resize', draw);
 
       if (entered && !finished) {
-        stream.write(`${pictured ? ERASE : ''}${LEAVE}${screen(stream.rows - 1, stream.columns).join('\n')}\n`);
+        stream.write(`${pictured ? ERASE : ''}${LEAVE}${screen(stream.rows - 1, stream.columns, true).join('\n')}\n`);
       }
 
       phone?.pictures.close();

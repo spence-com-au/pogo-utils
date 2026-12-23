@@ -1,7 +1,7 @@
 /**
  * What the Search page's detail dialog says about one of the reader's Pokémon: everything the export holds that its
- * card has no room for, in the sections the dialog draws, and where its arrows step to. Kept out of the page so the
- * wording and the stepping are tested without a DOM.
+ * card has no room for, in the sections the dialog draws, where its arrows step to and which Pokémon it stays on. Kept
+ * out of the page so the wording and the stepping are tested without a DOM.
  *
  * Only what the export holds is shown. A figure worked out from the game master — a CP at another level, a league
  * rank — is a different promise, that the working is right, and nothing here makes it.
@@ -200,6 +200,21 @@ export function stepFrom(at: number, by: number, count: number): number | null {
   const to = at + by;
 
   return at < 0 || to < 0 || to >= count ? null : to;
+}
+
+/**
+ * The Pokémon opened from the row `open`, in `rows` as they are now: that row itself until the export is read again,
+ * and then the one with its id. Not the one with its `index`, which moves as a Pokémon listed before it comes or goes.
+ * Null once no row has its id, and where several share it, since nothing then says which of them was opened.
+ */
+export function foundAgain(open: Row, rows: readonly Row[]): Row | null {
+  if (rows.includes(open)) {
+    return open;
+  }
+
+  const [found, ...others] = rows.filter(({ id }) => id === open.id);
+
+  return found === undefined || others.length > 0 ? null : found;
 }
 
 /** The Pokédex entry for the species, which the Pokédex opens on from its `n`. */

@@ -71,14 +71,17 @@ const QUIET_MS = 1_000;
 
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 
-/** How the run stands, for the line above the table. */
-export function summary(status: Status | undefined): string {
+/**
+ * How the run stands, for the line above the table: once it is `over`, only what it finished, its last status naming a
+ * screen no longer watched and a stop no longer coming.
+ */
+export function summary(status: Status | undefined, over = false): string {
   const { battles, count, screen, lostIn, lostAfter } = status ?? {};
   const finished = `${battles ?? 0}${count === undefined || count === Infinity ? '' : ` of ${count}`} finished`;
   const quiet = lostIn !== undefined && lostAfter !== undefined && lostAfter - lostIn >= QUIET_MS;
   const lost = quiet ? `, stopping in ${Math.ceil(Math.max(0, lostIn) / 1000)}s` : '';
 
-  return `${finished}; ${screen ?? 'starting'}${lost}`;
+  return over ? finished : `${finished}; ${screen ?? 'starting'}${lost}`;
 }
 
 /**

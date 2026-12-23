@@ -14,6 +14,7 @@ import { eventStore } from './event-store.js';
 import { inventoryStore } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
 import { useDismiss } from './popover.js';
+import { announceImport } from './saved-elsewhere.js';
 
 export function Settings() {
   const [open, setOpen] = useState(false);
@@ -62,6 +63,7 @@ export function Settings() {
         () => {
           eventStore.restored();
           void inventoryStore.restore();
+          announceImport();
         },
         () => {
           setWaiting(true);
