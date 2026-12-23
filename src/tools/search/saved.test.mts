@@ -4,7 +4,7 @@
  */
 
 import { Device } from '../../core/adb.mts';
-import { decodePng, encodePng } from '../../core/png.mts';
+import { decodePng, encodePng, type Image } from '../../core/png.mts';
 import { ocr } from '../../core/ocr.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
 import { barOf, fitName, panelOf, phoneFavourites, pieces } from './saved.mts';
@@ -17,12 +17,51 @@ const GAME = 'com.nianticlabs.pokemongo';
 
 const fixture = (file: string) => readFileSync(new URL(`fixtures/${file}`, import.meta.url));
 
-const panel = async (file: string) => {
-  const image = decodePng(fixture(file));
+const panelIn = async (image: Image) => {
   const found = panelOf(await ocr(image), image);
 
   return found && { ...found, tiles: found.tiles.map(([x, y]) => [Math.round(x), Math.round(y)]) };
 };
+
+const panel = (file: string) => panelIn(decodePng(fixture(file)));
+
+/** How a screen is laid out: the map and the main menu on the foot, and the search panel hung from the top edge. */
+type Hung = 'foot' | 'top';
+
+/**
+ * `image` as a screen of `ratio`, height over width, would show it, by the game's own layout: everything keeps its size
+ * and its distance from the edge it is `hung` from. The panel's `×` floats over it, on the foot whatever is beneath.
+ */
+function reshaped(image: Image, ratio: number, hung: Hung): Image {
+  const { width, height } = image;
+  const tall = Math.round(width * ratio);
+  const data = new Uint8Array(width * tall * 4);
+
+  /** Row `y` of the new screen between columns `start` and `end`, copied from row `from`, or the nearest there is. */
+  const copy = (y: number, from: number, start = 0, end = width) => {
+    const row = Math.max(0, from) * width;
+
+    data.set(image.data.subarray((row + start) * 4, (row + end) * 4), (y * width + start) * 4);
+  };
+
+  const [left, right, close] = [0.43, 0.57, 0.2].map((widths) => Math.round(widths * width)) as [
+    number,
+    number,
+    number,
+  ];
+
+  for (let y = 0; y < tall; y++) {
+    const onFoot = y + height - tall;
+
+    copy(y, hung === 'foot' ? onFoot : Math.min(y, height - close - 1));
+
+    if (hung === 'top' && y >= tall - close) {
+      copy(y, onFoot, left, right);
+    }
+  }
+
+  return { width, height: tall, data };
+}
 
 const ROW = [157, 388, 619, 850];
 
@@ -67,8 +106,8 @@ test.each(['expanded.png', 'expanded-dimmed.png'])(
 
 const XL_ROW = [225, 555, 885, 1215];
 
-// A Pixel 4 XL draws the teal at 77,140,147, and with no favourites puts the recent searches in their place. Its 19:9
-// is the squattest screen the walk takes, and the game's 12 favourites still fit on it, two-line names and all.
+// A Pixel 4 XL draws the teal at 77,140,147. With no favourites the game puts the recent searches in their place, and
+// all 12 it keeps fit on the screen, two-line names and all.
 test.each([
   ['xl-compact-0.png', []],
   ['xl-compact-1.png', [[720, 870]]],
@@ -81,6 +120,13 @@ test.each([
   expect(found?.tiles.map(([x, y]) => [x, y].map((n) => Math.round((n as number) / 8) * 8))).toEqual(
     tiles.map(([x, y]) => [x, y].map((n) => Math.round((n as number) / 8) * 8)),
   );
+});
+
+test('a 16:9 screen, the squattest the walk takes, shows all 12 favourites and the header after them', async () => {
+  const found = await panelIn(reshaped(decodePng(fixture('xl-compact-12.png')), 16 / 9, 'top'));
+
+  expect(found?.tiles).toHaveLength(12);
+  expect(found?.overflows).toBe(false);
 });
 
 test.each(['manage.png', 'menu.png', 'rename.png'])('no panel on %s', async (file) => {
@@ -99,22 +145,145 @@ test('no input bar while the search box is not focused, the game showing nothing
   expect(barOf(fixture('unfocused.xml').toString(), GAME)).toBeNull();
 });
 
-test('a read refuses a phone of a shape it does not know before it taps anything', async () => {
-  const sent: string[][] = [];
-  const screen = encodePng({ width: 1080, height: 1920, data: new Uint8Array(1080 * 1920 * 4).fill(255) });
+type Screen = 'map' | 'menu' | 'storage' | 'panel';
+
+/** Where a control is drawn, in widths: how far across, down from the top edge or up from the foot, and how far out. */
+type Control = { x: number; reach: number } & ({ top: number } | { foot: number });
+
+/** The controls each phone's captures draw, measured at the pixel, and the same from the foot on both phones. */
+const BALL: Control = { x: 0.5, foot: 0.1436, reach: 0.052 };
+const POKEMON: Control = { x: 0.222, foot: 0.36, reach: 0.07 };
+const CLOSE: Control = { x: 0.5, foot: 0.131, reach: 0.05 };
+
+/**
+ * A phone running the game from the map to the search panel and back, showing captures and answering only taps inside
+ * the controls drawn on them: any other fails the walk. It holds one favourite.
+ */
+function game(
+  screens: Readonly<Record<Screen, Image>>,
+  { row, tile }: { row: Readonly<Record<'storage' | 'panel', number>>; tile: Control },
+) {
+  const shots = new Map<Screen, Uint8Array>();
+  let screen: Screen = 'map';
+  let keyboard = false;
+
+  const { width, height } = screens.map;
+
+  const hit = ([x, y]: readonly [number, number], control: Control) =>
+    Math.hypot(
+      x / width - control.x,
+      ('top' in control ? y : height - y) / width - ('top' in control ? control.top : control.foot),
+    ) <= control.reach;
+
+  const tapped = (at: readonly [number, number]) => {
+    const open = screen === 'storage' || screen === 'panel' ? screen : null;
+
+    if (screen === 'map' && hit(at, BALL)) {
+      screen = 'menu';
+    } else if (screen === 'menu' && hit(at, POKEMON)) {
+      screen = 'storage';
+    } else if (open && [0.595, 0.917].some((x) => hit(at, { x, top: row[open], reach: 0.05 }))) {
+      screen = 'panel';
+      keyboard = true;
+    } else if (screen === 'panel' && hit(at, { x: 0.096, top: row.panel, reach: 0.03 })) {
+      screen = 'storage';
+    } else if (screen === 'storage' && hit(at, CLOSE)) {
+      screen = 'map';
+    } else if (!(screen === 'panel' && hit(at, tile))) {
+      throw new Error(`a tap at ${at.join(',')} missed on the ${screen}`);
+    }
+  };
 
   const device = new Device({
     state: () => Promise.resolve('device'),
-    shell: (args) => {
-      sent.push([...args]);
+    shell: async (args) => {
+      const [command, what, ...rest] = args;
 
-      return Promise.resolve(new TextEncoder().encode(`mCurrentFocus=Window{81ff99a u0 ${GAME}/.Main}`));
+      if (command === 'input' && what === 'tap') {
+        tapped(rest.map(Number) as [number, number]);
+      } else if (command === 'input') {
+        // Escape, which drops the keyboard.
+        expect(args).toEqual(['input', 'keyevent', '111']);
+        keyboard = false;
+      } else if (command === 'uiautomator') {
+        return fixture(keyboard ? 'focused.xml' : 'unfocused.xml');
+      }
+
+      return new TextEncoder().encode(
+        what === 'input_method' ? `mInputShown=${keyboard}` : `mCurrentFocus=Window{81ff99a u0 ${GAME}/.Main}`,
+      );
     },
-    screencap: () => Promise.resolve(screen),
+    screencap: () => {
+      const shot = shots.get(screen) ?? encodePng(screens[screen]);
+      shots.set(screen, shot);
+
+      return Promise.resolve(shot);
+    },
   });
 
-  await expect(phoneFavourites(device).read()).rejects.toThrow(/1080x1920 screen/);
-  expect(sent.filter(([command]) => command === 'input')).toEqual([]);
+  return { device, showing: () => screen };
+}
+
+const PIXEL_8_PRO = {
+  files: {
+    map: '../../battle/fixtures/menu-pixel8-map.png',
+    menu: 'menu.png',
+    storage: '../../inventory/fixtures/storage/grid.png',
+    panel: 'compact-1.png',
+  },
+  row: { storage: 0.325, panel: 0.347 },
+  tile: { x: 0.5, top: 0.627, reach: 0.08 },
+};
+
+const PIXEL_4_XL = {
+  files: {
+    map: '../../battle/fixtures/menu-map.png',
+    menu: '../../inventory/fixtures/pokedex/menu.png',
+    storage: 'xl-compact-1.png',
+    panel: 'xl-compact-1.png',
+  },
+  row: { storage: 0.325, panel: 0.325 },
+  tile: { x: 0.5, top: 0.604, reach: 0.08 },
+};
+
+// The two phones captured, then their captures laid out as the game would on shapes neither has.
+test.concurrent.each([
+  ['a Pixel 8 Pro', PIXEL_8_PRO, null],
+  ['a Pixel 4 XL', PIXEL_4_XL, null],
+  ['a 16:9 screen', PIXEL_4_XL, 16 / 9],
+  ['a 21:9 screen', PIXEL_8_PRO, 21 / 9],
+])(
+  'a read taps only what it means to, there and back, on %s',
+  { timeout: 60_000 },
+  async (_, { files, row, tile }, ratio) => {
+    const screenOf = (name: Screen) => {
+      const image = decodePng(fixture(files[name]));
+
+      return ratio === null ? image : reshaped(image, ratio, name === 'map' || name === 'menu' ? 'foot' : 'top');
+    };
+
+    const { device, showing } = game(
+      { map: screenOf('map'), menu: screenOf('menu'), storage: screenOf('storage'), panel: screenOf('panel') },
+      { row, tile },
+    );
+    const favourites = phoneFavourites(device);
+
+    expect(await favourites.read()).toEqual([barOf(fixture('focused.xml').toString(), GAME)?.text]);
+    expect(showing()).toBe('panel');
+
+    await favourites.close();
+    expect(showing()).toBe('map');
+  },
+);
+
+test('an unfolded phone, squatter than 16:9, is refused before a tap, even with storage already open', async () => {
+  const storage = reshaped(decodePng(fixture('xl-compact-1.png')), 2208 / 1840, 'top');
+  const { device, showing } = game({ map: storage, menu: storage, storage, panel: storage }, PIXEL_4_XL);
+  const favourites = phoneFavourites(device);
+
+  await expect(favourites.read()).rejects.toThrow(/taller screen than 1440x1728/);
+  await favourites.close();
+  expect(showing()).toBe('map');
 });
 
 test("a name is cut at the last word inside the game's 12 characters, and only cut mid-word where it must be", () => {
