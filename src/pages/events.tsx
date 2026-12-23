@@ -690,12 +690,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           aria-label={`${dismissed ? 'Restore' : 'Dismiss'} “${ev.name}”`}
           onClick={() => {
             if (dismissed) {
-              prefs.dismissed.delete(ev.eventID);
+              store.undismiss(ev);
             } else {
               prefs.dismissed.add(ev.eventID);
+              commit('dismissed');
             }
-
-            commit('dismissed');
           }}
         >
           {dismissed ? '↩' : '×'}

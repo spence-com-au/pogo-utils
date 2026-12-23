@@ -71,7 +71,7 @@ async function buildRepoFavourites() {
   const hide = loadHidden();
 
   /*
-   * Once the store has loaded, which is when it moves a dismissal from a renamed event's old ID onto the new one the
+   * Once the store has loaded, which is when it carries a dismissal from a renamed event's old ID onto the new one the
    * GPX files already name. The store's own set rather than a bare `loadPrefs()`, so a dismissal whose storage write
    * the browser refused — a full quota or blocked storage — is still carried: the store keeps it in memory and a fresh
    * `loadPrefs` read would not see it. It takes in what another tab saves as well.

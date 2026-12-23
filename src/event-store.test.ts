@@ -126,8 +126,8 @@ test('a placeholder seen or hidden by its ID stays so once it is renamed', async
   await store.load();
 
   expect(ids(store)).toEqual(['b']);
-  expect(stored()).toEqual({ through: Date.parse(day(1)), ids: ['revealed'] });
-  expect(loadPrefs().dismissed).toEqual(new Set(['revealed']));
+  expect(stored()).toEqual({ through: Date.parse(day(1)), ids: ['p', 'revealed'] });
+  expect(loadPrefs().dismissed).toEqual(new Set(['p', 'revealed']));
 });
 
 /** An event the vend has yet to stamp is seen by its ID, the way every event was before there were stamps. */
@@ -164,8 +164,8 @@ test('a list of IDs from before stamps folds into an instant', async () => {
 });
 
 /**
- * A load that found one file and not the other settles nothing. Settled against the feed alone, the instant would
- * climb past a new event the local file carries, and the prune would forget what the reader had acknowledged there.
+ * A load that found one file and not the other settles nothing. Settled against the feed alone, the instant would climb
+ * past a new event the local file carries.
  */
 test('a load missing one of its files leaves the seen record as it was', async () => {
   const { store, source, fetchList } = storeOver(
@@ -653,6 +653,42 @@ test('acknowledging in a tab holding an older feed keeps what a newer one has se
   newer.savedElsewhere();
 
   expect(ids(newer)).toEqual(['c']);
+});
+
+/**
+ * The other way round: the list this tab holds is the older one, and names two events as they were before the feed
+ * renamed them and one it has since dropped. Restoring one in the newer tab reaches both, and lasts past its next load.
+ */
+test('a tab holding an older feed keeps hiding what a newer one has renamed, and marks nothing new again', async () => {
+  const before = [feedEvent('a', { added: day(1) }), feedEvent('b', { added: day(2) })];
+  const { store: older, source, fetchList } = storeOver(before.slice(0, 1));
+
+  await older.load();
+  source.feed = [...before, ...['hidden', 'seen', 'dropped'].map((id) => feedEvent(id, { added: day(3) }))];
+  await older.load();
+  older.prefs.dismissed.add('hidden');
+  older.commit('dismissed');
+  older.acknowledge([{ eventID: 'seen' }, { eventID: 'dropped' }]);
+  source.feed = [
+    ...before,
+    feedEvent('hidden-revealed', { added: day(3), renamedFrom: ['hidden'] }),
+    feedEvent('seen-revealed', { added: day(3), renamedFrom: ['seen'] }),
+  ];
+
+  const newer = new EventStore(fetchList);
+
+  await newer.load();
+  older.savedElsewhere();
+
+  expect(ids(newer)).toEqual(['b']);
+  expect(ids(older)).toEqual(['b']);
+
+  newer.undismiss({ eventID: 'hidden-revealed', renamedFrom: ['hidden'] });
+  older.savedElsewhere();
+  await newer.load();
+
+  expect(ids(newer)).toEqual(['b', 'hidden-revealed']);
+  expect(ids(older)).toEqual(['b', 'hidden']);
 });
 
 /** Each tab is on a view of its own, and a write here would be heard by the tab that saved, and answered. */
