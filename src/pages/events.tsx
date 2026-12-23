@@ -892,9 +892,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * into one list above them, and in the month holding today, the days before it folded away too.
    */
   function calendar() {
-    const month = calMonth ?? new Date(now.getFullYear(), now.getMonth(), 1);
-    const year = month.getFullYear();
-    const index = month.getMonth();
+    const shown = calMonth ?? now;
+    const year = shown.getFullYear();
+    const index = shown.getMonth();
+
+    // Made afresh, since a month kept in another timezone does not start at midnight here.
+    const month = new Date(year, index, 1);
     const next = new Date(year, index + 1, 1);
     const today = startOfDay(now).getTime();
     const visible = events.filter(isVisible);
