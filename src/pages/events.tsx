@@ -11,7 +11,7 @@
  */
 
 import { Fragment, type ComponentChildren, type HTMLAttributes } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { byCodeUnit } from '../code-unit.js';
 import { routeSummary } from '../event-feed.js';
@@ -25,6 +25,7 @@ import {
   relative,
   startOfDay,
   statusOf,
+  timeRange,
   trackBar,
   typeClass,
   windowOf,
@@ -34,6 +35,7 @@ import {
 } from '../event-schedule.js';
 import {
   admits,
+  isFolded as isFoldedIn,
   isNew as isNewIn,
   isRevealed as isRevealedIn,
   newlyVisible as newlyVisibleIn,
@@ -67,12 +69,6 @@ const SOON_MS = DAY_MS;
  */
 const STAGGER_MAX = 14;
 
-const dateFmt = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
 const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 const monthNameFmt = new Intl.DateTimeFormat(undefined, { month: 'long' });
 const dayFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
@@ -162,29 +158,6 @@ function Thumb({ src }: { src: string }) {
 }
 
 /**
- * The absolute dates as a line of prose — a range, an open start, an open end, or that there are none. Four branches
- * for four cases rather than three and a fallthrough, so the checker confirms each `format` call has a date rather
- * than taking it on trust.
- */
-function timeRange(ev: ParsedEvent) {
-  const local = ev.start && !ev.startHasZone ? ' (your local time)' : '';
-
-  if (ev.start && ev.end) {
-    return `${dateFmt.format(ev.start)} – ${dateFmt.format(ev.end)}${local}`;
-  }
-
-  if (ev.start) {
-    return `From ${dateFmt.format(ev.start)}${local}`;
-  }
-
-  if (ev.end) {
-    return `Until ${dateFmt.format(ev.end)}`;
-  }
-
-  return 'Date unknown';
-}
-
-/**
  * An event's row in the calendar or its bar on the tracks: a link to its source page, taking the `opening` handlers a
  * card's link takes, or a `<span>` for an event whose link `webLink` dropped — the reason the cards view leaves its
  * overlay out. An `<a>` with no `href` would still be drawn as something to click, yet take no focus and open nothing.
@@ -225,9 +198,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /**
    * The reader's saved choices, held as the one mutable object the store hands out: `hiddenFor` answers a set the
    * caller adds to and deletes from, and the dismissals and seen set are read and written the same way. So this is a
-   * reference rather than state, and `commit` is the one way it changes. Re-read from storage as the page opens:
-   * another browser tab may have saved a change since this document loaded, and a chip or a dismissal writes its whole
-   * set back over it.
+   * reference rather than state, and `commit` is the one way the page changes it. Re-read from storage as the page
+   * opens, for the view: the store takes in everything else another browser tab saves as it is saved.
    */
   const [prefs] = useState(() => store.reloadPrefs());
 
@@ -273,6 +245,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const [unhidden, setUnhidden] = useState<string>();
 
+  /** The status bucket that link unfolded to show its event, held here for the same reason. */
+  const [unfolded, setUnfolded] = useState<StatusKind>();
+
   /**
    * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read
    * live rather than as a snapshot of the IDs, so a card opened or marked as seen drops out as its mark does.
@@ -295,6 +270,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const pending = useRef<string | null>(null);
 
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+
+  /** Whether the month about to be drawn was opened from the foot of the last one; spent as it is drawn. */
+  const fromFoot = useRef(false);
+
   /** What the cards view is drawing under beyond the saved filters, which the top bar's count reads too. */
   const filter = { reveals, search, now, unhidden };
 
@@ -316,6 +297,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /** Whether the reader has revealed the status bucket this event falls in. */
   const isRevealed = (ev: ParsedEvent) => isRevealedIn(ev, filter);
+
+  /** Whether a status bucket is folded under its heading. */
+  const isFolded = (kind: StatusKind) => isFoldedIn(prefs, kind, unfolded);
 
   /** Whether the event has turned up since the reader last acknowledged what was on the page. */
   const isNew = (ev: ParsedEvent) => isNewIn(prefs, ev);
@@ -385,6 +369,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       showUndated: was.showUndated || kind === 'tbd',
     }));
 
+    // Unfold that bucket too, which hides the card just the same while folded. Not persisted either.
+    setUnfolded(kind);
+
     // Arriving acknowledges the event, so the new events filter would hide the very card the link was followed to, as
     // the dismissed events filter would one still showing.
     setOnlyNew(false);
@@ -433,9 +420,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * An import from the top bar's settings has written over storage, which the store has re-read already. What is left
-   * is the page's own: a change this wholesale cannot leave a session reveal or an unhidden type widening the page.
-   * Skipped on the first render, so opening the page after an import keeps the defaults it opened with rather than
-   * resetting them for an import it never saw.
+   * is the page's own: a change this wholesale cannot leave a session reveal, an unhidden type or an unfolded bucket
+   * widening the page. Skipped on the first render, so opening the page after an import keeps the defaults it opened
+   * with rather than resetting them for an import it never saw.
    */
   const restores = useRef(store.restores);
 
@@ -444,8 +431,29 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       restores.current = store.restores;
       setReveals(NOTHING_REVEALED);
       setUnhidden(undefined);
+      setUnfolded(undefined);
     }
   }, [store.restores]);
+
+  /**
+   * A month opened from the foot of the last one starts at its own bar, where the page would otherwise stay as far down
+   * as that foot was. The arrows and Today are in the bar, so a reader pressing one of those is there already.
+   *
+   * The bar goes under the pinned toolbar, measured each time because it wraps on a phone and grows with the filters
+   * open. A layout effect, so the month is never painted at the old depth. Focus stays on the button at the foot, so
+   * that pressing it again from the keyboard opens the month after.
+   */
+  useLayoutEffect(() => {
+    const toolbar = toolbarRef.current;
+    const main = mainRef.current;
+
+    if (!fromFoot.current || toolbar === null || main === null) {
+      return;
+    }
+
+    fromFoot.current = false;
+    scrollBy({ top: main.getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom });
+  }, [calMonth]);
 
   /**
    * Re-render every minute so relative labels stay honest, and re-fetch every tenth to catch new events. A tab coming
@@ -519,6 +527,16 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   function toggleGroup(kind: StatusKind) {
+    // The bucket a link unfolded shows as open whatever storage says, so a press on its heading folds it. Where storage
+    // has it folded already, dropping the unfold is all that takes.
+    if (kind === unfolded) {
+      setUnfolded(undefined);
+
+      if (prefs.collapsed.has(kind)) {
+        return;
+      }
+    }
+
     if (!prefs.collapsed.delete(kind)) {
       prefs.collapsed.add(kind);
     }
@@ -692,7 +710,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         <div class="body">
           <span class="badge">{ev.heading || ev.eventType}</span>
           <h2>{ev.name}</h2>
-          <p class="when">{timeRange(ev)}</p>
+          <p class="when">{timeRange(ev, now)}</p>
 
           {/*
            * An event already over is never urgent however recently it ended, so only a pending edge takes the `soon`
@@ -737,7 +755,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   function renderRow(ev: ParsedEvent, when: string) {
     return eventBar(
       ev,
-      { class: `agenda-row ${statusOf(ev, now).kind}${typeClass(ev.eventType)}`, title: timeRange(ev) },
+      { class: `agenda-row ${statusOf(ev, now).kind}${typeClass(ev.eventType)}`, title: timeRange(ev, now) },
       <>
         <span class="agenda-name">
           {ev.name}
@@ -815,19 +833,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               type="button"
               class="fold"
               aria-controls={`group-${kind}`}
-              aria-expanded={!prefs.collapsed.has(kind)}
+              aria-expanded={!isFolded(kind)}
               onClick={() => toggleGroup(kind)}
             >
               {label}
               <span class="gcount">{buckets[kind].length}</span>
             </button>
           </h2>
-          <div
-            key={`g-${kind}-${generation}`}
-            id={`group-${kind}`}
-            class="grid enter"
-            hidden={prefs.collapsed.has(kind)}
-          >
+          <div key={`g-${kind}-${generation}`} id={`group-${kind}`} class="grid enter" hidden={isFolded(kind)}>
             {buckets[kind].map(renderCard)}
           </div>
         </Fragment>
@@ -973,7 +986,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
             {days.length + allMonth.length === 0 && <p class="agenda-none">No events this month.</p>}
 
-            <button type="button" class="navbtn agenda-next" onClick={() => setCalMonth(next)}>
+            <button
+              type="button"
+              class="navbtn agenda-next"
+              onClick={() => {
+                fromFoot.current = true;
+                setCalMonth(next);
+              }}
+            >
               {monthNameFmt.format(next)} ›
             </button>
           </div>
@@ -1011,7 +1031,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               item.ev,
               {
                 class: `bar ${status}${isNew(item.ev) ? ' new' : ''}${typeClass(item.ev.eventType)}`,
-                title: `${item.ev.name} — ${timeRange(item.ev)}`,
+                title: `${item.ev.name} — ${timeRange(item.ev, now)}`,
                 style: {
                   left: `${bar.left}px`,
                   width: `${bar.width}px`,
@@ -1094,7 +1114,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       </header>
 
       {/* Pinned as one, so the chevron opens the filters wherever the reader has scrolled to. */}
-      <div class="toolbar">
+      <div class="toolbar" ref={toolbarRef}>
         <section class="controls">
           <div class="viewtoggle" role="group" aria-label="View">
             {(
@@ -1227,7 +1247,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         </section>
       </div>
 
-      <main>{failed === null && drawn.body}</main>
+      <main ref={mainRef}>{failed === null && drawn.body}</main>
 
       <footer>
         <p>

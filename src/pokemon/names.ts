@@ -88,12 +88,23 @@ export const formNameOf = (form: string): string => FORM_SPELLINGS[form] ?? titl
  *
  * Separators go the same way as the punctuation rather than becoming spaces, because a hyphen is read both ways and one
  * fold has to answer both: `Porygon-Z` is typed `porygon z` as readily as `porygonz`, and `Ho-Oh` as `ho oh` or `hooh`.
- * Both consumers only ask whether the folded name contains the folded query — `indexOf` for whether it is a prefix in
- * `search/species.ts`, `includes` in `pokedex/state.ts` — so nothing reads an offset back into the unfolded name and
- * dropping a character cannot misplace anything.
+ * Every consumer only compares the folded name with the folded query — `indexOf` for whether it is a prefix in
+ * `search/species.ts`, `includes` in `pokedex/state.ts` and `contains` — so nothing reads an offset back into the
+ * unfolded name and dropping a character cannot misplace anything.
  */
 export const fold = (name: string): string =>
   name
     .toLowerCase()
     .normalize('NFD')
     .replace(/[^\p{Letter}\p{Number}]/gu, '');
+
+/**
+ * Whether a name, of an event or a place as much as a species, has what was typed anywhere in it, both folded:
+ * `pokemon` finds Pokémon and `5 star` finds 5-star. Text the fold leaves nothing of, such as `×`, is compared as typed
+ * instead: folded to nothing, it would be part of every name. An empty box is, and finds them all.
+ */
+export function contains(name: string, typed: string): boolean {
+  const asked = fold(typed);
+
+  return asked === '' ? name.toLowerCase().includes(typed.trim().toLowerCase()) : fold(name).includes(asked);
+}

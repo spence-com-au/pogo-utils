@@ -90,6 +90,55 @@ export interface TypeaheadInputs {
   owned: Owned;
 }
 
+/**
+ * Watches `page` for presses, and hands back what makes a change to the layout once the press behind it, if there is
+ * one, has clicked.
+ *
+ * A press moves the focus as it goes down, so the box is left before the button pressed gets its click. Pills taller
+ * than the line of text they take the place of would move the button out from under the press, and the click would miss
+ * it.
+ *
+ * A mouse moves the focus in the same task as its `pointerdown`, and clicks once it is let go: at the first pointer
+ * event with no button down, since a drag or a menu can take the `pointerup` for itself. A finger moves the focus after
+ * it has lifted and clicks in that same task, so there the next task is late enough, as it is for the keyboard.
+ */
+export function watchPresses(page: EventTarget, signal: AbortSignal) {
+  let pressed = false;
+
+  const lift = () => {
+    pressed = false;
+  };
+
+  const press = () => {
+    pressed = true;
+    setTimeout(lift);
+  };
+
+  page.addEventListener('pointerdown', press, { capture: true, signal });
+  page.addEventListener('pointerup', lift, { capture: true, signal });
+
+  return (change: () => void) => {
+    if (!pressed) {
+      setTimeout(change);
+
+      return;
+    }
+
+    const waiting = new AbortController();
+
+    const letGo = (event: Event) => {
+      if ((event as PointerEvent).buttons === 0) {
+        waiting.abort();
+        setTimeout(change);
+      }
+    };
+
+    for (const type of ['pointerup', 'pointercancel', 'pointermove']) {
+      page.addEventListener(type, letGo, { capture: true, signal: waiting.signal });
+    }
+  };
+}
+
 export function useTypeahead({
   editing,
   setEditing,
@@ -140,6 +189,9 @@ export function useTypeahead({
   /** *Type to add*, which a keyboard reader leaving the box with Enter or Escape lands back on. */
   const addRef = useRef<HTMLButtonElement>(null);
   const refocusRef = useRef(false);
+
+  /** What holds the box as text until a press that leaves it has clicked (`watchPresses`). */
+  const afterPressRef = useRef((change: () => void) => change());
 
   /** The pause `IDLE` is waiting out in the box, if one is running. */
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -194,6 +246,14 @@ export function useTypeahead({
       addRef.current?.focus();
     }
   }, [editing]);
+
+  useEffect(() => {
+    const leaving = new AbortController();
+
+    afterPressRef.current = watchPresses(document, leaving.signal);
+
+    return () => leaving.abort();
+  }, []);
 
   // A pause outliving the page would read a query into a box nobody is looking at.
   useEffect(() => settle, []);
@@ -382,7 +442,8 @@ export function useTypeahead({
 
   /**
    * The box back to pills: whatever is still waiting to be read is read now, and the `&` that was waiting for a clause
-   * that never came is dropped, as is a `cp` or an `@1` left without its number or its move.
+   * that never came is dropped, as is a `cp` or an `@1` left without its number or its move. The pills themselves wait
+   * for the press that left the box, if one did, so that it clicks what it was aimed at.
    */
   function stopTyping() {
     if (idleRef.current !== null) {
@@ -391,8 +452,11 @@ export function useTypeahead({
     }
 
     setRaw(finished(raw));
-    setEditing(false);
-    closeList();
+
+    afterPressRef.current(() => {
+      setEditing(false);
+      closeList();
+    });
   }
 
   /**

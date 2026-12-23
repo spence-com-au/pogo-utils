@@ -10,6 +10,7 @@
 import { byCodeUnit } from './code-unit.js';
 import { MIN_TRKPTS } from './gpx-dialect.js';
 import { eachTrack, entryCoords, entryCountry, entryGpx, entryName, extText, placeName } from './gpx.js';
+import { contains } from './pokemon/names.js';
 
 /**
  * A drawable route as the file gives it. `latlngs` is a list of *pairs* rather than a list of lists, because that is
@@ -83,6 +84,11 @@ export function routeDistance(latlngs: readonly (readonly [number, number])[]): 
 /** Metres as a reader reads them: two decimals of a kilometre past a kilometre, whole metres below it. */
 export function fmtDist(m: number): string {
   return m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m) + ' m';
+}
+
+/** Whether the Map's filter keeps an entry: whether what was typed is in its name or its country's. */
+export function matchesFilter({ name, country }: Pick<Route | Waypoint, 'name' | 'country'>, typed: string): boolean {
+  return contains(name, typed) || contains(country, typed);
 }
 
 /** Two keyed pairs in the code-unit order of their keys, as `byCodeUnit` orders two strings. */

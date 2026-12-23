@@ -412,6 +412,13 @@ body[data-page='map'] {
     display: none;
   }
 
+  .nomatch {
+    margin: 0;
+    padding: 12px 18px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
   .popup-copy {
     margin-top: 8px;
     border: 1px solid var(--border);

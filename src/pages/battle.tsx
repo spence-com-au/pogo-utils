@@ -6,7 +6,8 @@
  * with the phone's screen beside them.
  *
  * The run is the document's rather than the page's, in `session.ts`, so it goes on while another tab is open and is
- * found again, Stop and all, on coming back.
+ * found again, Stop and all, on coming back. What was typed into the form is the fragment's, as on the Pokédex page, so
+ * Back brings it back as it was left.
  */
 
 import { type ComponentChildren } from 'preact';
@@ -17,6 +18,7 @@ import { DEMO_BATTLE } from '../generated.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
 import { usePhoneTurn } from '../phone-turn.js';
 import { capitalise } from '../pokemon/names.js';
+import { replaceQuery } from '../router.js';
 import { LEADERS, LEAGUES, type Mode } from '../tools/battle/menus.mts';
 import { OptionError, readOptions, type Asked } from '../tools/battle/options.mts';
 import { energyOf, PARTY, summary, type Fight, type Side } from '../tools/battle/reporter.mts';
@@ -34,6 +36,9 @@ export interface Fields {
   party: string;
   count: string;
 }
+
+/** The form before anything is typed. */
+const DEFAULTS: Fields = { mode: 'training', leader: 'spark', league: 'great', gblLeague: '', party: '', count: '' };
 
 /** What each option is called on the page, which a refusal reads after as `--count` reads on the command line. */
 const LABELS: Record<keyof Asked, string> = {
@@ -83,6 +88,38 @@ export function fieldsOf({ mode, count }: { mode: Mode; count: number }, fields:
     count: count === Infinity ? '' : String(count),
   };
 }
+
+/** The form as a fragment carries it: each field that is not at its default. */
+export function toFragment(fields: Fields): string {
+  const names = Object.keys(DEFAULTS) as (keyof Fields)[];
+  const typed = names.filter((name) => fields[name] !== DEFAULTS[name]);
+
+  return new URLSearchParams(typed.map((name) => [name, fields[name]])).toString();
+}
+
+/** The form a fragment carries, a choice it names that the form does not offer read as the default. */
+export function fromFragment(fragment: string): Fields {
+  const params = new URLSearchParams(fragment);
+  const typed = (name: keyof Fields) => params.get(name) ?? DEFAULTS[name];
+  const chosen = (name: keyof Fields, offered: readonly string[]) =>
+    offered.find((one) => one === params.get(name)) ?? DEFAULTS[name];
+
+  return {
+    mode: params.get('mode') === 'gbl' ? 'gbl' : 'training',
+    leader: chosen('leader', LEADERS),
+    league: chosen('league', LEAGUES),
+    gblLeague: typed('gblLeague'),
+    party: typed('party'),
+    count: typed('count'),
+  };
+}
+
+/**
+ * The form an arrival opens: the one its fragment carries, or on a bare fragment, as a tab links, the one the run under
+ * way was started with, where there is one, so that the form does not go blank as the run stops.
+ */
+export const arrived = (fragment: string, running: { mode: Mode; count: number } | undefined): Fields =>
+  running && !fragment ? fieldsOf(running, DEFAULTS) : fromFragment(fragment);
 
 /**
  * How often the canvas asks the Worker for a frame, in milliseconds: ten a second, as the terminal's panel draws the
@@ -226,13 +263,13 @@ const Line = ({ told: { line, why } }: { told: Told }) => (
  * theirs at the right, and the menus the run tapped through below.
  */
 function Panel() {
-  const { status, told } = session;
+  const { phase, status, told } = session;
   const sides = told.filter(({ side }) => side).slice(-SHOWN);
   const runs = told.filter(({ side }) => !side).slice(-RUN_SHOWN);
 
   return (
     <section class="panel">
-      <p class="summary">{summary(status)}</p>
+      <p class="summary">{summary(status, phase.kind === 'over')}</p>
       <Battle fight={status?.fight} />
       {/* Newest at the foot, kept in view by laying the list out from the foot up. */}
       <ol class="did">
@@ -253,31 +290,39 @@ function Panel() {
   );
 }
 
-export default function BattlePage() {
+export default function BattlePage({ query: fragment }: { query: string }) {
   const { phase, playing } = useSession();
   const phone = usePhone();
   const { elsewhere } = usePhoneTurn();
-  const [fields, setFields] = useState<Fields>({
-    mode: 'training',
-    leader: 'spark',
-    league: 'great',
-    gblLeague: '',
-    party: '',
-    count: '',
-  });
-  const [refused, setRefused] = useState<string | null>(null);
 
   const busy = phase.kind === 'connecting' || phase.kind === 'running';
+  const running = busy ? playing : undefined;
+
+  const [fields, setFields] = useState(() => arrived(fragment, running));
+  const [refused, setRefused] = useState<string | null>(null);
+
+  const mine = toFragment(fields);
+
+  // A link or Back from one form to another hands the page a new query rather than building it again.
+  useEffect(() => {
+    setFields(arrived(fragment, running));
+    setRefused(null);
+  }, [fragment]);
+
+  // Keyed on the fragment for the reason the Pokédex page's is: on the render a link arrives on, the fields are still
+  // the previous visit's.
+  useEffect(() => {
+    replaceQuery('battle', mine);
+  }, [mine]);
 
   // The demo phone plays the one battle it recorded, whatever is asked of it, so the form says which and is held there.
   // A run under way shows what it was started with instead, since its phone is lent to it rather than held here.
   const demo = phone?.serial === DEMO_SERIAL;
-  const shown: Fields =
-    busy && playing
-      ? fieldsOf(playing, fields)
-      : demo
-        ? { ...fields, mode: 'training', leader: DEMO_BATTLE.leader, league: DEMO_BATTLE.league }
-        : fields;
+  const shown: Fields = running
+    ? fieldsOf(running, fields)
+    : demo
+      ? { ...fields, mode: 'training', leader: DEMO_BATTLE.leader, league: DEMO_BATTLE.league }
+      : fields;
   const recorded = demo && !busy ? 'The demo phone only plays its recorded battle' : undefined;
 
   const field = (name: keyof Fields) => (event: Event) =>

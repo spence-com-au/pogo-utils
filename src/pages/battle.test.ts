@@ -1,11 +1,11 @@
 /**
  * The Battle tab's form read as `pnpm battle run` reads its flags, without a DOM around it: what each mode sends, what
- * a blank field means, and each refusal headed by the field it is about.
+ * a blank field means, and each refusal headed by the field it is about. And the form as the fragment carries it.
  */
 
 import { expect, test } from 'vitest';
 
-import { fieldsOf, optionsOf, type Fields } from './battle.js';
+import { arrived, fieldsOf, fromFragment, optionsOf, toFragment, type Fields } from './battle.js';
 
 const TRAINING: Fields = { mode: 'training', leader: 'spark', league: 'great', gblLeague: '', party: '', count: '' };
 const GBL: Fields = { mode: 'gbl', leader: 'spark', league: 'great', gblLeague: 'ultra', party: '', count: '' };
@@ -48,4 +48,28 @@ test.each([
   { mode: { mode: 'gbl', league: 'ultra', party: 'GBL' }, count: 1 },
 ] as const)('shows the run %j as the form that asks for it', (play) => {
   expect(optionsOf(fieldsOf(play, { ...GBL, gblLeague: 'master', party: 'other', count: '9' }))).toEqual(play);
+});
+
+test.each<[Fields, string]>([
+  [TRAINING, ''],
+  [{ ...TRAINING, league: 'master', count: '5' }, 'league=master&count=5'],
+  [
+    { mode: 'gbl', leader: 'candela', league: 'ultra', gblLeague: 'fantasy cup', party: 'Fire & Ice', count: '1.5 ' },
+    'mode=gbl&leader=candela&league=ultra&gblLeague=fantasy+cup&party=Fire+%26+Ice&count=1.5+',
+  ],
+])('keeps the form %j in the fragment as typed, each mode’s fields and all', (fields, fragment) => {
+  expect(toFragment(fields)).toBe(fragment);
+  expect(fromFragment(fragment)).toEqual(fields);
+});
+
+test('reads a choice the form does not offer as the default', () => {
+  expect(fromFragment('mode=raid&leader=giovanni&league=fantasy+cup&count=2')).toEqual({ ...TRAINING, count: '2' });
+});
+
+test('opens a bare fragment on what the run under way was started with, and any other on its own form', () => {
+  const running = { mode: { mode: 'training', leader: 'candela', league: 'great' }, count: 2 } as const;
+
+  expect(arrived('', running)).toEqual({ ...TRAINING, leader: 'candela', count: '2' });
+  expect(arrived('league=master&count=5', running)).toEqual({ ...TRAINING, league: 'master', count: '5' });
+  expect(arrived('', undefined)).toEqual(TRAINING);
 });

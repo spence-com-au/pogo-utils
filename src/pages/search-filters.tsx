@@ -9,14 +9,18 @@ import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
+import { onSavedElsewhere } from '../saved-elsewhere.js';
 import {
   allFilters,
   filterKey,
+  HIDDEN_KEY,
   inNameOrder,
   loadHidden,
   loadOrder,
   loadOwnFilters,
   moved,
+  ORDER_KEY,
+  OWN_FILTERS_KEY,
   ownKey,
   ownPressed,
   referenceTo,
@@ -50,7 +54,7 @@ const countHidden = (hidden: readonly string[], own: readonly OwnFilter[]) =>
  * What the panel and the saving dialog share. The lists themselves are not state: they are read from storage on every
  * render and every write, as `release-store.ts` reads its version, so an import from Settings is what the next save
  * builds on rather than something a copy held here would overwrite. `redraw` is for a removal or a hide, which change
- * nothing else a render reads.
+ * nothing else a render reads, and for a list written elsewhere.
  *
  * `unsaved` is whether the last write of either list was refused, and `showHidden` whether hidden filters are drawn,
  * dimmed, to be shown again. Neither is stored, as the Search box's `editing` is not.
@@ -62,23 +66,29 @@ export function useFilters() {
   const own = loadOwnFilters();
   const hidden = loadHidden();
   const order = loadOrder();
+  const hiddenCount = countHidden(hidden, own);
+
+  useEffect(() => onSavedElsewhere([OWN_FILTERS_KEY, HIDDEN_KEY, ORDER_KEY], () => redraw((count) => count + 1)), []);
+
+  /**
+   * Showing the hidden ones ends once none is left hidden, whether the last was shown again, removed or saved over,
+   * here or elsewhere, as the toggle is taken away. Left on, it would draw the next one hidden dimmed in place, a press
+   * that seemed to do nothing.
+   */
+  useEffect(() => {
+    if (hiddenCount === 0) {
+      setShowHidden(false);
+    }
+  }, [hiddenCount]);
 
   /** An order written back, or none where it would lay the filters out by name anyway: see `inNameOrder`. */
   const storeOrderOf = (keys: readonly string[]) =>
     storeOrder(inNameOrder(BUILT_IN_FILTERS, loadOwnFilters(), keys) ? [] : keys);
 
-  /**
-   * A write of the reader's filters or the hidden built-ins told to the reader. Showing the hidden ones ends once none
-   * is left hidden, whether the last was shown again, removed or saved over, as the toggle is taken away. Left on, it
-   * would draw the next one hidden dimmed in place, a press that seemed to do nothing.
-   */
+  /** A write of the reader's filters or the hidden built-ins told to the reader. */
   function written(stored: boolean) {
     setUnsaved(!stored);
     redraw((count) => count + 1);
-
-    if (stored && countHidden(loadHidden(), loadOwnFilters()) === 0) {
-      setShowHidden(false);
-    }
 
     return stored;
   }
@@ -87,7 +97,7 @@ export function useFilters() {
     own,
     hidden,
     order,
-    hiddenCount: countHidden(hidden, own),
+    hiddenCount,
     showHidden,
     setShowHidden,
     unsaved,

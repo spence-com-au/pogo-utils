@@ -139,8 +139,8 @@ export function Shell() {
       {/*
        * `Component` is keyed by page, so switching tabs builds a new component rather than handing the next page the
        * mounted state of the last one. Two pages that both open on a `<dialog>` or hold a Leaflet map are not
-       * interchangeable, however alike their trees look to the reconciler. The visit is in the key for the arrival the
-       * page could not see as a new `query`, which `arrive` counts.
+       * interchangeable, however alike their trees look to the reconciler. The visit is in the key for the arrivals the
+       * page could not tell from its `query` alone, which `arrive` counts.
        */}
       {failed === null ? (
         Component && <Component key={`${page}#${visit}`} query={query} />
