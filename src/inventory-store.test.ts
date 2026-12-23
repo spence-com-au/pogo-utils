@@ -419,6 +419,18 @@ test('the demo phone being let go drops its made-up rows, with nothing kept and 
   expect(await indexedDB.databases()).toEqual([]);
 });
 
+test("the demo phone's rows stay through its battle, and go where it does not come back from one", async () => {
+  const store = new InventoryStore(phones);
+
+  await phones.hold(phone(async () => bytes('the demo export'), DEMO_SERIAL).phone);
+  await landed(store);
+  phones.lend();
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+
+  phones.returned();
+  expect(store.rows).toBeNull();
+});
+
 test('a real export kept before the demo is brought back when the demo is let go', async () => {
   mocks.rowsOf
     .mockReturnValueOnce([{ dex: 150 }])

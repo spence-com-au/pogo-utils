@@ -120,9 +120,9 @@
 }
 
 /**
- * On the phone control, red while no phone is held and green while one, the demo's included, is: the bar says which
- * from any page without opening the panel, the icon itself drawn the same either way. A green outline says another
- * browser tab holds one.
+ * On the phone control, red with no phone and green while one, the demo's included, is held or in a battle: the bar
+ * says which from any page without opening the panel, the icon itself drawn the same either way. A green outline says
+ * another browser tab holds one.
  */
 .phone-dot {
   position: absolute;
