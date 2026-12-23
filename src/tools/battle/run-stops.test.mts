@@ -2,6 +2,7 @@
 
 import { type Image } from '../../core/png.mts';
 import { type Meta } from './meta.mts';
+import { type Status } from './reporter.mts';
 import { BLACK_MS, Lost, LOST_MS } from './run.mts';
 import {
   battleAndBack,
@@ -57,11 +58,31 @@ test.each([
   },
 ])('tells the last battle finished where it ends $ends', async ({ mode, scenes, count }) => {
   const { phone, clock } = scripted(scenes, 'party');
-  const told: number[] = [];
+  const told: Status[] = [];
 
-  await play(phone, { mode, count }, clock, { event: () => {}, status: ({ battles }) => told.push(battles) });
+  const tally = await play(phone, { mode, count }, clock, { event: () => {}, status: (status) => told.push(status) });
 
-  expect(told.at(-1)).toBe(count);
+  expect(tally.battles).toBe(count);
+  expect(told.at(-1)).toMatchObject(tally);
+});
+
+// A run that gets lost throws rather than answers, so its status is all there is to say how its battles went.
+test('has told the battle it won where it then gets lost', async () => {
+  const { phone, clock } = scripted(
+    {
+      ...battleAndBack(),
+      result: { frame: fixture('menu-result'), tap: { at: [0.5, 0.935], to: 'nowhere' } },
+      nowhere: { frame: fixture('other-white') },
+    },
+    'training',
+  );
+  const told: Status[] = [];
+
+  await expect(
+    play(phone, { mode: ULTRA }, clock, { event: () => {}, status: (status) => told.push(status) }),
+  ).rejects.toBeInstanceOf(Lost);
+
+  expect(told.at(-1)).toMatchObject({ battles: 1, won: 1, lost: 0 });
 });
 
 /**

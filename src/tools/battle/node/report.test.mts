@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { describe, live, panel, plain, rule } from './report.mts';
-import { ending, summary, type Fight, type Status } from '../reporter.mts';
+import { ending, summary, tallied, type Fight, type Status } from '../reporter.mts';
 
 const FIGHT: Fight = {
   own: { species: 'Charizard', cp: 2495, hp: 0.74, shields: 1, left: 2 },
@@ -12,7 +12,16 @@ const FIGHT: Fight = {
   shield: false,
 };
 
-const STATUS: Status = { battles: 1, count: 3, screen: 'battle', lostIn: 20_000, lostAfter: 20_000, fight: FIGHT };
+const STATUS: Status = {
+  battles: 1,
+  won: 1,
+  lost: 0,
+  count: 3,
+  screen: 'battle',
+  lostIn: 20_000,
+  lostAfter: 20_000,
+  fight: FIGHT,
+};
 
 /** A line of the table with nothing in either column, 80 wide. */
 const EMPTY = `${' '.repeat(38)} │`;
@@ -87,6 +96,12 @@ test('says only how many battles a run that is over finished, with no screen and
   expect(summary({ ...STATUS, screen: 'other', lostIn: 12_300 }, true)).toBe('1 of 3 finished');
   expect(summary({ ...STATUS, count: Infinity }, true)).toBe('1 finished');
   expect(summary(undefined, true)).toBe('0 finished');
+});
+
+// What a run stopped or lost tells instead of `ending`, which would say that GO Battle League had stopped it.
+test('tells how the battles went without saying why the run stopped', () => {
+  expect(tallied(STATUS)).toBe('1 battle finished: 1 won and 0 lost');
+  expect(tallied({ battles: 4, won: 2, lost: 1 })).toBe('4 battles finished: 2 won, 1 lost and 1 unread');
 });
 
 test('tells how a run that ended on its own went, and why it stopped short of its count', () => {

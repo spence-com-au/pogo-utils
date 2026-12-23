@@ -40,9 +40,9 @@ export interface Fight {
   ourEnergy?: { energy: number; fast: string };
 }
 
-export interface Status {
-  /** Battles finished, and how many are to be. */
-  battles: number;
+/** How the run stands: its tally so far, which a run stopped or lost never comes to answer, and what it is doing. */
+export interface Status extends Tally {
+  /** How many battles are to be finished. */
   count: number;
 
   /** What the screen was last recognised as: a battle's frame kind, a menu, or `other`. */
@@ -84,17 +84,21 @@ export function summary(status: Status | undefined, over = false): string {
   return over ? finished : `${finished}; ${screen ?? 'starting'}${lost}`;
 }
 
-/**
- * What a run that ended on its own did, as the lines to tell it in: how many battles finished and how they went, and,
- * where fewer than `count` did, why it stopped short.
- */
-export function ending({ battles, won, lost }: Tally, count: number): string[] {
+/** How many battles finished and how they went, `3 battles finished: 2 won and 1 lost`. */
+export function tallied({ battles, won, lost }: Tally): string {
   const unread = battles - won - lost;
   const outcomes = [`${won} won`, `${lost} lost`, ...(unread > 0 ? [`${unread} unread`] : [])];
-  const tally = LIST.format(outcomes);
 
+  return `${battles} battle${battles === 1 ? '' : 's'} finished: ${LIST.format(outcomes)}`;
+}
+
+/**
+ * What a run that ended on its own did, as the lines to tell it in: its tally and, where fewer than `count` battles
+ * finished, why it stopped short.
+ */
+export function ending(tally: Tally, count: number): string[] {
   return [
-    `${battles} battle${battles === 1 ? '' : 's'} finished: ${tally}`,
-    ...(battles < count ? ['GO Battle League has no battle to offer until its reward is collected'] : []),
+    tallied(tally),
+    ...(tally.battles < count ? ['GO Battle League has no battle to offer until its reward is collected'] : []),
   ];
 }
