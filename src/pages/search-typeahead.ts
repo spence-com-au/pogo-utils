@@ -582,6 +582,12 @@ export function useTypeahead({
   }
 
   function onKeyDown(event: KeyboardEvent) {
+    // 229 marks a key an input method is composing text with, such as the Enter that accepts it. `isComposing` misses
+    // that Enter in [Safari](https://bugs.webkit.org/show_bug.cgi?id=165004).
+    if (event.keyCode === 229) {
+      return;
+    }
+
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
 
     if (step !== 0) {
