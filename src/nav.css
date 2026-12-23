@@ -425,6 +425,7 @@
  */
 .replace-buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 16px;
@@ -441,7 +442,7 @@
   cursor: pointer;
 }
 
-.replace-accept {
+.replace-buttons .replace-accept {
   background: var(--track);
   border-color: var(--track);
   color: var(--panel);
@@ -455,6 +456,10 @@
 .replace-cancel:hover,
 .replace-cancel:focus-visible {
   color: var(--track);
+}
+
+.replace-accept:hover {
+  filter: brightness(1.05);
 }
 
 /**
