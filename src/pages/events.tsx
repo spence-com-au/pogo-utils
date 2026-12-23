@@ -11,7 +11,7 @@
  */
 
 import { Fragment, type ComponentChildren, type HTMLAttributes } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { byCodeUnit } from '../code-unit.js';
 import { routeSummary } from '../event-feed.js';
@@ -295,6 +295,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const pending = useRef<string | null>(null);
 
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+
+  /** Whether the month about to be drawn was opened from the foot of the last one; spent as it is drawn. */
+  const fromFoot = useRef(false);
+
   /** What the cards view is drawing under beyond the saved filters, which the top bar's count reads too. */
   const filter = { reveals, search, now, unhidden };
 
@@ -446,6 +452,26 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       setUnhidden(undefined);
     }
   }, [store.restores]);
+
+  /**
+   * A month opened from the foot of the last one starts at its own bar, where the page would otherwise stay as far down
+   * as that foot was. The arrows and Today are in the bar, so a reader pressing one of those is there already.
+   *
+   * The bar goes under the pinned toolbar, measured each time because it wraps on a phone and grows with the filters
+   * open. A layout effect, so the month is never painted at the old depth. Focus stays on the button at the foot, so
+   * that pressing it again from the keyboard opens the month after.
+   */
+  useLayoutEffect(() => {
+    const toolbar = toolbarRef.current;
+    const main = mainRef.current;
+
+    if (!fromFoot.current || toolbar === null || main === null) {
+      return;
+    }
+
+    fromFoot.current = false;
+    scrollBy({ top: main.getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom });
+  }, [calMonth]);
 
   /**
    * Re-render every minute so relative labels stay honest, and re-fetch every tenth to catch new events. A tab coming
@@ -973,7 +999,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
             {days.length + allMonth.length === 0 && <p class="agenda-none">No events this month.</p>}
 
-            <button type="button" class="navbtn agenda-next" onClick={() => setCalMonth(next)}>
+            <button
+              type="button"
+              class="navbtn agenda-next"
+              onClick={() => {
+                fromFoot.current = true;
+                setCalMonth(next);
+              }}
+            >
               {monthNameFmt.format(next)} ›
             </button>
           </div>
@@ -1094,7 +1127,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       </header>
 
       {/* Pinned as one, so the chevron opens the filters wherever the reader has scrolled to. */}
-      <div class="toolbar">
+      <div class="toolbar" ref={toolbarRef}>
         <section class="controls">
           <div class="viewtoggle" role="group" aria-label="View">
             {(
@@ -1227,7 +1260,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         </section>
       </div>
 
-      <main>{failed === null && drawn.body}</main>
+      <main ref={mainRef}>{failed === null && drawn.body}</main>
 
       <footer>
         <p>
