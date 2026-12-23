@@ -321,6 +321,33 @@ body[data-page='events'] {
     padding: 8px 22px 40px;
   }
 
+  /**
+   * What the type filters hide from a search, and the button that shows it. The gap over it comes with the words, the
+   * paragraph being on the page while it is empty too.
+   */
+
+  .missed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 0;
+    font-size: 13px;
+  }
+
+  /* It holds the focus once its button has gone, when it is empty and a ring would be a line across the page. */
+  .missed:focus {
+    outline: none;
+  }
+
+  .missed:not(:empty) {
+    margin-top: 12px;
+  }
+
+  .missed button {
+    font: inherit;
+  }
+
   h2.group {
     margin: 28px 0 12px;
     font-size: 12px;

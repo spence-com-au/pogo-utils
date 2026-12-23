@@ -43,8 +43,8 @@ export const NOTHING_REVEALED: Readonly<Reveals> = { showPast: false, showUndate
 
 /**
  * What the cards view is drawing under beyond the saved type filters: the reveals, the search term, the minute it last
- * read the clock and a type a link unhid. The Events page publishes its own while it is open; every other tab has none
- * of these, and reads as nothing revealed, nothing typed, nothing unhidden and the time it asks.
+ * read the clock and the types unhidden for the visit. The Events page publishes its own while it is open; every other
+ * tab has none of these, and reads as nothing revealed, nothing typed, nothing unhidden and the time it asks.
  */
 export interface CardsFilter {
   reveals: Reveals;
@@ -52,11 +52,12 @@ export interface CardsFilter {
   now: Date;
 
   /**
-   * The type an `?event=` link unhid to land on its event, which the type filters let through while storage goes on
-   * hiding it. A session's rather than saved, like the reveals, because the un-hide is for the one arrival: held in the
-   * stored set instead, it would be saved by the next chip that writes that set back.
+   * The types unhidden for the visit, which the type filters let through while storage goes on hiding them: the one an
+   * `?event=` link lands on, or the ones a search found events of and the reader asked to be shown. A session's rather
+   * than saved, like the reveals, because the un-hide is for the one arrival or search: held in the stored set instead,
+   * it would be saved by the next chip that writes that set back.
    */
-  unhidden?: string;
+  unhidden?: ReadonlySet<string>;
 }
 
 /**
@@ -82,7 +83,7 @@ function covers({ through, ids }: Seen, ev: Pick<ParsedEvent, 'eventID' | 'added
 /**
  * Whether an event survives the type-filter, dismissal and search-term filters — the ones meaning "I do not want to
  * see this", so every view honours them. "Hidden" reveals a dismissal the way "Ended" reveals a past event, and
- * `unhidden` lets a type through the type filters the same way: a temporary reveal rather than a change to what was
+ * `unhidden` lets types through the type filters the same way: a temporary reveal rather than a change to what was
  * saved. The status reveals are `isRevealed`'s.
  */
 export function admits(
@@ -91,7 +92,7 @@ export function admits(
   hidden: ReadonlySet<string>,
   { reveals, search, unhidden }: Pick<CardsFilter, 'reveals' | 'search' | 'unhidden'>,
 ) {
-  if (hidden.has(ev.eventType) && ev.eventType !== unhidden) {
+  if (hidden.has(ev.eventType) && !unhidden?.has(ev.eventType)) {
     return false;
   }
 
@@ -133,6 +134,25 @@ export function newlyVisible(events: readonly ParsedEvent[], prefs: Prefs, filte
   const hidden = hiddenFor(prefs, 'cards');
 
   return events.filter((ev) => isNew(prefs, ev) && admits(ev, prefs, hidden, filter) && isRevealed(ev, filter));
+}
+
+/**
+ * The events a search matches that nothing but their type keeps out, so that the page can say what its type filters
+ * hide from it. None without a search, the types being hidden on purpose. Which of them the open view would draw is the
+ * page's to say: the cards leave out a status nobody revealed, the calendar paints one month and the tracks only the
+ * types with a row.
+ */
+export function matchesHiddenByType(
+  events: readonly ParsedEvent[],
+  prefs: Prefs,
+  hidden: ReadonlySet<string>,
+  filter: Pick<CardsFilter, 'reveals' | 'search' | 'unhidden'>,
+) {
+  if (filter.search.trim() === '') {
+    return [];
+  }
+
+  return events.filter((ev) => admits(ev, prefs, new Set(), filter) && !admits(ev, prefs, hidden, filter));
 }
 
 /**

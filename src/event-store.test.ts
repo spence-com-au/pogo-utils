@@ -2,7 +2,15 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { KEYS, loadPrefs } from './event-prefs.js';
 import { mergeEvents, type StatusKind } from './event-schedule.js';
-import { admits, EventStore, fetchEvents, isFolded, NOTHING_REVEALED, type CardsFilter } from './event-store.js';
+import {
+  admits,
+  EventStore,
+  fetchEvents,
+  isFolded,
+  matchesHiddenByType,
+  NOTHING_REVEALED,
+  type CardsFilter,
+} from './event-store.js';
 import { installFakeStorage, type FakeStorage } from './testing/storage.js';
 
 import type { StampedEvent } from './event-feed.js';
@@ -274,10 +282,10 @@ test('a hidden type is matched by its slug, whatever its heading says', async ()
 });
 
 /**
- * The type an `?event=` link unhid passes the type filters and nothing else: an event of it the reader dismissed stays
- * out, as does one the search does not match, and every other hidden type stays hidden.
+ * The types an `?event=` link or a search's **Show them** unhid pass the type filters and nothing else: an event of one
+ * the reader dismissed stays out, as does one the search does not match, and every other hidden type stays hidden.
  */
-test("a filter's unhidden type passes the type filters alone", () => {
+test("a filter's unhidden types pass the type filters alone", () => {
   const prefs = loadPrefs();
   const hidden = new Set(['go-pass', 'go-battle-league']);
   const events = mergeEvents(
@@ -295,8 +303,42 @@ test("a filter's unhidden type passes the type filters alone", () => {
     events.filter((ev) => admits(ev, prefs, hidden, { reveals: NOTHING_REVEALED, ...filter })).map((ev) => ev.eventID);
 
   expect(admitted({ search: '' })).toEqual([]);
-  expect(admitted({ search: '', unhidden: 'go-pass' })).toEqual(['pass']);
-  expect(admitted({ search: 'Event league', unhidden: 'go-pass' })).toEqual([]);
+  expect(admitted({ search: '', unhidden: new Set(['go-pass']) })).toEqual(['pass']);
+  expect(admitted({ search: '', unhidden: new Set(['go-pass', 'go-battle-league']) })).toEqual(['pass', 'league']);
+  expect(admitted({ search: 'Event league', unhidden: new Set(['go-pass']) })).toEqual([]);
+});
+
+/**
+ * What the page offers to show is what the type filters alone hold back from a search: not an event the search misses,
+ * one the reader dismissed, one already on the page or one whose type has been unhidden. With no search there is
+ * nothing to offer, the types being hidden on purpose.
+ */
+test('a search counts the matches that only their type hides', () => {
+  const prefs = loadPrefs();
+  const hidden = new Set(['raid-hour', 'pokemon-spotlight-hour']);
+  const events = mergeEvents(
+    [
+      feedEvent('day', { name: 'Latios Raid Day', eventType: 'raid-day' }),
+      feedEvent('hour', { name: 'Latios Raid Hour', eventType: 'raid-hour' }),
+      feedEvent('dismissed', { name: 'Latias Raid Hour', eventType: 'raid-hour' }),
+      feedEvent('spotlight', { name: 'Ralts Spotlight Hour', eventType: 'pokemon-spotlight-hour' }),
+    ],
+    [],
+  );
+
+  prefs.dismissed.add('dismissed');
+
+  const missed = (filter: Pick<CardsFilter, 'search'> & Partial<CardsFilter>) =>
+    matchesHiddenByType(events, prefs, hidden, { reveals: NOTHING_REVEALED, ...filter }).map((ev) => ev.eventID);
+
+  expect(missed({ search: '' })).toEqual([]);
+  expect(missed({ search: '  ' })).toEqual([]);
+  expect(missed({ search: 'zzzz' })).toEqual([]);
+  expect(missed({ search: 'raid day' })).toEqual([]);
+  expect(missed({ search: 'raid' })).toEqual(['hour']);
+  expect(missed({ search: ' HOUR ' })).toEqual(['hour', 'spotlight']);
+  expect(missed({ search: 'hour', unhidden: new Set(['raid-hour']) })).toEqual(['spotlight']);
+  expect(missed({ search: 'raid', reveals: { ...NOTHING_REVEALED, showHidden: true } })).toEqual(['hour', 'dismissed']);
 });
 
 /**
@@ -346,7 +388,7 @@ test('a type a link unhid is counted while the Events page is open, and a chip k
   source.feed = [feedEvent('a'), feedEvent('pass', { heading: 'GO Pass', eventType: 'go-pass' })];
   await store.load();
 
-  store.publish({ reveals: NOTHING_REVEALED, search: '', now: new Date(), unhidden: 'go-pass' });
+  store.publish({ reveals: NOTHING_REVEALED, search: '', now: new Date(), unhidden: new Set(['go-pass']) });
   expect(ids(store)).toEqual(['pass']);
 
   // Another chip: one more type hidden, and the set written back.
