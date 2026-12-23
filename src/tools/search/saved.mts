@@ -20,6 +20,7 @@ import { KEY, type Device } from '../../core/adb.mts';
 import { said } from '../../errors.ts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { chroma, rgb, type Image } from '../../core/png.mts';
+import { BOTTOM, down, place, type Size } from '../battle/layout.mts';
 import { DEFAULTS, type Config, type Point } from '../inventory/config.mts';
 import { pokedexLines } from '../inventory/pokedex.mts';
 import { settled } from '../inventory/scroll.mts';
@@ -37,9 +38,10 @@ export interface Favourites {
 
 /**
  * The teal every search tile is drawn in, favourite or recent, as ranges of hue, saturation and brightness rather than
- * one colour, since no two phones draw it alike: flat at 50,142,148 on a Pixel 8 Pro in `fixtures/compact-5.png`,
- * 44,125,130 where it draws the whole game 12% darker in `fixtures/expanded-dimmed.png`, and 77,140,147 on a Pixel 4
- * XL in `fixtures/xl-compact-12.png`. All three are a hue of 183° to 186°.
+ * one colour, since a phone's screenshots may be in sRGB or in Display P3: flat at 50,142,148 on a Pixel 8 Pro in
+ * `fixtures/compact-5.png`, and 77,140,147 on a Pixel 4 XL in `fixtures/xl-compact-12.png`, which is that sRGB colour
+ * written in P3. The Pixel 8 Pro sometimes draws the whole game 12% darker, at 44,125,130 in
+ * `fixtures/expanded-dimmed.png`. All three are a hue of 183° to 186°.
  */
 const TEAL = { hue: [175, 195], saturation: [0.4, 0.75], brightness: [110, 170] } as const;
 
@@ -134,10 +136,10 @@ export interface Panel {
 const NEXT_SECTION = /^(recommended|special)$/;
 
 /**
- * Where the panel's close button starts, as a fraction of the screen's height: the foot of what a section with no
+ * Where the panel's close button starts, in widths from the foot of the screen: the foot of what a section with no
  * header after it can reach.
  */
-const PANEL_FOOT = 0.9;
+const PANEL_FOOT = -0.2;
 
 /** The panel as `lines` and `image` show it, or null where they show no panel. */
 export function panelOf(lines: readonly Line[], image: Image): Panel | null {
@@ -147,7 +149,8 @@ export function panelOf(lines: readonly Line[], image: Image): Panel | null {
     return null;
   }
 
-  const tiles = tilesIn(image, toggle.top + toggle.height, image.height * PANEL_FOOT);
+  const foot = down(PANEL_FOOT, BOTTOM, image) * image.height;
+  const tiles = tilesIn(image, toggle.top + toggle.height, foot);
   const size = image.width * TILE_SIZE;
 
   const labels = (line: Line) => {
@@ -158,7 +161,7 @@ export function panelOf(lines: readonly Line[], image: Image): Panel | null {
 
   const view = fold(toggle.text).endsWith('more') ? 'compact' : 'expanded';
   const next = lines.find((line) => line.top > toggle.top && NEXT_SECTION.test(fold(line.text)) && !labels(line));
-  const bottom = next?.top ?? image.height * PANEL_FOOT;
+  const bottom = next?.top ?? foot;
 
   // With no favourites the compact view shows the recent searches in their place, under `Recent`, as on
   // `fixtures/xl-compact-0.png`. OCR reads that header where nothing covers it; where PGSharp's overlay does, a panel
@@ -252,31 +255,31 @@ export function pieces(text: string): string[] {
 }
 
 /**
- * Where the walk taps with nothing on the screen to find the control by, as fractions of the screen's width and height
- * on the Pixel 8 Pro's 1008x2244 it was measured on, and which land as well on a Pixel 4 XL's 1440x3040. Storage's
- * search box, the `×` that clears it and the `<` that shuts its panel sit in the bar at the top whatever the panel
- * below shows; the `×` at the foot closes storage.
+ * What the walk taps with nothing on the screen to find it by, as `layout.mts` places a piece on a screen of any
+ * shape: a fraction of the width across, and widths from the foot of the screen. The map's Poké Ball is tapped near its
+ * top, where `towardsMenu` looks for it from. The `×` closes storage.
  */
-const AT = {
-  box: [0.595, 0.157],
-  clear: [0.917, 0.156],
-  back: [0.096, 0.157],
-  close: [0.5, 0.94],
-} as const satisfies Record<string, Point>;
+const FROM_FOOT = { ball: [0.5, -0.19], close: [0.5, -0.131] } as const satisfies Record<string, Point>;
+
+/** Across the search row, as fractions of the width: the box, the `×` that clears it and the `<` that shuts it. */
+const SEARCH_ROW = { box: 0.595, clear: 0.917, back: 0.096 } as const;
 
 /**
- * How far below a label to tap, as fractions of the screen's height. The main menu's POKÉMON button is under a label
- * OCR does not read, so it is found from POKÉDEX's, which does, straight above it; the rename dialog's box and OK are
- * found from its title, its OK being white on a pale green pill that reads as nothing.
+ * How far below a label to tap, in widths. The main menu's POKÉMON button is under a label OCR does not always read, so
+ * it is found from POKÉDEX's, which it does, straight above. The search row is found from storage's EGGS tab, since how
+ * far down the screen the two sit is not even the same on one phone: EGGS is 0.146 widths down a Pixel 8 Pro in
+ * `fixtures/compact-5.png` and 0.125 in `../inventory/fixtures/storage/grid.png`, with the row 0.2 below it in both, as
+ * on a Pixel 4 XL. The rename dialog's box and OK are found from its title, its OK being white on a pale green pill
+ * that reads as nothing.
  */
-const BELOW = { pokemon: 0.277, nameBox: 0.0624, nameOk: 0.153 } as const;
+const BELOW = { pokemon: 0.617, search: 0.2, nameBox: 0.146, nameOk: 0.345 } as const;
 
 /**
- * The screens `AT` and `BELOW` are known to hold on, as height over width: from the Pixel 4 XL's 19:9 to the Pixel 8
- * Pro's 20:9. The game lays storage out by the screen's shape, so a taller or squatter one could take a tap in the
- * wrong place, and is refused before the first.
+ * The squattest screen the walk takes, as height over width: 16:9, on which `MOST_FAVOURITES` still fit with the header
+ * after them in sight, its foot 1.755 widths down `fixtures/xl-compact-12.png`. Every phone is that tall held upright.
+ * An unfolded one or a tablet is not, and is refused before the first tap.
  */
-const SHAPE = [2.1, 2.23] as const;
+const SQUATTEST = 1.77;
 
 /** How long a tile is held to save it or to open its sheet: the toast came about a second into a 1.5s hold. */
 const HOLD_MS = 1500;
@@ -324,7 +327,10 @@ export function phoneFavourites(
     views?: () => Promise<string>;
   } = {},
 ): Favourites & { close(): Promise<void> } {
-  let size: readonly [number, number] = [0, 0];
+  let screen: Size = { width: 0, height: 0 };
+
+  // How far down storage's search row is, in pixels, from the last screen to show EGGS: undefined until storage is up.
+  let row: number | undefined;
 
   // Back to `uiautomator dump` for the rest of the walk once `views` fails, as it would on a phone whose Android the
   // dex's reflection does not fit: slower, but the send goes on.
@@ -349,7 +355,21 @@ export function phoneFavourites(
     }
   };
 
-  const at = ([x, y]: readonly [number, number]): Point => [x * size[0], y * size[1]];
+  /** The point `widths` of the screen's width straight below the middle of `line`. */
+  const below = (line: Line, widths: number): Point => {
+    const [x, y] = centre(line);
+
+    return [x, y + widths * screen.width];
+  };
+
+  /** The point `x` across storage's search row. */
+  const inRow = (x: number): Point => {
+    if (row === undefined) {
+      throw new Error('Pokémon storage is not open');
+    }
+
+    return [x * screen.width, row];
+  };
 
   /** Taps `point`, then gives it `STEP_MS` to land, or `wait` where what comes next waits on the game itself. */
   const tap = async (point: Point, wait = STEP_MS) => {
@@ -364,13 +384,30 @@ export function phoneFavourites(
     await sleep(STEP_MS);
   };
 
-  /** The screen and what OCR reads off it, once it has stopped moving unless `settle` is false. */
+  /**
+   * The screen and what OCR reads off it, once it has stopped moving unless `settle` is false. One squatter than
+   * `SQUATTEST` is refused before `row` is known, so that `close` taps nothing on it either.
+   */
   const look = async (settle = true) => {
     const image = settle ? await settled(device) : await device.screenshot();
 
-    size = [image.width, image.height];
+    if (image.height / image.width < SQUATTEST) {
+      throw new Error(
+        `Send to phone needs a taller screen than ${image.width}x${image.height} to see every favourite, so ` +
+          'nothing more was sent. Hold it upright, folded if it folds, and send again.',
+      );
+    }
 
-    return { image, lines: await ocr(image) };
+    const lines = await ocr(image);
+    const eggs = findLine(lines, /^eggs$/);
+
+    screen = { width: image.width, height: image.height };
+
+    if (eggs !== undefined) {
+      [, row] = below(eggs, BELOW.search);
+    }
+
+    return { image, lines };
   };
 
   const bar = async () => barOf(await viewsNow(), config.package);
@@ -482,18 +519,14 @@ export function phoneFavourites(
       throw new Error('the game did not ask for a name');
     }
 
-    const [x, y] = centre(title);
-
-    await tap([x, y + BELOW.nameBox * size[1]]);
+    await tap(below(title, BELOW.nameBox));
     await enter(fitName(name));
-    await tap([x, y + BELOW.nameOk * size[1]]);
+    await tap(below(title, BELOW.nameOk));
   };
 
   /** Gets to storage with its search box focused, from the map or from storage itself. */
-  let reached = false;
-
   const reach = async () => {
-    if (reached) {
+    if (row !== undefined) {
       return;
     }
 
@@ -506,32 +539,21 @@ export function phoneFavourites(
       // caught changing costs no more than a step, each tap being looked at again once the screen has stopped.
       const { image, lines } = await look(attempt > 0);
 
-      if (!within(image.height / image.width, SHAPE)) {
-        throw new Error(
-          `Send to phone does not know Pokémon GO's layout on a ${image.width}x${image.height} screen yet, only on ` +
-            'phones shaped from a Pixel 4 XL to a Pixel 8 Pro, so nothing was sent.',
-        );
-      }
-
-      if (findLine(lines, /^eggs$/) !== undefined) {
-        reached = true;
-
+      if (row !== undefined) {
         return;
       }
 
       const menu = findLine(lines, /^pokedex$/);
 
       if (menu !== undefined) {
-        const [x, y] = centre(menu);
-
-        await tap([x, y + BELOW.pokemon * size[1]]);
+        await tap(below(menu, BELOW.pokemon));
         continue;
       }
 
       // The menu is known by POKÉDEX where the Pokédex walk knows it by POKÉMON: OCR reads no POKÉMON off it on the
       // Pixel 8 Pro's `fixtures/menu.png`, where it reads POKÉDEX.
       await towardsMenu(device, image, lines, await pokedexLines(image), {
-        mainMenu: DEFAULTS.taps.mainMenu,
+        mainMenu: place(FROM_FOOT.ball, BOTTOM, image),
         isMenu: (read) => findLine(read, /^pokedex$/) !== undefined,
         tap,
         back: async () => {
@@ -550,8 +572,8 @@ export function phoneFavourites(
   /** The panel in `view`, opened from an empty search box. */
   const panel = async (view: Panel['view']): Promise<Panel> => {
     await reach();
-    await tap(at(AT.clear));
-    await tap(at(AT.box), 0);
+    await tap(inRow(SEARCH_ROW.clear));
+    await tap(inRow(SEARCH_ROW.box), 0);
 
     // Escape with no keyboard to drop is Back, so it is pressed only once the box has raised one.
     await raised();
@@ -575,9 +597,8 @@ export function phoneFavourites(
   };
 
   /**
-   * The favourites' tiles. All `MOST_FAVOURITES` fit on one screen of every phone `SHAPE` admits, two-line names and
-   * all, with Recommended at 81% of the way down the squattest's `fixtures/xl-compact-12.png`, so a list that runs past
-   * the screen is a layout this does not know, and refused rather than read in part.
+   * The favourites' tiles. All `MOST_FAVOURITES` fit on one screen of every phone `SQUATTEST` admits, two-line names
+   * and all, so a list that runs past the screen is a layout this does not know, and refused rather than read in part.
    */
   const favourites = async () => {
     const found = await panel('compact');
@@ -616,7 +637,7 @@ export function phoneFavourites(
       /** What the favourite whose tile is at `tile` holds: its search run, and the box opened on it. */
       const readAt = async (tile: Point) => {
         await tap(tile);
-        await tap(at(AT.box), 0);
+        await tap(inRow(SEARCH_ROW.box), 0);
 
         return raisedBar('a favourite search could not be read back');
       };
@@ -626,7 +647,7 @@ export function phoneFavourites(
 
         // With the box open the panel stays up above the keyboard, so a tile clear of the bar is tapped straight off
         // the last read, rather than the long way round; one the keyboard covers is reached the long way.
-        if (last !== null && tileAt(i)[1] + (TILE_SIZE / 2) * size[0] > last.top) {
+        if (last !== null && tileAt(i)[1] + (TILE_SIZE / 2) * screen.width > last.top) {
           await again();
         }
 
@@ -661,14 +682,14 @@ export function phoneFavourites(
         );
       }
 
-      await tap(at(AT.clear));
-      await tap(at(AT.box), 0);
+      await tap(inRow(SEARCH_ROW.clear));
+      await tap(inRow(SEARCH_ROW.box), 0);
 
       try {
         await enter(query);
 
         // What the box ran is what Recent keeps, so it is read back once more before it is saved.
-        await tap(at(AT.box), 0);
+        await tap(inRow(SEARCH_ROW.box), 0);
         mistyped((await raisedBar('the game raised no keyboard for its search box')).text, query);
       } catch (error) {
         throw new Error(`${query} was not saved: ${(error as Error).message}, and send again`, { cause: error });
@@ -702,14 +723,17 @@ export function phoneFavourites(
     },
 
     async close() {
-      if (!reached) {
+      if (row === undefined) {
         return;
       }
 
       await device.key(ESCAPE);
       await sleep(STEP_MS);
-      await tap(at(AT.back));
-      await tap(at(AT.close));
+      await tap(inRow(SEARCH_ROW.back));
+
+      const [x, y] = place(FROM_FOOT.close, BOTTOM, screen);
+
+      await tap([x * screen.width, y * screen.height]);
     },
   };
 }

@@ -272,9 +272,11 @@ replaces those. It says how long the ones you tick will take, up to two minutes 
 **Send**. The list then shows where each one stands: already in the game, being saved or added. **Hide** closes it while
 the send carries on, and **Send to phone** opens it again; **Stop** ends the send once the search being saved is in.
 What you tick is kept under `pogo-utils:search:send`, so the next send starts from it. Leave the game on the map and
-keep the phone unlocked while it runs. It reads the game's screens, so it works only where it was measured: a phone of
-the Pixel 8 Pro's shape, with up to one screen of favourites. [`src/tools/search/saved.mts`](src/tools/search/saved.mts)
-walks the game, and [`src/search/send.ts`](src/search/send.ts) picks what to send.
+keep the phone unlocked while it runs. Any phone will do, held upright: it finds its way by what each screen shows and
+by where the game lays the rest out on a screen of that shape. An unfolded phone or a tablet, anything squatter than
+16:9, is refused before the first tap, since not every favourite would be in sight. It has been run on a Pixel 8 Pro and
+a Pixel 4 XL. [`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
+[`src/search/send.ts`](src/search/send.ts) picks what to send.
 
 **`filter(Name)` uses one in a search**, so `filter(Apex) & filter(Nundo)` is Apex and Nundo together. It is a
 reference, not a copy: the pill keeps the name, in the box and in the link, and the filter's search is put in its place
