@@ -898,6 +898,14 @@ function hex(colour: string) {
   return `#${digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits}`;
 }
 
+/** Whether a rule or a declaration sits under the `prefers-color-scheme: dark` query, however deep. */
+function inDark({ parent }: Node): boolean {
+  return (
+    parent !== undefined &&
+    ((parent.type === 'atrule' && /prefers-color-scheme:\s*dark/.test((parent as AtRule).params)) || inDark(parent))
+  );
+}
+
 /**
  * The custom properties `theme.css` sets on `:root`, in the light palette and in the dark one: a `:root` rule at the
  * top level is light, one under the `prefers-color-scheme: dark` query is dark, and one anywhere else is neither.
@@ -907,10 +915,7 @@ function palettes(css: string) {
   const dark = new Map<string, string>();
 
   postcss.parse(css).walkRules(':root', (rule) => {
-    const parent = rule.parent;
-    const query = parent?.type === 'atrule' ? (parent as AtRule).params : undefined;
-    const into =
-      parent?.type === 'root' ? light : query !== undefined && /prefers-color-scheme:\s*dark/.test(query) ? dark : null;
+    const into = rule.parent?.type === 'root' ? light : inDark(rule) ? dark : null;
 
     for (const node of rule.nodes) {
       if (into !== null && node.type === 'decl' && node.prop.startsWith('--')) {
@@ -1001,7 +1006,7 @@ test('the text on a fill of the accent reads at 4.5:1 in the dark theme', () => 
   expect(found).toBeGreaterThan(0);
 });
 
-test('the text on an event type reads at 4.5:1 in the dark theme', () => {
+test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 in the %s theme', (theme) => {
   /*
    * The dark palette is pale where the light one is deep, so a text colour that reads on one can vanish on the other,
    * as white does on the dark one, and a bar's text is all the Tracks view has to name an event by. Weighed on every
@@ -1009,17 +1014,23 @@ test('the text on an event type reads at 4.5:1 in the dark theme', () => {
    * falls back to.
    *
    * The dark values stand after the light ones they replace, so reading the sheet in order leaves each property at what
-   * the cascade gives it in dark, and a type given no dark colour at its light one.
+   * the cascade gives it in dark, and a type given no dark colour at its light one. Light passes over them.
    */
-  const { dark } = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'));
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const sheet = postcss.parse(readFileSync(join(STYLES, 'events.css'), 'utf8'));
   const fills = new Map([['no type', 'var(--track)']]);
 
-  sheet.walkDecls(/^--/, ({ parent, prop, value }) => {
+  sheet.walkDecls(/^--/, (declaration) => {
+    const { parent, prop, value } = declaration;
+
+    if (theme === 'light' && inDark(declaration)) {
+      return;
+    }
+
     if (prop === '--type-color') {
       fills.set((parent as Rule).selector, value);
     } else {
-      dark.set(prop, value);
+      palette.set(prop, value);
     }
   });
 
@@ -1033,7 +1044,7 @@ test('the text on an event type reads at 4.5:1 in the dark theme', () => {
       texts.push(selector);
 
       for (const [type, fill] of fills) {
-        const ratio = contrast(colourOf(value, dark), colourOf(fill, dark));
+        const ratio = contrast(colourOf(value, palette), colourOf(fill, palette));
 
         // Not `ratio < 4.5`, which a colour that could not be read, and so a ratio of NaN, would pass.
         if (!(ratio >= 4.5)) {
