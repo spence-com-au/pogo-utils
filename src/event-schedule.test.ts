@@ -12,6 +12,7 @@ import {
   relativeUnit,
   startOfDay,
   statusOf,
+  timeRange,
   TRACK_LEAD_DAYS,
   TRACK_MAX_DAYS,
   TRACK_MIN_DAYS,
@@ -498,6 +499,24 @@ test.for([
 test('typeClass is empty for an event with no type', () => {
   expect(typeClass('community-day')).toBe(' type-community-day');
   expect(typeClass('')).toBe('');
+});
+
+/**
+ * A card's date line says a date's year only where that is not the current one, so a range running into another year
+ * does not read as ending before it starts and an ordinary one stays short. Read as the year each end of the line
+ * carries rather than spelled out, the rest of it following the reader's locale.
+ */
+test.for([
+  { range: 'runs into another year', start: at(2026, 9, 12), end: at(2029, 9, 11), years: [null, '2029'] },
+  { range: 'started last year', start: at(2025, 9, 25), end: at(2026, 12, 30), years: ['2025', null] },
+  { range: 'falls in one other year', start: at(2027, 1, 5), end: at(2027, 1, 9), years: ['2027', '2027'] },
+  { range: 'falls in this year', start: at(2026, 12, 20), end: at(2026, 12, 28), years: [null, null] },
+  { range: 'has no end', start: at(2027, 1, 5), end: null, years: ['2027'] },
+  { range: 'has no start', start: null, end: at(2027, 1, 9), years: ['2027'] },
+])('a date line that $range has the years $years', ({ start, end, years }) => {
+  const line = timeRange(parsed({ start, end }), at(2026, 12, 23));
+
+  expect(line.split(' – ').map((date) => /20\d\d/.exec(date)?.[0] ?? null)).toEqual(years);
 });
 
 /**
