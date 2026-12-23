@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { fetchOk, httpStatus } from './fetch-ok.mts';
+import { fetchOk, fetchOrCached, httpStatus } from './fetch-ok.mts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,6 +35,22 @@ test('a status the server refused on names itself', async () => {
 test('a status without a reason phrase is the bare number', async () => {
   vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
   await expect(fetchOk('data/gpx-paths.json')).rejects.toThrow(/^404$/);
+});
+
+/** The network is asked first, so a tab open for days still finds what has been published since. */
+test('the browser’s own copy is asked for only where the network fails', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response('new'));
+
+  vi.stubGlobal('fetch', fetch);
+  expect(await (await fetchOrCached('data/gpx-paths.json')).text()).toBe('new');
+  expect(fetch).toHaveBeenCalledTimes(1);
+
+  fetch.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(new Response('old'));
+  expect(await (await fetchOrCached('data/gpx-paths.json')).text()).toBe('old');
+  expect(fetch).toHaveBeenLastCalledWith('data/gpx-paths.json', { cache: 'force-cache' });
+
+  fetch.mockRejectedValue(new TypeError('Failed to fetch'));
+  await expect(fetchOrCached('data/gpx-paths.json')).rejects.toThrow('Failed to fetch');
 });
 
 /**

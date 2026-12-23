@@ -20,7 +20,7 @@ import COUNTRIES from '../countries.js';
 import { byKey, fmtDist, gpxEntries, matchesFilter, routeDistance, type Route, type Waypoint } from '../routes.js';
 import { copyText, el } from '../dom.js';
 import { eventStore, useEventStore } from '../event-store.js';
-import { fetchOk } from '../core/fetch-ok.mts';
+import { fetchOrCached } from '../core/fetch-ok.mts';
 import { GPX_PATHS } from '../generated.js';
 import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entries.js';
@@ -76,7 +76,7 @@ async function loadGpxFile(file: string): Promise<{ routes: Route[]; waypoints: 
   let res;
 
   try {
-    res = await fetchOk(encodeURI(file));
+    res = await fetchOrCached(encodeURI(file));
   } catch (e) {
     throw new FetchError(said(e));
   }
