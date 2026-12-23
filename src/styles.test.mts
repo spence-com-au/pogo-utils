@@ -661,12 +661,12 @@ test('a rule keyed on a shown element is not a hiding rule', () => {
   });
 });
 
+/**
+ * Both are drawn in the one `.popup`. The list floats, so a key does not move the page. What is said once a row is taken
+ * stays up with nothing left to pick, and floating it would hide Copy, Save and `?` on a phone and Compact on a desktop,
+ * and take their presses (#1927).
+ */
 test('what the Search box says under its text covers no button, where its list floats over them', () => {
-  /*
-   * Both are drawn in the one `.popup`. The list floats, so a key does not move the page. What is said once a row is
-   * taken stays up with nothing left to pick, and floating it hid Copy, Save and `?` on a phone and Compact on a
-   * desktop, and took their presses (#1927).
-   */
   const positions = new Map<string, string>();
 
   postcss.parse(readFileSync(join(STYLES, 'search.css'), 'utf8')).walkDecls('position', ({ parent, value }) => {
