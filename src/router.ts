@@ -58,10 +58,13 @@ export interface Arrival extends Route {
  * other than what the reader just asked for. Handed the same `query` again, its effects keyed on it would not run, and
  * a tab clicked back to its bare fragment would keep the filter typed into it. Counting the visit gives the shell
  * something to rebuild the page on.
+ *
+ * A bare fragment is a new arrival after any query, since it asks for the page in its default state and an empty query
+ * says nothing of what the last one did: `?event=` types into the Events page's search box and selects rows on the Map.
  */
 export function arrive(last: Arrival, hash: string): Arrival {
   const next = fromHash(hash);
-  const again = next.page === last.page && next.query === last.query;
+  const again = next.page === last.page && (next.query === last.query || next.query === '');
 
   return { ...next, visit: again ? last.visit + 1 : last.visit };
 }

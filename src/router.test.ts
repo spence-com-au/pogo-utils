@@ -84,7 +84,7 @@ test('the tab table names distinct pages, since a duplicate silently hides one o
   expect(names).toContain(HOME satisfies Page);
 });
 
-test('an arrival at the route the page was handed counts as a new visit, and any other keeps the count', () => {
+test('an arrival at the route the page was handed or its bare fragment counts as a new visit, and no other does', () => {
   // The Pokédex opened from its tab and `pika` typed into it: the address reads `?q=pika` by `replaceQuery`, the shell
   // still holds `''`, and clicking the tab again changes the hash back to a route equal to the one held. Without the
   // count the page is handed the same `query`, keeps its filter and leaves the address disagreeing with the screen.
@@ -95,4 +95,12 @@ test('an arrival at the route the page was handed counts as a new visit, and any
   // A different query reaches the page as a new prop, and a different page as a new key, so neither needs the count.
   expect(arrive(opened, toHash('pokedex', 'q=char'))).toEqual({ page: 'pokedex', query: 'q=char', visit: 0 });
   expect(arrive(opened, toHash('map'))).toEqual({ page: 'map', query: '', visit: 0 });
+
+  // The Events page opened by a link to an event, which has typed the event's name into its search box. The tab's bare
+  // fragment does not tell the page to take the name out again, where a link to a second event replaces it.
+  const linked = { page: 'events' as const, query: 'event=x', visit: 0 };
+
+  expect(arrive(linked, toHash('events'))).toEqual({ page: 'events', query: '', visit: 1 });
+  expect(arrive(linked, toHash('events', 'event=y'))).toEqual({ page: 'events', query: 'event=y', visit: 0 });
+  expect(arrive(linked, toHash('map'))).toEqual({ page: 'map', query: '', visit: 0 });
 });
