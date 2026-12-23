@@ -327,7 +327,9 @@ export default function BattlePage({ query: fragment }: { query: string }) {
       : fields;
   const recorded = demo && !busy ? 'The demo phone only plays its recorded battle' : undefined;
 
-  // A refusal is of the form as it was when Start was pressed, so any change to the form takes it down.
+  // A refusal is of the form as it was when Start was pressed, so any change to the form takes it down. A layout
+  // effect, as an ordinary one waits for a paint and could then take down the refusal of an Enter right behind the last
+  // keystroke.
   useLayoutEffect(() => setRefused(null), [toFragment(shown)]);
 
   const field = (name: keyof Fields) => (event: Event) =>
