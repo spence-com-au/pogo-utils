@@ -20,6 +20,7 @@
 
 import { Fragment, type RefObject } from 'preact';
 
+import { closeOnBackdrop } from '../popover.js';
 import { ATOMS } from '../search/atoms.js';
 import { copiesAs } from '../search/query.js';
 import { ticked } from '../ticked.js';
@@ -56,19 +57,7 @@ export function SearchHelp({
   onClose: () => void;
 }) {
   return (
-    <dialog
-      ref={dialogRef}
-      class="modal syntax"
-      aria-labelledby="syntaxLabel"
-      onClose={onClose}
-
-      // A click on the backdrop lands on the dialog itself, as the naming dialog tells the two apart.
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          event.currentTarget.close();
-        }
-      }}
-    >
+    <dialog ref={dialogRef} class="modal syntax" aria-labelledby="syntaxLabel" onClose={onClose} {...closeOnBackdrop}>
       {/* `method="dialog"` closes it on Close with nothing to write, and the form carries the padding `.modal` wants.
        */}
       <form method="dialog">

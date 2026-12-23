@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { keepFocus } from '../focus.js';
 import { EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
+import { closeOnBackdrop } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import {
   allFilters,
@@ -727,8 +728,8 @@ export function FiltersPanel({
 
 /**
  * The name to save the search under as a filter. A modal <dialog> brings the focus trap and Escape, as the Pokédex's
- * does, and a click on the backdrop lands on the dialog itself, which is how it is told from a click inside. The page
- * opens it through `dialogRef`; whatever was typed is dropped when it closes, so the next time starts blank.
+ * does. The page opens it through `dialogRef`; whatever was typed is dropped when it closes, so the next time starts
+ * blank.
  *
  * `fragment` is the arrangement to keep. A blank description is `undefined`, which `JSON.stringify` leaves out of what
  * is stored.
@@ -770,11 +771,7 @@ export function SavingDialog({
       ref={dialogRef}
       class="modal naming"
       aria-labelledby="namingLabel"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          dialogRef.current?.close();
-        }
-      }}
+      {...closeOnBackdrop}
       onClose={() => {
         setNaming('');
         setDescribing('');

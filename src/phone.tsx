@@ -42,7 +42,7 @@ import { inventoryStore, useInventory, type KeptFolder } from './inventory-store
 import { JsonFileButton } from './json-file-button.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
 import { phoneTurn, usePhoneTurn } from './phone-turn.js';
-import { useDismiss } from './popover.js';
+import { closeOnBackdrop, useDismiss } from './popover.js';
 import { onSavedElsewhere } from './saved-elsewhere.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { useStore } from './store.js';
@@ -772,9 +772,9 @@ export function Phone() {
 
       {/*
        * The replace prompt. A modal <dialog> brings Escape and a focus trap, as the search page's naming dialog does,
-       * and a click on its backdrop (lands on the dialog itself, outside its form) counts as a decline. Placed in the
-       * root rather than in `Yours` so it stays mounted while the panel is closed, which keeps its native `close`
-       * event — the one that answers decline — firing however Escape or an outside click gets to it.
+       * and a click on its backdrop counts as a decline. Placed in the root rather than in `Yours` so it stays mounted
+       * while the panel is closed, which keeps its native `close` event — the one that answers decline — firing however
+       * Escape or an outside click gets to it.
        */}
       <dialog
         ref={replaceRef}
@@ -785,11 +785,7 @@ export function Phone() {
           // without clicking a button.
           inventoryStore.answerReplace(false);
         }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            replaceRef.current?.close();
-          }
-        }}
+        {...closeOnBackdrop}
       >
         <form method="dialog">
           <h2 id="replaceLabel">

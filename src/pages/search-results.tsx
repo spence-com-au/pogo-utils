@@ -49,7 +49,7 @@ import {
   type SortKey,
   type View,
 } from '../search/view.js';
-import { useDismiss } from '../popover.js';
+import { closeOnBackdrop, useDismiss } from '../popover.js';
 import type { Node } from '../search/tree.js';
 import type { Moves } from '../core/moves.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -1374,18 +1374,7 @@ export function Results({
         class="modal mon-detail"
         aria-labelledby="monName"
         onKeyDown={(event) => stepByArrow(event, step)}
-
-        // A click on the backdrop lands on the dialog itself, but so does one on the gaps between the dialog's own
-        // parts, and on a phone the blank foot of a short entry. Only one outside the dialog's box is the backdrop.
-        onClick={(event) => {
-          const dialog = event.currentTarget;
-          const { left, right, top, bottom } = dialog.getBoundingClientRect();
-          const { clientX: x, clientY: y } = event;
-
-          if (event.target === dialog && (x < left || x > right || y < top || y > bottom)) {
-            dialog.close();
-          }
-        }}
+        {...closeOnBackdrop}
         onClose={() => {
           setOpenMon(null);
 

@@ -35,6 +35,7 @@ import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { replaceQuery, toHash } from '../router.js';
 import { useInventory } from '../inventory-store.js';
 import { openPhonePanel } from '../phone.js';
+import { closeOnBackdrop } from '../popover.js';
 import { Sprite } from '../sprite.js';
 import { nameFragment } from '../search/query.js';
 import { writeable } from '../search/species.js';
@@ -598,16 +599,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        * The search, as a sheet over the grid rather than a bar pinned above it: the game keeps its grid clear and puts
        * searching behind the glass. The grid behind narrows as the reader types, so closing it is the only "apply".
        */}
-      <dialog
-        ref={searchRef}
-        class="sheet"
-        aria-label="Search and filter"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            searchRef.current?.close();
-          }
-        }}
-      >
+      <dialog ref={searchRef} class="sheet" aria-label="Search and filter" {...closeOnBackdrop}>
         <section class="controls">
           <div class="row">
             <input
@@ -695,16 +687,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        * bar for the rest — "Complete!" once there is none. Counted over the whole region rather than what a search
        * leaves, since it is the dex's progress the card reports and not the search's.
        */}
-      <dialog
-        ref={regionsRef}
-        class="sheet regionlist"
-        aria-labelledby="regionsTitle"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            regionsRef.current?.close();
-          }
-        }}
-      >
+      <dialog ref={regionsRef} class="sheet regionlist" aria-labelledby="regionsTitle" {...closeOnBackdrop}>
         <div class="listhead">
           <h2 id="regionsTitle">Pokédex</h2>
           <p>Registered: {ENTRIES.filter((entry) => registered(entry, state.mode)).length}</p>
@@ -763,15 +746,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         class="detail"
         aria-labelledby="detailName"
         onKeyDown={(event) => stepByArrow(event, step)}
-
-        // A click on the backdrop lands on the dialog itself rather than on anything inside it, which is the one way to
-        // tell the two apart without a wrapper element.
-        onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            dialogRef.current?.close();
-          }
-        }}
-
+        {...closeOnBackdrop}
         onClose={() => {
           const dex = state.open;
 
