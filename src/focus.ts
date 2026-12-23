@@ -1,6 +1,6 @@
 /**
- * Keeps the keyboard's focus on something the reader can see. A browser drops it as the button that has it goes away
- * or is disabled, and brings what it goes to into the window even where a page keeps something pinned over that part.
+ * Keeps the keyboard's focus on something the reader can see. A browser drops it as the button that has it goes away or
+ * is disabled, and brings what it goes to into the window even where a page keeps something pinned over that part.
  */
 
 import type { RefObject } from 'preact';
