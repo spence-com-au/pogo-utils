@@ -12,6 +12,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
 import type { Phone } from './core/browser/webusb.js';
+import { inStore } from './indexed-db.js';
 import { DEMO_SERIAL, PhoneStore } from './phone-store.js';
 
 const mocks = vi.hoisted(() => ({
@@ -541,10 +542,17 @@ test('the demo phone export is not kept in IndexedDB, even while the demo is sti
   expect(await indexedDB.databases()).toEqual([]);
 });
 
-/** Two tabs' stores, each sharing what it keeps with the other over a channel of their own, as the page's do. */
+/**
+ * Two tabs' stores, each sharing what it keeps with the other over a channel of their own, as the page's do, and
+ * everything either has told on it.
+ */
 function tabs() {
   const name = `pogo-utils:inventory-${crypto.randomUUID()}`;
-  const channels: BroadcastChannel[] = [];
+  const listening = new BroadcastChannel(name);
+  const channels = [listening];
+  const told: unknown[] = [];
+
+  listening.addEventListener('message', ({ data }) => told.push(data));
 
   const open = (store: InstanceType<typeof InventoryStore>) => {
     const channel = new BroadcastChannel(name);
@@ -556,7 +564,7 @@ function tabs() {
 
   onTestFinished(() => channels.forEach((channel) => channel.close()));
 
-  return { first: open(new InventoryStore(phones)), second: open(new InventoryStore(new PhoneStore())) };
+  return { first: open(new InventoryStore(phones)), second: open(new InventoryStore(new PhoneStore())), told };
 }
 
 test('a read kept in one tab shows in another, and a Forget in one forgets in the other', async () => {
@@ -573,6 +581,21 @@ test('a read kept in one tab shows in another, and a Forget in one forgets in th
   await vi.waitFor(() => expect(first.rows).toBeNull());
   expect(first.readAt).toBeNull();
   expect(first.folder).toBeNull();
+});
+
+test('a kept copy a site backup restored in one tab shows in another, which tells nobody in turn', async () => {
+  const { first, second, told } = tabs();
+  const copy = { text: 'the export in the backup', at: 1_000 };
+
+  await inStore('pogo-utils:inventory', 'export', 'readwrite', (store) => store.put(copy, 'latest'));
+  await first.restored();
+  await vi.waitFor(() => expect(second.readAt).toBe(1_000));
+
+  expect(first.readAt).toBe(1_000);
+  expect(second.rows).toStrictEqual([{ dex: 25 }]);
+
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(told).toStrictEqual([{ type: 'kept' }]);
 });
 
 test('a tab holding the demo phone keeps its rows, and one partway through a read lets the read land', async () => {

@@ -62,7 +62,7 @@ export function Settings() {
         await file.text(),
         () => {
           eventStore.restored();
-          void inventoryStore.restore();
+          void inventoryStore.restored();
           announceImport();
         },
         () => {
