@@ -44,13 +44,22 @@ test('a well-formed entry with a name and a known country passes', async () => {
   expect(await schemaProblems([{ fileName: 't.gpx', contents: gpx(body) }], SCHEMA)).toEqual([]);
 });
 
-test('the schema turns down a file that is not GPX 1.1, and the entry pass leaves a malformed one to it', async () => {
+test('the schema turns down a file that is not GPX 1.1, and both passes a malformed one', async () => {
   const invalid = { fileName: 'bad.gpx', contents: gpx('<route/>') };
   const malformed = { fileName: 'broken.gpx', contents: gpx('<wpt lat="1" lon="1">') };
 
   expect(await schemaProblems([invalid], SCHEMA)).toEqual([expect.stringMatching(/^bad\.gpx:\d+: .*route/)]);
   expect(await schemaProblems([malformed], SCHEMA)).not.toEqual([]);
-  expect(entryProblems([malformed], TABLES).problems).toEqual([]);
+  expect(entryProblems([malformed], TABLES).problems).toEqual([expect.stringMatching(/^broken\.gpx: /)]);
+});
+
+test('a file the schema takes and the entry pass cannot read is a problem, not one passed over', async () => {
+  // `xmllint` allows a byte order mark ahead of the XML declaration and xmldom does not. `gpxSources` takes it off, so
+  // it stands here for whatever else the two parsers may differ on.
+  const marked = { fileName: 'marked.gpx', contents: `\uFEFF${gpx(wpt('<name>Here</name>'))}` };
+
+  expect(await schemaProblems([marked], SCHEMA)).toEqual([]);
+  expect(entryProblems([marked], TABLES).problems).toEqual([expect.stringMatching(/^marked\.gpx: /)]);
 });
 
 test('an entry needs a <name> with text in it, as a direct child', () => {
