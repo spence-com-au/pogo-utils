@@ -1076,13 +1076,14 @@ test('the command refuses to start without its credentials, a query or an ntfy s
     NTFY_TOPIC: 't',
   });
 
-  // Live PokeMap on a port `fetch` refuses, so a check that let the server through would fail at the login instead.
+  // Live PokeMap on a port `fetch` refuses, so a check that let the server through would fail at the login instead. The
+  // server is one that parses as a URL, `localhost:` read as its scheme.
   const [noScheme, because] = await start([fixturePath('shiny-hunt.json')], {
     LPM_USERNAME: 'u',
     LPM_PASSWORD: 'p',
     LPM_BASE_URL: 'http://127.0.0.1:9',
     NTFY_TOPIC: 't',
-    NTFY_SERVER: 'ntfy.example.com',
+    NTFY_SERVER: 'localhost:8080',
   });
 
   expect(noQuery).toBe(1);
@@ -1091,7 +1092,10 @@ test('the command refuses to start without its credentials, a query or an ntfy s
     1,
     expect.stringContaining('config.json: not a Live PokeMap display filter'),
   ]);
-  expect([noScheme, because]).toStrictEqual([1, expect.stringContaining('NTFY_SERVER is not a URL: ntfy.example.com')]);
+  expect([noScheme, because]).toStrictEqual([
+    1,
+    expect.stringContaining('NTFY_SERVER is not an http:// or https:// URL: localhost:8080'),
+  ]);
 });
 
 /**

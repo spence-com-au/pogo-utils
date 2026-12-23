@@ -35,9 +35,18 @@ export interface Ntfy {
 /**
  * Where a JSON publish goes: the server's own root, which is not always the host's. A server behind a reverse proxy
  * under a subpath — `https://example.com/ntfy` — takes it at `https://example.com/ntfy/`, so the path is kept and only
- * given the trailing slash it may have been written without.
+ * given the trailing slash it may have been written without. Throws on a server `fetch` cannot post to, which parsing
+ * alone does not tell: `localhost:8080` is a URL as well, `localhost:` read as its scheme.
  */
-export const publishUrl = (server: string): URL => new URL(server.replace(/\/*$/, '/'));
+export function publishUrl(server: string): URL {
+  const url = new URL(server.replace(/\/*$/, '/'));
+
+  if (!/^https?:$/.test(url.protocol)) {
+    throw new TypeError(`${url.protocol} is neither http: nor https:`);
+  }
+
+  return url;
+}
 
 /**
  * The longest one publish may take, connect and answer both. Without it a connect that hangs costs undici's own 10s and
