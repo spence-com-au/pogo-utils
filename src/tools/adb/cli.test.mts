@@ -91,17 +91,18 @@ test.each([
 });
 
 test.each([
-  [['screen-dim']],
-  [['screen-off', 'now']],
-  [['find']],
-  [['find', 'a', 'b']],
-  [['pull']],
-  [['pull', 'a', 'b', 'c']],
-])('refuses %j with the usage', async (args) => {
+  [['screen-dim'], 'no command is called "screen-dim"'],
+  [['screen-off', 'now'], 'screen-off takes no arguments'],
+  [['find'], 'find takes one NAME'],
+  [['find', 'a', 'b'], 'find takes one NAME'],
+  [['pull'], 'pull takes a NAME and at most one LOCAL'],
+  [['pull', 'a', 'b', 'c'], 'pull takes a NAME and at most one LOCAL'],
+])('refuses %j with the usage, and why under it', async (args, reason) => {
   const { code, stderr, said } = await adb('exit 1', ...args);
 
   expect(code).toBe(1);
   expect(stderr).toContain('pnpm phone screen-off [OPTIONS]');
+  expect(stderr.endsWith(`\n\n${reason}\n`), stderr).toBe(true);
   expect(said).toBeUndefined();
 });
 

@@ -47,19 +47,19 @@ test.each([[[]], [['run']], [['record', 'out.h264']]])('--help after %j prints t
 });
 
 /** A typo's usage goes with the refusal on stderr, leaving stdout to the `help` that was asked for. */
-test('an unknown command prints the usage to stderr and fails', async () => {
+test('an unknown command is named under the usage on stderr and fails', async () => {
   const { code, stdout, stderr } = await battle('rnu');
 
   expect(code).toBe(1);
-  expect(stderr).toContain('pnpm battle record [OPTIONS] OUT');
+  expect(stderr).toMatch(/^Usage[^]*\n\nno command is called "rnu"\n$/);
   expect(stdout).toBe('');
 });
 
-// What `parseArgs` cannot read is refused in the first line, above the usage as a flag a command does not act on is,
-// rather than thrown as a stack trace.
+// What `parseArgs` cannot read is refused in the last line, under the usage as a flag a command does not act on is,
+// rather than thrown as a stack trace. Last, since the usage is longer than most terminals are tall.
 test.each([
-  [['record', '--seconds=5', '--loud', 'out.h264'], /^Unknown option '--loud'[^\n]*\n\nUsage/],
-  [['run', '--leader'], /^Option '--leader <value>' argument missing\n\nUsage/],
+  [['record', '--seconds=5', '--loud', 'out.h264'], /^Usage[^]*\n\nUnknown option '--loud'[^\n]*\n$/],
+  [['run', '--leader'], /^Usage[^]*\n\nOption '--leader <value>' argument missing\n$/],
 ])('refuses %j in a line, not a stack trace', async (args, refusal) => {
   const { code, stderr } = await battle(...args);
 

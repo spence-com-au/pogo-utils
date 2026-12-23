@@ -161,11 +161,16 @@ test('what is not a backup fails with the reason alone', () => {
   expect(stderr.toString().trimEnd()).toBe('not a PGSharp HLXBKUP backup');
 });
 
-test.each([[['to-json']], [['to-xml', 'file']], [['to-dat', 'file', 'extra']]])('refuses %j with the usage', (args) => {
+test.each([
+  [['to-json'], 'to-json takes one FILE'],
+  [['to-xml', 'file'], 'no command is called "to-xml"'],
+  [['to-dat', 'file', 'extra'], 'to-dat takes one FILE'],
+])('refuses %j with the usage, and why under it', (args, reason) => {
   const { status, stderr } = pgsdata(args);
 
   expect(status).toBe(1);
   expect(stderr.toString()).toContain('pnpm pgsdata to-json FILE');
+  expect(stderr.toString().endsWith(`\n\n${reason}\n`), stderr.toString()).toBe(true);
 });
 
 test.each([[['help']], [['--help']], [['to-json', '--help']], [['to-dat', 'file', '--help']]])(

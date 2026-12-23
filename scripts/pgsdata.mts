@@ -21,7 +21,7 @@
 import { encrypt, read, sectionHash, WrongPassword } from '../src/core/hlxbkup.mts';
 import { said } from '../src/errors.ts';
 import { DEFAULT_BACKUP_PASSWORD } from '../src/pgsharp/password.ts';
-import { usageOf } from '../src/core/node/usage.mts';
+import { refuse, usageOf } from '../src/core/node/usage.mts';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
@@ -50,11 +50,18 @@ async function run() {
 
   const [command = 'help', file, ...rest] = options.help ? [] : positionals;
 
-  if ((command !== 'to-json' && command !== 'to-dat') || file === undefined || rest.length) {
-    (command === 'help' ? console.log : console.error)(USAGE);
-    process.exitCode = command === 'help' ? 0 : 1;
+  if (command === 'help') {
+    console.log(USAGE);
 
     return;
+  }
+
+  if (command !== 'to-json' && command !== 'to-dat') {
+    refuse(USAGE, `no command is called ${JSON.stringify(command)}`);
+  }
+
+  if (file === undefined || rest.length > 0) {
+    refuse(USAGE, `${command} takes one FILE`);
   }
 
   if (command === 'to-dat' && process.stdout.isTTY) {
