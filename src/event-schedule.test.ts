@@ -493,6 +493,46 @@ test.for([
 });
 
 /**
+ * A day away is a day on the calendar and not 24 hours, since Intl words one as "tomorrow" or "yesterday". Each pair is
+ * read from both ends, so what is ahead of one is as far behind the other. The last four each hold a day the clocks
+ * change on in New York or Sydney, where the midnights counted between are then 47 or 49 hours apart.
+ */
+testEveryZone('an event over a day away is counted in days on the calendar', () => {
+  const pairs = [
+    { from: at(2026, 12, 23, 20, 30), to: at(2026, 12, 25), days: 2 },
+    { from: at(2026, 12, 28, 7, 50), to: at(2026, 12, 29, 22), days: 1 },
+    { from: at(2026, 12, 28, 22), to: at(2026, 12, 30, 7, 50), days: 2 },
+    { from: at(2026, 12, 23), to: at(2026, 12, 24), days: 1 },
+    { from: at(2026, 12, 23), to: at(2026, 12, 24, 23, 59), days: 1 },
+    { from: at(2026, 12, 23, 23, 59), to: at(2026, 12, 25), days: 2 },
+    { from: at(2026, 3, 7, 20, 30), to: at(2026, 3, 9), days: 2 },
+    { from: at(2026, 4, 4, 20, 30), to: at(2026, 4, 6), days: 2 },
+    { from: at(2026, 10, 3, 20, 30), to: at(2026, 10, 5), days: 2 },
+    { from: at(2026, 10, 31, 20, 30), to: at(2026, 11, 2), days: 2 },
+  ];
+
+  for (const { from, to, days } of pairs) {
+    expect(relativeUnit(to, from), `${to} from ${from}`).toEqual({ value: days, unit: 'day' });
+    expect(relativeUnit(from, to), `${from} from ${to}`).toEqual({ value: -days, unit: 'day' });
+  }
+});
+
+/** Under a day the label counts minutes and hours, so an event just past midnight is minutes away and not tomorrow. */
+testEveryZone('midnight between now and an event under a day away does not make it a day', () => {
+  expect(relativeUnit(at(2026, 12, 24, 0, 10), at(2026, 12, 23, 23, 50))).toEqual({ value: 20, unit: 'minute' });
+  expect(relativeUnit(at(2026, 12, 24), at(2026, 12, 23, 23, 59))).toEqual({ value: 1, unit: 'minute' });
+  expect(relativeUnit(at(2026, 12, 24, 10), at(2026, 12, 23, 20))).toEqual({ value: 14, unit: 'hour' });
+});
+
+/** The day the clocks go back is 25 hours long, so its last hour is over 24 away from its first and still today. */
+testEveryZone('an event later today is never a day away', () => {
+  const tomorrow = { value: 1, unit: 'day' };
+
+  expect(relativeUnit(at(2026, 4, 5, 23, 50), at(2026, 4, 5, 0, 10))).not.toEqual(tomorrow);
+  expect(relativeUnit(at(2026, 11, 1, 23, 50), at(2026, 11, 1, 0, 10))).not.toEqual(tomorrow);
+});
+
+/**
  * An event the feed gave no type keeps the default colour rather than wearing a `type-` class with nothing after it.
  */
 test('typeClass is empty for an event with no type', () => {
