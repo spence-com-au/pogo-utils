@@ -432,14 +432,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                   aria-autocomplete="list"
                   aria-activedescendant={activeRow ? `suggestion-${active}` : undefined}
                   aria-invalid={rawError !== null}
-                  onInput={(event) => {
-                    const { value, selectionStart } = event.currentTarget;
-
-                    typing.typeText(value);
-
-                    // Emptying the box puts it back as it was on opening, kinds and all.
-                    typing.offer(value, selectionStart ?? value.length, value.trim() === '');
-                  }}
+                  onBeforeInput={typing.onBeforeInput}
+                  onInput={typing.onInput}
                   onKeyDown={typing.onKeyDown}
                   onClick={typing.closeList}
                   onScroll={(event) => {

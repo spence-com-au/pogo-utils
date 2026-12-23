@@ -16,6 +16,7 @@ import {
   finished,
   hint,
   joined,
+  joinerFor,
   keptBy,
   offers,
   possible,
@@ -23,6 +24,7 @@ import {
   restOf,
   startsClause,
   stepped,
+  stillJoins,
   tabbed,
   taken,
   wordAt,
@@ -271,7 +273,7 @@ export function useTypeahead({
    * moved back into the spaces of a query would cover the page with them.
    *
    * A `joiner` offers the rows for a clause after the caret instead, read as though the joiner were already typed
-   * there, and has a row taken write it in front of itself.
+   * there, and has the row taken or the term typed go in with it in front.
    */
   function offer(text: string, caret: number, asked: boolean, joiner = '') {
     const shown = text.slice(0, caret) + joiner + text.slice(caret);
@@ -413,11 +415,11 @@ export function useTypeahead({
 
   /**
    * The box turned to text, with the caret at the end of the search and the catalogue offered for a clause after it.
-   * The `&` joining that clause on is written only with the row taken from the list, so text copied out of the box
-   * without adding to it is the search as it reads. Seeded from the arrangement spelled out only where the reader has
-   * no text of their own, so brackets they typed last time come back with them. *Compact*'s rewrites are deliberately
-   * left out — seeding from `query` with it on would hand `charmander` → `4` back to the next read and replace the
-   * pill.
+   * The `&` joining that clause on is written only as the clause goes in, taken from the list or typed
+   * (`onBeforeInput`), so text copied out of the box without adding to it is the search as it reads. Seeded from the
+   * arrangement spelled out only where the reader has no text of their own, so brackets they typed last time come back
+   * with them. *Compact*'s rewrites are deliberately left out — seeding from `query` with it on would hand `charmander`
+   * → `4` back to the next read and replace the pill.
    *
    * The view tail goes after the caret, written from the view there is rather than kept from last time, as the Group
    * list or the sort's buttons may have changed it since. It says only what the search in front of it does not, so
@@ -495,6 +497,88 @@ export function useTypeahead({
       closeList();
       setPicked(next?.view === 'group' ? NEXT_FIELD : next?.view === 'sort' ? NEXT_KEY : NEXT);
     }
+  }
+
+  /**
+   * The word's joiner put in ahead of what is about to be typed or pasted, where that starts another clause, so typing
+   * after *Type to add* adds one as taking a row does. Only at a bare caret where the joiner is waiting: text going in
+   * over a selection or anywhere else in the box is the reader's own edit.
+   *
+   * Written before the text goes in rather than from `onInput`, where a phone keyboard is still composing its first
+   * letter and would add it again to a box that changed under it. Nor from `onKeyDown`, as such a keyboard often does
+   * not say which key was pressed.
+   *
+   * The two go in as one edit where the browser lets its own be cancelled. WebKit drops the text it was about to add
+   * once the box has changed under it, and a change made by script is no step for Ctrl+Z to take back. Composed text
+   * cannot be cancelled, so there the joiner goes in by itself, and WebKit shows the first letter only with the next.
+   */
+  function onBeforeInput(event: InputEvent) {
+    const input = inputRef.current;
+
+    if (
+      input === null ||
+      event.data === null ||
+      word?.joiner === undefined ||
+      input.selectionStart !== word.start ||
+      input.selectionEnd !== word.start
+    ) {
+      return;
+    }
+
+    const joiner = joinerFor(input.value.slice(0, word.start), event.data);
+
+    if (joiner === '') {
+      return;
+    }
+
+    if (event.cancelable) {
+      event.preventDefault();
+
+      // Deprecated, but nothing else makes an edit the browser can undo. WebKit fires this handler again for it, where
+      // the joiner's own `&` asks for none. Firefox fires no `input` for one made inside a drop, so the box is read
+      // here too.
+      document.execCommand('insertText', false, joiner + event.data);
+      onInput();
+
+      return;
+    }
+
+    const following = input.value.length - word.start;
+
+    input.setRangeText(joiner, word.start, word.start, 'end');
+
+    // Chromium puts composed text after the joiner and the caret where it would be without one, so the caret is put
+    // after the text before `onInput` reads where it is. Only where it is wrong, as moving it ends a composition in
+    // WebKit.
+    input.addEventListener(
+      'input',
+      () => {
+        const caret = input.value.length - following;
+
+        if (input.selectionEnd !== caret) {
+          input.setSelectionRange(caret, caret);
+        }
+      },
+      { capture: true, once: true },
+    );
+  }
+
+  /** What was typed, read once the reader pauses, and the rows for the word the caret is now in. */
+  function onInput() {
+    const input = inputRef.current;
+
+    if (input === null) {
+      return;
+    }
+
+    const { value } = input;
+    const caret = input.selectionStart ?? value.length;
+    const joiner = stillJoins(word, value, caret);
+
+    typeText(value);
+
+    // Emptying the box puts it back as it was on opening, kinds and all, and a space typed first leaves it that way.
+    offer(value, caret, joiner !== '' || value.trim() === '', joiner);
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -591,10 +675,10 @@ export function useTypeahead({
     listRef,
     addRef,
     closeList,
-    offer,
     take,
+    onBeforeInput,
+    onInput,
     onKeyDown,
-    typeText,
     startTyping,
     stopTyping,
 

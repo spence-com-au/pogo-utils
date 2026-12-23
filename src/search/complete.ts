@@ -957,8 +957,8 @@ export interface Word {
   inKeyword?: boolean;
 
   /**
-   * What a row taken writes in front of itself, for a word not yet started at the end of a clause with nothing joining
-   * the next one to it: ` & `, so a box opened on `shiny` holds no `&` until a second term goes in.
+   * What goes in front of a row taken or a term typed, for a word not yet started at the end of a clause with nothing
+   * joining the next one to it: ` & `, so a box opened on `shiny` holds no `&` until a second term goes in.
    */
   joiner?: string;
 }
@@ -1262,6 +1262,58 @@ export function joined(text: string) {
 
   return JOINERS.includes(done.at(-1) ?? '') ? `${done} ` : `${done} & `;
 }
+
+/**
+ * Whether the text ends in a finished pill or group: a term, a range with its number, an atom or a group with its `)`.
+ * A name is finished only where it is a whole species, since any other could have its next letter still to come, as
+ * `pika` does.
+ */
+function endsFinished(text: string) {
+  const last = words(text).at(-1);
+
+  if (last === undefined || last.end < text.length) {
+    return text.endsWith(')');
+  }
+
+  const { leaf, closed } = last;
+
+  if (leaf.kind !== 'name') {
+    return closed !== false;
+  }
+
+  return !MARKED.test(leaf.text) && SPECIES_NAMES.some((name) => fold(name) === fold(leaf.text));
+}
+
+/**
+ * What goes in front of `added` where it is typed or pasted at the end of the search `front`: an `&` where it starts
+ * another clause, making up the spaces around it that are not there already, and nothing where it goes on with the last
+ * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`.
+ *
+ * Punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could have either
+ * after them, so they say nothing yet (`stillJoins`).
+ */
+export function joinerFor(front: string, added: string) {
+  const first = added.trimStart()[0];
+
+  if (first === undefined || first === '-' || breaks(first) || !endsFinished(front.trimEnd())) {
+    return '';
+  }
+
+  if (/[\d-]$/.test(front) && /^\d/.test(added)) {
+    return '';
+  }
+
+  return `${space(front.at(-1)) ? '' : ' '}&${space(added[0]) ? '' : ' '}`;
+}
+
+/**
+ * What a word's joiner has left to write once `text` is in the box with the caret at `caret`: all but the space it
+ * starts with where the reader has typed only spaces, and nothing once they have done anything else.
+ */
+export const stillJoins = (word: Word | null, text: string, caret: number) =>
+  word?.joiner !== undefined && caret > word.start && text.slice(word.start, caret).trim() === ''
+    ? word.joiner.trimStart()
+    : '';
 
 /** A name no key types, which stands in for the atom at the caret while the rest of the query is read around it. */
 const HERE = '\u0000';
