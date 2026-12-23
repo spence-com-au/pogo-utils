@@ -32,10 +32,10 @@
   padding: 0 10px;
 
   /**
-   * The tabs do not fit a phone, and a bar that merely overflows drops the last one off the edge with no way to reach
-   * it — the tab was there and simply could not be got to. Scrolling keeps every tab reachable at any width. The
-   * scrollbar is hidden because the bar is 48px tall and a horizontal one eats a quarter of that; the tabs are wide
-   * enough to be an obvious swipe target without it.
+   * The rules at the foot of this sheet fit the tabs from a phone up. Where they still do not fit, a bar that merely
+   * overflows drops the last one off the edge with no way to reach it — the tab was there and simply could not be got
+   * to. Scrolling keeps every tab reachable at any width. The scrollbar is hidden because the bar is 48px tall and a
+   * horizontal one eats a quarter of that.
    */
   overflow-x: auto;
   scrollbar-width: none;
@@ -458,10 +458,14 @@
 }
 
 /**
- * Tighten the tabs on a narrow screen and drop their labels, so the whole bar fits a phone. The scrolling above stays
- * for a viewport narrower still, or a tab added later.
+ * Where the bar as drawn above would not fit, it is tightened, and narrower still drops the tabs' labels too, so the
+ * whole of it fits from a phone up. The scrolling above stays for a viewport narrower still, or a tab added later.
+ *
+ * Set in Inter, the bar needs 933px as drawn above, 665px tightened and 306px without the labels. Each width below is
+ * 75px or more past what the layout wider than it needs, as the font and emoji are the system's and a media query
+ * counts a scrollbar as part of the width.
  */
-@media (width <= 560px) {
+@media (width <= 1020px) {
   .topnav {
     gap: 0;
     padding: 0 2px;
@@ -472,9 +476,9 @@
   }
 
   /**
-   * Six tabs and three controls fit 360px at this padding, the narrowest phone width in common use. Narrower still,
-   * the tabs scroll, and `Nav` keeps the open one in view; wider, they share what is spare rather than leaving it in
-   * one gap before the controls.
+   * Six tabs and three controls fit 360px at this padding with no labels, the narrowest phone width in common use.
+   * Narrower still, the tabs scroll, and `Nav` keeps the open one in view; wider, they share what is spare rather than
+   * leaving it in one gap before the controls.
    */
   .topnav .tab {
     flex: 1 0 auto;
@@ -486,7 +490,9 @@
   .topnav + .menu::before {
     margin-right: 2px;
   }
+}
 
+@media (width <= 740px) {
   /**
    * The labels do not fit a phone, so the icons carry the bar alone there. Hidden visually rather than with `display:
    * none`, which would take the label out of the accessible name too, the icon beside it being `aria-hidden`; the
