@@ -106,8 +106,8 @@ test.each(['expanded.png', 'expanded-dimmed.png'])(
 
 const XL_ROW = [225, 555, 885, 1215];
 
-// A Pixel 4 XL draws the teal at 77,140,147, and with no favourites puts the recent searches in their place. Its 19:9
-// is the squattest screen the walk takes, and the game's 12 favourites still fit on it, two-line names and all.
+// A Pixel 4 XL draws the teal at 77,140,147. With no favourites the game puts the recent searches in their place, and
+// all 12 it keeps fit on the screen, two-line names and all.
 test.each([
   ['xl-compact-0.png', []],
   ['xl-compact-1.png', [[720, 870]]],
