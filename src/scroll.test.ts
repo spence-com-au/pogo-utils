@@ -1,0 +1,185 @@
+/**
+ * `keepScroll` against a history and a page that are fakes, the suite having no DOM. The history copies the last
+ * entry's state to one a link makes, as the browser does, and the page holds `scrollY` to its own height, as a page not
+ * drawn yet does.
+ */
+
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+
+import { keepScroll } from './scroll.js';
+
+class FakeNavigation extends EventTarget {
+  readonly #states: unknown[] = [undefined];
+  #at = 0;
+
+  readonly currentEntry = { getState: () => this.#states[this.#at] };
+
+  updateCurrentEntry({ state }: { state: unknown }) {
+    this.#states[this.#at] = state;
+  }
+
+  push() {
+    this.#move('push', () => {
+      this.#states.splice(this.#at + 1, Infinity, this.#states[this.#at]);
+      this.#at += 1;
+    });
+  }
+
+  replace() {
+    this.#move('replace', () => (this.#states[this.#at] = undefined));
+  }
+
+  traverse(by: number) {
+    this.#move('traverse', () => (this.#at += by));
+  }
+
+  #move(navigationType: string, move: () => void) {
+    this.dispatchEvent(new Event('navigate'));
+    move();
+    this.dispatchEvent(Object.assign(new Event('currententrychange'), { navigationType }));
+  }
+}
+
+let navigation: FakeNavigation;
+
+/** The furthest the page scrolls to, and what watches its height while something does. */
+let furthest: number;
+let grown: (() => void) | null;
+
+const scroll = (top: number) => vi.stubGlobal('scrollY', Math.min(top, furthest));
+
+/** Draw the page at a height that scrolls as far as `to`. */
+function draw(to: number) {
+  furthest = to;
+  scroll(scrollY);
+  grown?.();
+}
+
+/** Open the document, as a first visit and a reload do. */
+function open() {
+  const page = new EventTarget();
+
+  grown = null;
+  vi.stubGlobal('window', { navigation });
+  vi.stubGlobal('document', new EventTarget());
+  vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+  vi.stubGlobal('dispatchEvent', page.dispatchEvent.bind(page));
+  draw(0);
+  keepScroll({} as HTMLElement);
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  navigation = new FakeNavigation();
+  vi.stubGlobal('navigation', navigation);
+  vi.stubGlobal('history', {});
+  vi.stubGlobal('scrollY', 0);
+  vi.stubGlobal('scrollTo', ({ top }: { top: number }) => scroll(top));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      readonly #callback: () => void;
+
+      constructor(callback: () => void) {
+        this.#callback = callback;
+      }
+
+      observe() {
+        grown = this.#callback;
+      }
+
+      disconnect() {
+        grown = null;
+      }
+    },
+  );
+
+  open();
+  draw(5000);
+  scroll(3000);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+/** Follow a link to a page that scrolls as far as the first, which is drawn after a moment with no page at all. */
+function follow() {
+  navigation.push();
+  draw(0);
+  draw(5000);
+}
+
+test('a page gone back to is scrolled to where the reader left it as it grows, and a new one starts at the top', () => {
+  follow();
+  expect(scrollY).toBe(0);
+
+  scroll(1000);
+  navigation.traverse(-1);
+  draw(0);
+
+  // The page writes its query as it opens, which clears the entry's state.
+  navigation.replace();
+  draw(2000);
+  expect(scrollY).toBe(2000);
+  draw(5000);
+  expect(scrollY).toBe(3000);
+
+  navigation.traverse(1);
+  draw(0);
+  draw(5000);
+  expect(scrollY).toBe(1000);
+});
+
+test('a reload returns to the same place', () => {
+  document.dispatchEvent(new Event('visibilitychange'));
+  open();
+  draw(5000);
+
+  expect(scrollY).toBe(3000);
+});
+
+test('a reader who scrolls before the page has loaded is not moved again', () => {
+  follow();
+  navigation.traverse(-1);
+  draw(0);
+  draw(2000);
+  dispatchEvent(new Event('wheel'));
+  scroll(500);
+  draw(5000);
+
+  expect(scrollY).toBe(500);
+});
+
+test('a link pasted before a page gone back to has loaded opens its page at the top', () => {
+  follow();
+  navigation.traverse(-1);
+  draw(0);
+  follow();
+
+  expect(scrollY).toBe(0);
+});
+
+test('a page that takes too long to load is left where it is', () => {
+  follow();
+  navigation.traverse(-1);
+  draw(0);
+  vi.advanceTimersByTime(60_000);
+  draw(5000);
+
+  expect(scrollY).toBe(0);
+});
+
+test('a page left again before it has loaded keeps its place', () => {
+  follow();
+  navigation.traverse(-1);
+  draw(0);
+  navigation.traverse(1);
+  draw(5000);
+  navigation.traverse(-1);
+  draw(0);
+  draw(5000);
+
+  expect(scrollY).toBe(3000);
+});

@@ -32,6 +32,10 @@ import './battle.css';
 import './integrations.css';
 
 import { byId } from './dom.js';
+import { keepScroll } from './scroll.js';
 import { Shell } from './shell.js';
 
-render(<Shell />, byId('root'));
+const root = byId('root');
+
+keepScroll(root);
+render(<Shell />, root);
