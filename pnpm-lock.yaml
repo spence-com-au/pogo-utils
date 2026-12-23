@@ -15,8 +15,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(supports-color@10.2.2))
       '@na-ji/pogo-protos':
-        specifier: ^2.270.0
-        version: 2.270.0
+        specifier: ^2.271.0
+        version: 2.271.0
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
@@ -438,8 +438,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@na-ji/pogo-protos@2.270.0':
-    resolution: {integrity: sha512-8Q82PuJ6HSnvxRUi2WzpZqlavlin9J2yFR7nx4iwJsqVPqxr3R+DCpNp6kVtuVLBPvgvgCnkluV//PldqAbzgA==}
+  '@na-ji/pogo-protos@2.271.0':
+    resolution: {integrity: sha512-qOx1mkGnNjyT2wir6f5Hb4LCt6Y/1bmKxGoRpvtvmiopd7P4ir3Tk57wBM37GGoXUrcBf77CV2TKySjY+K+NBQ==}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -2158,7 +2158,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@na-ji/pogo-protos@2.270.0': {}
+  '@na-ji/pogo-protos@2.271.0': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
