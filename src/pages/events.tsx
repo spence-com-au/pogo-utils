@@ -46,7 +46,7 @@ import {
   type Reveals,
 } from '../event-store.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
-import { keepFocus } from '../focus.js';
+import { keepFocus, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT, CALENDAR_FEED } from '../generated.js';
 import { toHash } from '../router.js';
 
@@ -497,24 +497,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     scrollBy({ top: main.getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom });
   }, [calMonth]);
 
-  /**
-   * The pinned toolbar's height, handed to the stylesheet as the room to keep above a link or button the focus goes to.
-   * Followed rather than measured once, for the reason it is measured each time above.
-   */
-  useEffect(() => {
-    const toolbar = toolbarRef.current;
-    const main = mainRef.current;
-
-    if (toolbar === null || main === null) {
-      return;
-    }
-
-    const size = new ResizeObserver(() => main.style.setProperty('--toolbar-h', `${toolbar.offsetHeight}px`));
-
-    size.observe(toolbar);
-
-    return () => size.disconnect();
-  }, []);
+  usePinned(toolbarRef);
 
   /**
    * Re-render every minute so relative labels stay honest, and re-fetch every tenth to catch new events. A tab coming

@@ -797,14 +797,15 @@ test('what grows while pinned is held to a share of the window and scrolls', () 
   }
 });
 
-test('the room the Events sheet keeps above a focused link is the height the page measures', () => {
-  // A property the page did not set would drop the room in silence, and tabbing back up the page would go behind the
-  // pinned toolbar again (#1960).
-  const sheet = readFileSync(join(STYLES, 'events.css'), 'utf8');
+test.each(['events', 'search'])('the room the %s sheet keeps above what the focus goes to is measured', (page) => {
+  // A property nothing set would drop the room in silence, and tabbing back up the page would go behind what it keeps
+  // pinned again (#1960, #2201).
+  const sheet = readFileSync(join(STYLES, `${page}.css`), 'utf8');
   const [, measured] = /scroll-margin-top:[^;]*var\((--[\w-]+)\)/.exec(sheet) ?? [];
 
   expect(measured).toBeDefined();
-  expect(readFileSync(join(STYLES, 'pages', 'events.tsx'), 'utf8')).toContain(`setProperty('${measured}'`);
+  expect(readFileSync(join(STYLES, 'focus.ts'), 'utf8')).toContain(`setProperty('${measured}'`);
+  expect(readFileSync(join(STYLES, 'pages', `${page}.tsx`), 'utf8')).toMatch(/^ {2}usePinned\(/m);
 });
 
 /** The selectors of `css` whose rules let a word too long for its box break, one under an `@media` block among them. */

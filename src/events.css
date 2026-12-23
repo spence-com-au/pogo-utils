@@ -161,7 +161,7 @@ body[data-page='events'] {
    */
 
   main :is(a, button) {
-    scroll-margin-top: calc(var(--toolbar-h) + 6px);
+    scroll-margin-top: calc(var(--pinned-h) + 6px);
   }
 
   .controls {

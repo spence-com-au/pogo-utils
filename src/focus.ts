@@ -1,4 +1,10 @@
-/** Keeps the keyboard's focus, which a browser drops as the button that has it goes away or is disabled. */
+/**
+ * Keeps the keyboard's focus on something the reader can see. A browser drops it as the button that has it goes away
+ * or is disabled, and brings what it goes to into the window even where a page keeps something pinned over that part.
+ */
+
+import type { RefObject } from 'preact';
+import { useEffect } from 'preact/hooks';
 
 /**
  * Called just before a change that may take away the button with the focus. The focus then goes to the item now in its
@@ -52,3 +58,26 @@ export const greyed = (when: boolean, onClick: () => unknown) => ({
   'aria-disabled': when,
   'onClick': when ? undefined : () => void onClick(),
 });
+
+/**
+ * Hands the stylesheet the height of what a page keeps `pinned` to the top of the window, as `--pinned-h` on its
+ * `<main>`: the room to keep above whatever the focus goes to. Followed rather than measured once, because it wraps on
+ * a phone and grows with what is in it.
+ */
+export function usePinned(pinned: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const bar = pinned.current;
+
+    if (bar === null) {
+      return;
+    }
+
+    const size = new ResizeObserver(() =>
+      document.querySelector('main')?.style.setProperty('--pinned-h', `${bar.offsetHeight}px`),
+    );
+
+    size.observe(bar);
+
+    return () => size.disconnect();
+  }, []);
+}
