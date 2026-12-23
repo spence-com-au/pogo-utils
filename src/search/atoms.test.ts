@@ -1420,8 +1420,22 @@ test('an exact tag or event wants the whole of it, where the plain atom takes a 
   expect(judged('event', '"Safari City 2026"', munich)).toBe(false);
 });
 
+test('curly quotes ask for the whole name as straight ones do', () => {
+  const alola = byForm('MarowakAlola');
+
+  expect(judged('form', '“alola”', alola)).toBe(true);
+  expect(judged('form', '“a”', alola)).toBe(false);
+  expect(judged('form', '“a"', alola)).toBe(false);
+  expect(refusedFor('form(“A)')).toBe('Close the quotes in `form(…)`');
+  expect(refusedFor('level(“40”)')).toBe('`level(…)` takes no quotes');
+
+  // Inside a value they are characters of it, which Copy writes to the game as they are.
+  expect(judged('nickname', '“Ace” Pika', { ...alola, nickname: 'My “Ace” Pika' })).toBe(true);
+  expect(clausesOf(treeOf('tag(“Ace” Pika)'))).toMatchObject({ clauses: ['#“Ace” Pika'], localOnly: [] });
+});
+
 test('an exact tag or family has no game term, so Copy is off for it alone', () => {
-  for (const atom of ['tag("keep")', 'family("pikachu")']) {
+  for (const atom of ['tag("keep")', 'tag(“keep”)', 'family("pikachu")']) {
     expect(clausesOf(treeOf(atom))).toMatchObject({ localOnly: [atom] });
     expect(copiesAs(atom)).toBeNull();
   }

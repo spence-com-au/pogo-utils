@@ -1310,6 +1310,7 @@ test('an atom whose quote is open is offered only the names in quotes, and a fil
   expect(everyAt('form("|', owned).map((row) => row.writes)).toEqual(['"A")', '"Alola")', '"R")']);
   expect(everyAt('form("al|', owned).map((row) => row.label)).toEqual(['Only "Alola"']);
   expect(take('form("al|', '"Alola")', owned)).toBe('form("Alola")|');
+  expect(everyAt('form(“al|', owned)).toEqual(everyAt('form("al|', owned));
 
   expect(everyAt('filter(|', { filter: ['Nundo', 'Nundo 2'] } as Owned).some(isExact)).toBe(false);
 });
@@ -1344,6 +1345,7 @@ test('a name with a quote at either end is offered without it, so its plain row 
   const owned: Owned = { nickname: ['"Ace', '"Ace"', '"Ace" Jr'] };
 
   expect(everyAt('nickname(|', owned).map((row) => row.writes)).toEqual(['Ace)', '"Ace")', 'Ace" Jr)']);
+  expect(everyAt('nickname(|', { nickname: ['“Ace”'] }).map((row) => row.writes)).toEqual(['Ace)']);
 
   for (const row of everyAt('nickname(|', owned)) {
     expect({ writes: row.writes, error: read(`nickname(${row.writes}`).error }).toEqual({

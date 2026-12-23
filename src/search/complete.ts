@@ -465,7 +465,7 @@ const atomValue = (name: string) =>
     .join('')
     .replace(/\s+/gu, ' ')
     .trim()
-    .replace(/^"+|"+$/gu, '')
+    .replace(/^["“”]+|["“”]+$/gu, '')
     .trim();
 
 /** What two names an atom would write alike share. */
@@ -781,7 +781,7 @@ function findsMore(atom: string, name: string, names: readonly string[]) {
 function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const kind = ATOMS.get(word.atom)?.label ?? word.atom;
   const typed = word.typed.trim();
-  const quoting = typed.startsWith('"');
+  const quoting = /^["“”]/u.test(typed);
   const names = offeredFor(word.atom, owned);
   const wantsExact = ATOMS.get(word.atom)?.exact === true && word.atom !== 'filter';
 
