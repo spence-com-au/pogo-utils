@@ -1003,7 +1003,7 @@ test('an `&` put in goes by the spaces typed around it, and waits for what comes
   expect(stillJoins(word, 'shiny  | group by family', 6)).toBe('& ');
   expect(stillJoins({ ...word, start: 6, end: 6, joiner: '& ' }, 'shiny  ', 7)).toBe('& ');
 
-  // Anything else typed, a space or a letter taken out, or a word that was waiting for nothing.
+  // Nor after anything else typed, a letter taken out or a word that was waiting for nothing.
   expect(stillJoins(word, 'shiny,', 6)).toBe('');
   expect(stillJoins(word, 'shin', 4)).toBe('');
   expect(stillJoins({ start: 0, end: 5, typed: 'shiny' }, 'shiny ', 6)).toBe('');

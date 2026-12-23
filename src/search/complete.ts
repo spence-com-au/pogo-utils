@@ -1264,8 +1264,9 @@ export function joined(text: string) {
 }
 
 /**
- * Whether the text ends in a finished pill or group: a term, a range with its number, an atom or a group with its `)`,
- * or a name that is a whole species. Any other name could have its next letter still to come, as `pika` does.
+ * Whether the text ends in a finished pill or group: a term, a range with its number, an atom or a group with its `)`.
+ * A name is finished only where it is a whole species, since any other could have its next letter still to come, as
+ * `pika` does.
  */
 function endsFinished(text: string) {
   const last = words(text).at(-1);
