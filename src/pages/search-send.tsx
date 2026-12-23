@@ -22,6 +22,7 @@ import {
   type Unsendable,
 } from '../search/send.js';
 import { DEMO_SERIAL, phoneStore, usePhone } from '../phone-store.js';
+import { closeOnBackdrop } from '../popover.js';
 import type { Phone } from '../core/browser/webusb.js';
 import { Store, useStore } from '../store.js';
 import { loadChunk } from '../chunks.js';
@@ -347,7 +348,7 @@ function Progress({ run, onShut }: { run: Run; onShut: () => void }) {
 
 /**
  * Send to phone's dialog, showing `view`. A modal `<dialog>` brings the focus trap and Escape, as the saving dialog's
- * does, and a click on the backdrop lands on the dialog itself. Shutting it never stops a send.
+ * does. Shutting it never stops a send.
  */
 function SendDialog({ view, onShut, children }: { view: View; onShut: () => void; children: ComponentChildren }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -364,17 +365,7 @@ function SendDialog({ view, onShut, children }: { view: View; onShut: () => void
   }, [view]);
 
   return (
-    <dialog
-      ref={dialog}
-      class="modal sending"
-      aria-labelledby="sendingLabel"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          onShut();
-        }
-      }}
-      onClose={onShut}
-    >
+    <dialog ref={dialog} class="modal sending" aria-labelledby="sendingLabel" {...closeOnBackdrop} onClose={onShut}>
       {children}
     </dialog>
   );
