@@ -886,6 +886,7 @@ export function Results({
   folded,
   onFold,
   local,
+  canCopy,
   data,
   judge,
 }: {
@@ -902,6 +903,9 @@ export function Results({
    * results group is offered one whatever the search holds.
    */
   local: boolean;
+
+  /** Whether Copy is on, and so whether to send the reader to the game with the search. */
+  canCopy: boolean;
   onGroup: (group: GroupField[]) => void;
   onSort: (sort: SortKey[]) => void;
   folded: boolean;
@@ -1163,7 +1167,7 @@ export function Results({
             Can't check <Unchecked terms={found.unchecked} /> against your export
           </h2>
         </div>
-        <p class="empty">Run this search in the game instead.</p>
+        {canCopy && <p class="empty">Run this search in the game instead.</p>}
       </section>
     );
   }
@@ -1208,15 +1212,15 @@ export function Results({
 
       {/*
        * The Pokémon the game data does not know yet, which the search could not judge and the cards leave out. Said
-       * outside the fold, since a reader counting on the cards needs it whether or not they are shown. A search the
-       * game cannot read is not sent there, and the stand-in finds the cards alone, so neither finds them.
+       * outside the fold, since a reader counting on the cards needs it whether or not they are shown. A search Copy is
+       * off for is not sent to the game, and the stand-in finds the cards alone, so neither finds them.
        */}
       {found.unknown.length > 0 && (
         <p class="empty">
           Not checked: {counted(found.unknown.length)} the site doesn't know yet.{' '}
-          {local
-            ? `${found.unknown.length === 1 ? "It isn't" : "They aren't"} among these.`
-            : `Run this search in the game to include ${found.unknown.length === 1 ? 'it' : 'them'}.`}
+          {canCopy
+            ? `Run this search in the game to include ${found.unknown.length === 1 ? 'it' : 'them'}.`
+            : `${found.unknown.length === 1 ? "It isn't" : "They aren't"} among these.`}
         </p>
       )}
 

@@ -145,6 +145,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const [helping, setHelping] = useState(false);
 
   const { query, unshortened, rewrites, lossy, error, localOnly, unknown, mishandled } = current(state, known);
+  const canCopy = copyable({ query, error, localOnly, unknown });
   const root = layoutOf(state.tree, known);
 
   const typing = useTypeahead({
@@ -537,7 +538,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class={copying.label === 'Copy' ? 'copy' : 'copy done'}
                 aria-label={copying.label}
                 title={copying.label}
-                disabled={!copyable({ query, error, localOnly, unknown })}
+                disabled={!canCopy}
                 onClick={copying.copy}
               >
                 {copying.label === 'Copy'
@@ -679,6 +680,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           folded={collapsed.includes('results')}
           onFold={() => toggleCollapsed('results')}
           local={localOnly.length > 0 && unknown.length === 0 && error === null}
+          canCopy={canCopy}
           data={data}
           judge={judge}
         />
