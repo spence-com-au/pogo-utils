@@ -51,7 +51,7 @@ import { ticked } from '../ticked.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
 import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
-import { useCopy, useExport } from './search-hooks.js';
+import { useCopy, useExport, useHeld } from './search-hooks.js';
 import { Results } from './search-results.js';
 import { useTypeahead } from './search-typeahead.js';
 
@@ -144,7 +144,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const helpRef = useRef<HTMLDialogElement>(null);
   const [helping, setHelping] = useState(false);
 
-  const { query, unshortened, rewrites, lossy, error, localOnly, unknown, mishandled } = current(state, known);
+  const read = current(state, known);
+  const { query, unshortened } = read;
   const root = layoutOf(state.tree, known);
 
   const typing = useTypeahead({
@@ -166,8 +167,23 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   const copying = useCopy(query);
 
-  /** Whether the search fits only with its names read as species, which the line under the box says. */
-  const asSpecies = readsAsSpecies(state.tree, known);
+  /**
+   * What the notes under the box say, kept as it was until a press that leaves the box has clicked: the text is read as
+   * the press goes down, and a note that came or went then would move what is pressed out from under it. *Copy*, *Save*
+   * and the results go by the search as read.
+   */
+  const notes = useHeld(
+    {
+      ...read,
+      rawError: typing.rawError,
+
+      /** Whether the search fits only with its names read as species, which the line under the box says. */
+      asSpecies: readsAsSpecies(state.tree, known),
+    },
+    typing.closing,
+  );
+
+  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, asSpecies } = notes;
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -267,8 +283,22 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * clause, which inside a group can multiply the rest. The refusal is worked out from this render's tree rather than
    * inside the update, which has to stay a function of the tree it is handed, and from that tree laid out, the one the
    * cap is measured on: a removal can leave a bracket the edit fits by only until tidying takes it out.
+   *
+   * An edit can take the button that made it off the page. The focus then goes to the pill now in that place, or to
+   * *Type to add* after the last, rather than to the page: to its ✕ after a removal, so a reader can go on removing,
+   * and to its face where a `filter(…)` was opened up.
    */
   const edit = (change: (tree: Group) => Node) => {
+    const pressed = document.activeElement;
+    const place = [...document.querySelectorAll('.pills .pill')].findIndex((pill) => pill.contains(pressed));
+    const next = `.pills ${pressed?.matches('.open') ? '.face' : '.drop'}, .pills .add`;
+
+    setTimeout(() => {
+      if (place !== -1 && document.activeElement === document.body) {
+        document.querySelectorAll<HTMLElement>(next)[place]?.focus();
+      }
+    });
+
     setState((was) => ({ ...was, tree: asLayout(change(layoutOf(was.tree, known)), known) ?? was.tree }));
     typing.setRaw('');
 
@@ -387,7 +417,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     );
   }
 
-  const { raw, rawError, offered, active, activeRow, footer } = typing;
+  const { raw, offered, active, activeRow, footer } = typing;
 
   return (
     <>
@@ -537,7 +567,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class={copying.label === 'Copy' ? 'copy' : 'copy done'}
                 aria-label={copying.label}
                 title={copying.label}
-                disabled={!copyable({ query, error, localOnly, unknown })}
+                disabled={!copyable(read)}
                 onClick={copying.copy}
               >
                 {copying.label === 'Copy'
@@ -552,7 +582,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class="save"
                 aria-label="Save"
                 title="Save this search as a filter"
-                disabled={!keepable || error !== null}
+                disabled={!keepable || read.error !== null}
                 onClick={openNaming}
               >
                 {icon(SAVE_ICON)}
@@ -678,7 +708,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           onSort={(sort) => setState((was) => settled({ ...was, sort }))}
           folded={collapsed.includes('results')}
           onFold={() => toggleCollapsed('results')}
-          local={localOnly.length > 0 && unknown.length === 0 && error === null}
+          local={read.localOnly.length > 0 && read.unknown.length === 0 && read.error === null}
           data={data}
           judge={judge}
         />
