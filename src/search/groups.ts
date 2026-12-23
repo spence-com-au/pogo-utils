@@ -9,7 +9,8 @@
  * no word, so a plain Pikachu reads `Pikachu` beside `Pikachu · Party Hat`. Only a label that would be empty that way
  * names them, as `No costume` does when the costume is the one field picked. A value the export cannot settle is a
  * group of its own rather than a guess: a costume numbered past the vended `costumes` table, which could be any the
- * species has had, is grouped under all of them and reads them out as one choice.
+ * species has had, is grouped under all of them and reads them out as one choice, or as `Unknown costume` where they
+ * are too many.
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -47,6 +48,9 @@ const flag = (yes: boolean, word: string, plain: string): Value =>
 /** The costumes a Pokémon could be wearing, read as one choice: `Party Hat or Holiday Hat`. */
 const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
 
+/** The most costumes read out as one choice. Pikachu has had over thirty, too many for a card or a heading to name. */
+const FEW = 4;
+
 const VALUES: Record<GroupField, (row: Row) => Value> = {
   // Named `Pikachu family` so a card of Pichu, Pikachu and Raichu does not read as Pikachu alone.
   family: (row) =>
@@ -79,7 +83,7 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
 
     const names = row.costume.toSorted((one, two) => one.localeCompare(two));
 
-    return { key: names.join('\n'), word: said(EITHER.format(names)) };
+    return { key: names.join('\n'), word: names.length > FEW ? unknown('costume').word : said(EITHER.format(names)) };
   },
 
   shiny: (row) => flag(row.shiny, 'Shiny', 'Not shiny'),

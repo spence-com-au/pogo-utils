@@ -208,6 +208,16 @@ test('what the export cannot settle is a group of its own rather than a guess', 
     'Holiday 2022, May 2023, November 2018 or Spring 2023 ×2',
     'Holiday 2022 ×1',
   ]);
+
+  // Too many to read out, and still apart from each of them and from one with no name to give.
+  const many: Row = { ...sylveon, index: 102, costume: [...choice, 'Winter 2020'] };
+  const nameless: Row = { ...sylveon, index: 103, costume: null };
+
+  expect(groupsOf([settled, many, nameless], ['costume'], 'recent').map(card)).toEqual([
+    'Holiday 2022 ×1',
+    'Unknown costume ×1',
+    'Unknown costume ×1',
+  ]);
 });
 
 test('a group stands where its first Pokémon would, and keeps its Pokémon in that order', () => {

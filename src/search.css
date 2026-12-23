@@ -1491,6 +1491,7 @@ body[data-page='search'] {
   }
 
   .sorting {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -1519,7 +1520,8 @@ body[data-page='search'] {
     white-space: nowrap;
   }
 
-  .sort-key button {
+  .sort-key button,
+  .sort-orders button {
     border: 0;
     border-radius: 999px;
     background: none;
@@ -1556,13 +1558,11 @@ body[data-page='search'] {
     color: var(--muted);
     font: inherit;
     font-size: 20px;
-    text-align: center;
-    text-align-last: center;
     cursor: pointer;
-    appearance: none;
   }
 
   .sort-key button:focus-visible,
+  .sort-orders button:focus-visible,
   .add-key:focus-visible {
     outline: 2px solid var(--track);
     outline-offset: 1px;
@@ -1573,14 +1573,16 @@ body[data-page='search'] {
   }
 
   /**
-   * The list of fields hangs under the button, over the cards, as the top bar's menus hang from theirs. It lines up
-   * with the button's left edge and runs over the sort beside it, so it stays on screen when the heading wraps the
-   * button to the left of a phone.
+   * The list of fields hangs under the button, over the cards, as the top bar's menus hang from theirs, and scrolls
+   * under the pinned `.output` as the cards do. It lines up with the button's left edge and runs over the sort beside
+   * it, so it stays on screen when the heading wraps the button to the left of a phone. The list of orders hangs from
+   * the end of the whole sort for that reason, since its **+** can wrap to either side.
    */
 
-  .group-fields {
+  .group-fields,
+  .sort-orders {
     position: absolute;
-    z-index: 5;
+    z-index: 1;
     top: calc(100% + 6px);
     left: 0;
     display: grid;
@@ -1594,11 +1596,18 @@ body[data-page='search'] {
     box-shadow: var(--shadow);
   }
 
-  .group-fields[hidden] {
+  .sort-orders {
+    right: 0;
+    left: auto;
+  }
+
+  .group-fields[hidden],
+  .sort-orders[hidden] {
     display: none !important;
   }
 
-  .group-fields legend {
+  .group-fields legend,
+  .sort-orders legend {
     float: left;
     width: 100%;
     padding: 4px 0 6px;
@@ -1606,13 +1615,19 @@ body[data-page='search'] {
     font-size: 12px;
   }
 
-  .group-fields label {
+  .group-fields label,
+  .sort-orders button {
     display: flex;
     min-height: 36px;
     gap: 10px;
     align-items: center;
     font-size: 14px;
     cursor: pointer;
+  }
+
+  .sort-orders button {
+    padding: 0;
+    border-radius: 4px;
   }
 
   .group-fields input {
