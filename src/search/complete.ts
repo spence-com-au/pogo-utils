@@ -16,7 +16,8 @@
  * part of the query rules out, and every ball and background (`possible`).
  *
  * The rows are the whole catalogue — every term in `terms.js`, every range by its phrase, every atom in `atoms.js` as
- * an empty atom, every named level by its own word and the move slots — with the species list behind them.
+ * an empty atom, every named level by its own word and the move slots — with the species list behind them, or the open
+ * export's tags where the word starts with a `#`.
  */
 
 import { ATOMS, quoted, type Answer } from './atoms.js';
@@ -410,8 +411,11 @@ function rank(entry: Entry, sought: string) {
  * Catalogue rows leading with the word come first, then the species, then the rest of the catalogue: a reader typing
  * `dra` is more likely after the Dragon type than a label holding those letters in the middle, and as likely after
  * Dratini as either. The species list has its own floor of two letters, both `species.js`'s to keep.
+ *
+ * A word starting with one of the `MARKED` marks asks for no species and is offered none. After a `#` the `tags` take
+ * their place, all but Remote Trade, which is a term with a row already.
  */
-export function completions(typed: string): Completion[] {
+export function completions(typed: string, tags: readonly string[] = []): Completion[] {
   const sought = typed.trim().toLowerCase();
 
   if (sought === '') {
@@ -424,7 +428,11 @@ export function completions(typed: string): Completion[] {
 
   const leading = matched.filter((one) => one.rank < 2).sort((a, b) => a.rank - b.rank);
 
-  const species = suggestions(sought).map((offer): Completion => {
+  const tagRows = (sought.startsWith('#') ? named(tags, sought) : [])
+    .map((name) => ({ writes: `#${atomValue(name)}`, label: name, kind: 'Tag' }))
+    .filter(({ writes }) => !IDS_BY_TERM.has(writes.toLowerCase()));
+
+  const species = (MARKED.test(sought) ? [] : suggestions(sought)).map((offer): Completion => {
     const writes = speciesTerm(offer);
 
     return offer.family
@@ -435,6 +443,7 @@ export function completions(typed: string): Completion[] {
   return [
     ...leading.map(({ entry }) => entry.row),
     ...namedSpans(sought),
+    ...tagRows,
     ...species,
     ...matched.filter((one) => one.rank === 2).map(({ entry }) => entry.row),
   ]
@@ -465,7 +474,7 @@ const atomValue = (name: string) =>
     .join('')
     .replace(/\s+/gu, ' ')
     .trim()
-    .replace(/^"+|"+$/gu, '')
+    .replace(/^["“”]+|["“”]+$/gu, '')
     .trim();
 
 /** What two names an atom would write alike share. */
@@ -781,7 +790,7 @@ function findsMore(atom: string, name: string, names: readonly string[]) {
 function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const kind = ATOMS.get(word.atom)?.label ?? word.atom;
   const typed = word.typed.trim();
-  const quoting = typed.startsWith('"');
+  const quoting = /^["“”]/u.test(typed);
   const names = offeredFor(word.atom, owned);
   const wantsExact = ATOMS.get(word.atom)?.exact === true && word.atom !== 'filter';
 
@@ -846,7 +855,7 @@ export function offers(word: Word | null, owned: Owned, asked: boolean): Complet
   const sought = word.typed.trim().toLowerCase();
   const keywords = word.view === 'keyword' ? KEYWORD_ROWS.filter(({ writes }) => writes.startsWith(sought)) : [];
 
-  return word.inKeyword ? keywords : [...keywords, ...completions(word.typed)];
+  return word.inKeyword ? keywords : [...keywords, ...completions(word.typed, owned.tag)];
 }
 
 /**
