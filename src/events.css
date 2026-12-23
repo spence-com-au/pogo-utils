@@ -860,6 +860,7 @@ body[data-page='events'] {
 
   .calbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     margin: 16px 0 12px;
