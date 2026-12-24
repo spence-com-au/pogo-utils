@@ -564,8 +564,8 @@ function guisesOf(data: GameData): readonly Guise[] {
 
   const guises: Guise[] = [];
 
-  // A costume on the form `baseForm` puts it on, given the name of the costume form where it is one.
-  const wearing = (forms: readonly Form[], costume: string, costumeForm: string | null) => {
+  // A costume on the form `baseForm` puts it on, given the costume form where it is one.
+  const wearing = (forms: readonly Form[], costume: string, costumeForm: Form | null) => {
     const base = baseForm(forms, costumeForm);
 
     if (base !== null) {
@@ -578,7 +578,7 @@ function guisesOf(data: GameData): readonly Guise[] {
       if (!form.costume) {
         guises.push({ dex: form.dex, species: form.species, family: form.family, form: form.form, costume: null });
       } else if (form.form !== null) {
-        wearing(forms, form.form, form.form);
+        wearing(forms, form.form, form);
       }
     }
   }
