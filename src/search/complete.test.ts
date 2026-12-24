@@ -23,6 +23,7 @@ import {
   restOf,
   startsClause,
   stepped,
+  steppedOver,
   stillWaits,
   tabbed,
   taken,
@@ -1088,6 +1089,62 @@ test('an `&` goes on waiting past spaces and an undo, and past nothing else type
     expect(stillWaits(waiting, 'mew | group by species', undone)).toBe(false);
     expect(stillWaits({ ...waiting, rest: '' }, 'mew & shiny', undone)).toBe(false);
   }
+});
+
+/** The box after `typed` goes in at the caret, which `|` marks in `text` and in what comes back. */
+function type(text: string, typed: string) {
+  const at = text.indexOf('|');
+  const before = text.replace('|', '');
+  const after = steppedOver(before, before.slice(0, at) + typed + before.slice(at), at + typed.length);
+
+  return `${after.text.slice(0, after.caret)}|${after.text.slice(after.caret)}`;
+}
+
+test('a `)`, an `&` or a `,` typed in front of the `)` of an atom steps over it', () => {
+  expect(type('iv(40-45|)', ')')).toBe('iv(40-45)|');
+  expect(type('iv(40-45|)', '&')).toBe('iv(40-45)&|');
+  expect(type('nickname(bob|)', ',')).toBe('nickname(bob),|');
+  expect(type('nickname("bob"|)', '&')).toBe('nickname("bob")&|');
+
+  // Whatever comes after the atom stays after it.
+  expect(type('!iv(40-45|) & shiny', ')')).toBe('!iv(40-45)| & shiny');
+  expect(type('lucky, iv(40-45|) & shiny', ',')).toBe('lucky, iv(40-45),| & shiny');
+  expect(type('(iv(40-45|))', '&')).toBe('(iv(40-45)&|)');
+});
+
+test('an atom with no value yet keeps an `&` or a `,` between its brackets, and steps over a `)`', () => {
+  expect(type('iv(|)', '&')).toBe('iv(&|)');
+  expect(type('iv( |)', ',')).toBe('iv( ,|)');
+  expect(type('nickname(|)', ')')).toBe('nickname()|');
+});
+
+test('a `)` goes in while a bracket is open, and steps over the one there once none is', () => {
+  // IV Total taken after `(shiny & `, or `iv(` typed by hand inside `(shiny & )`: the box reads the same.
+  expect(type('(shiny & iv(40-45|)', ')')).toBe('(shiny & iv(40-45)|)');
+  expect(type('(shiny & iv(40-45)|)', ')')).toBe('(shiny & iv(40-45))|');
+  expect(type('(shiny & iv(40-45)&lucky|)', ')')).toBe('(shiny & iv(40-45)&lucky)|');
+
+  // A bracket in an atom's own value.
+  expect(type('nickname(a(b|)', ')')).toBe('nickname(a(b)|)');
+  expect(type('nickname(a(b)|)', ')')).toBe('nickname(a(b))|');
+});
+
+test('any other character, and one typed anywhere else, goes in as typed', () => {
+  expect(type('iv(4|)', '0')).toBe('iv(40|)');
+  expect(type('species(type|)', ':')).toBe('species(type:|)');
+
+  // Not right in front of the `)`, or past it.
+  expect(type('iv(40|-45)', '&')).toBe('iv(40&|-45)');
+  expect(type('iv(40-45)|', ')')).toBe('iv(40-45))|');
+  expect(type('iv(40-45)|', '&')).toBe('iv(40-45)&|');
+
+  // An atom or a group typed whole by hand has no `)` until the reader writes it.
+  expect(type('iv(40-45|', ')')).toBe('iv(40-45)|');
+  expect(type('(pikachu,eevee|', ')')).toBe('(pikachu,eevee)|');
+
+  // More than one character at once, or one in place of a selection, is no keystroke in front of the `)`.
+  expect(type('iv(|)', '40)')).toBe('iv(40)|)');
+  expect(steppedOver('iv(40-45)', 'iv(40))', 6)).toEqual({ text: 'iv(40))', caret: 6 });
 });
 
 test('each word is tinted by what it reads as, its category’s hue for a term', () => {

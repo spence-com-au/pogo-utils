@@ -1094,6 +1094,45 @@ export function wordAt(text: string, caret: number): Word | null {
 }
 
 /**
+ * The box's text and caret once one character is typed, given the text before it and the text and caret after. An
+ * atom's row writes both its brackets, so a character typed right in front of a `)` can step over it, as in an editor
+ * that closes brackets by itself. Anything else stays as typed.
+ *
+ * A `)` only moves the caret past the one there where every bracket is closed already, as another would have no `(` to
+ * close. With one still open it goes in, so `iv(40)` typed by hand inside `(shiny & )` leaves the group its own `)`.
+ *
+ * An `&` or a `,` goes in after an atom's `)`, as an atom refuses both in its value. With no value yet it stays between
+ * the brackets, where the value is still to be typed. An atom refuses a `:` too, but it stays, as a reader typing
+ * `species(Type: Null)` means it for the name.
+ */
+export function steppedOver(before: string, text: string, caret: number) {
+  const at = caret - 1;
+  const typed = text[at] ?? '';
+
+  if (before[at] !== ')' || text !== before.slice(0, at) + typed + before.slice(at)) {
+    return { text, caret };
+  }
+
+  // An atom never closed runs to the end of the text, so only the last word can be one.
+  if (typed === ')' && unclosed(before) === 0 && words(before).at(-1)?.closed !== false) {
+    return { text: before, caret };
+  }
+
+  const word = wordAt(before, at);
+
+  if (
+    (typed === '&' || typed === ',') &&
+    word?.closed &&
+    word.end === at &&
+    before.slice(word.start, at).trim() !== ''
+  ) {
+    return { text: before.slice(0, caret) + typed + before.slice(caret), caret: caret + 1 };
+  }
+
+  return { text, caret };
+}
+
+/**
  * The word as a view tail reads it, where it is in one. The text after the `|` in front of it is a part being typed:
  * a word with nothing but spaces between it and the `|` could start one, and past a part's keyword it is a field or an
  * order, starting after the keyword rather than at the `|`. Read as typed rather than as `tailOf` reads a finished
