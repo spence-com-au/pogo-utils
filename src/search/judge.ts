@@ -979,7 +979,8 @@ export function judging({ rows, data, now }: Collection) {
         return byName(written, row);
       }
 
-      // A family it has no name for is the game's family, less the lines of it the value names no species in.
+      // A `family(…)` the game has no name for finds the game's family, less any line of it that the value names no
+      // species in.
       if (node.name === 'family') {
         const exact = quoted(node.value);
         const form = formOf(row);

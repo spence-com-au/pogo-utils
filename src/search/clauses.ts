@@ -227,8 +227,8 @@ const around = (rows: readonly Native[], start: number, end: number): Leaf[] => 
  * A value taking in every Pokémon, or none, stays as typed. So does one whose span takes in the range's every value,
  * which cannot change what a query matches: `judge.ts` answers it yes without reading the row.
  *
- * An atom the game has a name for is the one its `native` gives, negated where the atom is: `!tag(keep)` is `!#keep`.
- * One it has none for, such as an exact `tag("keep")`, stays local-only.
+ * An atom the game has a name for is written as that name, which its `native` gives, negated where the atom is:
+ * `!tag(keep)` is `!#keep`. One it has no name for, such as an exact `tag("keep")`, stays local-only.
  */
 function nativeOf(leaf: AtomLeaf): Leaf[] | null {
   const atom = ATOMS.get(leaf.name);

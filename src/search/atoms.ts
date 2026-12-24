@@ -118,7 +118,10 @@ export const unquoted = (value: string): string => quoted(value) ?? value;
 /** The families a regional form splits, each as its lines, as `linesOf` in `core/game-master.mts` works them out. */
 const LINES = VENDED_LINES as Variant[][][];
 
-/** The lines of a split family a `family(…)` value names a species in, by its start or, in quotes, by all of it. */
+/**
+ * The lines of a split family holding a species that a `family(…)` value names: one whose name starts with the value
+ * or, for a value in quotes, is the value.
+ */
 function linesNamed(value: string, lines: readonly Variant[][]) {
   const exact = quoted(value);
 
@@ -128,9 +131,9 @@ function linesNamed(value: string, lines: readonly Variant[][]) {
 }
 
 /**
- * Whether a Pokémon in the family `family(…)` names is in a line of it the value names too, as every one is in a family
- * no regional form splits: `family(mr. rime)` leaves out Kanto's Mr. Mime, which never becomes one. `judge.ts` and
- * `complete.ts` both read a family by this, having read the game's family from the game master.
+ * Whether a Pokémon in the game's family for a `family(…)` value is also in a line the value names. It always is in a
+ * family no regional form splits, but `family(mr. rime)` leaves out Kanto's Mr. Mime, which never becomes one.
+ * `judge.ts` and `complete.ts` both read the game's family from the game master, then narrow it by this.
  */
 export function inLine(value: string, { species, form }: { species: string; form: string | null }): boolean {
   const region = regionOf(form);
@@ -144,7 +147,10 @@ export function inLine(value: string, { species, form }: { species: string; form
   );
 }
 
-/** Whether `family(…)` finds every Pokémon the game's `+` does, naming a species in all of a family's lines or none. */
+/**
+ * Whether `family(…)` finds every Pokémon the game's `+` does. It does unless the value names a species in some lines
+ * of a split family and not in others.
+ */
 const wholeFamilies = (value: string) =>
   LINES.every((lines) => [0, lines.length].includes(linesNamed(value, lines).length));
 
@@ -278,9 +284,9 @@ const REGISTRY: readonly Atom[] = [
    * reads the start of a name, so `family(char)` is every family with a species starting `char`, as `+char` is. The
    * family lives in the game master, which `judge.ts` holds, so the atom is judged as the `+` Copy writes for it.
    *
-   * The two part where a regional form evolves into a species no other form does. `+mr. rime` finds every Mr. Mime, and
-   * `family(mr. rime)` only the Galarian ones that can become it, which no `+` spells, so Copy is off. Nor does one
-   * spell `family("pikachu")`, the family of the species named Pikachu and no other. `judge.ts` reads both from the
+   * They differ where a regional form evolves into a species no other form does. `+mr. rime` finds every Mr. Mime, but
+   * `family(mr. rime)` finds only the Galarian ones, which no `+` spells, so Copy is off. No `+` spells
+   * `family("pikachu")` either, the family of the species named Pikachu and no other. `judge.ts` reads both from the
    * game master itself.
    */
   {

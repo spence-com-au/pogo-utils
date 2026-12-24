@@ -396,8 +396,8 @@ export function familiesOf(forms: readonly Pick<Form, 'dex' | 'family'>[]): numb
 }
 
 /**
- * A species in the forms of one region, by its name in `VARIANT_REGIONS`, or in the forms of none: Galarian Mr. Mime is
- * `['Mr. Mime', 'galar']` and Kanto's `['Mr. Mime', null]`.
+ * A species and the region its forms are from, as `VARIANT_REGIONS` names it, or null for its forms from none: Galarian
+ * Mr. Mime is `['Mr. Mime', 'galar']` and Kanto's `['Mr. Mime', null]`.
  */
 export type Variant = [species: string, region: string | null];
 
@@ -410,8 +410,9 @@ export type Variant = [species: string, region: string | null];
  * by the branches alone would also take apart the families the game master leaves an evolution out of, as it names none
  * into Kleavor or Shedinja.
  *
- * A vended branch names the species it leads to and not the form, which is the one of the region it starts from, or of
- * none where the species has no such form. All 737 branches the game master of 2026-12-23 gives a form agree.
+ * A vended branch names the species it leads to but not which form of it. That is taken to be the form from the same
+ * region as the one evolving or, where the species has none from there, the form from no region. All 737 branches whose
+ * form the game master of 2026-12-23 does name agree.
  */
 export function linesOf(forms: readonly Pick<Form, 'species' | 'form' | 'family' | 'evolutions'>[]): Variant[][][] {
   const byFamily = new Map<string, { species: string; region: string | null; into: Set<string> }[]>();

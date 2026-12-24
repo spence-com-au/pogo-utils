@@ -576,7 +576,7 @@ test('`family(…)` leaves out a form that is no part of the evolution named, wh
   expect(found('family(persian)', 'Persian')).toEqual(['Alola Meowth', 'Alola Persian', 'Meowth', 'Persian']);
   expect(found('family(obstagoon)', 'Obstagoon')).toEqual(['Galarian Linoone', 'Galarian Zigzagoon', 'Obstagoon']);
 
-  // A costume goes with the region of the form wearing it, and one the game never lets evolve with its species.
+  // A Pokémon in a costume is found like any other, even in one the game never lets evolve.
   const costumed = (query: string, species: string) =>
     kinOf(species).filter((row) => row.costume?.length !== 0 && JUDGE(treeOf(query), row) === 'yes');
 
@@ -602,7 +602,7 @@ test('Copy writes `family(…)` as `+` exactly where the two find the same Poké
   expect(narrower).toContain('Mr. Rime');
   expect(narrower).not.toContain('Mr. Mime');
 
-  // The start of a name reaching into every line of a family is the whole of it, as `mr` is Mr. Mime and Mr. Rime.
+  // The start of a name finds the whole family where it names a species in every line, as `mr` does with Mr. Mime.
   expect(copiesAs('family(mr)')).toBe('+mr');
   expect(copiesAs('family(mr. r)')).toBeNull();
 });

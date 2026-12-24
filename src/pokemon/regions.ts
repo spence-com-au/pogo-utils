@@ -1,7 +1,7 @@
 /**
- * The regions a species can wear a variant of, and which of them a form is from. Apart from the Pokédex, which names a
- * species' variants by them, because `scripts/vend-game-master.mts` reads a form's region too, and Node cannot resolve
- * the Pokédex's own imports.
+ * The regions a species can wear a variant of, and which of them a form is from. They are kept out of the Pokédex,
+ * which names a species' variants by them, because `scripts/vend-game-master.mts` needs a form's region too and Node
+ * cannot resolve the Pokédex's own imports.
  */
 
 import { fold } from './names.ts';
