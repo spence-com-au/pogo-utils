@@ -77,8 +77,8 @@ Work through all five. Each ends when every row on both sides is accounted for ‚
      move has two slots, `@2` the first and `@3` the second, and either qualifier misses the Pok√©mon holding the move in
      the other, so a charged row that needs qualifying is reported rather than proposed. So is a row whose term starts
      another move in the same slot, which no qualifier can tell apart.
-   - **Read the doc comment above `LEGACY_MOVES`** before proposing a row for a species with forms: it covers the forms
-     the search cannot name.
+   - **Read the doc comment above `LEGACY_MOVES`** before proposing a row for a species with forms or dropping one p337
+     does not list: it covers the forms the search cannot name and the rows that come from another source.
 5. **The caveats.** Compare what `phraseData` says the game does with a negated IV, mega level or buddy level term with
    `MISHANDLED`, both ways. A caveat the source no longer gives, or one it now gives that `MISHANDLED` lacks, is a
    defect: the page warns of a bug Niantic has fixed, or writes a negation the game misreads without a word. None of the
@@ -94,8 +94,8 @@ justifies proposing its removal.
 Report in the chat, in this order, then wait for the user:
 
 1. **Anything that makes strings the site already writes wrong**: the precedence quote changed, a term the site writes
-   that a source says is gone, a `LEGACY_MOVES` row p337 no longer lists, a negation caveat that no longer or not yet
-   matches `phraseData`. These are live, so they lead.
+   that a source says is gone, a `LEGACY_MOVES` row that neither p337 nor its doc comment accounts for, a negation
+   caveat that no longer or not yet matches `phraseData`. These are live, so they lead.
 2. **`LEGACY_MOVES` changes**: each with p337's row, the exact line to add or delete and, for an addition, the prefix
    matches found and the slot chosen.
 3. **Terms and levels the site lacks**, each as a `feature-request` candidate. A new term is a new pill with its own
