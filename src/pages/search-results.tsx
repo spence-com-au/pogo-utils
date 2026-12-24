@@ -34,10 +34,9 @@ import { usePhone } from '../phone-store.js';
 import { costumeTitle } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
-import { cardLabel, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
+import { cardLabel, foundAgain, movesOf, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
 import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { standInBySlices, type Judge } from '../search/stand-in.js';
-import { isLegacyMove } from '../search/terms.js';
 import {
   falling,
   GROUP_FIELDS,
@@ -52,7 +51,6 @@ import {
 } from '../search/view.js';
 import { closeOnBackdrop, useDismiss } from '../popover.js';
 import type { Node } from '../search/tree.js';
-import type { Moves } from '../core/moves.mts';
 import type { Row } from '../tools/inventory/snapshot.mts';
 
 /**
@@ -72,25 +70,25 @@ const OVERSCAN = 4;
 const FIRST_ROWS = 8;
 
 /**
- * The moves on a Pokémon's card: the fast and charged moves the export read, slash-separated, each one marked
- * `(legacy)` where `isLegacyMove` says so. The line keeps its two-line slot even when the export recorded no move, so
- * every card stays the height the grid counts on, and a set too long for two lines is cut short, whole in its title.
+ * The moves on a Pokémon's card: the fast and charged moves `movesOf` lists, slash-separated, each legacy one marked
+ * `(legacy)`. The line keeps its two-line slot even when the export recorded no move, so every card stays the height
+ * the grid counts on, and a set too long for two lines is cut short, whole in its title.
  */
-function MovesLine({ dex, form, moves }: { dex: number | null; form: string | null; moves: Moves }) {
-  const names = [moves.fast, ...moves.charged].filter((name): name is string => name !== null && name !== '');
-  const legacy = names.map((name) => isLegacyMove(dex, form, name));
+function MovesLine({ row }: { row: Row }) {
+  const { fast, charged } = movesOf(row);
+  const moves = [...fast, ...charged];
 
   return (
     <span
-      class={names.length === 0 ? 'moves none' : 'moves'}
-      title={names.map((name, index) => (legacy[index] ? `${name} (legacy)` : name)).join(' / ')}
+      class={moves.length === 0 ? 'moves none' : 'moves'}
+      title={moves.map(({ name, legacy }) => (legacy ? `${name} (legacy)` : name)).join(' / ')}
     >
       <span class="list">
-        {names.map((name, index) => (
+        {moves.map(({ name, legacy }, index) => (
           <span key={index} class="move">
             {index > 0 && ' / '}
             {name}
-            {legacy[index] && <em> (legacy)</em>}
+            {legacy && <em> (legacy)</em>}
           </span>
         ))}
       </span>
@@ -246,7 +244,7 @@ function Card({
         <span class="extra" title={extraOf(row) || undefined}>
           {extraOf(row)}
         </span>
-        <MovesLine dex={row.dex} form={row.form} moves={row.moves} />
+        <MovesLine row={row} />
       </button>
     </li>
   );
