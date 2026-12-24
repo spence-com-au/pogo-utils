@@ -1137,14 +1137,16 @@ export default function MapPage({ query: fragment }: { query: string }) {
            */}
           {(
             [
-              ['unreachable', `${unreachable.length} file(s) could not be fetched — try reloading:`, unreachable],
-              ['rejected', `${rejected.length} file(s) rejected — fix the GPX metadata:`, rejected],
+              ['unreachable', 'could not be fetched — try reloading:', unreachable],
+              ['rejected', 'rejected — fix the GPX metadata:', rejected],
             ] as const
           ).map(
-            ([kind, heading, failures]) =>
+            ([kind, what, failures]) =>
               failures.length > 0 && (
                 <Fragment key={kind}>
-                  <b>{heading}</b>
+                  <b>
+                    {failures.length} file{failures.length === 1 ? '' : 's'} {what}
+                  </b>
                   <ul>
                     {failures.map(({ file, reason }) => (
                       <li key={file}>

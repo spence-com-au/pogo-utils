@@ -181,7 +181,7 @@ test('a duplicate name keeps the first and is counted in the notes', async () =>
 
   expect(items).toHaveLength(2);
   expect(items.find((it) => it.name.endsWith('Zoo, Australia'))?.lat).toBe(-37.78);
-  expect(backup.notes).toContain('1 duplicate waypoint name(s) skipped');
+  expect(backup.notes).toContain('1 duplicate waypoint name skipped');
 });
 
 test('each route is sorted by name, since PGSharp lists them in order', async () => {
@@ -202,7 +202,7 @@ test('a duplicate route name keeps one and is counted in the notes', async () =>
 
   expect(items).toHaveLength(2);
   expect(backup.routes).toBe(2);
-  expect(backup.notes).toContain('1 duplicate route name(s) skipped');
+  expect(backup.notes).toContain('1 duplicate route name skipped');
 });
 
 test('a point outside tz-lookup gets no `tz` and the count lands in the notes', async () => {
@@ -215,7 +215,7 @@ test('a point outside tz-lookup gets no `tz` and the count lands in the notes', 
   const items = (await reread(backup.bytes)).personal.sections.points.items as { tz?: string }[];
 
   expect(items[0]?.tz).toBeUndefined();
-  expect(backup.notes).toContain('1 waypoint(s) without a timezone');
+  expect(backup.notes).toContain('1 waypoint without a timezone');
 });
 
 test('the hidden count in the repo lands in the notes', async () => {
@@ -224,11 +224,31 @@ test('the hidden count in the repo lands in the notes', async () => {
   expect(backup.notes).toContain('3 hidden or dismissed left out');
 });
 
-test('backupSummary reads out counts, with any notes bracketed', () => {
+test('a note counting more than one is in the plural', async () => {
+  const none = (name: string) => ({ name, lat: 999, lng: 999 });
+  const loop = { name: 'Loop', points: [] };
+  const backup = await buildBackup(
+    { points: [none('A'), none('A'), none('A'), none('B')], routes: [loop, loop, loop], hidden: 0 },
+    MARKS,
+    CHOICES,
+    PASSWORD,
+  );
+
+  expect(backup.notes).toEqual([
+    '2 duplicate waypoint names skipped',
+    '2 duplicate route names skipped',
+    '2 waypoints without a timezone',
+  ]);
+});
+
+test('backupSummary reads out counts, each in the singular or plural, with any notes bracketed', () => {
   expect(backupSummary({ points: 5, routes: 2, pokemon: 4, notes: [] })).toBe(
-    '5 waypoint(s), 2 route(s) and 4 feed filter(s).',
+    'Downloaded 5 waypoints, 2 routes and 4 feed filters.',
   );
   expect(backupSummary({ points: 5, routes: 2, pokemon: 4, notes: ['1 hidden', '1 dup'] })).toBe(
-    '5 waypoint(s), 2 route(s) and 4 feed filter(s) (1 hidden; 1 dup).',
+    'Downloaded 5 waypoints, 2 routes and 4 feed filters (1 hidden; 1 dup).',
+  );
+  expect(backupSummary({ points: 1, routes: 1, pokemon: 1, notes: [] })).toBe(
+    'Downloaded 1 waypoint, 1 route and 1 feed filter.',
   );
 });

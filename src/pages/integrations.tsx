@@ -258,8 +258,10 @@ export default function IntegrationsPage({ query }: { query: string }) {
             <h2>PGSharp backup</h2>
 
             <p>
-              Replaces your routes, waypoints and nearby-feed filters, and resets the feed menu’s two quick slots. The
-              rest of your PGSharp profile is left alone. Password on import: <code>{DEFAULT_BACKUP_PASSWORD}</code>.
+              The file holds this site’s routes and waypoints from the Map and its nearby-feed filters from the Pokédex.
+              Importing it replaces your routes, waypoints and nearby-feed filters in PGSharp, and resets the feed
+              menu’s two quick slots. The rest of your PGSharp profile is left alone. Password on import:{' '}
+              <code>{DEFAULT_BACKUP_PASSWORD}</code>.
             </p>
 
             {filters.length > 0 ? (
