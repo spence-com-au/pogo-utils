@@ -2,7 +2,7 @@
  * Function atoms: pills written `name(value)` that ask something in-game search mostly cannot. Each entry is a
  * function the parser recognises by name and local search answers against the export. Where the game has a
  * term meaning exactly the same as an atom's value, `NATIVE` below says so and `clauses.ts` writes that term, so
- * `attack(15)` is copied as `4attack`, and an atom the game can always spell says how with `native`, so `tag(keep)` is
+ * `attack(15)` is copied as `4attack`, and an atom the game has a name for says how with `native`, so `tag(keep)` is
  * copied as `#keep`. Any other atom is local-only: `clauses.ts` names it and the page disables Copy,
  * though its text still sits in the top input so the reader can see what their arrangement means.
  *
@@ -25,7 +25,10 @@
  * local-only, `tag("keep")` included.
  */
 
+import { type Variant } from '../core/game-master.mts';
+import VENDED_LINES from '../pokemon/lines.json' with { type: 'json' };
 import { fold } from '../pokemon/names.js';
+import { regionOf } from '../pokemon/regions.js';
 import { eventTitle } from './events.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 import {
@@ -86,10 +89,10 @@ export interface Atom {
   stretch?: (value: string) => Stretch;
 
   /**
-   * The name the game reads as this atom, for one whose every value but an exact one has one: `tag(keep)` is `#keep`,
-   * and `tag("keep")` is null. `clauses.ts` writes that in its place, as it writes `NATIVE`'s terms for the atoms with
-   * only some values the game can take, and `judge.ts` judges the atom as that name rather than by `judge`, so Copy and
-   * the cards always agree.
+   * The name the game reads as this atom, or null for a value it has none for: `tag(keep)` is `#keep`, and
+   * `tag("keep")` and a `family(…)` finding less than its `+` are null. `clauses.ts` writes that in its place, as it
+   * writes `NATIVE`'s terms, and `judge.ts` judges the atom as that name rather than by `judge`, so Copy and the cards
+   * always agree.
    */
   native?: (value: string) => string | null;
 }
@@ -111,6 +114,45 @@ export function quoted(value: string): string | null {
 
 /** An atom's value without the quotes an exact match wraps it in, which is the name it asks for either way. */
 export const unquoted = (value: string): string => quoted(value) ?? value;
+
+/** The families a regional form splits, each as its lines, as `linesOf` in `core/game-master.mts` works them out. */
+const LINES = VENDED_LINES as Variant[][][];
+
+/**
+ * The lines of a split family holding a species that a `family(…)` value names: one whose name starts with the value
+ * or, for a value in quotes, is the value.
+ */
+function linesNamed(value: string, lines: readonly Variant[][]) {
+  const exact = quoted(value);
+
+  return lines.filter((line) =>
+    line.some(([species]) => (exact === null ? starts(species, value) : same(species, exact))),
+  );
+}
+
+/**
+ * Whether a Pokémon in the game's family for a `family(…)` value is also in a line the value names. It always is in a
+ * family no regional form splits, but `family(mr. rime)` leaves out Kanto's Mr. Mime, which never becomes one.
+ * `judge.ts` and `complete.ts` both read the game's family from the game master, then narrow it by this.
+ */
+export function inLine(value: string, { species, form }: { species: string; form: string | null }): boolean {
+  const region = regionOf(form);
+  const family = LINES.find((lines) => lines.flat().some(([one]) => one === species));
+
+  return (
+    family === undefined ||
+    linesNamed(value, family)
+      .flat()
+      .some(([one, where]) => one === species && where === region)
+  );
+}
+
+/**
+ * Whether `family(…)` finds every Pokémon the game's `+` does. It does unless the value names a species in some lines
+ * of a split family and not in others.
+ */
+const wholeFamilies = (value: string) =>
+  LINES.every((lines) => [0, lines.length].includes(linesNamed(value, lines).length));
 
 /** The punctuation that would mean something outside an atom, and so is refused inside one. */
 const OUTSIDE = /([,&|!;:])/u;
@@ -237,12 +279,15 @@ const REGISTRY: readonly Atom[] = [
   ),
 
   /*
-   * The whole evolutionary family of a species, which is the game's `+{name}` spelt as an atom: `family(pikachu)` is
-   * `+pikachu`, finding Pichu, Pikachu and Raichu, and `family(raichu)` the same three. The game reads the start of a
-   * name, so `family(char)` is every family with a species starting `char`, as `+char` is. The family lives in the game
-   * master, which `judge.ts` holds, so the atom is judged as the `+` Copy writes for it. `family("pikachu")` is the
-   * family of the species named Pikachu and no other, which no `+` spells, so `judge.ts` reads that from the game
-   * master itself.
+   * The whole evolutionary family of a species, which is mostly the game's `+{name}` spelt as an atom:
+   * `family(pikachu)` is `+pikachu`, finding Pichu, Pikachu and Raichu, and `family(raichu)` the same three. The game
+   * reads the start of a name, so `family(char)` is every family with a species starting `char`, as `+char` is. The
+   * family lives in the game master, which `judge.ts` holds, so the atom is judged as the `+` Copy writes for it.
+   *
+   * They differ where a regional form evolves into a species no other form does. `+mr. rime` finds every Mr. Mime, but
+   * `family(mr. rime)` finds only the Galarian ones, which no `+` spells, so Copy is off. No `+` spells
+   * `family("pikachu")` either, the family of the species named Pikachu and no other. `judge.ts` reads both from the
+   * game master itself.
    */
   {
     ...atom(
@@ -256,7 +301,7 @@ const REGISTRY: readonly Atom[] = [
       () => null,
       { exact: () => null },
     ),
-    native: (value) => (quoted(value) === null ? `+${value.toLowerCase()}` : null),
+    native: (value) => (quoted(value) === null && wholeFamilies(value) ? `+${value.toLowerCase()}` : null),
   },
 
   /*

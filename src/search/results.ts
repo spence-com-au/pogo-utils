@@ -17,8 +17,8 @@ import type { GameData } from '../core/game-master.mts';
 import { ICON_BASE, spriteOf, type Icons } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { VARIANT_REGIONS } from '../pokemon/pokedex.js';
-import { regionOf, unnamed, type Verdict } from './judge.js';
+import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
+import { unnamed, type Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
 import type { Sort, SortKey } from './view.js';
 

@@ -20,7 +20,7 @@
  * export's tags where the word starts with a `#`.
  */
 
-import { ATOMS, quoted, type Answer } from './atoms.js';
+import { ATOMS, inLine, quoted, type Answer } from './atoms.js';
 import { among, folded, starts, text as textNeedle } from './kinds.js';
 import { eventTitle } from './events.js';
 import { referredViews, type Views } from './filters.js';
@@ -682,8 +682,13 @@ function allowing(rest: Node, guises: readonly Guise[]) {
         return among(needle(), guise.form === null ? [] : [guise.form], exact !== null);
       case 'costume':
         return among(needle(), guise.costume === null ? [] : [guise.costume], exact !== null);
-      case 'family':
-        return exact === null ? byName(`+${node.value}`, guise) : familyNamed(exact, guise);
+
+      case 'family': {
+        const kin = exact === null ? byName(`+${node.value}`, guise) : familyNamed(exact, guise);
+
+        return kin && inLine(node.value, guise);
+      }
+
       default:
         return null;
     }

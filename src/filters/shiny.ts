@@ -6,7 +6,8 @@
  */
 
 import type Pokemon from '../pokemon/pokemon.js';
-import POKEMON, { GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
+import POKEMON from '../pokemon/pokedex.js';
+import { GALAR, HISUI, PALDEA } from '../pokemon/regions.js';
 
 // prettier-ignore
 const SHINY_POKEMON: ReadonlySet<Pokemon> = new Set([

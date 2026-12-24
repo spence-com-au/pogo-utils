@@ -10,6 +10,7 @@
 import { expect, test } from 'vitest';
 
 import { byForm, JUDGE, ROWS } from '../testing/export.js';
+import { DATA } from '../testing/game-master.mts';
 import { treeOf } from '../testing/search.js';
 import { testEveryZone } from '../testing/zones.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
@@ -536,6 +537,74 @@ test('`family(…)` finds what `+` finds, and Copy writes it as `+`', () => {
   expect(family('family(raichu)')).toEqual(family('family(pikachu)'));
   expect(family('family(pichu)')).toEqual(family('family(pikachu)'));
   expect(family('family(pikachu)')).not.toContain('CharmanderNormal');
+});
+
+/** Every form the game master has of the species in a family with `species`, as rows. */
+const kinOf = (species: string): Row[] => {
+  const families = new Set(DATA.forms.filter((form) => form.species === species).map(({ family }) => family));
+
+  return DATA.forms
+    .filter(({ family }) => families.has(family))
+    .map((form) => ({
+      ...byForm('PikachuNormal'),
+      dex: form.dex,
+      species: form.species,
+      form: form.costume ? null : form.form,
+      costume: form.costume && form.form !== null ? [form.form] : [],
+    }));
+};
+
+test('`family(…)` leaves out a form that is no part of the evolution named, where `+` finds it', () => {
+  const found = (query: string, species: string) => {
+    const tree = treeOf(query);
+    const rows = kinOf(species).filter((row) => row.costume?.length === 0 && JUDGE(tree, row) === 'yes');
+
+    return rows.map((row) => [row.form, row.species].filter(Boolean).join(' ')).sort();
+  };
+
+  // Only the Galarian Mr. Mime becomes Mr. Rime, and only Kanto's comes from Mime Jr.
+  expect(found('+mr. rime', 'Mr. Rime')).toEqual(['Galarian Mr. Mime', 'Mime Jr.', 'Mr. Mime', 'Mr. Rime']);
+  expect(found('family(Mr. Rime)', 'Mr. Rime')).toEqual(['Galarian Mr. Mime', 'Mr. Rime']);
+  expect(found('family("Mr. Rime")', 'Mr. Rime')).toEqual(['Galarian Mr. Mime', 'Mr. Rime']);
+  expect(found('!family(Mr. Rime)', 'Mr. Rime')).toEqual(['Mime Jr.', 'Mr. Mime']);
+  expect(found('family(mime jr.)', 'Mr. Rime')).toEqual(['Mime Jr.', 'Mr. Mime']);
+
+  // Mr. Mime is in both lines, whichever form it is in.
+  expect(found('family(mr. mime)', 'Mr. Rime')).toEqual(found('+mr. mime', 'Mr. Rime'));
+
+  // Alolan and Kanto's Meowth both become Persian, and Galarian Zigzagoon Obstagoon by way of Galarian Linoone.
+  expect(found('family(persian)', 'Persian')).toEqual(['Alola Meowth', 'Alola Persian', 'Meowth', 'Persian']);
+  expect(found('family(obstagoon)', 'Obstagoon')).toEqual(['Galarian Linoone', 'Galarian Zigzagoon', 'Obstagoon']);
+
+  // A Pokémon in a costume is found like any other, even in one the game never lets evolve.
+  const costumed = (query: string, species: string) =>
+    kinOf(species).filter((row) => row.costume?.length !== 0 && JUDGE(treeOf(query), row) === 'yes');
+
+  expect(costumed('family(raichu)', 'Raichu')).toEqual(costumed('+raichu', 'Raichu'));
+  expect(costumed('family(raichu)', 'Raichu')).not.toEqual([]);
+});
+
+test('Copy writes `family(…)` as `+` exactly where the two find the same Pokémon, whatever the species', () => {
+  const narrower = [...new Set(DATA.forms.map(({ species }) => species))]
+    .filter((species) => read(`family(${species})`).tree !== null)
+    .filter((species) => {
+      const rows = kinOf(species);
+      const [atom, game] = [`family(${species})`, `+${species.toLowerCase()}`];
+      const [kept, all] = [atom, game].map((query) => rows.filter((row) => JUDGE(treeOf(query), row) === 'yes'));
+      const same = kept?.length === all?.length;
+
+      expect(kept).toEqual(all?.filter((row) => kept?.includes(row)));
+      expect({ species, copies: copiesAs(atom) }).toEqual({ species, copies: same ? game : null });
+
+      return !same;
+    });
+
+  expect(narrower).toContain('Mr. Rime');
+  expect(narrower).not.toContain('Mr. Mime');
+
+  // The start of a name finds the whole family where it names a species in every line, as `mr` does with Mr. Mime.
+  expect(copiesAs('family(mr)')).toBe('+mr');
+  expect(copiesAs('family(mr. r)')).toBeNull();
 });
 
 test('`tag(…)` copies as `#`, and the box and a link keep the atom as typed', () => {

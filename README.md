@@ -444,8 +444,11 @@ kind from [`src/search/kinds.ts`](src/search/kinds.ts) — part of a name, the s
 taking halves such as `level(20.5-)` or a date range — so a malformed value is refused as the query is read rather than
 judged unsure. Where the game has a term that finds exactly the same Pokémon, Copy writes that term instead — `iv(45)`
 is `4*` and `attack(11-15)` is `3-4attack`, the whole list being `NATIVE` in `atoms.ts`, and `tag(keep)` is always
-`#keep`, judged by the one function that judges a typed `#keep` — and the box keeps the atom as typed. Any other atom
-turns Copy off, the game having nowhere to put it. A looser term is never used in its place: `costume` for
+`#keep`, judged by the one function that judges a typed `#keep` — and the box keeps the atom as typed. `family(pikachu)`
+is `+pikachu`, but `family(mr. rime)` has no such term: the game's `+mr. rime` finds every Mr. Mime, and only the
+Galarian one becomes Mr. Rime. The families a regional form splits like that are in
+[`src/pokemon/lines.json`](src/pokemon/lines.json), which `pnpm vend:game-master` writes with the game master. Any other
+atom turns Copy off, the game having nowhere to put it. A looser term is never used in its place: `costume` for
 `costume(gofest)` would find more Pokémon where the atom is asked for and fewer where it is ruled out, on a page whose
 output ends up in a mass transfer.
 

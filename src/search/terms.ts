@@ -28,7 +28,8 @@
 
 import { GENERATIONS, LAST_DEX } from '../pokemon/generations.js';
 import { capitalise, nameOf } from '../pokemon/names.js';
-import POKEMON, { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/pokedex.js';
+import POKEMON from '../pokemon/pokedex.js';
+import { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/regions.js';
 import type Pokemon from '../pokemon/pokemon.js';
 import type { GroupField, SortKey } from './view.js';
 

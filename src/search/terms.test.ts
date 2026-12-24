@@ -19,7 +19,8 @@
 import { expect, test } from 'vitest';
 
 import { siteGameMaster } from '../testing/game-master.mts';
-import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
+import POKEMON from '../pokemon/pokedex.js';
+import { VARIANT_REGIONS } from '../pokemon/regions.js';
 import {
   bounded,
   CATEGORIES,

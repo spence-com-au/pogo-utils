@@ -17,9 +17,10 @@
 import { effectiveness, type Form, type GameData } from '../core/game-master.mts';
 import { GENERATIONS, regionIn } from '../pokemon/generations.js';
 import { fold, titleise } from '../pokemon/names.js';
-import POKEMON, { VARIANT_REGIONS } from '../pokemon/pokedex.js';
+import POKEMON from '../pokemon/pokedex.js';
+import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
-import { ATOMS, quoted, tagged, type Answer } from './atoms.js';
+import { ATOMS, inLine, quoted, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
 import { IDS_BY_TERM, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
@@ -105,22 +106,6 @@ const REGIONS = Object.keys(VARIANT_REGIONS);
 const FIRST_VARIANT_GENERATION = Math.min(
   ...GENERATIONS.filter(({ region }) => REGIONS.includes(region.toLowerCase())).map(({ number }) => number),
 );
-
-/** Each form name's region, worked out the first time it is asked, since a search asks it of every Pokémon. */
-const REGION_BY_FORM = new Map<string, string | null>();
-
-/** A regional form's region, from a form name such as `Galarian Zen` or `Paldea Aqua`. */
-export function regionOf(form: string | null): string | null {
-  const name = form ?? '';
-  let region = REGION_BY_FORM.get(name);
-
-  if (region === undefined) {
-    region = REGIONS.find((one) => fold(name).startsWith(one)) ?? null;
-    REGION_BY_FORM.set(name, region);
-  }
-
-  return region;
-}
 
 /** Each generation by the term that finds it, `gen1` for Kanto's. */
 const GENERATION_BY_TERM = new Map(GENERATIONS.map((generation) => [`gen${generation.number}`, generation]));
@@ -986,7 +971,7 @@ export function judging({ rows, data, now }: Collection) {
       // error.
       const atom = ATOMS.get(node.name);
 
-      // An atom the game can always spell is judged as the name Copy writes for it, so the two cannot disagree:
+      // An atom the game has a name for is judged as that name, which Copy writes for it, so the two cannot disagree:
       // `tag(keep)` as `#keep`, and `family(pika)` as `+pika`, whose family only the game master here can read.
       const written = atom?.native?.(node.value) ?? null;
 
@@ -994,10 +979,14 @@ export function judging({ rows, data, now }: Collection) {
         return byName(written, row);
       }
 
-      const exact = quoted(node.value);
+      // A `family(…)` the game has no name for finds the game's family, less any line of it that the value names no
+      // species in.
+      if (node.name === 'family') {
+        const exact = quoted(node.value);
+        const form = formOf(row);
+        const kin = exact === null ? byName(`+${node.value}`, row) : familyNamed(exact, row);
 
-      if (node.name === 'family' && exact !== null) {
-        return familyNamed(exact, row);
+        return form === null ? null : kin && inLine(node.value, form);
       }
 
       return atom?.judge(node.value, row) ?? null;

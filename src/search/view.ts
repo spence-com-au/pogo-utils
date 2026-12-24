@@ -94,7 +94,7 @@ export function withKey(sort: readonly SortKey[], by: Sort): SortKey[] {
  * The fields the cards can be grouped by, in the order the Group list shows them and a group's label reads them. Each
  * is one a Pokémon has exactly one value of, so no Pokémon is ever in two groups: tags and types are left out for that
  * reason. A family is the game master's family id, which every species in an evolutionary line shares, so an Eevee and
- * each Eeveelution are one family, as `family(…)` reads it.
+ * each Eeveelution are one family, as the game's `+` reads it.
  */
 export const GROUP_FIELDS = [
   { id: 'family', label: 'Family' },

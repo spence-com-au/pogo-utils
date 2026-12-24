@@ -1,4 +1,5 @@
 import Pokemon from './pokemon.js';
+import { ALOLA, GALAR, HISUI, PALDEA } from './regions.js';
 
 /**
  * The National Pokédex — every species as a constant naming it. PGSharp stores a species as its dex number, which says
@@ -11,23 +12,6 @@ import Pokemon from './pokemon.js';
  * A species carries the forms and regional variants it comes in on its own entry, so everything about it is in one
  * place.
  */
-
-/** The regions a species can wear a variant of, valued at the adjective the games call that variant. */
-export const ALOLA = 'Alolan';
-export const GALAR = 'Galarian';
-export const HISUI = 'Hisuian';
-export const PALDEA = 'Paldean';
-
-/**
- * Each region a species can wear a variant of, by the name in-game search gives it, beside the adjective. The
- * one list of them, so the Search page reads a form's region and names its variant from here.
- */
-export const VARIANT_REGIONS: Readonly<Record<string, string>> = {
-  alola: ALOLA,
-  galar: GALAR,
-  hisui: HISUI,
-  paldea: PALDEA,
-};
 
 const POKEMON = {
   // Generation 1

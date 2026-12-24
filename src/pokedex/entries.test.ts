@@ -19,8 +19,9 @@ import {
 } from './entries.js';
 import PGSHARP_FILTERS from '../pgsharp/filters.js';
 import { GENERATIONS } from '../pokemon/generations.js';
-import POKEMON, { PALDEA } from '../pokemon/pokedex.js';
+import POKEMON from '../pokemon/pokedex.js';
 import Pokemon from '../pokemon/pokemon.js';
+import { PALDEA } from '../pokemon/regions.js';
 
 /** One row by the name the page shows. It throws rather than narrowing: a species gone is a precondition gone. */
 function entry(name: string) {
