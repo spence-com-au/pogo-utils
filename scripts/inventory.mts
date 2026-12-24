@@ -58,7 +58,7 @@ import { pokedex, TABS, type Entry } from '../src/tools/inventory/pokedex-walk.m
 import { readExport, unreadExport } from '../src/tools/inventory/pgstats.mts';
 import { parseSnapshot, rowsOf } from '../src/tools/inventory/snapshot.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
-import { refuse, usageOf } from '../src/core/node/usage.mts';
+import { refuse, refuseBlankSerial, usageOf } from '../src/core/node/usage.mts';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
@@ -135,6 +135,10 @@ if (ignored.length > 0) {
 // Pokédex, each looking like it did what was asked.
 if (honoured && stray.length > 0) {
   fail(`${command} takes no arguments, only flags: ${stray.join(' ')}`);
+}
+
+if (honoured) {
+  refuseBlankSerial(USAGE, options.serial);
 }
 
 /**

@@ -79,7 +79,7 @@ import { CACHE, cachedAs, loadGameData } from '../src/core/node/download.mts';
 import { type GameData } from '../src/core/game-master.mts';
 import { useEngine } from '../src/core/ocr.mts';
 import { MODEL, MODEL_SHA256, tesseractWasm } from '../src/core/ocr-wasm.mts';
-import { refuse, usageOf } from '../src/core/node/usage.mts';
+import { refuse, refuseBlankSerial, usageOf } from '../src/core/node/usage.mts';
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { constants } from 'node:os';
@@ -143,6 +143,10 @@ const ignored = honoured ? passed.filter((flag) => !honoured.includes(flag)) : [
 
 if (ignored.length > 0) {
   fail(`${command} does not act on ${ignored.map((flag) => `--${flag}`).join(', ')}`);
+}
+
+if (honoured) {
+  refuseBlankSerial(USAGE, options.serial);
 }
 
 /** What `meta.mts` fetches, kept for a week as the game master is. */

@@ -13,27 +13,44 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 const SCRIPT = fileURLToPath(new URL('../../../scripts/phone.mts', import.meta.url));
 
 /**
- * The line of each `adb` below that answers `get-devpath` as `DEVPATH` says, or as a phone on USB where it is unset,
- * ahead of writing down what it was asked, which leaves that out.
+ * The line of each `adb` below that answers as an attached phone does, `get-state` as one ready and `get-devpath` as
+ * `DEVPATH` says, or as one on USB where it is unset. It goes ahead of writing down what was asked, which leaves both
+ * out.
  */
-const DEVPATH = 'case "$*" in *get-devpath) echo "${DEVPATH:-usb:1-1}"; exit ;; esac';
+const ATTACHED = 'case "$*" in *get-state) echo device; exit ;; *get-devpath) echo "${DEVPATH:-usb:1-1}"; exit ;; esac';
 
-/**
- * The script's exit code and output, with an `adb` on the path that writes the arguments it was given, one to a line,
- * to `args` in its directory and then runs `then`. A non-zero exit is an answer here rather than a failure.
- */
-async function adb(then: string, ...args: string[]) {
+/** An empty directory for an `adb` of the test's own, removed when the test is over. */
+function emptyBin() {
   const bin = mkdtempSync(join(tmpdir(), 'adb-'));
   onTestFinished(() => rmSync(bin, { recursive: true, force: true }));
-  writeFileSync(join(bin, 'adb'), `#!/bin/sh\n${DEVPATH}\nprintf '%s\\n' "$@" > "${bin}/args"\n${then}\n`, {
-    mode: 0o755,
-  });
+
+  return bin;
+}
+
+/**
+ * The script's exit code and output, with `bin` and Node's own directory the whole of the path. A non-zero exit is an
+ * answer here rather than a failure.
+ */
+function phone(bin: string, args: string[]) {
   const env = { ...process.env, PATH: `${bin}:${dirname(process.execPath)}` };
 
-  const { code, stdout, stderr } = await promisify(execFile)('node', [SCRIPT, ...args], { env }).then(
+  return promisify(execFile)('node', [SCRIPT, ...args], { env }).then(
     (output) => ({ code: 0, ...output }),
     (error: { code: number; stdout: string; stderr: string }) => error,
   );
+}
+
+/**
+ * As `phone`, with an `adb` on the path that writes the arguments it was given, one to a line, to `args` in its
+ * directory and then runs `then`.
+ */
+async function adb(then: string, ...args: string[]) {
+  const bin = emptyBin();
+  writeFileSync(join(bin, 'adb'), `#!/bin/sh\n${ATTACHED}\nprintf '%s\\n' "$@" > "${bin}/args"\n${then}\n`, {
+    mode: 0o755,
+  });
+
+  const { code, stdout, stderr } = await phone(bin, args);
   const said = existsSync(join(bin, 'args'))
     ? readFileSync(join(bin, 'args'), 'utf8').trimEnd().split('\n')
     : undefined;
@@ -47,20 +64,15 @@ async function adb(then: string, ...args: string[]) {
  * the invocations in order, each a list of its arguments.
  */
 async function adbMulti(then: string, ...args: string[]) {
-  const bin = mkdtempSync(join(tmpdir(), 'adb-'));
-  onTestFinished(() => rmSync(bin, { recursive: true, force: true }));
+  const bin = emptyBin();
   const shim = `#!/bin/sh
-${DEVPATH}
+${ATTACHED}
 { for arg in "$@"; do printf '%s\\n' "$arg"; done; printf '\\n'; } >> "${bin}/args"
 ${then}
 `;
   writeFileSync(join(bin, 'adb'), shim, { mode: 0o755 });
-  const env = { ...process.env, PATH: `${bin}:${dirname(process.execPath)}` };
 
-  const { code, stdout, stderr } = await promisify(execFile)('node', [SCRIPT, ...args], { env }).then(
-    (output) => ({ code: 0, ...output }),
-    (error: { code: number; stdout: string; stderr: string }) => error,
-  );
+  const { code, stdout, stderr } = await phone(bin, args);
   const calls = existsSync(join(bin, 'args'))
     ? readFileSync(join(bin, 'args'), 'utf8')
         .replace(/\n+$/, '')
@@ -97,6 +109,8 @@ test.each([
   [['find', 'a', 'b'], 'find takes one NAME'],
   [['pull'], 'pull takes a NAME and at most one LOCAL'],
   [['pull', 'a', 'b', 'c'], 'pull takes a NAME and at most one LOCAL'],
+  [['about', '--serial', ''], '--serial is blank; pass a serial `adb devices` lists, or leave the flag out'],
+  [['find', 'a', '--serial', ' '], '--serial is blank; pass a serial `adb devices` lists, or leave the flag out'],
 ])('refuses %j with the usage, and why under it', async (args, reason) => {
   const { code, stderr, said } = await adb('exit 1', ...args);
 
@@ -154,6 +168,50 @@ test.each([[['find', 'PGSStats.json']], [['pull', 'PGSStats.json']]])(
     expect(said?.[0], 'the phone was asked nothing').toBe('shell');
   },
 );
+
+// `about` asks `adb` for the phone's USB path first and the others for its state, by which `find` and `pull` name what
+// is wrong rather than the search it stopped.
+const COMMANDS = [[['about']], [['find', 'foo.json']], [['pull', 'foo.json']]];
+
+test.each(COMMANDS)('%j says to install an adb it cannot find', async (args) => {
+  const { code, stderr } = await phone(emptyBin(), args);
+
+  expect(code).toBe(1);
+  expect(stderr).toBe("could not run adb (spawn adb ENOENT); install Android's platform tools and put adb on PATH\n");
+});
+
+/** Refused in the words of `adb` 34.0.4, which `get-state` and `get-devpath` put after `error:` and the rest `adb:`. */
+const refusing = (reason: string) =>
+  `case "$1" in shell|pull) echo 'adb: ${reason}' >&2 ;; *) echo 'error: ${reason}' >&2 ;; esac\nexit 1\n`;
+
+test.each(COMMANDS)('%j names the serials to choose from where several phones are attached', async (args) => {
+  const bin = emptyBin();
+  const listed =
+    'List of devices attached\\n0A1B2C\\tdevice\\nadb-3D4E5F-a1B2c3 (2)._adb-tls-connect._tcp\\tdevice\\n\\n';
+  writeFileSync(
+    join(bin, 'adb'),
+    `#!/bin/sh\n[ "$*" = devices ] && printf '${listed}' && exit\n${refusing('more than one device/emulator')}`,
+    { mode: 0o755 },
+  );
+
+  const { code, stderr } = await phone(bin, args);
+
+  expect(code).toBe(1);
+  expect(stderr).toBe(
+    'more than one phone is attached; pass --serial with one of: ' +
+      '0A1B2C, adb-3D4E5F-a1B2c3 (2)._adb-tls-connect._tcp\n',
+  );
+});
+
+test.each(COMMANDS)('%j with no phone attached says so, and not what it would have run', async (args) => {
+  const bin = emptyBin();
+  writeFileSync(join(bin, 'adb'), `#!/bin/sh\n${refusing('no devices/emulators found')}`, { mode: 0o755 });
+
+  const { code, stderr } = await phone(bin, args);
+
+  expect(code).toBe(1);
+  expect(stderr).toMatch(/^adb get-(state|devpath): error: no devices\/emulators found\n$/);
+});
 
 test("reports adb's failure and exits 1", async () => {
   const { code, stderr } = await adb(
