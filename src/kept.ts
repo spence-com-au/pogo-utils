@@ -20,22 +20,17 @@ function slot(name: string) {
 
 /** `useState` for a value kept with the history entry, under a `name` no other on the page has. */
 export function useKept<T>(name: string, initial: T) {
-  const state = useState<T>(() => {
-    const at = slot(name);
-
-    return at !== null && kept.has(at) ? (kept.get(at) as T) : initial;
-  });
-
+  const at = slot(name);
+  const state = useState<T>(() => (at !== null && kept.has(at) ? (kept.get(at) as T) : initial));
   const [value] = state;
 
-  // A layout effect, so that it is kept before the reader can go anywhere else.
+  // A layout effect, so that it is kept before the reader can go anywhere else. For a new entry as well as a new value,
+  // since a link from a page to itself can add one and leave what the page shows as it is.
   useLayoutEffect(() => {
-    const at = slot(name);
-
     if (at !== null) {
       kept.set(at, value);
     }
-  }, [value]);
+  }, [at, value]);
 
   return state;
 }
