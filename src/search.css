@@ -1813,7 +1813,10 @@ body[data-page='search'] {
     background: var(--art) center top / cover no-repeat;
   }
 
-  /* Over the art, the marks sit in from its corners on a pale disc, so a busy picture cannot hide them. */
+  /**
+   * Over the art, the marks sit in from its corners on a disc, so a busy picture cannot hide them. It is the card's own
+   * colour, which is what the marks are inked to be read on in either theme.
+   */
 
   .mon .stage.art .overlays {
     margin: 4px;
@@ -1822,7 +1825,7 @@ body[data-page='search'] {
   .mon .stage.art .overlay {
     padding: 2px;
     border-radius: 50%;
-    background: rgb(255 255 255 / 85%);
+    background: color-mix(in srgb, var(--panel) 85%, transparent);
   }
 
   .mon .overlays.bottom-left,
