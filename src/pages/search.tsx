@@ -43,7 +43,7 @@ import {
 } from '../search/filters.js';
 import { asLayout, laidOut, layoutOf } from '../search/layout.js';
 import { current } from '../search/optimise.js';
-import { copyable, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
+import { copyable, emptyState, fromFragment, isPartial, toFragment, type State } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
@@ -110,6 +110,12 @@ function tinted(text: string) {
 
 export default function SearchPage({ query: fragment }: { query: string }) {
   const [state, setState] = useState<State>(() => arrived(fragment));
+
+  /**
+   * The tree left by a link that could be read only in part, so the note that says so goes with the first change to it.
+   * Held here, as the address is written back without the lost part.
+   */
+  const [partial, setPartial] = useState<State['tree']>();
 
   /** Whether the box is being typed in, which is the text field rather than the pills. */
   const [editing, setEditing] = useState(false);
@@ -226,7 +232,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * hands the new query down as a prop. Reading it again here is what stops the pills describing the previous visit.
    */
   useLayoutEffect(() => {
-    setState(arrived(fragment));
+    const next = arrived(fragment);
+
+    setState(next);
+    setPartial(isPartial(fragment) ? next.tree : undefined);
     resetBoxes();
   }, [fragment]);
 
@@ -675,6 +684,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 `${LIST.format(unknown.map((name) => `\`${name}\``))}, so it can't be copied. Save ` +
                 `${unknown.length === 1 ? 'one' : 'them'} under that name, or take ${unknown.length === 1 ? 'it' : 'them'} out.`,
             )}
+          </p>
+
+          <p class="caveat" hidden={state.tree !== partial}>
+            Part of this link could not be read.
           </p>
 
           <p class="help" hidden={!asSpecies}>
