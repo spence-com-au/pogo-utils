@@ -9,7 +9,7 @@ import { treeOf } from '../testing/search.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { judging } from './judge.js';
 import { resultsOf } from './results.js';
-import { standIn, standInBySlices, standInSteps } from './stand-in.js';
+import { goesByAge, standIn, standInBySlices, standInSteps } from './stand-in.js';
 import { expect, test } from 'vitest';
 
 /** The Pokémon a typed search finds, failing loudly where it leaves any unsure. */
@@ -67,6 +67,18 @@ test('CP, HP and age are taken only where nothing that lasts will do', () => {
     const by = judging({ rows, data: DATA, now: NOW });
 
     expect(written(term, rows, by)).toBe(`25&${term}`);
+  }
+});
+
+test('a search with an `age` span goes by age, wherever in it the span is, and any other does not', () => {
+  for (const [query, ages] of [
+    ['age3', true],
+    ['25&costume&age-9', true],
+    ['costume&25,age3-9', true],
+    ['25&costume', false],
+    ['25&cp764&hp60', false],
+  ] as const) {
+    expect(goesByAge(treeOf(query)), query).toBe(ages);
   }
 });
 

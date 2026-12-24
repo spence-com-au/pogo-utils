@@ -36,7 +36,7 @@ import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import { cardLabel, foundAgain, movesOf, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
 import { cloudsOver, resultsOf, shownName, sorted, sprites } from '../search/results.js';
-import { standInBySlices, type Judge } from '../search/stand-in.js';
+import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import {
   falling,
   GROUP_FIELDS,
@@ -661,7 +661,7 @@ function Sorting({
  * What it found, or is still working out, goes once the Pokémon found change.
  */
 function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: readonly Row[]; judge: Judge }) {
-  const [found, setFound] = useState<{ query: string | null; copied: boolean } | null>(null);
+  const [found, setFound] = useState<{ search: StandIn | null; copied: boolean } | null>(null);
 
   // The search being worked out, and how far it has got once it has taken longer than a slice.
   const [busy, setBusy] = useState(false);
@@ -701,8 +701,8 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
   }, [found]);
 
   async function copy() {
-    if (found !== null && found.query !== null) {
-      setFound({ query: found.query, copied: await copyText(found.query) });
+    if (found !== null && found.search !== null) {
+      setFound({ search: found.search, copied: await copyText(found.search.query) });
 
       return;
     }
@@ -713,14 +713,13 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
 
     const controller = new AbortController();
     const { signal } = controller;
-    const sliced = standInBySlices(rows, matches, judge, { onShare: setShare, signal });
-    const query = sliced.then((one) => one?.query ?? null);
+    const search = standInBySlices(rows, matches, judge, { onShare: setShare, signal });
 
     working.current = controller;
     setBusy(true);
 
     // The clipboard is asked at once, while the press is fresh, and given the search when it lands.
-    const copied = await copyWhenReady(query);
+    const copied = await copyWhenReady(search.then((one) => one?.query ?? null));
 
     if (signal.aborted) {
       return;
@@ -731,13 +730,13 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
     setShare(null);
 
     try {
-      setFound({ query: await query, copied });
+      setFound({ search: await search, copied });
     } catch (error) {
       console.error(`stand-in: ${said(error)}`);
     }
   }
 
-  if (found?.query === null) {
+  if (found?.search === null) {
     return <p class="stand-in">No search in the game finds exactly these Pokémon.</p>;
   }
 
@@ -753,15 +752,17 @@ function StandInCopy({ rows, matches, judge }: { rows: readonly Row[]; matches: 
       {found !== null && (
         <>
           <span>
-            {found.copied ? 'Copied.' : `${copyHint(navigator)}.`} It finds these Pokémon while your storage matches
-            this export.
+            {found.copied ? 'Copied.' : `${copyHint(navigator)}.`}{' '}
+            {goesByAge(found.search.tree)
+              ? 'It goes by how long ago each was caught, so use it now and copy it again later.'
+              : 'It finds these Pokémon while your storage matches this export.'}
           </span>
           <details ref={foldRef}>
             <summary>Show the search</summary>
             <textarea
               ref={boxRef}
               aria-label="Search for these"
-              value={found.query}
+              value={found.search.query}
               rows={8}
               readOnly
               spellcheck={false}
