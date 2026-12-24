@@ -14,6 +14,7 @@
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { costumeTitle } from './costumes.js';
 import { compare, sorted, withForm } from './results.js';
 import type { GroupField, SortKey } from './view.js';
 
@@ -70,7 +71,8 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
   /*
    * Null is a costume the game data has no name for, the empty list none worn, and more than one name a costume the
    * export numbered past the vended `costumes` table: every costume the species could be wearing, which is a group of
-   * its own, apart from each one it might be, so a count never claims a Pokémon it is not sure of.
+   * its own, apart from each one it might be, so a count never claims a Pokémon it is not sure of. Grouped by title,
+   * as the game master calls one costume `Halloween 2026` on Pikachu and `Halloween 2026 01` on Zubat.
    */
   costume: (row) => {
     if (row.costume === null) {
@@ -81,9 +83,12 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
       return ordinary('No costume');
     }
 
-    const names = row.costume.toSorted((one, two) => one.localeCompare(two));
+    const titles = row.costume.map(costumeTitle).toSorted((one, two) => one.localeCompare(two));
 
-    return { key: names.join('\n'), word: names.length > FEW ? unknown('costume').word : said(EITHER.format(names)) };
+    return {
+      key: titles.join('\n'),
+      word: titles.length > FEW ? unknown('costume').word : said(EITHER.format(titles)),
+    };
   },
 
   shiny: (row) => flag(row.shiny, 'Shiny', 'Not shiny'),

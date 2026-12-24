@@ -400,11 +400,12 @@ and for `costume(…)`, `form(…)`, `nickname(…)`, `tag(…)`, `event(…)` a
 on the most Pokémon first. With no export open, `costume(…)` and `form(…)` are offered the names in the game master,
 fetched once the box opens, and `ball(…)` every ball; nicknames, tags and events wait for an export. The rest of the
 query narrows them where it asks for a species, a form, a costume, a family or a dex number, so `pikachu & costume(` is
-offered Pikachu's costumes; a part the game master cannot answer, such as `shiny`, narrows nothing. An event is offered
-by the game's own key for it with its underscores as spaces, as in `community day snivy event name`, since the game's
-English names cover only the older events. An atom with nothing to offer, such as `iv(…)`, says what goes there instead.
-An empty atom is not refused while the caret is still between its brackets, so taking an atom's row leaves time to type
-its value.
+offered Pikachu's costumes; a part the game master cannot answer, such as `shiny`, narrows nothing. A costume is offered
+by its title from [`src/search/costumes.ts`](src/search/costumes.ts), as `Clone` for the game master's `Copy 2019`,
+which is what the results show too, and `costume(…)` finds it by either name. An event is offered by the game's own key
+for it with its underscores as spaces, as in `community day snivy event name`, since the game's English names cover only
+the older events. An atom with nothing to offer, such as `iv(…)`, says what goes there instead. An empty atom is not
+refused while the caret is still between its brackets, so taking an atom's row leaves time to type its value.
 
 The `?` beside Copy and Save opens **How to write a search**, [`src/pages/search-help.tsx`](src/pages/search-help.tsx):
 the operators, the spans, the `+ @ # < >` marks and what a bare word matches, then every atom in `ATOMS` with its
@@ -436,7 +437,7 @@ both sides of that line.
 **The box reads a superset of the game's syntax.** Every query the game takes means the same here, with the one
 exception above: a name holding brackets is read as grouping, or as an atom, and matches no species. An atom is a
 function from [`src/search/atoms.ts`](src/search/atoms.ts) written `name(value)`, the name touching its bracket —
-`costume(gofest 2026)`, `form(alola)` — and asks the export what in-game search cannot spell; a `(` anywhere else still
+`costume(go fest 2026)`, `form(alola)` — and asks the export what in-game search cannot spell; a `(` anywhere else still
 groups. An atom holds one value, so `, & | ! ; :` inside one is refused with the outside form suggested, as in
 `costume(a),costume(b)`, and _and_, _or_ and _not_ stay outside the brackets. An empty atom is refused, but for
 `nickname()`, which is any nickname, so `!nickname()` finds the Pokémon never given one. Each atom reads its value as a

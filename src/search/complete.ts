@@ -21,6 +21,7 @@
  */
 
 import { ATOMS, inLine, quoted, type Answer } from './atoms.js';
+import { costumeSpellings, costumeTitle } from './costumes.js';
 import { among, folded, starts, text as textNeedle } from './kinds.js';
 import { eventTitle } from './events.js';
 import { referredViews, type Views } from './filters.js';
@@ -515,7 +516,7 @@ const alphabetical = (names: readonly string[]) =>
 
 /** What an export holds for the atoms that look for a name. */
 export const ownedBy = (rows: readonly Row[]): Owned => ({
-  costume: tally(rows.flatMap((row) => row.costume ?? [])),
+  costume: tally(rows.flatMap((row) => (row.costume ?? []).map(costumeTitle))),
   form: tally(rows.flatMap((row) => (row.form === null ? [] : [row.form]))),
   nickname: tally(rows.flatMap((row) => (row.nickname ? [row.nickname] : []))),
   tag: tally(rows.flatMap((row) => row.tags)),
@@ -681,7 +682,7 @@ function allowing(rest: Node, guises: readonly Guise[]) {
       case 'form':
         return among(needle(), guise.form === null ? [] : [guise.form], exact !== null);
       case 'costume':
-        return among(needle(), guise.costume === null ? [] : [guise.costume], exact !== null);
+        return among(needle(), guise.costume === null ? [] : [costumeSpellings(guise.costume)], exact !== null);
 
       case 'family': {
         const kin = exact === null ? byName(`+${node.value}`, guise) : familyNamed(exact, guise);
@@ -728,7 +729,7 @@ export function possible(data: GameData | null, rest: Node | null = null): Owned
   const species = distinct(kept.map((guise) => guise.species)).map(({ name }) => name);
 
   return {
-    costume: alphabetical(kept.flatMap(({ costume }) => costume ?? [])),
+    costume: alphabetical(kept.flatMap(({ costume }) => (costume === null ? [] : [costumeTitle(costume)]))),
     form: alphabetical(kept.flatMap(({ form }) => form ?? [])),
     ball: distinct(Object.values(BALLS)).map(({ name }) => name),
     background: alphabetical(Object.values(data?.backgroundNames ?? {})),

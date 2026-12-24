@@ -92,15 +92,21 @@ export function same(name: string, typed: string) {
 /**
  * Whether a needle is in the names a row could have, or with `exact` is the whole of one. A row names several where
  * the export does not settle which one it is, so this is yes when every one holds the needle, no when none does and
- * unsure when only some do. No names at all is no, and null is a row that cannot say.
+ * unsure when only some do. No names at all is no, and null is a row that cannot say. A name with more than one
+ * spelling is the list of them, and holds the needle when any of them does.
  */
-export function among(needle: string, names: readonly string[] | null, exact = false): boolean | null {
+export function among(
+  needle: string,
+  names: readonly (string | readonly string[])[] | null,
+  exact = false,
+): boolean | null {
   if (names === null) {
     return null;
   }
 
   // A whole name is compared as `same` compares one, without its spaces: the Search box writes `Bob&Al` as `Bob Al`.
-  const hits = names.filter((name) => (exact ? same(name, needle) : folded(name).includes(needle))).length;
+  const holding = (name: string) => (exact ? same(name, needle) : folded(name).includes(needle));
+  const hits = names.filter((name) => [name].flat().some(holding)).length;
 
   return hits === 0 ? false : hits === names.length ? true : null;
 }
