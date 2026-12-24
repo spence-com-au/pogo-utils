@@ -195,7 +195,9 @@ test('the events source leaves the release stores alone', () => {
   expect(acknowledged(pgsharpReleaseStore)).toBe('1.0');
 });
 
-/** A store whose files are answered by `answer`, by the order they are asked for: the event feed, then the repo's. */
+/**
+ * A store whose files are answered by `answer`, by the order they are asked for: the event feed, then the local events.
+ */
 const storeOf = (answer: (file: number) => Promise<[]>) => {
   let asked = 0;
 
