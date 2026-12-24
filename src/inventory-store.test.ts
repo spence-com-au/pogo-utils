@@ -660,6 +660,26 @@ test('the latest read is kept, and the next visit parses it again with when it w
   expect(next.readAt).toBe(store.readAt);
 });
 
+test('the day the export was written lands with its rows, comes back next visit and goes with a clear', async () => {
+  mocks.parseSnapshot.mockReturnValue({ time: '2026-11-23 10:00:00 AEDT' });
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+
+  expect(store.exportedOn).toEqual(new Date(2026, 10, 23));
+  expect((await kept([{ dex: 25 }])).exportedOn).toEqual(new Date(2026, 10, 23));
+
+  // The next export has no `time`, so the day of the one before it does not stay beside its rows.
+  mocks.parseSnapshot.mockReturnValue({});
+  await store.open(new Blob(['an export with no time']));
+  expect(store.exportedOn).toBeNull();
+
+  mocks.parseSnapshot.mockReturnValue({ time: '2026-11-23 10:00:00 AEDT' });
+  await store.open(new Blob(['the export']));
+  await store.clear();
+  expect(store.exportedOn).toBeNull();
+});
+
 test('an opened export is kept the same way', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the opened export']));
@@ -803,15 +823,15 @@ test('a kept export is parsed in a Worker, and the rows it answers with land', a
     },
   );
 
-  mocks.parseSnapshot.mockReset().mockReturnValue({ account: { name: '0xNULL' } });
+  mocks.parseSnapshot.mockReset().mockReturnValue({ account: { name: '0xNULL' }, time: '2026-11-23 10:00:00 AEDT' });
 
   const next = new InventoryStore(new PhoneStore());
   await next.restore();
 
-  expect(answered).toHaveBeenCalledExactlyOnceWith({ rows: [{ dex: 25 }], trainer: { name: '0xNULL' } });
+  const read = { rows: [{ dex: 25 }], trainer: { name: '0xNULL' }, exportedOn: new Date(2026, 10, 23) };
+  expect(answered).toHaveBeenCalledExactlyOnceWith(read);
   expect(mocks.parseSnapshot, 'once, in the Worker').toHaveBeenCalledExactlyOnceWith('the export');
-  expect(next.rows).toStrictEqual([{ dex: 25 }]);
-  expect(next.trainer).toStrictEqual({ name: '0xNULL' });
+  expect({ rows: next.rows, trainer: next.trainer, exportedOn: next.exportedOn }).toStrictEqual(read);
   expect(terminate).toHaveBeenCalledOnce();
 });
 

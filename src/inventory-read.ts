@@ -10,20 +10,21 @@ import type { Phone } from './core/browser/webusb.js';
 import { type GameData } from './core/game-master.mts';
 import { said } from './errors.js';
 import { readExport, unreadExport } from './tools/inventory/pgstats.mts';
-import { parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } from './tools/inventory/snapshot.mts';
+import { exportedOn, parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } from './tools/inventory/snapshot.mts';
 
 /**
- * The rows an export holds, the trainer it belongs to, and the export itself kept to parse again on the next visit; or
- * why there are none. The trainer is null for an export older than the `account` block or one whose block names no
- * trainer.
+ * The rows an export holds, the trainer it belongs to, the day PGSharp wrote it and the export itself kept to parse
+ * again on the next visit; or why there are none. The trainer is null for an export older than the `account` block or
+ * one whose block names no trainer, and the day for one whose `time` is missing or not a date.
  */
-export type Result = { rows: readonly Row[]; trainer: Trainer | null; text: string } | { reason: string };
+export type Result =
+  { rows: readonly Row[]; trainer: Trainer | null; exportedOn: Date | null; text: string } | { reason: string };
 
-/** The rows and the trainer the export's `text` holds, read against the game master `data`. */
+/** The rows, the trainer and the day the export's `text` holds, read against the game master `data`. */
 function parse(text: string, data: GameData) {
   const snapshot = parseSnapshot(text);
 
-  return { rows: rowsOf(snapshot, data), trainer: trainerOf(snapshot) };
+  return { rows: rowsOf(snapshot, data), trainer: trainerOf(snapshot), exportedOn: exportedOn(snapshot) };
 }
 
 type Asked = Parameters<typeof parse>;
@@ -55,7 +56,7 @@ async function parseInWorker(...asked: Asked): Promise<Parsed> {
   }
 }
 
-/** The export's `text` parsed to rows and a trainer, or why it could not be. */
+/** The export's `text` parsed to rows, a trainer and the day it was written, or why it could not be. */
 export async function textRows(text: string): Promise<Result> {
   try {
     const data = await gameData();

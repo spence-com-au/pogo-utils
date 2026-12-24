@@ -12,6 +12,7 @@
 import {
   BALLS,
   ORIGINS,
+  exportedOn,
   parseSnapshot,
   rowsOf,
   trainerOf,
@@ -621,6 +622,21 @@ test('the trainer comes off the account block, and is null where the export leav
   // An empty name is nothing answered, not a nameless trainer, since the export only reaches this once a sign-in has.
   expect(trainerOf({ ...SNAPSHOT, account: { name: '' } })).toBeNull();
   expect(trainerOf({ ...SNAPSHOT, account: {} })).toBeNull();
+});
+
+test('the day of the export comes off the front of its time, and is null where that is missing or not a date', () => {
+  // `Date` does not know the zone name, and in UTC this is still the 3rd.
+  expect(exportedOn({ ...SNAPSHOT, time: '2026-12-04 09:53:26 AEDT' })).toEqual(new Date(2026, 11, 4));
+  expect(exportedOn({ ...SNAPSHOT, time: '2026-12-04' })).toEqual(new Date(2026, 11, 4));
+
+  expect(exportedOn(SNAPSHOT)).toBeNull();
+
+  for (const time of ['', 'yesterday', '4 December 2026', '2026-13-04 09:53:26', '2026-02-30 09:53:26', '0001-01-01']) {
+    expect(exportedOn({ ...SNAPSHOT, time }), time).toBeNull();
+  }
+
+  // Unpinned by the schema, so a release that retypes it still reaches here.
+  expect(exportedOn({ ...SNAPSHOT, time: 1_796_338_406 as unknown as string })).toBeNull();
 });
 
 test('parseSnapshot keeps the ids as strings whatever their length and leaves other numbers alone', () => {
