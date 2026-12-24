@@ -14,17 +14,51 @@ import { ownedBy, possible } from '../search/complete.js';
 import { judging } from '../search/judge.js';
 
 /**
+ * How old the judge may grow before another takes its place, in milliseconds. `age` counts whole days, so an hour is
+ * near enough, and no less: another judge is another list of matches, for which the results throw away the stand-in
+ * search the reader copied and may be coming back from the game to copy again.
+ */
+const STALE = 60 * 60 * 1000;
+
+/**
  * The export's Pokémon, the game data it was read against and the judge over them.
  *
  * The game data is fetched once by the read and so answered from memory here, and the judge is what the results are
  * found by: inside an atom's brackets the box offers the names on the Pokémon the rest of the query finds. With no
  * export open it is fetched once the box is opened instead, for the costumes and forms the box offers in place of the
  * export's.
+ *
+ * The judge goes by the time it was made, which `age` counts back from, so a page left open makes another once it is
+ * `STALE`: as the page comes back into view, or on a timer where it never left it.
  */
 export function useExport(editing: boolean) {
   const { rows } = useInventory();
   const [data, setData] = useState<GameData | null>(null);
   const held = rows !== null;
+
+  /**
+   * How many judges have been made for their age, and when the last was made. The time is read as each is made rather
+   * than kept in the state: an export read again since would be judged by a time before its newest Pokémon were caught.
+   */
+  const [renewals, setRenewals] = useState(0);
+  const madeRef = useRef(0);
+
+  useEffect(() => {
+    const renew = () => {
+      if (!document.hidden && Date.now() - madeRef.current >= STALE) {
+        setRenewals((count) => count + 1);
+      }
+    };
+
+    const timer = setInterval(renew, STALE);
+
+    document.addEventListener('visibilitychange', renew);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', renew);
+    };
+  }, []);
 
   useEffect(() => {
     if (held || editing) {
@@ -45,7 +79,15 @@ export function useExport(editing: boolean) {
      */
     owned: useMemo(() => (rows === null ? possible(data) : ownedBy(rows)), [rows, data]),
 
-    judge: useMemo(() => (rows && data ? judging({ rows, data, now: Date.now() }) : null), [rows, data]),
+    judge: useMemo(() => {
+      if (rows === null || data === null) {
+        return null;
+      }
+
+      madeRef.current = Date.now();
+
+      return judging({ rows, data, now: madeRef.current });
+    }, [rows, data, renewals]),
   };
 }
 
