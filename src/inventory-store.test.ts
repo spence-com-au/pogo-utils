@@ -799,6 +799,116 @@ test('a restore that parses clears what an earlier one said', async () => {
   expect(next.status).toStrictEqual({ state: 'idle' });
 });
 
+test('a restore that fails on the game master says the kept export went unread, and another try reads it', async () => {
+  await new InventoryStore(phones).open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.gameData.mockRejectedValue(new Error('Failed to fetch'));
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+  expect(next.rows).toBeNull();
+  expect(next.unread).toBe('failed');
+
+  await next.retry();
+  expect(next.unread).toBe('failed');
+  expect(next.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Failed to fetch' });
+
+  mocks.gameData.mockResolvedValue({});
+  await next.retry();
+
+  expect(next.rows).toStrictEqual([{ dex: 25 }]);
+  expect(next.unread).toBeNull();
+  expect(next.status).toStrictEqual({ state: 'idle' });
+});
+
+test('a failed read of a newer export says the kept one went unread too, and another try keeps its reason', async () => {
+  await new InventoryStore(phones).open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.gameData.mockRejectedValue(new Error('Failed to fetch'));
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.open(new Blob(['a newer export']));
+  await vi.waitFor(() => expect(next.unread).toBe('failed'));
+  const { status } = next;
+
+  await next.retry();
+  expect(next.status).toBe(status);
+
+  mocks.gameData.mockResolvedValue({});
+  await next.retry();
+
+  expect(next.rows).toStrictEqual([{ dex: 25 }]);
+  expect(next.unread).toBeNull();
+});
+
+test('a kept export that does not parse is not tried again, and a Forget or a good read is the end of it', async () => {
+  await new InventoryStore(phones).open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.parseSnapshot.mockImplementation(() => {
+    throw new Error('Unexpected token');
+  });
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+  expect(next.unread).toBe('corrupt');
+
+  mocks.parseSnapshot.mockReturnValue({});
+  await next.retry();
+  expect(next.rows).toBeNull();
+
+  await next.open(new Blob(['a good export']));
+  expect(next.unread).toBeNull();
+
+  mocks.gameData.mockRejectedValue(new Error('Failed to fetch'));
+
+  const last = new InventoryStore(new PhoneStore());
+  await last.restore();
+  expect(last.unread).toBe('failed');
+
+  await last.clear();
+  expect(last.unread).toBeNull();
+});
+
+test('another try leaves a read under way to finish', async () => {
+  await new InventoryStore(phones).open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.gameData.mockRejectedValue(new Error('Failed to fetch'));
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+
+  const { shell, release } = held();
+  const { asked, phone: device } = phone(shell);
+  const reading = next.read(device);
+  await reached(asked);
+
+  await next.retry();
+  expect(next.status).toStrictEqual({ state: 'reading' });
+
+  mocks.gameData.mockResolvedValue({});
+  release('the export');
+  await reading;
+  expect(next.rows).toStrictEqual([{ dex: 25 }]);
+});
+
+test('a phone read that fails with nothing kept leaves no export unread', async () => {
+  const store = new InventoryStore(phones);
+  await phones.hold(
+    phone(async () => {
+      throw new Error('cat: No such file or directory');
+    }).phone,
+  );
+  await landed(store);
+  await store.restore();
+
+  expect(store.status.state).toBe('failed');
+  expect(store.unread).toBeNull();
+});
+
 test('a kept export is parsed in a Worker, and the rows it answers with land', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the export']));

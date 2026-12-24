@@ -756,21 +756,31 @@ const offeredFor = (atom: string, owned: Owned) =>
 const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
 
 /**
- * Whether the atom's value written as `name` finds names besides it among `names`, which is when the row it is taken
- * from wants an exact one beside it: `form(a)` finds every form with an `a` in it, where `form(halloween 2017)` finds
- * the one costume and so needs no `"Halloween 2017"` under it. Read as `atoms.ts` reads the value, which looks for an
- * event with the spaces and underscores folded out, here among the event titles offered for the keys.
+ * A check of whether the atom's value written as one of `names` finds others among them, which is when the row it is
+ * taken from wants an exact one beside it: `form(a)` finds every form with an `a` in it, where `form(halloween 2017)`
+ * finds the one costume and so needs no `"Halloween 2017"` under it. Read as `atoms.ts` reads the value, which looks
+ * for an event with the spaces and underscores folded out, here among the event titles offered for the keys.
+ *
+ * Most species find no other, so the check walks all thousand of them for each row offered, on every key typed. The
+ * names are therefore folded once, ahead of the checks, and `sameValue`, which is slower still, is asked only of a name
+ * the value finds.
  */
-function findsMore(atom: string, name: string, names: readonly string[]) {
-  const finds = BY_START.has(atom)
-    ? (other: string) => starts(other, name)
-    : atom === 'event'
-      ? (other: string) => fold(other).includes(fold(name))
-      : atom === 'form'
-        ? (other: string) => inForm(folded(name), other)
-        : (other: string) => folded(other).includes(folded(name));
+function findingMore(atom: string, names: readonly string[]) {
+  const byStart = BY_START.has(atom);
+  const folds = byStart || atom === 'event' ? fold : folded;
+  const all = names.map((name) => ({ name, texts: (atom === 'form' ? spellingsOf(name) : [name]).map(folds) }));
 
-  return names.some((other) => sameValue(other) !== sameValue(name) && finds(other));
+  return (name: string) => {
+    const asked = folds(name);
+    const value = sameValue(name);
+
+    const finds = (other: (typeof all)[number]) =>
+      byStart && asked === ''
+        ? starts(other.name, name)
+        : other.texts.some((text) => (byStart ? text.startsWith(asked) : text.includes(asked)));
+
+    return all.some((other) => finds(other) && sameValue(other.name) !== value);
+  };
 }
 
 /**
@@ -789,6 +799,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const quoting = /^["“”]/u.test(typed);
   const names = offeredFor(word.atom, owned);
   const wantsExact = ATOMS.get(word.atom)?.exact === true && word.atom !== 'filter';
+  const findsMore = findingMore(word.atom, names);
 
   const row = (value: string, label: string, help?: string): Completion => ({
     writes: word.closed ? value : `${value})`,
@@ -823,7 +834,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
         return wantsExact ? [exact] : [];
       }
 
-      return wantsExact && findsMore(word.atom, name, names) ? [row(value, name), exact] : [row(value, name)];
+      return wantsExact && findsMore(name) ? [row(value, name), exact] : [row(value, name)];
     });
 }
 

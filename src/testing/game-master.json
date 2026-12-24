@@ -42362,9 +42362,9 @@
     "268": "LATAM 4 2026",
     "269": "LATAM 5 2026",
     "270": "Taipei Flower Festival 2026",
-    "271": "Tokmun Stamp 1",
-    "272": "Tokmun Stamp 2",
-    "273": "Tokmun Stamp 3",
+    "271": "Shinagawa Tokyo Stamp Rally",
+    "272": "Koto Tokyo Stamp Rally",
+    "273": "Minato Tokyo Stamp Rally",
     "274": "CR 2026",
     "275": "10th Anniversary 2026",
     "276": "World Championships Special 2026",
@@ -42403,24 +42403,24 @@
     "309": "Japan Red 2026",
     "310": "Japan Green 2026",
     "311": "Japan Blue 2026",
-    "312": "Japan Stamp Rally 1",
-    "313": "Japan Stamp Rally 2",
-    "314": "Japan Stamp Rally 3",
-    "315": "Japan Stamp Rally 4",
-    "316": "Japan Stamp Rally 5",
-    "317": "Japan Stamp Rally 6",
-    "318": "Japan Stamp Rally 7",
-    "319": "Japan Stamp Rally 8",
-    "320": "Japan Stamp Rally 9",
-    "321": "Japan Stamp Rally 10",
-    "322": "Japan Stamp Rally 11",
-    "323": "Japan Stamp Rally 12",
-    "324": "Japan Stamp Rally 13",
-    "325": "Japan Stamp Rally 14",
-    "326": "Japan Stamp Rally 15",
-    "327": "Japan Stamp Rally 16",
-    "328": "Japan Stamp Rally 17",
-    "329": "Japan Stamp Rally 18",
+    "312": "Sapporo Pokémon Center Stamp Rally",
+    "313": "Tohoku Pokémon Center Stamp Rally",
+    "314": "Tokyo DX Pokémon Center Stamp Rally",
+    "315": "Mega Tokyo Pokémon Center Stamp Rally",
+    "316": "Shibuya Pokémon Center Stamp Rally",
+    "317": "Skytree Town Pokémon Center Stamp Rally",
+    "318": "Tokyo Bay Pokémon Center Stamp Rally",
+    "319": "Yokohama Pokémon Center Stamp Rally",
+    "320": "Nagoya Pokémon Center Stamp Rally",
+    "321": "Kanazawa Pokémon Center Stamp Rally",
+    "322": "Kyoto Pokémon Center Stamp Rally",
+    "323": "Osaka DX Pokémon Center Stamp Rally",
+    "324": "Osaka Pokémon Center Stamp Rally",
+    "325": "Hiroshima Pokémon Center Stamp Rally",
+    "326": "Kagawa Pokémon Center Stamp Rally",
+    "327": "Fukuoka Pokémon Center Stamp Rally",
+    "328": "Okinawa Pokémon Center Stamp Rally",
+    "329": "Pokémon GO Lab Stamp Rally",
     "330": "Japan Stamp Rally 19",
     "331": "Global Mega 2 2026",
     "332": "San Francisco World Championships 2026",
@@ -42499,12 +42499,12 @@
     "407": "10th Anniversary 2026 (#407)",
     "408": "Pokémon 30th Anniversary IND",
     "409": "Pokémon 30th Anniversary IN",
-    "410": "EMEA Museum 1",
-    "411": "EMEA Museum 2",
-    "412": "EMEA Museum 3",
-    "413": "EMEA Museum 4",
-    "414": "EMEA Museum 5",
-    "415": "EMEA Museum 6",
+    "410": "Space Expo Noordwijk ESA",
+    "411": "Deutsches Museum Nuremberg ESA",
+    "412": "Science Museum London ESA",
+    "413": "Euro Space Center Transinne ESA",
+    "414": "Museu de les Ciències València ESA",
+    "415": "Cité de l’espace Toulouse ESA",
     "416": "Comic Con Malaga 2026",
     "417": "FC Seoul 2026",
     "418": "GO Wild Area Sendai 2026",
@@ -43928,6 +43928,540 @@
     "849": { "icon": "pm849.fGIGANTAMAX.icon.png", "shiny": "pm849.fGIGANTAMAX.s.icon.png" },
     "861": { "icon": "pm861.fGIGANTAMAX.icon.png", "shiny": "pm861.fGIGANTAMAX.s.icon.png" },
     "884": { "icon": "pm884.fGIGANTAMAX.icon.png", "shiny": "pm884.fGIGANTAMAX.s.icon.png" }
+  },
+  "femaleIcons": {
+    "pm111.icon.png": { "icon": "pm111.g2.icon.png", "shiny": "pm111.g2.s.icon.png" },
+    "pm112.icon.png": { "icon": "pm112.g2.icon.png", "shiny": "pm112.g2.s.icon.png" },
+    "pm118.icon.png": { "icon": "pm118.g2.icon.png", "shiny": "pm118.g2.s.icon.png" },
+    "pm119.icon.png": { "icon": "pm119.g2.icon.png", "shiny": "pm119.g2.s.icon.png" },
+    "pm12.cFASHION_2021_NOEVOLVE.icon.png": {
+      "icon": "pm12.cFASHION_2021_NOEVOLVE.g2.icon.png",
+      "shiny": "pm12.cFASHION_2021_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm12.icon.png": { "icon": "pm12.g2.icon.png", "shiny": "pm12.g2.s.icon.png" },
+    "pm123.icon.png": { "icon": "pm123.g2.icon.png", "shiny": "pm123.g2.s.icon.png" },
+    "pm129.icon.png": { "icon": "pm129.g2.icon.png", "shiny": "pm129.g2.s.icon.png" },
+    "pm130.icon.png": { "icon": "pm130.g2.icon.png", "shiny": "pm130.g2.s.icon.png" },
+    "pm133.cHOLIDAY_2022.icon.png": {
+      "icon": "pm133.cHOLIDAY_2022.g2.icon.png",
+      "shiny": "pm133.cHOLIDAY_2022.g2.s.icon.png"
+    },
+    "pm133.cJAN_2020_NOEVOLVE.icon.png": {
+      "icon": "pm133.cJAN_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm133.cJAN_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm133.cMay_2023.icon.png": { "icon": "pm133.cMAY_2023.g2.icon.png", "shiny": "pm133.cMAY_2023.g2.s.icon.png" },
+    "pm133.cNOVEMBER_2018.icon.png": {
+      "icon": "pm133.cNOVEMBER_2018.g2.icon.png",
+      "shiny": "pm133.cNOVEMBER_2018.g2.s.icon.png"
+    },
+    "pm133.cSPRING_2023.icon.png": {
+      "icon": "pm133.cSPRING_2023.g2.icon.png",
+      "shiny": "pm133.cSPRING_2023.g2.s.icon.png"
+    },
+    "pm133.fGOFEST_2024_MTIARA.icon.png": {
+      "icon": "pm133.fGOFEST_2024_MTIARA.g2.icon.png",
+      "shiny": "pm133.fGOFEST_2024_MTIARA.g2.s.icon.png"
+    },
+    "pm133.fGOFEST_2024_STIARA.icon.png": {
+      "icon": "pm133.fGOFEST_2024_STIARA.g2.icon.png",
+      "shiny": "pm133.fGOFEST_2024_STIARA.g2.s.icon.png"
+    },
+    "pm133.icon.png": { "icon": "pm133.g2.icon.png", "shiny": "pm133.g2.s.icon.png" },
+    "pm154.icon.png": { "icon": "pm154.g2.icon.png", "shiny": "pm154.g2.s.icon.png" },
+    "pm165.icon.png": { "icon": "pm165.g2.icon.png", "shiny": "pm165.g2.s.icon.png" },
+    "pm166.icon.png": { "icon": "pm166.g2.icon.png", "shiny": "pm166.g2.s.icon.png" },
+    "pm178.icon.png": { "icon": "pm178.g2.icon.png", "shiny": "pm178.g2.s.icon.png" },
+    "pm185.fWINTER_2025.icon.png": {
+      "icon": "pm185.fWINTER_2025.g2.icon.png",
+      "shiny": "pm185.fWINTER_2025.g2.s.icon.png"
+    },
+    "pm185.icon.png": { "icon": "pm185.g2.icon.png", "shiny": "pm185.g2.s.icon.png" },
+    "pm186.icon.png": { "icon": "pm186.g2.icon.png", "shiny": "pm186.g2.s.icon.png" },
+    "pm19.icon.png": { "icon": "pm19.g2.icon.png", "shiny": "pm19.g2.s.icon.png" },
+    "pm190.icon.png": { "icon": "pm190.g2.icon.png", "shiny": "pm190.g2.s.icon.png" },
+    "pm194.cFALL_2023.icon.png": { "icon": "pm194.cFALL_2023.g2.icon.png", "shiny": "pm194.cFALL_2023.g2.s.icon.png" },
+    "pm194.icon.png": { "icon": "pm194.g2.icon.png", "shiny": "pm194.g2.s.icon.png" },
+    "pm195.cFALL_2023.icon.png": { "icon": "pm195.cFALL_2023.g2.icon.png", "shiny": "pm195.cFALL_2023.g2.s.icon.png" },
+    "pm195.icon.png": { "icon": "pm195.g2.icon.png", "shiny": "pm195.g2.s.icon.png" },
+    "pm198.icon.png": { "icon": "pm198.g2.icon.png", "shiny": "pm198.g2.s.icon.png" },
+    "pm20.cJAN_2020_NOEVOLVE.icon.png": {
+      "icon": "pm20.cJAN_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm20.cJAN_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm20.icon.png": { "icon": "pm20.g2.icon.png", "shiny": "pm20.g2.s.icon.png" },
+    "pm202.cJAN_2020_NOEVOLVE.icon.png": {
+      "icon": "pm202.cJAN_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm202.cJAN_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm202.icon.png": { "icon": "pm202.g2.icon.png", "shiny": "pm202.g2.s.icon.png" },
+    "pm203.icon.png": { "icon": "pm203.g2.icon.png", "shiny": "pm203.g2.s.icon.png" },
+    "pm207.icon.png": { "icon": "pm207.g2.icon.png", "shiny": "pm207.g2.s.icon.png" },
+    "pm208.icon.png": { "icon": "pm208.g2.icon.png", "shiny": "pm208.g2.s.icon.png" },
+    "pm212.icon.png": { "icon": "pm212.g2.icon.png", "shiny": "pm212.g2.s.icon.png" },
+    "pm214.icon.png": { "icon": "pm214.g2.icon.png", "shiny": "pm214.g2.s.icon.png" },
+    "pm215.cFASHION_2021_NOEVOLVE.icon.png": {
+      "icon": "pm215.cFASHION_2021_NOEVOLVE.g2.icon.png",
+      "shiny": "pm215.cFASHION_2021_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm215.fHISUIAN.icon.png": { "icon": "pm215.fHISUIAN.g2.icon.png", "shiny": "pm215.fHISUIAN.g2.s.icon.png" },
+    "pm215.icon.png": { "icon": "pm215.g2.icon.png", "shiny": "pm215.g2.s.icon.png" },
+    "pm217.cHALLOWEEN_2025.icon.png": {
+      "icon": "pm217.cHALLOWEEN_2025.g2.icon.png",
+      "shiny": "pm217.cHALLOWEEN_2025.g2.s.icon.png"
+    },
+    "pm217.icon.png": { "icon": "pm217.g2.icon.png", "shiny": "pm217.g2.s.icon.png" },
+    "pm221.icon.png": { "icon": "pm221.g2.icon.png", "shiny": "pm221.g2.s.icon.png" },
+    "pm224.icon.png": { "icon": "pm224.g2.icon.png", "shiny": "pm224.g2.s.icon.png" },
+    "pm229.icon.png": { "icon": "pm229.g2.icon.png", "shiny": "pm229.g2.s.icon.png" },
+    "pm232.icon.png": { "icon": "pm232.g2.icon.png", "shiny": "pm232.g2.s.icon.png" },
+    "pm25.cANNIVERSARY.icon.png": {
+      "icon": "pm25.cANNIVERSARY.g2.icon.png",
+      "shiny": "pm25.cANNIVERSARY.g2.s.icon.png"
+    },
+    "pm25.cANNIVERSARY_2022_NOEVOLVE.icon.png": {
+      "icon": "pm25.cANNIVERSARY_2022_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cANNIVERSARY_2022_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cAPRIL_2020_NOEVOLVE.icon.png": {
+      "icon": "pm25.cAPRIL_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cAPRIL_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cCOSTUME_1.icon.png": { "icon": "pm25.cCOSTUME_1.g2.icon.png", "shiny": "pm25.cCOSTUME_1.g2.s.icon.png" },
+    "pm25.cCOSTUME_2.icon.png": { "icon": "pm25.cCOSTUME_2.g2.icon.png", "shiny": "pm25.cCOSTUME_2.g2.s.icon.png" },
+    "pm25.cFALL_2018.icon.png": { "icon": "pm25.cFALL_2018.g2.icon.png", "shiny": "pm25.cFALL_2018.g2.s.icon.png" },
+    "pm25.cFALL_2023_NOEVOLVE.icon.png": {
+      "icon": "pm25.cFALL_2023_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cFALL_2023_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cFEB_2019.icon.png": { "icon": "pm25.cFEB_2019.g2.icon.png", "shiny": "pm25.cFEB_2019.g2.s.icon.png" },
+    "pm25.cGOFEST_2021_NOEVOLVE.icon.png": {
+      "icon": "pm25.cGOFEST_2021_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cGOFEST_2021_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cGOFEST_2022_NOEVOLVE.icon.png": {
+      "icon": "pm25.cGOFEST_2022_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cGOFEST_2022_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cGOTOUR_2023_BANDANA.icon.png": {
+      "icon": "pm25.cGOTOUR_2023_BANDANA.g2.icon.png",
+      "shiny": "pm25.cGOTOUR_2023_BANDANA.g2.s.icon.png"
+    },
+    "pm25.cGOTOUR_2023_BANDANA_NOEVOLVE.icon.png": {
+      "icon": "pm25.cGOTOUR_2023_BANDANA_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cGOTOUR_2023_BANDANA_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cGOTOUR_2023_HAT.icon.png": {
+      "icon": "pm25.cGOTOUR_2023_HAT.g2.icon.png",
+      "shiny": "pm25.cGOTOUR_2023_HAT.g2.s.icon.png"
+    },
+    "pm25.cGOTOUR_2023_HAT_NOEVOLVE.icon.png": {
+      "icon": "pm25.cGOTOUR_2023_HAT_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cGOTOUR_2023_HAT_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cHALLOWEEN_2017.icon.png": {
+      "icon": "pm25.cHALLOWEEN_2017.g2.icon.png",
+      "shiny": "pm25.cHALLOWEEN_2017.g2.s.icon.png"
+    },
+    "pm25.cHALLOWEEN_2021_NOEVOLVE.icon.png": {
+      "icon": "pm25.cHALLOWEEN_2021_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cHALLOWEEN_2021_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cHOENN_2020_NOEVOLVE.icon.png": {
+      "icon": "pm25.cHOENN_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cHOENN_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cHOLIDAY_2016.icon.png": {
+      "icon": "pm25.cHOLIDAY_2016.g2.icon.png",
+      "shiny": "pm25.cHOLIDAY_2016.g2.s.icon.png"
+    },
+    "pm25.cHOLIDAY_2023.icon.png": {
+      "icon": "pm25.cHOLIDAY_2023.g2.icon.png",
+      "shiny": "pm25.cHOLIDAY_2023.g2.s.icon.png"
+    },
+    "pm25.cINDONESIA_2025_NOEVOLVE.icon.png": {
+      "icon": "pm25.cINDONESIA_2025_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cINDONESIA_2025_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cJAN_2020_NOEVOLVE.icon.png": {
+      "icon": "pm25.cJAN_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cJAN_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cJAN_2023_NOEVOLVE.icon.png": {
+      "icon": "pm25.cJAN_2023_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cJAN_2023_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cJOHTO_2020_NOEVOLVE.icon.png": {
+      "icon": "pm25.cJOHTO_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cJOHTO_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cKANTO_2020_NOEVOLVE.icon.png": {
+      "icon": "pm25.cKANTO_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cKANTO_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cMAY_2019_NOEVOLVE.icon.png": {
+      "icon": "pm25.cMAY_2019_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cMAY_2019_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cNOVEMBER_2018.icon.png": {
+      "icon": "pm25.cNOVEMBER_2018.g2.icon.png",
+      "shiny": "pm25.cNOVEMBER_2018.g2.s.icon.png"
+    },
+    "pm25.cONE_YEAR_ANNIVERSARY.icon.png": {
+      "icon": "pm25.cONE_YEAR_ANNIVERSARY.g2.icon.png",
+      "shiny": "pm25.cONE_YEAR_ANNIVERSARY.g2.s.icon.png"
+    },
+    "pm25.cPI.icon.png": { "icon": "pm25.cPI.g2.icon.png", "shiny": "pm25.cPI.g2.s.icon.png" },
+    "pm25.cSAFARI_2020_NOEVOLVE.icon.png": {
+      "icon": "pm25.cSAFARI_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cSAFARI_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cSINNOH_2020_NOEVOLVE.icon.png": {
+      "icon": "pm25.cSINNOH_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cSINNOH_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cSPRING_2023.icon.png": {
+      "icon": "pm25.cSPRING_2023.g2.icon.png",
+      "shiny": "pm25.cSPRING_2023.g2.s.icon.png"
+    },
+    "pm25.cSUMMER_2018.icon.png": {
+      "icon": "pm25.cSUMMER_2018.g2.icon.png",
+      "shiny": "pm25.cSUMMER_2018.g2.s.icon.png"
+    },
+    "pm25.cTCG_2022_NOEVOLVE.icon.png": {
+      "icon": "pm25.cTCG_2022_NOEVOLVE.g2.icon.png",
+      "shiny": "pm25.cTCG_2022_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm25.cWINTER_2018.icon.png": {
+      "icon": "pm25.cWINTER_2018.g2.icon.png",
+      "shiny": "pm25.cWINTER_2018.g2.s.icon.png"
+    },
+    "pm25.fADVENTURE_HAT_2020.icon.png": {
+      "icon": "pm25.fADVENTURE_HAT_2020.g2.icon.png",
+      "shiny": "pm25.fADVENTURE_HAT_2020.g2.s.icon.png"
+    },
+    "pm25.fANNIVERSARY_2026.icon.png": {
+      "icon": "pm25.fANNIVERSARY_2026.g2.icon.png",
+      "shiny": "pm25.fANNIVERSARY_2026.g2.s.icon.png"
+    },
+    "pm25.fANNIVERSARY_2026_MALAYSIA_01.icon.png": {
+      "icon": "pm25.fANNIVERSARY_2026_MALAYSIA_01.g2.icon.png",
+      "shiny": "pm25.fANNIVERSARY_2026_MALAYSIA_01.g2.s.icon.png"
+    },
+    "pm25.fANNIVERSARY_2026_PHILIPPINE_01.icon.png": {
+      "icon": "pm25.fANNIVERSARY_2026_PHILIPPINE_01.g2.icon.png",
+      "shiny": "pm25.fANNIVERSARY_2026_PHILIPPINE_01.g2.s.icon.png"
+    },
+    "pm25.fANNIVERSARY_2026_SINGAPORE_01.icon.png": {
+      "icon": "pm25.fANNIVERSARY_2026_SINGAPORE_01.g2.icon.png",
+      "shiny": "pm25.fANNIVERSARY_2026_SINGAPORE_01.g2.s.icon.png"
+    },
+    "pm25.fANNIVERSARY_2026_TAIWAN_01.icon.png": {
+      "icon": "pm25.fANNIVERSARY_2026_TAIWAN_01.g2.icon.png",
+      "shiny": "pm25.fANNIVERSARY_2026_TAIWAN_01.g2.s.icon.png"
+    },
+    "pm25.fANNIVERSARY_2026_THAILAND_01.icon.png": {
+      "icon": "pm25.fANNIVERSARY_2026_THAILAND_01.g2.icon.png",
+      "shiny": "pm25.fANNIVERSARY_2026_THAILAND_01.g2.s.icon.png"
+    },
+    "pm25.fBB_2026.icon.png": { "icon": "pm25.fBB_2026.g2.icon.png", "shiny": "pm25.fBB_2026.g2.s.icon.png" },
+    "pm25.fCOPY_2019.icon.png": { "icon": "pm25.fCOPY_2019.g2.icon.png", "shiny": "pm25.fCOPY_2019.g2.s.icon.png" },
+    "pm25.fCOSTUME_2020.icon.png": {
+      "icon": "pm25.fCOSTUME_2020.g2.icon.png",
+      "shiny": "pm25.fCOSTUME_2020.g2.s.icon.png"
+    },
+    "pm25.fFALL_2019.icon.png": { "icon": "pm25.fFALL_2019.g2.icon.png", "shiny": "pm25.fFALL_2019.g2.s.icon.png" },
+    "pm25.fFLYING_01.icon.png": { "icon": "pm25.fFLYING_01.g2.icon.png", "shiny": "pm25.fFLYING_01.g2.s.icon.png" },
+    "pm25.fFLYING_02.icon.png": { "icon": "pm25.fFLYING_02.g2.icon.png", "shiny": "pm25.fFLYING_02.g2.s.icon.png" },
+    "pm25.fFLYING_03.icon.png": { "icon": "pm25.fFLYING_03.g2.icon.png", "shiny": "pm25.fFLYING_03.g2.s.icon.png" },
+    "pm25.fFLYING_04.icon.png": { "icon": "pm25.fFLYING_04.g2.icon.png", "shiny": "pm25.fFLYING_04.g2.s.icon.png" },
+    "pm25.fFLYING_5TH_ANNIV.icon.png": {
+      "icon": "pm25.fFLYING_5TH_ANNIV.g2.icon.png",
+      "shiny": "pm25.fFLYING_5TH_ANNIV.g2.s.icon.png"
+    },
+    "pm25.fFLYING_OKINAWA.icon.png": {
+      "icon": "pm25.fFLYING_OKINAWA.g2.icon.png",
+      "shiny": "pm25.fFLYING_OKINAWA.g2.s.icon.png"
+    },
+    "pm25.fFOSSIL_2026.icon.png": {
+      "icon": "pm25.fFOSSIL_2026.g2.icon.png",
+      "shiny": "pm25.fFOSSIL_2026.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2022.icon.png": {
+      "icon": "pm25.fGOFEST_2022.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2022.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2024_MTIARA.icon.png": {
+      "icon": "pm25.fGOFEST_2024_MTIARA.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2024_MTIARA.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2024_STIARA.icon.png": {
+      "icon": "pm25.fGOFEST_2024_STIARA.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2024_STIARA.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2025_GOGGLES_BLUE.icon.png": {
+      "icon": "pm25.fGOFEST_2025_GOGGLES_BLUE.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2025_GOGGLES_BLUE.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2025_GOGGLES_RED.icon.png": {
+      "icon": "pm25.fGOFEST_2025_GOGGLES_RED.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2025_GOGGLES_RED.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2025_GOGGLES_YELLOW.icon.png": {
+      "icon": "pm25.fGOFEST_2025_GOGGLES_YELLOW.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2025_GOGGLES_YELLOW.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2025_MONOCLE_BLUE.icon.png": {
+      "icon": "pm25.fGOFEST_2025_MONOCLE_BLUE.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2025_MONOCLE_BLUE.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2025_MONOCLE_RED.icon.png": {
+      "icon": "pm25.fGOFEST_2025_MONOCLE_RED.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2025_MONOCLE_RED.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2025_MONOCLE_YELLOW.icon.png": {
+      "icon": "pm25.fGOFEST_2025_MONOCLE_YELLOW.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2025_MONOCLE_YELLOW.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2026_CAP_BLUE.icon.png": {
+      "icon": "pm25.fGOFEST_2026_CAP_BLUE.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2026_CAP_BLUE.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2026_CAP_RED.icon.png": {
+      "icon": "pm25.fGOFEST_2026_CAP_RED.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2026_CAP_RED.g2.s.icon.png"
+    },
+    "pm25.fGOFEST_2026_CAP_YELLOW.icon.png": {
+      "icon": "pm25.fGOFEST_2026_CAP_YELLOW.g2.icon.png",
+      "shiny": "pm25.fGOFEST_2026_CAP_YELLOW.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2024_A.icon.png": {
+      "icon": "pm25.fGOTOUR_2024_A.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2024_A.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2024_A_02.icon.png": {
+      "icon": "pm25.fGOTOUR_2024_A_02.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2024_A_02.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2024_B.icon.png": {
+      "icon": "pm25.fGOTOUR_2024_B.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2024_B.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2024_B_02.icon.png": {
+      "icon": "pm25.fGOTOUR_2024_B_02.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2024_B_02.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2025_A.icon.png": {
+      "icon": "pm25.fGOTOUR_2025_A.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2025_A.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2025_A_02.icon.png": {
+      "icon": "pm25.fGOTOUR_2025_A_02.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2025_A_02.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2025_B.icon.png": {
+      "icon": "pm25.fGOTOUR_2025_B.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2025_B.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2025_B_02.icon.png": {
+      "icon": "pm25.fGOTOUR_2025_B_02.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2025_B_02.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2026_A.icon.png": {
+      "icon": "pm25.fGOTOUR_2026_A.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2026_A.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2026_A_02.icon.png": {
+      "icon": "pm25.fGOTOUR_2026_A_02.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2026_A_02.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2026_B.icon.png": {
+      "icon": "pm25.fGOTOUR_2026_B.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2026_B.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2026_B_02.icon.png": {
+      "icon": "pm25.fGOTOUR_2026_B_02.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2026_B_02.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2026_C.icon.png": {
+      "icon": "pm25.fGOTOUR_2026_C.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2026_C.g2.s.icon.png"
+    },
+    "pm25.fGOTOUR_2026_C_02.icon.png": {
+      "icon": "pm25.fGOTOUR_2026_C_02.g2.icon.png",
+      "shiny": "pm25.fGOTOUR_2026_C_02.g2.s.icon.png"
+    },
+    "pm25.fHALLOWEEN_2026.icon.png": {
+      "icon": "pm25.fHALLOWEEN_2026.g2.icon.png",
+      "shiny": "pm25.fHALLOWEEN_2026.g2.s.icon.png"
+    },
+    "pm25.fHORIZONS.icon.png": { "icon": "pm25.fHORIZONS.g2.icon.png", "shiny": "pm25.fHORIZONS.g2.s.icon.png" },
+    "pm25.fJEJU.icon.png": { "icon": "pm25.fJEJU.g2.icon.png", "shiny": "pm25.fJEJU.g2.s.icon.png" },
+    "pm25.fKARIYUSHI.icon.png": { "icon": "pm25.fKARIYUSHI.g2.icon.png", "shiny": "pm25.fKARIYUSHI.g2.s.icon.png" },
+    "pm25.fSUMMER_2023_A.icon.png": {
+      "icon": "pm25.fSUMMER_2023_A.g2.icon.png",
+      "shiny": "pm25.fSUMMER_2023_A.g2.s.icon.png"
+    },
+    "pm25.fSUMMER_2023_B.icon.png": {
+      "icon": "pm25.fSUMMER_2023_B.g2.icon.png",
+      "shiny": "pm25.fSUMMER_2023_B.g2.s.icon.png"
+    },
+    "pm25.fSUMMER_2023_C.icon.png": {
+      "icon": "pm25.fSUMMER_2023_C.g2.icon.png",
+      "shiny": "pm25.fSUMMER_2023_C.g2.s.icon.png"
+    },
+    "pm25.fSUMMER_2023_D.icon.png": {
+      "icon": "pm25.fSUMMER_2023_D.g2.icon.png",
+      "shiny": "pm25.fSUMMER_2023_D.g2.s.icon.png"
+    },
+    "pm25.fSUMMER_2023_E.icon.png": {
+      "icon": "pm25.fSUMMER_2023_E.g2.icon.png",
+      "shiny": "pm25.fSUMMER_2023_E.g2.s.icon.png"
+    },
+    "pm25.fTSHIRT_01.icon.png": { "icon": "pm25.fTSHIRT_01.g2.icon.png", "shiny": "pm25.fTSHIRT_01.g2.s.icon.png" },
+    "pm25.fTSHIRT_02.icon.png": { "icon": "pm25.fTSHIRT_02.g2.icon.png", "shiny": "pm25.fTSHIRT_02.g2.s.icon.png" },
+    "pm25.fTSHIRT_03.icon.png": { "icon": "pm25.fTSHIRT_03.g2.icon.png", "shiny": "pm25.fTSHIRT_03.g2.s.icon.png" },
+    "pm25.fVISOR_2026.icon.png": { "icon": "pm25.fVISOR_2026.g2.icon.png", "shiny": "pm25.fVISOR_2026.g2.s.icon.png" },
+    "pm25.fWCS_2022.icon.png": { "icon": "pm25.fWCS_2022.g2.icon.png", "shiny": "pm25.fWCS_2022.g2.s.icon.png" },
+    "pm25.fWCS_2023.icon.png": { "icon": "pm25.fWCS_2023.g2.icon.png", "shiny": "pm25.fWCS_2023.g2.s.icon.png" },
+    "pm25.fWCS_2024.icon.png": { "icon": "pm25.fWCS_2024.g2.icon.png", "shiny": "pm25.fWCS_2024.g2.s.icon.png" },
+    "pm25.fWCS_2025.icon.png": { "icon": "pm25.fWCS_2025.g2.icon.png", "shiny": "pm25.fWCS_2025.g2.s.icon.png" },
+    "pm25.fWINTER_2020.icon.png": {
+      "icon": "pm25.fWINTER_2020.g2.icon.png",
+      "shiny": "pm25.fWINTER_2020.g2.s.icon.png"
+    },
+    "pm25.icon.png": { "icon": "pm25.g2.icon.png", "shiny": "pm25.g2.s.icon.png" },
+    "pm255.icon.png": { "icon": "pm255.g2.icon.png", "shiny": "pm255.g2.s.icon.png" },
+    "pm256.icon.png": { "icon": "pm256.g2.icon.png", "shiny": "pm256.g2.s.icon.png" },
+    "pm257.icon.png": { "icon": "pm257.g2.icon.png", "shiny": "pm257.g2.s.icon.png" },
+    "pm26.cANNIVERSARY.icon.png": {
+      "icon": "pm26.cANNIVERSARY.g2.icon.png",
+      "shiny": "pm26.cANNIVERSARY.g2.s.icon.png"
+    },
+    "pm26.cCOSTUME_1.icon.png": { "icon": "pm26.cCOSTUME_1.g2.icon.png", "shiny": "pm26.cCOSTUME_1.g2.s.icon.png" },
+    "pm26.cCOSTUME_2.icon.png": { "icon": "pm26.cCOSTUME_2.g2.icon.png", "shiny": "pm26.cCOSTUME_2.g2.s.icon.png" },
+    "pm26.cFALL_2018.icon.png": { "icon": "pm26.cFALL_2018.g2.icon.png", "shiny": "pm26.cFALL_2018.g2.s.icon.png" },
+    "pm26.cFEB_2019.icon.png": { "icon": "pm26.cFEB_2019.g2.icon.png", "shiny": "pm26.cFEB_2019.g2.s.icon.png" },
+    "pm26.cHALLOWEEN_2017.icon.png": {
+      "icon": "pm26.cHALLOWEEN_2017.g2.icon.png",
+      "shiny": "pm26.cHALLOWEEN_2017.g2.s.icon.png"
+    },
+    "pm26.cHOLIDAY_2016.icon.png": {
+      "icon": "pm26.cHOLIDAY_2016.g2.icon.png",
+      "shiny": "pm26.cHOLIDAY_2016.g2.s.icon.png"
+    },
+    "pm26.cHOLIDAY_2023.icon.png": {
+      "icon": "pm26.cHOLIDAY_2023.g2.icon.png",
+      "shiny": "pm26.cHOLIDAY_2023.g2.s.icon.png"
+    },
+    "pm26.cNOVEMBER_2018.icon.png": {
+      "icon": "pm26.cNOVEMBER_2018.g2.icon.png",
+      "shiny": "pm26.cNOVEMBER_2018.g2.s.icon.png"
+    },
+    "pm26.cONE_YEAR_ANNIVERSARY.icon.png": {
+      "icon": "pm26.cONE_YEAR_ANNIVERSARY.g2.icon.png",
+      "shiny": "pm26.cONE_YEAR_ANNIVERSARY.g2.s.icon.png"
+    },
+    "pm26.cPI.icon.png": { "icon": "pm26.cPI.g2.icon.png", "shiny": "pm26.cPI.g2.s.icon.png" },
+    "pm26.cSPRING_2023.icon.png": {
+      "icon": "pm26.cSPRING_2023.g2.icon.png",
+      "shiny": "pm26.cSPRING_2023.g2.s.icon.png"
+    },
+    "pm26.cSUMMER_2018.icon.png": {
+      "icon": "pm26.cSUMMER_2018.g2.icon.png",
+      "shiny": "pm26.cSUMMER_2018.g2.s.icon.png"
+    },
+    "pm26.cWINTER_2018.icon.png": {
+      "icon": "pm26.cWINTER_2018.g2.icon.png",
+      "shiny": "pm26.cWINTER_2018.g2.s.icon.png"
+    },
+    "pm26.icon.png": { "icon": "pm26.g2.icon.png", "shiny": "pm26.g2.s.icon.png" },
+    "pm267.icon.png": { "icon": "pm267.g2.icon.png", "shiny": "pm267.g2.s.icon.png" },
+    "pm269.icon.png": { "icon": "pm269.g2.icon.png", "shiny": "pm269.g2.s.icon.png" },
+    "pm272.icon.png": { "icon": "pm272.g2.icon.png", "shiny": "pm272.g2.s.icon.png" },
+    "pm274.icon.png": { "icon": "pm274.g2.icon.png", "shiny": "pm274.g2.s.icon.png" },
+    "pm275.icon.png": { "icon": "pm275.g2.icon.png", "shiny": "pm275.g2.s.icon.png" },
+    "pm3.cJAN_2020_NOEVOLVE.icon.png": {
+      "icon": "pm3.cJAN_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm3.cJAN_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm3.cSPRING_2020_NOEVOLVE.icon.png": {
+      "icon": "pm3.cSPRING_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm3.cSPRING_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm3.fCOPY_2019.icon.png": { "icon": "pm3.fCOPY_2019.g2.icon.png", "shiny": null },
+    "pm3.icon.png": { "icon": "pm3.g2.icon.png", "shiny": "pm3.g2.s.icon.png" },
+    "pm307.icon.png": { "icon": "pm307.g2.icon.png", "shiny": "pm307.g2.s.icon.png" },
+    "pm308.icon.png": { "icon": "pm308.g2.icon.png", "shiny": "pm308.g2.s.icon.png" },
+    "pm315.icon.png": { "icon": "pm315.g2.icon.png", "shiny": "pm315.g2.s.icon.png" },
+    "pm316.icon.png": { "icon": "pm316.g2.icon.png", "shiny": "pm316.g2.s.icon.png" },
+    "pm317.icon.png": { "icon": "pm317.g2.icon.png", "shiny": "pm317.g2.s.icon.png" },
+    "pm322.icon.png": { "icon": "pm322.g2.icon.png", "shiny": "pm322.g2.s.icon.png" },
+    "pm323.icon.png": { "icon": "pm323.g2.icon.png", "shiny": "pm323.g2.s.icon.png" },
+    "pm332.icon.png": { "icon": "pm332.g2.icon.png", "shiny": "pm332.g2.s.icon.png" },
+    "pm350.icon.png": { "icon": "pm350.g2.icon.png", "shiny": "pm350.g2.s.icon.png" },
+    "pm369.icon.png": { "icon": "pm369.g2.icon.png", "shiny": "pm369.g2.s.icon.png" },
+    "pm396.icon.png": { "icon": "pm396.g2.icon.png", "shiny": "pm396.g2.s.icon.png" },
+    "pm397.icon.png": { "icon": "pm397.g2.icon.png", "shiny": "pm397.g2.s.icon.png" },
+    "pm398.icon.png": { "icon": "pm398.g2.icon.png", "shiny": "pm398.g2.s.icon.png" },
+    "pm399.icon.png": { "icon": "pm399.g2.icon.png", "shiny": "pm399.g2.s.icon.png" },
+    "pm400.icon.png": { "icon": "pm400.g2.icon.png", "shiny": "pm400.g2.s.icon.png" },
+    "pm401.icon.png": { "icon": "pm401.g2.icon.png", "shiny": "pm401.g2.s.icon.png" },
+    "pm402.icon.png": { "icon": "pm402.g2.icon.png", "shiny": "pm402.g2.s.icon.png" },
+    "pm403.cFALL_2020_NOEVOLVE.icon.png": {
+      "icon": "pm403.cFALL_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm403.cFALL_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm403.icon.png": { "icon": "pm403.g2.icon.png", "shiny": "pm403.g2.s.icon.png" },
+    "pm404.icon.png": { "icon": "pm404.g2.icon.png", "shiny": "pm404.g2.s.icon.png" },
+    "pm405.icon.png": { "icon": "pm405.g2.icon.png", "shiny": "pm405.g2.s.icon.png" },
+    "pm407.icon.png": { "icon": "pm407.g2.icon.png", "shiny": "pm407.g2.s.icon.png" },
+    "pm41.fHALLOWEEN_2026_01.icon.png": {
+      "icon": "pm41.fHALLOWEEN_2026_01.g2.icon.png",
+      "shiny": "pm41.fHALLOWEEN_2026_01.g2.s.icon.png"
+    },
+    "pm41.icon.png": { "icon": "pm41.g2.icon.png", "shiny": "pm41.g2.s.icon.png" },
+    "pm415.icon.png": { "icon": "pm415.g2.icon.png", "shiny": "pm415.g2.s.icon.png" },
+    "pm417.icon.png": { "icon": "pm417.g2.icon.png", "shiny": "pm417.g2.s.icon.png" },
+    "pm418.icon.png": { "icon": "pm418.g2.icon.png", "shiny": "pm418.g2.s.icon.png" },
+    "pm419.icon.png": { "icon": "pm419.g2.icon.png", "shiny": "pm419.g2.s.icon.png" },
+    "pm42.fHALLOWEEN_2026_01.icon.png": {
+      "icon": "pm42.fHALLOWEEN_2026_01.g2.icon.png",
+      "shiny": "pm42.fHALLOWEEN_2026_01.g2.s.icon.png"
+    },
+    "pm42.icon.png": { "icon": "pm42.g2.icon.png", "shiny": "pm42.g2.s.icon.png" },
+    "pm424.icon.png": { "icon": "pm424.g2.icon.png", "shiny": "pm424.g2.s.icon.png" },
+    "pm44.icon.png": { "icon": "pm44.g2.icon.png", "shiny": "pm44.g2.s.icon.png" },
+    "pm443.icon.png": { "icon": "pm443.g2.icon.png", "shiny": "pm443.g2.s.icon.png" },
+    "pm444.icon.png": { "icon": "pm444.g2.icon.png", "shiny": "pm444.g2.s.icon.png" },
+    "pm445.icon.png": { "icon": "pm445.g2.icon.png", "shiny": "pm445.g2.s.icon.png" },
+    "pm449.icon.png": { "icon": "pm449.g2.icon.png", "shiny": "pm449.g2.s.icon.png" },
+    "pm45.icon.png": { "icon": "pm45.g2.icon.png", "shiny": "pm45.g2.s.icon.png" },
+    "pm450.icon.png": { "icon": "pm450.g2.icon.png", "shiny": "pm450.g2.s.icon.png" },
+    "pm453.cFALL_2020_NOEVOLVE.icon.png": {
+      "icon": "pm453.cFALL_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm453.cFALL_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm453.icon.png": { "icon": "pm453.g2.icon.png", "shiny": "pm453.g2.s.icon.png" },
+    "pm454.cFALL_2020_NOEVOLVE.icon.png": {
+      "icon": "pm454.cFALL_2020_NOEVOLVE.g2.icon.png",
+      "shiny": "pm454.cFALL_2020_NOEVOLVE.g2.s.icon.png"
+    },
+    "pm454.icon.png": { "icon": "pm454.g2.icon.png", "shiny": "pm454.g2.s.icon.png" },
+    "pm456.icon.png": { "icon": "pm456.g2.icon.png", "shiny": "pm456.g2.s.icon.png" },
+    "pm457.icon.png": { "icon": "pm457.g2.icon.png", "shiny": "pm457.g2.s.icon.png" },
+    "pm459.icon.png": { "icon": "pm459.g2.icon.png", "shiny": "pm459.g2.s.icon.png" },
+    "pm460.icon.png": { "icon": "pm460.g2.icon.png", "shiny": "pm460.g2.s.icon.png" },
+    "pm461.icon.png": { "icon": "pm461.g2.icon.png", "shiny": "pm461.g2.s.icon.png" },
+    "pm464.icon.png": { "icon": "pm464.g2.icon.png", "shiny": "pm464.g2.s.icon.png" },
+    "pm465.icon.png": { "icon": "pm465.g2.icon.png", "shiny": "pm465.g2.s.icon.png" },
+    "pm473.icon.png": { "icon": "pm473.g2.icon.png", "shiny": "pm473.g2.s.icon.png" },
+    "pm521.icon.png": { "icon": "pm521.g2.icon.png", "shiny": "pm521.g2.s.icon.png" },
+    "pm64.icon.png": { "icon": "pm64.g2.icon.png", "shiny": "pm64.g2.s.icon.png" },
+    "pm65.icon.png": { "icon": "pm65.g2.icon.png", "shiny": "pm65.g2.s.icon.png" },
+    "pm84.icon.png": { "icon": "pm84.g2.icon.png", "shiny": "pm84.g2.s.icon.png" },
+    "pm85.icon.png": { "icon": "pm85.g2.icon.png", "shiny": "pm85.g2.s.icon.png" },
+    "pm97.icon.png": { "icon": "pm97.g2.icon.png", "shiny": "pm97.g2.s.icon.png" }
   },
   "types": [
     "Grass",

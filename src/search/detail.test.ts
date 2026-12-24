@@ -3,7 +3,7 @@
  * Pokémon it stays on.
  */
 
-import { ROWS } from '../testing/export.js';
+import { holding, ROWS } from '../testing/export.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { cardLabel, dayOf, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from './detail.js';
 import { expect, test } from 'vitest';
@@ -65,7 +65,7 @@ test('leaves out a row with nothing to say, and a section with no rows left', ()
     gender: 'none',
     size: null,
     tags: [],
-    moves: { fast: null, charged: [] },
+    slots: [null, null, null],
     origin: 'none',
     events: [],
   };
@@ -119,23 +119,36 @@ test('says it hatched once, from its origin where the game recorded one', () => 
 });
 
 test('marks a move that can no longer be learned, by the species and form it is on', () => {
-  const moves = (over: Partial<Row>) => dialog({ ...row(1), ...over })['Moves'];
-  const charged = (name: string) => ({ fast: null, charged: [name] });
+  const moves = (over: Partial<Row>, ...held: [string | number, string, string?]) =>
+    dialog(holding({ ...row(1), ...over }, ...held))['Moves'];
 
   // Pikachu (dex 25) is the fixture's row.
-  expect(moves({ moves: { fast: 'Thunder Shock', charged: ['Grass Knot', 'Thunderbolt'] } })).toEqual([
+  expect(moves({}, 'Thunder Shock', 'Grass Knot', 'Thunderbolt')).toEqual([
     'Fast: Thunder Shock',
     'Charged: Grass Knot (legacy), Thunderbolt',
   ]);
 
   // The same move on a species that never held it as a legacy one.
-  expect(moves({ dex: 1, moves: charged('Grass Knot') })).toEqual(['Charged: Grass Knot']);
+  expect(moves({ dex: 1 }, 0, 'Grass Knot')).toEqual(['Charged: Grass Knot']);
 
   // Only the form tells these two apart, so a form dropped or taken from the wrong field changes one of them.
-  const tornadus = { dex: 641, species: 'Tornadus', moves: charged('Bleakwind Storm') };
+  const tornadus = { dex: 641, species: 'Tornadus' };
 
-  expect(moves({ ...tornadus, form: 'Incarnate' })).toEqual(['Charged: Bleakwind Storm (legacy)']);
-  expect(moves({ ...tornadus, form: 'Therian' })).toEqual(['Charged: Bleakwind Storm']);
+  expect(moves({ ...tornadus, form: 'Incarnate' }, 0, 'Bleakwind Storm')).toEqual([
+    'Charged: Bleakwind Storm (legacy)',
+  ]);
+  expect(moves({ ...tornadus, form: 'Therian' }, 0, 'Bleakwind Storm')).toEqual(['Charged: Bleakwind Storm']);
+});
+
+test('says a slot holds a move the game data does not know yet, and nothing of an empty one', () => {
+  const moves = (...held: [string | number, string | number, (string | number)?]) =>
+    dialog(holding(row(1), ...held))['Moves'];
+
+  expect(moves(99999, 'Discharge')).toEqual(['Fast: Unknown move', 'Charged: Discharge']);
+  expect(moves('Quick Attack', 99999)).toEqual(['Fast: Quick Attack', 'Charged: Unknown move']);
+  expect(moves('Quick Attack', 'Discharge', 99999)).toEqual(['Fast: Quick Attack', 'Charged: Discharge, Unknown move']);
+  expect(moves(0, 'Discharge')).toEqual(['Charged: Discharge']);
+  expect(moves('Quick Attack', 0)).toEqual(['Fast: Quick Attack']);
 });
 
 test('says Genderless for a Pokémon the game gave no gender', () => {

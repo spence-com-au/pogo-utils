@@ -1474,6 +1474,7 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
+  .results:focus-visible,
   .group-by:focus-visible,
   .results .back:focus-visible {
     outline: 2px solid var(--track);
@@ -1579,6 +1580,13 @@ body[data-page='search'] {
 
   .results .back {
     margin-bottom: 12px;
+  }
+
+  /* Try again, under the line that says the kept export went unread, as wide as its words rather than the panel. */
+
+  .results > .back {
+    align-self: flex-start;
+    margin-bottom: 0;
   }
 
   /**
@@ -1882,7 +1890,7 @@ body[data-page='search'] {
     border-radius: 50%;
   }
 
-  /* A Gigantamax's clouds float over the top of the portrait, as the game draws them over the Pokémon's head. */
+  /* Over a Gigantamax with no render of its own, the clouds float at its head as the game draws them. */
 
   .mon .clouds {
     position: absolute;

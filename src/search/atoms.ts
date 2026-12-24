@@ -263,6 +263,10 @@ const MOST_IV = 15;
 
 const IV = numberRangeUpTo(MOST_IV, 'One IV');
 
+/** The names `background(…)` looks in: the one a row shows, none without a background, and null where it cannot say. */
+const backgroundsOf = ({ background, backgroundName }: Row) =>
+  backgroundName === null ? (background === null ? null : []) : [backgroundName];
+
 const REGISTRY: readonly Atom[] = [
   /*
    * Anywhere in the species' English name and nowhere else: not its form, costume, dex number or family, which have
@@ -529,13 +533,8 @@ const REGISTRY: readonly Atom[] = [
       example: 'background(barcelona)',
     },
     text,
-    (needle, { background, backgroundName }) => {
-      if (backgroundName === null) {
-        return background === null ? null : false;
-      }
-
-      return among(needle, [backgroundName]);
-    },
+    (needle, row) => among(needle, backgroundsOf(row)),
+    { exact: (needle, row) => among(needle, backgroundsOf(row), true) },
   ),
 
   /*

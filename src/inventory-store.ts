@@ -102,6 +102,13 @@ export class InventoryStore extends Store {
   readAt: number | null = null;
 
   /**
+   * Why the last restore could not read the kept export: `corrupt` where it does not parse, which another try would not
+   * change, and `failed` where one might land, as after a lost connection. Null once an export is read and with none
+   * kept. `status` cannot say so, since a failed read or a check of the kept folder puts its own reason there.
+   */
+  unread: 'failed' | 'corrupt' | null = null;
+
+  /**
    * Set while a read lands for a trainer other than the one the kept copy belongs to: the panel shows a prompt, and
    * `answerReplace` lets the reader say whether to replace the kept copy or keep it. Null outside a prompt.
    */
@@ -220,9 +227,14 @@ export class InventoryStore extends Store {
       } else {
         this.#forget();
       }
-    } else if (!demo && this.status.state !== 'reading' && this.pendingReplace === null) {
+    } else if (!demo && !this.#busy()) {
       void this.restore();
     }
+  }
+
+  /** Whether a read is under way or the prompt over a different trainer is open, either to be left to finish. */
+  #busy(): boolean {
+    return this.status.state === 'reading' || this.pendingReplace !== null;
   }
 
   /**
@@ -243,6 +255,16 @@ export class InventoryStore extends Store {
   }
 
   /**
+   * Restores the kept export again where the last try failed and another might land, from a press or as the connection
+   * comes back. One that fails again leaves the reason a read or a check of the kept folder gave.
+   */
+  async retry(): Promise<void> {
+    if (this.unread === 'failed' && !this.#busy()) {
+      await this.#restore(this.status === this.#restoreFailure);
+    }
+  }
+
+  /**
    * `restore()`, saying why a kept export no longer parses only where `sayWhy`. A failed read falls back on the kept
    * export without it, so the read's own reason, the phone's hint among them, stays on screen. One that parses clears
    * what an earlier restore said, as after a site backup is restored over a kept export that failed on load.
@@ -251,7 +273,16 @@ export class InventoryStore extends Store {
     const token = this.#token;
     const kept = await this.#readKept();
 
-    if (kept === null || this.#token !== token) {
+    if (this.#token !== token) {
+      return;
+    }
+
+    if (kept === null) {
+      if (this.unread !== null) {
+        this.unread = null;
+        this.emit();
+      }
+
       return;
     }
 
@@ -266,14 +297,19 @@ export class InventoryStore extends Store {
       this.trainer = landed.trainer;
       this.exportedOn = landed.exportedOn;
       this.readAt = kept.at;
+      this.unread = null;
 
       this.#own(landed.rows);
 
       if (this.status === this.#restoreFailure) {
         this.status = { state: 'idle' };
       }
-    } else if (sayWhy) {
-      this.status = this.#restoreFailure = { state: 'failed', reason: landed.reason };
+    } else {
+      this.unread = landed.corrupt === true ? 'corrupt' : 'failed';
+
+      if (sayWhy) {
+        this.status = this.#restoreFailure = { state: 'failed', reason: landed.reason };
+      }
     }
 
     this.emit();
@@ -402,9 +438,7 @@ export class InventoryStore extends Store {
 
     // A check leaves a read under way, and the prompt over a different trainer, to finish rather than overtake them.
     // The export is not marked read, so the next check reads it.
-    const busy = this.status.state === 'reading' || this.pendingReplace !== null;
-
-    if (file === null || (!pressed && (busy || file.lastModified === picked.modified))) {
+    if (file === null || (!pressed && (this.#busy() || file.lastModified === picked.modified))) {
       if (changed) {
         this.emit();
       }
@@ -519,6 +553,7 @@ export class InventoryStore extends Store {
       this.trainer = landed.trainer;
       this.exportedOn = landed.exportedOn;
       this.readAt = kept.at;
+      this.unread = null;
       this.status = { state: 'idle' };
 
       // A file is no phone, so leave `#serial` at null — a kept file standing in for a phone must not be mistaken for
@@ -638,6 +673,7 @@ export class InventoryStore extends Store {
     this.#serial = null;
     this.#reading = null;
     this.#blank();
+    this.unread = null;
     this.status = { state: 'idle' };
     this.#dropPending();
     this.emit();

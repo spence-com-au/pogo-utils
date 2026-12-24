@@ -301,6 +301,42 @@ const CARD_NAMES: Readonly<Record<string, string>> = {
   LC_2026_NPB_012: 'Chunichi Dragons 2026',
   LC_2026_NPB_013: 'Hokkaido Fighters 2026',
 
+  // The Tokyo wards of a stamp rally, each the one its card's picture names: `lc_TokMun_shinagawa`. The place goes
+  // first in these and the two sets below, since a card on the Search page cuts a long name short.
+  LC_TOKMUN_STAMP_01: 'Shinagawa Tokyo Stamp Rally',
+  LC_TOKMUN_STAMP_02: 'Koto Tokyo Stamp Rally',
+  LC_TOKMUN_STAMP_03: 'Minato Tokyo Stamp Rally',
+
+  // The Pokémon Centers of Japan's stamp rally, each the one its card's picture names: `lc_pokecenter_sapporo`. Card 19
+  // has no picture to name it by.
+  LC_JAPAN_STAMP_RALLY_1: 'Sapporo Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_2: 'Tohoku Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_3: 'Tokyo DX Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_4: 'Mega Tokyo Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_5: 'Shibuya Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_6: 'Skytree Town Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_7: 'Tokyo Bay Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_8: 'Yokohama Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_9: 'Nagoya Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_10: 'Kanazawa Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_11: 'Kyoto Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_12: 'Osaka DX Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_13: 'Osaka Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_14: 'Hiroshima Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_15: 'Kagawa Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_16: 'Fukuoka Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_17: 'Okinawa Pokémon Center Stamp Rally',
+  LC_JAPAN_STAMP_RALLY_18: 'Pokémon GO Lab Stamp Rally',
+
+  // The museums of the European Space Agency event, each as https://pokemongo.com/en/news/european-space-agency-event
+  // names it, since the picture's name can mislead: the Deutsches Museum's is `lc_ESA_spaceCenterGermany`.
+  LC_EMEA_MUSEUM_01: 'Space Expo Noordwijk ESA',
+  LC_EMEA_MUSEUM_02: 'Deutsches Museum Nuremberg ESA',
+  LC_EMEA_MUSEUM_03: 'Science Museum London ESA',
+  LC_EMEA_MUSEUM_04: 'Euro Space Center Transinne ESA',
+  LC_EMEA_MUSEUM_05: 'Museu de les Ciències València ESA',
+  LC_EMEA_MUSEUM_06: 'Cité de l’espace Toulouse ESA',
+
   // The Carnival cards name a country, `BR` and `FR`, where the 2026 ones named a city.
   LC_2027_BR_CARNIVAL: 'Brazil Carnival 2027',
   LC_2027_FR_CARNIVAL: 'France Carnival 2027',
