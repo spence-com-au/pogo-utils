@@ -799,9 +799,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
-            <span class="tag">
-              {mineHeld === null ? 'Yours' : `${mineHeld.toLocaleString()} / ${visible.length.toLocaleString()}`}
-            </span>
+            <span class="tag">{mineHeld === null ? 'Yours' : `Yours ${mineHeld.toLocaleString()}`}</span>
           </button>
           {searching && (
             <button
