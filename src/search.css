@@ -662,6 +662,20 @@ body[data-page='search'] {
   }
 
   /**
+   * The text the box could not read, three lines of it at most and the rest to scroll to, or a long search would have
+   * the card pinned over the results cover them.
+   */
+
+  .broken .unread {
+    display: inline-block;
+    box-sizing: border-box;
+    max-width: 100%;
+    max-height: calc(3lh + 2px);
+    overflow-y: auto;
+    vertical-align: top;
+  }
+
+  /**
    * Each note on its own line, there being at most a couple and each of them a sentence rather than a pair the way the
    * optimiser's substitutions are.
    */
