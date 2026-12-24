@@ -35,6 +35,7 @@ import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
 import { fetchOk } from '../core/fetch-ok.mts';
+import { showTabbedTo } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { replaceQuery, toHash } from '../router.js';
@@ -703,7 +704,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </button>
           </div>
         )}
-        <div class="modes" role="group" aria-label="Mode">
+        <div class="modes" role="group" aria-label="Mode" onKeyUp={showTabbedTo}>
           {MODES.map(({ id, label }) => (
             <button
               key={id}

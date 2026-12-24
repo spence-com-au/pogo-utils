@@ -428,13 +428,19 @@ body[data-page='pokedex'] {
   /**
    * The mode tabs, which scroll sideways rather than wrapping: the game's run off the edge of a phone, and a second row
    * would stand another 50px over the grid.
+   *
+   * The strip clips at its padding, so that is the 6px a focused tab's ring reaches out of it, and `scroll-padding`
+   * keeps the same room beside a tab the focus scrolls to. The margin takes back all of it but the 4px above and below
+   * and the 2px at the sides that the tabs stand in from the bar.
    */
 
   .modes {
     display: flex;
     gap: 6px;
-    padding: 4px 2px;
+    padding: 6px;
+    margin: -2px -4px;
     overflow-x: auto;
+    scroll-padding-inline: 6px;
     scrollbar-width: none;
   }
 
