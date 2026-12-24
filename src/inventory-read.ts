@@ -46,6 +46,9 @@ async function parseInWorker(...asked: Asked): Promise<Parsed> {
       worker.onmessage = ({ data }: MessageEvent<Parsed>) => resolve(data);
       worker.onerror = reject;
       worker.postMessage(asked);
+
+      // The Worker's file is fetched again once the browser's copy is stale, and a stalled connection never says so.
+      setTimeout(reject, 30_000);
     });
   } finally {
     worker.terminate();

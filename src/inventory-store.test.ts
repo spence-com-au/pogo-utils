@@ -843,6 +843,29 @@ test('an export whose Worker fails is parsed on the page, which says why where i
   expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Unexpected token' });
 });
 
+test('an export whose Worker never answers is parsed on the page after a while', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  onTestFinished(() => void vi.useRealTimers());
+
+  const postMessage = vi.fn();
+
+  vi.stubGlobal(
+    'Worker',
+    class {
+      postMessage = postMessage;
+      terminate = () => {};
+    },
+  );
+
+  const store = new InventoryStore(phones);
+  const opening = store.open(new Blob(['the export']));
+  await vi.waitFor(() => expect(postMessage).toHaveBeenCalled());
+  vi.advanceTimersByTime(30_000);
+  await opening;
+
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+});
+
 test('a browser that refuses storage keeps nothing, and tells only the console', async () => {
   vi.stubGlobal('indexedDB', undefined);
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
