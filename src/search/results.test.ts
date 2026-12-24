@@ -9,7 +9,7 @@ import { DATA } from '../testing/game-master.mts';
 import { keys, treeOf } from '../testing/search.js';
 import { installFakeStorage } from '../testing/storage.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
-import { forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';
+import { cloudsOver, forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';
 import { expect, test } from 'vitest';
 
 /** A typed search's results, by the names the grid shows. */
@@ -198,6 +198,26 @@ test('a Pokémon is drawn in its own form, costume and colouring, else as its sp
   expect(sprites({ ...DATA, gigantamaxIcons: undefined }, {})({ ...pikachu, max: 'gigantamax' })).toBe(
     `${ICON_BASE}pm25.icon.png`,
   );
+});
+
+test('the clouds go only over a Gigantamax Pokémon whose picture has none of its own', () => {
+  const spriteOf = sprites(DATA, {});
+  const clouded = (row: Row) => cloudsOver(row, spriteOf(row));
+
+  const pikachu = ROWS.find((row) => row.species === 'Pikachu' && row.max === null) as Row;
+  const marowak = ROWS.find((row) => row.species === 'Marowak') as Row;
+
+  // Pikachu has a Gigantamax render, shiny and not, with the clouds in it, and Marowak has none.
+  expect(clouded({ ...pikachu, max: 'gigantamax', shiny: false })).toBe(false);
+  expect(clouded({ ...pikachu, max: 'gigantamax', shiny: true })).toBe(false);
+  expect(clouded({ ...marowak, max: 'gigantamax' })).toBe(true);
+
+  // A species the game data does not know is drawn as a question mark, which says nothing of what it is.
+  expect(clouded({ ...pikachu, dex: null, max: 'gigantamax' })).toBe(true);
+
+  // A Dynamax Pokémon has the same `X` and never the clouds.
+  expect(clouded({ ...marowak, max: 'dynamax' })).toBe(false);
+  expect(clouded(marowak)).toBe(false);
 });
 
 test('a female is drawn in her own picture where she has one, and in the shared one where she has not', () => {

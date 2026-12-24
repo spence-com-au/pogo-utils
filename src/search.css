@@ -1890,7 +1890,7 @@ body[data-page='search'] {
     border-radius: 50%;
   }
 
-  /* A Gigantamax's clouds float over the top of the portrait, as the game draws them over the Pokémon's head. */
+  /* Over a Gigantamax with no render of its own, the clouds float at its head as the game draws them. */
 
   .mon .clouds {
     position: absolute;
