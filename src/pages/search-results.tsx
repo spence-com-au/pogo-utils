@@ -478,7 +478,7 @@ const textOf = (label: readonly Word[]) => label.map(({ text }) => text).join(' 
 const spokenOf = (label: readonly Word[]) => label.map(({ spoken: word }) => word).join(', ');
 
 /** How many Pokémon a group holds, as its card and its heading count them. */
-const counted = (count: number) => `${count} Pokémon`;
+const counted = (count: number) => `${count.toLocaleString()} Pokémon`;
 
 /**
  * One group's card, the same lines as a Pokémon's: how many it holds in a badge where a favourite's star would be, the
@@ -515,7 +515,7 @@ function GroupCard({
       >
         <span class="top">
           <Overlays marks={marks} corner="top-left" />
-          <span class="count">{group.rows.length}</span>
+          <span class="count">{group.rows.length.toLocaleString()}</span>
         </span>
         <Stage marks={marks} sprite={sprite} image={sample.backgroundImage} effect={sample.backgroundEffect} />
         <span class="name">{first?.text ?? ''}</span>
@@ -1368,7 +1368,7 @@ export function Results({
     );
   }
 
-  const total = `${found.matches.length} of ${rows.length} match`;
+  const total = `${found.matches.length.toLocaleString()} of ${rows.length.toLocaleString()} match`;
 
   // A stand-in is offered for the Pokémon of an open group, which no search Copy writes finds alone, and for those of a
   // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.
@@ -1378,7 +1378,7 @@ export function Results({
     opened !== null
       ? `${textOf(opened.label)} · ${counted(opened.rows.length)}`
       : groups !== null
-        ? `${total} · ${groups.length} ${groups.length === 1 ? 'group' : 'groups'}`
+        ? `${total} · ${groups.length.toLocaleString()} ${groups.length === 1 ? 'group' : 'groups'}`
         : total;
 
   return (
