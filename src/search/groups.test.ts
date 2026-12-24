@@ -234,6 +234,7 @@ test('a costume is headed by its title, and two names with one title are one gro
   ];
 
   expect(groupsOf(rows, ['costume'], 'count').map(card)).toEqual(['Halloween 2026 ×2', 'Clone ×1']);
+  expect(named(['species', 'costume'], { species: 'Mewtwo', costume: ['A'] })).toBe('Mewtwo · Armored');
 });
 
 test('a group stands where its first Pokémon would, and keeps its Pokémon in that order', () => {
