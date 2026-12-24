@@ -97,9 +97,9 @@ const FAILURES: [string, () => Promise<Response>, string][] = [
   [
     'a network that is down',
     async () => {
-      throw new TypeError('fetch failed');
+      throw new TypeError('fetch failed', { cause: new Error('getaddrinfo ENOTFOUND example.com') });
     },
-    'fetch failed',
+    'fetch failed: getaddrinfo ENOTFOUND example.com',
   ],
   [
     'a status that is not OK',

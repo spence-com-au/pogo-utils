@@ -18,9 +18,10 @@
  */
 
 import { redirectOf, writeRelease } from '../src/core/node/vended-release.mts';
-import { flagsOf } from '../src/core/node/flags.mts';
+import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import { LATEST_URL, releaseFromTagPage, VENDED_RELEASE } from '../src/coin-bag/release.ts';
 
 flagsOf(import.meta.url);
+reportFailure();
 
 writeRelease(VENDED_RELEASE, releaseFromTagPage(await redirectOf(LATEST_URL)), 'Coin Bag');

@@ -5,6 +5,7 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
+import { messageOf } from '../../errors.ts';
 import { stampRelease, type Release } from '../../release.ts';
 import { httpStatus } from '../fetch-ok.mts';
 
@@ -22,10 +23,13 @@ export function writeRelease(file: string, release: Release, app: string): void 
 
 /**
  * Where `url` redirects to, as an absolute URL, without following it: the one hop, read off the `Location` header, so
- * a script can stop at the destination without fetching it. Throws on anything that is not a redirect.
+ * a script can stop at the destination without fetching it. Throws on anything that is not a redirect, naming `url`.
  */
 export async function redirectOf(url: string): Promise<string> {
-  const response = await fetch(url, { redirect: 'manual' });
+  const response = await fetch(url, { redirect: 'manual' }).catch((error: unknown) => {
+    throw new Error(`${url}: ${messageOf(error)}`, { cause: error });
+  });
+
   const location = response.headers.get('location');
 
   if (response.status < 300 || response.status >= 400 || location === null) {

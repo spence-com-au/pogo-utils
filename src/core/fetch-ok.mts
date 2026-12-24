@@ -3,6 +3,8 @@
  * `src/core/` because it runs in a browser as well as under Node: both projects check it, each against its own `fetch`.
  */
 
+import { messageOf } from '../errors.ts';
+
 /**
  * A response's status as a failure names it: the code, and the reason phrase after it where the server sent one.
  * HTTP/2 sends no reason phrase, so the code alone is all there is to say — trimmed here rather than where it is
@@ -22,6 +24,18 @@ export async function fetchOk(url: string, init?: RequestInit): Promise<Response
   }
 
   return response;
+}
+
+/**
+ * What the JSON at `url` says, with the URL named whichever step failed: a site that cannot be reached, a status that
+ * is not ok or a body that is not JSON.
+ */
+export async function fetchJson(url: string): Promise<unknown> {
+  try {
+    return await (await fetchOk(url)).json();
+  } catch (error) {
+    throw new Error(`${url}: ${messageOf(error)}`, { cause: error });
+  }
 }
 
 /**

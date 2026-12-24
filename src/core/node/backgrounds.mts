@@ -4,7 +4,7 @@
  */
 
 import { byCodeUnit } from '../../code-unit.ts';
-import { said } from '../../errors.ts';
+import { messageOf } from '../../errors.ts';
 import { FETCH_BATCH } from '../../pokedex/icons.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -77,7 +77,7 @@ export async function vendPictures(
           index.set(name, blob);
           fetched.push(name);
         } catch (error) {
-          console.error(`  ${name}.png: ${said(error)}`);
+          console.error(`  ${name}.png: ${messageOf(error)}`);
           failed.push(name);
         }
       });

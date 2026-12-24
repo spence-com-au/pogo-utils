@@ -40,13 +40,14 @@ import {
   withRenames,
   type StampedEvent,
 } from '../src/event-feed.ts';
-import { httpStatus } from '../src/core/fetch-ok.mts';
-import { flagsOf } from '../src/core/node/flags.mts';
+import { fetchJson } from '../src/core/fetch-ok.mts';
+import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import { eventRefs, gpxSources, parseGpx, renameRefs } from '../src/gpx-source.mts';
 import { readEvents, writeEvents } from '../src/event-files.mts';
 import { writeFileSync } from 'node:fs';
 
 flagsOf(import.meta.url);
+reportFailure();
 
 const previous = readEvents(VENDED_EVENTS);
 const local = readEvents(LOCAL_EVENTS);
@@ -58,11 +59,7 @@ const referenced = new Set(sources.flatMap(({ refs }) => refs.map((ref) => ref.e
 
 const now = new Date();
 
-const res = await fetch(UPSTREAM_URL);
-
-if (!res.ok) {
-  throw new Error(`${UPSTREAM_URL}: ${httpStatus(res)}`);
-}
+const upstream = await fetchJson(UPSTREAM_URL);
 
 // The previous copy's stamp wins, with a local entry's standing in for an ID that upstream has only now picked up: the
 // event was on the page already, so arriving in the feed does not make it new. A later entry in the `Map` wins, hence
@@ -72,7 +69,7 @@ if (!res.ok) {
 // release it dateless, which `ended` never reads as over, so the prune would never take it or the references to it.
 // A rename's stamp is spread first, so one its new ID already carries wins. An adopted entry's earlier IDs are carried
 // over as well, being all that ties what a browser saved under one of them to the event.
-const feed = vendable(await res.json(), new Map([...datesOf(local.filter((ev) => ev.adopted)), ...datesOf(previous)]));
+const feed = vendable(upstream, new Map([...datesOf(local.filter((ev) => ev.adopted)), ...datesOf(previous)]));
 const renamed = renames(previous, feed);
 const events = stamp(
   withRenames(feed, [...local, ...previous], renamed),

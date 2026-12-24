@@ -32,8 +32,9 @@
 import { LIVE_POKEMAP, LivePokeMap } from '../src/tools/watch/client.mts';
 import { CONNECT_ATTEMPT_TIMEOUT, publishUrl } from '../src/tools/watch/ntfy.mts';
 import { blindSpots, parseQuery, type Query } from '../src/tools/watch/query.mts';
-import { messageOf, watch } from '../src/tools/watch/watcher.mts';
+import { watch } from '../src/tools/watch/watcher.mts';
 import { usageOf } from '../src/core/node/usage.mts';
+import { messageOf } from '../src/errors.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { parseArgs } from 'node:util';

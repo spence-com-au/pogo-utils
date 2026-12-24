@@ -18,10 +18,9 @@
  * `--help` prints this.
  */
 
-import { fetchOk } from '../src/core/fetch-ok.mts';
+import { fetchJson } from '../src/core/fetch-ok.mts';
 import { type GameData } from '../src/core/game-master.mts';
-import { flagsOf } from '../src/core/node/flags.mts';
-import { said } from '../src/errors.ts';
+import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import { GAME_MASTER } from '../src/generated.ts';
 import {
   availabilityOf,
@@ -35,20 +34,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import prettier from 'prettier';
 
 flagsOf(import.meta.url);
+reportFailure();
 
 const AVAILABILITY = 'src/pokemon/availability.json';
 const PVPOKE = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json';
 const CHECKLIST = 'https://leekduck.com/shiny/pms.json';
 
-const download = async (url: string): Promise<unknown> => {
-  try {
-    return await (await fetchOk(url)).json();
-  } catch (error) {
-    throw new Error(`${url}: ${said(error)}`, { cause: error });
-  }
-};
-
-const [{ pokemon: pvpoke }, checklist] = (await Promise.all([download(PVPOKE), download(CHECKLIST)])) as [
+const [{ pokemon: pvpoke }, checklist] = (await Promise.all([fetchJson(PVPOKE), fetchJson(CHECKLIST)])) as [
   { pokemon: PvPokeEntry[] },
   ChecklistShiny[],
 ];

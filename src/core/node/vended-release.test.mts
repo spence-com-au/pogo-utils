@@ -48,6 +48,15 @@ test('a redirect is answered with where it goes, made absolute against the URL a
   expect(fetch).toHaveBeenCalledWith('https://www.pgsharp.com/download', { redirect: 'manual' });
 });
 
+test('a site that cannot be reached is named with why', async () => {
+  const cause = new Error('getaddrinfo ENOTFOUND example.com');
+
+  vi.stubGlobal('fetch', async () => Promise.reject(new TypeError('fetch failed', { cause })));
+  await expect(redirectOf('https://example.com/latest')).rejects.toThrow(
+    /^https:\/\/example\.com\/latest: fetch failed: getaddrinfo ENOTFOUND example\.com$/,
+  );
+});
+
 test('a response that is not a redirect names its status', async () => {
   vi.stubGlobal('fetch', async () => new Response(null, { status: 200, statusText: 'OK' }));
   await expect(redirectOf('https://example.com/latest')).rejects.toThrow(
