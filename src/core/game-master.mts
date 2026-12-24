@@ -406,8 +406,9 @@ export type Variant = [species: string, region: string | null];
  * gives both Mr. Mime one family, though only the Galarian one becomes Mr. Rime and only Kanto's comes from Mime Jr.,
  * so it is two lines.
  *
- * Only a species with a variant evolving into a species another of its variants does not splits a family. Lines alone
- * would take apart ones the game master leaves an evolution out of, as it names none into Kleavor or Shedinja.
+ * A family splits only where one variant of a species evolves into a species that another variant of it does not. Going
+ * by the branches alone would also take apart the families the game master leaves an evolution out of, as it names none
+ * into Kleavor or Shedinja.
  *
  * A vended branch names the species it leads to and not the form, which is the one of the region it starts from, or of
  * none where the species has no such form. All 737 branches the game master of 2026-12-23 gives a form agree.
