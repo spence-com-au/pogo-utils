@@ -128,6 +128,9 @@ export class InventoryStore extends Store {
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
 
+  /** Whether the browser kept the last export that landed, once it has answered. */
+  #written = Promise.resolve(true);
+
   /**
    * The open prompt's resolver, called by `answerReplace` with the reader's choice, or by cancellation with `false`.
    */
@@ -398,7 +401,12 @@ export class InventoryStore extends Store {
     // reload or a lost connection cut this read off, and not at all where a Forget let the folder go meanwhile.
     if ((await this.open(file)) && this.#picked === picked) {
       this.#picked = { folder, modified: file.lastModified };
-      void keepFolder(this.#picked);
+
+      // Kept for the next visit only once the export itself is, so one whose write was refused or cut off is read again
+      // then.
+      if (await this.#written) {
+        void keepFolder(this.#picked);
+      }
     }
   }
 
@@ -425,12 +433,11 @@ export class InventoryStore extends Store {
    * that fails once the phone is no longer held was cut off — lent to a battle or unplugged — rather than refused, so
    * it says nothing and leaves the phone to be read again when it is next held.
    *
-   * Answers whether the export is done with, as it is once kept, where it does not parse and where the reader turned
-   * its trainer down. Any other is worth reading again.
+   * Answers whether the export is done with, as it is once its rows land, where it does not parse and where the reader
+   * turned its trainer down. Any other is worth reading again.
    */
   async #land(source: Phone | 'file', result: Promise<Result>): Promise<boolean> {
     const token = ++this.#token;
-    let done: boolean | Promise<boolean> = false;
 
     // A new read supersedes any open prompt from an older one, whose `#land` the token bump already fences off; the
     // drop resolves its pending promise as declined, so it discards itself on its next token check rather than ever
@@ -504,11 +511,9 @@ export class InventoryStore extends Store {
       }
 
       if (willKeep) {
-        done = this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
+        this.#written = this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
       }
     } else {
-      done = landed.corrupt ?? false;
-
       if (source !== 'file' && this.#phones.phone !== source) {
         this.#serial = null;
         this.status = { state: 'idle' };
@@ -525,7 +530,7 @@ export class InventoryStore extends Store {
 
     this.emit();
 
-    return done;
+    return 'rows' in landed || landed.corrupt === true;
   }
 
   /**

@@ -1304,7 +1304,11 @@ test('an export the browser refused to keep is read again on the next visit', as
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('indexedDB', undefined);
 
-  expect((await nextVisit()).rows).toStrictEqual([{ dex: 25 }]);
+  const store = await nextVisit();
+  await store.checkFile();
+
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(mocks.parseSnapshot, 'once a visit').toHaveBeenCalledTimes(1);
 
   vi.stubGlobal('indexedDB', new IDBFactory());
 
