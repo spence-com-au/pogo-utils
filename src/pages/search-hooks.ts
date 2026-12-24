@@ -9,7 +9,6 @@ import { gameData } from '../core/browser/fetch.js';
 import type { GameData } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { useInventory } from '../inventory-store.js';
-import { copyHint } from '../platform.js';
 import { ownedBy, possible } from '../search/complete.js';
 import { judging } from '../search/judge.js';
 
@@ -89,50 +88,6 @@ export function useExport(editing: boolean) {
       return judging({ rows, data, now: madeRef.current });
     }, [rows, data, renewals]),
   };
-}
-
-/**
- * The *Copy* button: its label, which says how the copy went for a moment, and the copy itself.
- *
- * The clipboard fallback selects from `ref`, a hidden `<code>` that always holds `query` whatever the box is showing:
- * the reader is told to press Ctrl+C over the string the game reads rather than over their own brackets.
- */
-export function useCopy(query: string) {
-  const [label, setLabel] = useState('Copy');
-  const ref = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (label === 'Copy') {
-      return;
-    }
-
-    const restore = setTimeout(() => setLabel('Copy'), 1400);
-
-    return () => clearTimeout(restore);
-  }, [label]);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(query);
-      setLabel('Copied');
-    } catch {
-      const node = ref.current;
-
-      if (node !== null) {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-
-        const selection = getSelection();
-
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      }
-
-      setLabel(copyHint(navigator));
-    }
-  }
-
-  return { label, ref, copy };
 }
 
 /** `value`, kept as it last was for as long as it is to hold `still`. */
