@@ -223,24 +223,31 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Dex number:** A species' National Pokédex number.
 - **Unknown Pokémon:** One of a species, or with a move, the bundled game data does not know yet. Search sets it aside
   rather than judge it.
-- **Hunt list:** The species a Pokédex mode wants, the list behind it and its PGSharp feed filter.
+- **Hunt:** Shiny, XXL, XXS or 100%: what a species can be registered as beyond being caught. Each has a Pokédex mode
+  and a PGSharp feed filter.
 - **In the wild:** Spawns in the wild.
+- **Missing:** A Pokédex slot with no Pokédex mark, which the PGSharp feed filters and the display filter watch for
+  where it spawns.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
+- **Pokédex mark:** The reader's word that a Pokédex slot is registered, kept in the browser. **Marking** is making
+  Pokédex marks from the grid.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
+- **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
+  what is in the game is one.
 - **Region:** A generation's region (Kanto, Johto, …).
 - **Regional variant:** A regional form such as Alolan.
-- **Registered:** In the reader's Pokédex for a Pokédex mode.
+- **Registered:** In the reader's Pokédex for a Pokédex mode, which the page goes by the Pokédex marks for.
 - **Released:** In Pokémon GO at all.
 
 ## Integrations
 
 - **Coin Bag:** An app that stands in for the Nintendo Switch's side of Pokémon GO's Bluetooth link. The site tracks its
   releases.
-- **Display filter:** Live PokeMap's shiny allowlist the site copies. The watcher calls one a query.
-- **Narrow:** Cutting a hunt list down to what the wild can produce.
-- **Nearby feed:** PGSharp's list of nearby spawns, and its **feed filters** (Shiny Hunting, 100%, XXL, XXS) built from
-  hunt lists.
+- **Display filter:** Live PokeMap's allowlist of species, which the site copies for the missing shinies. The watcher
+  calls one a query.
+- **Nearby feed:** PGSharp's list of nearby spawns, and its **feed filters** (Shiny Hunting, 100%, XXL, XXS), which
+  watch for what is missing from the Pokédex.
 - **PGSharp backup:** PGSharp's sealed `PGSBackup.dat`, which the Integrations page builds from the routes and
   waypoints.
 - **PGSharp favourite:** A route or waypoint saved in the PGSharp backup.

@@ -13,9 +13,11 @@ import {
   TOGGLES,
   type State,
 } from './state.js';
+import { marksOf } from '../testing/marks.js';
 
 const state = (over: Partial<State>): State => ({ ...emptyState(), ...over });
-const admitted = (over: Partial<State>) => ENTRIES.filter((entry) => matches(entry, state(over)));
+const admitted = (over: Partial<State>, marks = marksOf()) =>
+  ENTRIES.filter((entry) => matches(entry, state(over), marks));
 
 /** The entry a case is about, which has to be there for the case to be about anything. */
 const entryAt = (dex: number): Entry => {
@@ -238,13 +240,22 @@ test('two flags narrow to what both hold of', () => {
   expect(both.every((entry) => entry.shiny && entry.categories.includes('legendary'))).toBe(true);
 });
 
-/** A hunt chip asks the very Set the PGSharp backup is fed, so the page and the backup cannot disagree about a list. */
-test('a hunt flag admits exactly the entries that hunt wants', () => {
-  const wanted = admitted({ flags: new Set(['hunt-xxs']) });
+/** Read off the Pokédex marks, so one takes the species off the toggle of its own hunt and no other. */
+test('a missing toggle admits what the hunt can register and the reader has not marked', () => {
+  const marks = marksOf({ xxs: ['25'] });
+  const missing = (id: string) => admitted({ flags: new Set([`hunt-${id}`]) }, marks);
 
-  expect(wanted.length).toBeGreaterThan(0);
-  expect(wanted.every((entry) => entry.hunts.some((hunt) => hunt.id === 'xxs'))).toBe(true);
-  expect(ENTRIES.filter((entry) => entry.hunts.some((hunt) => hunt.id === 'xxs'))).toEqual(wanted);
+  expect(missing('xxs')).toEqual(ENTRIES.filter((entry) => entry.released && entry.dex !== 25));
+  expect(missing('xxl')).toEqual(ENTRIES.filter((entry) => entry.released));
+});
+
+/** A species with one form's shiny marked is still missing the other's, as the filters built from it go on watching. */
+test('a species is missing its shiny while any form of it is', () => {
+  const missing = (keys: string[]) =>
+    admitted({ q: 'Slowpoke', flags: new Set(['hunt-shiny']) }, marksOf({ shiny: keys })).length;
+
+  expect(missing(['79'])).toBe(1);
+  expect(missing(['79', '79/Galarian'])).toBe(0);
 });
 
 /**
@@ -277,40 +288,21 @@ test.for([
   expect(admits).toEqual(ENTRIES.filter(holds));
 });
 
-/**
- * Every mode but the plain one reads a hunt list, and a mode's tile is filled only for a species the game could have
- * registered: one released, and in the shiny dex one whose shiny is. A species no list names at all is held in every
- * hunt's dex it could be. Which forms of a species a list leaves held is `heldIn`'s, and is tested there against
- * species built for the case, since the lists themselves change with every catch.
- */
-test('a mode fills the tiles of what its hunt list no longer wants', () => {
-  for (const { id } of MODES) {
-    for (const entry of ENTRIES) {
-      const possible = entry.released && (id !== 'shiny' || entry.shiny);
+/** The plain dex fills whatever is in the game, and a hunt's only what is marked in it. */
+test('a mode fills the tiles of what is marked in it', () => {
+  const pikachu = entryAt(25);
+  const filled = (entry: Entry, marks = marksOf()) =>
+    MODES.filter(({ id }) => registered(entry, id, marks)).map(({ id }) => id);
 
-      if (!possible) {
-        expect(registered(entry, id), `#${entry.dex} in ${id}`).toBe(false);
-      } else if (!entry.hunts.some((h) => h.id === id)) {
-        expect(registered(entry, id), `#${entry.dex} in ${id}`).toBe(true);
-      }
-    }
-  }
+  expect(filled(pikachu)).toEqual(['pokemon']);
+  expect(filled(pikachu, marksOf({ xxl: ['25'], perfect: ['133'] }))).toEqual(['pokemon', 'xxl']);
 
-  // In the game with no shiny, so the shiny dex leaves it empty however the lists read.
-  const shinyless = ENTRIES.find((entry) => entry.released && !entry.shiny);
+  // One form is enough, as it is in the game.
+  expect(filled(entryAt(79), marksOf({ shiny: ['79/Galarian'] }))).toEqual(['pokemon', 'shiny']);
 
-  expect(shinyless).toBeDefined();
-  expect(shinyless && registered(shinyless, 'shiny')).toBe(false);
-  expect(shinyless && registered(shinyless, 'pokemon')).toBe(true);
-
-  // A species the XXL list still wants is empty in the XXL dex and filled in the plain one.
-  const wantedXxl = ENTRIES.find((entry) => entry.released && entry.hunts.some(({ id }) => id === 'xxl'));
-
-  expect(wantedXxl && registered(wantedXxl, 'xxl')).toBe(false);
-  expect(wantedXxl && registered(wantedXxl, 'pokemon')).toBe(true);
-
-  // Not yet in the game is empty in every mode, however few lists name it.
+  // Not yet in the game is empty in every mode, whatever a site backup edited by hand says is marked.
   const unreleased = ENTRIES.find((entry) => !entry.released);
 
-  expect(unreleased && MODES.some(({ id }) => registered(unreleased, id))).toBe(false);
+  expect(unreleased).toBeDefined();
+  expect(unreleased && filled(unreleased, marksOf({ xxl: [String(unreleased.dex)] }))).toEqual([]);
 });

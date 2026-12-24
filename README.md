@@ -8,12 +8,12 @@ application and reached from a shared top tab bar:
 - **Map** (`#/map`) — an interactive map of GPX walking routes and teleport waypoints.
 - **Search** (`#/search`) — a builder for the strings the game's own Pokémon search box takes, which shows the Pokémon
   of yours a search finds, read from PGSharp's export.
-- **Pokédex** (`#/pokedex`) — every species and its forms: what is in the game, which have a shiny and which hunts still
-  want it.
+- **Pokédex** (`#/pokedex`) — every species and its forms: what is in the game, which have a shiny and which shinies,
+  XXLs, XXSs and 100%s you have marked as registered.
 - **Battle** (`#/battle`) — Team Leader training or GO Battle League battles played on a phone connected with 📱 in the
   top bar, as [`pnpm battle run`](#trainer-battles) plays them, with its panel and the phone's screen beside it.
-- **Integrations** (`#/integrations`) — a PGSharp backup builder that loads those routes in as favourites, a Live
-  PokeMap display filter built from the shiny hunt list, and links to the
+- **Integrations** (`#/integrations`) — a PGSharp backup builder that loads those routes in as favourites, with feed
+  filters for what the Pokédex is missing, a Live PokeMap display filter for the shinies it is missing, and links to the
   [Pokémon GO Coin Bag](https://github.com/na-ji/pokemon-go-coin-bag)'s builds.
 
 **➡️ [Open the site](https://spence.com.au/pogo-utils/)**
@@ -539,26 +539,32 @@ The **Pokédex** page ([`src/pages/pokedex.tsx`](src/pages/pokedex.tsx)) is the 
 own Pokédex: a grid of glass tiles, each the species' picture over its number, under a card naming the region. A
 **Regions** sheet picks a region — every generation's card carries its starters and how much of it is registered — and a
 search sheet narrows the grid by name or number, by whether a species is in the game yet, and by toggles for a shiny, a
-wild spawn, a category (Legendary, Mythical, Ultra Beast, Baby, Regional) or a place on one of the hunt lists.
+wild spawn, a category (Legendary, Mythical, Ultra Beast, Baby, Regional) or what is not yet marked as registered.
 
 The tabs along the foot — Pokémon, Shiny, XXL, XXS and 100% — redraw the grid as that dex. The Pokémon tab fills a tile
-for every species in the game; each of the others fills a tile once some form of the species is in the game (with its
-shiny out, in the Shiny dex) and off the hunt's list — the lists name forms, and the game fills a tile once any form is
-registered — and leaves the rest as an empty numbered tile, as the game shows a slot not yet registered. The Shiny dex
-turns the page gold. The card heading the grid counts what is registered in the open mode against what the filters
-leave, with the counts for the four hunt modes — Shiny, XXL, XXS and 100% — beneath.
+for every species in the game; each of the others fills a tile once any form of the species is marked in that hunt, as
+the game does once any form is registered, and leaves the rest as an empty numbered tile, as the game shows a slot not
+yet registered. The Shiny dex turns the page gold. The card heading the grid counts what is registered in the open mode
+against what the filters leave, with the counts for the four hunt modes — Shiny, XXL, XXS and 100% — beneath.
 
 Picking a tile opens the species on a band of its type colour: its normal and shiny picture, its types, what is true of
-it, each of its forms and regional variants with the same answers, and a link into the **Search** page for it or its
-family. The arrows step through the species the filters left, and the link carries the mode, the filters and the open
-species.
+it, switches for what the reader has registered, each of its forms and regional variants with the same answers, and a
+link into the **Search** page for it or its family. The arrows step through the species the filters left, and the link
+carries the mode, the filters and the open species.
 
-The page keeps nothing of its own. [`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads
-[`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts) for the flags and the hunt lists in [`src/filters/`](src/filters) for
-what is still wanted — the same Sets the PGSharp backup is built from — so crossing a species off `xxl.js` takes it off
-the page's XXL filter too. A hunt list is a checklist and the backup's feed filter is that hunt list narrowed to what
-the wild can turn up, so the page says when a species is wanted but the nearby feed cannot alert on it: Mewtwo is still
-wanted as a 100%, and only a raid will ever produce one.
+A **Pokédex mark** says the reader has a species registered, and is made with those switches or, for many at once, with
+**Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it. A shiny is marked a
+form at a time, so in the Shiny dex a species with several opens on its switches rather than guess at one. The other
+three are marked for the species whole, as the game registers them: Alolan Meowth's entry has a SHINY tile and no other.
+What is not in the game, a shiny that is not out included, cannot be marked and is never missing.
+
+[`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts) for the
+flags and for what there is to mark, and [`src/pokedex/marks.ts`](src/pokedex/marks.ts) keeps the Pokédex marks in
+`localStorage`, one list a hunt, so the site backup carries them and no link does. The PGSharp feed filters and the Live
+PokeMap display filter are built from those marks when they are downloaded or copied, and watch for whatever is missing
+that the wild can turn up. A browser that has marked nothing is missing everything. PGSharp stores a species as its dex
+number and nothing finer, so Shiny Hunting watches for one until every form of it that spawns is marked. The page says
+when a species is missing but the nearby feed cannot alert on it: only a raid will ever produce a 100% Mewtwo.
 
 Most of the flags are vended. [`src/pokemon/availability.json`](src/pokemon/availability.json) lists the species and
 regional variants not in the game yet and those in it without a shiny, which
@@ -596,12 +602,12 @@ patterns being numbered where that table names them, and the build says so when 
 
 The **PGSharp** tab on the **Integrations** page (`#/integrations?tab=pgsharp`,
 [`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup.dat` containing every route
-and waypoint here plus the nearby-feed filter list from [`src/pgsharp/filters.ts`](src/pgsharp/filters.ts) — the four
-predefined filters a reader can tick into their profile (`Shiny Hunting`, `100%`, `XXL` and `XXS`, less any with no
-species left to watch). No existing backup is needed: click **Download**, then import the file into PGSharp and type
-`pogo-utils` into its import prompt as the password. Importing replaces your routes, waypoints and nearby-feed filters
-and resets the feed menu’s two quick slots, which the format carries alongside and PGSharp’s importer refuses a backup
-without; the rest of your PGSharp profile is left as it was. Everything runs in the browser.
+and waypoint here plus the nearby-feed filters from [`src/pgsharp/filters.ts`](src/pgsharp/filters.ts) —
+`Shiny Hunting`, `100%`, `XXL` and `XXS`, each watching for what is not [marked on the Pokédex](#pokédex) and left out
+once nothing it could alert on is missing. No existing backup is needed: click **Download**, then import the file into
+PGSharp and type `pogo-utils` into its import prompt as the password. Importing replaces your routes, waypoints and
+nearby-feed filters and resets the feed menu’s two quick slots, which the format carries alongside and PGSharp’s
+importer refuses a backup without; the rest of your PGSharp profile is left as it was. Everything runs in the browser.
 
 The file is PGSharp's `HLXBKUP` container, sealed with AES-256-GCM under the password: a 10-byte envelope, a 16-byte
 salt and a 12-byte nonce, then the gzipped JSON payload with its 16-byte tag. PGSharp refuses the plain envelope on
@@ -634,16 +640,17 @@ pnpm pgsdata to-dat backup.json > PGSBackup.dat                       # pack JSO
 ## Import into Live PokeMap
 
 The **Live PokeMap** tab on the **Integrations** page writes a [Live PokeMap](https://livepokemap.com) _display filter_:
-an allowlist of every species still wanted for a shiny, as the dex numbers its filter stores. Click **Copy to
-clipboard**, then press **Import** under Live PokeMap's own display filters. A copy rather than a download because its
-importer takes neither a file nor a pasted field — it calls `navigator.clipboard.readText()` and reads whatever is on
-the clipboard, so a downloaded file would only have to be opened and copied out by hand first.
+an allowlist of every wild species with a shiny not [marked on the Pokédex](#pokédex), as the dex numbers its filter
+stores. Click **Copy to clipboard**, then press **Import** under Live PokeMap's own display filters. A copy rather than
+a download because its importer takes neither a file nor a pasted field — it calls `navigator.clipboard.readText()` and
+reads whatever is on the clipboard, so a downloaded file would only have to be opened and copied out by hand first. With
+every wild shiny marked there is nothing to copy, and the page says so rather than write an allowlist of nothing, which
+nobody has checked Live PokeMap reads as no species rather than every one.
 
-It is the shiny list alone. XXL, XXS and 100% are thresholds rather than lists — `filterXXL`, `filterXXS` and `minIV`
-say them without naming a species, and Live PokeMap surfaces all three unprompted, its `alwaysShowSize` and
-`alwaysShowPerfect` defaulting on. Which species still want a shiny is the one thing it cannot work out for itself, and
-it is the same Set the PGSharp feed is built from, narrowed the same way by
-[`src/filters/narrow.ts`](src/filters/narrow.ts).
+It is the shinies alone. XXL, XXS and 100% are thresholds rather than lists — `filterXXL`, `filterXXS` and `minIV` say
+them without naming a species, and Live PokeMap surfaces all three unprompted, its `alwaysShowSize` and
+`alwaysShowPerfect` defaulting on. Which species are missing a shiny is the one thing it cannot work out for itself, and
+it is the same list PGSharp's Shiny Hunting filter watches.
 
 **Importing replaces your display filters entirely.** Live PokeMap spreads an imported `config` over its own defaults
 rather than over what you had, so every field the file leaves out — the IV and level bounds among them — goes back to

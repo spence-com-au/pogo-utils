@@ -11,8 +11,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { CATEGORIES, ENTRIES, HUNTS, numbered, tileNumber, type Entry } from '../pokedex/entries.js';
+import { CATEGORIES, ENTRIES, HUNTS, numbered, tileNumber, type Entry, type HuntId } from '../pokedex/entries.js';
 import { spriteOf, typeIcon, type Icons } from '../pokedex/icons.js';
+import { loadMarks, MARK_KEYS, missingOf, toggleMark, type Marks } from '../pokedex/marks.js';
 import { colourOf, inkOn, type Types } from '../pokedex/types.js';
 import {
   availabilityOf,
@@ -36,11 +37,14 @@ import { replaceQuery, toHash } from '../router.js';
 import { useInventory } from '../inventory-store.js';
 import { openPhonePanel } from '../phone.js';
 import { closeOnBackdrop } from '../popover.js';
+import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { Sprite } from '../sprite.js';
 import { nameFragment } from '../search/query.js';
 import { writeable } from '../search/species.js';
 
-const HUNT_LABELS = new Map<string, string>(HUNTS.map(({ id, label }) => [id, label]));
+/** What is said where the browser refused to save a Pokédex mark, which is then not made. */
+const UNSAVED = 'This browser could not save that.';
+
 const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
 
 /** The whole dex, as the header names it and the region list draws it: under Pikachu, Eevee and Mew, as in the game. */
@@ -107,7 +111,7 @@ function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) 
         <table>
           <thead>
             <tr>
-              {['Form', 'In GO', 'Shiny', 'Wild', 'Hunts', ...(owned ? ['Yours'] : [])].map((title) => (
+              {['Form', 'In GO', 'Shiny', 'Wild', ...(owned ? ['Yours'] : [])].map((title) => (
                 <th key={title} scope="col">
                   {title}
                 </th>
@@ -115,7 +119,7 @@ function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) 
             </tr>
           </thead>
           <tbody>
-            {entry.variants.map(({ name, pokemon, hunts }) => (
+            {entry.variants.map(({ name, pokemon }) => (
               <tr key={name} class={pokemon.released ? undefined : 'unreleased'}>
                 <th scope="row">{name}</th>
                 <td>
@@ -127,7 +131,6 @@ function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) 
                 <td>
                   <YesNo value={pokemon.released && pokemon.spawns} yes="spawns in the wild" no="does not spawn" />
                 </td>
-                <td class="hunts">{hunts.map(({ id }) => HUNT_LABELS.get(id)).join(', ') || '—'}</td>
                 {owned && (
                   <td>
                     {owned.get(name) === 'unsure' ? (
@@ -147,6 +150,71 @@ function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) 
 }
 
 /**
+ * The switches that mark what the reader has of a species, a hunt each, but for the shiny of a species with several
+ * forms to find: those have a row of their own, a switch a form. Nothing for a species not in the game.
+ *
+ * PGSharp's nearby feed shows wild spawns alone, so what is missing and never spawns is said to be out of its reach
+ * once, naming the hunts where it can still alert on another.
+ */
+function Registered({
+  entry,
+  marks,
+  onMark,
+}: {
+  entry: Entry;
+  marks: Marks;
+  onMark: (hunt: HuntId, key: string) => void;
+}) {
+  if (!entry.released) {
+    return null;
+  }
+
+  const forms = entry.slots.shiny.length > 1 ? entry.slots.shiny : [];
+  const single = HUNTS.flatMap(({ id, label }) =>
+    entry.slots[id].length === 1 ? entry.slots[id].map(({ key }) => ({ id, label, key })) : [],
+  );
+
+  const missing = HUNTS.filter(({ id }) => missingOf(entry, id, marks).length > 0);
+  const silent = missing.filter(({ id }) => !missingOf(entry, id, marks).some(({ spawns }) => spawns));
+
+  const chip = (id: HuntId, key: string, label: string, rowKey: string) => (
+    <button key={rowKey} type="button" class="chip" aria-pressed={marks[id].has(key)} onClick={() => onMark(id, key)}>
+      {label}
+    </button>
+  );
+
+  return (
+    <>
+      <dt id="registeredLabel">Registered</dt>
+      <dd>
+        <div class="chips" role="group" aria-labelledby="registeredLabel">
+          {/* Keyed by hunt, so stepping to the next species keeps the focus on the switch that was pressed. */}
+          {single.map(({ id, label, key }) => chip(id, key, label, id))}
+        </div>
+        {silent.length > 0 && (
+          <p class="note">
+            {silent.length === missing.length
+              ? 'PGSharp’s nearby feed cannot alert you to this one.'
+              : `PGSharp’s nearby feed cannot alert you for ${silent.map(({ label }) => label).join(', ')}.`}
+          </p>
+        )}
+      </dd>
+
+      {forms.length > 0 && (
+        <>
+          <dt id="shiniesLabel">Shiny forms</dt>
+          <dd>
+            <div class="chips" role="group" aria-labelledby="shiniesLabel">
+              {forms.map(({ key, name }) => chip('shiny', key, name, key))}
+            </div>
+          </dd>
+        </>
+      )}
+    </>
+  );
+}
+
+/**
  * What the dialog shows for one species, laid out as the game's entry screen is: the picture on a band of the species'
  * own colour with the arrows either side of it, the number and name under it, its types, then the facts and forms.
  */
@@ -155,6 +223,9 @@ function Detail({
   icons,
   types,
   owned,
+  marks,
+  onMark,
+  unsaved,
   shinyFirst,
   step,
   first,
@@ -164,6 +235,9 @@ function Detail({
   icons: Icons;
   types: readonly string[];
   owned: OwnedForms | null;
+  marks: Marks;
+  onMark: (hunt: HuntId, key: string) => void;
+  unsaved: boolean;
   shinyFirst: boolean;
   step: (by: number) => void;
   first: boolean;
@@ -187,10 +261,11 @@ function Detail({
 
   /**
    * A step can still take away the control that had the focus: the arrow just pressed, disabled at either end of the
-   * list; the Shiny toggle, which a species with no shiny does not draw; or a search link, which a species not yet in
-   * the game does not draw. The focus then falls out of the dialog, and the arrow keys with it, so it is handed to an
-   * arrow — the previous one at the end of the list and the next one anywhere else, which is where a reader stepping
-   * through goes. With one species left both arrows are disabled, and the dialog's close button takes it instead.
+   * list; the Shiny toggle, which a species with no shiny does not draw; a switch that marks a form the next species
+   * does not have; or a search link, which a species not yet in the game does not draw. The focus then falls out of the
+   * dialog, and the arrow keys with it, so it is handed to an arrow — the previous one at the end of the list and the
+   * next one anywhere else, which is where a reader stepping through goes. With one species left both arrows are
+   * disabled, and the dialog's close button takes it instead.
    */
   useEffect(() => {
     const dialog = prevRef.current?.closest('dialog');
@@ -285,22 +360,12 @@ function Detail({
             </>
           )}
 
-          <dt>Hunts</dt>
-          <dd>
-            {entry.hunts.length === 0 ? (
-              'None — every hunt has it'
-            ) : (
-              <ul class="hunts">
-                {entry.hunts.map(({ id, watched }) => (
-                  <li key={id} class={watched ? 'watched' : 'unwatched'}>
-                    {HUNT_LABELS.get(id)}
-                    {!watched && <span class="note"> — the nearby feed cannot alert on it</span>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </dd>
+          <Registered entry={entry} marks={marks} onMark={onMark} />
         </dl>
+
+        <p class="unsaved" role="status">
+          {unsaved ? UNSAVED : ''}
+        </p>
 
         {/*
          * A species not in the game cannot be in the storage a search string is typed into, so it gets no search. A
@@ -343,8 +408,18 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   /** Each tile's button by the species it stands for, so a closing dialog can hand the focus back to the right one. */
   const tiles = useRef(new Map<number, HTMLButtonElement>());
 
-  /** What the reader's PGSharp export says they own, for marking the grid and forms. */
+  /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
   const { rows } = useInventory();
+
+  /** What the reader has marked as registered, and whether the last press was one storage refused. */
+  const [marks, setMarks] = useState(loadMarks);
+  const [unsaved, setUnsaved] = useState(false);
+
+  /** Whether pressing a tile marks it, which only a hunt's grid can do: the plain dex is every species in the game. */
+  const [markingOn, setMarkingOn] = useState(false);
+  const marking = markingOn && state.mode !== 'pokemon';
+
+  useEffect(() => onSavedElsewhere(Object.values(MARK_KEYS), () => setMarks(loadMarks())), []);
 
   /**
    * The entries the filters leave, in dex order — what the grid shows and what the dialog's arrows step through.
@@ -353,7 +428,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
    * link that changes the query and the open species together would otherwise place the entry in the list it is
    * replacing.
    */
-  const visible = ENTRIES.filter((entry) => matches(entry, state));
+  const visible = ENTRIES.filter((entry) => matches(entry, state, marks));
   const shown = new Set(visible.map((entry) => entry.dex));
 
   /** The dex numbers the reader owns, and how many of the filtered grid are among them — null until a read lands. */
@@ -361,7 +436,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const mineHeld = rows !== null ? visible.filter((entry) => ownedDex.has(entry.dex)).length : null;
 
   const open = state.open === null ? null : (ENTRIES.find((entry) => entry.dex === state.open) ?? null);
-  const at = open === null ? -1 : visible.findIndex((entry) => entry.dex === open.dex);
+
+  /**
+   * The species either side of the open one among those the filters leave. By number rather than by its own place among
+   * them, which it can lose while it is open: marking its XXL takes it out of a grid showing what is missing one.
+   */
+  const previous = open === null ? undefined : visible.findLast((entry) => entry.dex < open.dex);
+  const next = open === null ? undefined : visible.find((entry) => entry.dex > open.dex);
 
   /** The forms of the open species the reader owns, for its forms table — null until a read lands, as its column is. */
   const openOwned = open !== null && rows !== null ? ownedForms(rows, open) : null;
@@ -400,11 +481,43 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   /** Step to the neighbouring species among those the filters leave, so the arrows walk the list the reader sees. */
   function step(by: number) {
-    const target = visible[at + by];
+    const target = by < 0 ? previous : next;
 
-    if (at !== -1 && target) {
+    if (target) {
       setState((was) => ({ ...was, open: target.dex }));
       tiles.current.get(target.dex)?.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  /**
+   * Mark a slot as registered, or take the mark off, and say so where the browser would not save it. Answers whether it
+   * did.
+   */
+  function mark(hunt: HuntId, key: string): boolean {
+    const written = toggleMark(hunt, key);
+
+    setUnsaved(written === null);
+
+    if (written === null) {
+      return false;
+    }
+
+    setMarks(written);
+
+    return true;
+  }
+
+  /**
+   * Mark a species from its tile. With the grid showing only what is missing, that takes the tile away and the focus
+   * with it, so the focus goes to the next one there is, which is where a reader working down the grid is headed.
+   */
+  function markTile(entry: Entry, hunt: HuntId, key: string) {
+    if (mark(hunt, key) && state.flags.has(`hunt-${hunt}`)) {
+      const neighbour = visible.find(({ dex }) => dex > entry.dex) ?? visible.findLast(({ dex }) => dex < entry.dex);
+
+      if (neighbour !== undefined) {
+        tiles.current.get(neighbour.dex)?.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -433,7 +546,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
   const generation = GENERATIONS.find(({ number }) => number === state.generation);
   const region = generation === undefined ? ALL_REGIONS.name : regionsOf(generation);
-  const held = visible.filter((entry) => registered(entry, state.mode)).length;
+  const held = visible.filter((entry) => registered(entry, state.mode, marks)).length;
 
   return (
     <div class="dexroot" data-mode={state.mode}>
@@ -466,7 +579,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 aria-pressed={state.mode === id}
                 onClick={() => setState((was) => ({ ...was, mode: was.mode === id ? 'pokemon' : id }))}
               >
-                <span class="figure">{visible.filter((entry) => registered(entry, id)).length}</span>
+                <span class="figure">{visible.filter((entry) => registered(entry, id, marks)).length}</span>
                 <span class="label">
                   {id === 'perfect' && <span aria-hidden="true">★ </span>}
                   {label}
@@ -480,17 +593,24 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       <main class="dex">
         <ul class="grid">
           {ENTRIES.map((entry) => {
-            const filled = registered(entry, state.mode);
+            const filled = registered(entry, state.mode, marks);
             const owned = ownedDex.has(entry.dex);
-            const missing = filled ? '' : ', not registered';
+            const slots = state.mode === 'pokemon' ? [] : entry.slots[state.mode];
+
+            // The one slot a press marks. With several, the shiny forms of one species, the entry opens on their
+            // switches instead: marking any one of them here would be a guess.
+            const [only] = marking && slots.length === 1 ? slots : [];
+            const missing = filled || only ? '' : ', not registered';
             const yours = owned ? ', in your collection' : '';
 
             return (
               <li key={entry.dex} hidden={!shown.has(entry.dex)}>
                 <button
                   type="button"
-                  class="tile"
+                  class={filled ? 'tile' : 'tile empty'}
                   aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${yours}`}
+                  aria-pressed={only && filled}
+                  disabled={marking && slots.length === 0}
                   ref={(node) => {
                     if (node === null) {
                       tiles.current.delete(entry.dex);
@@ -498,17 +618,31 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                       tiles.current.set(entry.dex, node);
                     }
                   }}
-                  onClick={() => setState((was) => ({ ...was, open: entry.dex }))}
+                  onClick={() => {
+                    if (only && state.mode !== 'pokemon') {
+                      markTile(entry, state.mode, only.key);
+                    } else {
+                      setState((was) => ({ ...was, open: entry.dex }));
+                    }
+                  }}
                 >
                   {/*
                    * The game draws a tile as the picture and the number, and an empty one as the number alone. The
                    * label leads with that number, so a voice command can name the tile by what it shows, and adds the
-                   * species and whether the slot is filled, which the picture says to the eye.
+                   * species and whether the slot is filled, which the picture says to the eye. Marking draws the
+                   * picture on an empty one too, faintly, since a number alone does not say what is being marked.
                    */}
-                  {filled && <Sprite src={spriteOf(entry.dex, state.mode === 'shiny', icons)} size={112} />}
+                  {(filled || (marking && slots.length > 0)) && (
+                    <Sprite src={spriteOf(entry.dex, state.mode === 'shiny', icons)} size={112} />
+                  )}
                   {owned && (
                     <span class="caught" aria-hidden="true">
                       ✓
+                    </span>
+                  )}
+                  {marking && slots.length > 1 && (
+                    <span class="forms" aria-hidden="true">
+                      {slots.length - missingOf(entry, 'shiny', marks).length}/{slots.length}
                     </span>
                   )}
                   <span class="num">{tileNumber(entry.dex)}</span>
@@ -530,6 +664,19 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        * is left out rather than drawn doing nothing.
        */}
       <nav class="dexbar" aria-label="Pokédex">
+        {state.mode !== 'pokemon' && (
+          <div class="marking">
+            <p role="status">
+              {unsaved
+                ? UNSAVED
+                : marking &&
+                  `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}`}
+            </p>
+            <button type="button" class={marking ? 'ghost done' : 'ghost'} onClick={() => setMarkingOn(!marking)}>
+              {marking ? 'Done' : 'Mark what you have'}
+            </button>
+          </div>
+        )}
         <div class="modes" role="group" aria-label="Mode">
           {MODES.map(({ id, label }) => (
             <button
@@ -640,20 +787,23 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
            */}
           {[
             { key: 'flags', label: 'Only show', toggles: FLAGS },
-            { key: 'hunts', label: 'On a hunt list', toggles: HUNT_FLAGS },
+            { key: 'hunts', label: 'Not marked as registered', toggles: HUNT_FLAGS },
           ].map(({ key, label, toggles }) => (
-            <div key={key} class="chips" role="group" aria-label={label}>
-              {toggles.map((flag) => (
-                <button
-                  key={flag.id}
-                  type="button"
-                  class="chip"
-                  aria-pressed={state.flags.has(flag.id)}
-                  onClick={() => toggleFlag(flag.id)}
-                >
-                  {flag.label}
-                </button>
-              ))}
+            <div key={key} role="group" aria-labelledby={`${key}Label`}>
+              <h2 id={`${key}Label`}>{label}</h2>
+              <div class="chips">
+                {toggles.map((flag) => (
+                  <button
+                    key={flag.id}
+                    type="button"
+                    class="chip"
+                    aria-pressed={state.flags.has(flag.id)}
+                    onClick={() => toggleFlag(flag.id)}
+                  >
+                    {flag.label}
+                  </button>
+                ))}
+              </div>
             </div>
           ))}
 
@@ -690,13 +840,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       <dialog ref={regionsRef} class="sheet regionlist" aria-labelledby="regionsTitle" {...closeOnBackdrop}>
         <div class="listhead">
           <h2 id="regionsTitle">Pokédex</h2>
-          <p>Registered: {ENTRIES.filter((entry) => registered(entry, state.mode)).length}</p>
+          <p>Registered: {ENTRIES.filter((entry) => registered(entry, state.mode, marks)).length}</p>
         </div>
         <ul>
           {[null, ...GENERATIONS].map((row) => {
             const number = row?.number ?? null;
             const of = ENTRIES.filter((entry) => number === null || entry.generation === number);
-            const got = of.filter((entry) => registered(entry, state.mode)).length;
+            const got = of.filter((entry) => registered(entry, state.mode, marks)).length;
             const starters = row?.starters ?? ALL_REGIONS.starters;
 
             return (
@@ -767,10 +917,13 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 icons={icons}
                 types={types[open.dex] ?? []}
                 owned={openOwned}
+                marks={marks}
+                onMark={mark}
+                unsaved={unsaved}
                 shinyFirst={state.mode === 'shiny'}
                 step={step}
-                first={at <= 0}
-                last={at === -1 || at >= visible.length - 1}
+                first={previous === undefined}
+                last={next === undefined}
               />
             </div>
 
@@ -794,7 +947,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       </dialog>
 
       <footer>
-        <p>Every species: whether it is in the game, whether it has a shiny and which hunts still want it.</p>
+        <p>
+          Every species: whether it is in the game, whether it has a shiny and what you have marked as registered. The
+          filters on the <a href={toHash('integrations', '')}>Integrations</a> page watch for the rest.
+        </p>
         <p>
           Pictures are the game's own, from PokeMiners, or PokeAPI's sprite where the game has none. The link updates as
           you filter, so you can share or bookmark a view.

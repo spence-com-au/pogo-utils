@@ -1,21 +1,20 @@
 /**
- * The Live PokeMap display filter this collection's shiny hunt makes.
+ * The Live PokeMap display filter for the shinies the reader has yet to mark on the Pokédex page.
  *
  * Live PokeMap has two separate import formats and only this one can carry a species list. Its settings file — the
  * `{_version: 1, settings: {…}}` one its own Config export writes — honours a seven-key allowlist of UI preferences and
- * silently drops everything else, so a hunt list cannot be expressed in it at all. Display filters round-trip instead
- * as the JSON below, sentinel and all. Its Import button takes no file and offers no field: it calls
+ * silently drops everything else, so a species list cannot be expressed in it at all. Display filters round-trip
+ * instead as the JSON below, sentinel and all. Its Import button takes no file and offers no field: it calls
  * `navigator.clipboard.readText()` and hands what it finds to `importFilters`, which is why the page copies this rather
  * than downloading it.
  *
  * Only the shiny hunt is written. XXL, XXS and 100% are thresholds rather than lists — `filterXXL`, `filterXXS` and
  * `minIV` say them without naming a species, and Live PokeMap surfaces all three unconditionally anyway, its
- * `alwaysShowSize` and `alwaysShowPerfect` defaulting on. Which species still want a shiny is the one thing it cannot
- * work out for itself.
+ * `alwaysShowSize` and `alwaysShowPerfect` defaulting on. Which species are still missing a shiny is the one thing it
+ * cannot work out for itself.
  */
 
-import { species, SHINY_HUNTING_FILTERS } from '../filters/narrow.js';
-import SHINY_POKEMON from '../filters/shiny.js';
+import { watchedFor, type Marks } from '../pokedex/marks.js';
 import { SENTINEL, type FilterConfig } from './filter-format.js';
 
 export interface DisplayFilter {
@@ -39,12 +38,12 @@ export interface DisplayFilter {
  * The clock is a parameter so the artifact is reproducible under test. Live PokeMap writes `exported_at` and never
  * reads it back, so nothing turns on its value — only on two exports of the same hunt being comparable.
  */
-export function shinyHuntFilter(now = new Date()): DisplayFilter {
+export function shinyHuntFilter(marks: Marks, now = new Date()): DisplayFilter {
   return {
     _lpm_display_filter: SENTINEL,
     config: {
       speciesFilterMode: 'allowlist',
-      speciesFilterList: species(SHINY_POKEMON, ...SHINY_HUNTING_FILTERS).map(Number),
+      speciesFilterList: watchedFor('shiny', marks),
     },
     exported_at: now.toISOString(),
   };

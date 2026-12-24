@@ -5,6 +5,7 @@
  */
 
 import { CATEGORIES, ENTRIES, GENERATION_NUMBERS, HUNTS, type Entry, type HuntId } from './entries.js';
+import { missingOf, type Marks } from './marks.js';
 import { contains } from '../pokemon/names.js';
 
 export type Availability = '' | 'in' | 'out';
@@ -15,7 +16,7 @@ export type Availability = '' | 'in' | 'out';
  * slot, and the mode decides which are drawn filled and which are left as an empty numbered tile.
  */
 export type Mode = 'pokemon' | HuntId;
-export type Toggle = { id: string; label: string; test: (entry: Entry) => boolean };
+export type Toggle = { id: string; label: string; test: (entry: Entry, marks: Marks) => boolean };
 
 /**
  * What the controls are set to, and which species is open. Held as one object so a link, Reset and a control change are
@@ -44,10 +45,11 @@ export const FLAGS: readonly Toggle[] = [
   ...CATEGORIES.map(({ id, label }): Toggle => ({ id, label, test: (entry) => entry.categories.includes(id) })),
 ];
 
-export const HUNT_FLAGS = HUNTS.map(({ id, label }): Toggle => ({
+/** What the reader has yet to mark. A species is missing its shiny while any form of it is, as the filters read it. */
+export const HUNT_FLAGS = HUNTS.map(({ id, missing }): Toggle => ({
   id: `hunt-${id}`,
-  label,
-  test: (entry) => entry.hunts.some((hunt) => hunt.id === id),
+  label: missing,
+  test: (entry, marks) => missingOf(entry, id, marks).length > 0,
 }));
 
 export const TOGGLES = new Map([...FLAGS, ...HUNT_FLAGS].map((flag) => [flag.id, flag]));
@@ -58,30 +60,17 @@ export const TOGGLES = new Map([...FLAGS, ...HUNT_FLAGS].map((flag) => [flag.id,
  */
 export const availabilityOf = (value: string | null): Availability => (value === 'in' || value === 'out' ? value : '');
 
-/**
- * The shorter name a hunt's tab has room for, beside the list's own label on its toggle. Every `HuntId` has to be named
- * here, so a hunt added to `HUNTS` is a compile error until its tab is named rather than a toggle with no tab or count.
- */
-const tabLabels: Readonly<Record<HuntId, string>> = { shiny: 'Shiny', xxl: 'XXL', xxs: 'XXS', perfect: '100%' };
-
-/**
- * The modes in the order the game's tabs run. Every one but the plain dex is a hunt list's id, the list whose absence
- * counts as registered: a hunt list is what is still wanted, so a species off the XXL list is one the XXL dex already
- * holds — which is the same reading the game's own XXL tab makes of the storage it looks at.
- */
-export const MODES: readonly { id: Mode; label: string }[] = [
-  { id: 'pokemon', label: 'Pokémon' },
-  ...HUNTS.map(({ id }) => ({ id, label: tabLabels[id] })),
-];
+/** The modes in the order the game's tabs run, every one but the plain dex a hunt's. */
+export const MODES: readonly { id: Mode; label: string }[] = [{ id: 'pokemon', label: 'Pokémon' }, ...HUNTS];
 
 const modeOf = (value: string | null): Mode => MODES.find(({ id }) => id === value)?.id ?? 'pokemon';
 
 /**
- * Whether a species fills its tile in a mode: in the plain dex once it is in the game, and in a hunt's once some form
- * of it the hunt can fill is off the hunt's list — `heldIn`, which `ENTRIES` reads for every hunt as it is built.
+ * Whether a species fills its tile in a mode: in the plain dex once it is in the game, and in a hunt's once the reader
+ * has marked any form of it, as the game fills a tile once any form is registered.
  */
-export function registered(entry: Entry, mode: Mode) {
-  return mode === 'pokemon' ? entry.released : entry.held[mode];
+export function registered(entry: Entry, mode: Mode, marks: Marks) {
+  return mode === 'pokemon' ? entry.released : entry.slots[mode].some(({ key }) => marks[mode].has(key));
 }
 
 export function emptyState(): State {
@@ -150,11 +139,11 @@ export function matchesQuery(entry: Entry, query: string) {
 }
 
 /**
- * Whether an entry survives every control that is set. The state is a parameter rather than module-scope, so the
- * predicate is a function of what was asked for and nothing else — which is also what lets a test ask it about a state
- * no sequence of clicks would have to be replayed to reach.
+ * Whether an entry survives every control that is set. The state and the Pokédex marks are parameters rather than
+ * module-scope, so the predicate is a function of what was asked for and nothing else — which is also what lets a test
+ * ask it about a state no sequence of clicks would have to be replayed to reach.
  */
-export function matches(entry: Entry, state: State) {
+export function matches(entry: Entry, state: State, marks: Marks) {
   if (!matchesQuery(entry, state.q)) {
     return false;
   }
@@ -174,5 +163,5 @@ export function matches(entry: Entry, state: State) {
   // Reading the slot rather than testing `has` first, since nothing at the type level joins the two lookups. An id no
   // toggle answers to is a bug rather than a case — `fromFragment` drops them and the chips only ever add their own —
   // and an empty grid says so, where calling `test` on nothing would throw a `TypeError` and take the page down.
-  return [...state.flags].every((id) => TOGGLES.get(id)?.test(entry));
+  return [...state.flags].every((id) => TOGGLES.get(id)?.test(entry, marks));
 }
