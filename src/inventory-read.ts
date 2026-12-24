@@ -7,6 +7,7 @@
 import { Device } from './core/adb.mts';
 import { gameData } from './core/browser/fetch.js';
 import type { Phone } from './core/browser/webusb.js';
+import { type GameData } from './core/game-master.mts';
 import { said } from './errors.js';
 import { readExport, unreadExport } from './tools/inventory/pgstats.mts';
 import { exportedOn, parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } from './tools/inventory/snapshot.mts';
@@ -19,17 +20,52 @@ import { exportedOn, parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } 
 export type Result =
   { rows: readonly Row[]; trainer: Trainer | null; exportedOn: Date | null; text: string } | { reason: string };
 
+/** The rows, the trainer and the day the export's `text` holds, read against the game master `data`. */
+function parse(text: string, data: GameData) {
+  const snapshot = parseSnapshot(text);
+
+  return { rows: rowsOf(snapshot, data), trainer: trainerOf(snapshot), exportedOn: exportedOn(snapshot) };
+}
+
+type Asked = Parameters<typeof parse>;
+type Parsed = ReturnType<typeof parse>;
+
+// `parseInWorker` runs this module as a Worker too, which has no document. The page hears a throw here as an `error`.
+if (!('document' in globalThis)) {
+  globalThis.onmessage = ({ data }: MessageEvent<Asked>) => globalThis.postMessage(parse(...data));
+}
+
+/**
+ * `parse` in a Worker, since 10,000 Pokémon take it a third of a second, in which the page would answer nothing. The
+ * Worker runs this module from the chunk the page loaded it from, so the two are always of the same build.
+ */
+async function parseInWorker(...asked: Asked): Promise<Parsed> {
+  const worker = new Worker(import.meta.url, { type: 'module' });
+
+  try {
+    return await new Promise((resolve, reject) => {
+      worker.onmessage = ({ data }: MessageEvent<Parsed>) => resolve(data);
+      worker.onerror = reject;
+      worker.postMessage(asked);
+
+      // The Worker's file is fetched again once the browser's copy is stale, and a stalled connection never says so.
+      setTimeout(reject, 30_000);
+    });
+  } finally {
+    worker.terminate();
+  }
+}
+
 /** The export's `text` parsed to rows, a trainer and the day it was written, or why it could not be. */
 export async function textRows(text: string): Promise<Result> {
   try {
-    const snapshot = parseSnapshot(text);
+    const data = await gameData();
 
-    return {
-      rows: rowsOf(snapshot, await gameData()),
-      trainer: trainerOf(snapshot),
-      exportedOn: exportedOn(snapshot),
-      text,
-    };
+    // Where the Worker fails, the page parses the export itself, so it still lands where no Worker could start, and one
+    // that does not parse throws here, to say why.
+    const parsed = await parseInWorker(text, data).catch(() => parse(text, data));
+
+    return { ...parsed, text };
   } catch (error) {
     return { reason: `could not read the inventory: ${said(error)}` };
   }
