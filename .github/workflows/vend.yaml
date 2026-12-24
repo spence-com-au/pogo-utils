@@ -38,6 +38,7 @@ on:
       - 'src/pokemon/pokedex.ts'
       - 'src/pokemon/pokemon.ts'
       - 'src/pokemon/regions.ts'
+      - 'src/pokemon/species.ts'
       - 'src/release.ts'
       - 'src/tools/battle/assets.mts'
       - 'src/tools/battle/damage.mts'

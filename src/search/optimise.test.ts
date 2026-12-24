@@ -13,9 +13,9 @@
 
 import { expect, test } from 'vitest';
 
-import { nameOf } from '../pokemon/names.js';
 import FAMILIES from '../pokemon/evolutions.json' with { type: 'json' };
-import POKEMON from '../pokemon/pokedex.js';
+import POKEMON, { speciesNamed } from '../pokemon/pokedex.js';
+import { nameOf } from '../pokemon/species.js';
 import { all, any, named, no, yes } from '../testing/search.js';
 import { compose, emptyState, fromFragment, nameFragment, type State } from './query.js';
 import { current, optimise } from './optimise.js';
@@ -104,7 +104,7 @@ test('a required name no shorter as a fragment takes the dex number, and a ruled
 
 test('a ruled-out name reaching several species keeps its fragment rather than a comma', () => {
   // `nidoran` is both Nidoran, which the dex cannot run together, and `nidor` would reach Nidorina and Nidorino too.
-  expect([Number(POKEMON.NIDORAN_F), Number(POKEMON.NIDORAN_M)]).toEqual([29, 32]);
+  expect([Number(speciesNamed('NIDORAN_F')), Number(speciesNamed('NIDORAN_M'))]).toEqual([29, 32]);
   expect(short(all(named('nidoran')))).toBe('29,32');
 
   // Ruled out, `!29,32` would be not 29 *or* 32, which is every Pokémon — a reader excluding both Nidoran would have
@@ -168,7 +168,7 @@ test('a family is written as a fragment that reaches others of it, where that is
 test('a family the game master does not hold keeps the fragment that reaches its species alone', () => {
   // Basculegion is not in the game, so neither its family nor its number can be had from the game master. `bascule`
   // reaches it and nothing else, where `bascul` would take Basculin too.
-  expect(Number(POKEMON.BASCULEGION)).toBe(902);
+  expect(Number(speciesNamed('BASCULEGION'))).toBe(902);
   expect(FAMILIES.flat()).not.toContain(902);
   expect(told(all(named('+basculegion')))).toEqual({
     query: '+bascule',
@@ -178,13 +178,13 @@ test('a family the game master does not hold keeps the fragment that reaches its
 
   // Basculin's family is Basculin alone in the game master, so it has a number, and no fragment reaching Basculegion
   // can stand for it.
-  expect(short(all(named('+basculin')))).toBe(`${Number(POKEMON.BASCULIN)}`);
+  expect(short(all(named('+basculin')))).toBe(`${Number(speciesNamed('BASCULIN'))}`);
 });
 
 test('a name is matched as the game spells it, punctuation and all', () => {
   // The game's name is `Farfetch'd`, which is what the typeahead's species row writes, so `farfetch` reaches it and the
   // constant's apostrophe-less `farfetchd` reaches nothing.
-  expect(short(all(named('farfetch')))).toBe(`${Number(POKEMON.FARFETCHD)}`);
+  expect(short(all(named('farfetch')))).toBe(`${Number(speciesNamed('FARFETCHD'))}`);
   expect(told(all(named('farfetchd')))).toEqual({ query: 'farfetchd', rewrites: [], lossy: EXACT });
 
   // A fragment never ends on the space inside a name: `mime ` reaches Mime Jr. alone, but goes out trimmed to `mime`,
@@ -197,7 +197,7 @@ test('a name pill holding a catalogue term is that term to the game, and is not 
   // `dark` is the Dark type, and Darkrai the only species whose name holds it, so read as a name it would go out as
   // `491` — and a ruled-out `!dark` as `!491`, every other Dark type let into a transfer string.
   expect(term('dark')).toBe('dark');
-  expect(short(all(named('darkrai')))).toBe(`${Number(POKEMON.DARKRAI)}`);
+  expect(short(all(named('darkrai')))).toBe(`${Number(speciesNamed('DARKRAI'))}`);
   expect(told(all(named('dark', true)))).toEqual({ query: '!dark', rewrites: [], lossy: EXACT });
 
   for (const { term: text } of CATEGORIES.flatMap((entry) => entry.terms)) {
@@ -211,10 +211,10 @@ test('a name is never shortened to a catalogue term', () => {
   // out as its number: half the length of `+darkr`, the fragment it took before the families were known here, and
   // narrowed rather than widened into every Pokémon nicknamed *Darkr…*.
   expect(term('dark')).toBe('dark');
-  expect(FAMILIES).toContainEqual([Number(POKEMON.DARKRAI)]);
+  expect(FAMILIES).toContainEqual([Number(speciesNamed('DARKRAI'))]);
   expect(told(all(named('+darkrai')))).toEqual({
-    query: `${Number(POKEMON.DARKRAI)}`,
-    rewrites: [['+darkrai', `${Number(POKEMON.DARKRAI)}`]],
+    query: `${Number(speciesNamed('DARKRAI'))}`,
+    rewrites: [['+darkrai', `${Number(speciesNamed('DARKRAI'))}`]],
     lossy: { numbered: true, fragment: false },
   });
 

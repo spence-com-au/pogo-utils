@@ -13,8 +13,9 @@
  * picked, and Compact is what writes it as `4-6` where that is shorter.
  */
 
-import { fold, nameOf, nearestFirst } from '../pokemon/names.js';
+import { fold, nearestFirst } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
+import { nameOf } from '../pokemon/species.js';
 import { PUNCTUATION } from './parse.js';
 import { IDS_BY_TERM } from './terms.js';
 

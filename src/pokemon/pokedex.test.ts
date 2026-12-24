@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { classesOf, type PokemonClass } from '../core/game-master.mts';
 import { siteGameMaster } from '../testing/game-master.mts';
 import CLASSES from './classes.json' with { type: 'json' };
-import POKEMON from './pokedex.ts';
+import { speciesNamed } from './pokedex.ts';
 
 /**
  * The site's game master rather than the tests' copy in `testing/game-master.mts`: the classes are vended from it, so
@@ -28,13 +28,15 @@ test('the classes are the vended game master’s', () => {
 
 test('a species’ class reaches it, its forms and its regional variants', () => {
   // One of each class, and one of none.
-  expect([POKEMON.MEWTWO.legendary, POKEMON.MEW.mythical, POKEMON.NIHILEGO.ultraBeast]).toEqual([true, true, true]);
-  expect([POKEMON.PIKACHU.legendary, POKEMON.PIKACHU.mythical, POKEMON.PIKACHU.ultraBeast]).toEqual([
-    false,
-    false,
-    false,
-  ]);
+  expect([speciesNamed('MEWTWO').legendary, speciesNamed('MEW').mythical, speciesNamed('NIHILEGO').ultraBeast]).toEqual(
+    [true, true, true],
+  );
+  expect([
+    speciesNamed('PIKACHU').legendary,
+    speciesNamed('PIKACHU').mythical,
+    speciesNamed('PIKACHU').ultraBeast,
+  ]).toEqual([false, false, false]);
 
-  expect(POKEMON.DEOXYS.form('SPEED').mythical).toBe(true);
-  expect(POKEMON.ARTICUNO.region('Galarian').legendary).toBe(true);
+  expect(speciesNamed('DEOXYS').form('SPEED').mythical).toBe(true);
+  expect(speciesNamed('ARTICUNO').region('Galarian').legendary).toBe(true);
 });

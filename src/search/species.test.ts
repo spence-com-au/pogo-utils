@@ -9,8 +9,9 @@
 
 import { expect, test } from 'vitest';
 
-import { fold, nameOf } from '../pokemon/names.js';
-import POKEMON from '../pokemon/pokedex.js';
+import { fold } from '../pokemon/names.js';
+import POKEMON, { speciesNamed } from '../pokemon/pokedex.js';
+import { nameOf } from '../pokemon/species.js';
 import Pokemon from '../pokemon/pokemon.js';
 import { all, named } from '../testing/search.js';
 import { read } from './parse.js';
@@ -53,13 +54,17 @@ test('a name a species begins is offered ahead of one that merely carries it, wh
   // Mime Jr. and Mr. Mime are the pair where the grouping and the dex disagree outright, so ordering by number alone
   // would answer Mr. Mime first. A reader who has typed `mime` has almost certainly begun a name rather than landed in
   // the middle of one, and the two groups are what say so.
-  expect([Number(POKEMON.MR_MIME), Number(POKEMON.MIME_JR)]).toEqual([122, 439]);
+  expect([Number(speciesNamed('MR_MIME')), Number(speciesNamed('MIME_JR'))]).toEqual([122, 439]);
   expect(reach('mime')).toEqual({ begins: 1, carries: 1 });
   expect(suggestions('mime').map(written)).toEqual(['mime jr.', '+mime jr.', 'mr. mime']);
 
   // And each group keeps the dex order inside it, which `char` shows in both halves at once: Chimchar carries the
   // fragment and so comes last, behind two species numbered far above it.
-  expect([Number(POKEMON.CHIMCHAR), Number(POKEMON.CHARJABUG), Number(POKEMON.CHARCADET)]).toEqual([390, 737, 935]);
+  expect([
+    Number(speciesNamed('CHIMCHAR')),
+    Number(speciesNamed('CHARJABUG')),
+    Number(speciesNamed('CHARCADET')),
+  ]).toEqual([390, 737, 935]);
   expect(reach('char')).toEqual({ begins: 5, carries: 1 });
   expect(suggestions('+char').map((offer) => offer.name)).toEqual([
     'Charmander',
@@ -72,7 +77,7 @@ test('a name a species begins is offered ahead of one that merely carries it, wh
 });
 
 test('a species whose whole name was typed leads, ahead of one the dex puts first that only starts with it', () => {
-  expect([Number(POKEMON.MEWTWO), Number(POKEMON.MEW)]).toEqual([150, 151]);
+  expect([Number(speciesNamed('MEWTWO')), Number(speciesNamed('MEW'))]).toEqual([150, 151]);
   expect(suggestions('mew').map(written)).toEqual(['mew', '+mew', 'mewtwo']);
   expect(suggestions('+mew').map(written)).toEqual(['+mew', '+mewtwo']);
   expect(suggestions('pidgeot').map(written)).toEqual(['pidgeot', '+pidgeot', 'pidgeotto']);
@@ -176,6 +181,6 @@ test('the value is trimmed before the marker is read, so a leading space cannot 
 test('a form or a regional variant is not a row, because the game searches the species name either way', () => {
   // Rattata carries the Alolan form and the game calls both of them `Rattata`, so `Alolan Rattata` is a name nothing
   // answers to — a row offering it would look like the more precise of the two and match nothing at all.
-  expect(POKEMON.RATTATA.variants).toHaveLength(1);
+  expect(speciesNamed('RATTATA').variants).toHaveLength(1);
   expect(suggestions('rattata').map(written)).toEqual(['rattata', '+rattata']);
 });

@@ -86,6 +86,9 @@ importers:
       pogo-utils:
         specifier: link:.
         version: 'link:'
+      pokemon:
+        specifier: ^3.3.1
+        version: 3.3.1
       postcss:
         specifier: 8.5.35
         version: 8.5.35
@@ -1601,6 +1604,10 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
+  pokemon@3.3.1:
+    resolution: {integrity: sha512-SgLgg/nWOt2736dcpeTMSdZUM6KGLd40eptlwKZH/ZNyD6mBJeyRflL4wnSJN8+R8OKpwYcx6AGQdvRECdxx0w==}
+    engines: {node: '>=18'}
+
   postcss-safe-parser@7.1.0:
     resolution: {integrity: sha512-1WzZxRLaAFwEh6Do+zyGpjWV3nGJNxxhuh7Ubu/q1ICImMgZJnLwhoaEpRbG4pJppp2Y1ncL9ffA2f+LhrefQg==}
     engines: {node: '>=18.0'}
@@ -1824,6 +1831,14 @@ packages:
   unicorn-magic@0.4.1:
     resolution: {integrity: sha512-lzlXPoVB0Uy/FvTaUgX39RbixYiSKoc3JSoSf01+0c2B6FR3qdYIPN7Qjo/AV7n6sqLCk0509cT3LRj1oSZ1+A==}
     engines: {node: '>=20'}
+
+  unique-random-array@2.0.0:
+    resolution: {integrity: sha512-xR87O95fZ7hljw84J8r1YDXrvffPLWN513BNOP4Bv0KcgG5dyEUrHwsvP7mVAOKg4Y80uqRbpUk0GKr8il70qg==}
+    engines: {node: '>=8'}
+
+  unique-random@2.1.0:
+    resolution: {integrity: sha512-iQ1ZgWac3b8YxGThecQFRQiqgk6xFERRwHZIWeVVsqlbmgCRl0PY13R4mUkodNgctmg5b5odG1nyW/IbOxQTqg==}
+    engines: {node: '>=6'}
 
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
@@ -3105,6 +3120,10 @@ snapshots:
     dependencies:
       playwright-core: 1.66.1
 
+  pokemon@3.3.1:
+    dependencies:
+      unique-random-array: 2.0.0
+
   postcss-safe-parser@7.1.0(postcss@8.5.35):
     dependencies:
       postcss: 8.5.35
@@ -3350,6 +3369,12 @@ snapshots:
   undici-types@7.24.6: {}
 
   unicorn-magic@0.4.1: {}
+
+  unique-random-array@2.0.0:
+    dependencies:
+      unique-random: 2.1.0
+
+  unique-random@2.1.0: {}
 
   uri-js@4.4.1:
     dependencies:
