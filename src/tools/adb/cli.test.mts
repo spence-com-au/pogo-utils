@@ -286,6 +286,33 @@ test('find prints the path of the newest file the phone has', async () => {
   expect(stdout).toBe('/sdcard/Download/foo.json\n');
 });
 
+/**
+ * The computer's own `find` over a directory standing in for the phone's storage, with no MediaStore to ask, so that
+ * what `find` makes of the name is what is tested. `stat` is a stand-in, since macOS's takes other flags.
+ */
+test.each([
+  ['IMG [2].jpg', 'IMG [2].jpg'],
+  ['back\\slash.txt', 'back\\slash.txt'],
+  ['*.json', undefined],
+  ['plain.jso?', undefined],
+])('find takes %j as a name rather than a pattern', async (name, found) => {
+  const sdcard = mkdtempSync(join(tmpdir(), 'sdcard-'));
+  onTestFinished(() => rmSync(sdcard, { recursive: true, force: true }));
+
+  for (const file of ['plain.json', 'IMG [2].jpg', 'IMG 2.jpg', 'back\\slash.txt', 'backslash.txt']) {
+    writeFileSync(join(sdcard, file), '');
+  }
+
+  const then = `PATH="$PATH:/usr/bin:/bin"
+    [ "$1" = shell ] || exit 0
+    shift
+    stat() { shift 2; printf '1700000000 %s\\n' "$@"; }
+    eval "$(printf '%s' "$*" | sed "s#/sdcard/#${sdcard}/#g")"`;
+  const { stdout, stderr } = await adb(then, 'find', name);
+
+  expect(stdout, stderr).toBe(found === undefined ? '' : `${join(sdcard, found)}\n`);
+});
+
 test('find exits 1 naming the file where the phone does not have it', async () => {
   const { code, stdout, stderr } = await adb('exit 0', 'find', 'foo.json');
 

@@ -17,11 +17,14 @@ import {
   PAGES,
   arrive,
   fromHash,
+  howToWrite,
   isPage,
   pageOf,
   readFragment,
   replaceQuery,
   toHash,
+  writeQuery,
+  type Arrival,
   type Page,
 } from './router.js';
 
@@ -99,40 +102,85 @@ test('the tab table names distinct pages, since a duplicate silently hides one o
   expect(names).toContain(HOME satisfies Page);
 });
 
+/** How many times the page has been arrived at again, after a `hashchange` to an entry a link made. */
+const visits = (last: Arrival, hash: string) => arrive(last, hash, false).visit;
+
 test('an arrival at the route the page was handed or at its bare fragment is a new visit, and no other is', () => {
   // The Pokédex opened from its tab and `pika` typed into it: the address reads `?q=pika` by `replaceQuery`, the shell
   // still holds `''`, and clicking the tab again changes the hash back to a route equal to the one held. Without the
   // count the page is handed the same `query`, keeps its filter and leaves the address disagreeing with the screen.
-  const opened = { page: 'pokedex' as const, query: '', visit: 0 };
+  const opened = { page: 'pokedex' as const, query: '', visit: 0, opened: false };
 
-  expect(arrive(opened, toHash('pokedex'))).toEqual({ page: 'pokedex', query: '', visit: 1 });
+  expect(visits(opened, toHash('pokedex'))).toBe(1);
 
   // A different query reaches the page as a new prop, and a different page as a new key, so neither needs the count.
-  expect(arrive(opened, toHash('pokedex', 'q=char'))).toEqual({ page: 'pokedex', query: 'q=char', visit: 0 });
-  expect(arrive(opened, toHash('map'))).toEqual({ page: 'map', query: '', visit: 0 });
+  expect(visits(opened, toHash('pokedex', 'q=char'))).toBe(0);
+  expect(visits(opened, toHash('map'))).toBe(0);
 
   // The Events page opened by a link to an event, which has typed the event's name into its search box. The tab's bare
   // fragment does not tell the page to take the name out again, where a link to a second event replaces it.
-  const linked = { page: 'events' as const, query: 'event=x', visit: 0 };
+  const linked = { page: 'events' as const, query: 'event=x', visit: 0, opened: false };
 
-  expect(arrive(linked, toHash('events'))).toEqual({ page: 'events', query: '', visit: 1 });
-  expect(arrive(linked, toHash('events', 'event=y'))).toEqual({ page: 'events', query: 'event=y', visit: 0 });
-  expect(arrive(linked, toHash('map'))).toEqual({ page: 'map', query: '', visit: 0 });
+  expect(visits(linked, toHash('events'))).toBe(1);
+  expect(visits(linked, toHash('events', 'event=y'))).toBe(0);
 
   // Back from it to a search, which says nothing of what else the link did, such as show an ended event.
-  const searched = arrive(linked, toHash('events', 'q=raid'));
-
-  expect(searched).toEqual({ page: 'events', query: 'q=raid', visit: 1 });
-  expect(arrive(searched, toHash('events', 'event=x'))).toEqual({ page: 'events', query: 'event=x', visit: 1 });
+  expect(visits(linked, toHash('events', 'q=raid'))).toBe(1);
+  expect(visits({ ...linked, query: 'q=raid' }, toHash('events', 'event=x'))).toBe(0);
+  expect(visits(linked, toHash('map'))).toBe(0);
 });
+
+test('opening something over a page and going back from it is not a new visit', () => {
+  // A link to Pikachu, closed since with `replaceQuery`, which the shell does not hear of. Pressing the tile adds an
+  // entry with the query the shell still holds, and Back from that is to the bare fragment.
+  const linked = { page: 'pokedex' as const, query: 'n=25', visit: 0, opened: false };
+  const opened = arrive(linked, toHash('pokedex', 'n=25'), true);
+
+  expect(opened).toEqual({ page: 'pokedex', query: 'n=25', visit: 0, opened: true });
+
+  const back = arrive(opened, toHash('pokedex'), false);
+
+  expect(back).toEqual({ page: 'pokedex', query: '', visit: 0, opened: false });
+
+  // The tab, once something has been typed.
+  expect(visits(back, toHash('pokedex'))).toBe(1);
+});
+
+/** A browser at one history entry, as far as the router reads and writes it, whose fragment the shell has read. */
+function browse(hash: string, state: unknown = null) {
+  const entries = [{ hash, state }];
+  let at = 0;
+
+  const location = {
+    get hash() {
+      return entries[at]?.hash ?? '';
+    },
+
+    set hash(next) {
+      entries.splice(at + 1, Infinity, { hash: next, state: null });
+      at += 1;
+    },
+  };
+
+  const history = {
+    get state() {
+      return entries[at]?.state;
+    },
+
+    replaceState: (next: unknown, _title: string, url = location.hash) => (entries[at] = { hash: url, state: next }),
+    back: () => (at -= 1),
+  };
+
+  vi.stubGlobal('location', location);
+  vi.stubGlobal('history', history);
+  readFragment();
+
+  return { location, history, entries };
+}
 
 test('a page writes its state over its own fragment, and never over one the shell has not read yet', () => {
   // The browser changes the address a moment before the shell hears of it, and a page can write in between.
-  const location = { hash: toHash('pokedex') };
-
-  vi.stubGlobal('location', location);
-  vi.stubGlobal('history', { replaceState: (_state: null, _title: string, url: string) => (location.hash = url) });
-  readFragment();
+  const { location } = browse(toHash('pokedex'));
 
   replaceQuery('pokedex', 'q=p');
   replaceQuery('pokedex', 'q=pi');
@@ -152,13 +200,52 @@ test('a page writes its state over its own fragment, and never over one the shel
 });
 
 test('a page writing its query leaves what its history entry holds alone', () => {
-  const replaceState = vi.fn();
-
   // The month open on the Events page's calendar.
-  vi.stubGlobal('location', { hash: toHash('events') });
-  vi.stubGlobal('history', { state: 24_321, replaceState });
-  readFragment();
+  const { entries } = browse(toHash('events'), 24_321);
 
   replaceQuery('events', 'q=raid');
-  expect(replaceState).toHaveBeenCalledExactlyOnceWith(24_321, '', '#/events?q=raid');
+  expect(entries).toEqual([{ hash: '#/events?q=raid', state: 24_321 }]);
+});
+
+test.each([
+  ['a species is opened', { named: false, now: true, opened: false }, 'add'],
+  ['the reader steps to the next', { named: true, now: true, opened: true }, 'replace'],
+  ['it is closed', { named: true, now: false, opened: true }, 'back'],
+  ['one opened by a link is closed', { named: true, now: false, opened: false }, 'replace'],
+  ['a filter is typed', { named: false, now: false, opened: false }, 'replace'],
+])('as %s, the address is written the right way', (_, { named, now, opened }, how) => {
+  expect(howToWrite(named, now, opened)).toBe(how);
+});
+
+test('what a page opens over itself adds one history entry, and closing it takes that off again', () => {
+  const { location, entries } = browse(toHash('pokedex'));
+  const write = (query: string) => writeQuery('pokedex', query, (one) => one.includes('n='));
+  const opened = { opened: true };
+
+  write('q=char');
+  write('q=char&n=4');
+  write('q=char&n=5');
+
+  expect(entries).toEqual([
+    { hash: '#/pokedex?q=char', state: null },
+    { hash: '#/pokedex?q=char&n=5', state: opened },
+  ]);
+
+  write('q=char');
+  expect(location.hash).toBe('#/pokedex?q=char');
+
+  // Written before the shell has read where the reader went back to, then after.
+  write('q=charm');
+  expect(location.hash).toBe('#/pokedex?q=char');
+  readFragment();
+  write('q=charm');
+  expect(location.hash).toBe('#/pokedex?q=charm');
+  expect(entries).toHaveLength(2);
+});
+
+test('closing what a link opened stays on the site', () => {
+  const { entries } = browse(toHash('pokedex', 'n=25'));
+
+  writeQuery('pokedex', '', (query) => query.includes('n='));
+  expect(entries).toEqual([{ hash: '#/pokedex', state: null }]);
 });

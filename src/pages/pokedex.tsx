@@ -6,7 +6,8 @@
  * of them is enough that rebuilding on every keystroke would drop their sprites and the reader's scroll position.
  * Keying each by its dex number is what holds the reconciler to that.
  *
- * What is chosen lives in the fragment, as on the search page, so a filtered view or an open species is a link.
+ * What is chosen lives in the fragment, as on the search page, so a filtered view or an open species is a link. An open
+ * species is a history entry of its own as well, so that Back closes it.
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -38,7 +39,7 @@ import { fetchOk } from '../core/fetch-ok.mts';
 import { showTabbedTo } from '../focus.js';
 import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
-import { replaceQuery, toHash } from '../router.js';
+import { toHash, writeQuery } from '../router.js';
 import { useInventory } from '../inventory-store.js';
 import { JsonFileButton } from '../json-file-button.js';
 import { openPhonePanel } from '../phone.js';
@@ -414,6 +415,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   /** Each tile's button by the species it stands for, so a closing dialog can hand the focus back to the right one. */
   const tiles = useRef(new Map<number, HTMLButtonElement>());
 
+  /** The species the dialog last showed, which Back has taken out of the state by the time the dialog closes. */
+  const lastOpen = useRef<number | null>(null);
+
   /** What the reader's PGSharp export says they own, for ticking the grid and forms. */
   const { rows } = useInventory();
 
@@ -467,7 +471,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   // Keyed on the fragment for the reason the search page's is: on the render a link arrives on, the state is still the
   // previous visit's, and writing it back would overwrite the link the reader had just pasted.
   useLayoutEffect(() => {
-    replaceQuery('pokedex', mine);
+    writeQuery('pokedex', mine, (query) => fromFragment(query).open !== null);
   }, [mine]);
 
   /**
@@ -479,6 +483,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
 
     if (dialog === null) {
       return;
+    }
+
+    if (open !== null) {
+      lastOpen.current = open.dex;
     }
 
     if (open !== null && !dialog.open) {
@@ -958,14 +966,12 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         onKeyDown={(event) => stepByArrow(event, step)}
         {...closeOnBackdrop}
         onClose={() => {
-          const dex = state.open;
-
           setState((was) => ({ ...was, open: null }));
 
           // showModal() hands focus back to whatever had it, which after stepping with the arrows is an arrow button
           // inside a dialog now closed. Send it to the tile for the species last shown, which is where the reader is.
-          if (dex !== null) {
-            tiles.current.get(dex)?.focus();
+          if (lastOpen.current !== null) {
+            tiles.current.get(lastOpen.current)?.focus();
           }
         }}
       >

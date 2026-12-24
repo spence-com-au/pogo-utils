@@ -12,7 +12,9 @@ class FakeNavigation extends EventTarget {
   readonly #states: unknown[] = [undefined];
   #at = 0;
 
-  readonly currentEntry = { getState: () => this.#states[this.#at] };
+  get currentEntry() {
+    return { index: this.#at, getState: () => this.#states[this.#at] };
+  }
 
   updateCurrentEntry({ state }: { state: unknown }) {
     this.#states[this.#at] = state;
@@ -34,9 +36,11 @@ class FakeNavigation extends EventTarget {
   }
 
   #move(navigationType: string, move: () => void) {
+    const from = this.currentEntry;
+
     this.dispatchEvent(new Event('navigate'));
     move();
-    this.dispatchEvent(Object.assign(new Event('currententrychange'), { navigationType }));
+    this.dispatchEvent(Object.assign(new Event('currententrychange'), { navigationType, from }));
   }
 }
 
@@ -196,5 +200,25 @@ test.each([
   draw(0);
   draw(5000);
 
+  expect(scrollY).toBe(3000);
+});
+
+test('going back from what a page opened over itself moves nothing, and going back further does', () => {
+  follow();
+  scroll(1000);
+
+  // A species opened from the Pokédex and stepped on from, which the grid beneath it follows.
+  navigation.push();
+  vi.stubGlobal('history', { state: { opened: true } });
+  scroll(4000);
+  navigation.traverse(-1);
+  draw(5000);
+  expect(scrollY).toBe(4000);
+
+  navigation.traverse(1);
+  vi.stubGlobal('history', { state: { opened: true } });
+  navigation.traverse(-2);
+  draw(0);
+  draw(5000);
   expect(scrollY).toBe(3000);
 });
