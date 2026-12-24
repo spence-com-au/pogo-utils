@@ -132,10 +132,10 @@ export function FiltersSheet({
 }: {
   state: State;
   marks: Marks;
+  onClose: () => void;
 
   /** Puts a saved search back on the grid. */
   onOpen: (search: string) => void;
-  onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [choices, setChoices] = useState(loadChoices);

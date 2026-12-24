@@ -49,11 +49,11 @@ export const BUILT_IN_NAMES: readonly string[] = BUILT_IN.map(({ name }) => name
 /** One feed filter: what it is called, what it looks for, the dex numbers it watches and whether it is switched on. */
 export interface FeedFilter {
   name: string;
+  watches: readonly number[];
+  on: boolean;
 
   /** The hunt whose settings it takes, or null for one that watches its species at any size and IVs. */
   hunt: HuntId | null;
-  watches: readonly number[];
-  on: boolean;
 
   /** The reader's filter it was read from, or null for a built-in one. */
   own: OwnFilter | null;
