@@ -949,6 +949,13 @@ export function judging({ rows, data, now }: Collection) {
       );
     }
 
+    // A `<` or `>` in front of a whole type is a term, answered above, so what is left is a type half typed, such as
+    // `>wat`. No species' name starts with either mark, but `starts` folds it off and would find Watchog. A nickname or
+    // a tag can start with one, so both are compared as typed.
+    if (/^[<>]/u.test(text)) {
+      return (row.nickname ?? '').toLowerCase().startsWith(text.toLowerCase()) || taggedAs(text, row);
+    }
+
     // The start of a species' name or a nickname, or the whole of a tag's, where `#` completes one. The export names
     // every tag, so a tag only ever adds a yes.
     const named = [row.species, row.nickname].some((one) => one !== null && starts(one, text)) || taggedAs(text, row);
