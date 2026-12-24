@@ -662,8 +662,8 @@ body[data-page='search'] {
   }
 
   /**
-   * The text the box could not read, three lines of it at most and the rest to scroll to, or a long search would have
-   * the card pinned over the results cover them.
+   * The text the box could not read, three lines of it at most and the rest to scroll to. The card is pinned over the
+   * results, and would cover them if a long search were shown whole.
    */
 
   .broken .unread {
