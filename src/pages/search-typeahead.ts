@@ -97,8 +97,8 @@ export interface TypeaheadInputs {
 }
 
 /**
- * How long after a press on one of the buttons round the box another may land on the same one, in milliseconds. A
- * reader taps twice as much as 400 ms apart.
+ * How long after a press on one of the buttons round the box another may land on the same one, in milliseconds. #2179
+ * saw the second tap of a pair go astray with up to 400 ms between the two, which this clears.
  */
 export const AGAIN = 500;
 
