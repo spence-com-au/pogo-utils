@@ -521,3 +521,22 @@
     white-space: nowrap;
   }
 }
+
+/**
+ * A contrast theme draws a transparent border in the text's colour, which would underline every tab as the open one,
+ * and drops the fill the dot on the phone control is drawn with. The dot is only made to show: a theme has no colours
+ * for whether a phone is held, which the control's label says in words.
+ */
+@media (forced-colors: active) {
+  .topnav .tab {
+    border-bottom-color: Canvas;
+  }
+
+  .topnav .tab[aria-current='page'] {
+    border-bottom-color: Highlight;
+  }
+
+  .phone-dot {
+    background: LinkText;
+  }
+}
