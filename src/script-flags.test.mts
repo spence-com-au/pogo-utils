@@ -2,15 +2,17 @@
  * The scripts that do one thing and take next to no flags, held to refusing what they do not take before they do it, so
  * that `pnpm prune:events --dry-run` does not prune. Driven as subprocesses for the reason `src/event-scripts.test.mts`
  * gives, in an empty directory with a `fetch` that fails, so that one which began its work first would fail on that
- * instead.
+ * instead. Every script with a `--help`, these and those that take commands, is held to answering `-h` as well.
  */
 
 import { execFile } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, onTestFinished, test } from 'vitest';
+import { usageOf } from './core/node/usage.mts';
 
 const ROOT = join(import.meta.dirname, '..');
 
@@ -23,11 +25,17 @@ const SCRIPTS = Object.entries(scripts).flatMap(([name, command]) => {
   return script && /^(prune:|serve$|vend:|lint:xml$)/.test(name) ? [[name, join(ROOT, script)] as const] : [];
 });
 
+/** Off the usage in each script's own header, so that a script added later is held to it as well. */
+const HELPED = readdirSync(join(ROOT, 'scripts'))
+  .filter((name) => name.endsWith('.mts'))
+  .filter((name) => usageOf(pathToFileURL(join(ROOT, 'scripts', name)).href).includes('`--help`'));
+
 const NO_NETWORK = `data:text/javascript,globalThis.fetch = async () => { throw new Error('fetched') }`;
 
 test('the scripts are found', () => {
   expect(SCRIPTS.map(([name]) => name)).toEqual(expect.arrayContaining(['lint:xml', 'prune:events', 'serve']));
   expect(SCRIPTS.filter(([name]) => name.startsWith('vend:')).length).toBeGreaterThan(1);
+  expect(HELPED).toEqual(expect.arrayContaining(['battle.mts', 'serve.mts', 'shot.mts', 'watch-livepokemap.mts']));
 });
 
 test.each(SCRIPTS)(
@@ -53,3 +61,12 @@ test.each(SCRIPTS)(
     expect(readdirSync(cwd)).toEqual([]);
   },
 );
+
+test.each(HELPED)('`%s -h` prints the usage, which names it, as `--help` does', async (name) => {
+  const script = join(ROOT, 'scripts', name);
+  const run = (flag: string) => promisify(execFile)(process.execPath, [script, flag], { timeout: 20_000 });
+  const [short, long] = await Promise.all([run('-h'), run('--help')]);
+
+  expect(short).toStrictEqual(long);
+  expect(short.stdout).toMatch(/^Usage[^]*`-h`/);
+});

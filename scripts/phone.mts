@@ -40,7 +40,7 @@
  *
  *     --serial SERIAL  the phone to drive, where more than one is plugged in
  *
- * `help`, or `--help` beside any command, prints this.
+ * `help`, or `--help` or `-h` beside any command, prints this.
  */
 
 import { Device } from '../src/core/adb.mts';
@@ -71,7 +71,7 @@ async function run() {
     allowPositionals: true,
     options: {
       serial: { type: 'string' },
-      help: { type: 'boolean', default: false },
+      help: { type: 'boolean', short: 'h', default: false },
     },
   });
 
