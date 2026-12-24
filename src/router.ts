@@ -45,13 +45,17 @@ export function fromHash(hash: string): Route {
   return { page: name, query: cut < 0 ? '' : path.slice(cut + 1) };
 }
 
-/** A route as the shell hands it down, and how many times it has been arrived at again since the page was built. */
+/**
+ * A route as the shell hands it down, how many times it has been arrived at again since the page was built and whether
+ * its history entry is one `writeQuery` added.
+ */
 export interface Arrival extends Route {
   visit: number;
+  opened: boolean;
 }
 
 /**
- * The arrival a `hashchange` to `hash` makes, after `last`.
+ * The arrival a `hashchange` to `hash` makes, after `last`, at an entry `writeQuery` added where it is `opened`.
  *
  * A fragment that parses to the route the page was already handed is still a new arrival: the page has written its
  * state over the address since with `replaceQuery`, or the hash could not have changed, so the page holds something
@@ -61,12 +65,15 @@ export interface Arrival extends Route {
  *
  * A bare fragment is a new arrival after any query, since it asks for the page in its default state and an empty query
  * says nothing of what the last one did: `?event=` types into the Events page's search box and selects rows on the Map.
+ *
+ * Neither holds for something a page opens over itself. The page already shows what it has just opened, and going back
+ * from it is to the same page beneath, which would lose the reader's place if it were built again.
  */
-export function arrive(last: Arrival, hash: string): Arrival {
+export function arrive(last: Arrival, hash: string, opened: boolean): Arrival {
   const next = fromHash(hash);
-  const again = next.page === last.page && (next.query === last.query || next.query === '');
+  const again = next.query === last.query ? !opened : next.query === '' && !last.opened;
 
-  return { ...next, visit: again ? last.visit + 1 : last.visit };
+  return { ...next, visit: next.page === last.page && again ? last.visit + 1 : last.visit, opened };
 }
 
 /**
@@ -78,6 +85,9 @@ let known: string | undefined;
 /** The fragment in the address bar, read by the shell for the page it is about to show. */
 export const readFragment = () => (known = location.hash);
 
+/** Whether the current history entry is one `writeQuery` added, which is marked in its state. */
+export const isOpened = () => (history.state as { opened?: unknown } | null)?.opened === true;
+
 /**
  * Writes a page's own state into the address bar without navigating. `replaceState` rather than assigning
  * `location.hash`, so typing in a filter does not fill the Back button with every keystroke. It also fires no
@@ -86,10 +96,55 @@ export const readFragment = () => (known = location.hash);
  * Written only over the fragment the page goes by. Over one the reader has just gone to, it would take that entry out
  * of the history, and the shell would read this page's address in its place. A page takes in the query it is handed and
  * calls this from layout effects, so that the browser cannot change the address between the two.
+ *
+ * The entry keeps its state, which is where the Events page holds the month open and `writeQuery` its mark.
  */
 export function replaceQuery(page: Page, query: string) {
   if (location.hash === known) {
-    history.replaceState(null, '', toHash(page, query));
+    history.replaceState(history.state, '', toHash(page, query));
     readFragment();
+  }
+}
+
+/**
+ * How a page that opens something over itself is to write its address, from whether the address names something open
+ * already, whether the page has something open `now` and whether the history entry was `opened` by adding it.
+ *
+ * An entry is added as something opens, so that Back closes it, and taken off again as it closes. One that a link
+ * opened has nothing of the page's beneath it, and going back from that would leave the site.
+ */
+export const howToWrite = (named: boolean, now: boolean, opened: boolean): 'add' | 'back' | 'replace' =>
+  now && !named ? 'add' : named && !now && opened ? 'back' : 'replace';
+
+/**
+ * `replaceQuery` for a page that opens something over itself, where `names` is whether a query names something open.
+ *
+ * An entry is added by assigning the fragment, which has the shell hear of it. After a `pushState` it would still hold
+ * the query from before, and going back to that would count as a new visit.
+ */
+export function writeQuery(page: Page, query: string, names: (query: string) => boolean) {
+  if (location.hash !== known) {
+    return;
+  }
+
+  switch (howToWrite(names(fromHash(known).query), names(query), isOpened())) {
+    case 'add':
+      // For a browser that `keepScroll` leaves to its own restoration, which would take a reader who has stepped on
+      // from what they opened back to where they opened it.
+      history.scrollRestoration = 'manual';
+      location.hash = toHash(page, query);
+      history.replaceState({ opened: true }, '');
+      readFragment();
+      break;
+
+    case 'back':
+      history.back();
+
+      // It lands a moment later. Until the shell has read where, a write would be over the entry being left.
+      known = undefined;
+      break;
+
+    case 'replace':
+      replaceQuery(page, query);
   }
 }
