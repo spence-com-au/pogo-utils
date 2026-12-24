@@ -35,7 +35,7 @@ import { costumeTitle } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import { cardLabel, foundAgain, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
-import { resultsOf, shownName, sorted, sprites } from '../search/results.js';
+import { cloudsOver, resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { standInBySlices, type Judge } from '../search/stand-in.js';
 import { isLegacyMove } from '../search/terms.js';
 import {
@@ -144,8 +144,8 @@ function Overlays({ marks, corner }: { marks: { kind: string; label: string }[];
 }
 
 /**
- * The middle of a card: the picture, between the marks that go in its bottom corners, with the Gigantamax clouds behind
- * it where `clouds` asks for them and its background's art behind that, as the game draws a Pokémon in front of its
+ * The middle of a card: the picture, between the marks that go in its bottom corners, with the Gigantamax clouds over
+ * it where `clouds` asks for them and its background's art behind it, as the game draws a Pokémon in front of its
  * background. Both cards draw it, so a group's card stays a Pokémon card's height.
  *
  * A null `sprite` is a species with no picture, drawn as a question mark; an undefined one is a group of many species,
@@ -236,7 +236,7 @@ function Card({
         <Stage
           marks={marks}
           sprite={sprite}
-          clouds={row.max === 'gigantamax'}
+          clouds={cloudsOver(row, sprite)}
           image={row.backgroundImage}
           effect={row.backgroundEffect}
         />
@@ -910,7 +910,7 @@ function Detail({
           <Stage
             marks={marks}
             sprite={sprite}
-            clouds={row.max === 'gigantamax'}
+            clouds={cloudsOver(row, sprite)}
             image={row.backgroundImage}
             effect={row.backgroundEffect}
           />

@@ -233,3 +233,10 @@ export function sprites(
     return ICON_BASE + (row.shiny && art.shiny !== null ? art.shiny : art.icon);
   };
 }
+
+/**
+ * Whether the Gigantamax clouds go over the picture `sprites` gave a Pokémon. A Gigantamax render has clouds of its own
+ * and its head where these would sit, so they go only over a Gigantamax Pokémon drawn as any other.
+ */
+export const cloudsOver = (row: Row, sprite: string | null): boolean =>
+  row.max === 'gigantamax' && !sprite?.includes('.fGIGANTAMAX.');

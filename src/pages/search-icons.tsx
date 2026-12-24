@@ -24,8 +24,8 @@ const MAX = (
 
 /**
  * The red clouds, swirled black, that the game draws over a Gigantamax Pokémon, traced from its artwork in two layers
- * and set above the sprite rather than in the overlays: the overlay `X` is the same as Dynamax's, so the clouds are
- * what tells the two apart.
+ * and set above the sprite rather than in the overlays: the overlay `X` is the same as Dynamax's, so on a species with
+ * no Gigantamax render the clouds are what tells the two apart.
  */
 export const CLOUDS = (
   <svg class="clouds" viewBox="19 46 59 15.5" aria-hidden="true">
