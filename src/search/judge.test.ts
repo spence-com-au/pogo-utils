@@ -1253,7 +1253,7 @@ test('the Apex built-in filter finds a Shadow or purified Lugia or Ho-Oh from Re
   ]);
 });
 
-test('the Tradeable built-in filter rules out a Shadow, a traded Pokémon and every Mythical but Meltan and Melmetal', () => {
+test('the Tradeable built-in filter rules out a Shadow, a traded Pokémon and the species the game never trades', () => {
   const as = (dex: number, species: string): Row => ({ ...PIKACHU, dex, species, form: null, costume: [] });
 
   judgesBuiltIn('tradeable', [
@@ -1266,5 +1266,7 @@ test('the Tradeable built-in filter rules out a Shadow, a traded Pokémon and ev
     // Every Lucky came by a trade, which the export marks it with as well.
     ['a Lucky', { ...PIKACHU, lucky: true, tradedAt: 1650000000000 }, 'no'],
     ['Mew', as(151, 'Mew'), 'no'],
+    ['Zygarde', as(718, 'Zygarde'), 'no'],
+    ['Eternatus', as(890, 'Eternatus'), 'no'],
   ]);
 });
