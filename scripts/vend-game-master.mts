@@ -32,7 +32,7 @@
  *     `src/pokemon/evolutions.json`, `src/pokemon/lines.json` and the pictures of the backgrounds, and the
  *     silhouettes where the form icons have changed.
  *
- * `--help` prints this.
+ * `--help` or `-h` prints this.
  */
 
 import { GAME_MASTER, PICTURES, SILHOUETTES } from '../src/generated.ts';

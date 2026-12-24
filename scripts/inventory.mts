@@ -42,7 +42,8 @@
  *   --user N         the Android user whose copy of the game to drive: 0 personal, 10 a work profile
  *   --refresh        download the game data again rather than use a copy less than a week old
  *
- * A flag a command does not list is refused rather than ignored. `help`, or `--help` beside any command, prints this.
+ * A flag a command does not list is refused rather than ignored. `help`, or `--help` or `-h` beside any command, prints
+ * this.
  */
 
 import { said } from '../src/errors.ts';
@@ -98,7 +99,7 @@ const { values: options, positionals } = parsed({
     'serial': { type: 'string' },
     'user': { type: 'string' },
     'refresh': { type: 'boolean' },
-    'help': { type: 'boolean' },
+    'help': { type: 'boolean', short: 'h' },
   },
 });
 

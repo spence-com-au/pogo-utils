@@ -19,7 +19,7 @@
  *     Remove the events that have ended and every `<pgr:event>` naming one, writing the files in place, and say what
  *     was removed. `git diff HEAD` shows it, a GPX file left with no entry being deleted with `git rm`.
  *
- * `--help` prints this.
+ * `--help` or `-h` prints this.
  */
 
 import { LOCAL_EVENTS, prunable, VENDED_EVENTS, type StampedEvent } from '../src/event-feed.ts';
