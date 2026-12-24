@@ -251,6 +251,56 @@ test('a group stands where its first Pokémon would, and keeps its Pokémon in t
   expect(byCp[0]?.rows.map(({ cp }) => cp)).toEqual([3792, 3100, 2100, 1203, 764, 540, 421, 300, 100]);
 });
 
+test('under Name a group stands by what its card says, and no nickname moves it', () => {
+  // The Deoxys is nicknamed Sparky, and the Marowak stays under M, as it does on its own.
+  const inOrder = [
+    'Charmander ×1',
+    'Deoxys (Attack) ×1',
+    'Dragonite ×1',
+    'Flabébé (Blue) ×1',
+    'Alolan Marowak ×1',
+    'Pikachu ×2',
+    'Sinistea (Antique) ×1',
+    'Sylveon ×1',
+    'Unknown species ×1',
+    'Unown (R) ×1',
+    'Venusaur ×1',
+  ];
+
+  expect(cards(['species', 'form'], 'name')).toEqual(inOrder);
+  expect(cards(['species', 'form'], '-name')).toEqual(inOrder.toReversed());
+
+  // Without the species it is the label, not the first species inside: Venusaur's family is Bulbasaur's.
+  expect(cards(['family'], 'name').slice(0, 3)).toEqual([
+    'Bulbasaur family ×1',
+    'Charmander family ×1',
+    'Cubone family ×1',
+  ]);
+  expect(cards(['shiny'], '-name')).toEqual(['Shiny ×1', 'Not shiny ×11']);
+
+  // A mark goes by its word.
+  expect(cards(['gender'], 'name')).toEqual(['♀ ×4', 'Genderless ×3', '♂ ×5']);
+});
+
+test('the nicknames in groups Name leaves level order the Pokémon in each and not the groups', () => {
+  const raichu: Row = { ...row(1), index: 100, species: 'Raichu', dex: 26, number: 26, nickname: 'Zed', cp: 900 };
+  const weak: Row = { ...raichu, index: 101, nickname: 'Mid', cp: 10, caught: raichu.caught - 1 };
+  const alolan: Row = { ...raichu, index: 102, form: 'Alola', nickname: 'Aaa', cp: 500, caught: raichu.caught + 1 };
+  const read = (sort: string) => groupsOf([alolan, weak, raichu], ['species', 'form'], sort);
+
+  // The ordinary form first, as under Pokédex, either way round.
+  expect(read('name').map(card)).toEqual(['Raichu ×2', 'Alolan Raichu ×1']);
+  expect(read('-name').map(card)).toEqual(['Raichu ×2', 'Alolan Raichu ×1']);
+
+  // The keys after it read each group's highest CP or newest catch, not those of the first by nickname.
+  expect(read('name,cp').map(card)).toEqual(['Raichu ×2', 'Alolan Raichu ×1']);
+  expect(read('name,recent').map(card)).toEqual(['Alolan Raichu ×1', 'Raichu ×2']);
+  expect(read('name,-count').map(card)).toEqual(['Alolan Raichu ×1', 'Raichu ×2']);
+
+  expect(read('name')[0]?.rows).toEqual([weak, raichu]);
+  expect(read('-name')[0]?.rows).toEqual([raichu, weak]);
+});
+
 test('groups the order leaves level go no form, costume or background first, then newest first', () => {
   // The Pikachu in a cap is the newer catch, which Pokédex alone would put first.
   expect(cards(['species', 'costume'], 'number').slice(2, 4)).toEqual([
