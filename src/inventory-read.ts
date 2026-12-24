@@ -13,19 +13,23 @@ import { parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } from './tool
 
 /**
  * The rows an export holds, the trainer it belongs to, and the export itself kept to parse again on the next visit; or
- * why there are none. The trainer is null for an export older than the `account` block or one whose block names no
- * trainer.
+ * why there are none, `corrupt` where the export itself does not parse, which reading it again would not change. The
+ * trainer is null for an export older than the `account` block or one whose block names no trainer.
  */
-export type Result = { rows: readonly Row[]; trainer: Trainer | null; text: string } | { reason: string };
+export type Result =
+  { rows: readonly Row[]; trainer: Trainer | null; text: string } | { reason: string; corrupt?: boolean };
 
 /** The export's `text` parsed to rows and a trainer, or why it could not be. */
 export async function textRows(text: string): Promise<Result> {
+  let corrupt = true;
+
   try {
     const snapshot = parseSnapshot(text);
+    corrupt = false;
 
     return { rows: rowsOf(snapshot, await gameData()), trainer: trainerOf(snapshot), text };
   } catch (error) {
-    return { reason: `could not read the inventory: ${said(error)}` };
+    return { reason: `could not read the inventory: ${said(error)}`, corrupt };
   }
 }
 
