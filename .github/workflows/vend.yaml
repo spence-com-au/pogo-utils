@@ -72,16 +72,13 @@ jobs:
     runs-on: 'ubuntu-latest'
     strategy:
       # One leg at a time, since each pushes to `master` without pulling and the second of two at once would be
-      # rejected; and every leg whether or not another failed, since none reads another's file.
+      # rejected, and in the order listed: Availability reads the files Game Master writes, so it comes after it. Every
+      # leg runs whether or not another failed, since a failed Game Master only leaves Availability the older files.
       fail-fast: false
       max-parallel: 1
 
       matrix:
         include:
-          - name: 'Availability'
-            vend: 'availability'
-            message: 'Update which Pokémon are released and have a shiny'
-            files: 'src/pokemon/availability.json'
           - name: 'Coin Bag'
             vend: 'coin-bag'
             message: 'Update the Coin Bag release'
@@ -94,6 +91,10 @@ jobs:
             vend: 'game-master'
             message: 'Update the game master'
             files: 'data/backgrounds data/game-master.json data/silhouettes.json src/pokemon/*.json'
+          - name: 'Availability'
+            vend: 'availability'
+            message: 'Update which Pokémon are released and have a shiny'
+            files: 'src/pokemon/availability.json'
           - name: 'PGSharp'
             vend: 'pgsharp'
             message: 'Update the PGSharp release'
