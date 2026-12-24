@@ -109,6 +109,9 @@ function cityStyle(place: Waypoint): L.CircleMarkerOptions {
   };
 }
 
+/** What is typed in the filter as the entries are matched against it. */
+const termOf = (typed: string) => typed.trim().toLowerCase();
+
 /**
  * A map popup: a bold title, a detail line, and a copy button.
  *
@@ -355,12 +358,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   useEffect(() => onSavedElsewhere(Object.values(HIDDEN_KEYS), () => setHidden(loadHidden())), []);
 
-  /** The first of a selection, scrolled to once the groups above it are open — which is the render this runs after. */
+  /**
+   * The first of a selection, scrolled to once the groups above it are open, which is the render this runs after. A
+   * frame later still, since a press that empties the filter then has every other group closed, moving the row.
+   */
   useEffect(() => {
     const first = selected[0];
 
     if (first !== undefined) {
-      rows.current.get(first)?.scrollIntoView({ block: 'nearest' });
+      requestAnimationFrame(() => rows.current.get(first)?.scrollIntoView({ block: 'nearest' }));
     }
   }, [selected]);
 
@@ -476,7 +482,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
               setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
             );
           });
-          line.on('click', ({ latlng }) => press(entry.id, line, latlng));
+          line.on('click', ({ latlng }) => press(entry, line, latlng));
           routes.push(entry);
         }
 
@@ -492,7 +498,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
               setToast(ok ? `Copied ${place.name} coordinates to clipboard` : 'Copy failed'),
             ),
           );
-          marker.on('click', ({ latlng }) => press(entry.id, marker, latlng));
+          marker.on('click', ({ latlng }) => press(entry, marker, latlng));
           cities.push(entry);
         }
       }
@@ -656,10 +662,14 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
   }
 
-  /** Select an entry pressed on the map itself, whose popup Leaflet has opened where it was pressed. */
-  function press(id: string, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
-    const ids = [id];
+  /**
+   * Select an entry pressed on the map itself, whose popup Leaflet has opened where it was pressed. The map draws every
+   * entry whatever is typed, so one the filter leaves out empties it, to have its row in the list.
+   */
+  function press(entry: RouteEntry | CityEntry, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
+    const ids = [entry.id];
 
+    setFilter((was) => (matchesFilter(entry, termOf(was)) ? was : ''));
     select(ids, { pan: false });
 
     moveTo(ids, (map) => {
@@ -779,7 +789,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * The rows, grouped the way the sidebar draws them, with the filter already applied. Matched against the entries
    * rather than attributes written onto their rows, the store already holding both strings.
    */
-  const term = filter.trim().toLowerCase();
+  const term = termOf(filter);
 
   const all: Row[] = [
     ...(loaded?.routes ?? []).map((route) => {
