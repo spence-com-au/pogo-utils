@@ -45,13 +45,17 @@ const DATA = siteGameMaster();
 const ticks = (text: string) => [...text].filter((character) => character === '`').length;
 
 test('every help sentence closes the backticks it opens', () => {
-  const open = CATEGORIES.filter((category) => ticks(category.help ?? '') % 2 === 1);
+  const helped = CATEGORIES.flatMap((category) => [category, ...category.terms]);
+  const open = helped.filter(({ help = '' }) => ticks(help) % 2 === 1);
 
   // Whether any of them quotes at all is the other half: this would pass just as quietly over a table of plain prose.
+  const quotes = (all: readonly { help?: string }[]) => all.some(({ help = '' }) => ticks(help) > 0);
+
   expect({
-    open: open.map((category) => category.id),
-    quotes: CATEGORIES.some((category) => ticks(category.help ?? '') > 0),
-  }).toEqual({ open: [], quotes: true });
+    open: open.map(({ id }) => id),
+    categories: quotes(CATEGORIES),
+    terms: quotes(CATEGORIES.flatMap(({ terms }) => terms)),
+  }).toEqual({ open: [], categories: true, terms: true });
 });
 
 /**

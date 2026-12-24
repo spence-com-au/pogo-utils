@@ -270,8 +270,8 @@ const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help
 }));
 
 const termRows = (category: Category): Entry[] =>
-  category.terms.map(({ term, label, aliases }) => ({
-    row: { writes: term, label, kind: category.label, help: category.help },
+  category.terms.map(({ term, label, aliases, help }) => ({
+    row: { writes: term, label, kind: category.label, help: help ?? category.help },
     aliases,
   }));
 
