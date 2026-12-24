@@ -1,6 +1,7 @@
 /**
- * A button that opens the browser's file picker for one JSON file and hands over what was picked. The input itself is
- * hidden and clicked by the button, a file input being unstyleable, so the button can match the controls beside it.
+ * A button that opens the browser's file picker for one file, JSON unless `accept` says otherwise, and hands over what
+ * was picked. The input itself is hidden and clicked by the button, a file input being unstyleable, so the button can
+ * match the controls beside it.
  */
 
 import type { ComponentChildren } from 'preact';
