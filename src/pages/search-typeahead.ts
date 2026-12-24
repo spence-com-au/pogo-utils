@@ -97,19 +97,44 @@ export interface TypeaheadInputs {
 }
 
 /**
+ * How long after a press on one of the buttons round the box another may land on the same one, in milliseconds. A
+ * reader taps twice as much as 400 ms apart.
+ */
+export const AGAIN = 500;
+
+/** Whether `target` is in one of the buttons round the box, which a change to its height moves. */
+const roundBox = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('.output :is(button, label, summary)') !== null;
+
+/**
  * Watches `page` for presses, and hands back what makes a change to the layout once the press behind it, if there is
- * one, has clicked.
+ * one, has clicked, and no other is likely to follow it.
  *
  * A press moves the focus as it goes down, so the box is left before the button pressed gets its click. Pills taller
  * than the line of text they take the place of would move the button out from under the press, and the click would miss
- * it.
+ * it. The second of two quick taps would miss it too, and land on a pill that came up in its place, so after a press on
+ * a target `moves` picks out, the change waits until `AGAIN` has gone by without one. `clicked` is called ahead of it,
+ * as soon as the first press has clicked.
  *
  * A mouse moves the focus in the same task as its `pointerdown`, and clicks once it is let go: at the first pointer
  * event with no button down, since a drag or a menu can take the `pointerup` for itself. A finger moves the focus after
  * it has lifted and clicks in that same task, so there the next task is late enough, as it is for the keyboard.
  */
-export function watchPresses(page: EventTarget, signal: AbortSignal) {
+export function watchPresses(page: EventTarget, signal: AbortSignal, moves: (target: EventTarget | null) => boolean) {
+  /** Whether a press went down in this task, and whether one is down now, by the last pointer event. */
   let pressed = false;
+  let down = false;
+
+  /** When the last press on a button the change would move is old enough for another not to be following it. */
+  let until = 0;
+
+  const follow = (event: Event) => {
+    down = event.type === 'pointerdown' || (event as PointerEvent).buttons > 0;
+
+    if (event.type !== 'pointermove' && moves(event.target)) {
+      until = Date.now() + AGAIN;
+    }
+  };
 
   const lift = () => {
     pressed = false;
@@ -123,24 +148,51 @@ export function watchPresses(page: EventTarget, signal: AbortSignal) {
   page.addEventListener('pointerdown', press, { capture: true, signal });
   page.addEventListener('pointerup', lift, { capture: true, signal });
 
-  return (change: () => void) => {
-    if (!pressed) {
-      setTimeout(change);
+  for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'pointermove']) {
+    page.addEventListener(type, follow, { capture: true, signal });
+  }
 
-      return;
-    }
-
+  /** Calls `then` in the task after the press that is down has been let go, by when it has clicked. */
+  const onceLetGo = (then: () => void) => {
     const waiting = new AbortController();
 
     const letGo = (event: Event) => {
       if ((event as PointerEvent).buttons === 0) {
         waiting.abort();
-        setTimeout(change);
+        setTimeout(then);
       }
     };
 
     for (const type of ['pointerup', 'pointercancel', 'pointermove']) {
-      page.addEventListener(type, letGo, { capture: true, signal: waiting.signal });
+      page.addEventListener(type, letGo, { capture: true, signal: AbortSignal.any([signal, waiting.signal]) });
+    }
+  };
+
+  return (change: () => void, clicked = () => {}) => {
+    const settle = () => {
+      const left = until - Date.now();
+
+      if (signal.aborted) {
+        return;
+      }
+
+      if (left > 0) {
+        // A press begun during the wait, wherever it is, is not to have the page move under it either.
+        setTimeout(() => (down ? onceLetGo(settle) : settle()), left);
+      } else {
+        change();
+      }
+    };
+
+    const click = () => {
+      clicked();
+      settle();
+    };
+
+    if (pressed) {
+      onceLetGo(click);
+    } else {
+      setTimeout(click);
     }
   };
 }
@@ -208,7 +260,10 @@ export function useTypeahead({
   const [closing, setClosing] = useState(false);
 
   /** What holds the box as text until a press that leaves it has clicked (`watchPresses`). */
-  const afterPressRef = useRef((change: () => void) => change());
+  const afterPressRef = useRef<ReturnType<typeof watchPresses>>((change) => change());
+
+  /** The last time the box was left, or null once it is typed in again, which calls off its turning back to pills. */
+  const leftRef = useRef<object | null>(null);
 
   /** The pause `IDLE` is waiting out in the box, if one is running. */
   const idleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -273,7 +328,7 @@ export function useTypeahead({
   useEffect(() => {
     const leaving = new AbortController();
 
-    afterPressRef.current = watchPresses(document, leaving.signal);
+    afterPressRef.current = watchPresses(document, leaving.signal, roundBox);
 
     return () => leaving.abort();
   }, []);
@@ -474,10 +529,14 @@ export function useTypeahead({
   /**
    * The box back to pills: whatever is still waiting to be read is read now, and the `&` that was waiting for a clause
    * that never came is dropped, as is a `cp` or an `@1` left without its number or its move. The pills themselves wait
-   * for the press that left the box, if one did, so that it clicks what it was aimed at, and `closing` has the notes
-   * under the box wait with them.
+   * for the press that left the box, if one did, so that it clicks what it was aimed at and so does another straight
+   * after it, and `closing` has the notes under the box wait with them. The list waits for the first alone, as it
+   * floats over the page and closing it moves nothing.
    */
   function stopTyping() {
+    const mine = {};
+    const listed = offered.length > 0;
+
     if (idleRef.current !== null) {
       settle();
       importTyped(raw);
@@ -485,12 +544,28 @@ export function useTypeahead({
 
     setRaw(finished(raw));
     setClosing(true);
+    leftRef.current = mine;
 
-    afterPressRef.current(() => {
-      setClosing(false);
-      setEditing(false);
-      closeList();
-    });
+    afterPressRef.current(
+      () => {
+        if (leftRef.current === mine) {
+          setClosing(false);
+          setEditing(false);
+          closeList();
+        }
+      },
+      () => {
+        if (listed && leftRef.current === mine) {
+          closeList();
+        }
+      },
+    );
+  }
+
+  /** The reader back in the box while it was waiting to turn to pills, which leaves it as text. */
+  function resumeTyping() {
+    leftRef.current = null;
+    setClosing(false);
   }
 
   /**
@@ -747,6 +822,7 @@ export function useTypeahead({
     onKeyDown,
     startTyping,
     stopTyping,
+    resumeTyping,
 
     /**
      * The box emptied, its list closed and the pause before it is read called off. A pasted link and Clear each want

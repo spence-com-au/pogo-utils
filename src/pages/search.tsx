@@ -487,6 +487,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                       typing.tintsRef.current.scrollLeft = event.currentTarget.scrollLeft;
                     }
                   }}
+                  onFocus={typing.resumeTyping}
                   onBlur={typing.stopTyping}
                 />
 
