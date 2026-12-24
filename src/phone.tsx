@@ -118,6 +118,14 @@ function heldWithin(ms: number): Promise<boolean> {
 /** How long ago `at` was, "just now" inside a minute, where Intl would say "now" and read as the read still going. */
 const ago = (at: number) => (Date.now() - at < 60_000 ? 'just now' : relative(new Date(at), new Date()));
 
+/** The day PGSharp wrote the export, with the year where it is not this one. */
+const exportDay = (day: Date) =>
+  day.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: day.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+  });
+
 /**
  * What the panel says of the folder kept to read the export in again: that it keeps the Pokémon up to date, or that it
  * waits, as it does on each new visit on Android.
@@ -126,11 +134,11 @@ const folderNote = ({ asks }: KeptFolder) =>
   asks ? `Press Refresh to read ${PGSTATS} again.` : `Updates from ${PGSTATS} each time you come back to this page.`;
 
 /**
- * What was read of the reader's Pokémon and how long ago, with buttons to read the held phone or the kept folder again,
- * open the export or choose its folder, and forget what was read.
+ * What was read of the reader's Pokémon, the day PGSharp wrote the export and how long ago it was read, with buttons to
+ * read the held phone or the kept folder again, open the export or choose its folder, and forget what was read.
  */
 function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null; elsewhere: boolean }) {
-  const { rows: owned, trainer, readAt, status, folder } = useInventory();
+  const { rows: owned, trainer, exportedOn, readAt, status, folder } = useInventory();
   const reading = status.state === 'reading';
   const phone = held ?? lent;
 
@@ -138,12 +146,13 @@ function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null
   const suggested = unsupported === null && phone === null && !elsewhere;
 
   // The trainer name leads the line so it reads as whose Pokémon these are; where the export carries no name — an older
-  // one, or the demo phone's — the count stands on its own as it always has.
+  // one, or the demo phone's — the count stands on its own as it always has. The day the export was written is what
+  // tells the reader they opened an old copy, which the age of the read does not.
+  const whose = trainer === null ? '' : `${trainer.name} — `;
+  const exported = exportedOn === null ? '' : `, exported ${exportDay(exportedOn)}`;
   const landed =
     owned !== null && readAt !== null
-      ? trainer !== null
-        ? `${trainer.name} — ${owned.length.toLocaleString()} Pokémon, read ${ago(readAt)}.`
-        : `${owned.length.toLocaleString()} Pokémon, read ${ago(readAt)}.`
+      ? `${whose}${owned.length.toLocaleString()} Pokémon${exported}, read ${ago(readAt)}.`
       : null;
 
   return (
