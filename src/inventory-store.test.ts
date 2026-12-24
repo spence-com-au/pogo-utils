@@ -1434,9 +1434,10 @@ test('a read a newer one overtook is made again by the next check', async () => 
   await store.read(phone(async () => bytes('the phone export')).phone);
   answer({});
   await checking;
+  mocks.parseSnapshot.mockClear();
   await store.checkFile();
 
-  expect(mocks.parseSnapshot).toHaveBeenLastCalledWith('the newer export');
+  expect(mocks.parseSnapshot).toHaveBeenCalledExactlyOnceWith('the newer export');
 });
 
 test('a changed export that does not parse says why once, and is not read again on the next visit', async () => {
