@@ -50,7 +50,8 @@ import {
 import { fetchOrCached } from '../core/fetch-ok.mts';
 import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT, CALENDAR_FEED } from '../generated.js';
-import { fromHash, replaceQuery, toHash } from '../router.js';
+import { useKept } from '../kept.js';
+import { replaceQuery, toHash } from '../router.js';
 
 import type { RouteIndex } from '../types.js';
 
@@ -194,6 +195,9 @@ async function fetchRouteIndex(): Promise<RouteIndex> {
   return (await fetchOrCached(ENTRIES_BY_EVENT)).json();
 }
 
+/** The search a fragment carries, which is typed into the box as the page opens. */
+const searchIn = (fragment: string) => new URLSearchParams(fragment).get('q') ?? '';
+
 export default function EventsPage({ query: fragment }: { query: string }) {
   /**
    * The feed and the reader's saved choices, shared with the notifications in the top bar so that a card's New mark and
@@ -240,11 +244,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const [arrived, setArrived] = useState(false);
   const view = arrived ? 'cards' : prefs.view;
 
-  const [search, setSearch] = useState('');
+  /** What is typed in the search box, which the address carries too, or the name of the event a link landed on. */
+  const [search, setSearch] = useState(() => searchIn(fragment));
 
   // A session's choices rather than saved preferences; `prefs` is what survives a reload.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [reveals, setReveals] = useState<Reveals>(NOTHING_REVEALED);
+  const [reveals, setReveals] = useKept<Reveals>('reveals', NOTHING_REVEALED);
 
   /**
    * The types unhidden for this visit, by an `?event=` link to land on its event or by **Show them** over a search, let
@@ -280,8 +285,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const thisMonth = now.getFullYear() * 12 + now.getMonth();
 
   // What the calendar view has unfolded: the events covering the whole month, and the days before today.
-  const [showAllMonth, setShowAllMonth] = useState(false);
-  const [showEarlier, setShowEarlier] = useState(false);
+  const [showAllMonth, setShowAllMonth] = useKept('showAllMonth', false);
+  const [showEarlier, setShowEarlier] = useKept('showEarlier', false);
 
   /**
    * An `?event=` the fragment named and the feed had not yet arrived to apply. Held rather than re-read so the arrival
@@ -443,6 +448,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   useEffect(() => {
     pending.current = new URLSearchParams(fragment).get('event');
     setUnlisted(false);
+
+    if (pending.current === null) {
+      setSearch(searchIn(fragment));
+    }
+
     applyPending(events);
 
     // The events here may be from before the link's was added, so a fresh load is what says whether it is listed.
@@ -588,20 +598,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
     setCalMonth(held);
     history.replaceState(held, '');
-  }
-
-  /**
-   * Let go of the event a link named, whether it is showing, unlisted or one a load may yet bring. Its `?event=` goes
-   * from the address too, or a reload would land on it again. Not before this, so that the address can still be shared
-   * while the event is showing.
-   */
-  function leaveLink() {
-    pending.current = null;
-    setUnlisted(false);
-
-    if (new URLSearchParams(fromHash(location.hash).query).has('event')) {
-      replaceQuery('events', '');
-    }
   }
 
   /**
@@ -1310,8 +1306,15 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             autocomplete="off"
             value={search}
             onInput={(event) => {
-              leaveLink();
-              setSearch(event.currentTarget.value);
+              const typed = event.currentTarget.value;
+
+              // A search leaves the link behind, whether its event is showing, unlisted or one a load may yet bring.
+              pending.current = null;
+              setUnlisted(false);
+              setSearch(typed);
+
+              // Written here rather than from an effect, which would put the name a link searches for over the link.
+              replaceQuery('events', typed.trim() && `${new URLSearchParams({ q: typed.trim() })}`);
             }}
           />
           <button type="button" onClick={() => void load(store.refresh())}>
