@@ -541,7 +541,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               <div
                 class="pills"
                 onClick={(event) => {
-                  if (event.target === event.currentTarget) {
+                  // The words between the pills and a group's outline are the box's too. A pill's presses are its own,
+                  // and *Type to add* hears its own.
+                  if (!(event.target as Element).closest('.pill, .add')) {
                     typing.startTyping();
                   }
                 }}
