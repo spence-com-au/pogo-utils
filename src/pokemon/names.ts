@@ -88,9 +88,8 @@ export const formNameOf = (form: string): string => FORM_SPELLINGS[form] ?? titl
  *
  * Separators go the same way as the punctuation rather than becoming spaces, because a hyphen is read both ways and one
  * fold has to answer both: `Porygon-Z` is typed `porygon z` as readily as `porygonz`, and `Ho-Oh` as `ho oh` or `hooh`.
- * Every consumer only compares the folded name with the folded query — `indexOf` for whether it is a prefix in
- * `search/species.ts` and `includes` in `contains` — so nothing reads an offset back into the unfolded name and
- * dropping a character cannot misplace anything.
+ * Every consumer only compares the folded name with the folded query, as `contains` and `nearestFirst` do, so nothing
+ * reads an offset back into the unfolded name and dropping a character cannot misplace anything.
  */
 export const fold = (name: string): string =>
   name
@@ -107,4 +106,40 @@ export function contains(name: string, typed: string): boolean {
   const asked = fold(typed);
 
   return asked === '' ? name.toLowerCase().includes(typed.trim().toLowerCase()) : fold(name).includes(asked);
+}
+
+/**
+ * The names with what was typed anywhere in them, both folded, the nearest to it first: one typed whole, then those
+ * starting with it, then the rest, each group in the order it was given. A name spelt as it was typed comes ahead of
+ * one only folding to it, a sign being all that tells `Nidoran♂` from `Nidoran♀`. Text the fold leaves nothing of, an
+ * empty box or a sign alone, is typed whole of no name, and finds them all in the order they came.
+ */
+export function nearestFirst(names: readonly string[], typed: string): string[] {
+  const lowered = typed.trim().toLowerCase();
+  const asked = fold(typed);
+
+  if (asked === '') {
+    return [...names];
+  }
+
+  const spelt = [];
+  const whole = [];
+  const starting = [];
+  const holding = [];
+
+  for (const name of names) {
+    const folded = fold(name);
+
+    if (name.toLowerCase() === lowered) {
+      spelt.push(name);
+    } else if (folded === asked) {
+      whole.push(name);
+    } else if (folded.startsWith(asked)) {
+      starting.push(name);
+    } else if (folded.includes(asked)) {
+      holding.push(name);
+    }
+  }
+
+  return [...spelt, ...whole, ...starting, ...holding];
 }

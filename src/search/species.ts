@@ -13,16 +13,10 @@
  * picked, and Compact is what writes it as `4-6` where that is shorter.
  */
 
-import { fold, nameOf } from '../pokemon/names.js';
+import { fold, nameOf, nearestFirst } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
 import { PUNCTUATION } from './parse.js';
 import { IDS_BY_TERM } from './terms.js';
-
-/** One species the list can offer: its name, and the folded form every keystroke is compared against. */
-interface Species {
-  name: string;
-  folded: string;
-}
 
 /**
  * Whether a name goes to the game as the one term it looks like. Type: Null is the one species name that does not,
@@ -40,8 +34,8 @@ interface Species {
 export const writeable = (name: string): boolean => ![...name].some((c) => Object.hasOwn(PUNCTUATION, c));
 
 /**
- * Every species of a dex that can be in your boxes, in the dex's order, so the suggestions for `char` read as a family
- * rather than alphabetically. The folded form is kept beside the name, being what every keystroke is compared against.
+ * The name of every species of a dex that can be in your boxes, in the dex's order, so the suggestions for `char` read
+ * as a family rather than alphabetically.
  *
  * A name holding a game operator is left out: there is no spelling of it the game reads as the one term the row
  * stands for, so a row offering it would hand back a pill the string disagrees with (`writeable`). Only Type: Null
@@ -50,17 +44,14 @@ export const writeable = (name: string): boolean => ![...name].some((c) => Objec
  * Takes the dex as an argument so a test can offer from one made for the case, rather than from the game's, whose
  * releases are Niantic's to make.
  */
-export const offerable = (dex: Record<string, { released: boolean }>): Species[] =>
+export const offerable = (dex: Record<string, { released: boolean }>): string[] =>
   Object.entries(dex)
     .filter(([, species]) => species.released)
     .map(([constant]) => nameOf(constant))
-    .filter(writeable)
-    .map((name) => ({ name, folded: fold(name) }));
-
-const SPECIES = offerable(POKEMON);
+    .filter(writeable);
 
 /** Every species' name the list can offer, in dex order: what `species(…)` and `family(…)` are offered from. */
-export const SPECIES_NAMES: readonly string[] = SPECIES.map(({ name }) => name);
+export const SPECIES_NAMES: readonly string[] = offerable(POKEMON);
 
 /**
  * Every species as the name a search sees and the dex number it answers to. The name is the one the game displays and
@@ -133,31 +124,11 @@ export interface Offer {
 }
 
 /**
- * The species a name being typed matches, prefixes first — `char` finds Charmander before Hitmonchan — and each of the
- * two groups in dex order. None for a fragment under `SHORTEST`.
+ * The species a name being typed matches, in the order `nearestFirst` puts them: `mew` finds Mew before Mewtwo, `char`
+ * finds Charmander before Chimchar, and the rest are in dex order. None for a fragment under `SHORTEST`.
  */
-export function matching(value: string, species: readonly Species[] = SPECIES): string[] {
-  const needle = fold(value);
-
-  if (needle.length < SHORTEST) {
-    return [];
-  }
-
-  const starting = [];
-  const containing = [];
-
-  for (const { name, folded } of species) {
-    const at = folded.indexOf(needle);
-
-    if (at === 0) {
-      starting.push(name);
-    } else if (at > 0) {
-      containing.push(name);
-    }
-  }
-
-  return [...starting, ...containing];
-}
+export const matching = (value: string, species: readonly string[] = SPECIES_NAMES): string[] =>
+  fold(value).length < SHORTEST ? [] : nearestFirst(species, value);
 
 /**
  * What the list offers for the name being typed, in the order `matching` finds them.
@@ -168,7 +139,7 @@ export function matching(value: string, species: readonly Species[] = SPECIES): 
  * point it is first. The `+` marker asks for families alone, every match its family and none its species, as a reader
  * who typed it has already said which of the two they mean.
  */
-export function suggestions(value: string, species: readonly Species[] = SPECIES): Offer[] {
+export function suggestions(value: string, species: readonly string[] = SPECIES_NAMES): Offer[] {
   const typed = value.trim();
   const family = typed.startsWith(FAMILY);
   const matched = matching(family ? typed.slice(FAMILY.length) : typed, species);

@@ -325,6 +325,29 @@ test('a move slot is found by what it is called', () => {
   expect(browse('Move slots').map((row) => row.writes)).toEqual(['', '@1', '@2', '@3', '@4']);
 });
 
+test('a name typed whole leads the values of an atom, and the rest keep their order', () => {
+  const labels = (text: string, names?: Owned) => everyAt(text, names).map((row) => row.label);
+
+  expect(labels('species(mew|')).toEqual(['Mew', 'Only "Mew"', 'Mewtwo']);
+  expect(labels('family(mew|').slice(0, 1)).toEqual(['Mew']);
+  expect(labels('species(pidgeot|')).toEqual(['Pidgeot', 'Only "Pidgeot"', 'Pidgeotto']);
+  expect(labels('family(pidgeot|').slice(0, 1)).toEqual(['Pidgeot']);
+
+  // Told apart by the sign alone, inside quotes as well, whether or not the second quote is typed.
+  expect(labels('species(nidoran♂|').slice(0, 1)).toEqual(['Nidoran♂']);
+  expect(labels('family(nidoran♂|').slice(0, 1)).toEqual(['Nidoran♂']);
+  expect(labels('species("nidoran♂|')).toEqual(['Only "Nidoran♂"', 'Only "Nidoran♀"']);
+  expect(labels('species("nidoran♂"|')).toEqual(['Only "Nidoran♂"', 'Only "Nidoran♀"']);
+
+  // `☂` folds to nothing, as an empty box does, and is no name typed whole for that.
+  const owned: Owned = { tag: ['Keepers', 'Keep', '☂', 'Best♀', 'Best♂'] };
+
+  expect(labels('tag(|', owned).filter((label) => !label.startsWith('Only'))).toEqual(owned.tag);
+  expect(labels('tag(keep|', owned)).toEqual(['Keep', 'Only "Keep"', 'Keepers']);
+  expect(completions('#keep', owned.tag).map((row) => row.label)).toEqual(['Keep', 'Keepers']);
+  expect(completions('#best♂', owned.tag).map((row) => row.label)).toEqual(['Best♂', 'Best♀']);
+});
+
 test('a word behind a `#` is offered the export’s tags, and one behind any mark but `+` no species', () => {
   const owned: Owned = { tag: ['Keepers', 'Remote Trade', 'PvP:Great'] };
   const written = (text: string) => everyAt(text, owned).map((row) => row.writes);
