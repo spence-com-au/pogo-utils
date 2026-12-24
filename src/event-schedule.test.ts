@@ -333,10 +333,6 @@ describe('agendaOf', () => {
   });
 });
 
-/**
- * Greedy interval partitioning: the first lane whose previous bar has already ended is reused, otherwise a new one
- * opens. Three overlapping events need three lanes; a fourth starting after the first ended goes back into lane 0.
- */
 /** An item whose bar holds its name, or whose name reaches on to `to`. */
 const laned = (startMs: number, endMs: number, to = endMs): TrackItem => ({
   ev: parsed({}),
@@ -347,6 +343,10 @@ const laned = (startMs: number, endMs: number, to = endMs): TrackItem => ({
   beside: to === endMs ? null : 'right',
 });
 
+/**
+ * Greedy interval partitioning: the first lane whose previous bar has already ended is reused, otherwise a new one
+ * opens. Three overlapping events need three lanes; a fourth starting after the first ended goes back into lane 0.
+ */
 test('packLanes stacks overlapping events and reuses a freed lane', () => {
   const items = [laned(0, 30), laned(10, 40), laned(20, 50), laned(30, 60)];
 
