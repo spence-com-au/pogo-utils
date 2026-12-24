@@ -428,6 +428,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const queryRef = useRef<HTMLInputElement>(null);
   const regionsRef = useRef<HTMLDialogElement>(null);
 
+  /** The page as the search sheet opened over it, for telling whether the sheet changed which species are shown. */
+  const searchedFrom = useRef('');
+
   /** Each tile's button by the species it stands for, so a closing dialog can hand the focus back to the right one. */
   const tiles = useRef(new Map<number, HTMLButtonElement>());
 
@@ -786,7 +789,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             type="button"
             class="round search"
             aria-label={searching ? 'Search and filter (filters on)' : 'Search and filter'}
-            onClick={() => searchRef.current?.showModal()}
+            onClick={() => {
+              searchedFrom.current = mine;
+              searchRef.current?.showModal();
+            }}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="10" cy="10" r="6.5" />
@@ -834,7 +840,17 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        * The search, as a sheet over the grid rather than a bar pinned above it: the game keeps its grid clear and puts
        * searching behind the glass. The grid behind narrows as the reader types, so closing it is the only "apply".
        */}
-      <dialog ref={searchRef} class="sheet" aria-label="Search and filter" {...closeOnBackdrop}>
+      <dialog
+        ref={searchRef}
+        class="sheet"
+        aria-label="Search and filter"
+        {...closeOnBackdrop}
+        onClose={() => {
+          if (mine !== searchedFrom.current) {
+            window.scrollTo({ top: 0 });
+          }
+        }}
+      >
         <section class="controls">
           <div class="row">
             <input
