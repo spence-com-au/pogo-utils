@@ -324,6 +324,12 @@ export function shapeOf(list: HTMLElement): Shape {
 }
 
 /**
+ * How far down the window the card that holds the search reaches over the results. None once it has scrolled away with
+ * the page, as it does in a very short window: its foot is above the window then.
+ */
+const coveredBySearch = () => Math.max(0, document.querySelector('.output')?.getBoundingClientRect().bottom ?? 0);
+
+/**
  * A grid of `items` that draws only the rows of cards near the window. It measures a card rather than knowing its size,
  * since the stylesheet sizes cards to the column, and measures again whenever the window scrolls or resizes or the
  * items change, which is when the cards near the window can.
@@ -1112,12 +1118,12 @@ export function Results({
     if (openKey !== null) {
       backRef.current?.focus({ preventScroll: true });
 
-      // Below the string the page keeps stuck to the top of the window, which would otherwise cover the heading, and
-      // the gap the page leaves under it, read off the page rather than copied out of the stylesheet.
+      // Below the card that holds the search, which would otherwise cover the heading, and the gap the page leaves
+      // under it, read off the page rather than copied out of the stylesheet.
       const section = sectionRef.current;
       const top = section?.getBoundingClientRect().top ?? 0;
       const gap = section?.parentElement ? parseFloat(getComputedStyle(section.parentElement).rowGap) || 0 : 0;
-      const covered = (document.querySelector('.output')?.getBoundingClientRect().bottom ?? 0) + gap;
+      const covered = coveredBySearch() + gap;
 
       if (top < covered) {
         scrollBy({ top: top - covered });
@@ -1214,7 +1220,7 @@ export function Results({
     }
 
     const top = list.getBoundingClientRect().top + Math.floor(place / columns) * height;
-    const covered = document.querySelector('.output')?.getBoundingClientRect().bottom ?? 0;
+    const covered = coveredBySearch();
 
     if (top < covered || top + height > innerHeight) {
       scrollBy({ top: top - (covered + innerHeight - height) / 2 });

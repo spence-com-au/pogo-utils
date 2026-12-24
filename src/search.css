@@ -2331,4 +2331,24 @@ body[data-page='search'] {
       font-size: 15px;
     }
   }
+
+  /**
+   * The one place the string is let out of view: a window both narrow and very short, as 1280x1024 is at 400% zoom,
+   * where the card would leave the results a strip too thin for one of theirs. A phone on its side is wider than this,
+   * and keeps it. So does a card being typed in, since a phone's keyboard can leave a window this short.
+   *
+   * `relative` rather than `static`, as the band under the card is placed against it.
+   */
+
+  @media (width <= 560px) and (height <= 320px) {
+    .output:not(:has(.typed)) {
+      position: relative;
+    }
+
+    /* Nothing is over what the focus goes to, so it needs no room for the card. */
+
+    .output:not(:has(.typed)) ~ * {
+      --pinned-h: 0px;
+    }
+  }
 }
