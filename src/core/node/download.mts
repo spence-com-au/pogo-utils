@@ -31,6 +31,7 @@ import {
   costumeIconsOf,
   cpmOf,
   effectivenessOf,
+  femaleIconsOf,
   formsOf,
   genderlessOf,
   gigantamaxIconsOf,
@@ -200,6 +201,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
   const speciesIcons = speciesIconsOf(forms, index);
   const costumed = costumeIconsOf(forms, index);
   const gigantamaxIcons = gigantamaxIconsOf(index);
+  const femaleIcons = femaleIconsOf(index);
   const cpm = cpmOf(templates);
 
   const protocol = fromProtocol((typings) => ({
@@ -226,6 +228,7 @@ export async function loadGameData(cacheDir: string, refresh = false): Promise<G
     species: [...new Set(forms.map((f) => f.species))],
     speciesIcons,
     gigantamaxIcons,
+    femaleIcons,
     types: [...new Set(forms.flatMap((f) => f.types))],
     megas: megas.sort((a, b) => a.dex - b.dex),
     cpm,
