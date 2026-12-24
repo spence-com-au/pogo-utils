@@ -303,10 +303,6 @@ if (command === 'run') {
     }
   };
 
-  // How the battles went may have nobody left to read it, as piped into `head`. Unheard, that is an uncaught exception,
-  // which would end the script before the setting is put back.
-  process.stdout.on('error', () => {});
-
   const report: Reporter = {
     event: (...told) => drawing?.event(...told),
     status: (status) => {
