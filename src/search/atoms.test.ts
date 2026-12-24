@@ -300,6 +300,12 @@ test('a costume is found by its title and by the game master’s name for it, qu
     expect(judged('costume', value, clone), value).toBe(false);
   }
 
+  // An Armored Mewtwo's is only `A` in the game master, which is a form of Unown's and no costume there.
+  for (const value of ['armored', 'a', '"Armored"', '"A"']) {
+    expect(judged('costume', value, { ...wearing('A'), dex: 150, species: 'Mewtwo' }), value).toBe(true);
+    expect(judged('costume', value, { ...byForm('UnownR'), form: 'A' }), value).toBe(false);
+  }
+
   // Part of a title is no whole name, and a costume that could be either of two is unsure by both of its names.
   expect(judged('costume', '"GO Fest"', espeon)).toBe(false);
   expect(judged('costume', 'clone', wearing('Copy 2019', 'Holiday 2016'))).toBe(null);

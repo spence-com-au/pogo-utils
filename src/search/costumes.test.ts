@@ -9,6 +9,7 @@ import { costumeSpellings, costumeTitle } from './costumes.js';
 test.each([
   // A name that says nothing of the costume.
   ['Copy 2019', 'Clone'],
+  ['A', 'Armored'],
 
   // Words run together or cut to initials.
   ['Gofest 2024 Sscarf', 'GO Fest 2024 Sscarf'],

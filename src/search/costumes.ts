@@ -8,8 +8,9 @@
  * own `formName` are looked up by.
  */
 
-/** The costumes whose name in the game's files says nothing of what is worn. */
+/** The costumes whose name in the game's files says nothing of what is worn. Mewtwo alone has one called `A`. */
 const TITLES: Readonly<Record<string, string>> = {
+  'A': 'Armored',
   'Copy 2019': 'Clone',
 };
 
