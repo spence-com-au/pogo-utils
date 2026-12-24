@@ -234,7 +234,8 @@ function Registered({
 
 /**
  * What the dialog shows for one species, laid out as the game's entry screen is: the picture on a band of the species'
- * own colour with the arrows either side of it, the number and name under it, its types, then the facts and forms.
+ * own colour with the arrows either side of it, the number and name under it, its types, then the facts and forms. The
+ * name is live, so a screen reader is told which species a step came to.
  */
 function Detail({
   entry,
@@ -349,7 +350,9 @@ function Detail({
 
       <div class="title">
         <span class="num">{numbered(entry.dex)}</span>
-        <h2 id="detailName">{entry.name}</h2>
+        <h2 id="detailName" aria-live="polite">
+          {entry.name}
+        </h2>
         {types.length > 0 && (
           <p class="types">
             {types.map((type) => (
@@ -895,7 +898,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           {searchAllRegions(queryRef)}
 
           <div class="meta">
-            <span class="matched">
+            {/* The page's own count is live too, but behind this dialog, where a screen reader hears nothing of it. */}
+            <span class="matched" aria-live="polite" aria-atomic="true">
               {visible.length} of {searched.length} {generation === undefined ? 'species' : `in ${region}`}
             </span>
             <button
