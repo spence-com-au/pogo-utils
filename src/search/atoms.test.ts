@@ -1084,9 +1084,26 @@ test('`background(…)` finds part of the background’s name, folded as the oth
   expect(judged('background', '2025 #110', onBackground('special', 'Season 18 2025'))).toBe(false);
 });
 
-test('`background(…)` is no without a background, and unsure only of a card too new to name', () => {
-  expect(judged('background', 'season', onBackground('none', null))).toBe(false);
-  expect(judged('background', 'season', onBackground(null, null))).toBe(null);
+test('`background("…")` finds the background of that whole name, and none whose name only holds it', () => {
+  const worlds = onBackground('location', 'World Championships 2026');
+  const sanFrancisco = onBackground('location', 'San Francisco World Championships 2026');
+
+  expect(judged('background', 'world championships 2026', worlds)).toBe(true);
+  expect(judged('background', 'world championships 2026', sanFrancisco)).toBe(true);
+  expect(judged('background', '"world championships 2026"', worlds)).toBe(true);
+  expect(judged('background', '"world championships 2026"', sanFrancisco)).toBe(false);
+  expect(judged('background', '"world championships"', worlds)).toBe(false);
+
+  // The Search box writes a name made unique without its brackets, and in quotes that is still the whole name.
+  expect(judged('background', '"Season 18 2025 #110"', onBackground('special', 'Season 18 2025 (#110)'))).toBe(true);
+  expect(judged('background', '"Season 18 2025"', onBackground('special', 'Season 18 2025 (#110)'))).toBe(false);
+});
+
+test('`background(…)` is no without a background, and unsure only of a card too new to name, in quotes or not', () => {
+  for (const value of ['season', '"season"']) {
+    expect(judged('background', value, onBackground('none', null))).toBe(false);
+    expect(judged('background', value, onBackground(null, null))).toBe(null);
+  }
 });
 
 test('`background(…)` answers every Pokémon in the export yes or no', () => {

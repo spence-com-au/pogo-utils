@@ -7,10 +7,14 @@
  * game's own answer. So the page names the pills that left some Pokémon unsure instead, which is the reader's cue that
  * the export cannot answer this search and the game can.
  *
- * Except for an unknown Pokémon, one of a species or with a move the bundled game data does not know yet. It is
- * unsure because of what it is rather than what the search asks, so it is set aside and counted on its own, and the
- * Pokémon that were judged are shown: one new species in an export would otherwise hide the whole list behind every
- * pill of every search.
+ * Except for a Pokémon that is unsure because of what it is rather than what the search asks. It is set aside and
+ * counted with the reason, which keeps the list from being read as the whole answer, and the Pokémon that were judged
+ * are shown. There are two:
+ *
+ * - An unknown Pokémon, one of a species or with a move the bundled game data does not know yet. One new species in an
+ *   export would otherwise hide the whole list behind every pill of every search.
+ * - One with Hidden Power, whose type the export does not say, where that type is all that is in doubt. One Unown,
+ *   which has no other fast move, would otherwise hide the list behind nearly every search for a move's type.
  */
 
 import type { GameData } from '../core/game-master.mts';
@@ -18,7 +22,7 @@ import { ICON_BASE, spriteOf, type Icons } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
-import { unnamed, type Verdict } from './judge.js';
+import { unnamed, withoutHiddenPower, type Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
 import type { Sort, SortKey } from './view.js';
 
@@ -111,12 +115,14 @@ export function sorted(
   return rows.toSorted((one, two) => orders.reduce((order, by) => order || by(one, two), 0));
 }
 
+type Judge = (node: Node, row: Row) => Verdict;
+
 /**
- * The matches, with the unknown Pokémon the search was unsure of, or, where some other Pokémon could not be judged,
- * the pills that could not be checked and no matches at all. `unchecked` is never empty, as a Pokémon is unsure only
- * through a pill that is.
+ * The matches, with the Pokémon the search was unsure of and set aside, the unknown ones apart from those in doubt only
+ * for the type of their Hidden Power, or, where some other Pokémon could not be judged, the pills that could not be
+ * checked and no matches at all. `unchecked` is never empty, as a Pokémon is unsure only through a pill that is.
  */
-export type Results = { matches: Row[]; unknown: Row[] } | { unchecked: string[] };
+export type Results = { matches: Row[]; unknown: Row[]; hiddenPower: Row[] } | { unchecked: string[] };
 
 /** Whether the game data does not know a Pokémon: it does not know its species, or one of its moves. */
 export const isUnknown = (row: Row) => row.dex === null || unnamed(row.slots);
@@ -126,12 +132,25 @@ function leavesOf(node: Node): Leaf[] {
 }
 
 /**
- * The `rows` `judge` finds `tree` true of and the unknown ones it is unsure of, or the pills it could not judge of
- * some of the others.
+ * Whether the type of its Hidden Power is all that is in doubt of a Pokémon: every pill unsure of it settles once the
+ * move is taken out. Asked pill by pill, since a whole search can settle for the want of the move instead: without it
+ * `@hidden power & evolve` is a `no`, though `evolve` is what was in doubt.
  */
-export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, row: Row) => Verdict): Results {
+function onlyHiddenPower(leaves: readonly Leaf[], row: Row, judge: Judge): boolean {
+  const without = withoutHiddenPower(row);
+
+  return without !== null && leaves.every((leaf) => judge(leaf, row) !== 'unsure' || judge(leaf, without) !== 'unsure');
+}
+
+/**
+ * The `rows` `judge` finds `tree` true of and the ones it is unsure of and sets aside, or the pills it could not judge
+ * of some of the others.
+ */
+export function resultsOf(tree: Node, rows: readonly Row[], judge: Judge): Results {
+  const leaves = leavesOf(tree);
   const matches: Row[] = [];
   const unknown: Row[] = [];
+  const hiddenPower: Row[] = [];
   const unsure: Row[] = [];
 
   for (const row of rows) {
@@ -140,17 +159,23 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
     if (verdict === 'yes') {
       matches.push(row);
     } else if (verdict === 'unsure') {
-      (isUnknown(row) ? unknown : unsure).push(row);
+      if (isUnknown(row)) {
+        unknown.push(row);
+      } else if (onlyHiddenPower(leaves, row, judge)) {
+        hiddenPower.push(row);
+      } else {
+        unsure.push(row);
+      }
     }
   }
 
   if (unsure.length === 0) {
-    return { matches, unknown };
+    return { matches, unknown, hiddenPower };
   }
 
   const unchecked = new Set<string>();
 
-  for (const leaf of leavesOf(tree)) {
+  for (const leaf of leaves) {
     const text = leafText(leaf);
 
     if (text !== null && !unchecked.has(text) && unsure.some((row) => judge(leaf, row) === 'unsure')) {
@@ -175,6 +200,9 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
  *
  * A Gigantamax Pokémon is drawn Gigantamax where `gigantamaxIcons` holds its species, and as any other where it does
  * not: a game master vended before that table, or a species whose render `pogo_assets` does not have yet.
+ *
+ * A female is drawn as one where `femaleIcons` holds a picture of her own for the form or costume, and otherwise in the
+ * one both genders share, as most species are.
  */
 export function sprites(
   {
@@ -182,7 +210,9 @@ export function sprites(
     costumeIcons,
     speciesIcons,
     gigantamaxIcons = {},
-  }: Pick<GameData, 'forms' | 'costumeIcons' | 'speciesIcons'> & Partial<Pick<GameData, 'gigantamaxIcons'>>,
+    femaleIcons = {},
+  }: Pick<GameData, 'forms' | 'costumeIcons' | 'speciesIcons'> &
+    Partial<Pick<GameData, 'gigantamaxIcons' | 'femaleIcons'>>,
   icons: Icons,
 ): (row: Row) => string | null {
   const byName = new Map<string, { icon: string | null; shiny: string | null }>();
@@ -230,6 +260,15 @@ export function sprites(
       return spriteOf(row.dex, row.shiny, { [row.dex]: speciesIcons[row.dex] ?? null });
     }
 
-    return ICON_BASE + (row.shiny && art.shiny !== null ? art.shiny : art.icon);
+    const { icon, shiny } = (row.gender === 'female' ? femaleIcons[art.icon] : undefined) ?? art;
+
+    return ICON_BASE + (row.shiny && shiny !== null ? shiny : icon);
   };
 }
+
+/**
+ * Whether the Gigantamax clouds go over the picture `sprites` gave a Pokémon. A Gigantamax render has clouds of its own
+ * and its head where these would sit, so they go only over a Gigantamax Pokémon drawn as any other.
+ */
+export const cloudsOver = (row: Row, sprite: string | null): boolean =>
+  row.max === 'gigantamax' && !sprite?.includes('.fGIGANTAMAX.');

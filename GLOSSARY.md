@@ -88,6 +88,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 ### Local search
 
 - **Judge:** The code that asks a query of each Pokémon in the export.
+- **Set aside:** Left out of the results and counted with the reason, rather than have the whole search refused. Done to
+  a Pokémon the judge is unsure of for what it is: an unknown Pokémon, or one in doubt only for its Hidden Power's type.
 - **Settle:** The export settles a pill when it can answer it yes or no for a Pokémon.
 - **Verdict:** What the judge says about one Pokémon: **yes**, **no** or **unsure**. Unsure means the export or the game
   master cannot settle a pill; it stays unsure only where it could change the answer (a _no_ in an `all` settles it).
@@ -221,8 +223,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 - **Availability:** Whether a species or regional variant is released, and whether it has a shiny. Vended.
 - **Dex number:** A species' National Pokédex number.
-- **Unknown Pokémon:** One of a species, or with a move, the bundled game data does not know yet. Search sets it aside
-  rather than judge it.
+- **Unknown move:** One the bundled game data does not know yet. A Pokémon's card and details say so in its move slot.
+- **Unknown Pokémon:** One of a species the bundled game data does not know yet, or with an unknown move. Search sets it
+  aside rather than judge it.
 - **Hunt:** Shiny, XXL, XXS or 100%: what a species can be registered as beyond being caught. Each has a Pokédex mode
   and a built-in feed filter.
 - **In the wild:** Spawns in the wild.

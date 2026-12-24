@@ -11,7 +11,7 @@
  */
 
 import type { IVs } from '../core/game-master.mts';
-import type { Origin, Row } from '../tools/inventory/snapshot.mts';
+import type { Origin, Row, Slot } from '../tools/inventory/snapshot.mts';
 import { toHash } from '../router.js';
 import { costumeTitle } from './costumes.js';
 import { eventTitle } from './events.js';
@@ -19,7 +19,7 @@ import { labelOf } from './groups.js';
 import { shownName, withForm } from './results.js';
 import { isLegacyMove } from './terms.js';
 
-/** One move as the dialog lists it, marked where `isLegacyMove` says it can no longer be learned. */
+/** One move as the card and the dialog list it, marked where `isLegacyMove` says it can no longer be learned. */
 export interface Move {
   name: string;
   legacy: boolean;
@@ -128,19 +128,30 @@ function costumeOf(costume: Row['costume']): string | null {
 const backgroundOf = (row: Row): string | null =>
   row.background === 'none' ? null : (labelOf(row, ['background'])[0]?.text ?? null);
 
-function movesOf(row: Row): Fact[] {
-  const move = (name: string): Move => ({ name, legacy: isLegacyMove(row.dex, row.form, name) });
-  const fast = row.moves.fast;
-  const charged = row.moves.charged.filter((name) => name !== '');
+/**
+ * The fast and the charged moves `row` holds, for its card and the dialog alike. An empty slot is left out, but one
+ * whose move the game data does not know yet says so, since without it the Pokémon would look as if it lacked the move.
+ */
+export function movesOf({ dex, form, slots: [fast, ...charged] }: Row): { fast: Move[]; charged: Move[] } {
+  const listed = (slots: readonly Slot[]): Move[] =>
+    slots
+      .filter((slot) => slot !== null)
+      .map((slot) =>
+        typeof slot === 'number'
+          ? { name: 'Unknown move', legacy: false }
+          : { name: slot, legacy: isLegacyMove(dex, form, slot) },
+      );
 
-  return [
-    ...(fast === null || fast === '' ? [] : [{ kind: 'moves' as const, label: 'Fast', moves: [move(fast)] }]),
-    ...(charged.length === 0 ? [] : [{ kind: 'moves' as const, label: 'Charged', moves: charged.map(move) }]),
-  ];
+  return { fast: listed([fast]), charged: listed(charged) };
 }
+
+const moves = (label: string, held: Move[]): Fact[] =>
+  held.length === 0 ? [] : [{ kind: 'moves', label, moves: held }];
 
 /** The dialog's sections for `row`, in the order it draws them, each holding at least one row. */
 export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
+  const { fast, charged } = movesOf(row);
+
   const sections: Section[] = [
     {
       title: 'Identity',
@@ -164,7 +175,7 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...text('Size', row.size === null ? null : SIZES[row.size]),
       ],
     },
-    { title: 'Moves', facts: movesOf(row) },
+    { title: 'Moves', facts: [...moves('Fast', fast), ...moves('Charged', charged)] },
     {
       title: 'History',
       facts: [

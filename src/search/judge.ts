@@ -234,6 +234,17 @@ const HIDDEN_POWER = 'Hidden Power';
 const NEVER_HIDDEN_POWER = new Set(['Normal', 'Fairy']);
 
 /**
+ * A Pokémon with its Hidden Power, always a fast move, taken out, or null for one without it. A pill unsure of the
+ * Pokémon that settles without the move had nothing but the move's type in doubt.
+ */
+export function withoutHiddenPower(row: Row): Row | null {
+  const [fast, ...charged] = row.slots;
+  const [, ...chargedTypes] = row.slotTypes;
+
+  return fast === HIDDEN_POWER ? { ...row, slots: [null, ...charged], slotTypes: [null, ...chargedTypes] } : null;
+}
+
+/**
  * Whether the move in any of these slots, counted from 0, is one `test` holds of, by its type as `Row.slotTypes` gives
  * it. A move the game data has no type for is unknown, and so is Hidden Power wherever `test` holds of a type it can
  * take, so either leaves the answer unsure unless another move settles it.
@@ -947,6 +958,13 @@ export function judging({ rows, data, now }: Collection) {
         asked.some((move) => typeof move === 'string' && starts(move, rest)) ||
         (unnamed(asked) || mega === undefined ? null : false)
       );
+    }
+
+    // A `<` or `>` in front of a whole type is a term, answered above, so what is left is a type half typed, such as
+    // `>wat`. No species' name starts with either mark, but `starts` folds it off and would find Watchog. A nickname or
+    // a tag can start with one, so both are compared as typed.
+    if (/^[<>]/u.test(text)) {
+      return (row.nickname ?? '').toLowerCase().startsWith(text.toLowerCase()) || taggedAs(text, row);
     }
 
     // The start of a species' name or a nickname, or the whole of a tag's, where `#` completes one. The export names

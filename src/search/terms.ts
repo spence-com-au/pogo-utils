@@ -790,6 +790,12 @@ export const bounded = (value: number, range: Range) => Math.min(Math.max(value,
  * before then holds it. `@special` finds these and every Elite TM move besides, and the game master records what a
  * species can learn now rather than what it once could, so the list is kept by hand.
  *
+ * Beldum's Struggle is the one row p337 does not list. The game master taught it Struggle
+ * [on 2024-09-16](https://github.com/alexelgt/game_masters/commit/65e9bcc2d0e2410e4d7c6f3f796f2632aa8da743) and Iron
+ * Head in its place
+ * [the next day](https://github.com/alexelgt/game_masters/commit/7d251d5ee2eb7f841e6ab2d72e448f62e11100d0), with no
+ * Elite TM move.
+ *
  * `@1acid` rather than `@acid`, because the game completes a move's name: `@acid` takes in Acid Spray, which Muk learns
  * now. `@1` is the fast slot, which holds Acid and never Acid Spray.
  *
@@ -811,6 +817,7 @@ export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
   [speciesNamed('PORYGON'), '@quick attack'],
   [speciesNamed('PICHU'), '@quick attack'],
   [speciesNamed('SHEDINJA'), '@bite'],
+  [speciesNamed('BELDUM'), '@struggle'],
   [speciesNamed('DIALGA'), '@roar of time'],
   [speciesNamed('PALKIA'), '@spacial rend'],
   [speciesNamed('TORNADUS'), '@bleakwind storm'],
@@ -966,25 +973,29 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
   },
 
   /**
-   * Niantic blocks a trade when the Pokémon is Shadow, a Mythical other than Meltan or Melmetal, or has already been
-   * traded — the last of which takes in every Lucky, since the only way to a Lucky is through a trade. Meltan and
-   * Melmetal are the two Mythicals Niantic has made tradeable, so they are named back in.
+   * Niantic blocks a trade when the Pokémon is Shadow, has already been traded — which takes in every Lucky, since the
+   * only way to a Lucky is through a trade — or is of a species the game never trades. Those are Zygarde, Eternatus and
+   * every Mythical but Meltan and Melmetal, which are named back in.
    *
    * No `!defender`, though a Pokémon in a Gym cannot be traded while it is there: a defender lifts the moment it is
    * knocked out or recalled, where the three above do not. A filter is one a reader applies and leaves on,
    * so a clause that would strike a defender out one minute and let it back in the next is a state the search should
    * not carry.
    *
-   * Hardcoded rather than derived: the game master carries no field for whether a species is tradeable, and the
-   * untradeable Mythicals that *are* here — Mew, Celebi, Jirachi, Darkrai and the rest — are marked only by the
-   * `mythical` term that this filter rules out. If Niantic ever makes another Mythical tradeable, this string will
-   * exclude them until the filter is updated.
+   * The species were read off `isTradable` in the raw game master's `pokemonSettings`, which 22 species lack. The field
+   * is also missing from seven forms of species that can be traded: Black and White Kyurem, Dusk Mane, Dawn Wings and
+   * Ultra Necrozma, Crowned Sword Zacian and Crowned Shield Zamazenta. The game has no search term for any of them, so
+   * they still get through. Pecharunt is a Mythical that has the field, and is not named back in while it is not in the
+   * game.
+   *
+   * Hardcoded rather than derived: `data/game-master.json` leaves `isTradable` out, so a species Niantic makes
+   * tradeable stays excluded until this string is updated.
    */
   {
     id: 'tradeable',
     label: 'Tradeable',
     note: 'Filters out most Pokémon that cannot be traded.',
-    query: '!shadow & !traded & !mythical,meltan,melmetal',
+    query: '!shadow & !traded & !zygarde & !eternatus & !mythical,meltan,melmetal',
   },
 ];
 

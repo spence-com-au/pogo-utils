@@ -715,6 +715,25 @@ test('a name is folded as the suggestions fold it, and text that folds to nothin
   expect(ask('ピカ', mime)).toBe('no');
 });
 
+test('a type half typed after `<` or `>` finds no species whose name starts with it', () => {
+  const watchog: Row = { ...PIKACHU, species: 'Watchog', dex: 505 };
+  const steelix: Row = { ...PIKACHU, species: 'Steelix', dex: 208 };
+
+  expect(ask('wat', watchog)).toBe('yes');
+  expect(ask('>wat', watchog)).toBe('no');
+  expect(ask('!>wat', watchog)).toBe('yes');
+  expect(ask('<ste', steelix)).toBe('no');
+  expect(ask('>wat', UNKNOWN)).toBe('no');
+
+  // The whole type is its term, which Pikachu's Electric moves answer.
+  expect(ask('>water', watchog)).toBe('yes');
+
+  // A nickname or a tag can hold the mark, so either is still found by it, and only by it.
+  expect(ask('>wat', { ...watchog, nickname: '>Watt' })).toBe('yes');
+  expect(ask('>wat', { ...watchog, nickname: 'Watt' })).toBe('no');
+  expect(ask('>wat', { ...watchog, tags: ['>wat'] })).toBe('yes');
+});
+
 test('a move the game data does not number is unsure in its own slot and shifts no other', () => {
   // A fast move and a first charged move Niantic added since the game master was vendored, then Discharge.
   const unnamed = holding(PIKACHU, 99999, 99998, 'Discharge');
@@ -1234,7 +1253,7 @@ test('the Apex built-in filter finds a Shadow or purified Lugia or Ho-Oh from Re
   ]);
 });
 
-test('the Tradeable built-in filter rules out a Shadow, a traded Pokémon and every Mythical but Meltan and Melmetal', () => {
+test('the Tradeable built-in filter rules out a Shadow, a traded Pokémon and the species the game never trades', () => {
   const as = (dex: number, species: string): Row => ({ ...PIKACHU, dex, species, form: null, costume: [] });
 
   judgesBuiltIn('tradeable', [
@@ -1247,5 +1266,7 @@ test('the Tradeable built-in filter rules out a Shadow, a traded Pokémon and ev
     // Every Lucky came by a trade, which the export marks it with as well.
     ['a Lucky', { ...PIKACHU, lucky: true, tradedAt: 1650000000000 }, 'no'],
     ['Mew', as(151, 'Mew'), 'no'],
+    ['Zygarde', as(718, 'Zygarde'), 'no'],
+    ['Eternatus', as(890, 'Eternatus'), 'no'],
   ]);
 });
