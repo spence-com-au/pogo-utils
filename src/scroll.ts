@@ -7,7 +7,12 @@
  * It is kept as the history entry's state in the Navigation API, which lasts as long as the entry does and is gone with
  * it. `replaceQuery` clears that state, which loses nothing: it is read on arrival, before a page can write its query,
  * and written as the reader leaves. A browser without the API is left to its own restoration.
+ *
+ * Going back from something a page opened over itself moves nothing. The page was there beneath it all along, and has
+ * followed a reader who stepped on from what they opened.
  */
+
+import { isOpened } from './router.js';
 
 /** How long a page has to load what it draws before its place is given up, so that nothing later moves the reader. */
 const PATIENCE_MS = 10_000;
@@ -31,6 +36,9 @@ export function keepScroll(root: HTMLElement) {
 
   /** Where the reader was last put, which is short of the place while the page is. */
   let put = 0;
+
+  /** Whether the entry being left is one the page opened over the entry before it. */
+  let over = false;
 
   // Called before each new height is painted, and once as the watch starts. It scrolls at every height rather than
   // until the place is reached, since what is above the place can go on filling in after that.
@@ -67,13 +75,18 @@ export function keepScroll(root: HTMLElement) {
 
   // The first is sent before the entry changes. The second is sent as the page is reloaded, and as it goes into the
   // background, where a phone may throw it away and reload it later.
-  navigation.addEventListener('navigate', keep);
+  navigation.addEventListener('navigate', () => {
+    keep();
+    over = isOpened();
+  });
   document.addEventListener('visibilitychange', keep);
 
   // An entry a link has just made starts with a copy of the last one's state, so it is not one to restore.
-  navigation.addEventListener('currententrychange', ({ navigationType }) => {
+  navigation.addEventListener('currententrychange', ({ navigationType, from }) => {
     if (navigationType === 'traverse') {
-      restore();
+      if (!over || navigation.currentEntry?.index !== from.index - 1) {
+        restore();
+      }
     } else if (navigationType === 'push') {
       stop();
     }

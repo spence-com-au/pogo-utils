@@ -601,9 +601,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
     if (new URLSearchParams(fromHash(location.hash).query).has('event')) {
       replaceQuery('events', '');
-
-      // Which takes the month held with the history entry away as well.
-      showMonth(calMonth);
     }
   }
 
