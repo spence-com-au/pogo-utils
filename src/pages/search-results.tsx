@@ -12,8 +12,9 @@
  *
  * **Grouped, each card is a group.** The Group list gathers the matches into one card per group, with how many it holds
  * where a Pokémon's CP would be, and pressing one opens it: the grid then holds that group's Pokémon, with a way back
- * to the groups. Which group is open is the page's own and not the link's, so a reload or a shared link arrives on the
- * groups. A group card takes the same lines a Pokémon's does, so a grid of either is still one height of card.
+ * to the groups. Which group is open is kept with the history entry and not in the link, so Back returns to it, and a
+ * reload or a shared link arrives on the groups. A group card takes the same lines a Pokémon's does, so a grid of
+ * either is still one height of card.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -24,6 +25,7 @@ import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
 import { keepFocus } from '../focus.js';
+import { useKept } from '../kept.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
@@ -1084,12 +1086,14 @@ export function Results({
   const held = rows !== null;
 
   /*
-   * The group open, by its key, and how far down the window its card sat when it was pressed, so going back lands on
-   * that card. A key rather than the group or its place, since every new search or order builds the groups afresh and
-   * can move the open one while it is open.
+   * The group open, by its key, and how far down the window its card sat when it was pressed, so going back to the
+   * groups lands on that card. A key rather than the group or its place, since every new search or order builds the
+   * groups afresh and can move the open one while it is open. `cameFrom` is the group being gone back from, until its
+   * card is found.
    */
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const cameFrom = useRef<{ key: string; top: number } | null>(null);
+  const [openGroup, setOpenGroup] = useKept<{ key: string; top: number } | null>('openGroup', null);
+  const openKey = openGroup?.key ?? null;
+  const cameFrom = useRef<typeof openGroup>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
@@ -1144,19 +1148,21 @@ export function Results({
   const shown = openMon === null || rows === null ? null : foundAgain(openMon, rows);
   const at = shown === null ? -1 : cards.indexOf(shown);
 
-  // A new grouping is a new set of groups, none of them the one open.
+  // A new grouping is a new set of groups, none of them the one open. The page opens with the one Back returns to.
   const fields = group.join(',');
+  const grouping = useRef(fields);
 
   useEffect(() => {
-    cameFrom.current = null;
-    setOpenKey(null);
+    if (fields !== grouping.current) {
+      grouping.current = fields;
+      setOpenGroup(null);
+    }
   }, [fields]);
 
   // A new search keeps the group open while it still finds some of it, and shuts it once it finds none.
   useEffect(() => {
     if (found !== null && openKey !== null && opened === null) {
-      cameFrom.current = null;
-      setOpenKey(null);
+      setOpenGroup(null);
     }
   }, [found, openKey, opened]);
 
@@ -1434,7 +1440,15 @@ export function Results({
       <div id="resultsBody" hidden={folded}>
         {!folded && opened !== null && (
           <>
-            <button ref={backRef} type="button" class="back" onClick={() => setOpenKey(null)}>
+            <button
+              ref={backRef}
+              type="button"
+              class="back"
+              onClick={() => {
+                cameFrom.current = openGroup;
+                setOpenGroup(null);
+              }}
+            >
               ← All groups
             </button>
             {offered && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
@@ -1465,10 +1479,7 @@ export function Results({
                   sprite={oneSpecies(one) ? spriteOf(sample) : undefined}
                   place={place}
                   of={of}
-                  onOpen={(card) => {
-                    cameFrom.current = { key: one.key, top: card.getBoundingClientRect().top };
-                    setOpenKey(one.key);
-                  }}
+                  onOpen={(card) => setOpenGroup({ key: one.key, top: card.getBoundingClientRect().top })}
                 />
               );
             }}
