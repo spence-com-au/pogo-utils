@@ -11,6 +11,7 @@
 
 import {
   BALLS,
+  baseForm,
   ORIGINS,
   exportedOn,
   parseSnapshot,
@@ -23,6 +24,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, vi } from 'vitest';
+import { type Form } from '../../core/game-master.mts';
 import { DATA } from '../../testing/game-master.mts';
 
 const SNAPSHOT = JSON.parse(readFileSync(new URL('./fixtures/snapshot.json', import.meta.url), 'utf8')) as Snapshot;
@@ -31,15 +33,17 @@ const rows = rowsOf(SNAPSHOT, DATA);
 const byDex = (dex: number) => rows.find((row) => row.raw.pokemonId === dex);
 const byForm = (formName: string) => rows.find((row) => row.raw.formName === formName);
 
-// The fixture's Pokémon `dex` as the export would name it under `formName`, a spelling the fixture does not carry.
-function rowFormed(dex: number, formName: string) {
-  const mon = SNAPSHOT.pokemons.find((candidate) => candidate.pokemonId === dex);
+// The fixture's Pikachu as a Pokémon `pokemonId` the export names `formName`, a spelling the fixture does not carry.
+function rowFormed(pokemonId: number, formName: string) {
+  const mon = SNAPSHOT.pokemons.find((candidate) => candidate.pokemonId === 25);
 
   if (!mon?.pokemonDisplay) {
-    throw new Error(`the fixture has no Pokémon ${dex}`);
+    throw new Error('the fixture has no Pikachu');
   }
 
-  return rowsOf({ ...SNAPSHOT, pokemons: [{ ...mon, pokemonDisplay: { ...mon.pokemonDisplay, formName } }] }, DATA)[0];
+  const pokemonDisplay = { ...mon.pokemonDisplay, formName };
+
+  return rowsOf({ ...SNAPSHOT, pokemons: [{ ...mon, pokemonId, pokemonDisplay }] }, DATA)[0];
 }
 
 test('an egg is left out and the rest are numbered from 1 in order', () => {
@@ -230,6 +234,30 @@ test('a costume named by a form is written under costume, with the base form kep
 test('a costume on a species with no ordinary form keeps the base its name points at', () => {
   // Sinistea has no null form, only Antique and Phony; the A Halloween costume sits on Antique, not the shorter Phony.
   expect(byDex(854)).toMatchObject({ species: 'Sinistea', form: 'Antique', costume: ['A Halloween 2026 01'] });
+});
+
+test('a costume over a regional form keeps that form and its types, which its name need not say', () => {
+  expect(rowFormed(222, 'CorsolaSpring2026')).toMatchObject({
+    form: 'Galarian',
+    costume: ['Spring 2026'],
+    types: ['Ghost'],
+  });
+
+  // Armored Mewtwo's stats are its own, and no other form's.
+  expect(rowFormed(150, 'MewtwoA')).toMatchObject({ form: null, costume: ['A'], types: ['Psychic'] });
+
+  const formsOf = (species: string) => DATA.forms.filter((form) => form.species === species);
+
+  const costumed = (species: string, form: string, fields: Partial<Form>) => {
+    const base = formsOf(species).find((one) => one.form === form);
+
+    return base && baseForm(formsOf(species), { ...base, form: 'Spring 2027', costume: true, ...fields })?.form;
+  };
+
+  // Made up: a costume over a form that only its stats tell from the ordinary one, and one with stats of its own over a
+  // form its types tell.
+  expect(costumed('Dialga', 'Origin', {})).toBe('Origin');
+  expect(costumed('Corsola', 'Galarian', { attack: 1 })).toBe('Galarian');
 });
 
 test('a form the game master does not have is noted, with the base form kept, not filed silently under it', () => {

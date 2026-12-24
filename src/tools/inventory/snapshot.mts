@@ -560,23 +560,34 @@ interface Resolved {
 
 /**
  * The plainest form among a dex's that is not a costume: the ordinary form where there is one, the shortest-named
- * otherwise. Sinistea and Polteageist have no ordinary form, only `Antique` and `Phony`, and their costumes are named
- * for the base they sit on — `A Halloween 2026 01`, `P Halloween 2026 01` — so where a costume is given its base is the
- * form whose name shares its first letter. Exported for the Search box, which gives each costume of the game master
- * the form a Pokémon wearing it is read as having here.
+ * otherwise. Exported for the Search box, which gives each costume of the game master the form a Pokémon wearing it is
+ * read as having here.
+ *
+ * Where a costume is given, only the forms it could sit on count. The game master does not say which those are, but it
+ * gives a costume the types and stats of its base: Corsola's `Spring 2026` is Ghost with 116/182/155, as Galarian
+ * Corsola is. The types come first, and settle it alone for a costume with stats of its own, as Armored Mewtwo's `A`
+ * has. Sinistea and Polteageist have no ordinary form, only `Antique` and `Phony`, whose types and stats are the same,
+ * and their costumes are named for the base they sit on — `A Halloween 2026 01`, `P Halloween 2026 01` — so there the
+ * base is the form whose name shares the costume's first letter.
  */
-export function baseForm(candidates: readonly Form[], costume: string | null): Form | null {
+export function baseForm(candidates: readonly Form[], costume: Form | null): Form | null {
   const plain = candidates.filter((form) => !form.costume);
-  const ordinary = plain.find((form) => form.form === null);
+  const typed = plain.filter((form) => form.types.join() === costume?.types.join());
+  const alike = typed.filter(
+    ({ attack, defense, stamina }) =>
+      attack === costume?.attack && defense === costume.defense && stamina === costume.stamina,
+  );
+  const bases = [alike, typed, plain].find((forms) => forms.length > 0) ?? [];
+  const ordinary = bases.find((form) => form.form === null);
 
   if (ordinary) {
     return ordinary;
   }
 
-  const letter = costume === null ? null : squash(costume).charAt(0);
-  const shared = letter === null ? undefined : plain.find((form) => squash(form.form ?? '').charAt(0) === letter);
+  const letter = costume === null ? null : squash(costume.form ?? '').charAt(0);
+  const shared = letter === null ? undefined : bases.find((form) => squash(form.form ?? '').charAt(0) === letter);
 
-  return shared ?? [...plain].sort((a, b) => (a.form?.length ?? 0) - (b.form?.length ?? 0))[0] ?? null;
+  return shared ?? [...bases].sort((a, b) => (a.form?.length ?? 0) - (b.form?.length ?? 0))[0] ?? null;
 }
 
 /**
@@ -605,7 +616,7 @@ function resolveForm(data: GameData, mon: Mon, display: Display): Resolved {
   const match = candidates.find((form) => squash(form.form ?? '') === suffix);
 
   if (match?.costume) {
-    return { form: baseForm(candidates, match.form), costume: match.form, note: null };
+    return { form: baseForm(candidates, match), costume: match.form, note: null };
   }
 
   if (match) {
