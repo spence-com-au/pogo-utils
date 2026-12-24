@@ -134,7 +134,7 @@ export class InventoryStore extends Store {
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
 
-  /** Whether the browser kept the last export that landed, once it has answered. */
+  /** Whether the browser kept what the last read had to keep, once it has answered: true where that is nothing. */
   #written = Promise.resolve(true);
 
   /**
@@ -451,6 +451,7 @@ export class InventoryStore extends Store {
     // going down the accept path.
     this.#dropPending();
 
+    this.#written = Promise.resolve(true);
     this.#reading = source;
     this.status = { state: 'reading' };
     this.emit();

@@ -1363,6 +1363,23 @@ test('a changed export that does not parse says why once, and is not read again 
   expect(mocks.parseSnapshot).toHaveBeenCalledTimes(1);
 });
 
+test('an export that does not parse is not read again after one the browser refused to keep', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('indexedDB', undefined);
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+
+  const folder = changed('not json');
+  mocks.parseSnapshot.mockImplementation(() => {
+    throw new Error('Unexpected token');
+  });
+  await store.checkFile();
+
+  expect(store.status.state).toBe('failed');
+  expect(keptPick).toStrictEqual({ folder, modified: 2 });
+});
+
 test("a changed export of another trainer's asks on each visit until it is turned down", async () => {
   parsed({ alice: 'Alice', bob: 'Bob' });
   await new InventoryStore(phones).open(new Blob(['alice']));
