@@ -71,6 +71,17 @@ test('a name a species begins is offered ahead of one that merely carries it, wh
   ]);
 });
 
+test('a species whose whole name was typed leads, ahead of one the dex puts first that only starts with it', () => {
+  expect([Number(POKEMON.MEWTWO), Number(POKEMON.MEW)]).toEqual([150, 151]);
+  expect(suggestions('mew').map(written)).toEqual(['mew', '+mew', 'mewtwo']);
+  expect(suggestions('+mew').map(written)).toEqual(['+mew', '+mewtwo']);
+  expect(suggestions('pidgeot').map(written)).toEqual(['pidgeot', '+pidgeot', 'pidgeotto']);
+
+  // The two Nidoran fold to one name, so the sign is what says which of them was typed.
+  expect(suggestions('nidoran♂').map(written)).toEqual(['nidoran♂', '+nidoran♂', 'nidoran♀']);
+  expect(suggestions('nidoran♀').map(written)).toEqual(['nidoran♀', '+nidoran♀', 'nidoran♂']);
+});
+
 test('the first species has its family as a row of its own, directly beneath it, and the others have none', () => {
   // Adjacent rather than appended as a second block, so one `↓` from a species reaches its family and which of the two
   // searches a row writes is settled by taking that row and by nothing else. Only the first, because a family under

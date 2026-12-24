@@ -24,7 +24,7 @@ import { ATOMS, inLine, quoted, type Answer } from './atoms.js';
 import { among, folded, inForm, starts, text as textNeedle } from './kinds.js';
 import { eventTitle } from './events.js';
 import { referredViews, type Views } from './filters.js';
-import { capitalise, fold } from '../pokemon/names.js';
+import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
 import { PUNCTUATION, read, words, type Read } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
@@ -429,7 +429,7 @@ export function completions(typed: string, tags: readonly string[] = []): Comple
 
   const leading = matched.filter((one) => one.rank < 2).sort((a, b) => a.rank - b.rank);
 
-  const tagRows = (sought.startsWith('#') ? named(tags, sought) : [])
+  const tagRows = (sought.startsWith('#') ? nearestFirst(tags, sought.slice(1)) : [])
     .map((name) => ({ writes: `#${atomValue(name)}`, label: name, kind: 'Tag' }))
     .filter(({ writes }) => !IDS_BY_TERM.has(writes.toLowerCase()));
 
@@ -751,19 +751,6 @@ export const keptBy = (rows: readonly Row[]): Owned => ({
 const offeredFor = (atom: string, owned: Owned) =>
   atom === 'family' || (atom === 'species' && owned.species === undefined) ? SPECIES_NAMES : (owned[atom] ?? []);
 
-/**
- * The names a value being typed could be, those starting with it first, all of them while nothing is typed, which is
- * how a reader finds which costumes or tags they have. The species come from the dex in its own order, but where the
- * rest of the query has narrowed them; the rest from `owned`. A name is matched by any of its `spellings`.
- */
-function named(names: readonly string[], typed: string, spellings = (name: string) => [name]) {
-  const needle = fold(typed);
-  const begins = (name: string) => spellings(name).some((one) => fold(one).startsWith(needle));
-  const has = (name: string) => spellings(name).some((one) => fold(one).includes(needle));
-
-  return [...names.filter(begins), ...names.filter((name) => !begins(name) && has(name))];
-}
-
 /** The atoms whose value is matched against the start of a name, as the game's `#` and `+` match one. */
 const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
 
@@ -788,7 +775,8 @@ function findsMore(atom: string, name: string, names: readonly string[]) {
 /**
  * The rows the value of an atom is offered, each closing the atom where it is still open and leaving the caret past
  * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
- * is, and the rest as the export spells them.
+ * is, and the rest as the export spells them. With nothing typed every name is offered, which is how a reader finds
+ * which costumes or tags they have.
  *
  * Under a name its value would also find others by, the same name in quotes, which finds it alone: `A`, then
  * `Only "A"`. A reader who has typed the opening quote is offered only those. `filter(…)` always wants the whole name,
@@ -812,7 +800,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   // Two names written alike are offered once, the first met, as `distinct` keeps them in what an export holds.
   const offered = new Set<string>();
 
-  return named(names, quoting ? typed.slice(1) : typed, word.atom === 'form' ? spellingsOf : undefined)
+  return nearestFirst(names, atomValue(typed), word.atom === 'form' ? spellingsOf : undefined)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
       const plain = atomValue(name);
