@@ -327,11 +327,26 @@ body[data-page='map'] {
     opacity: 1;
   }
 
-  /* Touch devices have no hover — always show the buttons there. */
+  /**
+   * Touch devices have no hover, so the buttons always show there. Each also takes a tap from 8px above and below it
+   * and 7px either side, measured from inside its border, as a thumb needs more than the 24x20px that is drawn. The eye
+   * moves into the row's padding so that the two do not overlap, rather than the pair taking room from the name.
+   */
 
   @media (hover: none) {
     .route :is(.copy, .eye) {
+      position: relative;
       opacity: 1;
+    }
+
+    .route .eye {
+      margin: 0 -6px 0 6px;
+    }
+
+    .route :is(.copy, .eye)::after {
+      content: '';
+      position: absolute;
+      inset: -8px -7px;
     }
   }
 
