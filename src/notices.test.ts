@@ -8,8 +8,8 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { coinBagReleaseStore } from './coin-bag/release-store.js';
-import { eventStore } from './event-store.js';
-import { eventNotice, SOURCES } from './notices.js';
+import { eventStore, EventStore } from './event-store.js';
+import { eventNotice, noneWaiting, SOURCES } from './notices.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
 import { installFakeStorage } from './testing/storage.js';
 
@@ -194,3 +194,45 @@ test('the events source leaves the release stores alone', () => {
 
   expect(acknowledged(pgsharpReleaseStore)).toBe('1.0');
 });
+
+/** A store whose files are answered by `answer`, by the order they are asked for: the event feed, then the repo's. */
+const storeOf = (answer: (file: number) => Promise<[]>) => {
+  let asked = 0;
+
+  return new EventStore(() => answer(asked++ % 2));
+};
+
+test('with nothing waiting it is checking until the first load lands, and a refetch does not say so again', async () => {
+  const store = storeOf(() => Promise.resolve([]));
+
+  expect(noneWaiting(store)).toBe('Checking…');
+
+  const first = store.load();
+
+  expect(noneWaiting(store)).toBe('Checking…');
+  await first;
+  expect(noneWaiting(store)).toBe('Nothing new.');
+
+  const refetch = store.load();
+
+  expect(noneWaiting(store)).toBe('Nothing new.');
+  await refetch;
+});
+
+test.each([
+  ['neither events file', () => true],
+  ['only one events file', (file: number) => file === 0],
+])(
+  'with nothing waiting it could not check where %s could be read, and says nothing is new once a retry has',
+  async (_, fails) => {
+    let down = true;
+    const store = storeOf((file) => (down && fails(file) ? Promise.reject(new Error('404')) : Promise.resolve([])));
+
+    await store.load();
+    expect(noneWaiting(store)).toBe('Could not check for new events.');
+
+    down = false;
+    await store.retry();
+    expect(noneWaiting(store)).toBe('Nothing new.');
+  },
+);

@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { coinBagReleaseStore } from './coin-bag/release-store.js';
 import { relative, type ParsedEvent } from './event-schedule.js';
-import { eventStore } from './event-store.js';
+import { eventStore, type EventStore } from './event-store.js';
 import { keepFocus } from './focus.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
 import { useDismiss } from './popover.js';
@@ -123,6 +123,23 @@ export const SOURCES: readonly Source[] = [
   { store: eventStore, notices: eventNotices, clearAll: () => eventStore.acknowledge(eventStore.newlyVisible()) },
 ];
 
+/**
+ * What the button and the list say with no notice waiting. Nothing is new only once both events files have been read,
+ * so before that it is being checked or could not be. It goes by the events alone, as the release stores keep no record
+ * of a load that failed. Told as being checked on the first load only, so it does not flash up at every refetch.
+ */
+export function noneWaiting({
+  loading,
+  generation,
+  complete,
+}: Pick<EventStore, 'loading' | 'generation' | 'complete'>) {
+  if (loading && generation === 0) {
+    return 'Checking…';
+  }
+
+  return complete ? 'Nothing new.' : 'Could not check for new events.';
+}
+
 export function Notices() {
   // `SOURCES` never changes, so these are the same hooks in the same order on every draw.
   for (const { store } of SOURCES) {
@@ -145,7 +162,8 @@ export function Notices() {
   const notices = SOURCES.flatMap((source) => source.notices());
   const count = notices.length;
   const now = new Date();
-  const label = count === 0 ? 'Notifications: none' : `Notifications: ${count} new`;
+  const none = noneWaiting(eventStore);
+  const label = `Notifications: ${count === 0 ? none : `${count} new`}`;
 
   return (
     <div class="menu notices" ref={root}>
@@ -187,7 +205,7 @@ export function Notices() {
         </div>
 
         {count === 0 ? (
-          <p class="notices-empty">Nothing new.</p>
+          <p class="notices-empty">{none}</p>
         ) : (
           <ul>
             {notices.map((notice) => (
