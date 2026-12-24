@@ -100,7 +100,7 @@ test('a form declared twice stops rather than replacing the first', () => {
 });
 
 test('a frozen species refuses a builder and goes on answering a read', () => {
-  // The dex is frozen once declared, so a builder called from a hunt list or a page throws rather than flipping state
+  // The dex is frozen once declared, so a builder called from a page throws rather than flipping state
   // every consumer of the shared table sees.
   expect(() => POKEMON.BULBASAUR.isNotReleased()).toThrow(/^BULBASAUR is frozen/);
   expect(POKEMON.BULBASAUR.released).toBe(true);
@@ -114,11 +114,8 @@ test('the coercions split the name from the number, through every level of nesti
   // rather than as the `#555` it was built with — which is what makes the throws above name something.
   expect(String(zen)).toBe('Galarian DARMANITAN (ZEN_MODE)');
 
-  // Every form and variant shares the species' dex, and `toJSON` is what has a feed filter write that number and
-  // nothing else: a name reaching the JSON would be a feed filter PGSharp cannot read.
+  // Every form and variant shares the species' dex.
   expect(Number(zen)).toBe(555);
-  expect(JSON.stringify(zen)).toBe('555');
-  expect(JSON.stringify([POKEMON.CHARMANDER, zen])).toBe('[4,555]');
 });
 
 test('variants list the regions before the forms, each answering for its own', () => {

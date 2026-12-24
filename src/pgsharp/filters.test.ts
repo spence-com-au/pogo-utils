@@ -1,25 +1,24 @@
 /**
- * What PGSharp's nearby feed is told to look for. `filters.ts`'s default export lands straight in the PGSharp backup's
- * `personal.sections.pokemon`, and `entries.test.ts` cross-checks each hunt against the filter named for it — so a
- * drift in this list moves both a feed filter PGSharp will carry and a test here that expects it.
- *
- * The species lists fail the same way round — a feed filter naming a species the wild never turns up is a feed filter
- * that will never alert, indistinguishable from one simply waiting. So these weigh every feed filter rather than
- * sampling.
+ * What PGSharp's nearby feed is told to look for. What `feedFilters` answers lands straight in the PGSharp backup's
+ * `personal.sections.pokemon`, so a field out of place here is a string PGSharp did not write and a species missing is
+ * one it never alerts on.
  */
 
 import { expect, test } from 'vitest';
 
-import FILTERS from './filters.js';
-import SHINY_POKEMON from '../filters/shiny.js';
-import type Pokemon from '../pokemon/pokemon.js';
+import { feedFilters } from './filters.js';
+import type { Marks } from '../pokedex/marks.js';
+import { allMarked, marksOf } from '../testing/marks.js';
+
+/** The feed filters for a reader who has marked nothing, which is all four. */
+const FILTERS = feedFilters(marksOf());
 
 /**
  * One feed filter by the name PGSharp shows it under. It throws rather than narrowing: a feed filter gone is a
  * precondition.
  */
-function feed(name: string) {
-  const found = FILTERS.find((filter) => filter.name === name);
+function feed(name: string, filters = FILTERS) {
+  const found = filters.find((filter) => filter.name === name);
 
   if (!found) {
     throw new Error(`\`filters.js\` writes no filter named ${name}`);
@@ -27,12 +26,6 @@ function feed(name: string) {
 
   return found;
 }
-
-/**
- * Every entry of one feed filter keyed by the dex number PGSharp stores it as, which is the only key the PGSharp backup
- * carries.
- */
-const byDex = (pokemons: readonly Pokemon[]) => new Map(pokemons.map((pokemon) => [Number(pokemon), pokemon]));
 
 test('every filter writes the same fields in the same order, which is the order PGSharp wrote them in', () => {
   // One order for all of them, because each is re-emitted as a single JSON string and `JSON.stringify` follows
@@ -74,19 +67,13 @@ test("an override sets a field's value without moving it, which is why the base 
   expect([hundred.distance, hundred.minIV, hundred.notif, hundred.priority]).toEqual([10, 100, true, 0]);
 
   // `onlyShiny` is the field that proves the rule, declared false in the base for no reason but this: the shiny feed
-  // filters set it true, and had it been declared only there it would have appended itself past `size` in half the
-  // file. Which shiny feed filters are written moves with the hunt list, so this reads them by name rather than
-  // counting them.
+  // filter sets it true, and had it been declared only there it would have appended itself past `size`.
   expect(Object.keys(hundred).indexOf('onlyShiny')).toBe(16);
   expect(feed('Shiny Hunting').onlyShiny).toBe(true);
-  expect(
-    FILTERS.filter((filter) => filter.onlyShiny !== filter.name.includes('Shiny Hunting')).map((filter) => filter.name),
-  ).toEqual([]);
 });
 
 test('each filter carries the values that tell it from the others, which is what a feed filter alerts on', () => {
-  // The key order above would survive a swapped `size`, which would build a backup whose XXL feed filter alerts on
-  // XXS. A filter whose hunt list has shrunk to nothing is left out of the file, so this reads what is written by name.
+  // The key order above would survive a swapped `size`, which would build a backup whose XXL feed filter alerts on XXS.
   const distinguishing = {
     'Shiny Hunting': { distance: 80, notif: false, onlyShiny: true, priority: 1, size: 0 },
     '100%': { distance: 10, notif: true, onlyShiny: false, priority: 0, size: 0 },
@@ -101,43 +88,40 @@ test('each filter carries the values that tell it from the others, which is what
         { distance, notif, onlyShiny, priority, size },
       ]),
     ),
-  ).toEqual(
-    Object.fromEntries(
-      Object.entries(distinguishing).filter(([name]) => FILTERS.some((filter) => filter.name === name)),
-    ),
-  );
+  ).toEqual(distinguishing);
 });
 
-test('no filter names something the nearby feed could never show, and none of them is empty', () => {
-  // The nearby feed reports wild spawns, so a species not in the game or one the wild never turns up is a line PGSharp
-  // cannot alert on. Weighed over every entry of every filter, since one such species is one quiet row rather than a
-  // failure.
-  const impossible = FILTERS.flatMap((filter) =>
-    filter.pokemons.filter((pokemon) => !pokemon.released || !pokemon.spawns).map((pokemon) => String(pokemon)),
-  );
+test('each filter watches for what its own hunt is missing', () => {
+  // A species marked in one hunt and not the others, which is what a filter handed another hunt's marks would show.
+  const names = { shiny: 'Shiny Hunting', perfect: '100%', xxl: 'XXL', xxs: 'XXS' } satisfies Record<
+    keyof Marks,
+    string
+  >;
 
-  expect(impossible).toEqual([]);
+  for (const [hunt, name] of Object.entries(names)) {
+    const filters = feedFilters(marksOf({ [hunt]: ['25'] }));
 
-  // A feed filter whose every species was dropped is the worst of them: a feed filter watching for nothing, written
-  // into a PGSharp backup that loads cleanly and alerts never. `filters.js` leaves such a filter out rather than
-  // writing it, so this holds however far the hunt lists shrink — and there is no count here that would not move with
-  // them.
-  expect(FILTERS.filter((filter) => filter.pokemons.length === 0).map((filter) => filter.name)).toEqual([]);
+    expect(
+      filters.filter(({ pokemons }) => !pokemons.includes(25)).map((filter) => filter.name),
+      hunt,
+    ).toEqual([name]);
+  }
 });
 
-test('a dex number is named once however many of its forms a list asks for', () => {
-  // A form is a Pokemon of its own carrying its species' dex number, and that number is all PGSharp stores. Unown is
-  // the extreme: the shiny list names its letters one by one and every one of them is 201, so a list written for a
-  // reader is a list with one number repeated for the device.
-  const unown = [...SHINY_POKEMON].filter((pokemon) => Number(pokemon) === 201);
+test('no filter names something the nearby feed could never show, or names a species twice', () => {
+  // Mewtwo is only ever a raid and Unown is 28 forms of the one number PGSharp stores.
+  for (const { name, pokemons } of FILTERS) {
+    expect(pokemons, name).not.toContain(150);
+    expect(
+      pokemons.filter((dex) => dex === 201),
+      name,
+    ).toEqual([201]);
+    expect(new Set(pokemons).size, name).toBe(pokemons.length);
+  }
+});
 
-  expect(unown.length).toBeGreaterThan(1);
-  expect(feed('Shiny Hunting').pokemons.filter((pokemon) => Number(pokemon) === 201)).toHaveLength(1);
-
-  // And no filter repeats any number, which is the whole of what the collapse is for.
-  const repeated = FILTERS.flatMap((filter) =>
-    filter.pokemons.length === byDex(filter.pokemons).size ? [] : [filter.name],
-  );
-
-  expect(repeated).toEqual([]);
+test('a filter with nothing left to watch is left out rather than written empty', () => {
+  // It would load cleanly and alert never, which on the device reads as a feed filter still waiting.
+  expect(feedFilters(allMarked('xxl')).map(({ name }) => name)).toEqual(['Shiny Hunting', '100%', 'XXS']);
+  expect(feedFilters(allMarked('shiny', 'perfect', 'xxl', 'xxs'))).toEqual([]);
 });

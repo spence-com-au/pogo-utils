@@ -26,7 +26,8 @@
 
 import { encrypt, sectionHash } from '../core/hlxbkup.mts';
 import { applyTimezones, byName, dedupeByName, pointItems, routeItems, type Point, type Route } from './favourites.js';
-import FILTERS from './filters.js';
+import { feedFilters } from './filters.js';
+import type { Marks } from '../pokedex/marks.js';
 
 export { DEFAULT_BACKUP_PASSWORD } from './password.js';
 
@@ -72,8 +73,9 @@ const SECTION_VERSION = 1;
  * 0 for two identical names and `Array#sort` has been stable since ES2019. `section` builds the body and hashes it
  * from the same object, so the `sha256` cannot drift from what it names.
  */
-export async function buildBackup(repo: RepoFavourites, password: string): Promise<Backup> {
+export async function buildBackup(repo: RepoFavourites, marks: Marks, password: string): Promise<Backup> {
   const notes: string[] = [];
+  const filters = feedFilters(marks);
 
   if (repo.hidden) {
     notes.push(`${repo.hidden} hidden or dismissed left out`);
@@ -130,7 +132,7 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
       sections: {
         points: await section(pointItems(points)),
         routes: await section(routeItems(routes)),
-        pokemon: await section(FILTERS),
+        pokemon: await section(filters),
       },
       feedOptions: { quick1: 4, quick2: 8 },
     },
@@ -138,7 +140,7 @@ export async function buildBackup(repo: RepoFavourites, password: string): Promi
 
   const bytes = await encrypt(new TextEncoder().encode(JSON.stringify(payload)), password);
 
-  return { bytes, points: points.length, routes: routes.length, pokemon: FILTERS.length, notes };
+  return { bytes, points: points.length, routes: routes.length, pokemon: filters.length, notes };
 }
 
 /**

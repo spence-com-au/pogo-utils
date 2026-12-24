@@ -3,14 +3,15 @@
  * The open tab is in the link, as `?tab=coin-bag`, so a link can hand a reader one tool rather than the page. The bare
  * link opens the tab last picked and names it, or none before the first pick.
  *
- * The PGSharp panel builds a PGSharp backup from the repository's GPX files and the nearby-feed filter list in
- * `pgsharp/filters.ts`. The file is PGSharp's HLXBKUP format: a gzip of a JSON object inside an envelope, carrying
- * the three sections — `points` from `<wpt>`, `routes` from `<trk>` and `pokemon` from the feed filters. This
- * synthesizes a partial backup from scratch, so importing it leaves the rest of the profile be, apart from the three
- * sections written in and the feed menu's two quick slots the format has to carry. The Live PokeMap panel writes a
- * display filter off the shiny hunt list; `livepokemap/` says why that is the only one of the four hunts worth
- * sending. The Coin Bag panel hands nothing over at all — it only links the app, versioned as the PGSharp download
- * is — but this is the page for the third-party tools the game is played beside, and it is one.
+ * The PGSharp panel builds a PGSharp backup from the repository's GPX files and the nearby-feed filters in
+ * `pgsharp/filters.ts`, which watch for what the reader has not marked on the Pokédex page. The file is PGSharp's
+ * HLXBKUP format: a gzip of a JSON object inside an envelope, carrying the three sections — `points` from `<wpt>`,
+ * `routes` from `<trk>` and `pokemon` from the feed filters. This synthesizes a partial backup from scratch, so
+ * importing it leaves the rest of the profile be, apart from the three sections written in and the feed menu's two
+ * quick slots the format has to carry. The Live PokeMap panel writes a display filter for the shinies not marked there;
+ * `livepokemap/` says why that is the only one of the four hunts worth sending. The Coin Bag panel hands nothing over
+ * at all — it only links the app, versioned as the PGSharp download is — but this is the page for the third-party tools
+ * the game is played beside, and it is one.
  */
 
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
@@ -25,6 +26,7 @@ import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
 import { storeTool, toolOf, TOOLS, type Tool } from '../integration-tools.js';
 import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filter.js';
+import { loadMarks } from '../pokedex/marks.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
 import { backupSummary, buildBackup, DEFAULT_BACKUP_PASSWORD } from '../pgsharp/pgsdata.js';
 import { coinBagReleaseStore } from '../coin-bag/release-store.js';
@@ -32,7 +34,7 @@ import { APK_ASSET, assetUrl, IPA_ASSET, LATEST_URL, REPO_URL, WEB_APP_URL } fro
 import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
 import { DOWNLOAD_URL } from '../pgsharp/release.js';
 import { currentPlatform } from '../platform.js';
-import { replaceQuery } from '../router.js';
+import { replaceQuery, toHash } from '../router.js';
 import { useStore } from '../store.js';
 import { Tabs } from '../tabs.js';
 
@@ -159,11 +161,19 @@ export default function IntegrationsPage({ query }: { query: string }) {
    * no file picker for this format. `copyText` reports a refusal, as on an insecure origin, as `false` rather than
    * throwing, so it shows in the status line rather than reaching Chrome's console.
    *
-   * The count comes off the list that was actually copied, as the backup's summary does.
+   * The count comes off the list that was actually copied, as the backup's summary does. An empty one is not copied:
+   * nobody has checked that Live PokeMap reads an allowlist of nothing as no species rather than every one.
    */
   async function runFilter() {
-    const filter = shinyHuntFilter();
+    const filter = shinyHuntFilter(loadMarks());
     const listed = filter.config.speciesFilterList.length;
+
+    if (listed === 0) {
+      setFilterStatus({ message: 'Nothing to copy: you have marked every shiny that spawns in the wild.' });
+
+      return;
+    }
+
     const copied = await copyText(displayFilterText(filter));
 
     setFilterStatus(
@@ -183,7 +193,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
     try {
       const repo = await buildRepoFavourites();
-      const backup = await buildBackup(repo, DEFAULT_BACKUP_PASSWORD);
+      const backup = await buildBackup(repo, loadMarks(), DEFAULT_BACKUP_PASSWORD);
 
       download(backup.bytes, 'PGSBackup.dat', 'application/octet-stream');
       setStatus({ message: backupSummary(backup), kind: 'ok' });
@@ -240,6 +250,11 @@ export default function IntegrationsPage({ query }: { query: string }) {
               rest of your PGSharp profile is left alone. Password on import: <code>{DEFAULT_BACKUP_PASSWORD}</code>.
             </p>
 
+            <p>
+              The filters watch for each shiny, XXL, XXS and 100% you have not marked on the{' '}
+              <a href={toHash('pokedex', '')}>Pokédex</a>.
+            </p>
+
             <button class="run" type="button" {...greyed(running, run)}>
               Download
             </button>
@@ -259,8 +274,9 @@ export default function IntegrationsPage({ query }: { query: string }) {
               <a href="https://livepokemap.com" target="_blank" rel="noopener">
                 Live PokeMap
               </a>{' '}
-              display filter for every wild species the shiny hunt still wants. XXL, XXS and 100% need none — Live
-              PokeMap shows those for every species.
+              display filter for every wild species with a shiny you have not marked on the{' '}
+              <a href={toHash('pokedex', 'm=shiny')}>Pokédex</a>. It hides every other species, apart from XXL, XXS and
+              100%, which Live PokeMap always shows.
             </p>
 
             <p class="note">
