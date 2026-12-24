@@ -1,11 +1,11 @@
 /**
  * How an open page hears that a choice it read from `localStorage` has been written by something else since: another
- * browser tab, or an import from Settings in this one. Nothing else tells it, so it would go on showing what it read,
- * and a set held in memory would be written back over the newer one.
+ * browser tab, or in this one an import from Settings or the marks made from PGSharp's export. Nothing else tells it,
+ * so it would go on showing what it read, and a set held in memory would be written back over the newer one.
  *
- * The browser's `storage` event carries both. It fires in every tab but the one that wrote, so a page never hears its
- * own saves, and two tabs cannot go on answering each other as long as what hears one only reads. An import writes in
- * this tab, which the browser therefore does not tell, so `announceImport` does.
+ * The browser's `storage` event carries them all. It fires in every tab but the one that wrote, so a page never hears
+ * its own saves, and two tabs cannot go on answering each other as long as what hears one only reads. What writes in
+ * this tab the browser does not tell it of, so `announceImport` and `announceSave` do.
  */
 
 /** Calls `changed` whenever a key in `keys` may have been written elsewhere, until the function answered is called. */
@@ -21,6 +21,9 @@ export function onSavedElsewhere(keys: readonly string[], changed: () => void): 
 
   return () => removeEventListener('storage', listener);
 }
+
+/** Tell this tab that something other than the page has written `key`, which the browser tells only the others. */
+export const announceSave = (key: string) => dispatchEvent(new StorageEvent('storage', { key }));
 
 /** Tell this tab that an import has written over storage, whichever keys the file held. */
 export const announceImport = () => dispatchEvent(new StorageEvent('storage'));

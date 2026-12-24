@@ -172,6 +172,8 @@ export const ENTRIES: readonly Entry[] = Object.entries(POKEMON).map(([constant,
   entryOf(constant, species),
 );
 
+export const ENTRY_BY_DEX: ReadonlyMap<number, Entry> = new Map(ENTRIES.map((entry) => [entry.dex, entry]));
+
 /** The dex number zero-padded to four places, the way the games print it: bare, as under a tile in the GO Pokédex. */
 export const tileNumber = (dex: number) => String(dex).padStart(4, '0');
 

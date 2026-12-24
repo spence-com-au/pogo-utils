@@ -62,7 +62,7 @@ const tokenOf = ({ key }: Variant) =>
  * A form that is a bare number is one of Spinda's patterns, which the game master counts from `00` and the dex from
  * `PATTERN_1`.
  */
-export function claimantsOf(variants: readonly Variant[], form: string | null) {
+function claimantsOf(variants: readonly Variant[], form: string | null) {
   if (form === null) {
     return variants.filter((variant) => ORDINARY.has(variant.form));
   }
@@ -72,6 +72,20 @@ export function claimantsOf(variants: readonly Variant[], form: string | null) {
   const exact = variants.filter((variant) => tokenOf(variant) === spelt);
 
   return exact.length > 0 || spelt === '' ? exact : variants.filter((variant) => tokenOf(variant).startsWith(spelt));
+}
+
+/**
+ * The key of the one Pokédex slot the form the game master names is, or null where it could be several or none: the
+ * species itself, where the dex keeps no forms of it apart or keeps only the regional ones beside it.
+ */
+export function placeOf(entry: Entry, form: string | null): string | null {
+  if (entry.variants.length === 0 || (form === null && !declaredAsForms(entry.species))) {
+    return String(entry.dex);
+  }
+
+  const claimants = claimantsOf(entry.variants, form);
+
+  return claimants.length === 1 ? (claimants[0]?.key ?? null) : null;
 }
 
 /**
