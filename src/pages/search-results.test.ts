@@ -5,7 +5,7 @@
  */
 
 import { afterEach, expect, test, vi } from 'vitest';
-import { linesInView, nextLines, shapeOf } from './search-results.js';
+import { hasNeighbours, linesInView, nextLines, shapeOf } from './search-results.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -30,6 +30,23 @@ test('draws the last row of a grid far above the window, and of one a new search
 
 test('draws nothing of a grid with no rows', () => {
   expect(at(0, 0)).toEqual({ first: 0, last: 0 });
+});
+
+test('a card keeps the focus only while Tab has a card to go to on both sides of it', () => {
+  // Card 151 of 300 in three columns, as Page Down draws rows further and further on.
+  expect([40, 49, 50, 51].map((first) => hasNeighbours(50, first, first + 12, 100))).toEqual([
+    true,
+    true,
+    false,
+    false,
+  ]);
+
+  // And of Page Up.
+  expect([45, 39, 38].map((first) => hasNeighbours(50, first, first + 12, 100))).toEqual([true, false, false]);
+
+  // The first and the last row are where the grid ends.
+  expect([hasNeighbours(0, 0, 12, 100), hasNeighbours(99, 88, 100, 100)]).toEqual([true, true]);
+  expect([hasNeighbours(0, 1, 12, 100), hasNeighbours(99, 88, 99, 100)]).toEqual([false, false]);
 });
 
 /**

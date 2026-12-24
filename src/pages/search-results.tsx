@@ -278,6 +278,13 @@ export function linesInView(top: number, tall: number, height: number, lines: nu
 }
 
 /**
+ * Whether Tab and Shift+Tab both have a card to go to from one in `row`, of a grid drawing the rows `[first, last)` of
+ * `lines`. The ends of the grid are as far as either goes in it, so a card there is not missing one.
+ */
+export const hasNeighbours = (row: number, first: number, last: number, lines: number) =>
+  (first === 0 || row > first) && (last === lines || row < last - 1);
+
+/**
  * What a grid of `count` cards draws next: the rows near the window by its `shape` on the page, in which anything the
  * page could not tell is as it `was`. A row counts as `least` tall or more.
  *
@@ -323,6 +330,9 @@ export function shapeOf(list: HTMLElement): Shape {
   };
 }
 
+/** Where a card is among all of its grid's, counting from 1, or null for none. */
+const placeOf = (slot: Element | null | undefined) => (slot ? Number(slot.getAttribute('aria-posinset')) : null);
+
 /**
  * How far down the window the card that holds the search covers the results. Only while it is pinned there: in a very
  * short window it scrolls away with the page, so a scroll takes it along with the results rather than under it.
@@ -341,6 +351,9 @@ const coveredBySearch = () => {
  * A `hidden` grid stops measuring, since a hidden list has no rows to measure and would read a card's height as 0 and
  * its columns off an unresolved `repeat(…)`. It keeps the rows it last drew instead, and measures again when it is
  * shown, so it comes back as tall as it was and the page can be scrolled back to where it stood.
+ *
+ * A card with the keyboard's focus goes like any other once the window is far enough from it, which would drop the
+ * focus to the page and have the next Tab leave the grid. So the focus is handed to a card in the window first.
  */
 function Grid<T>({
   items,
@@ -358,6 +371,15 @@ function Grid<T>({
   const listRef = useRef<HTMLUListElement>(null);
   const [view, setView] = useState<Lines>({ first: 0, last: FIRST_ROWS, height: 0, columns: COLUMNS });
   const lines = Math.ceil(items.length / view.columns);
+  const start = Math.min(view.first, Math.max(0, lines - 1));
+  const end = Math.min(lines, Math.max(start + 1, view.last));
+  const shown = items.slice(start * view.columns, end * view.columns);
+
+  /**
+   * The place of the card with the focus when the grid was last measured, which the rows drawn next may be without. It
+   * has to show its focus, as `keepFocus` has it, so that a card pressed with a mouse or a finger is left alone.
+   */
+  const focused = useRef<number | null>(null);
 
   const measure = (least: number) => {
     const list = listRef.current;
@@ -366,11 +388,42 @@ function Grid<T>({
       return;
     }
 
+    focused.current = placeOf(list.querySelector(':focus-visible')?.closest('.slot'));
+
     const shape = shapeOf(list);
     const { top } = list.getBoundingClientRect();
 
     setView((was) => nextLines(was, shape, least, top, innerHeight, items.length));
   };
+
+  // Ahead of the effects that measure, which would find the focus already gone. The card in the window nearest the one
+  // that had it, or nearest the window where the page has gone past the grid. Without scrolling, since the reader is.
+  // The focus may have moved on to something else since, such as the search box, whose search then changes the rows.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const from = focused.current;
+    const elsewhere = document.activeElement !== document.body && !list?.contains(document.activeElement);
+
+    if (from === null || elsewhere || hasNeighbours(Math.floor((from - 1) / view.columns), start, end, lines)) {
+      return;
+    }
+
+    const covered = document.querySelector('.output')?.getBoundingClientRect().bottom ?? 0;
+
+    const [nearest] = [...(list?.querySelectorAll('.slot') ?? [])]
+      .map((slot) => {
+        const { top, bottom } = slot.getBoundingClientRect();
+
+        return {
+          slot,
+          outside: Math.max(0, covered - top, bottom - innerHeight),
+          apart: Math.abs((placeOf(slot) ?? 0) - from),
+        };
+      })
+      .sort((a, b) => a.outside - b.outside || a.apart - b.apart);
+
+    nearest?.slot.querySelector('button')?.focus({ preventScroll: true });
+  }, [start, end]);
 
   useLayoutEffect(() => {
     let frame = 0;
@@ -393,10 +446,6 @@ function Grid<T>({
 
   // The cards a new height or number of columns draws can be taller than those it was measured from.
   useLayoutEffect(() => measure(view.height), [view.height, view.columns]);
-
-  const start = Math.min(view.first, Math.max(0, lines - 1));
-  const end = Math.min(lines, Math.max(start + 1, view.last));
-  const shown = items.slice(start * view.columns, end * view.columns);
 
   /*
    * The space the undrawn rows would take, as padding above and below the drawn ones, so the scrollbar and the page
