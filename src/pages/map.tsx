@@ -718,7 +718,12 @@ export default function MapPage({ query: fragment }: { query: string }) {
   function press(entry: RouteEntry | CityEntry, kind: Kind, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
     const ids = [entry.id];
 
-    setFilter((was) => (matchesFilter(entry, termOf(was)) ? was : ''));
+    // The address rather than `filter`, which is still as it was when the layers were drawn.
+    if (!matchesFilter(entry, termOf(filterIn(fromHash(location.hash).query)))) {
+      setFilter('');
+      write((params) => params.delete('q'));
+    }
+
     select(ids, { pan: false });
     record(kind, entry.fullName);
 
