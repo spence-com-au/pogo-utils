@@ -1155,6 +1155,10 @@ body[data-page='events'] {
     align-self: flex-end;
   }
 
+  .agenda-match {
+    align-self: flex-start;
+  }
+
   @media (width <= 640px) {
     .agenda-day {
       grid-template-columns: 44px minmax(0, 1fr);

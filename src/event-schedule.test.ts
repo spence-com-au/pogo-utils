@@ -7,6 +7,7 @@ import {
   DAY_MS,
   layoutTracks,
   mergeEvents,
+  nextMonthOf,
   overlaps,
   packLanes,
   parseDate,
@@ -331,6 +332,26 @@ describe('agendaOf', () => {
     ]);
     expect(days.filter((day) => day !== today).every((day) => day.running.length === 0)).toBe(true);
   });
+});
+
+test.for([
+  {
+    which: 'the earliest of those after it',
+    starts: [
+      [2027, 3],
+      [2027, 1],
+    ],
+    next: at(2027, 1, 1),
+  },
+  { which: 'the month after for one that runs past the end', starts: [[2026, 12]], next: at(2027, 1, 1) },
+  { which: 'none where they are all over', starts: [[2026, 10]], next: null },
+  { which: 'none where there are none', starts: [], next: null },
+])('the next month of the events is $which', ({ starts, next }) => {
+  const events = starts.map(([year = 0, month = 1]) =>
+    parsed({ start: at(year, month, 20), end: at(year, month + 1, 10) }),
+  );
+
+  expect(nextMonthOf([...events, parsed({ eventID: 'undated' })], at(2026, 12, 1))).toEqual(next);
 });
 
 /**

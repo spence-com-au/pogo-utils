@@ -299,6 +299,20 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
   return { allMonth, days: [...byDay.values()].sort((a, b) => a.day.getTime() - b.day.getTime()) };
 }
 
+/** The first month after `month` that has any of the events in it, or null where none has. */
+export function nextMonthOf(events: readonly ParsedEvent[], month: Date) {
+  const from = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime();
+  const later = events.map(windowOf).filter((win) => win !== null && win[1] > from) as Span[];
+
+  if (later.length === 0) {
+    return null;
+  }
+
+  const first = new Date(Math.max(from, Math.min(...later.map(([start]) => start))));
+
+  return new Date(first.getFullYear(), first.getMonth(), 1);
+}
+
 /**
  * The class marking an event's type, so CSS can give each its own colour (the `.type-*` rules in `events.css`). Takes
  * the stable `eventType` slug rather than the human `heading`, and is worn by the card, the calendar's row, the
