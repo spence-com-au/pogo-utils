@@ -106,6 +106,9 @@ export const AGAIN = 500;
 const roundBox = (target: EventTarget | null) =>
   target instanceof Element && target.closest('.output :is(button, label, summary)') !== null;
 
+/** Whether `target` is in a result card, which a new search can take off the page. */
+const onCard = (target: EventTarget | null) => target instanceof Element && target.closest('.mons') !== null;
+
 /**
  * Watches `page` for presses, and hands back what makes a change to the layout once the press behind it, if there is
  * one, has clicked, and no other is likely to follow it.
@@ -527,19 +530,29 @@ export function useTypeahead({
   }
 
   /**
-   * The box back to pills: whatever is still waiting to be read is read now, and the `&` that was waiting for a clause
+   * The box back to pills: whatever is still waiting to be read is read now, or once a press on a result card has
+   * opened it, as the new search can take the card away before the press clicks. The `&` that was waiting for a clause
    * that never came is dropped, as is a `cp` or an `@1` left without its number or its move. The pills themselves wait
    * for the press that left the box, if one did, so that it clicks what it was aimed at and so does another straight
    * after it, and `closing` has the notes under the box wait with them. The list waits for the first alone, as it
    * floats over the page and closing it moves nothing.
    */
-  function stopTyping() {
+  function stopTyping(event: FocusEvent) {
     const mine = {};
     const listed = offered.length > 0;
+    const unread = idleRef.current !== null;
+    const pressing = onCard(event.relatedTarget);
 
-    if (idleRef.current !== null) {
-      settle();
-      importTyped(raw);
+    const read = () => {
+      if (unread) {
+        importTyped(raw);
+      }
+    };
+
+    settle();
+
+    if (!pressing) {
+      read();
     }
 
     setRaw(finished(raw));
@@ -555,6 +568,10 @@ export function useTypeahead({
         }
       },
       () => {
+        if (pressing) {
+          read();
+        }
+
         if (listed && leftRef.current === mine) {
           closeList();
         }
