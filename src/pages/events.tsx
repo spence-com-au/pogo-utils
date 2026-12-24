@@ -50,7 +50,7 @@ import {
 import { fetchOrCached } from '../core/fetch-ok.mts';
 import { keepFocus, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT, CALENDAR_FEED } from '../generated.js';
-import { toHash } from '../router.js';
+import { fromHash, replaceQuery, toHash } from '../router.js';
 
 import type { RouteIndex } from '../types.js';
 
@@ -572,6 +572,23 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
     setCalMonth(held);
     history.replaceState(held, '');
+  }
+
+  /**
+   * Let go of the event a link named, whether it is showing, unlisted or one a load may yet bring. Its `?event=` goes
+   * from the address too, or a reload would land on it again. Not before this, so that the address can still be shared
+   * while the event is showing.
+   */
+  function leaveLink() {
+    pending.current = null;
+    setUnlisted(false);
+
+    if (new URLSearchParams(fromHash(location.hash).query).has('event')) {
+      replaceQuery('events', '');
+
+      // Which takes the month held with the history entry away as well.
+      showMonth(calMonth);
+    }
   }
 
   /**
@@ -1267,9 +1284,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             autocomplete="off"
             value={search}
             onInput={(event) => {
-              // A search leaves the link behind, whether its event is unlisted or a load may yet bring it.
-              pending.current = null;
-              setUnlisted(false);
+              leaveLink();
               setSearch(event.currentTarget.value);
             }}
           />
