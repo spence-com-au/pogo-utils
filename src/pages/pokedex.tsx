@@ -284,6 +284,7 @@ function Detail({
     }
   }, [entry.dex, first, last]);
   const shiny = entry.shiny && (toggled?.dex === entry.dex ? toggled.shiny : shinyFirst);
+  const picture = spriteOf(entry.dex, shiny, icons);
   const name = entry.name.toLowerCase();
 
   return (
@@ -304,7 +305,8 @@ function Detail({
           ‹
         </button>
         <figure class="picture">
-          <Sprite src={spriteOf(entry.dex, shiny, icons)} size={240} eager />
+          {/* Keyed by the picture, since an `<img>` given a new one goes on drawing the last until it has loaded. */}
+          <Sprite key={picture} src={picture} size={240} eager />
         </figure>
         <button
           ref={nextRef}
