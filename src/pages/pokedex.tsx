@@ -488,15 +488,22 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     }
   }
 
-  /** Mark a slot as registered, or take the mark off, and say so where the browser would not save it. */
-  function mark(hunt: HuntId, key: string) {
+  /**
+   * Mark a slot as registered, or take the mark off, and say so where the browser would not save it. Answers whether it
+   * did.
+   */
+  function mark(hunt: HuntId, key: string): boolean {
     const written = toggleMark(hunt, key);
 
     setUnsaved(written === null);
 
-    if (written !== null) {
-      setMarks(written);
+    if (written === null) {
+      return false;
     }
+
+    setMarks(written);
+
+    return true;
   }
 
   /**
@@ -504,9 +511,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
    * with it, so the focus goes to the next one there is, which is where a reader working down the grid is headed.
    */
   function markTile(entry: Entry, hunt: HuntId, key: string) {
-    mark(hunt, key);
-
-    if (state.flags.has(`hunt-${hunt}`)) {
+    if (mark(hunt, key) && state.flags.has(`hunt-${hunt}`)) {
       const neighbour = visible.find(({ dex }) => dex > entry.dex) ?? visible.findLast(({ dex }) => dex < entry.dex);
 
       if (neighbour !== undefined) {

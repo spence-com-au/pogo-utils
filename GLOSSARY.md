@@ -225,7 +225,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Hunt:** Shiny, XXL, XXS or 100%: what a species can be registered as beyond being caught. Each has a Pokédex mode
   and a PGSharp feed filter.
 - **In the wild:** Spawns in the wild.
-- **Mark:** The reader's word that a slot is registered, kept in the browser. **Marking** is making them from the grid.
+- **Mark:** The reader's word that a slot is registered, kept in the browser. **Marking** is making marks from the grid.
 - **Missing:** A slot with no mark, which the PGSharp feed filters and the display filter watch for where it spawns.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
