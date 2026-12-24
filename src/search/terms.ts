@@ -908,7 +908,7 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * a reader names with `filter(…)`. The point of pressing one is to land mid-way through a query rather than to hand
  * over a finished one.
  *
- * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer rules out every kind
+ * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer rules out most kinds
  * of Pokémon worth keeping, each of which matters, and forgetting any single one of them is how a shiny ends up as
  * candy. Nundo is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a
  * species, each a name typed by hand. Apex is two species and three terms that no label on the page puts together, the
@@ -954,8 +954,8 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
   },
 
   /**
-   * Everything worth keeping, ruled out, for a mass transfer to be run from: one bracket behind a `!`, holding a term
-   * apiece for most of it and a bracketed `&` for what a Pokémon is kept only for having together.
+   * Most of what is worth keeping, ruled out, for a mass transfer to be run from: one bracket behind a `!`, holding a
+   * term apiece for most of it and a bracketed `&` for what a Pokémon is kept only for having together.
    *
    * **High IVs.** Two IVs at 15 and the third at 11 or more is kept, and a hundo is that with all three at 15, so no
    * `4*` stands beside them. The game ignores a negation on an IV term, so `clauses.ts` sends each of the three ways
@@ -969,7 +969,8 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
    * `clauses.ts` names the game's own failure, where a level search finds only the buddy out.
    *
    * **The only one of a species**, by Pokédex number as the game counts: `count1`. With two or more, it keeps none of
-   * them, there being no search for the best of each.
+   * them, there being no search for the best of each, and it counts no form apart, so the note tells the reader to
+   * check first.
    *
    * `hypertraining` finds a Pokémon only while it is in training, and `candyxl` one powered up past 40.
    *
@@ -980,7 +981,9 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
   {
     id: 'transfer',
     label: 'Safe to transfer',
-    note: 'Rules out everything worth keeping.',
+    note:
+      'Leaves out shinies, costumes, high IVs and other rare ones. It can still hold every one you have of a species ' +
+      'or form, so check before you transfer.',
     query: `!(${[
       'shiny',
       '(xxl,xxs)',
