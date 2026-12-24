@@ -324,10 +324,14 @@ export function shapeOf(list: HTMLElement): Shape {
 }
 
 /**
- * How far down the window the card that holds the search reaches over the results. None once it has scrolled away with
- * the page, as it does in a very short window: its foot is above the window then.
+ * How far down the window the card that holds the search covers the results. Only while it is pinned there: in a very
+ * short window it scrolls away with the page, so a scroll takes it along with the results rather than under it.
  */
-const coveredBySearch = () => Math.max(0, document.querySelector('.output')?.getBoundingClientRect().bottom ?? 0);
+const coveredBySearch = () => {
+  const output = document.querySelector('.output');
+
+  return output !== null && getComputedStyle(output).position === 'sticky' ? output.getBoundingClientRect().bottom : 0;
+};
 
 /**
  * A grid of `items` that draws only the rows of cards near the window. It measures a card rather than knowing its size,
