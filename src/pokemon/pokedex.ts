@@ -561,10 +561,8 @@ const POKEMON = {
   ROTOM: new Pokemon(479)
     .doesNotSpawn()
     .addForms('NORMAL', 'WASH')
-    .addForms('HEAT', 'FROST', 'MOW')
-    .isNotShinyEligible()
-    .addForm('FAN')
-    .isNotReleased(),
+    .addForms('HEAT', 'FROST', 'MOW', 'FAN')
+    .isNotShinyEligible(),
   UXIE: new Pokemon(480).isLegendary().doesSpawn().isRegional(),
   MESPRIT: new Pokemon(481).isLegendary().doesSpawn().isRegional(),
   AZELF: new Pokemon(482).isLegendary().doesSpawn().isRegional(),
@@ -866,8 +864,8 @@ const POKEMON = {
   DEDENNE: new Pokemon(702),
   CARBINK: new Pokemon(703),
   GOOMY: new Pokemon(704),
-  SLIGGOO: new Pokemon(705).addRegion(HISUI).isNotReleased(),
-  GOODRA: new Pokemon(706).addRegion(HISUI).isNotReleased(),
+  SLIGGOO: new Pokemon(705).addRegion(HISUI).doesNotSpawn(),
+  GOODRA: new Pokemon(706).addRegion(HISUI).doesNotSpawn(),
   KLEFKI: new Pokemon(707).isRegional(),
   PHANTUMP: new Pokemon(708),
   TREVENANT: new Pokemon(709),
@@ -937,7 +935,7 @@ const POKEMON = {
   GOLISOPOD: new Pokemon(768),
   SANDYGAST: new Pokemon(769),
   PALOSSAND: new Pokemon(770),
-  PYUKUMUKU: new Pokemon(771).isNotReleased(),
+  PYUKUMUKU: new Pokemon(771).doesNotSpawn(),
   TYPE_NULL: new Pokemon(772).isLegendary().isNotReleased(),
   SILVALLY: new Pokemon(773)
     .isLegendary()
@@ -962,7 +960,7 @@ const POKEMON = {
       'STEEL',
       'WATER',
     ),
-  MINIOR: new Pokemon(774).isNotReleased().addForms('METEOR_FORM', 'CORE_FORM'),
+  MINIOR: new Pokemon(774).isNotShinyEligible().addForms('METEOR_FORM', 'CORE_FORM'),
   KOMALA: new Pokemon(775),
   TURTONATOR: new Pokemon(776),
   TOGEDEMARU: new Pokemon(777),
@@ -1146,8 +1144,8 @@ const POKEMON = {
   MABOSSTIFF: new Pokemon(943),
   SHROODLE: new Pokemon(944).isNotShinyEligible(),
   GRAFAIAI: new Pokemon(945).isNotShinyEligible(),
-  BRAMBLIN: new Pokemon(946).isNotReleased(),
-  BRAMBLEGHAST: new Pokemon(947).isNotReleased(),
+  BRAMBLIN: new Pokemon(946).doesNotSpawn().isNotShinyEligible(),
+  BRAMBLEGHAST: new Pokemon(947).doesNotSpawn().isNotShinyEligible(),
   TOEDSCOOL: new Pokemon(948),
   TOEDSCRUEL: new Pokemon(949),
   KLAWF: new Pokemon(950).isNotShinyEligible(),
