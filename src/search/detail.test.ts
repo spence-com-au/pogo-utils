@@ -226,4 +226,17 @@ test('links the species’ Pokédex entry', () => {
 test('tells a screen reader what the card shows, the marks included', () => {
   expect(cardLabel(row(2), ['Shiny', 'Background'])).toBe('Alolan Marowak, CP 1203, Shiny, Background');
   expect(cardLabel(row(1), [])).toBe('Pikachu, CP 764, Favourite');
+
+  // The label replaces the card's text, so it names the costume, and the species a nickname leaves to the picture.
+  const costume = ['Gofest 2026 Cap Red'];
+
+  expect(cardLabel({ ...row(2), nickname: 'Bramble' }, ['Shiny'])).toBe('Bramble, Alolan Marowak, CP 1203, Shiny');
+  expect(cardLabel({ ...row(1), costume }, [])).toBe('Pikachu, GO Fest 2026 Cap Red, CP 764, Favourite');
+  expect(cardLabel({ ...row(1), nickname: 'Sparky', costume }, [])).toBe(
+    'Sparky, Pikachu, GO Fest 2026 Cap Red, CP 764, Favourite',
+  );
+
+  // Neither a species the game data does not know nor a costume it cannot settle on is guessed at.
+  expect(cardLabel({ ...row(1), nickname: 'Sparky', species: null }, [])).toBe('Sparky, CP 764, Favourite');
+  expect(cardLabel({ ...row(1), costume: ['Jan 2020', 'Party Hat'] }, [])).toBe('Pikachu, CP 764, Favourite');
 });

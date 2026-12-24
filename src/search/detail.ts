@@ -224,12 +224,15 @@ export function foundAgain(open: Row, rows: readonly Row[]): Row | null {
 export const pokedexLink = (dex: number) => toHash('pokedex', `n=${dex}`);
 
 /**
- * What a screen reader is told a Pokémon's card is, the card being the button that opens the dialog: the name, the CP
- * and the marks drawn as pictures round the sprite.
+ * What a screen reader is told a Pokémon's card is, the card being the button that opens the dialog: the name, the
+ * species and form where a nickname hides them, the costume where the export settled on one, the CP and the marks drawn
+ * as pictures round the sprite.
  */
 export const cardLabel = (row: Row, marks: readonly string[]) =>
   [
     shownName(row),
+    ...(row.nickname !== null && row.species !== null ? [withForm(row.species, row.form)] : []),
+    ...(row.costume?.length === 1 ? row.costume.map(costumeTitle) : []),
     `CP ${row.cp}`,
     ...(row.lucky ? ['Lucky'] : []),
     ...marks,

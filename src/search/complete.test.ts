@@ -803,6 +803,8 @@ test('with no export open, an atom is offered what the game master has of what t
   // Where the rest rules some out, the species are those it allows, in dex order, a family reaching all of its own.
   expect(possibleAt('form(alola) & species(|')).toEqual(expect.arrayContaining(['Rattata', 'Raichu', 'Marowak']));
   expect(possibleAt('form(alola) & species(|')).not.toContain('Pikachu');
+  expect(possibleAt('form(alolan) & species(|')).toEqual(possibleAt('form(alola) & species(|'));
+  expect(possibleAt('form("paldean") & species(|')).toEqual(possibleAt('form("paldea") & species(|'));
   expect(possibleAt('costume(holiday 2016) & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
   expect(possibleAt('+pichu & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
   expect(possibleAt('family(raichu) & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
@@ -1352,6 +1354,21 @@ test('a name an atom would find others by is offered again in quotes, which find
   expect(take('species(mew|)', '"Mew"')).toBe('species("Mew")|');
   expect(offeredAt('species(pikachu|)').map((row) => row.label)).toEqual(['Pikachu']);
   expect(everyAt('species(pikachu|)').some(isExact)).toBe(false);
+});
+
+test('a regional form is offered whichever way its region is typed', () => {
+  const owned: Owned = { form: ['N', 'Alola', 'Galarian', 'Paldea Aqua'] };
+  const labels = (text: string) => everyAt(text, owned).map((row) => row.label);
+
+  expect(labels('form(alola|')).toEqual(['Alola']);
+  expect(labels('form(alolan|')).toEqual(['Alola']);
+  expect(labels('form("alolan|')).toEqual(['Only "Alola"']);
+  expect(labels('form(galarian|')).toEqual(['Galarian']);
+  expect(labels('form(paldean a|')).toEqual(['Paldea Aqua']);
+
+  // `form(n)` finds the `n` of Alolan too, so Unown's N is offered in quotes as well.
+  expect(labels('form(n|').slice(0, 2)).toEqual(['N', 'Only "N"']);
+  expect(everyAt('form(|', { form: ['N', 'Alola'] }).map((row) => row.label)).toEqual(['N', 'Only "N"', 'Alola']);
 });
 
 test('an atom whose quote is open is offered only the names in quotes, and a filter is offered none', () => {

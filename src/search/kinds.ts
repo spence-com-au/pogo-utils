@@ -9,6 +9,7 @@
 
 import { MAX_LEVEL } from '../core/game-master.mts';
 import { fold } from '../pokemon/names.js';
+import { spellingsOf } from '../pokemon/regions.js';
 
 /** Numbers from `from` up to but not including `before`, a null end open: whole numbers 11 to 15 are 11 up to 16. */
 export interface Stretch {
@@ -110,6 +111,10 @@ export function among(
 
   return hits === 0 ? false : hits === names.length ? true : null;
 }
+
+/** Whether a needle is in a form's name, or with `exact` is the whole of it, in any of the form's spellings. */
+export const inForm = (needle: string, form: string | null, exact = false) =>
+  among(needle, form === null ? [] : [spellingsOf(form)], exact);
 
 /**
  * `N`, `N-M`, `N-` and `-M` are the game's own spelling of a span, and `N..M`, `N..` and `..M` the one the dates have

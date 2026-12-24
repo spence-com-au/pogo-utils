@@ -349,11 +349,38 @@ test('the form judge reads the form that is not a costume', () => {
   expect(judged('form', 'halloween', sinistea)).toBe(false);
 });
 
+test.for([
+  ['Alola', 'alola', 'alolan'],
+  ['Galarian', 'galar', 'galarian'],
+  ['Hisuian', 'hisui', 'hisuian'],
+  ['Paldea', 'paldea', 'paldean'],
+])('a form the game master names `%s` is found by `%s` and by `%s`', ([form = '', ...words]) => {
+  const regional = { ...byForm('MarowakAlola'), form };
+  const other = { ...regional, form: form === 'Alola' ? 'Paldea' : 'Alola' };
+
+  for (const value of words.flatMap((word) => [word, `"${word}"`])) {
+    const found = [regional, other, byForm('CharmanderNormal')].map((row) => judged('form', value, row));
+
+    expect({ value, found }).toEqual({ value, found: [true, false, false] });
+  }
+});
+
+test('a regional form with more to its name is found by its region said either way', () => {
+  const aqua = { ...byForm('MarowakAlola'), species: 'Tauros', form: 'Paldea Aqua' };
+
+  expect(judged('form', 'paldean', aqua)).toBe(true);
+  expect(judged('form', 'paldean aqua', aqua)).toBe(true);
+  expect(judged('form', '"paldea aqua"', aqua)).toBe(true);
+  expect(judged('form', '"paldean aqua"', aqua)).toBe(true);
+  expect(judged('form', '"paldean"', aqua)).toBe(false);
+});
+
 test('an ordinary form is no to every form, and an unresolved species is unsure', () => {
   // The ordinary form has no name of its own, so nothing is in it; a Pokémon the game master could not resolve has no
   // form the export can say either way about.
   expect(judged('form', 'alola', byForm('CharmanderNormal'))).toBe(false);
   expect(judged('form', 'alola', { ...byForm('MarowakAlola'), species: null, form: null })).toBe(null);
+  expect(judged('form', '"alolan"', { ...byForm('MarowakAlola'), species: null, form: null })).toBe(null);
 });
 
 test('`nickname(…)` and `species(…)` read as atoms of their own', () => {

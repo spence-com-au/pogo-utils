@@ -1,7 +1,8 @@
 /**
- * A costume title: the name Search shows for a costume, on a card, in the details, over a results group and in the
- * Search box's list. The game's English text has no name for any costume, so the game master's is the constant in its
- * files with only the capitals changed, `Gofest 2026 Cap Red`, which is shown as `GO Fest 2026 Cap Red`.
+ * A costume title: the name Search shows for a costume, on a card and in its label, in the details, over a results
+ * group and in the Search box's list. The game's English text has no name for any costume, so the game master's is the
+ * constant in its files with only the capitals changed, `Gofest 2026 Cap Red`, which is shown as
+ * `GO Fest 2026 Cap Red`.
  *
  * Only what is shown changes. A row keeps the game master's name, which its picture, its evolutions and the export's
  * own `formName` are looked up by.
