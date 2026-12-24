@@ -325,6 +325,29 @@ test('a move slot is found by what it is called', () => {
   expect(browse('Move slots').map((row) => row.writes)).toEqual(['', '@1', '@2', '@3', '@4']);
 });
 
+test('a name typed whole leads the values of an atom, and the rest keep their order', () => {
+  const labels = (text: string, names?: Owned) => everyAt(text, names).map((row) => row.label);
+
+  expect(labels('species(mew|')).toEqual(['Mew', 'Only "Mew"', 'Mewtwo']);
+  expect(labels('family(mew|').slice(0, 1)).toEqual(['Mew']);
+  expect(labels('species(pidgeot|')).toEqual(['Pidgeot', 'Only "Pidgeot"', 'Pidgeotto']);
+  expect(labels('family(pidgeot|').slice(0, 1)).toEqual(['Pidgeot']);
+
+  // Told apart by the sign alone, inside quotes as well, whether or not the second quote is typed.
+  expect(labels('species(nidoran♂|').slice(0, 1)).toEqual(['Nidoran♂']);
+  expect(labels('family(nidoran♂|').slice(0, 1)).toEqual(['Nidoran♂']);
+  expect(labels('species("nidoran♂|')).toEqual(['Only "Nidoran♂"', 'Only "Nidoran♀"']);
+  expect(labels('species("nidoran♂"|')).toEqual(['Only "Nidoran♂"', 'Only "Nidoran♀"']);
+
+  // `☂` folds to nothing, as an empty box does, and is no name typed whole for that.
+  const owned: Owned = { tag: ['Keepers', 'Keep', '☂', 'Best♀', 'Best♂'] };
+
+  expect(labels('tag(|', owned).filter((label) => !label.startsWith('Only'))).toEqual(owned.tag);
+  expect(labels('tag(keep|', owned)).toEqual(['Keep', 'Only "Keep"', 'Keepers']);
+  expect(completions('#keep', owned.tag).map((row) => row.label)).toEqual(['Keep', 'Keepers']);
+  expect(completions('#best♂', owned.tag).map((row) => row.label)).toEqual(['Best♂', 'Best♀']);
+});
+
 test('a word behind a `#` is offered the export’s tags, and one behind any mark but `+` no species', () => {
   const owned: Owned = { tag: ['Keepers', 'Remote Trade', 'PvP:Great'] };
   const written = (text: string) => everyAt(text, owned).map((row) => row.writes);
@@ -586,7 +609,7 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
 
   // The one on the most Pokémon first, and an empty nickname is none, as are no ball and one past the table.
   expect(owned).toEqual({
-    costume: ['Holiday 2022', 'Gofest 2026 Cap Red'],
+    costume: ['Holiday 2022', 'GO Fest 2026 Cap Red'],
     form: ['Alola', 'Origin'],
     nickname: ['Great PvP', 'pvp: ultra'],
     tag: ['Keepers', 'PvP:Great', 'Trade'],
@@ -618,8 +641,8 @@ test('the atoms that look for a costume, a form, a nickname, a tag, an event, a 
   expect(take('tag(pv|)', 'PvP Great', owned)).toBe('tag(PvP Great)|');
 
   // All of them before anything is typed; then those starting with what was, ahead of those that hold it.
-  expect(offeredAt('costume(|', owned).map((row) => row.label)).toEqual(['Holiday 2022', 'Gofest 2026 Cap Red']);
-  expect(offeredAt('costume(2026|', owned).map((row) => row.label)).toEqual(['Gofest 2026 Cap Red']);
+  expect(offeredAt('costume(|', owned).map((row) => row.label)).toEqual(['Holiday 2022', 'GO Fest 2026 Cap Red']);
+  expect(offeredAt('costume(2026|', owned).map((row) => row.label)).toEqual(['GO Fest 2026 Cap Red']);
   expect(offeredAt('nickname(pv|', owned).map((row) => row.label)).toEqual(['pvp: ultra', 'Great PvP']);
 
   // Written as an atom can hold it: in the export's own case, with the punctuation an atom refuses turned to a space.
@@ -636,7 +659,7 @@ test('with no export open, the atoms are offered every costume, form, ball and b
   const labels = (text: string) => offeredAt(text, owned).map((row) => row.label);
 
   // The costume forms and the costumes only the artwork knows, once each, in alphabetical order.
-  expect(owned.costume).toContain('Gofest 2026 Cap Red');
+  expect(owned.costume).toContain('GO Fest 2026 Cap Red');
   expect(owned.costume).toContain('Holiday 2016');
   expect(new Set(owned.costume).size).toBe(owned.costume?.length);
   expect(owned.costume).toEqual([...(owned.costume ?? [])].sort((one, other) => one.localeCompare(other)));
@@ -644,7 +667,7 @@ test('with no export open, the atoms are offered every costume, form, ball and b
   // The forms that are not costumes, and every ball in the game's own order, the two Safari Balls as one.
   expect(owned.form).toContain('Alola');
   expect(owned.form).toContain('R');
-  expect(owned.form).not.toContain('Gofest 2026 Cap Red');
+  expect(owned.form).not.toContain('GO Fest 2026 Cap Red');
   expect(owned.ball).toEqual([
     'Poké Ball',
     'Great Ball',
@@ -657,7 +680,8 @@ test('with no export open, the atoms are offered every costume, form, ball and b
 
   // All of them before anything is typed; typing narrows them.
   expect(labels('costume(|')).toEqual(owned.costume);
-  expect(labels('costume(cap r|')).toEqual(['Gofest 2026 Cap Red']);
+  expect(labels('costume(cap r|')).toEqual(['GO Fest 2026 Cap Red']);
+  expect(labels('costume(gofest 2026 cap r|')).toEqual(['GO Fest 2026 Cap Red']);
   expect(labels('ball(|')).toEqual(owned.ball);
 
   // Every background the game master names, whatever the rest of the query asks, a guise having none.
@@ -750,7 +774,7 @@ test('an atom is offered the names on the Pokémon the rest of the query finds',
   expect(keptAt('form(|')).toEqual(['Alola', 'Antique', 'Attack', 'Blue', 'R']);
   expect(keptAt('species(unown) & form(|')).toEqual(['R']);
   expect(keptAt('!species(unown) & form(|')).toEqual(['Alola', 'Antique', 'Attack', 'Blue']);
-  expect(keptAt('species(pikachu) & costume(|')).toEqual(['Gofest 2026 Cap Red']);
+  expect(keptAt('species(pikachu) & costume(|')).toEqual(['GO Fest 2026 Cap Red']);
 
   // The species are the dex's while nothing narrows them, and then the Pokémon's, even before a letter is typed.
   expect(keptAt('species(|')).toEqual(SPECIES_NAMES.slice(0, 50));
@@ -778,7 +802,7 @@ test('with no export open, an atom is offered what the game master has of what t
   const pikachus = possibleAt('species(pikachu) & costume(|');
 
   // A species' costumes and no other's, found by the atom, by its name, by its dex number or by its family.
-  expect(pikachus).toContain('Gofest 2026 Cap Red');
+  expect(pikachus).toContain('GO Fest 2026 Cap Red');
   expect(pikachus).toContain('Holiday 2016');
   expect(pikachus).toContain('Fall 2019');
   expect(pikachus).not.toContain('2020');
@@ -795,7 +819,8 @@ test('with no export open, an atom is offered what the game master has of what t
     'Question Mark',
     ...'RSTUVWXYZ',
   ]);
-  expect(possibleAt('species(sinistea) & costume(|')).toEqual(['A Halloween 2026 01', 'P Halloween 2026 01']);
+  expect(possibleAt('species(sinistea) & costume(|')).toEqual(['Halloween 2026']);
+  expect(possibleAt('costume(halloween 2026) & species(sinistea) & form(|')).toEqual(['Antique', 'Phony']);
   expect(possibleAt('costume(halloween 2026 01) & species(sinistea) & form(|')).toEqual(['Antique', 'Phony']);
 
   // Where the rest rules some out, the species are those it allows, in dex order, a family reaching all of its own.
@@ -807,6 +832,11 @@ test('with no export open, an atom is offered what the game master has of what t
   expect(possibleAt('+pichu & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
   expect(possibleAt('family(raichu) & species(|')).toEqual(['Pikachu', 'Raichu', 'Pichu']);
 
+  // A costume is asked for by its title or by the game master's name for it, the whole of either in quotes.
+  expect(possibleAt('costume(go fest 2026 cap) & species(|')).toEqual(['Pikachu']);
+  expect(possibleAt('costume(gofest 2026 cap) & species(|')).toEqual(['Pikachu']);
+  expect(possibleAt('costume("gofest 2026 cap red") & species(|')).toEqual(['Pikachu']);
+
   // A family a regional form splits reaches only the forms in the line named, where the game's `+` reaches them all.
   expect(possibleAt('+mr. rime & species(|')).toEqual(['Mr. Mime', 'Mime Jr.', 'Mr. Rime']);
   expect(possibleAt('family(mr. rime) & species(|')).toEqual(['Mr. Mime', 'Mr. Rime']);
@@ -814,7 +844,7 @@ test('with no export open, an atom is offered what the game master has of what t
 
   // Ruled out, a species takes away the costumes only it wears.
   expect(possibleAt('!species(pikachu) & costume(|')).toContain('Fall 2019');
-  expect(possibleAt('!species(pikachu) & costume(|')).not.toContain('Gofest 2026 Cap Red');
+  expect(possibleAt('!species(pikachu) & costume(|')).not.toContain('GO Fest 2026 Cap Red');
 
   // What the game master cannot answer narrows nothing: a term, a name no species starts, a mark, and a comma.
   const every = possible(DATA).costume;
@@ -1358,6 +1388,17 @@ test('a regional form is offered whichever way its region is typed', () => {
   expect(labels('form("alolan|')).toEqual(['Only "Alola"']);
   expect(labels('form(galarian|')).toEqual(['Galarian']);
   expect(labels('form(paldean a|')).toEqual(['Paldea Aqua']);
+
+  // Typed whole either way, it leads the forms that only start with it.
+  const galarian: Owned = { form: ['Galarian Zen', 'Galarian'] };
+
+  for (const typed of ['galar', 'galarian']) {
+    expect(everyAt(`form(${typed}|`, galarian).map((row) => row.label)).toEqual([
+      'Galarian',
+      'Only "Galarian"',
+      'Galarian Zen',
+    ]);
+  }
 
   // `form(n)` finds the `n` of Alolan too, so Unown's N is offered in quotes as well.
   expect(labels('form(n|').slice(0, 2)).toEqual(['N', 'Only "N"']);

@@ -153,9 +153,11 @@ test('names the nickname beside the species it stands in for', () => {
 });
 
 test('names a costume the export settled on, and every one it might be where it did not', () => {
-  expect(dialog({ ...row(1), costume: ['Gofest 2026 Cap Red'] })['Identity']).toContain('Costume: Gofest 2026 Cap Red');
-  expect(dialog({ ...row(1), costume: ['Jan 2020', 'Party Hat'] })['Identity']).toContain(
-    'Costume: One of: Jan 2020, Party Hat',
+  expect(dialog({ ...row(1), costume: ['Gofest 2026 Cap Red'] })['Identity']).toContain(
+    'Costume: GO Fest 2026 Cap Red',
+  );
+  expect(dialog({ ...row(1), costume: ['Jan 2020', 'Copy 2019'] })['Identity']).toContain(
+    'Costume: One of: Jan 2020, Clone',
   );
   expect(dialog({ ...row(1), costume: null })['Identity']).not.toContainEqual(expect.stringMatching(/^Costume/));
 });
@@ -229,9 +231,9 @@ test('tells a screen reader what the card shows, the marks included', () => {
   const costume = ['Gofest 2026 Cap Red'];
 
   expect(cardLabel({ ...row(2), nickname: 'Bramble' }, ['Shiny'])).toBe('Bramble, Alolan Marowak, CP 1203, Shiny');
-  expect(cardLabel({ ...row(1), costume }, [])).toBe('Pikachu, Gofest 2026 Cap Red, CP 764, Favourite');
+  expect(cardLabel({ ...row(1), costume }, [])).toBe('Pikachu, GO Fest 2026 Cap Red, CP 764, Favourite');
   expect(cardLabel({ ...row(1), nickname: 'Sparky', costume }, [])).toBe(
-    'Sparky, Pikachu, Gofest 2026 Cap Red, CP 764, Favourite',
+    'Sparky, Pikachu, GO Fest 2026 Cap Red, CP 764, Favourite',
   );
 
   // Neither a species the game data does not know nor a costume it cannot settle on is guessed at.

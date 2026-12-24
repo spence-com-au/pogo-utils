@@ -29,6 +29,7 @@ import { type Variant } from '../core/game-master.mts';
 import VENDED_LINES from '../pokemon/lines.json' with { type: 'json' };
 import { fold } from '../pokemon/names.js';
 import { regionOf } from '../pokemon/regions.js';
+import { costumeSpellings } from './costumes.js';
 import { eventTitle } from './events.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 import {
@@ -324,8 +325,8 @@ const REGISTRY: readonly Atom[] = [
 
   /*
    * The costume names on the row, including the costume forms such as Bulbasaur's `Fall 2019`, which the export files
-   * under `costume` too. Several names are a costume the export numbered past the vended `costumes` table, and null one
-   * the game master has no name for at all.
+   * under `costume` too, each found by its costume title as well. Several names are a costume the export numbered past
+   * the vended `costumes` table, and null one the game master has no name for at all.
    */
   atom(
     {
@@ -335,8 +336,8 @@ const REGISTRY: readonly Atom[] = [
       example: 'costume(holiday)',
     },
     text,
-    (needle, row) => among(needle, row.costume),
-    { exact: (needle, row) => among(needle, row.costume, true) },
+    (needle, row) => among(needle, row.costume?.map(costumeSpellings) ?? null),
+    { exact: (needle, row) => among(needle, row.costume?.map(costumeSpellings) ?? null, true) },
   ),
 
   /*

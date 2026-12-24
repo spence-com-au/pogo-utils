@@ -13,6 +13,7 @@
 import type { IVs } from '../core/game-master.mts';
 import type { Origin, Row } from '../tools/inventory/snapshot.mts';
 import { toHash } from '../router.js';
+import { costumeTitle } from './costumes.js';
 import { eventTitle } from './events.js';
 import { labelOf } from './groups.js';
 import { shownName, withForm } from './results.js';
@@ -115,7 +116,9 @@ function costumeOf(costume: Row['costume']): string | null {
     return null;
   }
 
-  return costume.length === 1 ? (costume[0] ?? null) : `One of: ${costume.join(', ')}`;
+  const titles = costume.map(costumeTitle).join(', ');
+
+  return costume.length === 1 ? titles : `One of: ${titles}`;
 }
 
 /**
@@ -229,7 +232,7 @@ export const cardLabel = (row: Row, marks: readonly string[]) =>
   [
     shownName(row),
     ...(row.nickname !== null && row.species !== null ? [withForm(row.species, row.form)] : []),
-    ...(row.costume?.length === 1 ? row.costume : []),
+    ...(row.costume?.length === 1 ? row.costume.map(costumeTitle) : []),
     `CP ${row.cp}`,
     ...(row.lucky ? ['Lucky'] : []),
     ...marks,

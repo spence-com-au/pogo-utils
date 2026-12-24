@@ -44,6 +44,15 @@ test('a needle is among a row’s names by all of them, none of them or only som
   expect(among('holiday', ['Gofest 2026 Cap Red'])).toBe(false);
   expect(among('gofest2026', ['Gofest 2026 Cap Red'])).toBe(false);
   expect(among('anything', [])).toBe(false);
+
+  // Two spellings of one name are one name, which either of them finds.
+  expect(among('clone', [['Clone', 'Copy 2019']])).toBe(true);
+  expect(among('copy', [['Clone', 'Copy 2019']])).toBe(true);
+  expect(among('copy', [['Clone', 'Copy 2019'], 'Holiday 2016'])).toBe(null);
+  expect(among('clone', [['Clone', 'Copy 2019']], true)).toBe(true);
+  expect(among('copy', [['Clone', 'Copy 2019']], true)).toBe(false);
+
+  // A row that cannot say is unsure, however it is asked.
   expect(among('anything', null)).toBe(null);
 });
 
