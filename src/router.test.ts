@@ -123,11 +123,22 @@ test('an arrival at the route the page was handed or at its bare fragment is a n
 
   expect(visits(linked, toHash('events'))).toBe(1);
   expect(visits(linked, toHash('events', 'event=y'))).toBe(0);
-
-  // Back from it to a search, which says nothing of what else the link did, such as show an ended event.
-  expect(visits(linked, toHash('events', 'q=raid'))).toBe(1);
-  expect(visits({ ...linked, query: 'q=raid' }, toHash('events', 'event=x'))).toBe(0);
   expect(visits(linked, toHash('map'))).toBe(0);
+});
+
+test('Back and Forward to another entry of the page are a new visit, except to or from what it opened over itself', () => {
+  const back = (last: Arrival, hash: string, opened: boolean) => arrive(last, hash, opened, true).visit;
+
+  // Search opened again from its tab, over a search with a group open, which only a page built again brings back.
+  const bare = { page: 'search' as const, query: '', visit: 0, opened: false };
+
+  expect(back(bare, toHash('search', 'q=pikachu'), false)).toBe(1);
+  expect(back(bare, toHash('map', 'q=pikachu'), false)).toBe(0);
+
+  const species = { page: 'pokedex' as const, query: 'q=char&n=5', visit: 0, opened: true };
+
+  expect(back(species, toHash('pokedex', 'q=char'), false)).toBe(0);
+  expect(back({ ...species, query: 'q=char', opened: false }, toHash('pokedex', 'q=char&n=5'), true)).toBe(0);
 });
 
 test('opening something over a page and going back from it is not a new visit', () => {

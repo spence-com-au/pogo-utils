@@ -54,10 +54,9 @@ export interface Arrival extends Route {
   opened: boolean;
 }
 
-const namesEvent = (query: string) => new URLSearchParams(query).has('event');
-
 /**
- * The arrival a `hashchange` to `hash` makes, after `last`, at an entry `writeQuery` added where it is `opened`.
+ * The arrival a `hashchange` to `hash` makes, after `last`, at an entry `writeQuery` added where it is `opened` and by
+ * Back or Forward where it is `returned` to.
  *
  * A fragment that parses to the route the page was already handed is still a new arrival: the page has written its
  * state over the address since with `replaceQuery`, or the hash could not have changed, so the page holds something
@@ -67,18 +66,17 @@ const namesEvent = (query: string) => new URLSearchParams(query).has('event');
  *
  * A bare fragment is a new arrival after any query, since it asks for the page in its default state and an empty query
  * says nothing of what the last one did: `?event=` types into the Events page's search box and selects rows on the Map.
- * A query with no `event` is one after a query with it for the same reason, as after Back from such a link to a search.
+ *
+ * Back and Forward make one whatever the query, since a page reads what its history entry holds only as it is built, as
+ * `useKept` does.
  *
  * None of this holds for something a page opens over itself. The page already shows what it has just opened, and going
  * back from it is to the same page beneath, which would lose the reader's place if it were built again.
  */
-export function arrive(last: Arrival, hash: string, opened: boolean): Arrival {
+export function arrive(last: Arrival, hash: string, opened: boolean, returned = false): Arrival {
   const next = fromHash(hash);
 
-  const again =
-    next.query === last.query
-      ? !opened
-      : (next.query === '' && !last.opened) || (namesEvent(last.query) && !namesEvent(next.query));
+  const again = next.query === last.query ? !opened : !last.opened && (next.query === '' || (returned && !opened));
 
   return { ...next, visit: next.page === last.page && again ? last.visit + 1 : last.visit, opened };
 }
