@@ -15,7 +15,8 @@ import { useEffect } from 'preact/hooks';
 
 /**
  * Close the menu under `root` on a pointer down or focus outside it, or on Escape, for as long as it is open. Escape
- * puts the focus on the menu's button, found by its `aria-expanded`, rather than lose it with the panel.
+ * puts the focus on the menu's button, found by its `aria-expanded`, rather than lose it with the panel. A modal dialog
+ * over the menu keeps all three to itself, so the menu is still there once it closes.
  */
 export function useDismiss(open: boolean, close: () => void, root: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -23,8 +24,18 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
       return;
     }
 
+    const inDialog = () => document.querySelector('dialog[open]') !== null;
+
+    // Whether a dialog was open over the menu at the last press, or as the menu opened behind it. A press then is the
+    // dialog's, and so is the focus going back to the page as that press closes it, by when the dialog is not open.
+    let covered = inDialog();
+
     const away = (event: Event) => {
-      if (!(event.target instanceof Node && root.current?.contains(event.target))) {
+      if (event.type === 'pointerdown') {
+        covered = inDialog();
+      }
+
+      if (!covered && !(event.target instanceof Node && root.current?.contains(event.target))) {
         close();
       }
     };
@@ -32,8 +43,9 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
     const escape = (event: KeyboardEvent) => {
       const menu = root.current;
 
-      // A dialog open over the menu closes on the same press, and the menu stays.
-      if (event.key !== 'Escape' || menu?.querySelector('dialog[open]')) {
+      covered = inDialog();
+
+      if (event.key !== 'Escape' || covered) {
         return;
       }
 
