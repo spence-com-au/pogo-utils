@@ -4,8 +4,12 @@
  * measuring what it drew comes to an end, whatever heights its cards have.
  */
 
-import { linesInView, nextLines } from './search-results.js';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+import { linesInView, nextLines, shapeOf } from './search-results.js';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 /** A window 900 pixels high over a grid of 1,000 rows 250 pixels apart. */
 const at = (top: number, lines = 1000) => linesInView(top, 900, 250, lines);
@@ -75,4 +79,15 @@ test('waits for a card to measure', () => {
   const was = { first: 0, last: 8, height: 0, columns: 3 };
 
   expect(nextLines(was, { height: 0, columns: 2 }, 0, 100, 900, 3000)).toBe(was);
+});
+
+test('measures a row to the fraction of a pixel, by its tallest card', () => {
+  const cards = [257.765625, 257.78125].map((height) => ({
+    offsetHeight: Math.round(height),
+    getBoundingClientRect: () => ({ height }),
+  }));
+
+  vi.stubGlobal('getComputedStyle', () => ({ rowGap: '14px', gridTemplateColumns: '290px 290px 290px' }));
+
+  expect(shapeOf({ querySelectorAll: () => cards } as never)).toEqual({ height: 271.78125, columns: 3 });
 });
