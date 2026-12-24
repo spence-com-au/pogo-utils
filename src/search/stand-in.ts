@@ -30,7 +30,7 @@ import { CLAUSES } from './clauses.js';
 import { type Verdict } from './judge.js';
 import { writeable } from './species.js';
 import { CATEGORIES, RANGES, type Range } from './terms.js';
-import { group, leafText, whole, type Leaf, type Node } from './tree.js';
+import { group, isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
 /**
  * The judge, and the lowest and highest a range could read of a Pokémon, null where it holds none, as `judging`
@@ -113,7 +113,9 @@ const CATEGORY_OF = new Map(
   ),
 );
 
-const isAge = (one: Literal) => one.leaf.kind === 'range' && one.leaf.id === 'age';
+/** Whether a search holds an `age` span, and so finds other Pokémon a day later with nothing in storage changed. */
+export const goesByAge = (node: Node): boolean =>
+  isGroup(node) ? node.parts.some(goesByAge) : node.kind === 'range' && node.id === 'age';
 
 /** Whether `holds` is true of any of the Pokémon at `places`. */
 function some(places: Iterable<number>, holds: (at: number) => boolean): boolean {
@@ -145,7 +147,7 @@ function count(places: Iterable<number>, holds: (at: number) => boolean): number
  * only where the ones before it tie, since each counts over many Pokémon.
  */
 function best(candidates: readonly Literal[], ...scores: ((one: Literal) => number)[]): Literal | null {
-  const ranks = [...scores, (one: Literal) => -one.text.length, (one: Literal) => (isAge(one) ? 0 : 1)];
+  const ranks = [...scores, (one: Literal) => -one.text.length, (one: Literal) => (goesByAge(one.leaf) ? 0 : 1)];
   const score = (one: Literal, place: number) => ranks[place]?.(one) ?? 0;
   let top: Literal | null = null;
   let topRank: number[] = [];
