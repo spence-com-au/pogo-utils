@@ -6,9 +6,13 @@
 
 import { CATEGORIES, ENTRIES, GENERATION_NUMBERS, HUNTS, type Entry, type HuntId } from './entries.js';
 import { missingOf, type Marks } from './marks.js';
+import { GENERATIONS, regionsOf } from '../pokemon/generations.js';
 import { contains } from '../pokemon/names.js';
 
 export type Availability = '' | 'in' | 'out';
+
+/** What each setting of the availability control but the one that asks nothing is called. */
+export const AVAILABILITY_LABELS = { in: 'In Pokémon GO', out: 'Not released yet' } as const;
 
 /**
  * The tabs along the foot of the game's Pokédex, which redraw the same grid as what has been registered in each: every
@@ -19,8 +23,8 @@ export type Mode = 'pokemon' | HuntId;
 export type Toggle = { id: string; label: string; test: (entry: Entry, marks: Marks) => boolean };
 
 /**
- * What the controls are set to, and which species is open. Held as one object so a link, Reset and a control change are
- * the same kind of thing: replace or amend it and call `update`.
+ * What the controls are set to, and which species is open or whether the PGSharp filters sheet is. Held as one object
+ * so a link, Reset and a control change are the same kind of thing: replace or amend it and call `update`.
  */
 export interface State {
   mode: Mode;
@@ -29,6 +33,7 @@ export interface State {
   availability: Availability;
   flags: Set<string>;
   open: number | null;
+  pgsharp: boolean;
 }
 
 /**
@@ -74,7 +79,7 @@ export function registered(entry: Entry, mode: Mode, marks: Marks) {
 }
 
 export function emptyState(): State {
-  return { mode: 'pokemon', q: '', generation: null, availability: '', flags: new Set(), open: null };
+  return { mode: 'pokemon', q: '', generation: null, availability: '', flags: new Set(), open: null, pgsharp: false };
 }
 
 export function fromFragment(fragment: string) {
@@ -89,6 +94,9 @@ export function fromFragment(fragment: string) {
   state.availability = availabilityOf(params.get('a'));
   state.flags = new Set((params.get('f') ?? '').split('.').filter((id) => TOGGLES.has(id)));
   state.open = ENTRIES.some((entry) => entry.dex === open) ? open : null;
+
+  // One or the other, since each is a dialog over the whole page.
+  state.pgsharp = state.open === null && params.get('s') === 'pgsharp';
 
   return state;
 }
@@ -118,6 +126,10 @@ export function toFragment(state: State) {
 
   if (state.open) {
     params.set('n', String(state.open));
+  }
+
+  if (state.pgsharp) {
+    params.set('s', 'pgsharp');
   }
 
   return params.toString();
@@ -165,3 +177,15 @@ export function matches(entry: Entry, state: State, marks: Marks) {
   // and an empty grid says so, where calling `test` on nothing would throw a `TypeError` and take the page down.
   return [...state.flags].every((id) => TOGGLES.get(id)?.test(entry, marks));
 }
+
+/**
+ * What the controls narrow the grid to, in the words the page uses for each, less the emoji some toggles start with.
+ * Not the mode, which redraws the grid and narrows nothing.
+ */
+export const narrowing = (state: State): string[] =>
+  [
+    ...GENERATIONS.filter(({ number }) => number === state.generation).map(regionsOf),
+    state.q.trim(),
+    state.availability && AVAILABILITY_LABELS[state.availability],
+    ...[...TOGGLES].filter(([id]) => state.flags.has(id)).map(([, { label }]) => label.replace(/^\P{L}+/u, '')),
+  ].filter((part) => part !== '');

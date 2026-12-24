@@ -1,17 +1,27 @@
 /**
- * What PGSharp's nearby feed is told to look for. What `feedFilters` answers lands straight in the PGSharp backup's
+ * What PGSharp's nearby feed is told to look for. What `feedItems` answers lands straight in the PGSharp backup's
  * `personal.sections.pokemon`, so a field out of place here is a string PGSharp did not write and a species missing is
  * one it never alerts on.
  */
 
 import { expect, test } from 'vitest';
 
-import { feedFilters } from './filters.js';
+import { BUILT_IN_NAMES, feedFilters, feedItems, isWritten } from './filters.js';
+import type { Choices, OwnFilter } from './own-filters.js';
+import { ENTRIES } from '../pokedex/entries.js';
 import type { Marks } from '../pokedex/marks.js';
 import { allMarked, marksOf } from '../testing/marks.js';
 
-/** The feed filters for a reader who has marked nothing, which is all four. */
-const FILTERS = feedFilters(marksOf());
+/** The feed filters a backup carries for these marks, with every built-in one on unless `choices` says otherwise. */
+const itemsFor = (marks: Marks, choices: Partial<Choices> = {}) =>
+  feedItems(feedFilters(marks, { off: new Set(), own: [], ...choices }));
+
+/** What a backup carries for one filter of the reader's own, or undefined where it is left out. */
+const ownItem = (search: string, marks = marksOf(), rest: Partial<OwnFilter> = {}) =>
+  itemsFor(marks, { own: [{ name: 'Mine', search, ...rest }] }).find(({ name }) => name === 'Mine');
+
+/** The feed filters for a reader who has marked nothing and saved nothing, which is all four built in. */
+const FILTERS = itemsFor(marksOf());
 
 /**
  * One feed filter by the name PGSharp shows it under. It throws rather than narrowing: a feed filter gone is a
@@ -99,7 +109,7 @@ test('each filter watches for what its own hunt is missing', () => {
   >;
 
   for (const [hunt, name] of Object.entries(names)) {
-    const filters = feedFilters(marksOf({ [hunt]: ['25'] }));
+    const filters = itemsFor(marksOf({ [hunt]: ['25'] }));
 
     expect(
       filters.filter(({ pokemons }) => !pokemons.includes(25)).map((filter) => filter.name),
@@ -122,6 +132,72 @@ test('no filter names something the nearby feed could never show, or names a spe
 
 test('a filter with nothing left to watch is left out rather than written empty', () => {
   // It would load cleanly and alert never, which on the device reads as a feed filter still waiting.
-  expect(feedFilters(allMarked('xxl')).map(({ name }) => name)).toEqual(['Shiny Hunting', '100%', 'XXS']);
-  expect(feedFilters(allMarked('shiny', 'perfect', 'xxl', 'xxs'))).toEqual([]);
+  expect(itemsFor(allMarked('xxl')).map(({ name }) => name)).toEqual(['Shiny Hunting', '100%', 'XXS']);
+  expect(itemsFor(allMarked('shiny', 'perfect', 'xxl', 'xxs'))).toEqual([]);
+});
+
+test('a filter switched off is left out of the backup, and still listed with what it watches', () => {
+  const off = new Set(['xxl'] as const);
+  const own = [{ name: 'Mine', search: 'g=1', off: true }];
+
+  expect(itemsFor(marksOf(), { off, own }).map(({ name }) => name)).toEqual(['Shiny Hunting', '100%', 'XXS']);
+
+  const listed = feedFilters(marksOf(), { off, own });
+
+  expect(listed.map(({ name }) => name)).toEqual([...BUILT_IN_NAMES, 'Mine']);
+  expect(listed.filter((filter) => !isWritten(filter)).map(({ name }) => name)).toEqual(['XXL', 'Mine']);
+  expect(listed.every(({ watches }) => watches.length > 0)).toBe(true);
+});
+
+test('a filter saved from a hunt’s tab takes that built-in filter’s settings, for what its search leaves missing', () => {
+  for (const [mode, name] of [
+    ['shiny', 'Shiny Hunting'],
+    ['perfect', '100%'],
+    ['xxl', 'XXL'],
+    ['xxs', 'XXS'],
+  ] as const) {
+    const { pokemons, ...settings } = feed(name);
+
+    expect(ownItem(`m=${mode}&g=1`), mode).toEqual({
+      ...settings,
+      name: 'Mine',
+      pokemons: pokemons.filter((dex) => dex <= 151),
+    });
+  }
+});
+
+test('a species drops out of a filter of the reader’s own once it is marked', () => {
+  expect(ownItem('m=xxl&q=pikachu')?.pokemons).toEqual([25]);
+  expect(ownItem('m=xxl&q=pikachu', marksOf({ xxs: ['25'] }))?.pokemons).toEqual([25]);
+
+  // The one species its search finds, so with that marked there is nothing left to write it for.
+  expect(ownItem('m=xxl&q=pikachu', marksOf({ xxl: ['25'] }))).toBeUndefined();
+});
+
+test('a filter saved from the Pokémon tab watches every match the wild turns up, marked or not', () => {
+  const everything = allMarked('shiny', 'perfect', 'xxl', 'xxs');
+  const kanto = ownItem('g=1', everything);
+
+  expect(kanto?.pokemons).toEqual(ENTRIES.filter(({ dex, spawns }) => dex <= 151 && spawns).map(({ dex }) => dex));
+  expect(kanto?.pokemons).not.toContain(150);
+
+  // At any size and IVs, so it takes nothing any hunt looks for.
+  expect([kanto?.onlyShiny, kanto?.size, kanto?.minIV, kanto?.notif, kanto?.distance]).toEqual([
+    false,
+    0,
+    0,
+    false,
+    80,
+  ]);
+
+  // A toggle for what is missing still reads the marks.
+  expect(ownItem('g=1&f=hunt-xxl', marksOf({ xxl: ['25'] }))?.pokemons).not.toContain(25);
+});
+
+test('every filter writes the same fields in the same order, the reader’s own among them', () => {
+  const fields = Object.keys(FILTERS[0] as object);
+
+  for (const search of ['g=1', 'm=shiny&g=1', 'm=perfect&g=1', 'm=xxl&g=1', 'm=xxs&g=1']) {
+    expect(Object.keys(ownItem(search) as object), search).toEqual(fields);
+  }
 });

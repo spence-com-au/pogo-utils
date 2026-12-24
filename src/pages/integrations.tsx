@@ -4,7 +4,7 @@
  * link opens the tab last picked and names it, or none before the first pick.
  *
  * The PGSharp panel builds a PGSharp backup from the repository's GPX files and the nearby-feed filters in
- * `pgsharp/filters.ts`, which watch for what the reader has not marked on the Pokédex page. The file is PGSharp's
+ * `pgsharp/filters.ts`, which the reader switches on and off, and adds to, on the Pokédex page. The file is PGSharp's
  * HLXBKUP format: a gzip of a JSON object inside an envelope, carrying the three sections — `points` from `<wpt>`,
  * `routes` from `<trk>` and `pokemon` from the feed filters. This synthesizes a partial backup from scratch, so
  * importing it leaves the rest of the profile be, apart from the three sections written in and the feed menu's two
@@ -26,8 +26,10 @@ import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
 import { storeTool, toolOf, TOOLS, type Tool } from '../integration-tools.js';
 import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filter.js';
-import { loadMarks } from '../pokedex/marks.js';
+import { loadMarks, MARK_KEYS } from '../pokedex/marks.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
+import { feedFilters, isWritten } from '../pgsharp/filters.js';
+import { CHOICE_KEYS, loadChoices } from '../pgsharp/own-filters.js';
 import { backupSummary, buildBackup, DEFAULT_BACKUP_PASSWORD } from '../pgsharp/pgsdata.js';
 import { coinBagReleaseStore } from '../coin-bag/release-store.js';
 import { APK_ASSET, assetUrl, IPA_ASSET, LATEST_URL, REPO_URL, WEB_APP_URL } from '../coin-bag/release.js';
@@ -35,6 +37,7 @@ import { pgsharpReleaseStore } from '../pgsharp/release-store.js';
 import { DOWNLOAD_URL } from '../pgsharp/release.js';
 import { currentPlatform } from '../platform.js';
 import { replaceQuery, toHash } from '../router.js';
+import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { useStore } from '../store.js';
 import { Tabs } from '../tabs.js';
 
@@ -123,11 +126,15 @@ const COIN_BAG_BUILDS = {
 
 const PLATFORM_NAMES = { ios: 'iOS', android: 'Android' } as const;
 
+/** The feed filters a backup built now would carry. */
+const writtenFilters = () => feedFilters(loadMarks(), loadChoices()).filter(isWritten);
+
 export default function IntegrationsPage({ query }: { query: string }) {
   const [tool, setTool] = useState(() => toolOf(query));
   const [status, setStatus] = useState<Status | null>(null);
   const [running, setRunning] = useState(false);
   const [filterStatus, setFilterStatus] = useState<Status | null>(null);
+  const [filters, setFilters] = useState(writtenFilters);
 
   // Read once: a device does not change platform while the page is open.
   const [platform] = useState(currentPlatform);
@@ -150,6 +157,11 @@ export default function IntegrationsPage({ query }: { query: string }) {
       replaceQuery('integrations', `tab=${next}`);
     }
   }, [query]);
+
+  useEffect(
+    () => onSavedElsewhere([...Object.values(MARK_KEYS), ...CHOICE_KEYS], () => setFilters(writtenFilters())),
+    [],
+  );
 
   useEffect(() => {
     void pgsharpReleaseStore.ensureLoaded();
@@ -193,7 +205,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
     try {
       const repo = await buildRepoFavourites();
-      const backup = await buildBackup(repo, loadMarks(), DEFAULT_BACKUP_PASSWORD);
+      const backup = await buildBackup(repo, loadMarks(), loadChoices(), DEFAULT_BACKUP_PASSWORD);
 
       download(backup.bytes, 'PGSBackup.dat', 'application/octet-stream');
       setStatus({ message: backupSummary(backup), kind: 'ok' });
@@ -250,9 +262,23 @@ export default function IntegrationsPage({ query }: { query: string }) {
               rest of your PGSharp profile is left alone. Password on import: <code>{DEFAULT_BACKUP_PASSWORD}</code>.
             </p>
 
+            {filters.length > 0 ? (
+              <>
+                <p>The nearby-feed filters in the file:</p>
+                <ul class="feeds">
+                  {filters.map(({ name, watches }) => (
+                    <li key={name}>
+                      {name} <span>{watches.length.toLocaleString()} species</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p>No filters go in the file: each one is off or has nothing to watch.</p>
+            )}
+
             <p>
-              The filters watch for each shiny, XXL, XXS and 100% you have not marked on the{' '}
-              <a href={toHash('pokedex', '')}>Pokédex</a>.
+              <a href={toHash('pokedex', 's=pgsharp')}>Choose or add filters</a>
             </p>
 
             <button class="run" type="button" {...greyed(running, run)}>

@@ -224,9 +224,9 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Unknown Pokémon:** One of a species, or with a move, the bundled game data does not know yet. Search sets it aside
   rather than judge it.
 - **Hunt:** Shiny, XXL, XXS or 100%: what a species can be registered as beyond being caught. Each has a Pokédex mode
-  and a PGSharp feed filter.
+  and a built-in feed filter.
 - **In the wild:** Spawns in the wild.
-- **Missing:** A Pokédex slot with no Pokédex mark, which the PGSharp feed filters and the display filter watch for
+- **Missing:** A Pokédex slot with no Pokédex mark, which the built-in feed filters and the display filter watch for
   where it spawns.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
@@ -247,10 +247,12 @@ _event feed_ and _nearby feed_ rather than _feed_.
   releases.
 - **Display filter:** Live PokeMap's allowlist of species, which the site copies for the missing shinies. The watcher
   calls one a query.
-- **Nearby feed:** PGSharp's list of nearby spawns, and its **feed filters** (Shiny Hunting, 100%, XXL, XXS), which
-  watch for what is missing from the Pokédex.
-- **PGSharp backup:** PGSharp's sealed `PGSBackup.dat`, which the Integrations page builds from the routes and
-  waypoints.
+- **Feed filter:** What PGSharp's nearby feed looks out for: either built in (Shiny Hunting, 100%, XXL, XXS), watching
+  for what is missing from the Pokédex, or one of the reader's own, a Pokédex search saved under a name. The Pokédex
+  page's PGSharp filters sheet switches each on or off. The species it alerts on are the ones it **watches**.
+- **Nearby feed:** PGSharp's list of nearby spawns.
+- **PGSharp backup:** PGSharp's sealed `PGSBackup.dat`, which the Integrations page builds from the routes, the
+  waypoints and the feed filters.
 - **PGSharp favourite:** A route or waypoint saved in the PGSharp backup.
 - **Release:** A new version of PGSharp or Coin Bag, vended and shown in Notifications.
 - **Watcher:** The CLI that polls Live PokeMap and notifies through ntfy.

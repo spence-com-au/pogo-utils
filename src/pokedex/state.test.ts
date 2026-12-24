@@ -62,6 +62,15 @@ test('a state survives being written to a fragment and read back', () => {
   expect(fromFragment(toFragment(original))).toEqual(original);
 });
 
+test('a link can open the PGSharp filters sheet, though not over a species', () => {
+  const original = state({ generation: 1, pgsharp: true });
+
+  expect(toFragment(original)).toBe('g=1&s=pgsharp');
+  expect(fromFragment(toFragment(original))).toEqual(original);
+  expect(fromFragment('n=25&s=pgsharp')).toEqual(state({ open: 25 }));
+  expect(fromFragment('s=regions')).toEqual(emptyState());
+});
+
 /**
  * A query is a value, not a fragment fragment: `&` and `=` in it have to come back as themselves rather than as another
  * parameter. `URLSearchParams` is what makes that so, and a join written by hand is what would not.
