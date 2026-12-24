@@ -13,20 +13,31 @@ import { cloudsOver, forgetStoredSort, resultsOf, shownName, sorted, sprites, ST
 import { expect, test } from 'vitest';
 
 /** A typed search's results, by the names the grid shows. */
-function results(query: string) {
-  const found = resultsOf(treeOf(query), ROWS, judge);
+function results(query: string, rows: readonly Row[] = ROWS) {
+  const found = resultsOf(treeOf(query), rows, judge);
 
-  return 'matches' in found ? { matches: found.matches.map(shownName), unknown: found.unknown.map(shownName) } : found;
+  if ('unchecked' in found) {
+    return found;
+  }
+
+  const { matches, unknown, hiddenPower } = found;
+
+  return {
+    matches: matches.map(shownName),
+    unknown: unknown.map(shownName),
+    hiddenPower: hiddenPower.map(shownName),
+  };
 }
 
 /** The fixture's names in a sort written as a link writes it, `number,shiny,-cp`. */
 const names = (sort: string) => sorted(ROWS, keys(sort)).map(shownName);
 
 test('a match is drawn as one and the rest not, where the search settles every Pokémon', () => {
-  expect(results('shiny')).toEqual({ matches: ['Alolan Marowak'], unknown: [] });
+  expect(results('shiny')).toEqual({ matches: ['Alolan Marowak'], unknown: [], hiddenPower: [] });
   expect(results('cp1000-')).toEqual({
     matches: ['Alolan Marowak', 'Sparky', 'Venusaur', 'Sylveon', 'Dragonite'],
     unknown: [],
+    hiddenPower: [],
   });
 });
 
@@ -45,8 +56,8 @@ test('a search unsure of any Pokémon the game data knows draws none, only the p
 
 test('a Pokémon the game data does not know is set aside, and the rest are still drawn', () => {
   // The one Pokémon the game data does not know is unsure of every species and move pill, and only of those.
-  expect(results('pikachu')).toEqual({ matches: ['Pikachu', 'Pikachu'], unknown: ['Unknown'] });
-  expect(results('legendary, shiny')).toEqual({ matches: ['Alolan Marowak'], unknown: ['Unknown'] });
+  expect(results('pikachu')).toEqual({ matches: ['Pikachu', 'Pikachu'], unknown: ['Unknown'], hiddenPower: [] });
+  expect(results('legendary, shiny')).toEqual({ matches: ['Alolan Marowak'], unknown: ['Unknown'], hiddenPower: [] });
 
   // A pill unsure of a Pokémon the game data knows still leaves no results, and names only that pill.
   expect(results('pikachu, evolve')).toEqual({ unchecked: ['evolve'] });
@@ -60,9 +71,57 @@ test('a Pokémon with a move the game data does not know is set aside the same w
   expect('unknown' in found && found.unknown.map(shownName)).toEqual(['Unknown', 'Fresh']);
 });
 
+/** A Pokémon with a Hidden Power, beside two whose moves the export gives the types of. */
+const WITH_HIDDEN_POWER: readonly Row[] = [
+  { ...holding(byForm('PikachuNormal'), 'Hidden Power', 'Struggle'), nickname: 'Hidden' },
+  { ...holding(byForm('PikachuNormal'), 'Dragon Breath', 'Outrage'), nickname: 'Dragon' },
+  { ...holding(byForm('PikachuNormal'), 'Thunder Shock', 'Discharge'), nickname: 'Electric' },
+];
+
+test('a Pokémon whose Hidden Power is all that is in doubt is set aside, and the rest are still drawn', () => {
+  const set = { unknown: [], hiddenPower: ['Hidden'] };
+
+  expect(results('@dragon', WITH_HIDDEN_POWER)).toEqual({ matches: ['Dragon'], ...set });
+  expect(results('!@dragon', WITH_HIDDEN_POWER)).toEqual({ matches: ['Electric'], ...set });
+  expect(results('@1dragon', WITH_HIDDEN_POWER)).toEqual({ matches: ['Dragon'], ...set });
+  expect(results('>water', WITH_HIDDEN_POWER)).toEqual({ matches: ['Electric'], ...set });
+  expect(results('@dragon, >water', WITH_HIDDEN_POWER)).toEqual({ matches: ['Dragon', 'Electric'], ...set });
+});
+
+test('a Pokémon with Hidden Power is judged as any other where the type of that move settles nothing', () => {
+  const none = { unknown: [], hiddenPower: [] };
+
+  // Hidden Power is never Normal, which leaves `@normal` to Struggle, and it is never Fairy either.
+  expect(results('@normal', WITH_HIDDEN_POWER)).toEqual({ matches: ['Hidden'], ...none });
+  expect(results('@fairy', WITH_HIDDEN_POWER)).toEqual({ matches: [], ...none });
+
+  // Its other move answers the search by itself, or another pill rules it out.
+  const outrage = { ...holding(byForm('PikachuNormal'), 'Hidden Power', 'Outrage'), nickname: 'Outrage' };
+
+  expect(results('@dragon', [outrage])).toEqual({ matches: ['Outrage'], ...none });
+  expect(results('@dragon & !@hidden power', WITH_HIDDEN_POWER)).toEqual({ matches: ['Dragon'], ...none });
+});
+
+test('a Pokémon with Hidden Power that another pill is unsure of still leaves no results', () => {
+  const [hidden] = WITH_HIDDEN_POWER;
+
+  expect(results('evolve', WITH_HIDDEN_POWER)).toEqual({ unchecked: ['evolve'] });
+  expect(results('@weather', WITH_HIDDEN_POWER)).toEqual({ unchecked: ['@weather'] });
+  expect(results('@dragon & evolve', WITH_HIDDEN_POWER)).toEqual({ unchecked: ['@dragon', 'evolve'] });
+
+  // `evolve` alone is in doubt here, the move being named rather than asked its type.
+  expect(results('@hidden power & evolve', hidden && [hidden])).toEqual({ unchecked: ['evolve'] });
+});
+
+test('a Pokémon with Hidden Power and a move the game data does not know counts as unknown', () => {
+  const fresh = { ...holding(byForm('PikachuNormal'), 'Hidden Power', 99999), nickname: 'Fresh' };
+
+  expect(results('@dragon', [fresh])).toEqual({ matches: [], unknown: ['Fresh'], hiddenPower: [] });
+});
+
 test('a pill the export cannot answer holds nothing up where another pill rules the Pokémon out', () => {
   // `legendary` cannot be judged of the Pokémon the game data does not know, but `shiny` already says it is not one.
-  expect(results('legendary & shiny')).toEqual({ matches: [], unknown: [] });
+  expect(results('legendary & shiny')).toEqual({ matches: [], unknown: [], hiddenPower: [] });
 });
 
 test('sorts as the game does, ties falling to the newest catch', () => {

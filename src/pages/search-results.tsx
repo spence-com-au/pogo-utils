@@ -771,6 +771,25 @@ function Unchecked({ terms }: { terms: readonly string[] }) {
   );
 }
 
+/**
+ * How many Pokémon the search could not judge and the cards leave out, and `why`, or nothing for none. A search Copy is
+ * off for is not sent to the game, and the stand-in finds the cards alone, so neither finds them.
+ */
+function NotChecked({ count, why, canCopy }: { count: number; why: string; canCopy: boolean }) {
+  if (count === 0) {
+    return null;
+  }
+
+  return (
+    <p class="empty">
+      Not checked: {counted(count)} {why}.{' '}
+      {canCopy
+        ? `Run this search in the game to include ${count === 1 ? 'it' : 'them'}.`
+        : `${count === 1 ? "It isn't" : "They aren't"} among these.`}
+    </p>
+  );
+}
+
 /** The three IVs as the game's appraisal draws them, a bar out of 15 each, with the number beside it. */
 function Appraisal({ ivs }: { ivs: IVs }) {
   return (
@@ -1319,19 +1338,13 @@ export function Results({
         )}
       </div>
 
-      {/*
-       * The Pokémon the game data does not know yet, which the search could not judge and the cards leave out. Said
-       * outside the fold, since a reader counting on the cards needs it whether or not they are shown. A search Copy is
-       * off for is not sent to the game, and the stand-in finds the cards alone, so neither finds them.
-       */}
-      {found.unknown.length > 0 && (
-        <p class="empty">
-          Not checked: {counted(found.unknown.length)} the site doesn't know yet.{' '}
-          {canCopy
-            ? `Run this search in the game to include ${found.unknown.length === 1 ? 'it' : 'them'}.`
-            : `${found.unknown.length === 1 ? "It isn't" : "They aren't"} among these.`}
-        </p>
-      )}
+      {/* Outside the fold, since a reader counting on the cards needs these whether or not they are shown. */}
+      <NotChecked count={found.unknown.length} why="the site doesn't know yet" canCopy={canCopy} />
+      <NotChecked
+        count={found.hiddenPower.length}
+        why="with Hidden Power, as your export doesn't say its type"
+        canCopy={canCopy}
+      />
 
       {offered && opened === null && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
 

@@ -234,6 +234,17 @@ const HIDDEN_POWER = 'Hidden Power';
 const NEVER_HIDDEN_POWER = new Set(['Normal', 'Fairy']);
 
 /**
+ * A Pokémon with its Hidden Power, always a fast move, taken out, or null for one without it. A pill unsure of the
+ * Pokémon that settles without the move had nothing but the move's type in doubt.
+ */
+export function withoutHiddenPower(row: Row): Row | null {
+  const [fast, ...charged] = row.slots;
+  const [, ...chargedTypes] = row.slotTypes;
+
+  return fast === HIDDEN_POWER ? { ...row, slots: [null, ...charged], slotTypes: [null, ...chargedTypes] } : null;
+}
+
+/**
  * Whether the move in any of these slots, counted from 0, is one `test` holds of, by its type as `Row.slotTypes` gives
  * it. A move the game data has no type for is unknown, and so is Hidden Power wherever `test` holds of a type it can
  * take, so either leaves the answer unsure unless another move settles it.
