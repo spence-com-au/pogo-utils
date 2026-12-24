@@ -15,7 +15,7 @@
  *   pnpm vend:availability
  *     Download PvPoke's game master and Leek Duck's shiny checklist and write `src/pokemon/availability.json`.
  *
- * `--help` prints this.
+ * `--help` or `-h` prints this.
  */
 
 import { fetchJson } from '../src/core/fetch-ok.mts';

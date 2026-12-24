@@ -23,7 +23,7 @@
  *   pnpm serve
  *     Serve `dist/` as `pnpm build` left it, on port 8000 or the next one free, and print the addresses.
  *
- * `--help` prints this.
+ * `--help` or `-h` prints this.
  */
 
 import { createReadStream, existsSync, statSync } from 'node:fs';

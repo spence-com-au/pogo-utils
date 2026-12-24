@@ -13,7 +13,7 @@
  *   pnpm vend:pgsharp
  *     Look up the current release and write it to `data/pgsharp-release.json`.
  *
- * `--help` prints this.
+ * `--help` or `-h` prints this.
  */
 
 import { redirectOf, writeRelease } from '../src/core/node/vended-release.mts';

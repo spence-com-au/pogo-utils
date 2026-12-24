@@ -15,7 +15,7 @@
  *     Decrypt a backup and write the JSON it holds. With no --password it reads the plain envelope or one sealed
  *     with the site's default password (`pogo-utils`); a backup sealed with anything else needs that password.
  *
- * `help`, or `--help` beside any command, prints this.
+ * `help`, or `--help` or `-h` beside any command, prints this.
  */
 
 import { encrypt, read, sectionHash, WrongPassword } from '../src/core/hlxbkup.mts';
@@ -44,7 +44,7 @@ async function run() {
     allowPositionals: true,
     options: {
       password: { type: 'string' },
-      help: { type: 'boolean', default: false },
+      help: { type: 'boolean', short: 'h', default: false },
     },
   });
 

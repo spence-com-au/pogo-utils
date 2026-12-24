@@ -19,7 +19,7 @@
  *   pnpm build:data
  *     Check them and write the two files the pages read, which is `--write`.
  *
- * `--help` prints this.
+ * `--help` or `-h` prints this.
  */
 
 import COUNTRIES from '../src/countries.ts';

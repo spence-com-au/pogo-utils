@@ -52,7 +52,8 @@
  *
  * Kept frames and video show the account's trainer names, so neither is to be committed as it is.
  *
- * A flag a command does not list is refused rather than ignored. `help`, or `--help` beside any command, prints this.
+ * A flag a command does not list is refused rather than ignored. `help`, or `--help` or `-h` beside any command, prints
+ * this.
  */
 
 import { said } from '../src/errors.ts';
@@ -123,7 +124,7 @@ const { values: options, positionals } = parsed({
     'verbose': { type: 'boolean', default: false },
     'seconds': { type: 'string', default: '30' },
     'serial': { type: 'string' },
-    'help': { type: 'boolean', default: false },
+    'help': { type: 'boolean', short: 'h', default: false },
   },
 });
 

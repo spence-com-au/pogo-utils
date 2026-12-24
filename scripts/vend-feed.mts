@@ -25,7 +25,7 @@
  *     Download the event feed and write it to `data/events-feed.json`, with what follows from it in `data/events.json`
  *     and the GPX files.
  *
- * `--help` prints this.
+ * `--help` or `-h` prints this.
  */
 
 import {

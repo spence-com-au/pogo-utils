@@ -14,7 +14,7 @@
  *   pnpm vend:silhouettes
  *     Download every form icon and write their outlines to `data/silhouettes.json`.
  *
- * `--help` prints this.
+ * `--help` or `-h` prints this.
  */
 
 import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';

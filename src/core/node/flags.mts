@@ -6,12 +6,15 @@ import { parseArgs } from 'node:util';
 
 /**
  * Which of `flags`, none of them taking a value, the script at `url` was given, for a script that takes nothing else:
- * anything more is refused, the reason under the script's usage, and `--help` prints the usage and ends it. Called
- * ahead of all the script does, so that a `--dry-run` it does not have changes nothing.
+ * anything more is refused, the reason under the script's usage, and `--help` or `-h` prints the usage and ends it.
+ * Called ahead of all the script does, so that a `--dry-run` it does not have changes nothing.
  */
 export function flagsOf(url: string, flags: readonly string[] = []): ReadonlySet<string> {
   const usage = usageOf(url);
-  const options = Object.fromEntries([...flags, 'help'].map((flag) => [flag, { type: 'boolean' as const }]));
+  const options = {
+    ...Object.fromEntries(flags.map((flag) => [flag, { type: 'boolean' as const }])),
+    help: { type: 'boolean' as const, short: 'h' },
+  };
   let given: ReadonlySet<string>;
 
   try {

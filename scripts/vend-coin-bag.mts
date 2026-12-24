@@ -14,7 +14,7 @@
  *   pnpm vend:coin-bag
  *     Look up the current release and write it to `data/coin-bag-release.json`.
  *
- * `--help` prints this.
+ * `--help` or `-h` prints this.
  */
 
 import { redirectOf, writeRelease } from '../src/core/node/vended-release.mts';

@@ -26,7 +26,7 @@
  *
  * Playwright's Chromium is not part of `pnpm install`: `pnpm exec playwright install chromium` downloads it once.
  *
- * `--help` prints this.
+ * `--help` or `-h` prints this.
  */
 
 import { said } from '../src/errors.ts';
@@ -237,7 +237,7 @@ async function run() {
       out: { type: 'string', default: join(tmpdir(), 'pogo-utils-shots') },
       dark: { type: 'boolean', default: false },
       full: { type: 'boolean', default: false },
-      help: { type: 'boolean', default: false },
+      help: { type: 'boolean', short: 'h', default: false },
     },
   });
 

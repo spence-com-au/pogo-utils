@@ -305,14 +305,20 @@ export function nextLines(was: Lines, shape: Shape, least: number, top: number, 
 /**
  * How tall a shown grid's row is, the gap under it included, and how many columns it lays out, read off the page. The
  * height is the tallest drawn card's. Either is 0 when the page cannot tell: the height while no card is drawn.
+ *
+ * The height keeps its fraction of a pixel, which `offsetHeight` rounds away. The padding stands in for each undrawn
+ * row at this height, so a rounded one would change the page's height with the number of rows drawn, and Chrome's
+ * scrollbar would slip from under the pointer dragging it.
  */
-function shapeOf(list: HTMLElement): Shape {
+export function shapeOf(list: HTMLElement): Shape {
   const cards = [...list.querySelectorAll<HTMLElement>('.slot')];
   const style = getComputedStyle(list);
 
   return {
     height:
-      cards.length === 0 ? 0 : Math.max(...cards.map((card) => card.offsetHeight)) + (parseFloat(style.rowGap) || 0),
+      cards.length === 0
+        ? 0
+        : Math.max(...cards.map((card) => card.getBoundingClientRect().height)) + (parseFloat(style.rowGap) || 0),
     columns: style.gridTemplateColumns.split(/\s+/).filter(Boolean).length,
   };
 }
@@ -1350,9 +1356,9 @@ export function Results({
 
       {/*
        * The grid is not rendered while folded — rather than kept in the DOM under `hidden` — because its virtualiser
-       * measures card height through `offsetHeight` and column count off `grid-template-columns`. A hidden grid gives
-       * `offsetHeight` 0 (plus the computed row gap) and an unresolved `repeat(N, …)` that splits into three tokens,
-       * so a measurement taken while folded commits a degenerate view — short rows, three columns — and nothing
+       * measures card height through `getBoundingClientRect` and column count off `grid-template-columns`. A hidden
+       * grid gives a height of 0 (plus the computed row gap) and an unresolved `repeat(N, …)` that splits into three
+       * tokens, so a measurement taken while folded commits a degenerate view — short rows, three columns — and nothing
        * re-measures on unfold (no scroll or resize fires, the layout effect's deps do not change). Unmounting and
        * remounting the grid on the fold gives it a fresh layout effect that reads real dimensions every time. The
        * body `<div>` stays with its id so `aria-controls="resultsBody"` keeps pointing at a real node.

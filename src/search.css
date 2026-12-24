@@ -1921,6 +1921,17 @@ body[data-page='search'] {
     font-size: 28px;
   }
 
+  /**
+   * A pale light behind the picture, as an ordinary Unown is near black and its letter is lost on a dark card. Not over
+   * a background's art, nor in a portrait with no picture. `:where` keeps the rule weaker than the lucky glow's below.
+   */
+
+  .mon :where(.stage:not(.art)) .portrait:where(:has(.sprite)) {
+    @media (prefers-color-scheme: dark) {
+      background: radial-gradient(circle, rgb(255 255 255 / 45%) 0%, transparent 70%);
+    }
+  }
+
   /* The game marks a lucky Pokémon with a gold shimmer behind it rather than with a badge. */
 
   .mon.lucky .portrait {
