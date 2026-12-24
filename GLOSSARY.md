@@ -41,7 +41,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ### The query
 
-- **Atom:** A pill written `name(value)`, such as `costume(gofest 2026)` or `tag(keep)`, that local search answers from
+- **Atom:** A pill written `name(value)`, such as `costume(go fest 2026)` or `tag(keep)`, that local search answers from
   the export.
 - **Exact:** An atom whose value is in quotes, such as `form("A")`, which finds that whole name and not a name holding
   it. Always local-only.
@@ -131,6 +131,8 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Bread:** The game's internal name for Dynamax and Max. Say Max or Dynamax in prose.
 - **Caught category:** One of the tiles on a Pokédex entry's CAUGHT tab, such as SHINY, LUCKY or MEGA X, which the
   Pokédex walk records.
+- **Costume title:** The name Search shows for a costume, such as `GO Fest 2026 Cap Red`, in place of the game master's
+  own, `Gofest 2026 Cap Red`, since the game's text names none. `costume(…)` finds a costume by either.
 - **Event key:** The game's own id for an event badge a Pokémon was caught under, such as
   `safari_city_2026_munich_title`, from the export's `originEvents`. Its **event title** is how Search offers it, such
   as `Safari City 2026 Munich`, made from the key's own letters so `event(…)` still finds it.

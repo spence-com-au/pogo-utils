@@ -279,6 +279,33 @@ test('the costume judge is a folded substring match on the resolved human name, 
   expect(judged('costume', 'Halloween', pikachu)).toBe(false);
 });
 
+test('a costume is found by its title and by the game master’s name for it, quoted or not', () => {
+  const wearing = (...costume: string[]): Row => ({ ...byForm('PikachuNormal'), costume });
+  const clone = wearing('Copy 2019');
+  const espeon = wearing('Gofest 2024 Sscarf');
+  const champion = wearing('Wcs 2026');
+
+  for (const value of ['clone', 'copy 2019', '"Clone"', '"Copy 2019"']) {
+    expect(judged('costume', value, clone), value).toBe(true);
+    expect(judged('costume', value, espeon), value).toBe(false);
+  }
+
+  for (const value of ['go fest', 'gofest', '"GO Fest 2024 Sscarf"', '"Gofest 2024 Sscarf"']) {
+    expect(judged('costume', value, espeon), value).toBe(true);
+    expect(judged('costume', value, champion), value).toBe(false);
+  }
+
+  for (const value of ['world championships', 'wcs', '"World Championships 2026"', '"Wcs 2026"']) {
+    expect(judged('costume', value, champion), value).toBe(true);
+    expect(judged('costume', value, clone), value).toBe(false);
+  }
+
+  // Part of a title is no whole name, and a costume that could be either of two is unsure by both of its names.
+  expect(judged('costume', '"GO Fest"', espeon)).toBe(false);
+  expect(judged('costume', 'clone', wearing('Copy 2019', 'Holiday 2016'))).toBe(null);
+  expect(judged('costume', 'copy', wearing('Copy 2019', 'Holiday 2016'))).toBe(null);
+});
+
 test('a row with no costume answers `no` to a specific-costume query', () => {
   // A plain Charmander: no costume at all. A specific substring is false, not unsure.
   expect(judged('costume', 'anything', byForm('CharmanderNormal'))).toBe(false);

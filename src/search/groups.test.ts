@@ -60,14 +60,14 @@ test('the Pokémon that agree on every field picked share a card, which counts t
   const parted = cards(['species', 'costume']);
 
   expect(parted).toContain('Pikachu ×1');
-  expect(parted).toContain('Pikachu · Gofest 2026 Cap Red ×1');
+  expect(parted).toContain('Pikachu · GO Fest 2026 Cap Red ×1');
 });
 
 test('an ordinary value says nothing unless the card would say nothing at all', () => {
   expect(cards(['costume'])).toEqual([
     'No costume ×9',
-    'A Halloween 2026 01 ×1',
-    'Gofest 2026 Cap Red ×1',
+    'Halloween 2026 ×1',
+    'GO Fest 2026 Cap Red ×1',
     'November 2018 ×1',
   ]);
 
@@ -220,6 +220,22 @@ test('what the export cannot settle is a group of its own rather than a guess', 
   ]);
 });
 
+test('a costume is headed by its title, and two names with one title are one group', () => {
+  const wearing = (index: number, species: string, costume: string): Row => ({
+    ...row(1),
+    index,
+    species,
+    costume: [costume],
+  });
+  const rows = [
+    wearing(100, 'Pikachu', 'Halloween 2026'),
+    wearing(101, 'Zubat', 'Halloween 2026 01'),
+    wearing(102, 'Venusaur', 'Copy 2019'),
+  ];
+
+  expect(groupsOf(rows, ['costume'], 'count').map(card)).toEqual(['Halloween 2026 ×2', 'Clone ×1']);
+});
+
 test('a group stands where its first Pokémon would, and keeps its Pokémon in that order', () => {
   expect(cards(['species'], 'number').slice(0, 4)).toEqual([
     'Venusaur ×1',
@@ -231,12 +247,7 @@ test('a group stands where its first Pokémon would, and keeps its Pokémon in t
 
   const byCp = groupsOf(ROWS, ['costume'], 'cp');
 
-  expect(byCp.map(card)).toEqual([
-    'No costume ×9',
-    'November 2018 ×1',
-    'Gofest 2026 Cap Red ×1',
-    'A Halloween 2026 01 ×1',
-  ]);
+  expect(byCp.map(card)).toEqual(['No costume ×9', 'November 2018 ×1', 'GO Fest 2026 Cap Red ×1', 'Halloween 2026 ×1']);
   expect(byCp[0]?.rows.map(({ cp }) => cp)).toEqual([3792, 3100, 2100, 1203, 764, 540, 421, 300, 100]);
 });
 
@@ -244,11 +255,11 @@ test('groups the order leaves level go no form, costume or background first, the
   // The Pikachu in a cap is the newer catch, which Pokédex alone would put first.
   expect(cards(['species', 'costume'], 'number').slice(2, 4)).toEqual([
     'Pikachu ×1',
-    'Pikachu · Gofest 2026 Cap Red ×1',
+    'Pikachu · GO Fest 2026 Cap Red ×1',
   ]);
   expect(groupsOf([row(8), row(1)], ['costume'], 'count').map(card)).toEqual([
     'No costume ×1',
-    'Gofest 2026 Cap Red ×1',
+    'GO Fest 2026 Cap Red ×1',
   ]);
 
   // The form is weighed before the background, as the Group list reads them.
@@ -302,13 +313,13 @@ test('Count orders the groups in its place among the keys, either way round', ()
 
   expect(groupsOf(pikachu, ['species', 'costume'], 'number,count').map(card)).toEqual([
     'Charmander ×1',
-    'Pikachu · Gofest 2026 Cap Red ×2',
+    'Pikachu · GO Fest 2026 Cap Red ×2',
     'Pikachu ×1',
   ]);
   expect(groupsOf(pikachu, ['species', 'costume'], 'number,-count').map(card)).toEqual([
     'Charmander ×1',
     'Pikachu ×1',
-    'Pikachu · Gofest 2026 Cap Red ×2',
+    'Pikachu · GO Fest 2026 Cap Red ×2',
   ]);
 });
 
