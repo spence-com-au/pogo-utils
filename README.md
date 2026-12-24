@@ -558,6 +558,15 @@ form at a time, so in the Shiny dex a species with several opens on its switches
 three are marked for the species whole, as the game registers them: Alolan Meowth's entry has a SHINY tile and no other.
 What is not in the game, a shiny that is not out included, cannot be marked and is never missing.
 
+**Import**, beside it, makes them from the game's own Pokédex: `pnpm inventory dex` writes what is registered there to
+[`pokedex.jsonl`](#the-pokédex), and the page reads that file, says how many marks it would add and remove, and stores
+nothing until one of two buttons is pressed. **Match the game** makes the marks what the file says, and **Only add**
+takes none off, for a file older than the marks. Either way a species the file has no line for keeps its marks, so the
+file of a walk run with `--from` and `--to` changes only what it covered. [`src/pokedex/walk.ts`](src/pokedex/walk.ts)
+reads it. A form the walk could not name, or one that could be either of two on the page, as the game's one Hippopotas
+could be the male or the female, changes no shiny mark, and the page names the species to check by hand. A file with a
+line that is not a species is refused whole, by the line's number.
+
 [`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts) for the
 flags and for what there is to mark, and [`src/pokedex/marks.ts`](src/pokedex/marks.ts) keeps the Pokédex marks in
 `localStorage`, one list a hunt, so the site backup carries them and no link does. The PGSharp feed filters and the Live
@@ -753,7 +762,8 @@ as it was. A walk ends by holding the whole record to the counts each tab of the
 `148 / 151` on POKÉMON and `Caught: 80` on the others, and fails naming every region and tab that disagrees, with the
 lines it wrote kept; a region outside `--from` and `--to` that disagrees is one to walk again. It takes `--config`,
 `--serial`, `--user` and `--refresh`, and swipes through a touchscreen it makes on the phone, as `pnpm battle` does.
-Expect a few seconds an entry and more for every form: the whole Pokédex is an overnight run.
+Expect a few seconds an entry and more for every form: the whole Pokédex is an overnight run. **Import** on the site's
+[Pokédex](#pokédex) page then marks what the file has registered.
 
 ### In the browser
 

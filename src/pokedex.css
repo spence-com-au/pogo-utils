@@ -414,8 +414,10 @@ body[data-page='pokedex'] {
     box-shadow: 0 1px 4px rgb(0 0 0 / 10%);
   }
 
+  /* Drawn as nothing rather than taken out, since a live region that comes with its first message goes unannounced. */
   .marking p:empty {
-    display: none;
+    padding: 0;
+    box-shadow: none;
   }
 
   .marking .ghost {
@@ -623,6 +625,30 @@ body[data-page='pokedex'] {
   .controls select:focus-visible {
     outline: 3px solid var(--go-ink);
     outline-offset: 1px;
+  }
+
+  .walk p,
+  .walk h2 {
+    margin: 0;
+  }
+
+  /* What a refused write is said in, which takes back the gap it costs with nothing to say. */
+  .walk p:empty {
+    margin-top: -12px;
+  }
+
+  .ways {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ways li {
+    display: contents;
   }
 
   .chips {
