@@ -150,7 +150,6 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   const read = current(state, known);
   const { query, unshortened } = read;
-  const canCopy = copyable(read);
   const root = layoutOf(state.tree, known);
 
   const typing = useTypeahead({
@@ -170,6 +169,15 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     owned,
   });
 
+  /**
+   * Whether the box holds text that would not read, waiting to be mended while the pills go on being the last search
+   * that did. Nothing is copied or saved until it is mended, cleared or replaced, or the reader would be handed a
+   * search other than the one they typed. Not the refusal alone: a pill edit that would spread the search too far is
+   * refused too, but it wipes `raw`, and there the pills are the search.
+   */
+  const refused = typing.rawError !== null && typing.raw !== '';
+  const canCopy = copyable(read) && !refused;
+
   const copying = useCopy(query);
 
   /**
@@ -182,13 +190,16 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       ...read,
       rawError: typing.rawError,
 
+      /** The refused text, named in the refusal once the box is back to pills and no longer shows it. */
+      unread: refused && !editing ? typing.raw : null,
+
       /** Whether the search fits only with its names read as species, which the line under the box says. */
       asSpecies: readsAsSpecies(state.tree, known),
     },
     typing.closing,
   );
 
-  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, asSpecies } = notes;
+  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, unread, asSpecies } = notes;
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -587,7 +598,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 class="save"
                 aria-label="Save"
                 title="Save this search as a filter"
-                disabled={!keepable || read.error !== null}
+                disabled={!keepable || read.error !== null || refused}
                 onClick={openNaming}
               >
                 {icon(SAVE_ICON)}
@@ -628,6 +639,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
            * above keeps quiet for: the refusal is more useful than a composed string that no longer composes.
            */}
           <p class="broken" role="alert" hidden={error === null && rawError === null}>
+            {/* Not through `ticked`, which would pair a backtick typed in the text with one in the refusal. */}
+            {unread !== null && (
+              <>
+                <code class="unread">{unread}</code> was not read.{' '}
+              </>
+            )}
             {ticked(rawError ?? error ?? '')}
           </p>
 
