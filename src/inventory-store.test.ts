@@ -779,6 +779,70 @@ test('a restore that parses clears what an earlier one said', async () => {
   expect(next.status).toStrictEqual({ state: 'idle' });
 });
 
+test('a kept export is parsed in a Worker, and the rows it answers with land', async () => {
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  const answered = vi.fn();
+  const terminate = vi.fn();
+
+  // The reader's own half as the Worker, which Node runs too, having no document. What passes between the two is cloned
+  // as a browser clones it.
+  vi.stubGlobal(
+    'Worker',
+    class {
+      onmessage?: (event: { data: unknown }) => void;
+      terminate = terminate;
+
+      postMessage(asked: unknown) {
+        answered.mockImplementation((answer: unknown) => this.onmessage?.({ data: structuredClone(answer) }));
+        vi.stubGlobal('postMessage', answered);
+        (globalThis as unknown as Window).onmessage?.(new MessageEvent('message', { data: structuredClone(asked) }));
+      }
+    },
+  );
+
+  mocks.parseSnapshot.mockReset().mockReturnValue({ account: { name: '0xNULL' } });
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+
+  expect(answered).toHaveBeenCalledExactlyOnceWith({ rows: [{ dex: 25 }], trainer: { name: '0xNULL' } });
+  expect(mocks.parseSnapshot, 'once, in the Worker').toHaveBeenCalledExactlyOnceWith('the export');
+  expect(next.rows).toStrictEqual([{ dex: 25 }]);
+  expect(next.trainer).toStrictEqual({ name: '0xNULL' });
+  expect(terminate).toHaveBeenCalledOnce();
+});
+
+test('an export whose Worker fails is parsed on the page, which says why where it does not parse', async () => {
+  const terminate = vi.fn();
+
+  vi.stubGlobal(
+    'Worker',
+    class {
+      onerror = () => {};
+      postMessage = () => this.onerror();
+      terminate = terminate;
+    },
+  );
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(terminate).toHaveBeenCalledOnce();
+
+  mocks.parseSnapshot.mockImplementation(() => {
+    throw new Error('Unexpected token');
+  });
+
+  await store.open(new Blob(['not json']));
+
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Unexpected token' });
+});
+
 test('a browser that refuses storage keeps nothing, and tells only the console', async () => {
   vi.stubGlobal('indexedDB', undefined);
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
