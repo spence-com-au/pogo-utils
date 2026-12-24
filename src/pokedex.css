@@ -1352,7 +1352,7 @@ body[data-page='pokedex'] {
   @media (height <= 480px) {
     .detail {
       @media (width > 560px) {
-        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
       }
     }
 
