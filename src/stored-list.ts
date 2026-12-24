@@ -31,3 +31,18 @@ export function store(key: string, list: readonly unknown[]): boolean {
     return false;
   }
 }
+
+/**
+ * The set a list holds once `value` is put in it if it was missing, or taken out if it was there, written back — or
+ * null when storage refused the write. Read from storage here rather than handed the page's copy, so a toggle after an
+ * import from Settings builds on the list the import wrote instead of writing back the one the page opened with.
+ */
+export function toggle<T>(key: string, keep: (value: unknown) => value is T, value: T): ReadonlySet<T> | null {
+  const next = new Set(load(key, keep));
+
+  if (!next.delete(value)) {
+    next.add(value);
+  }
+
+  return store(key, [...next]) ? next : null;
+}

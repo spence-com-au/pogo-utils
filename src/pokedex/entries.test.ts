@@ -1,27 +1,14 @@
 /**
  * What a Pokédex row says, which is more than a copy of `pokedex.js` in four places: a flag read across a species and
- * every form under it, a shiny weighed only over the released ones, a hunt the nearby feed cannot watch, and a form of
- * a regional variant named by both. Each fails by showing a reader something false rather than by failing to render.
+ * every form under it, a shiny weighed only over the released ones, what of it there is to mark, and a form of a
+ * regional variant named by both. Each fails by showing a reader something false rather than by failing to render.
  */
 
 import { expect, test } from 'vitest';
 
-import {
-  CATEGORIES,
-  ENTRIES,
-  GENERATION_NUMBERS,
-  HUNTS,
-  entryOf,
-  generationOf,
-  heldIn,
-  huntsOf,
-  numbered,
-} from './entries.js';
-import PGSHARP_FILTERS from '../pgsharp/filters.js';
+import { CATEGORIES, ENTRIES, GENERATION_NUMBERS, entryOf, generationOf, numbered } from './entries.js';
 import { GENERATIONS } from '../pokemon/generations.js';
-import POKEMON from '../pokemon/pokedex.js';
 import Pokemon from '../pokemon/pokemon.js';
-import { PALDEA } from '../pokemon/regions.js';
 
 /** One row by the name the page shows. It throws rather than narrowing: a species gone is a precondition gone. */
 function entry(name: string) {
@@ -113,115 +100,63 @@ test('a species is in the game if any part of it is, rather than only if all of 
   expect(entryOf('MIXED', species).released).toBe(true);
 });
 
-test('a hunt can want a species the nearby feed will never turn up, and the row says which', () => {
-  // A hunt wanting a species nothing of which spawns, so the feed filter PGSharp is handed cannot alert on one. A page
-  // that cannot tell this from a live hunt shows a checklist as something it is still watching for.
-  const silent = new Pokemon(903).isLegendary();
-  const live = new Pokemon(904);
-  const hunt = {
-    id: 'wanted',
-    label: 'Wanted',
-    members: new Set([silent, live]),
-    watched: (p: Pokemon) => p.spawns,
-    fillable: (p: Pokemon) => p.released,
-    perForm: false,
-  };
+test('the shiny hunt registers a form at a time, and the others the species whole', () => {
+  const { slots } = entryOf('SPECIES', new Pokemon(910).addRegion('Galarian'));
 
-  expect(silent.spawns).toBe(false);
-  expect(huntsOf([silent], [hunt])).toEqual([{ id: 'wanted', watched: false }]);
-  expect(huntsOf([live], [hunt])).toEqual([{ id: 'wanted', watched: true }]);
+  // The species is a slot of its own beside its regional variant, as Meowth is beside the Alolan and Galarian ones.
+  expect(slots.shiny).toEqual([
+    { key: '910', name: 'Species', spawns: true },
+    { key: '910/Galarian', name: 'Galarian Species', spawns: true },
+  ]);
 
-  // A hunt the row is not on is left out rather than carried as `false`, because the page reads the array itself —
-  // carrying all four would file every species under every list with nothing to say it was not wanted.
-  expect(huntsOf([new Pokemon(905)], [hunt])).toEqual([]);
-  expect(HUNTS.map(({ id }) => id)).toEqual(['shiny', 'xxl', 'xxs', 'perfect']);
-});
-
-test('a hunt is watched where any member it wants is, not where every one of them is', () => {
-  // A made-up hunt wanting both parts of one row and watching only the species, since the real lists reach this split
-  // only while one of them happens to want a form the nearby feed cannot alert on beside one it can. Under `every` the
-  // row would call the hunt dead while the nearby feed was alerting on the part it does watch, which on the page is a
-  // checklist shown as finished.
-  const species = POKEMON.TAUROS;
-  const variant = species.region(PALDEA);
-  const hunt = {
-    id: 'split',
-    label: 'Split',
-    members: new Set([species, variant]),
-    watched: (p: Pokemon) => p === species,
-    fillable: (p: Pokemon) => p.released,
-    perForm: false,
-  };
-
-  expect(huntsOf([species, variant], [hunt])).toEqual([{ id: 'split', watched: true }]);
-});
-
-/** A hunt over exactly these members, filled by whatever is in the game. */
-const huntOf = (members: Pokemon[], over: { perForm?: boolean; fillable?: (p: Pokemon) => boolean } = {}) => ({
-  id: 'held',
-  label: 'Held',
-  members: new Set(members),
-  watched: () => true,
-  fillable: (p: Pokemon) => p.released,
-  perForm: false,
-  ...over,
-});
-
-test('a hunt that lists a species bare wants every form of it, and one form listed leaves the rest held', () => {
-  const species = new Pokemon(910).addForms('RED', 'BLUE');
-  const [red] = species.forms('RED', 'BLUE');
-
-  expect(heldIn(species, huntOf([species]))).toBe(false);
-  expect(heldIn(species, huntOf([red as Pokemon]))).toBe(true);
-  expect(heldIn(species, huntOf([]))).toBe(true);
-});
-
-test('a regional variant carries its species’ answer unless the hunt is written a form at a time', () => {
-  const species = new Pokemon(911).addRegion('GALARIAN');
-  const regional = species.region('GALARIAN');
-
-  // One entry per species: the bare species stands for the regional variant too, so nothing of it is left held.
-  expect(heldIn(species, huntOf([species]))).toBe(false);
-
-  // Per form: the variant is a slot of its own and the list did not name it, so the species is held through it.
-  expect(heldIn(species, huntOf([species], { perForm: true }))).toBe(true);
-  expect(heldIn(species, huntOf([species, regional], { perForm: true }))).toBe(false);
-  expect(heldIn(species, huntOf([regional], { perForm: true }))).toBe(true);
-});
-
-test('a slot the hunt cannot fill does not hold the species, however the list reads', () => {
-  const species = new Pokemon(912).addForms('OUT', 'IN');
-  const [out, inGame] = species.forms('OUT', 'IN');
-
-  out?.isNotReleased();
-
-  // Only the form that is out is unwanted, and an unreleased form cannot be registered, so the species is not held.
-  expect(heldIn(species, huntOf([inGame as Pokemon]))).toBe(false);
-  expect(heldIn(species, huntOf([out as Pokemon]))).toBe(true);
-
-  // A fillable that asks for more than being released, as the shiny hunt's does.
-  const plain = new Pokemon(913).isNotShinyEligible();
-
-  expect(heldIn(plain, huntOf([], { fillable: (p) => p.released && p.shinyEligible }))).toBe(false);
-  expect(heldIn(plain, huntOf([]))).toBe(true);
-});
-
-test('a hunt is watched for exactly the species the feed filter built from its list carries', () => {
-  // The page's `watched` and the feed filter are two readings of one narrowing, and checking `watched` against itself
-  // cannot see them drift: a filter added to `WILD_SPAWN_FILTERS` would change the feed filter and leave the page's
-  // counts describing the old one. So each hunt is checked against the feed filter it stands for, compared by dex
-  // number since that is all the feed filter keeps.
-  const feeds: Record<string, string> = { shiny: 'Shiny Hunting', xxl: 'XXL', xxs: 'XXS', perfect: '100%' };
-  const dexes = (pokemon: Iterable<unknown>) => [...new Set([...pokemon].map(Number))].sort((one, two) => one - two);
-
-  expect(Object.keys(feeds)).toEqual(HUNTS.map(({ id }) => id));
-
-  for (const { id, members, watched } of HUNTS) {
-    const feed = PGSHARP_FILTERS.find(({ name }) => name === feeds[id]);
-
-    // A hunt whose species are all caught has no feed filter, and then it must watch for nothing too.
-    expect(dexes([...members].filter(watched)), id).toEqual(dexes(feed?.pokemons ?? []));
+  for (const whole of [slots.xxl, slots.xxs, slots.perfect]) {
+    expect(whole).toEqual([{ key: '910', name: 'Species', spawns: true }]);
   }
+});
+
+test('a species declared as forms is those forms, with no plain one beside them to mark', () => {
+  const keys = (species: Pokemon) => entryOf('SPECIES', species).slots.shiny.map(({ key }) => key);
+
+  expect(keys(new Pokemon(911).addForms('RED', 'BLUE'))).toEqual(['911/RED', '911/BLUE']);
+
+  // Paldean Tauros is its three breeds, and Tauros is still itself.
+  expect(keys(new Pokemon(912).withRegion('Paldean').addForms('AQUA', 'BLAZE'))).toEqual([
+    '912',
+    '912/Paldean/AQUA',
+    '912/Paldean/BLAZE',
+  ]);
+});
+
+test('what nobody can register is not a slot, so it is never missing', () => {
+  const species = new Pokemon(913).addForms('OUT', 'DULL', 'IN');
+
+  species.form('OUT').isNotReleased();
+  species.form('DULL').isNotShinyEligible();
+
+  const { slots } = entryOf('SPECIES', species);
+
+  expect(slots.shiny.map(({ key }) => key)).toEqual(['913/IN']);
+  expect(slots.xxl.map(({ key }) => key)).toEqual(['913']);
+
+  // Nothing at all for a species with no part of it in the game, whatever shiny it is declared with.
+  expect(entryOf('SPECIES', new Pokemon(914).isNotReleased()).slots).toEqual({
+    shiny: [],
+    xxl: [],
+    xxs: [],
+    perfect: [],
+  });
+});
+
+test('a slot spawns where the wild turns up what it stands for', () => {
+  const species = new Pokemon(915).isLegendary().addRegion('Alolan');
+
+  species.region('Alolan').doesSpawn();
+
+  const { slots } = entryOf('SPECIES', species);
+
+  // The shiny slots answer for one form each, and the species whole for any form of it.
+  expect(slots.shiny.map(({ spawns }) => spawns)).toEqual([false, true]);
+  expect(slots.xxl.map(({ spawns }) => spawns)).toEqual([true]);
 });
 
 test('a form of a regional variant is named by both, so it is not read as a form of the species', () => {

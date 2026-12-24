@@ -1,8 +1,8 @@
 /**
  * The Pokédex, drawn after the one in Pokémon GO: a sky-blue ground under a region's card, its count and the counts of
  * the four hunt modes, a grid of glassy tiles holding a picture and a number, and the bar that floats over the foot
- * with the mode tabs and the round search, clear and regions buttons. The shiny mode turns all of it gold, as the game
- * does.
+ * with the marking row, the mode tabs and the round search, clear and regions buttons. The shiny mode turns all of it
+ * gold, as the game does.
  *
  * Shares the colour tokens in theme.css and the tab bar in nav.css with the other pages; everything below is this
  * page's own.
@@ -121,6 +121,13 @@ body[data-page='pokedex'] {
 
   .dexroot {
     color: var(--go-ink);
+  }
+
+  /* The height of the bar floating over the foot of the screen, which a hunt's grid adds the marking row to. */
+  --bar: 180px;
+
+  &:has(.marking) {
+    --bar: 230px;
   }
 
   /**
@@ -266,7 +273,7 @@ body[data-page='pokedex'] {
      * Room kept below a tile scrolled into view — by the keyboard, by the entry's arrows or by the focus coming back
      * as it closes — so it stops clear of the bar floating over the foot of the screen rather than under it.
      */
-    scroll-margin-bottom: 180px;
+    scroll-margin-bottom: var(--bar);
   }
 
   .tile:hover {
@@ -309,6 +316,31 @@ body[data-page='pokedex'] {
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     line-height: 1;
+  }
+
+  /* Drawn on an empty tile only while marking, faint enough that the ones marked still stand out from it. */
+  .tile.empty .sprite {
+    filter: grayscale(1);
+    opacity: 0.35;
+  }
+
+  .tile:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  /* How many of a species' shiny forms are marked, in the corner across from the tick. */
+  .tile .forms {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-start: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--pill);
+    color: var(--pill-ink);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
   /* The caught tick over a tile's far top corner: the PGSharp export says the reader owns this species. */
@@ -359,6 +391,35 @@ body[data-page='pokedex'] {
   }
 
   .dexbar > * {
+    pointer-events: auto;
+  }
+
+  /* The switch into marking, at the far end over the tabs, and beside it what a press on a tile then does. */
+  .marking {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .marking p {
+    margin: 0;
+    padding: 8px 16px;
+    border-radius: 16px;
+    background: var(--card);
+    color: var(--go-ink);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 10%);
+  }
+
+  .marking p:empty {
+    display: none;
+  }
+
+  .marking .ghost {
+    flex: 0 0 auto;
     pointer-events: auto;
   }
 
@@ -985,15 +1046,20 @@ body[data-page='pokedex'] {
     font-weight: 600;
   }
 
-  .facts ul.hunts {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .facts .note {
+    margin: 8px 0 0;
+    font-weight: 400;
   }
 
-  .hunts .unwatched .note {
+  .detail .unsaved {
+    margin: 8px 0 0;
     color: var(--go-ink);
-    font-weight: 400;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .detail .unsaved:empty {
+    display: none;
   }
 
   .links {
@@ -1008,7 +1074,8 @@ body[data-page='pokedex'] {
     padding: 0 18px 8px;
   }
 
-  .variants h3 {
+  .variants h3,
+  .sheet [role='group'] > h2 {
     margin: 18px 0 8px;
     color: var(--go-deep);
     font-size: 12px;
@@ -1053,11 +1120,6 @@ body[data-page='pokedex'] {
 
   .variants tr.unreleased th {
     color: var(--muted);
-  }
-
-  .variants td.hunts {
-    color: var(--muted);
-    white-space: normal;
   }
 
   .mark.yes {
@@ -1200,7 +1262,7 @@ body[data-page='pokedex'] {
    */
 
   footer {
-    padding-bottom: 190px;
+    padding-bottom: calc(var(--bar) + 10px);
     color: var(--go-ink);
   }
 }

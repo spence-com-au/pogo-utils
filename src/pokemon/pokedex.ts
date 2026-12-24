@@ -2,12 +2,8 @@ import Pokemon from './pokemon.js';
 import { ALOLA, GALAR, HISUI, PALDEA } from './regions.js';
 
 /**
- * The National Pokédex — every species as a constant naming it. PGSharp stores a species as its dex number, which says
- * nothing on its own, so the hunt lists are written with these instead: `POKEMON.PANPOUR` reads as the species it is,
- * and a misspelling is a name the table does not define rather than a number nothing checks.
- *
- * The whole dex is here rather than only the species in use, so a hunt list can name any of them. A constant is its
- * English name uppercased, with punctuation dropped or turned into an underscore, which keeps all 1025 distinct.
+ * The National Pokédex — every species as a constant naming it. A constant is its English name uppercased, with
+ * punctuation dropped or turned into an underscore, which keeps all 1025 distinct.
  *
  * A species carries the forms and regional variants it comes in on its own entry, so everything about it is in one
  * place.
