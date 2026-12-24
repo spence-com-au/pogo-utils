@@ -1,7 +1,7 @@
 /** The flags of a script that does one thing and has no commands to read. */
 
 import { said } from '../../errors.ts';
-import { usageOf } from './usage.mts';
+import { refuse, usageOf } from './usage.mts';
 import { parseArgs } from 'node:util';
 
 /**
@@ -17,8 +17,7 @@ export function flagsOf(url: string, flags: readonly string[] = []): ReadonlySet
   try {
     given = new Set(Object.keys(parseArgs({ options }).values));
   } catch (error) {
-    console.error(`${usage}\n\n${said(error)}`);
-    process.exit(1);
+    return refuse(usage, said(error));
   }
 
   if (given.has('help')) {
