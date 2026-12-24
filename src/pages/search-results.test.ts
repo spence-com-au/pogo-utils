@@ -1,9 +1,10 @@
 /**
  * Which rows of cards the results grid draws for where it sits against the window: the rows in view and a few past
- * each edge, and never none while it has a row, since a grid drawing no card has none to measure itself by.
+ * each edge, and never none while it has a row, since a grid drawing no card has none to measure itself by. And that
+ * measuring what it drew comes to an end, whatever heights its cards have.
  */
 
-import { linesInView } from './search-results.js';
+import { linesInView, nextLines } from './search-results.js';
 import { expect, test } from 'vitest';
 
 /** A window 900 pixels high over a grid of 1,000 rows 250 pixels apart. */
@@ -25,4 +26,53 @@ test('draws the last row of a grid far above the window, and of one a new search
 
 test('draws nothing of a grid with no rows', () => {
   expect(at(0, 0)).toEqual({ first: 0, last: 0 });
+});
+
+/**
+ * Follows a grid of 3,000 cards in three columns, `top` from the top of the window, from the measurement a scroll
+ * starts to the one that changes nothing, `heightAt` saying how tall each row is. Gives up after 100.
+ */
+function settled(top: number, heightAt: (row: number) => number, from: number) {
+  let view = { ...linesInView(top, 900, from, 1000), height: from, columns: 3 };
+  let least = 0;
+
+  for (let turn = 0; turn < 100; turn++) {
+    const rows = Array.from({ length: view.last - view.first }, (_, index) => heightAt(view.first + index));
+    const next = nextLines(view, { height: Math.max(...rows), columns: 3 }, least, top, 900, 3000);
+
+    if (next === view) {
+      return view;
+    }
+
+    least = next.height;
+    view = next;
+  }
+
+  return null;
+}
+
+test('settles where the cards differ in height, wherever the window is', () => {
+  // Runs of short and tall rows longer than a grid draws at once. Far enough down, counting rows at either height draws
+  // a run of the other, which a grid that took what it last measured would go on swapping between.
+  const uneven = (row: number) => (Math.floor(row / 24) % 2 === 0 ? 202 : 222);
+  const tops = Array.from({ length: 400 }, (_, index) => -500 * index);
+
+  expect(tops.filter((top) => settled(top, uneven, 202) === null)).toEqual([]);
+  expect(tops.filter((top) => settled(top, uneven, 222) === null)).toEqual([]);
+});
+
+test('counts rows shorter again once a scroll or a resize finds them so', () => {
+  expect(settled(-25_000, () => 202, 222)).toEqual({ first: 119, last: 133, height: 202, columns: 3 });
+});
+
+test('keeps the height and the columns it had where the page cannot tell', () => {
+  const was = { first: 0, last: 8, height: 250, columns: 2 };
+
+  expect(nextLines(was, { height: 0, columns: 0 }, 0, 100, 900, 3000)).toBe(was);
+});
+
+test('waits for a card to measure', () => {
+  const was = { first: 0, last: 8, height: 0, columns: 3 };
+
+  expect(nextLines(was, { height: 0, columns: 2 }, 0, 100, 900, 3000)).toBe(was);
 });

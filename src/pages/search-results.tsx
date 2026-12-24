@@ -1,9 +1,9 @@
 /**
- * The reader's own Pokémon the search finds, drawn under the query as cards in a grid of three (two on a phone), the
- * way the game's storage screen lays them out: CP over the picture with the status marks in the corners round it, then
- * the name, the costume and the moves. Read from the PGSharp export the 📱 panel holds, so nothing shows until one is
- * read or opened there. A search the export cannot settle for every Pokémon draws no cards at all, only the pills it
- * could not check, as `results.ts` says why.
+ * The reader's own Pokémon the search finds, drawn under the query as cards in a grid of three (two on a phone, fewer
+ * for large text), the way the game's storage screen lays them out: CP over the picture with the status marks in the
+ * corners round it, then the name, the costume and the moves. Read from the PGSharp export the 📱 panel holds, so
+ * nothing shows until one is read or opened there. A search the export cannot settle for every Pokémon draws no cards
+ * at all, only the pills it could not check, as `results.ts` says why.
  *
  * **Only the cards in view are drawn.** An account holds thousands of Pokémon, and every pill pressed judges them all
  * again, so a grid that drew each one would rebuild thousands of cards a press. Every card is the same height, which
@@ -252,14 +252,18 @@ function Card({
 }
 
 /**
- * Which rows of cards are near the window, how tall a row is with the gap under it, and how many columns the grid is
- * laying out at the current width — read off the stylesheet, since the breakpoint drops from three to two on a phone.
+ * How tall a row of cards is with the gap under it, and how many columns the grid is laying out at the current width —
+ * read off the stylesheet, which drops them from three to two on a phone, and to fewer where the text is large.
  */
-interface Lines {
-  first: number;
-  last: number;
+interface Shape {
   height: number;
   columns: number;
+}
+
+/** Which rows of cards are near the window, by the shape the grid had when they were worked out. */
+interface Lines extends Shape {
+  first: number;
+  last: number;
 }
 
 /**
@@ -275,15 +279,41 @@ export function linesInView(top: number, tall: number, height: number, lines: nu
 }
 
 /**
- * How tall a shown grid's row is, the gap under it included, and how many columns it lays out, read off the page.
- * Either is 0 when the page cannot tell: the height while no card is drawn.
+ * What a grid of `count` cards draws next: the rows near the window by its `shape` on the page, in which anything the
+ * page could not tell is as it `was`. A row counts as `least` tall or more.
+ *
+ * The stylesheet means every card to be one height, but the grid can measure only the cards it draws, and which those
+ * are hangs on the height it counts. Where two differed, a short one would draw a tall one and that the short one
+ * again, each following the last before the browser could do anything else, and the page would never answer again. So
+ * measuring what a measurement drew passes the height it counted as `least`, and the height can only grow until it
+ * settles.
  */
-function shapeOf(list: HTMLElement) {
-  const one = list.querySelector('li');
+export function nextLines(was: Lines, shape: Shape, least: number, top: number, tall: number, count: number): Lines {
+  const height = Math.max(shape.height || was.height, least);
+  const columns = shape.columns || was.columns;
+
+  if (height === 0) {
+    return was;
+  }
+
+  const { first, last } = linesInView(top, tall, height, Math.ceil(count / columns));
+
+  return was.first === first && was.last === last && was.height === height && was.columns === columns
+    ? was
+    : { first, last, height, columns };
+}
+
+/**
+ * How tall a shown grid's row is, the gap under it included, and how many columns it lays out, read off the page. The
+ * height is the tallest drawn card's. Either is 0 when the page cannot tell: the height while no card is drawn.
+ */
+function shapeOf(list: HTMLElement): Shape {
+  const cards = [...list.querySelectorAll<HTMLElement>('.slot')];
   const style = getComputedStyle(list);
 
   return {
-    height: one === null ? 0 : one.offsetHeight + (parseFloat(style.rowGap) || 0),
+    height:
+      cards.length === 0 ? 0 : Math.max(...cards.map((card) => card.offsetHeight)) + (parseFloat(style.rowGap) || 0),
     columns: style.gridTemplateColumns.split(/\s+/).filter(Boolean).length,
   };
 }
@@ -314,40 +344,28 @@ function Grid<T>({
   const [view, setView] = useState<Lines>({ first: 0, last: FIRST_ROWS, height: 0, columns: COLUMNS });
   const lines = Math.ceil(items.length / view.columns);
 
-  useLayoutEffect(() => {
+  const measure = (least: number) => {
     const list = listRef.current;
 
     if (list === null || hidden) {
       return;
     }
 
+    const shape = shapeOf(list);
+    const { top } = list.getBoundingClientRect();
+
+    setView((was) => nextLines(was, shape, least, top, innerHeight, items.length));
+  };
+
+  useLayoutEffect(() => {
     let frame = 0;
-
-    const measure = () => {
-      const shape = shapeOf(list);
-      const columns = shape.columns || view.columns;
-      const height = shape.height || view.height;
-
-      if (height === 0) {
-        return;
-      }
-
-      const colLines = Math.ceil(items.length / columns);
-      const { first, last } = linesInView(list.getBoundingClientRect().top, innerHeight, height, colLines);
-
-      setView((was) =>
-        was.first === first && was.last === last && was.height === height && was.columns === columns
-          ? was
-          : { first, last, height, columns },
-      );
-    };
 
     const later = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
+      frame = requestAnimationFrame(() => measure(0));
     };
 
-    measure();
+    measure(0);
     addEventListener('scroll', later, { passive: true });
     addEventListener('resize', later);
 
@@ -356,7 +374,10 @@ function Grid<T>({
       removeEventListener('scroll', later);
       removeEventListener('resize', later);
     };
-  }, [items, lines, view.height, view.columns, hidden]);
+  }, [items, hidden]);
+
+  // The cards a new height or number of columns draws can be taller than those it was measured from.
+  useLayoutEffect(() => measure(view.height), [view.height, view.columns]);
 
   const start = Math.min(view.first, Math.max(0, lines - 1));
   const end = Math.min(lines, Math.max(start + 1, view.last));
