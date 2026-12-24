@@ -55,8 +55,11 @@ test('a Regional still spawns where the four rarity markers stop it', () => {
   expect(new Pokemon(999).isBaby().spawns).toBe(false);
   expect(new Pokemon(999).isUltraBeast().spawns).toBe(false);
 
-  // Meltan is the Mythical the wild does turn up, which it says by putting spawning back afterwards.
+  // Meltan is the Mythical the wild does turn up, which it says for itself. `pokedex.ts` marks a class only after every
+  // entry is declared, so what an entry says of spawning has to hold whichever of the two came first.
   expect([POKEMON.MELTAN.mythical, POKEMON.MELTAN.spawns]).toEqual([true, true]);
+  expect(new Pokemon(999).doesSpawn().isMythical().spawns).toBe(true);
+  expect(new Pokemon(999).isMythical().doesSpawn().spawns).toBe(true);
 });
 
 test('a regional variant keeps its species’ Regional flag unless it hands it back', () => {
@@ -262,6 +265,21 @@ test('a marker after addForms reaches every form it declared', () => {
   expect(species.forms('ONE', 'TWO', 'THREE').map((form) => form.released)).toEqual([false, false, false]);
   expect(species.forms('ONE', 'TWO', 'THREE').map((form) => form.shinyEligible)).toEqual([true, true, true]);
   expect(species.released).toBe(true);
+});
+
+/**
+ * How `pokedex.ts` marks what is vended, after every entry has moved its cursor on: the marker reaches the species and
+ * its forms, one nested under another included, and stops at a regional variant, which is released apart from it.
+ */
+test('a marker after inEveryForm reaches the species and its forms, and not its regional variants', () => {
+  const species = new Pokemon(SPARE).addRegion('Hisuian').withForm('OUTER').addForm('INNER');
+
+  species.inEveryForm().isNotReleased();
+
+  expect([species, species.form('OUTER'), species.form('OUTER').form('INNER')].map(({ released }) => released)).toEqual(
+    [false, false, false],
+  );
+  expect(species.region('Hisuian').released).toBe(true);
 });
 
 /** Freezing seals the variants too, so a builder reached through `form` or `region` throws as the species' own does. */

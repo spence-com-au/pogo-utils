@@ -6,8 +6,8 @@
  * applies to: every `is…`/`does…` marker lands on whatever was declared last, which is the species until a form or
  * region is named. These are properties of the form rather than the species, a species being able to have a shiny
  * where its regional variant does not, and undeclared reads as eligible. A Legendary, Mythical, Baby or Ultra Beast is
- * one the wild never turns up, so those four stop it spawning too — Meltan the lone Mythical that does, saying
- * `doesSpawn` after to put it back. A Regional still spawns, only somewhere particular, so it leaves spawning alone.
+ * one the wild never turns up, so one of those four spawns only where it says `doesSpawn`, as Meltan does, the lone
+ * Mythical that spawns. A Regional still spawns, only somewhere particular, so it leaves spawning alone.
  *
  * The **target** is what a new form or region hangs off. `addForm`, `addForms`, `addRegion` and `addRegions` declare
  * peers at the current target and leave it there, so listing several is listing siblings; `withForm` and `withRegion`
@@ -27,7 +27,9 @@ export default class Pokemon {
 
   #released = true;
   #shinyEligible = true;
-  #spawns = true;
+
+  /** What `doesSpawn` or `doesNotSpawn` said, and null where neither did, which leaves it to the rarity markers. */
+  #spawns: boolean | null = null;
 
   #baby = false;
   #legendary = false;
@@ -141,27 +143,24 @@ export default class Pokemon {
     });
   }
 
-  /** Hatched from an egg and never met in the wild, so it stops spawning too. */
+  /** Hatched from an egg and never met in the wild, so it does not spawn unless it says so. */
   isBaby() {
     return this.#mark((variant) => {
       variant.#baby = true;
-      variant.#spawns = false;
     });
   }
 
-  /** The wild never turns one up, so it stops spawning too. */
+  /** The wild never turns one up, so it does not spawn unless it says so, as the lake guardians do. */
   isLegendary() {
     return this.#mark((variant) => {
       variant.#legendary = true;
-      variant.#spawns = false;
     });
   }
 
-  /** The same, Meltan being the one that spawns anyway and saying `doesSpawn` after to put it back. */
+  /** The same, Meltan being the one that says so. */
   isMythical() {
     return this.#mark((variant) => {
       variant.#mythical = true;
-      variant.#spawns = false;
     });
   }
 
@@ -179,12 +178,20 @@ export default class Pokemon {
     });
   }
 
-  /** The wild never turns one up, so it stops spawning too. */
+  /** The wild never turns one up, so it does not spawn unless it says so. */
   isUltraBeast() {
     return this.#mark((variant) => {
       variant.#ultraBeast = true;
-      variant.#spawns = false;
     });
+  }
+
+  /**
+   * Puts the cursor on this one and every form under it, so the marker after it is true of them all. Its regional
+   * variants are left out, each being asked for by its own `region`.
+   */
+  inEveryForm() {
+    this.#declared = this.#withForms();
+    return this;
   }
 
   /** Names this species for the errors below, from the constant it is bound to, and renames its forms with it. */
@@ -271,6 +278,17 @@ export default class Pokemon {
     ];
   }
 
+  /**
+   * This species and each of its regional variants, the species itself under no region: the parts of it that are
+   * released, and get a shiny, apart from one another.
+   */
+  get parts() {
+    return [
+      { region: null, pokemon: this as Pokemon },
+      ...[...this.#regions].map(([region, pokemon]) => ({ region, pokemon })),
+    ];
+  }
+
   get baby() {
     return this.#baby;
   }
@@ -297,11 +315,15 @@ export default class Pokemon {
   }
 
   get spawns() {
-    return this.#spawns;
+    return this.#spawns ?? !(this.#baby || this.#legendary || this.#mythical || this.#ultraBeast);
   }
 
   get ultraBeast() {
     return this.#ultraBeast;
+  }
+
+  #withForms(): Pokemon[] {
+    return [this, ...[...this.#forms.values()].flatMap((form) => form.#withForms())];
   }
 
   /** Refuse a mutation once frozen, naming the species so a stray call is easy to trace. */

@@ -1,43 +1,40 @@
 import { expect, test } from 'vitest';
 
-import { type PokemonClass } from '../core/game-master.mts';
+import { classesOf, type PokemonClass } from '../core/game-master.mts';
 import { siteGameMaster } from '../testing/game-master.mts';
+import CLASSES from './classes.json' with { type: 'json' };
 import POKEMON from './pokedex.ts';
 
 /**
- * The site's game master rather than the tests' copy in `testing/game-master.mts`: the point is to fail when upstream
- * moves a species' class and the hand-kept flags in `pokedex.ts` do not follow.
+ * The site's game master rather than the tests' copy in `testing/game-master.mts`: the classes are vended from it, so
+ * they are held to the file they came from, which a re-vend writes together with them.
  */
 const DATA = siteGameMaster();
 
-/** The classes each species' forms carry, by dex number, null standing for none. */
-const GROUPED = new Map<number, Set<PokemonClass | null>>();
-
-for (const form of DATA.forms) {
-  GROUPED.set(form.dex, (GROUPED.get(form.dex) ?? new Set()).add(form.pokemonClass ?? null));
-}
-
-/** Each species' class, which the first test holds to one per species. */
-const CLASSES = new Map([...GROUPED].map(([dex, found]) => [dex, [...found][0] ?? null]));
-
 test('every form of a species has the same class', () => {
-  expect([...GROUPED].filter(([, found]) => found.size > 1).map(([dex]) => dex)).toEqual([]);
+  const grouped = new Map<number, Set<PokemonClass | null>>();
+
+  for (const form of DATA.forms) {
+    grouped.set(form.dex, (grouped.get(form.dex) ?? new Set()).add(form.pokemonClass ?? null));
+  }
+
+  expect([...grouped].filter(([, found]) => found.size > 1).map(([dex]) => dex)).toEqual([]);
 });
 
-test('the Legendary, Mythical and Ultra Beast flags are the game master’s', () => {
-  const flagged = (pokemon: (typeof POKEMON)[keyof typeof POKEMON]): PokemonClass | null =>
-    pokemon.legendary ? 'legendary' : pokemon.mythical ? 'mythical' : pokemon.ultraBeast ? 'ultraBeast' : null;
-
-  // A species the game master does not list yet has nothing to be held to.
-  const disagree = Object.entries(POKEMON)
-    .filter(([, pokemon]) => CLASSES.has(pokemon.dex) && flagged(pokemon) !== CLASSES.get(pokemon.dex))
-    .map(([name, pokemon]) => `${name}: ${flagged(pokemon)} in pokedex.ts, ${CLASSES.get(pokemon.dex)} upstream`);
-
-  expect(disagree).toEqual([]);
+test('the classes are the vended game master’s', () => {
+  // Written by the same script, so apart they are a hand edit or half a re-vend, and `pnpm vend:game-master` mends it.
+  expect(CLASSES).toEqual(classesOf(DATA.forms));
 });
 
-test('the game master gives classes at all', () => {
-  // None at all would be the field renamed or moved upstream, which would pass the test above only for the species
-  // nobody flagged. Mewtwo, Mew and Nihilego, one of each.
-  expect([CLASSES.get(150), CLASSES.get(151), CLASSES.get(793)]).toEqual(['legendary', 'mythical', 'ultraBeast']);
+test('a species’ class reaches it, its forms and its regional variants', () => {
+  // One of each class, and one of none.
+  expect([POKEMON.MEWTWO.legendary, POKEMON.MEW.mythical, POKEMON.NIHILEGO.ultraBeast]).toEqual([true, true, true]);
+  expect([POKEMON.PIKACHU.legendary, POKEMON.PIKACHU.mythical, POKEMON.PIKACHU.ultraBeast]).toEqual([
+    false,
+    false,
+    false,
+  ]);
+
+  expect(POKEMON.DEOXYS.form('SPEED').mythical).toBe(true);
+  expect(POKEMON.ARTICUNO.region('Galarian').legendary).toBe(true);
 });

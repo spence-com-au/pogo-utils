@@ -219,6 +219,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
 
 ## Pokédex and game data
 
+- **Availability:** Whether a species or regional variant is released, and whether it has a shiny. Vended.
 - **Dex number:** A species' National Pokédex number.
 - **Unknown Pokémon:** One of a species, or with a move, the bundled game data does not know yet. Search sets it aside
   rather than judge it.

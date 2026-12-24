@@ -13,9 +13,9 @@
  * refusing: a move read off the screen is matched against its form's pool.
  *
  * It writes `src/pokemon/evolutions.json` and `src/pokemon/lines.json` from the same forms as well, which is all the
- * Search page needs of them before it has the game master, and runs `vend-silhouettes.mts` when their icons no longer
- * match `data/silhouettes.json`, the outlines the battle tool reads a party card against in a page. Only then, since
- * that downloads every form icon.
+ * Search page needs of them before it has the game master, and `src/pokemon/classes.json`, which `pokedex.ts` marks its
+ * species from, and runs `vend-silhouettes.mts` when their icons no longer match `data/silhouettes.json`, the outlines
+ * the battle tool reads a party card against in a page. Only then, since that downloads every form icon.
  *
  * And it keeps `PICTURES` holding a copy of every background picture the game master names that `pogo_assets` holds,
  * downloading only the ones whose blob in the listing has moved, so the directory is a function of upstream as well.
@@ -28,16 +28,16 @@
  * Usage, from the repository root:
  *
  *   pnpm vend:game-master
- *     Download the game master and write `data/game-master.json`, `src/pokemon/evolutions.json`,
- *     `src/pokemon/lines.json` and the pictures of the backgrounds, and the silhouettes where the form icons have
- *     changed.
+ *     Download the game master and write `data/game-master.json`, `src/pokemon/classes.json`,
+ *     `src/pokemon/evolutions.json`, `src/pokemon/lines.json` and the pictures of the backgrounds, and the
+ *     silhouettes where the form icons have changed.
  *
  * `--help` prints this.
  */
 
 import { GAME_MASTER, PICTURES, SILHOUETTES } from '../src/generated.ts';
 import { fetchOk } from '../src/core/fetch-ok.mts';
-import { familiesOf, linesOf } from '../src/core/game-master.mts';
+import { classesOf, familiesOf, linesOf } from '../src/core/game-master.mts';
 import { vendPictures } from '../src/core/node/backgrounds.mts';
 import { backgroundBlobs, loadGameData } from '../src/core/node/download.mts';
 import { flagsOf } from '../src/core/node/flags.mts';
@@ -76,6 +76,16 @@ if (data.profileBackgrounds.length === 0) {
   throw new Error('the game master gives no background `cardTreatment: CROP_BLEED`');
 }
 
+// Nor is a class with no species in it, which would leave every one of them ordinary on the Pokédex page and spawning
+// in the wild to the feed filters.
+const classes = classesOf(data.forms);
+
+for (const [name, species] of Object.entries(classes)) {
+  if (species.length === 0) {
+    throw new Error(`the game master gives no species the class ${name}`);
+  }
+}
+
 // Formatted here rather than by a `prettier --write` chained after this in `package.json`, so that running the script
 // on its own cannot leave the tree failing `lint:prettier` — and through Prettier's own config resolution rather than a
 // width written down twice, which is also what keeps the 30,000-line diff of a re-vend readable.
@@ -94,6 +104,11 @@ writeFileSync(
   FAMILIES,
   await prettier.format(JSON.stringify(familiesOf(data.forms)), { ...options, filepath: FAMILIES }),
 );
+
+// Each species' class, for `pokedex.ts` to mark it by without the game master fetched.
+const CLASSES = 'src/pokemon/classes.json';
+
+writeFileSync(CLASSES, await prettier.format(JSON.stringify(classes), { ...options, filepath: CLASSES }));
 
 // The lines of the few families a regional form splits. They are inlined, as the families are, because Copy works with
 // no game master fetched and has to know which `family(…)` finds less than the game's `+`.

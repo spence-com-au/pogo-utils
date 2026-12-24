@@ -395,6 +395,16 @@ export function familiesOf(forms: readonly Pick<Form, 'dex' | 'family'>[]): numb
     .sort((one, two) => (one[0] ?? 0) - (two[0] ?? 0));
 }
 
+/** The species of each class, as dex numbers in order. Every form of a species shares its class. */
+export function classesOf(forms: readonly Pick<Form, 'dex' | 'pokemonClass'>[]): Record<PokemonClass, number[]> {
+  const inClass = (wanted: PokemonClass) =>
+    [...new Set(forms.filter(({ pokemonClass }) => pokemonClass === wanted).map(({ dex }) => dex))].sort(
+      (one, two) => one - two,
+    );
+
+  return { legendary: inClass('legendary'), mythical: inClass('mythical'), ultraBeast: inClass('ultraBeast') };
+}
+
 /**
  * A species and the region its forms are from, as `VARIANT_REGIONS` names it, or null for its forms from none: Galarian
  * Mr. Mime is `['Mr. Mime', 'galar']` and Kanto's `['Mr. Mime', null]`.

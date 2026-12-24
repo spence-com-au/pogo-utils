@@ -4,6 +4,8 @@
 /data/silhouettes.json linguist-generated
 /pnpm-lock.yaml linguist-generated
 /resources/gpx.xsd linguist-vendored
+/src/pokemon/availability.json linguist-vendored
+/src/testing/availability.json linguist-vendored
 /src/testing/game-master.json linguist-vendored
 
 *.h264 filter=lfs diff=lfs merge=lfs -text

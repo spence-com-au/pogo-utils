@@ -31,7 +31,12 @@ on:
       - 'src/gpx-source.mts'
       - 'src/pgsharp/release.ts'
       - 'src/pokedex/icons.ts'
+      - 'src/pokemon/availability.json'
+      - 'src/pokemon/availability.mts'
+      - 'src/pokemon/classes.json'
       - 'src/pokemon/names.ts'
+      - 'src/pokemon/pokedex.ts'
+      - 'src/pokemon/pokemon.ts'
       - 'src/pokemon/regions.ts'
       - 'src/release.ts'
       - 'src/tools/battle/assets.mts'
@@ -67,7 +72,8 @@ jobs:
     runs-on: 'ubuntu-latest'
     strategy:
       # One leg at a time, since each pushes to `master` without pulling and the second of two at once would be
-      # rejected; and every leg whether or not another failed, since none reads another's file.
+      # rejected, and in the order listed: Availability reads the files Game Master writes, so it comes after it. Every
+      # leg runs whether or not another failed, since a failed Game Master only leaves Availability the older files.
       fail-fast: false
       max-parallel: 1
 
@@ -85,6 +91,10 @@ jobs:
             vend: 'game-master'
             message: 'Update the game master'
             files: 'data/backgrounds data/game-master.json data/silhouettes.json src/pokemon/*.json'
+          - name: 'Availability'
+            vend: 'availability'
+            message: 'Update which Pokémon are released and have a shiny'
+            files: 'src/pokemon/availability.json'
           - name: 'PGSharp'
             vend: 'pgsharp'
             message: 'Update the PGSharp release'

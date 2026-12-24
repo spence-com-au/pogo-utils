@@ -566,6 +566,23 @@ that the wild can turn up. A browser that has marked nothing is missing everythi
 number and nothing finer, so Shiny Hunting watches for one until every form of it that spawns is marked. The page says
 when a species is missing but the nearby feed cannot alert on it: only a raid will ever produce a 100% Mewtwo.
 
+Most of the flags are vended. [`src/pokemon/availability.json`](src/pokemon/availability.json) lists the species and
+regional variants not in the game yet and those in it without a shiny, which
+[`scripts/vend-availability.mts`](scripts/vend-availability.mts) works out from [PvPoke](https://pvpoke.com)'s game
+master and [Leek Duck's shiny checklist](https://leekduck.com/shiny/):
+
+```sh
+pnpm vend:availability
+```
+
+The [Vend workflow](.github/workflows/vend.yaml) runs it on a schedule, so a debut or a new shiny reaches this page, the
+Search box's suggestions and the feed filters with nothing edited by hand. A run that would take a Pokémon back out of
+the game, or its shiny away, is refused rather than written, since the game does neither and a list that came back short
+looks like exactly that. A species' class is in [`src/pokemon/classes.json`](src/pokemon/classes.json), which
+`pnpm vend:game-master` writes with the game master. What `pokedex.ts` still says by hand is which species are Regional
+or a Baby, which do not spawn in the wild, and which single forms are not in the game, or have no shiny, where the rest
+of their species do.
+
 The pictures are the game's own, hotlinked from [PokeMiners' `pogo_assets`](https://github.com/PokeMiners/pogo_assets) —
 the same 256×256 renders [`src/core/game-master.mts`](src/core/game-master.mts) matches a screenshot against, so the two
 cannot disagree about what a species looks like. Most of the dex is `pm{dex}.icon.png`, which the number alone derives;
