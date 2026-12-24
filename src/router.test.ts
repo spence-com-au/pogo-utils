@@ -118,6 +118,12 @@ test('an arrival at the route the page was handed or at its bare fragment is a n
   expect(arrive(linked, toHash('events'))).toEqual({ page: 'events', query: '', visit: 1 });
   expect(arrive(linked, toHash('events', 'event=y'))).toEqual({ page: 'events', query: 'event=y', visit: 0 });
   expect(arrive(linked, toHash('map'))).toEqual({ page: 'map', query: '', visit: 0 });
+
+  // Back from it to a search, which says nothing of what else the link did, such as show an ended event.
+  const searched = arrive(linked, toHash('events', 'q=raid'));
+
+  expect(searched).toEqual({ page: 'events', query: 'q=raid', visit: 1 });
+  expect(arrive(searched, toHash('events', 'event=x'))).toEqual({ page: 'events', query: 'event=x', visit: 1 });
 });
 
 test('a page writes its state over its own fragment, and never over one the shell has not read yet', () => {
@@ -143,4 +149,16 @@ test('a page writes its state over its own fragment, and never over one the shel
   readFragment();
   replaceQuery('pokedex', 'q=char&g=1');
   expect(location.hash).toBe('#/pokedex?q=char&g=1');
+});
+
+test('a page writing its query leaves what its history entry holds alone', () => {
+  const replaceState = vi.fn();
+
+  // The month open on the Events page's calendar.
+  vi.stubGlobal('location', { hash: toHash('events') });
+  vi.stubGlobal('history', { state: 24_321, replaceState });
+  readFragment();
+
+  replaceQuery('events', 'q=raid');
+  expect(replaceState).toHaveBeenCalledExactlyOnceWith(24_321, '', '#/events?q=raid');
 });

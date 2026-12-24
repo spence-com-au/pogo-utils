@@ -50,6 +50,8 @@ export interface Arrival extends Route {
   visit: number;
 }
 
+const namesEvent = (query: string) => new URLSearchParams(query).has('event');
+
 /**
  * The arrival a `hashchange` to `hash` makes, after `last`.
  *
@@ -61,10 +63,14 @@ export interface Arrival extends Route {
  *
  * A bare fragment is a new arrival after any query, since it asks for the page in its default state and an empty query
  * says nothing of what the last one did: `?event=` types into the Events page's search box and selects rows on the Map.
+ * A query with no `event` is one after a query with it for the same reason, as after Back from such a link to a search.
  */
 export function arrive(last: Arrival, hash: string): Arrival {
   const next = fromHash(hash);
-  const again = next.page === last.page && (next.query === last.query || next.query === '');
+
+  const again =
+    next.page === last.page &&
+    (next.query === last.query || next.query === '' || (namesEvent(last.query) && !namesEvent(next.query)));
 
   return { ...next, visit: again ? last.visit + 1 : last.visit };
 }
@@ -86,10 +92,12 @@ export const readFragment = () => (known = location.hash);
  * Written only over the fragment the page goes by. Over one the reader has just gone to, it would take that entry out
  * of the history, and the shell would read this page's address in its place. A page takes in the query it is handed and
  * calls this from layout effects, so that the browser cannot change the address between the two.
+ *
+ * The entry keeps its state, which is where the Events page holds the month open.
  */
 export function replaceQuery(page: Page, query: string) {
   if (location.hash === known) {
-    history.replaceState(null, '', toHash(page, query));
+    history.replaceState(history.state, '', toHash(page, query));
     readFragment();
   }
 }
