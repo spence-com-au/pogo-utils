@@ -764,6 +764,73 @@ test('a failed read whose kept export no longer parses keeps its own reason', as
   expect(next.rows).toBeNull();
 });
 
+test('a restore says it is under way until the kept export lands, and tells its readers of both', async () => {
+  await new InventoryStore(phones).open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  const next = new InventoryStore(new PhoneStore());
+  const told: [boolean, unknown][] = [];
+
+  next.subscribe(() => told.push([next.restoring, next.rows]));
+
+  expect(next.restoring).toBe(false);
+  const restoring = next.restore();
+  expect(next.restoring).toBe(true);
+  expect(next.status, 'a file can still be opened').toStrictEqual({ state: 'idle' });
+
+  await restoring;
+  expect(told).toStrictEqual([
+    [true, null],
+    [false, [{ dex: 25 }]],
+  ]);
+});
+
+test('a restore with nothing to show says it is over', async () => {
+  const over = async () => {
+    const next = new InventoryStore(new PhoneStore());
+    const told = vi.fn();
+    const restoring = next.restore();
+
+    expect(next.restoring).toBe(true);
+    next.subscribe(() => told(next.restoring));
+    await restoring;
+
+    expect(next.rows).toBeNull();
+    expect(told.mock.lastCall).toStrictEqual([false]);
+  };
+
+  // Nothing kept.
+  await over();
+
+  await new InventoryStore(phones).open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.parseSnapshot.mockImplementation(() => {
+    throw new Error('Unexpected token');
+  });
+  await over();
+
+  vi.stubGlobal('indexedDB', {
+    open: () => {
+      throw new Error('refused');
+    },
+  });
+  await over();
+});
+
+test('a Forget during a restore is not left waiting on it', async () => {
+  await new InventoryStore(phones).open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  const next = new InventoryStore(new PhoneStore());
+  const restoring = next.restore();
+  const clearing = next.clear();
+
+  expect(next.restoring).toBe(false);
+  await Promise.all([restoring, clearing]);
+  expect(next.rows).toBeNull();
+});
+
 test('a kept export that no longer parses says why', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the export']));
