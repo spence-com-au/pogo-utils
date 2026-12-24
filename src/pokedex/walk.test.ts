@@ -163,11 +163,11 @@ test('a line that is not a species is refused by its number', () => {
 });
 
 /**
- * Every form the walk can name, put through as a caught shiny, so a form the game master gains that the dex spells
- * otherwise fails here rather than going unmatched. The seven left have a male and a female in the dex, of which the
- * game master names the female at most (#1152).
+ * Every form the walk can name of a species with a shiny to mark, put through as a caught shiny, so a form the game
+ * master gains that the dex spells otherwise fails here rather than going unmatched. The seven left have a male and a
+ * female in the dex, of which the game master names the female at most (#1152).
  */
-test('every form the game master names is placed but the ordinary one of a species the dex splits by gender', () => {
+test('every form with a shiny to mark is placed but the ordinary one of a species the dex splits by gender', () => {
   const walk = ENTRIES.map(({ dex }) => ({
     dex,
     forms: DATA.forms.filter((form) => form.dex === dex && !form.costume).map(({ form }) => ({ form, shiny: true })),
