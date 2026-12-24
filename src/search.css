@@ -2352,7 +2352,8 @@ body[data-page='search'] {
     }
 
     .toggle,
-    .output button.ghost {
+    .output button.ghost,
+    .tools button.ghost {
       padding-block: 10px;
     }
 
