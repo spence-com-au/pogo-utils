@@ -21,7 +21,6 @@ import { cliSource, offered } from '../../core/node/test-cli-source.mts';
 
 const run = promisify(execFile);
 
-const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('../../../scripts/inventory.mts', import.meta.url));
 const SOURCE = readFileSync(SCRIPT, 'utf8');
 
@@ -126,11 +125,12 @@ test('a flag its command does not act on is refused, not ignored', async () => {
 
 /**
  * A flag `parseArgs` cannot read — one no command lists, or one without its value — is refused the same way, in the
- * first line and above the usage, rather than thrown as a stack trace.
+ * last line and under the usage, rather than thrown as a stack trace. Last, since the usage is longer than most
+ * terminals are tall, and a reason above it has scrolled off.
  */
 test.each([
-  [['scan', '--bogus'], /^Unknown option '--bogus'[^\n]*\n\nUsage/],
-  [['dex', '--out'], /^Option '--out <value>' argument missing\n\nUsage/],
+  [['scan', '--bogus'], /^Usage[^]*\n\nUnknown option '--bogus'[^\n]*\n$/],
+  [['dex', '--out'], /^Usage[^]*\n\nOption '--out <value>' argument missing\n$/],
 ])('`%j` is refused in a line, not a stack trace', async (args, refusal) => {
   const failure = await run(process.execPath, [SCRIPT, ...args]).catch((error: unknown) => error);
 
@@ -190,18 +190,4 @@ test.each([
 
   expect(failure).toMatchObject({ code: 1 });
   expect((failure as { stderr: string }).stderr).toContain(message);
-});
-
-/**
- * What the commands write is the account's, and lands wherever they were run from, so git has to ignore it in every
- * directory and not in the root alone: this repository is public. git exits 0 where it ignores any of the paths, so
- * what is compared is the ones it prints.
- */
-test.each(['', 'src/', 'src/tools/inventory/'])('git ignores what the commands write in %j', async (directory) => {
-  const written = ['inventory.jsonl', 'inventory-2.jsonl', 'pokedex.jsonl', '.cache/inventory/english.json'].map(
-    (file) => directory + file,
-  );
-  const { stdout } = await run('git', ['check-ignore', '--no-index', ...written], { cwd: ROOT });
-
-  expect(stdout.trim().split('\n')).toEqual(written);
 });

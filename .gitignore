@@ -2,7 +2,7 @@
 /dist/
 /.types/
 
-# Caches, wherever a command was run from
+# Caches
 .cache/
 *.tsbuildinfo
 
@@ -12,7 +12,7 @@
 # Credentials
 /.env
 
-# Inventory scans, and the Pokédex's, wherever a command was run from: they describe a player's own account
+# Inventory and Pokédex scans
 inventory*.jsonl
 pokedex.jsonl
 
