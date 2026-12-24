@@ -1983,6 +1983,35 @@ body[data-page='search'] {
     content: '\a0';
   }
 
+  /**
+   * What a group's card is of, wrapped where a Pokémon's card cuts it short, since the end of a name is often all that
+   * tells it from the next. The height is that of a Pokémon's name, second line and moves, which is room for two lines
+   * of each, or three of a name alone. It is held whatever the words, so every card in the grid is one height, and is
+   * counted in lines, so larger text makes them all taller together.
+   */
+
+  .mon .words {
+    display: flex;
+    width: 100%;
+    height: 4.1lh;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    font-size: 15px;
+  }
+
+  .mon .words > * {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .mon .words .name:last-child {
+    -webkit-line-clamp: 3;
+  }
+
   /* A tinted strip holds the moves — the row the reader scans for a legacy move keeper — apart from the lines above. */
 
   /**

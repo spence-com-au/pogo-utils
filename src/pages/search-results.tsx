@@ -13,8 +13,8 @@
  * **Grouped, each card is a group.** The Group list gathers the matches into one card per group, with how many it holds
  * where a Pokémon's CP would be, and pressing one opens it: the grid then holds that group's Pokémon, with a way back
  * to the groups. Which group is open is kept with the history entry and not in the link, so Back returns to it, and a
- * reload or a shared link arrives on the groups. A group card takes the same lines a Pokémon's does, so a grid of
- * either is still one height of card.
+ * reload or a shared link arrives on the groups. A group card is as tall as a Pokémon's, whose moves make room for the
+ * group's longer name.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -483,10 +483,12 @@ const spokenOf = (label: readonly Word[]) => label.map(({ spoken: word }) => wor
 const counted = (count: number) => `${count.toLocaleString()} Pokémon`;
 
 /**
- * One group's card, the same lines as a Pokémon's: how many it holds in a badge where a favourite's star would be, the
- * CP left out, the picture of what the group has in common, the first word of its label as the name and the rest where
- * a costume and a background go. The moves line stays, empty, so the card is a Pokémon card's height. The whole card is
- * the button that opens the group, its label telling a screen reader the count the badge shows.
+ * One group's card, laid out as a Pokémon's: how many it holds in a badge where a favourite's star would be, the CP
+ * left out, the picture of what the group has in common, the first word of its label as the name and the rest under it
+ * where a costume and a background go. A group has no moves, so the two wrap into the room those would take: what tells
+ * one group from the next is often the end of a long name. That room is one height whatever is in it, as the grid needs
+ * its cards to be. The whole card is the button that opens the group, its label telling a screen reader the count the
+ * badge shows.
  */
 function GroupCard({
   group,
@@ -520,9 +522,10 @@ function GroupCard({
           <span class="count">{group.rows.length.toLocaleString()}</span>
         </span>
         <Stage marks={marks} sprite={sprite} image={sample.backgroundImage} effect={sample.backgroundEffect} />
-        <span class="name">{first?.text ?? ''}</span>
-        <span class="extra">{textOf(rest)}</span>
-        <span class="moves none" />
+        <span class="words">
+          <span class="name">{first?.text ?? ''}</span>
+          {rest.length > 0 && <span class="extra">{textOf(rest)}</span>}
+        </span>
       </button>
     </li>
   );
