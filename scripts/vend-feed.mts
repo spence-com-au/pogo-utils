@@ -70,11 +70,12 @@ if (!res.ok) {
 // blanks both once the event is over, where the previous copy held the dates it ran. An adopted entry's are carried
 // too, since the previous copy lacks it by definition: a feed that lists it again already blanked would otherwise
 // release it dateless, which `ended` never reads as over, so the prune would never take it or the references to it.
-// A rename's stamp is spread first, so one its new ID already carries wins.
+// A rename's stamp is spread first, so one its new ID already carries wins. An adopted entry's earlier IDs are carried
+// over as well, being all that ties what a browser saved under one of them to the event.
 const feed = vendable(await res.json(), new Map([...datesOf(local.filter((ev) => ev.adopted)), ...datesOf(previous)]));
 const renamed = renames(previous, feed);
 const events = stamp(
-  withRenames(feed, previous, renamed),
+  withRenames(feed, [...local, ...previous], renamed),
   new Map([
     ...stampsOf([...renamed].map(([eventID, old]) => ({ ...old, eventID }))),
     ...stampsOf(local),

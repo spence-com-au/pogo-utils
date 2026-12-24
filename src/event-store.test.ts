@@ -45,6 +45,9 @@ function storeOver(initial: StampedEvent[], local: StampedEvent[] = []) {
   return { store: new EventStore(fetchList), source, fetchList };
 }
 
+/** An event as the page hands one to the store, by the ID it is listed under and those it was before. */
+const listed = (eventID: string, ...renamedFrom: string[]) => ({ eventID, renamedFrom });
+
 const ids = (store: EventStore) => store.newlyVisible().map((ev) => ev.eventID);
 
 /** The seen record as this browser has it stored. */
@@ -97,18 +100,19 @@ test('acknowledging folds into the instant once nothing earlier is still new', a
   ];
   await store.load();
 
-  store.acknowledge([{ eventID: 'c' }]);
+  store.acknowledge([listed('c')]);
   expect(ids(store)).toEqual(['b']);
   expect(stored()).toEqual({ through: Date.parse(day(1)), ids: ['c'] });
 
-  store.acknowledge([{ eventID: 'b' }]);
+  store.acknowledge([listed('b')]);
   expect(ids(store)).toEqual([]);
   expect(stored()).toEqual({ through: Date.parse(day(3)), ids: [] });
 });
 
 /**
  * The case the carried stamp alone misses: `b` still new holds the instant back, so the placeholder `p` is seen by its
- * ID and nothing else. It is hidden too, and both follow it to the ID it is renamed to.
+ * ID and nothing else. It is hidden too, and both follow it to the ID it is renamed to. Once `b` is seen as well, the
+ * instant covers all three and no ID is left behind, the first one included.
  */
 test('a placeholder seen or hidden by its ID stays so once it is renamed', async () => {
   const { store, source } = storeOver([feedEvent('a', { added: day(1) })]);
@@ -121,9 +125,8 @@ test('a placeholder seen or hidden by its ID stays so once it is renamed', async
   ];
   await store.load();
 
-  store.acknowledge([{ eventID: 'p' }]);
-  store.prefs.dismissed.add('p');
-  store.commit('dismissed');
+  store.acknowledge([listed('p')]);
+  store.dismiss(listed('p'));
   expect(stored()).toEqual({ through: Date.parse(day(1)), ids: ['p'] });
 
   source.feed = [
@@ -134,8 +137,65 @@ test('a placeholder seen or hidden by its ID stays so once it is renamed', async
   await store.load();
 
   expect(ids(store)).toEqual(['b']);
-  expect(stored()).toEqual({ through: Date.parse(day(1)), ids: ['p', 'revealed'] });
-  expect(loadPrefs().dismissed).toEqual(new Set(['p', 'revealed']));
+  expect(stored()).toEqual({ through: Date.parse(day(1)), ids: ['p'] });
+  expect(store.dismissedIDs).toEqual(new Set(['p', 'revealed']));
+
+  store.acknowledge([listed('b')]);
+  expect(ids(store)).toEqual([]);
+  expect(stored()).toEqual({ through: Date.parse(day(3)), ids: [] });
+});
+
+/** Saved by the first ID, or as a browser may still hold it: by a later one alone, or copied from one to the next. */
+test.each([[['p']], [['q']], [['revealed']], [['p', 'q', 'revealed']]])(
+  'an event renamed twice is known when saved by %j, and restored for good',
+  async (saved) => {
+    storage.setItem(KEYS.dismissed, JSON.stringify(saved));
+    storage.setItem(KEYS.seen, JSON.stringify({ through: null, ids: saved }));
+
+    const { store } = storeOver([
+      feedEvent('b', { added: day(2) }),
+      feedEvent('revealed', { added: day(3), renamedFrom: ['p', 'q'] }),
+    ]);
+
+    await store.load();
+
+    expect(store.dismissedIDs).toEqual(new Set(['p', 'q', 'revealed']));
+    expect(ids(store)).toEqual(['b']);
+
+    store.undismiss(listed('revealed', 'p', 'q'));
+    await store.load();
+
+    expect(loadPrefs().dismissed).toEqual(new Set());
+  },
+);
+
+/** So a tab still on its first name, or its second, knows it too. */
+test('a renamed event is saved by its first ID, also where a load missed a file', async () => {
+  const fetchList = vi.fn(async (url: string) => {
+    if (url.endsWith('events-feed.json')) {
+      return [feedEvent('revealed', { renamedFrom: ['p', 'q'] })];
+    }
+
+    throw new Error('502 Bad Gateway');
+  });
+  const store = new EventStore(fetchList);
+
+  storage.setItem(KEYS.seen, JSON.stringify([]));
+  await store.load();
+  store.acknowledge(store.events);
+  store.dismiss(listed('revealed', 'p', 'q'));
+
+  expect(stored().ids).toEqual(['p']);
+  expect(loadPrefs().dismissed).toEqual(new Set(['p']));
+});
+
+/** A `<pgr:event>` names an event by its ID alone, and one naming an event no list has is still left out. */
+test('a dismissal is known by its ID where the events have not loaded', () => {
+  const { store } = storeOver([]);
+
+  store.dismiss(listed('a'));
+
+  expect(store.dismissedIDs).toEqual(new Set(['a']));
 });
 
 /** An event the vend has yet to stamp is seen by its ID, the way every event was before there were stamps. */
@@ -167,7 +227,7 @@ test('a list of IDs from before stamps folds into an instant', async () => {
   expect(ids(store)).toEqual(['c']);
   expect(stored()).toEqual({ through: null, ids: ['a', 'b'] });
 
-  store.acknowledge([{ eventID: 'c' }]);
+  store.acknowledge([listed('c')]);
   expect(stored()).toEqual({ through: Date.parse(day(1)), ids: [] });
 });
 
@@ -194,7 +254,7 @@ test('a load missing one of its files leaves the seen record as it was', async (
     throw new Error('offline');
   });
   await store.load();
-  store.acknowledge([{ eventID: 'b' }]);
+  store.acknowledge([listed('b')]);
 
   expect(stored()).toEqual({ through: Date.parse(day(1)), ids: ['b'] });
 
@@ -432,7 +492,7 @@ test('the Events page search leaves the list whole, so following one notice clea
   store.publish({ reveals: NOTHING_REVEALED, search: 'Event c', now: new Date() });
   expect(ids(store)).toEqual(['b', 'c']);
 
-  store.acknowledge([{ eventID: 'c' }]);
+  store.acknowledge([listed('c')]);
   expect(ids(store)).toEqual(['b']);
 });
 
@@ -461,7 +521,7 @@ test('acknowledging clears the notification through the one seen set, and tells 
 
   const listener = vi.fn();
   store.subscribe(listener);
-  store.acknowledge([{ eventID: 'b' }]);
+  store.acknowledge([listed('b')]);
 
   expect(ids(store)).toEqual(['c']);
   expect(listener).toHaveBeenCalledTimes(1);
@@ -692,8 +752,7 @@ test('a dismissal and a type filter each keep what another open tab has saved', 
   const listener = vi.fn();
 
   two.subscribe(listener);
-  one.prefs.dismissed.add('red');
-  one.commit('dismissed');
+  one.dismiss(listed('red'));
   one.prefs.hiddenTypes.add('regional-event');
   one.commit('hiddenTypes');
   two.savedElsewhere();
@@ -701,8 +760,7 @@ test('a dismissal and a type filter each keep what another open tab has saved', 
   expect(two.prefs).toBe(held);
   expect(listener).toHaveBeenCalled();
 
-  two.prefs.dismissed.add('green');
-  two.commit('dismissed');
+  two.dismiss(listed('green'));
   two.prefs.hiddenTypes.add('research');
   two.commit('hiddenTypes');
   one.savedElsewhere();
@@ -745,9 +803,9 @@ test('acknowledging in a tab holding an older feed keeps what a newer one has se
   const newer = new EventStore(fetchList);
 
   await newer.load();
-  newer.acknowledge([{ eventID: 'd' }]);
+  newer.acknowledge([listed('d')]);
   older.savedElsewhere();
-  older.acknowledge([{ eventID: 'b' }]);
+  older.acknowledge([listed('b')]);
   newer.savedElsewhere();
 
   expect(ids(newer)).toEqual(['c']);
@@ -764,9 +822,8 @@ test('a tab holding an older feed keeps hiding what a newer one has renamed, and
   await older.load();
   source.feed = [...before, ...['hidden', 'seen', 'dropped'].map((id) => feedEvent(id, { added: day(3) }))];
   await older.load();
-  older.prefs.dismissed.add('hidden');
-  older.commit('dismissed');
-  older.acknowledge([{ eventID: 'seen' }, { eventID: 'dropped' }]);
+  older.dismiss(listed('hidden'));
+  older.acknowledge([listed('seen'), listed('dropped')]);
   source.feed = [
     ...before,
     feedEvent('hidden-revealed', { added: day(3), renamedFrom: ['hidden'] }),
@@ -781,12 +838,52 @@ test('a tab holding an older feed keeps hiding what a newer one has renamed, and
   expect(ids(newer)).toEqual(['b']);
   expect(ids(older)).toEqual(['b']);
 
-  newer.undismiss({ eventID: 'hidden-revealed', renamedFrom: ['hidden'] });
+  newer.undismiss(listed('hidden-revealed', 'hidden'));
   older.savedElsewhere();
   await newer.load();
 
   expect(ids(newer)).toEqual(['b', 'hidden-revealed']);
   expect(ids(older)).toEqual(['b', 'hidden']);
+});
+
+/** Each tab knows the event by the ID in its own list, so what either does has to be saved by one both know. */
+test('what one tab does to a renamed event reaches a tab with the older or the newer feed, and lasts', async () => {
+  const before = [feedEvent('a', { added: day(1) }), feedEvent('b', { added: day(2) })];
+  const { store: older, source, fetchList } = storeOver(before.slice(0, 1));
+
+  await older.load();
+  source.feed = [...before, feedEvent('p', { added: day(3) })];
+  await older.load();
+  source.feed = [...before, feedEvent('revealed', { added: day(3), renamedFrom: ['p'] })];
+
+  const newer = new EventStore(fetchList);
+
+  const fresh = async () => {
+    const store = new EventStore(fetchList);
+
+    await store.load();
+
+    return ids(store);
+  };
+
+  await newer.load();
+  newer.dismiss(listed('revealed', 'p'));
+  older.savedElsewhere();
+
+  expect(ids(older)).toEqual(['b']);
+  expect(await fresh()).toEqual(['b']);
+
+  older.undismiss(listed('p'));
+  newer.savedElsewhere();
+
+  expect(ids(newer)).toEqual(['b', 'revealed']);
+  expect(await fresh()).toEqual(['b', 'revealed']);
+
+  newer.acknowledge([listed('revealed', 'p')]);
+  older.savedElsewhere();
+
+  expect(ids(older)).toEqual(['b']);
+  expect(await fresh()).toEqual(['b']);
 });
 
 /** Each tab is on a view of its own, and a write here would be heard by the tab that saved, and answered. */
