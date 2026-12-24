@@ -285,6 +285,13 @@ export interface GameData {
    * so only the artwork says which species have one. The Search page draws a Gigantamax Pokémon with it.
    */
   gigantamaxIcons: Record<number, { icon: string; shiny: string | null }>;
+
+  /**
+   * The female's picture wherever hers is one of its own, by the name of the ordinary one: `pm521.g2.icon.png` and its
+   * shiny under Unfezant's `pm521.icon.png`. The Search page draws a female with it. Kept apart from the forms and
+   * costumes, whose `icon` stays the one both genders share, since the battle tool matches the screen against that.
+   */
+  femaleIcons: Record<string, { icon: string; shiny: string | null }>;
   types: string[];
 
   /**

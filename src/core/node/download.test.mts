@@ -1339,6 +1339,47 @@ test('a Gigantamax render is read off the listing alone, by dex number, with its
   });
 });
 
+test("a female's render is read off the listing under the ordinary icon's name, whatever its capitals", async () => {
+  const listing = {
+    tree: [
+      'pm1.icon.png',
+      'pm3.fCOPY_2019.g2.icon.png',
+      'pm3.fCOPY_2019.icon.png',
+      'pm25.cHOLIDAY_2016.g2.icon.png',
+      'pm25.cHOLIDAY_2016.g2.s.icon.png',
+      'pm25.cHOLIDAY_2016.icon.png',
+      'pm99.g2.icon.png',
+      'pm133.cMAY_2023.g2.icon.png',
+      'pm133.cMAY_2023.g2.s.icon.png',
+      'pm133.cMay_2023.icon.png',
+      'pm521.g2.icon.png',
+      'pm521.g2.s.icon.png',
+      'pm521.icon.png',
+      'pm521.s.icon.png',
+    ].map((path) => ({ path })),
+  };
+
+  const { forms, costumeIcons, femaleIcons } = await load(
+    [PLAYER_LEVEL, species('V0521_POKEMON_UNFEZANT_NORMAL', { pokemonId: 'UNFEZANT', form: 'UNFEZANT_NORMAL' })],
+    { listing },
+  );
+
+  // Dex 99's female has no ordinary picture beside hers, so nothing would ask for it.
+  expect(femaleIcons).toStrictEqual({
+    'pm3.fCOPY_2019.icon.png': { icon: 'pm3.fCOPY_2019.g2.icon.png', shiny: null },
+    'pm25.cHOLIDAY_2016.icon.png': {
+      icon: 'pm25.cHOLIDAY_2016.g2.icon.png',
+      shiny: 'pm25.cHOLIDAY_2016.g2.s.icon.png',
+    },
+    'pm133.cMay_2023.icon.png': { icon: 'pm133.cMAY_2023.g2.icon.png', shiny: 'pm133.cMAY_2023.g2.s.icon.png' },
+    'pm521.icon.png': { icon: 'pm521.g2.icon.png', shiny: 'pm521.g2.s.icon.png' },
+  });
+
+  // The form and the costume keep the ordinary icon, which the battle tool matches the screen against.
+  expect(forms.map(({ icon, shiny }) => [icon, shiny])).toStrictEqual([['pm521.icon.png', 'pm521.s.icon.png']]);
+  expect(costumeIcons.map(({ icon }) => icon)).toStrictEqual(['pm25.cHOLIDAY_2016.icon.png']);
+});
+
 test('the backgrounds listing names its blobs by path, leaving out the directories', () => {
   const dir = scratch();
 

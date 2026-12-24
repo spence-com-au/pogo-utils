@@ -199,3 +199,36 @@ test('a Pokémon is drawn in its own form, costume and colouring, else as its sp
     `${ICON_BASE}pm25.icon.png`,
   );
 });
+
+test('a female is drawn in her own picture where she has one, and in the shared one where she has not', () => {
+  const spriteOf = sprites(DATA, {});
+  const [first] = ROWS;
+
+  /** The pictures a female and a male of one look are drawn in, by file name. */
+  const pair = (over: Partial<Row>, draw = spriteOf) =>
+    (['female', 'male'] as const).map((gender) =>
+      draw({ ...first, form: null, costume: [], shiny: false, max: null, ...over, gender } as Row)?.replace(
+        ICON_BASE,
+        '',
+      ),
+    );
+
+  expect(pair({ dex: 521 })).toEqual(['pm521.g2.icon.png', 'pm521.icon.png']);
+  expect(pair({ dex: 450, shiny: true })).toEqual(['pm450.g2.s.icon.png', 'pm450.s.icon.png']);
+  expect(pair({ dex: 215, form: 'Hisuian' })).toEqual(['pm215.fHISUIAN.g2.icon.png', 'pm215.fHISUIAN.icon.png']);
+  expect(pair({ dex: 25, costume: ['Holiday 2016'] })).toEqual([
+    'pm25.cHOLIDAY_2016.g2.icon.png',
+    'pm25.cHOLIDAY_2016.icon.png',
+  ]);
+
+  // Most species look the same either way, as Bulbasaur does, and so does a Gigantamax Pokémon.
+  expect(pair({ dex: 1 })).toEqual(['pm1.icon.png', 'pm1.icon.png']);
+  expect(pair({ dex: 25, max: 'gigantamax' })).toEqual(['pm25.fGIGANTAMAX.icon.png', 'pm25.fGIGANTAMAX.icon.png']);
+
+  // A gender the export leaves out draws the shared picture, and so does a game master vended before the table.
+  expect(spriteOf({ ...first, dex: 521, gender: null } as Row)).toBe(`${ICON_BASE}pm521.icon.png`);
+  expect(pair({ dex: 521 }, sprites({ ...DATA, femaleIcons: undefined }, {}))).toEqual([
+    'pm521.icon.png',
+    'pm521.icon.png',
+  ]);
+});
