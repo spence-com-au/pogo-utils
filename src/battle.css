@@ -54,11 +54,17 @@ body[data-page='battle'] {
     gap: 12px;
   }
 
+  /**
+   * `max-width` holds a text box, whose own width is wider than a 320px phone's row, to that row. `min-width: 0` would
+   * too, but lets more fields onto each row at every other width.
+   */
+
   :where(.battle) label {
     display: flex;
     flex: 1 1 140px;
     flex-direction: column;
     gap: 4px;
+    max-width: 100%;
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
