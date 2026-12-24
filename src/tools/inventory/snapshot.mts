@@ -606,7 +606,7 @@ function resolveForm(data: GameData, mon: Mon, display: Display): Resolved {
   const candidates = data.forms.filter((form) => form.dex === mon.pokemonId);
 
   if (candidates.length === 0) {
-    return { form: null, costume: null, note: `species ${mon.pokemonId} is not in the game master` };
+    return { form: null, costume: null, note: `The game data here doesn’t know species ${mon.pokemonId} yet` };
   }
 
   const species = squash(candidates[0]?.species ?? '');
@@ -628,7 +628,7 @@ function resolveForm(data: GameData, mon: Mon, display: Display): Resolved {
     : {
         form: baseForm(candidates, null),
         costume: null,
-        note: `form ${display.formName} is not in the game master`,
+        note: `The game data here doesn’t know form ${display.formName} yet`,
       };
 }
 
