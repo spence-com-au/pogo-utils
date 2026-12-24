@@ -3,7 +3,7 @@
 /.types/
 
 # Caches
-/.cache/
+.cache/
 *.tsbuildinfo
 
 # Claude
@@ -12,9 +12,9 @@
 # Credentials
 /.env
 
-# Inventory scans, and the Pokédex's
-/inventory*.jsonl
-/pokedex.jsonl
+# Inventory and Pokédex scans
+inventory*.jsonl
+pokedex.jsonl
 
 # Generated files
 /data/entries-by-event.json
