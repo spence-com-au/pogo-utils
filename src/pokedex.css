@@ -996,18 +996,21 @@ body[data-page='pokedex'] {
   }
 
   /**
-   * The arrows on a dark disc of their own rather than a pale one on the band, which runs from Dragon's deep blue to
-   * Electric's pale yellow: white on a 55% black disc reads on either end of it.
+   * The arrows and the ✨ on a dark disc of their own rather than a pale one on the band, which runs from Dragon's deep
+   * blue to Electric's pale yellow: white, and the ✨'s yellow, on a 55% black disc read on either end of it.
    */
-  .hero .step {
+  .hero :is(.step, .shiny) {
     width: 40px;
     height: 40px;
     border-radius: 50%;
     background: rgb(0 0 0 / 55%);
     color: #fff;
+    line-height: 1;
+  }
+
+  .hero .step {
     font-size: 28px;
     font-weight: 700;
-    line-height: 1;
   }
 
   .hero .step:hover:not(:disabled) {
@@ -1022,21 +1025,12 @@ body[data-page='pokedex'] {
     position: absolute;
     top: 12px;
     right: 12px;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: rgb(255 255 255 / 85%);
     font-size: 18px;
-    line-height: 1;
-    filter: grayscale(1);
-    opacity: 0.75;
   }
 
   .hero .shiny[aria-pressed='true'] {
     background: #fff;
     box-shadow: 0 0 0 3px #f5c542;
-    filter: none;
-    opacity: 1;
   }
 
   /* A ring of black outside one of white, so whichever end of the palette the band is, one of the two stands off it. */
