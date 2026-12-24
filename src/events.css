@@ -1259,6 +1259,11 @@ body[data-page='events'] {
     text-overflow: ellipsis;
     white-space: nowrap;
     box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+
+    /* A contrast theme takes the fill off, and with it how long the event runs. */
+    @media (forced-colors: active) {
+      border: 1px solid;
+    }
   }
 
   /* A past event keeps its type colour but dims, matching the cards and the calendar's rows. */
