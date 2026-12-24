@@ -175,6 +175,9 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: (node: Node, 
  *
  * A Gigantamax Pokémon is drawn Gigantamax where `gigantamaxIcons` holds its species, and as any other where it does
  * not: a game master vended before that table, or a species whose render `pogo_assets` does not have yet.
+ *
+ * A female is drawn as one where `femaleIcons` holds a picture of her own for the form or costume, and otherwise in the
+ * one both genders share, as most species are.
  */
 export function sprites(
   {
@@ -182,7 +185,9 @@ export function sprites(
     costumeIcons,
     speciesIcons,
     gigantamaxIcons = {},
-  }: Pick<GameData, 'forms' | 'costumeIcons' | 'speciesIcons'> & Partial<Pick<GameData, 'gigantamaxIcons'>>,
+    femaleIcons = {},
+  }: Pick<GameData, 'forms' | 'costumeIcons' | 'speciesIcons'> &
+    Partial<Pick<GameData, 'gigantamaxIcons' | 'femaleIcons'>>,
   icons: Icons,
 ): (row: Row) => string | null {
   const byName = new Map<string, { icon: string | null; shiny: string | null }>();
@@ -230,7 +235,9 @@ export function sprites(
       return spriteOf(row.dex, row.shiny, { [row.dex]: speciesIcons[row.dex] ?? null });
     }
 
-    return ICON_BASE + (row.shiny && art.shiny !== null ? art.shiny : art.icon);
+    const { icon, shiny } = (row.gender === 'female' ? femaleIcons[art.icon] : undefined) ?? art;
+
+    return ICON_BASE + (row.shiny && shiny !== null ? shiny : icon);
   };
 }
 

@@ -443,6 +443,14 @@ export function Phone() {
     return () => document.removeEventListener('visibilitychange', check);
   }, []);
 
+  // A kept export that a lost connection left unread comes back with the connection, on whichever page is open.
+  useEffect(() => {
+    const retry = () => void inventoryStore.retry();
+
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, []);
+
   // Try at the panel's mount, and again each time a phone is plugged in: a press on Connect need not be the first
   // time, for a phone this site was allowed before. No `disconnect` listener, the browser's event being about the USB
   // connection rather than this site's hold on it, so nothing here clobbers a battle's lend. Where another tab has the

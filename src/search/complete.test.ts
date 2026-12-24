@@ -1382,6 +1382,25 @@ test('a name an atom would find others by is offered again in quotes, which find
   expect(everyAt('species(pikachu|)').some(isExact)).toBe(false);
 });
 
+test('a name is offered in quotes too where its atom, comparing as it searches, finds another by it', () => {
+  const labels = (text: string, owned?: Owned) => everyAt(text, owned).map((row) => row.label);
+
+  // A family is found by the start of a name and a species by any part of it, so only `species(abra)` finds Kadabra.
+  expect(labels('family(abra|')).toEqual(['Abra', 'Kadabra', 'Crabrawler']);
+  expect(labels('species(abra|')).toEqual(['Abra', 'Only "Abra"', 'Kadabra', 'Crabrawler']);
+  expect(labels('family(mew|')).toEqual(['Mew', 'Only "Mew"', 'Mewtwo']);
+
+  // An event is found with the spaces left out, and a costume word by word.
+  const names = ['GO Fest', 'Gofest 2026'];
+
+  expect(labels('event(|', { event: names })).toEqual(['GO Fest', 'Only "GO Fest"', 'Gofest 2026']);
+  expect(labels('costume(|', { costume: names })).toEqual(names);
+
+  // A tag that folds to nothing is compared as typed, or it would be the start of every tag.
+  expect(labels('tag(|', { tag: ['🔥', 'Keep', 'Upkeep'] })).toEqual(['🔥', 'Keep', 'Upkeep']);
+  expect(labels('tag(|', { tag: ['🔥', 'Keep', '🔥🔥'] })).toEqual(['🔥', 'Only "🔥"', 'Keep', '🔥🔥']);
+});
+
 test('a regional form is offered whichever way its region is typed', () => {
   const owned: Owned = { form: ['N', 'Alola', 'Galarian', 'Paldea Aqua'] };
   const labels = (text: string) => everyAt(text, owned).map((row) => row.label);

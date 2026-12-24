@@ -824,6 +824,26 @@ export function gigantamaxIconsOf(index: ReadonlySet<string>): GameData['giganta
   return gigantamaxIcons;
 }
 
+/**
+ * The female's icon under the ordinary one's name, which is hers without the `.g2`. The ordinary one is looked for
+ * whatever its capitals and named as the listing spells it, since Eevee's of May 2023 is `pm133.cMay_2023.icon.png`
+ * beside the female's `pm133.cMAY_2023.g2.icon.png`.
+ */
+export function femaleIconsOf(index: ReadonlySet<string>): GameData['femaleIcons'] {
+  const femaleIcons: GameData['femaleIcons'] = {};
+  const spelt = new Map([...index].map((icon) => [icon.toLowerCase(), icon]));
+
+  for (const icon of index) {
+    const ordinary = icon.endsWith('.g2.icon.png') ? spelt.get(icon.replace('.g2.', '.').toLowerCase()) : undefined;
+
+    if (ordinary !== undefined) {
+      femaleIcons[ordinary] = { icon, shiny: shinyOf(index, icon) };
+    }
+  }
+
+  return femaleIcons;
+}
+
 /** The CP multiplier of every level and half level up to `MAX_LEVEL`. */
 export function cpmOf(templates: Template[]): [number, number][] {
   const table = templates.find((t) => t.data.playerLevel)?.data.playerLevel?.cpMultiplier ?? [];

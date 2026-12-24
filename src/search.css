@@ -1474,6 +1474,7 @@ body[data-page='search'] {
     cursor: pointer;
   }
 
+  .results:focus-visible,
   .group-by:focus-visible,
   .results .back:focus-visible {
     outline: 2px solid var(--track);
@@ -1579,6 +1580,13 @@ body[data-page='search'] {
 
   .results .back {
     margin-bottom: 12px;
+  }
+
+  /* Try again, under the line that says the kept export went unread, as wide as its words rather than the panel. */
+
+  .results > .back {
+    align-self: flex-start;
+    margin-bottom: 0;
   }
 
   /**
