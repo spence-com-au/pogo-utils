@@ -10,6 +10,7 @@ import {
   overlaps,
   packLanes,
   parseDate,
+  relativeDay,
   relativeUnit,
   startOfDay,
   statusOf,
@@ -545,6 +546,20 @@ testEveryZone('an event later today is never a day away', () => {
 
   expect(relativeUnit(at(2026, 4, 5, 23, 50), at(2026, 4, 5, 0, 10))).not.toEqual(tomorrow);
   expect(relativeUnit(at(2026, 11, 1, 23, 50), at(2026, 11, 1, 0, 10))).not.toEqual(tomorrow);
+});
+
+/** A day alone is its midnight, which is hours behind now: today is no number of hours, nor is a yesterday 23 long. */
+testEveryZone('a target known only to the day is counted in days however near it is', () => {
+  const words = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+
+  expect(relativeDay(at(2026, 12, 24), at(2026, 12, 24, 0, 10))).toBe(words.format(0, 'day'));
+  expect(relativeDay(at(2026, 12, 24), at(2026, 12, 24, 23, 50))).toBe(words.format(0, 'day'));
+  expect(relativeDay(at(2026, 12, 23), at(2026, 12, 24, 0, 10))).toBe(words.format(-1, 'day'));
+  expect(relativeDay(at(2026, 11, 23), at(2026, 12, 24, 10))).toBe(words.format(-31, 'day'));
+
+  // The clocks go forward in Sydney on the first and in New York on the second.
+  expect(relativeDay(at(2026, 10, 4), at(2026, 10, 5))).toBe(words.format(-1, 'day'));
+  expect(relativeDay(at(2026, 3, 8), at(2026, 3, 9))).toBe(words.format(-1, 'day'));
 });
 
 /**
