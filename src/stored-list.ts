@@ -3,6 +3,9 @@
  * storage lives in one place.
  */
 
+/** What a page says where the browser refused to save a choice, which is then not made. */
+export const UNSAVED = 'This browser could not save that.';
+
 /**
  * A list as storage holds it. Storage is a channel anything can write to — an import from a site backup someone edited
  * by hand among them — so whatever `keep` refuses is dropped rather than trusted, and storage that will not answer

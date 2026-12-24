@@ -74,9 +74,9 @@ export const missingOf = (entry: Entry, hunt: HuntId, marks: Marks): readonly Sl
   entry.slots[hunt].filter(({ key }) => !marks[hunt].has(key));
 
 /**
- * The dex numbers of the species a hunt is missing something of that the wild turns up. Numbers because they are all
- * PGSharp and Live PokeMap store, which is also why a species stays here until every form of it that spawns is marked:
- * neither can be asked for one form and not another.
+ * The dex numbers of the species a hunt is missing something of that the wild turns up, out of `among`. Numbers because
+ * they are all PGSharp and Live PokeMap store, which is also why a species stays here until every form of it that
+ * spawns is marked: neither can be asked for one form and not another.
  */
-export const watchedFor = (hunt: HuntId, marks: Marks): number[] =>
-  ENTRIES.filter((entry) => missingOf(entry, hunt, marks).some(({ spawns }) => spawns)).map(({ dex }) => dex);
+export const watchedFor = (hunt: HuntId, marks: Marks, among: readonly Entry[] = ENTRIES): number[] =>
+  among.filter((entry) => missingOf(entry, hunt, marks).some(({ spawns }) => spawns)).map(({ dex }) => dex);

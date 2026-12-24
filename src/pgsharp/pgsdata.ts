@@ -26,7 +26,8 @@
 
 import { encrypt, sectionHash } from '../core/hlxbkup.mts';
 import { applyTimezones, byName, dedupeByName, pointItems, routeItems, type Point, type Route } from './favourites.js';
-import { feedFilters } from './filters.js';
+import { feedFilters, feedItems } from './filters.js';
+import type { Choices } from './own-filters.js';
 import type { Marks } from '../pokedex/marks.js';
 
 export { DEFAULT_BACKUP_PASSWORD } from './password.js';
@@ -73,9 +74,14 @@ const SECTION_VERSION = 1;
  * 0 for two identical names and `Array#sort` has been stable since ES2019. `section` builds the body and hashes it
  * from the same object, so the `sha256` cannot drift from what it names.
  */
-export async function buildBackup(repo: RepoFavourites, marks: Marks, password: string): Promise<Backup> {
+export async function buildBackup(
+  repo: RepoFavourites,
+  marks: Marks,
+  choices: Choices,
+  password: string,
+): Promise<Backup> {
   const notes: string[] = [];
-  const filters = feedFilters(marks);
+  const filters = feedItems(feedFilters(marks, choices));
 
   if (repo.hidden) {
     notes.push(`${repo.hidden} hidden or dismissed left out`);

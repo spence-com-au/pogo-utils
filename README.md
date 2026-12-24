@@ -573,13 +573,24 @@ Pokémon stays registered once it is transferred, and a mark taken off by hand c
 Pokémon is still held. The demo phone marks nothing, being nobody's account. A shiny marks nothing where the export does
 not settle its form, as an Unown with its letter unset could be any of them.
 
+The round **PGSharp** button opens the **PGSharp filters** sheet, which lists every feed filter with how many species it
+watches and a switch for whether it goes in the [PGSharp backup](#import-into-pgsharp). Four are built in, one a hunt.
+The reader makes others by narrowing the grid, to Kanto say, and saving it there under a name. What is kept is the
+search rather than the species it found, so each download works it out again. The tab it was saved from says what it
+looks for: from Shiny, XXL, XXS or 100% it takes that built-in filter's range, notification and priority and watches
+only what is missing, and from Pokémon it watches every match, whatever its size or IVs. **Open** puts its search back
+on the grid, to change and save again, and a name already in use is asked about before it is replaced. A filter with
+nothing to watch, every match being marked or none of them wild, says so and is left out of the backup.
+[`src/pgsharp/own-filters.ts`](src/pgsharp/own-filters.ts) keeps the switches and the reader's own filters in
+`localStorage`, beside the marks.
+
 [`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts) for the
 flags and for what there is to mark, and [`src/pokedex/marks.ts`](src/pokedex/marks.ts) keeps the Pokédex marks in
-`localStorage`, one list a hunt, so the site backup carries them and no link does. The PGSharp feed filters and the Live
-PokeMap display filter are built from those marks when they are downloaded or copied, and watch for whatever is missing
-that the wild can turn up. A browser that has marked nothing is missing everything. PGSharp stores a species as its dex
-number and nothing finer, so Shiny Hunting watches for one until every form of it that spawns is marked. The page says
-when a species is missing but the nearby feed cannot alert on it: only a raid will ever produce a 100% Mewtwo.
+`localStorage`, one list a hunt, so the site backup carries them and no link does. The built-in feed filters and the
+Live PokeMap display filter are built from those marks when they are downloaded or copied, and watch for whatever is
+missing that the wild can turn up. A browser that has marked nothing is missing everything. PGSharp stores a species as
+its dex number and nothing finer, so Shiny Hunting watches for one until every form of it that spawns is marked. The
+page says when a species is missing but the nearby feed cannot alert on it: only a raid will ever produce a 100% Mewtwo.
 
 Most of the flags are vended. [`src/pokemon/availability.json`](src/pokemon/availability.json) lists the species and
 regional variants not in the game yet and those in it without a shiny, which
@@ -617,12 +628,14 @@ patterns being numbered where that table names them, and the build says so when 
 
 The **PGSharp** tab on the **Integrations** page (`#/integrations?tab=pgsharp`,
 [`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup.dat` containing every route
-and waypoint here plus the nearby-feed filters from [`src/pgsharp/filters.ts`](src/pgsharp/filters.ts) —
-`Shiny Hunting`, `100%`, `XXL` and `XXS`, each watching for what is not [marked on the Pokédex](#pokédex) and left out
-once nothing it could alert on is missing. No existing backup is needed: click **Download**, then import the file into
-PGSharp and type `pogo-utils` into its import prompt as the password. Importing replaces your routes, waypoints and
-nearby-feed filters and resets the feed menu’s two quick slots, which the format carries alongside and PGSharp’s
-importer refuses a backup without; the rest of your PGSharp profile is left as it was. Everything runs in the browser.
+and waypoint here plus the nearby-feed filters from [`src/pgsharp/filters.ts`](src/pgsharp/filters.ts): `Shiny Hunting`,
+`100%`, `XXL` and `XXS`, each watching for what is not [marked on the Pokédex](#pokédex), and any the reader has saved.
+The panel lists the ones that go in the file, each with how many species it watches, and links to the Pokédex's PGSharp
+filters sheet, where they are switched off and added to. How many filters PGSharp takes and how long a name it shows
+have not been tested. No existing backup is needed: click **Download**, then import the file into PGSharp and type
+`pogo-utils` into its import prompt as the password. Importing replaces your routes, waypoints and nearby-feed filters
+and resets the feed menu’s two quick slots, which the format carries alongside and PGSharp’s importer refuses a backup
+without; the rest of your PGSharp profile is left as it was. Everything runs in the browser.
 
 The file is PGSharp's `HLXBKUP` container, sealed with AES-256-GCM under the password: a 10-byte envelope, a 16-byte
 salt and a 12-byte nonce, then the gzipped JSON payload with its 16-byte tag. PGSharp refuses the plain envelope on
@@ -665,7 +678,8 @@ nobody has checked Live PokeMap reads as no species rather than every one.
 It is the shinies alone. XXL, XXS and 100% are thresholds rather than lists — `filterXXL`, `filterXXS` and `minIV` say
 them without naming a species, and Live PokeMap surfaces all three unprompted, its `alwaysShowSize` and
 `alwaysShowPerfect` defaulting on. Which species are missing a shiny is the one thing it cannot work out for itself, and
-it is the same list PGSharp's Shiny Hunting filter watches.
+it is the same list PGSharp's Shiny Hunting filter watches. Switching that filter off, or saving others, on the
+Pokédex's PGSharp filters sheet changes nothing here.
 
 **Importing replaces your display filters entirely.** Live PokeMap spreads an imported `config` over its own defaults
 rather than over what you had, so every field the file leaves out — the IV and level bounds among them — goes back to

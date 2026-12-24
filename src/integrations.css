@@ -113,6 +113,29 @@ body[data-page='integrations'] {
     line-height: normal;
   }
 
+  /* The filters a backup would carry, as pills. */
+
+  .backup .feeds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .backup .feeds li {
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow-wrap: anywhere;
+  }
+
+  .backup .feeds span {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
   /* A row of them where a panel offers more than one, wrapping rather than squeezing on a phone. */
 
   .backup .actions {

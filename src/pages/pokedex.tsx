@@ -16,6 +16,7 @@ import { spriteOf, typeIcon, type Icons } from '../pokedex/icons.js';
 import { changeMarks, loadMarks, MARK_KEYS, missingOf, toggleMark, type Marks } from '../pokedex/marks.js';
 import { colourOf, inkOn, type Types } from '../pokedex/types.js';
 import {
+  AVAILABILITY_LABELS,
   availabilityOf,
   emptyState,
   FLAGS,
@@ -27,6 +28,7 @@ import {
   toFragment,
   type State,
 } from '../pokedex/state.js';
+import { FiltersSheet } from '../pokedex/filters-sheet.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
 import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
@@ -42,11 +44,9 @@ import { openPhonePanel } from '../phone.js';
 import { closeOnBackdrop } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { Sprite } from '../sprite.js';
+import { UNSAVED } from '../stored-list.js';
 import { nameFragment } from '../search/query.js';
 import { writeable } from '../search/species.js';
-
-/** What is said where the browser refused to save a Pokédex mark, which is then not made. */
-const UNSAVED = 'This browser could not save that.';
 
 const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
 
@@ -673,10 +673,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       </main>
 
       {/*
-       * The bar that floats over the foot of the game's Pokédex: the mode tabs, and under them the round search, clear
-       * and regions buttons. The clear button, the ✕ in the game's close button's place, clears the search and filters
-       * — the name, the availability control and the toggles, but not the region or the mode; with none of them set it
-       * is left out rather than drawn doing nothing.
+       * The bar that floats over the foot of the game's Pokédex: the mode tabs, and under them the round buttons, the
+       * game's search and regions among them. The clear button, the ✕, clears the search and filters — the name, the
+       * availability control and the toggles, but not the region or the mode; with none of them set it is left out
+       * rather than drawn doing nothing. The buttons with a tag under them stand apart, so on a phone no tag meets the
+       * next.
        */}
       <nav class="dexbar" aria-label="Pokédex">
         {state.mode !== 'pokemon' && (
@@ -717,6 +718,17 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </div>
         <div class="actions">
           <button
+            type="button"
+            class="round"
+            aria-label="PGSharp filters"
+            onClick={() => setState((was) => ({ ...was, pgsharp: true }))}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5h16l-6 7v7l-4-3v-4z" stroke-linejoin="round" />
+            </svg>
+            <span class="tag">PGSharp</span>
+          </button>
+          <button
             ref={searchButtonRef}
             type="button"
             class="round search"
@@ -729,33 +741,31 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </svg>
             {searching && <span class="dot" />}
           </button>
-          <span class="middle">
-            {/* Read in the phone panel, which this opens; the tag counts what the grid shows of it once it is read. */}
-            <button type="button" class="round mine" onClick={(event) => openPhonePanel(event.currentTarget)}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
-              <span class="tag">
-                {mineHeld === null ? 'Yours' : `${mineHeld.toLocaleString()} / ${visible.length.toLocaleString()}`}
-              </span>
-            </button>
-            {searching && (
-              <button
-                type="button"
-                class="round clear"
-                aria-label="Clear search and filters"
-                onClick={() => {
-                  clearFilters();
+          {/* Read in the phone panel, which this opens; the tag counts what the grid shows of it once it is read. */}
+          <button type="button" class="round mine" onClick={(event) => openPhonePanel(event.currentTarget)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            <span class="tag">
+              {mineHeld === null ? 'Yours' : `${mineHeld.toLocaleString()} / ${visible.length.toLocaleString()}`}
+            </span>
+          </button>
+          {searching && (
+            <button
+              type="button"
+              class="round clear"
+              aria-label="Clear search and filters"
+              onClick={() => {
+                clearFilters();
 
-                  // The button is gone once there is nothing to clear, and the focus with it; the search beside it is
-                  // where a reader who has just cleared a search goes next.
-                  searchButtonRef.current?.focus();
-                }}
-              >
-                ✕
-              </button>
-            )}
-          </span>
+                // The button is gone once there is nothing to clear, and the focus with it; the search is where a
+                // reader who has just cleared a search goes next.
+                searchButtonRef.current?.focus();
+              }}
+            >
+              ✕
+            </button>
+          )}
           <button type="button" class="round regions" onClick={() => regionsRef.current?.showModal()}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="6" y="3" width="12" height="6" rx="3" />
@@ -801,8 +811,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
               }
             >
               <option value="">Released or not</option>
-              <option value="in">In Pokémon GO</option>
-              <option value="out">Not released yet</option>
+              <option value="in">{AVAILABILITY_LABELS.in}</option>
+              <option value="out">{AVAILABILITY_LABELS.out}</option>
             </select>
           </div>
 
@@ -864,6 +874,18 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           problem={unsaved ? UNSAVED : null}
           onChange={(adds, removes) => show(changeMarks(adds, removes))}
           onClose={() => setPicked(null)}
+        />
+      )}
+
+      {state.pgsharp && (
+        <FiltersSheet
+          state={state}
+          marks={marks}
+          onOpen={(search) => {
+            setState(fromFragment(search));
+            window.scrollTo({ top: 0 });
+          }}
+          onClose={() => setState((was) => ({ ...was, pgsharp: false }))}
         />
       )}
 

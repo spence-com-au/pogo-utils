@@ -1,0 +1,261 @@
+/**
+ * The PGSharp filters sheet: every feed filter with a switch for whether it goes in the PGSharp backup, and what the
+ * grid behind the sheet shows, for the reader to save as a filter of their own.
+ */
+
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+
+import { HUNTS } from './entries.js';
+import type { Marks } from './marks.js';
+import { fromFragment, narrowing, type State } from './state.js';
+import { keepFocus } from '../focus.js';
+import { BUILT_IN_NAMES, feedFilters, isWritten, watchedBy, type FeedFilter } from '../pgsharp/filters.js';
+import {
+  CHOICE_KEYS,
+  deleteFilter,
+  describe,
+  loadChoices,
+  sameName,
+  saveFilter,
+  searchOf,
+  toggleBuiltIn,
+  type OwnFilter,
+} from '../pgsharp/own-filters.js';
+import { closeOnBackdrop } from '../popover.js';
+import { toHash } from '../router.js';
+import { onSavedElsewhere } from '../saved-elsewhere.js';
+import { UNSAVED } from '../stored-list.js';
+
+/**
+ * The name to keep a filter under. One of the reader's other filters having it already is asked about before the press
+ * that replaces that one, and a built-in filter's is refused.
+ */
+function NameForm({
+  start,
+  others,
+  renaming,
+  onName,
+  children,
+}: {
+  start: string;
+  others: readonly OwnFilter[];
+  renaming?: boolean;
+  onName: (name: string) => void;
+  children?: ComponentChildren;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState(start);
+  const [asking, setAsking] = useState(false);
+  const name = typed.trim();
+  const refused = BUILT_IN_NAMES.some((one) => sameName(one, name));
+  const taken = others.some((one) => sameName(one.name, name));
+
+  // Only where the reader asked to change a name: a phone would raise its keyboard over a sheet just opened.
+  useEffect(() => {
+    if (renaming) {
+      ref.current?.focus();
+      ref.current?.select();
+    }
+  }, [renaming]);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+
+        if (taken && !asking) {
+          setAsking(true);
+        } else {
+          onName(name);
+        }
+      }}
+    >
+      <div class="row">
+        <input
+          ref={ref}
+          type="text"
+          aria-label="Filter name"
+          autocomplete="off"
+          value={typed}
+          onInput={(event) => {
+            setTyped(event.currentTarget.value);
+            setAsking(false);
+          }}
+        />
+        <button type="submit" class="ghost done" disabled={name === '' || refused}>
+          {asking ? 'Replace' : 'Save'}
+        </button>
+        {children}
+      </div>
+      <p role="status">
+        {refused && 'A built-in filter has that name. Pick another.'}
+        {asking && `You already have a filter called ${name}. Replace it?`}
+      </p>
+    </form>
+  );
+}
+
+/** One filter's row: its switch, what it watches and, for one of the reader's own, what they can do with it. */
+function Row({
+  filter,
+  onSwitch,
+  children,
+}: {
+  filter: FeedFilter;
+  onSwitch: () => void;
+  children?: ComponentChildren;
+}) {
+  const { name, on, own, watches } = filter;
+  const search = own === null ? name : describe(fromFragment(own.search));
+
+  return (
+    <>
+      <label>
+        <input type="checkbox" checked={on} onChange={onSwitch} />
+        <span class="name">{name}</span>
+      </label>
+      <span class="watches">
+        {on && !isWritten(filter) ? 'Nothing to watch, so left out' : `${watches.length.toLocaleString()} species`}
+      </span>
+      {search !== name && <span class="note">{search}</span>}
+      {children}
+    </>
+  );
+}
+
+export function FiltersSheet({
+  state,
+  marks,
+  onOpen,
+  onClose,
+}: {
+  state: State;
+  marks: Marks;
+  onClose: () => void;
+
+  /** Puts a saved search back on the grid. */
+  onOpen: (search: string) => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [choices, setChoices] = useState(loadChoices);
+  const [unsaved, setUnsaved] = useState(false);
+
+  /** The name of the filter being renamed. */
+  const [renaming, setRenaming] = useState<string | null>(null);
+
+  useEffect(() => ref.current?.showModal(), []);
+  useEffect(() => onSavedElsewhere(CHOICE_KEYS, () => setChoices(loadChoices())), []);
+
+  /** Show what storage holds after a write, and say so where it was refused. */
+  function show(written: boolean) {
+    // What was pressed may go, and leaves the keyboard on the filter in its place, or on the one just saved.
+    keepFocus('.feeds > li', 'input');
+
+    setUnsaved(!written);
+    setChoices(loadChoices());
+    setRenaming(null);
+  }
+
+  const search = searchOf(state);
+  const saved = choices.own.find((one) => one.search === search);
+  const { hunt, watches } = watchedBy(search, marks);
+  const count = watches.length.toLocaleString();
+
+  return (
+    <dialog ref={ref} class="sheet pgsharp" aria-labelledby="pgsharpTitle" {...closeOnBackdrop} onClose={onClose}>
+      <section class="controls">
+        <h2 id="pgsharpTitle">PGSharp filters</h2>
+        <p>
+          The ones switched on go in the PGSharp file on the{' '}
+          <a href={toHash('integrations', 'tab=pgsharp')}>Integrations</a> page. What each one watches is worked out
+          again at every download.
+        </p>
+
+        <ul class="feeds">
+          {feedFilters(marks, choices).map((filter) => {
+            const { hunt: builtIn, name, on, own } = filter;
+
+            if (own === null) {
+              return (
+                <li key={`built-in:${name}`}>
+                  <Row filter={filter} onSwitch={() => show(builtIn !== null && toggleBuiltIn(builtIn))} />
+                </li>
+              );
+            }
+
+            return (
+              <li key={name}>
+                {renaming === name ? (
+                  <NameForm
+                    renaming
+                    start={name}
+                    others={choices.own.filter((one) => one !== own)}
+                    onName={(next) => show(saveFilter({ ...own, name: next }, name))}
+                  >
+                    <button type="button" class="ghost" onClick={() => show(true)}>
+                      Cancel
+                    </button>
+                  </NameForm>
+                ) : (
+                  <Row
+                    filter={filter}
+                    onSwitch={() => show(saveFilter({ name, search: own.search, ...(on && { off: true }) }))}
+                  >
+                    <span class="buttons">
+                      <button
+                        type="button"
+                        class="ghost"
+                        onClick={() => {
+                          ref.current?.close();
+                          onOpen(own.search);
+                        }}
+                      >
+                        Open
+                      </button>
+                      <button type="button" class="ghost" onClick={() => setRenaming(name)}>
+                        Rename
+                      </button>
+                      <button type="button" class="ghost" onClick={() => show(deleteFilter(name))}>
+                        Delete
+                      </button>
+                    </span>
+                  </Row>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        <h3>Make your own</h3>
+        {narrowing(state).length === 0 ? (
+          <p>Search the Pokédex or pick a region first, then save it here as a filter.</p>
+        ) : saved !== undefined ? (
+          <p>What the Pokédex shows is saved as {saved.name}.</p>
+        ) : (
+          <>
+            <NameForm
+              start={describe(state)}
+              others={choices.own}
+              onName={(name) => show(saveFilter({ name, search }))}
+            />
+            <p>
+              {hunt === null
+                ? `Watches ${count} species at any size or IVs: what the Pokédex shows, less any that never spawn in ` +
+                  'the wild. To look only for shiny, XXL, XXS or 100% ones, save it from that tab.'
+                : `Watches ${count} species: what the Pokédex shows, less any that never spawn in the wild or are ` +
+                  `marked ${HUNTS.find(({ id }) => id === hunt)?.label}.`}
+            </p>
+          </>
+        )}
+
+        <p role="status">{unsaved ? UNSAVED : ''}</p>
+        <div class="meta">
+          <button type="button" class="ghost done" onClick={() => ref.current?.close()}>
+            Done
+          </button>
+        </div>
+      </section>
+    </dialog>
+  );
+}
