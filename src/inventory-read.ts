@@ -30,7 +30,7 @@ function parse(text: string, data: GameData) {
 type Asked = Parameters<typeof parse>;
 type Parsed = ReturnType<typeof parse>;
 
-// This module run as the Worker `parseInWorker` starts, which has no document. The page hears a throw as an `error`.
+// `parseInWorker` runs this module as a Worker too, which has no document. The page hears a throw here as an `error`.
 if (!('document' in globalThis)) {
   globalThis.onmessage = ({ data }: MessageEvent<Asked>) => globalThis.postMessage(parse(...data));
 }

@@ -807,7 +807,7 @@ test('a kept export is parsed in a Worker, and the rows it answers with land', a
   const answered = vi.fn();
   const terminate = vi.fn();
 
-  // The reader's own half as the Worker, which Node runs too, having no document. What passes between the two is cloned
+  // The reader's own code answers for the Worker, as Node has no document either. What passes between the two is cloned
   // as a browser clones it.
   vi.stubGlobal(
     'Worker',
