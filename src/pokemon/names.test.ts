@@ -10,17 +10,19 @@
 
 import { expect, test } from 'vitest';
 
-import POKEMON from './pokedex.js';
-import { fold, formNameOf, nameOf } from './names.js';
+import POKEMON, { speciesNamed } from './pokedex.js';
+import type Pokemon from './pokemon.js';
+import { fold, formNameOf } from './names.js';
+import { nameOf } from './species.js';
 
-/** Every constant `pokedex.js` binds, which is the whole input domain `nameOf` has. */
+/** Every species' constant, which is all `nameOf` is asked for but the odd one the game master names ahead of it. */
 const CONSTANTS = Object.keys(POKEMON);
 
 /** Every form name hung off a variant at any depth, which is the whole input domain `formNameOf` has. */
 const FORMS = (() => {
   const found = new Set<string>();
 
-  const walk = (pokemon: (typeof POKEMON)[keyof typeof POKEMON]) => {
+  const walk = (pokemon: Pokemon) => {
     for (const variant of pokemon.variants) {
       if (variant.form !== null) {
         found.add(variant.form);
@@ -30,8 +32,8 @@ const FORMS = (() => {
     }
   };
 
-  for (const constant of CONSTANTS) {
-    walk(POKEMON[constant as keyof typeof POKEMON]);
+  for (const species of Object.values(POKEMON)) {
+    walk(species);
   }
 
   return [...found];
@@ -44,8 +46,8 @@ test('every name in the dex folds to something a keyboard can actually write', (
   expect(CONSTANTS.filter((constant) => !/^[a-z0-9]+$/.test(fold(nameOf(constant))))).toEqual([]);
   expect(CONSTANTS).toHaveLength(1025);
 
-  // The punctuation `SPELLINGS` exists to restore is therefore punctuation the fold takes straight back off, which is
-  // what makes adding a spelling safe: the name gets better and what a reader types does not change.
+  // The punctuation a constant drops from a name is therefore punctuation the fold drops as well, so a name typed
+  // either way is found.
   expect(['HO_OH', 'MR_MIME', 'TYPE_NULL', 'PORYGON_Z'].map((name) => fold(nameOf(name)))).toEqual([
     'hooh',
     'mrmime',
@@ -108,13 +110,13 @@ test('a form that is nothing but punctuation folds to nothing, which is a limit 
 });
 
 test('a constant the tables do not speak for is titled from its own words', () => {
-  // The fallback is the ordinary case rather than the exception — eighteen species are spelled out and the rest read
-  // this way — so it has to be right for a constant nobody has looked at.
-  expect(nameOf('IRON_HANDS')).toBe('Iron Hands');
+  // It is how most forms are named, so it has to be right for a constant nobody has looked at. A species not in the dex
+  // is named the same way.
+  expect(nameOf('NOT_A_SPECIES')).toBe('Not A Species');
   expect(formNameOf('COMBAT_BREED')).toBe('Combat Breed');
 
   // An underscore becomes a space and every word is capitalised, which `join('')` or a single capital would each lose.
-  expect(nameOf('GREAT_TUSK')).toBe('Great Tusk');
+  expect(formNameOf('LA_REINE_TRIM')).toBe('La Reine Trim');
 
   // `charAt` is used rather than an index read, which differ only on an empty segment: a constant spelled `A__B` would
   // get a stray space from one and throw on the other. None of the 1,240 names here has one, so that is a choice held
@@ -145,7 +147,7 @@ test('no species calls one of its forms a Form and another a Forme', () => {
   // The games pick one word per species — every Meloetta is a Forme, every Minior a Form — and `titleise` keeps
   // whichever suffix the constant carries, so a species that declares one of each shows one label wrong with nothing
   // failing. Read per species rather than over `FORMS`, which pools every species' names and so cannot see the mix.
-  const suffixes = (pokemon: (typeof POKEMON)[keyof typeof POKEMON], found = new Set<string>()) => {
+  const suffixes = (pokemon: Pokemon, found = new Set<string>()) => {
     for (const variant of pokemon.variants) {
       const suffix = variant.form?.match(/_(FORME?)$/)?.[1];
 
@@ -159,6 +161,6 @@ test('no species calls one of its forms a Form and another a Forme', () => {
     return found;
   };
 
-  expect(CONSTANTS.filter((constant) => suffixes(POKEMON[constant as keyof typeof POKEMON]).size > 1)).toEqual([]);
+  expect(CONSTANTS.filter((constant) => suffixes(speciesNamed(constant)).size > 1)).toEqual([]);
   expect([formNameOf('PIROUETTE_FORME'), formNameOf('CORE_FORM')]).toEqual(['Pirouette Forme', 'Core Form']);
 });

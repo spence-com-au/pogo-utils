@@ -6,8 +6,8 @@
 import { all, any, assignments, holds, named, no, treeOf, yes } from '../testing/search.js';
 import { byForm, holding, JUDGE as judge, NOW, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
-import { nameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
+import { nameOf } from '../pokemon/species.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { layoutOf } from './layout.js';
 import { judging, type Verdict } from './judge.js';

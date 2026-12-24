@@ -6,8 +6,9 @@
  * Nothing here is the reader's own: an entry says what there is to mark, and `marks.ts` what they have marked.
  */
 
-import { formNameOf, nameOf } from '../pokemon/names.js';
+import { formNameOf } from '../pokemon/names.js';
 import POKEMON from '../pokemon/pokedex.js';
+import { nameOf } from '../pokemon/species.js';
 import { GENERATIONS } from '../pokemon/generations.js';
 import type Pokemon from '../pokemon/pokemon.js';
 

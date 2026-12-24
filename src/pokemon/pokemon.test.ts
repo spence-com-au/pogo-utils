@@ -10,11 +10,11 @@
 import { expect, test } from 'vitest';
 
 import Pokemon from './pokemon.js';
-import POKEMON from './pokedex.js';
+import POKEMON, { speciesNamed } from './pokedex.js';
 import { GALAR, PALDEA } from './regions.js';
 
 test('a marker lands on what was declared last rather than on the species', () => {
-  const darmanitan = POKEMON.DARMANITAN;
+  const darmanitan = speciesNamed('DARMANITAN');
 
   // `isNotReleased` sits after the second `addForm`, so Zen Mode is what it marks. A marker reaching the receiver
   // instead would narrow the species and its Standard Mode out of everything that asks what can be had.
@@ -29,14 +29,14 @@ test('a form hangs off the target, so one name can sit under both a species and 
   // the target that `addForm` reads.
   expect(Object.keys(POKEMON)).toHaveLength(1025);
 
-  const galarian = POKEMON.DARMANITAN.region(GALAR);
+  const galarian = speciesNamed('DARMANITAN').region(GALAR);
 
   expect(galarian.form('ZEN_MODE').released).toBe(false);
   expect(galarian.form('STANDARD_MODE').released).toBe(true);
 });
 
 test("forms declared after a descent are the variant's, not the species'", () => {
-  const tauros = POKEMON.TAUROS;
+  const tauros = speciesNamed('TAUROS');
 
   // The three breeds are declared after `withRegion(PALDEA)`, so they are Paldean Tauros' forms. Reaching for one on
   // the species has to stop here rather than answer undefined, which is the reading `dom.js` takes of a stale id.
@@ -47,8 +47,8 @@ test("forms declared after a descent are the variant's, not the species'", () =>
 test('a Regional still spawns where the four rarity markers stop it', () => {
   // `isRegional` says where the wild turns one up, not whether it does, so it is the one marker here that leaves
   // spawning alone — and Paldean Tauros not spawning is its own `doesNotSpawn` rather than a consequence of the region.
-  expect([POKEMON.TAUROS.regional, POKEMON.TAUROS.spawns]).toEqual([true, true]);
-  expect(POKEMON.TAUROS.region(PALDEA).spawns).toBe(false);
+  expect([speciesNamed('TAUROS').regional, speciesNamed('TAUROS').spawns]).toEqual([true, true]);
+  expect(speciesNamed('TAUROS').region(PALDEA).spawns).toBe(false);
 
   expect(new Pokemon(999).isLegendary().spawns).toBe(false);
   expect(new Pokemon(999).isMythical().spawns).toBe(false);
@@ -57,14 +57,14 @@ test('a Regional still spawns where the four rarity markers stop it', () => {
 
   // Meltan is the Mythical the wild does turn up, which it says for itself. `pokedex.ts` marks a class only after every
   // entry is declared, so what an entry says of spawning has to hold whichever of the two came first.
-  expect([POKEMON.MELTAN.mythical, POKEMON.MELTAN.spawns]).toEqual([true, true]);
+  expect([speciesNamed('MELTAN').mythical, speciesNamed('MELTAN').spawns]).toEqual([true, true]);
   expect(new Pokemon(999).doesSpawn().isMythical().spawns).toBe(true);
   expect(new Pokemon(999).isMythical().doesSpawn().spawns).toBe(true);
 });
 
 test('a regional variant keeps its species’ Regional flag unless it hands it back', () => {
   // Every breed of Paldean Tauros is region-locked, so the species' `isRegional` reaches all of them.
-  const paldean = POKEMON.TAUROS.region(PALDEA);
+  const paldean = speciesNamed('TAUROS').region(PALDEA);
 
   expect(
     [paldean, ...['COMBAT_BREED', 'BLAZE_BREED', 'AQUA_BREED'].map((breed) => paldean.form(breed))].map(
@@ -73,7 +73,7 @@ test('a regional variant keeps its species’ Regional flag unless it hands it b
   ).toEqual([true, true, true, true]);
 
   // Galarian Mr. Mime turns up anywhere, which the `isNotRegional` after `addRegion` says.
-  expect([POKEMON.MR_MIME.regional, POKEMON.MR_MIME.region(GALAR).regional]).toEqual([true, false]);
+  expect([speciesNamed('MR_MIME').regional, speciesNamed('MR_MIME').region(GALAR).regional]).toEqual([true, false]);
 });
 
 test('a form starts from where the species stood when it was declared', () => {
@@ -89,8 +89,8 @@ test('a form starts from where the species stood when it was declared', () => {
 });
 
 test('a form or a region the species does not have stops here, naming the species', () => {
-  expect(() => POKEMON.BULBASAUR.form('NOPE')).toThrow(/^BULBASAUR has no NOPE form/);
-  expect(() => POKEMON.BULBASAUR.region(GALAR)).toThrow(/^BULBASAUR has no Galarian form/);
+  expect(() => speciesNamed('BULBASAUR').form('NOPE')).toThrow(/^BULBASAUR has no NOPE form/);
+  expect(() => speciesNamed('BULBASAUR').region(GALAR)).toThrow(/^BULBASAUR has no Galarian form/);
 });
 
 test('a form declared twice stops rather than replacing the first', () => {
@@ -105,13 +105,13 @@ test('a form declared twice stops rather than replacing the first', () => {
 test('a frozen species refuses a builder and goes on answering a read', () => {
   // The dex is frozen once declared, so a builder called from a page throws rather than flipping state every consumer
   // of the shared table sees.
-  expect(() => POKEMON.BULBASAUR.isNotReleased()).toThrow(/^BULBASAUR is frozen/);
-  expect(POKEMON.BULBASAUR.released).toBe(true);
-  expect(POKEMON.BULBASAUR.dex).toBe(1);
+  expect(() => speciesNamed('BULBASAUR').isNotReleased()).toThrow(/^BULBASAUR is frozen/);
+  expect(speciesNamed('BULBASAUR').released).toBe(true);
+  expect(speciesNamed('BULBASAUR').dex).toBe(1);
 });
 
 test('the coercions split the name from the number, through every level of nesting', () => {
-  const zen = POKEMON.DARMANITAN.region(GALAR).form('ZEN_MODE');
+  const zen = speciesNamed('DARMANITAN').region(GALAR).form('ZEN_MODE');
 
   // `as` renames a species' forms and regions with it and recurses, so a variant two levels down reads as its own path
   // rather than as the `#555` it was built with — which is what makes the throws above name something.
@@ -125,7 +125,7 @@ test('variants list the regions before the forms, each answering for its own', (
   // `DARMANITAN` is the one of the two that can show the order at all, carrying a region and two forms at the same
   // level. Asked of a species holding only one kind the list reads the same either way round, which is a test named for
   // something its data cannot say.
-  expect(POKEMON.DARMANITAN.variants.map((variant) => [variant.region, variant.form])).toEqual([
+  expect(speciesNamed('DARMANITAN').variants.map((variant) => [variant.region, variant.form])).toEqual([
     [GALAR, null],
     [null, 'STANDARD_MODE'],
     [null, 'ZEN_MODE'],
@@ -133,13 +133,15 @@ test('variants list the regions before the forms, each answering for its own', (
 
   // A variant that carries variants answers for them in turn, so the species lists Paldean Tauros alone and Paldean
   // Tauros lists the three breeds rather than the species listing every descendant.
-  expect(POKEMON.TAUROS.variants).toEqual([{ region: PALDEA, form: null, pokemon: POKEMON.TAUROS.region(PALDEA) }]);
-
-  expect(POKEMON.TAUROS.region(PALDEA).variants.map((variant) => variant.form)).toEqual([
-    'COMBAT_BREED',
-    'BLAZE_BREED',
-    'AQUA_BREED',
+  expect(speciesNamed('TAUROS').variants).toEqual([
+    { region: PALDEA, form: null, pokemon: speciesNamed('TAUROS').region(PALDEA) },
   ]);
+
+  expect(
+    speciesNamed('TAUROS')
+      .region(PALDEA)
+      .variants.map((variant) => variant.form),
+  ).toEqual(['COMBAT_BREED', 'BLAZE_BREED', 'AQUA_BREED']);
 });
 
 /**

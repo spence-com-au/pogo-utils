@@ -27,8 +27,9 @@
  */
 
 import { GENERATIONS, LAST_DEX } from '../pokemon/generations.js';
-import { capitalise, nameOf } from '../pokemon/names.js';
-import POKEMON from '../pokemon/pokedex.js';
+import { capitalise } from '../pokemon/names.js';
+import POKEMON, { speciesNamed } from '../pokemon/pokedex.js';
+import { nameOf } from '../pokemon/species.js';
 import { ALOLA, GALAR, HISUI, PALDEA } from '../pokemon/regions.js';
 import type Pokemon from '../pokemon/pokemon.js';
 import type { GroupField, SortKey } from './view.js';
@@ -799,23 +800,23 @@ export const bounded = (value: number, range: Range) => Math.min(Math.max(value,
  * its storm by an Elite TM shows beside the Incarnate ones that are legacy.
  */
 export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
-  [POKEMON.PIKACHU, '@grass knot'],
-  [POKEMON.GRIMER, '@1acid'],
-  [POKEMON.MUK, '@1acid'],
-  [POKEMON.KOFFING, '@1acid'],
-  [POKEMON.WEEZING, '@1acid'],
-  [POKEMON.CHANSEY, '@psybeam'],
-  [POKEMON.STARYU, '@quick attack'],
-  [POKEMON.STARMIE, '@quick attack'],
-  [POKEMON.PORYGON, '@quick attack'],
-  [POKEMON.PICHU, '@quick attack'],
-  [POKEMON.SHEDINJA, '@bite'],
-  [POKEMON.DIALGA, '@roar of time'],
-  [POKEMON.PALKIA, '@spacial rend'],
-  [POKEMON.TORNADUS, '@bleakwind storm'],
-  [POKEMON.THUNDURUS, '@wildbolt storm'],
-  [POKEMON.LANDORUS, '@sandsear storm'],
-  [POKEMON.PAWMI, '@brick break'],
+  [speciesNamed('PIKACHU'), '@grass knot'],
+  [speciesNamed('GRIMER'), '@1acid'],
+  [speciesNamed('MUK'), '@1acid'],
+  [speciesNamed('KOFFING'), '@1acid'],
+  [speciesNamed('WEEZING'), '@1acid'],
+  [speciesNamed('CHANSEY'), '@psybeam'],
+  [speciesNamed('STARYU'), '@quick attack'],
+  [speciesNamed('STARMIE'), '@quick attack'],
+  [speciesNamed('PORYGON'), '@quick attack'],
+  [speciesNamed('PICHU'), '@quick attack'],
+  [speciesNamed('SHEDINJA'), '@bite'],
+  [speciesNamed('DIALGA'), '@roar of time'],
+  [speciesNamed('PALKIA'), '@spacial rend'],
+  [speciesNamed('TORNADUS'), '@bleakwind storm'],
+  [speciesNamed('THUNDURUS'), '@wildbolt storm'],
+  [speciesNamed('LANDORUS'), '@sandsear storm'],
+  [speciesNamed('PAWMI'), '@brick break'],
 ];
 
 /** Each species' name as the typeahead writes it, lower case, for the built-in filters that name one. */
@@ -841,7 +842,7 @@ function legacySearch(): string {
  * an Incarnate one holding it carries a legacy move — the over-match the search above has to accept, having no way to
  * ask for a form.
  */
-const THERIAN_LEARNS = new Set([POKEMON.TORNADUS, POKEMON.THUNDURUS, POKEMON.LANDORUS].map(({ dex }) => dex));
+const THERIAN_LEARNS = new Set(['TORNADUS', 'THUNDURUS', 'LANDORUS'].map((constant) => speciesNamed(constant).dex));
 
 /** Each species' `LEGACY_MOVES`, by lowercased move name, the `@` and the fast-slot `1` stripped. */
 const LEGACY_BY_DEX = new Map<number, Set<string>>();

@@ -14,11 +14,12 @@
 import { ordinaryIcon, type Icons } from '../src/pokedex/icons.ts';
 import type { GameData } from '../src/core/game-master.mts';
 import { fold } from '../src/pokemon/names.ts';
+import POKEMON, { speciesNamed } from '../src/pokemon/pokedex.ts';
 import type { Types } from '../src/pokedex/types.js';
 import { GAME_MASTER, POKEMON_ICONS, POKEMON_TYPES } from '../src/generated.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const SPECIES = 'src/pokemon/pokedex.ts';
+const DECLARED = 'src/pokemon/pokedex.ts';
 
 const data: GameData = JSON.parse(readFileSync(GAME_MASTER, 'utf8'));
 
@@ -41,20 +42,20 @@ for (const form of data.forms) {
  *
  * Read as text rather than imported, because the report at the end names the species that split their forms over
  * several calls, which the objects those calls build no longer say. A quoted string is what makes the read simple — a
- * region is passed as a bare constant (`withRegion(GALAR)`), so the first quoted argument after a `new Pokemon(…)` is
- * that species' first form and never its region.
+ * region is passed as a bare constant (`withRegion(GALAR)`), so the first quoted argument of an entry is that species'
+ * first form and never its region.
  */
-function readSpecies(): { first: ReadonlyMap<number, string>; last: number; split: number[] } {
-  const source = readFileSync(SPECIES, 'utf8');
+function readSpecies(): { first: ReadonlyMap<number, string>; split: number[] } {
+  const source = readFileSync(DECLARED, 'utf8');
   const first = new Map<number, string>();
   const dexes: number[] = [];
   const splitDexes: number[] = [];
 
-  // Split on the constructor so each chunk holds one species, then take the first quoted argument in it.
-  const chunks = source.split(/new Pokemon\((\d+)\)/).slice(1);
+  // Split on what opens an entry so each chunk holds one species, then take the first quoted argument in it.
+  const chunks = source.split(/^ {2}(\w+): \(species\) =>/m).slice(1);
 
   for (let at = 0; at + 1 < chunks.length; at += 2) {
-    const dex = Number(chunks[at]);
+    const { dex } = speciesNamed(chunks[at] ?? '');
     const body = chunks[at + 1] ?? '';
     const form = /'([A-Z0-9_]+)'/.exec(body)?.[1];
 
@@ -78,20 +79,23 @@ function readSpecies(): { first: ReadonlyMap<number, string>; last: number; spli
    * all. The two ask different questions of the same text and have to agree, where a floor written down here would be
    * a number to keep in step with the dex.
    */
-  const declarations = (source.match(/new Pokemon\(/g) ?? []).length;
+  const declarations = (source.match(/: \(species\) =>/g) ?? []).length;
   const builders = chunks.filter((chunk, at) => at % 2 === 1 && /addForms?\(|withForm\(/.test(chunk)).length;
 
-  if (declarations < 1000 || dexes.length !== declarations || first.size !== builders) {
+  if (declarations === 0 || dexes.length !== declarations || first.size !== builders) {
     throw new Error(
-      `${SPECIES}: read ${dexes.length} of ${declarations} species and ${first.size} first forms against ` +
+      `${DECLARED}: read ${dexes.length} of ${declarations} species and ${first.size} first forms against ` +
         `${builders} species that declare one, so the pattern has gone stale`,
     );
   }
 
-  return { first, last: Math.max(...dexes), split: splitDexes };
+  return { first, split: splitDexes };
 }
 
-const { first: declared, last, split } = readSpecies();
+const { first: declared, split } = readSpecies();
+
+/** The last number in the dex. */
+const last = Object.keys(POKEMON).length;
 
 /** How often the pick below had to fall back, which only Spinda should reach. */
 const guessed: number[] = [];
@@ -141,7 +145,7 @@ let rendered = 0;
  * `last` is every number the page draws a tile for, rather than only the ones the game master holds a form for.
  * Basculegion has no form in that file at all, and reading the bound from there left the page deriving
  * `pm902.icon.png` — a name `pogo_assets` does not hold either, so the card showed no picture rather than falling back
- * to the pixel sprite. It comes off `pokedex.ts` for the same reason one dex further out: that table is what the grid
+ * to the pixel sprite. It comes off `POKEMON` for the same reason one dex further out: that table is what the grid
  * renders, and a species added to it ahead of a re-vend would otherwise get no row and fail the same way.
  *
  * The game master is checked for the shape that can go empty: a `forms` key surviving a rename with nothing under it

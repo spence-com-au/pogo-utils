@@ -5,7 +5,8 @@
  */
 
 import { said } from '../../errors.ts';
-import { nameOf, titleise } from '../../pokemon/names.ts';
+import { titleise } from '../../pokemon/names.ts';
+import { nameOf } from '../../pokemon/species.ts';
 import { type Background, type Costume } from '../game-master.mts';
 import { type Template } from './templates.mts';
 import { readFileSync } from 'node:fs';

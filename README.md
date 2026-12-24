@@ -592,6 +592,11 @@ missing that the wild can turn up. A browser that has marked nothing is missing 
 its dex number and nothing finer, so Shiny Hunting watches for one until every form of it that spawns is marked. The
 page says when a species is missing but the nearby feed cannot alert on it: only a raid will ever produce a 100% Mewtwo.
 
+No species is listed by hand. [`src/pokemon/species.ts`](src/pokemon/species.ts) takes their names from the
+[`pokemon`](https://github.com/sindresorhus/pokemon) package, whose list is the dex in order, so `pokedex.ts` holds only
+what is more than a name and a number. A new generation arrives as an update to the package, and the tests fail on that
+update until [`src/pokemon/generations.ts`](src/pokemon/generations.ts) has it too.
+
 Most of the flags are vended. [`src/pokemon/availability.json`](src/pokemon/availability.json) lists the species and
 regional variants not in the game yet and those in it without a shiny, which
 [`scripts/vend-availability.mts`](scripts/vend-availability.mts) works out from [PvPoke](https://pvpoke.com)'s game
