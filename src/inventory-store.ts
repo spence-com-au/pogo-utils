@@ -134,6 +134,9 @@ export class InventoryStore extends Store {
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
 
+  /** Whether the browser kept what the last read had to keep, once it has answered: true where that is nothing. */
+  #written = Promise.resolve(true);
+
   /**
    * The open prompt's resolver, called by `answerReplace` with the reader's choice, or by cancellation with `false`.
    */
@@ -268,9 +271,9 @@ export class InventoryStore extends Store {
     this.emit();
   }
 
-  /** Reads a copy of PGSharp's export the reader opened, superseding any read under way. */
-  async open(file: Blob): Promise<void> {
-    await this.#land(
+  /** Reads a copy of PGSharp's export the reader opened, superseding any read under way. Answers as `#land` does. */
+  open(file: Blob): Promise<boolean> {
+    return this.#land(
       'file',
       reader((module) => module.fileRows(file)),
     );
@@ -401,12 +404,17 @@ export class InventoryStore extends Store {
       return;
     }
 
-    // When the export last changed is kept as it is read rather than once it lands, so a version that does not parse,
-    // or whose trainer the reader turned down, is not read again on every visit until it changes again.
-    this.#picked = { folder, modified: file.lastModified };
-    void keepFolder(this.#picked);
+    // When the export last changed is kept only once the export is done with, so the next check reads it again where a
+    // reload or a lost connection cut this read off, and not at all where a Forget let the folder go meanwhile.
+    if ((await this.open(file)) && this.#picked === picked) {
+      this.#picked = { folder, modified: file.lastModified };
 
-    await this.open(file);
+      // Kept for the next visit only once the export itself is, so one whose write was refused or cut off is read again
+      // then.
+      if (await this.#written) {
+        void keepFolder(this.#picked);
+      }
+    }
   }
 
   /**
@@ -431,8 +439,11 @@ export class InventoryStore extends Store {
    * Holds the status at reading until `result` lands, unless a later read or a clear overtakes it first. A phone read
    * that fails once the phone is no longer held was cut off — lent to a battle or unplugged — rather than refused, so
    * it says nothing and leaves the phone to be read again when it is next held.
+   *
+   * Answers whether the export is done with, as it is once its rows land, where it does not parse and where the reader
+   * turned its trainer down. Any other is worth reading again.
    */
-  async #land(source: Phone | 'file', result: Promise<Result>): Promise<void> {
+  async #land(source: Phone | 'file', result: Promise<Result>): Promise<boolean> {
     const token = ++this.#token;
 
     // A new read supersedes any open prompt from an older one, whose `#land` the token bump already fences off; the
@@ -440,6 +451,7 @@ export class InventoryStore extends Store {
     // going down the accept path.
     this.#dropPending();
 
+    this.#written = Promise.resolve(true);
     this.#reading = source;
     this.status = { state: 'reading' };
     this.emit();
@@ -447,7 +459,7 @@ export class InventoryStore extends Store {
     const landed = await result;
 
     if (this.#token !== token) {
-      return;
+      return false;
     }
 
     this.#reading = null;
@@ -465,20 +477,20 @@ export class InventoryStore extends Store {
         const existing = await this.#readKept();
 
         if (this.#token !== token) {
-          return;
+          return false;
         }
 
         const previous = existing === null ? null : await trainerOfKept(existing);
 
         if (this.#token !== token) {
-          return;
+          return false;
         }
 
         if (previous !== null && previous.name !== landed.trainer.name) {
           const approved = await this.#ask(previous, landed.trainer);
 
           if (this.#token !== token) {
-            return;
+            return false;
           }
 
           if (!approved) {
@@ -488,7 +500,7 @@ export class InventoryStore extends Store {
             // Fall back to what the kept copy holds rather than leaving whatever is in memory on screen: a declined
             // read over the demo's rows would otherwise leave them showing with no demo phone held.
             void this.restore();
-            return;
+            return true;
           }
         }
       }
@@ -508,7 +520,7 @@ export class InventoryStore extends Store {
       }
 
       if (willKeep) {
-        void this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
+        this.#written = this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
       }
     } else {
       if (source !== 'file' && this.#phones.phone !== source) {
@@ -526,6 +538,8 @@ export class InventoryStore extends Store {
     }
 
     this.emit();
+
+    return 'rows' in landed || landed.corrupt === true;
   }
 
   /**
@@ -624,12 +638,18 @@ export class InventoryStore extends Store {
    * Changes the kept copy, and tells the site's other browser tabs `notice` once it has. IndexedDB commits writes to
    * one store in the order they were started, so a Forget straight after a read deletes what the read put. A change
    * that fails is told on the console rather than the panel: the rows read are still shown, and only the next visit
-   * goes without them.
+   * goes without them. Answers whether it was made.
    */
-  #keep(act: (store: IDBObjectStore) => IDBRequest, notice: KeptNotice): Promise<void> {
+  #keep(act: (store: IDBObjectStore) => IDBRequest, notice: KeptNotice): Promise<boolean> {
     return inStore(DATABASE, STORE, 'readwrite', act).then(
-      () => this.#channel?.postMessage(notice),
-      (error: unknown) => console.error(`${DATABASE}: ${said(error)} — the next visit will not have this read`),
+      () => {
+        this.#channel?.postMessage(notice);
+        return true;
+      },
+      (error: unknown) => {
+        console.error(`${DATABASE}: ${said(error)} — the next visit will not have this read`);
+        return false;
+      },
     );
   }
 }

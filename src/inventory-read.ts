@@ -14,11 +14,13 @@ import { exportedOn, parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } 
 
 /**
  * The rows an export holds, the trainer it belongs to, the day PGSharp wrote it and the export itself kept to parse
- * again on the next visit; or why there are none. The trainer is null for an export older than the `account` block or
- * one whose block names no trainer, and the day for one whose `time` is missing or not a date.
+ * again on the next visit; or why there are none, `corrupt` where the export does not parse, which reading it again
+ * would not change. The trainer is null for an export older than the `account` block or one whose block names no
+ * trainer, and the day for one whose `time` is missing or not a date.
  */
 export type Result =
-  { rows: readonly Row[]; trainer: Trainer | null; exportedOn: Date | null; text: string } | { reason: string };
+  | { rows: readonly Row[]; trainer: Trainer | null; exportedOn: Date | null; text: string }
+  | { reason: string; corrupt?: boolean };
 
 /** The rows, the trainer and the day the export's `text` holds, read against the game master `data`. */
 function parse(text: string, data: GameData) {
@@ -58,8 +60,11 @@ async function parseInWorker(...asked: Asked): Promise<Parsed> {
 
 /** The export's `text` parsed to rows, a trainer and the day it was written, or why it could not be. */
 export async function textRows(text: string): Promise<Result> {
+  let corrupt = false;
+
   try {
     const data = await gameData();
+    corrupt = true;
 
     // Where the Worker fails, the page parses the export itself, so it still lands where no Worker could start, and one
     // that does not parse throws here, to say why.
@@ -67,7 +72,7 @@ export async function textRows(text: string): Promise<Result> {
 
     return { ...parsed, text };
   } catch (error) {
-    return { reason: `could not read the inventory: ${said(error)}` };
+    return { reason: `could not read the inventory: ${said(error)}`, corrupt };
   }
 }
 
