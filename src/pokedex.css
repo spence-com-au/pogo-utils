@@ -370,6 +370,15 @@ body[data-page='pokedex'] {
     text-align: center;
   }
 
+  .nomatch .elsewhere {
+    display: block;
+    margin: 14px auto 0;
+  }
+
+  .controls .elsewhere {
+    align-self: flex-start;
+  }
+
   /**
    * The bar over the foot of the screen. Fixed to the viewport rather than sticky to the grid, since the game's floats
    * over every screen of the dex, and clear of the side gutters so the grid reads through either side of it.

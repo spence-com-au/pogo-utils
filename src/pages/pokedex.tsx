@@ -574,6 +574,31 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const region = generation === undefined ? ALL_REGIONS.name : regionsOf(generation);
   const held = visible.filter((entry) => registered(entry, state.mode, marks)).length;
 
+  /** The species the search picks from: those of the region chosen, or every one. */
+  const searched =
+    generation === undefined ? ENTRIES : ENTRIES.filter((entry) => entry.generation === state.generation);
+
+  /** Whether the region is all that leaves the search with nothing, which is when looking outside it is offered. */
+  const elsewhere =
+    generation !== undefined &&
+    visible.length === 0 &&
+    ENTRIES.some((entry) => matches(entry, { ...state, generation: null }, marks));
+
+  /** The button that offers it, which goes once pressed, so the focus moves on to `to`. */
+  const searchAllRegions = (to: { current: HTMLElement | null }) =>
+    elsewhere && (
+      <button
+        type="button"
+        class="ghost elsewhere"
+        onClick={() => {
+          setState((was) => ({ ...was, generation: null }));
+          to.current?.focus();
+        }}
+      >
+        Search all regions
+      </button>
+    );
+
   return (
     <div class="dexroot" data-mode={state.mode}>
       {/*
@@ -679,7 +704,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </ul>
 
         <p class="nomatch" hidden={visible.length > 0}>
-          No species match those filters.
+          No species match those filters{generation === undefined ? '' : ` in ${region}`}.{' '}
+          {searchAllRegions(searchButtonRef)}
         </p>
       </main>
 
@@ -853,9 +879,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </div>
           ))}
 
+          {searchAllRegions(queryRef)}
+
           <div class="meta">
             <span class="matched">
-              {visible.length} of {ENTRIES.length} species
+              {visible.length} of {searched.length} {generation === undefined ? 'species' : `in ${region}`}
             </span>
             <button
               type="button"
