@@ -772,7 +772,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
       pending.current = null;
 
       if (entry === undefined) {
-        setToast(`No route or place called “${asked.fullName}”`);
+        setToast(`No route or waypoint called “${asked.fullName}”`);
 
         return false;
       }
@@ -798,7 +798,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     // Said out loud rather than silently ignored: the link came from somewhere, so landing nowhere needs explaining.
     if (none) {
-      setToast(`No routes or places for “${eventFor(id)?.name ?? id}”`);
+      setToast(`No routes or waypoints for “${eventFor(id)?.name ?? id}”`);
 
       return false;
     }
