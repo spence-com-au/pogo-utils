@@ -1075,7 +1075,7 @@ body[data-page='pokedex'] {
   }
 
   .variants h3,
-  .sheet h2 {
+  .sheet [role='group'] > h2 {
     margin: 18px 0 8px;
     color: var(--go-deep);
     font-size: 12px;
