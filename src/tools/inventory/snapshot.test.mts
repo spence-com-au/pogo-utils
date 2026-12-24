@@ -264,7 +264,7 @@ test('a form the game master does not have is noted, with the base form kept, no
   const unmatched = rowFormed(25, 'PikachuNoSuchForm');
 
   expect(unmatched).toMatchObject({ species: 'Pikachu', form: null, costume: [] });
-  expect(unmatched?.notes).toEqual(['form PikachuNoSuchForm is not in the game master']);
+  expect(unmatched?.notes).toEqual(['The game data here doesn’t know form PikachuNoSuchForm yet']);
 });
 
 test('a species with no ordinary form falls back to its shortest-named one where no costume points at a base', () => {
@@ -273,7 +273,7 @@ test('a species with no ordinary form falls back to its shortest-named one where
   expect(rowFormed(854, 'SinisteaNormal')).toMatchObject({ form: 'Phony', notes: [] });
   expect(rowFormed(854, 'SinisteaNoSuchForm')).toMatchObject({
     form: 'Phony',
-    notes: ['form SinisteaNoSuchForm is not in the game master'],
+    notes: ['The game data here doesn’t know form SinisteaNoSuchForm yet'],
   });
 });
 
@@ -344,7 +344,7 @@ test('a gender the export leaves unset is none of the three on a genderless form
 test('a species the game master does not know is left null with a note, not filed under a guess', () => {
   // Its number is the export's own, which is all a dex span, a generation or a count reads.
   expect(byDex(9999)).toMatchObject({ species: null, dex: null, number: 9999, form: null, types: [] });
-  expect(byDex(9999)?.notes).toContain('species 9999 is not in the game master');
+  expect(byDex(9999)?.notes).toContain('The game data here doesn’t know species 9999 yet');
 });
 
 test('what only the export knows is read off it', () => {

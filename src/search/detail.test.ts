@@ -188,12 +188,14 @@ test('shows the level with its boost, as the game and the CP do', () => {
 
 test('says where it stands now, and the notes the export left on it', () => {
   expect(
-    dialog({ ...row(1), defender: true, training: true, notes: ['form Foo is not in the game master'] })['Status'],
+    dialog({ ...row(1), defender: true, training: true, notes: ['The game data here doesn’t know form Foo yet'] })[
+      'Status'
+    ],
   ).toEqual([
     'Tags: [Keepers]',
     'Gym: Defending a gym',
     'Hyper Training: In training',
-    'Notes: form Foo is not in the game master',
+    'Notes: The game data here doesn’t know form Foo yet',
   ]);
 });
 
