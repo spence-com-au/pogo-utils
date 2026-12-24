@@ -44,7 +44,12 @@ test('a background is named off its card, its numbering, run-together words and 
       '    LC_SPECIALBACKGROUND_CHA_2026 = 11,',
       '    LC_SPECIALBACKGROUND_2025_GLOBAL_GOFEST_DD_001 = 12,',
       '    LC_SPECIALBACKGROUND_2025_S18 = 13,',
-      '    LC_SPECIALBACKGROUND_2025_SEASON18 = 14',
+      '    LC_SPECIALBACKGROUND_2025_SEASON18 = 14,',
+      '    LC_TOKMUN_STAMP_02 = 15,',
+      '    LC_JAPAN_STAMP_RALLY_1 = 16,',
+      '    LC_JAPAN_STAMP_RALLY_18 = 17,',
+      '    LC_JAPAN_STAMP_RALLY_19 = 18,',
+      '    LC_EMEA_MUSEUM_05 = 19',
       '  }',
       '}',
     ].join('\n'),
@@ -64,6 +69,13 @@ test('a background is named off its card, its numbering, run-together words and 
 
     // `CARD_NAMES`, where the card says too little.
     12: 'Global GO Fest Dark Skies 2025',
+    15: 'Koto Tokyo Stamp Rally',
+    16: 'Sapporo Pokémon Center Stamp Rally',
+    17: 'Pokémon GO Lab Stamp Rally',
+    19: 'Museu de les Ciències València ESA',
+
+    // The one card of its series with no picture to take a place from, so left with its number.
+    18: 'Japan Stamp Rally 19',
 
     // A season with its title, the second card to read it taking its number.
     13: 'Season 18 Might and Mastery 2025',
