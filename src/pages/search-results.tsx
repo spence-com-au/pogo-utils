@@ -29,7 +29,7 @@ import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
 import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
-import { useInventory } from '../inventory-store.js';
+import { inventoryStore, useInventory } from '../inventory-store.js';
 import { usePhone } from '../phone-store.js';
 import { costumeTitle } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
@@ -991,7 +991,7 @@ export function Results({
   folded: boolean;
   onFold: () => void;
 }) {
-  const { rows, status } = useInventory();
+  const { rows, status, unread } = useInventory();
   const phone = usePhone();
   const [icons, setIcons] = useState<Icons>({});
   const { group, sort } = view;
@@ -1007,6 +1007,18 @@ export function Results({
   const cameFrom = useRef<{ key: string; top: number } | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+
+  // Try again goes once it has worked, which the store says before the panel is redrawn without it.
+  useEffect(
+    () =>
+      inventoryStore.subscribe(() => {
+        if (document.activeElement === retryRef.current) {
+          keepFocus('.results');
+        }
+      }),
+    [],
+  );
 
   /*
    * The species' pictures. The cards are drawn without waiting for them, as the Pokédex's are: until they land, a card
@@ -1225,11 +1237,17 @@ export function Results({
   }
 
   if (rows === null || found === null || spriteOf === null) {
+    const reading = status.state === 'reading' || held;
+
     return (
-      <section class="results" aria-label="Your Pokémon">
+      <section class="results" aria-label="Your Pokémon" tabIndex={-1}>
         <p class="empty">
-          {status.state === 'reading' || held ? (
+          {reading ? (
             'Reading your Pokémon…'
+          ) : unread === 'failed' ? (
+            'Your Pokémon are kept, but could not be read just now.'
+          ) : unread === 'corrupt' ? (
+            "The export kept from last time can't be read. Open a new one with 📱 in the top bar."
           ) : phone ? (
             'No export open yet. Press Refresh in 📱 in the top bar to read your Pokémon from the phone.'
           ) : (
@@ -1239,6 +1257,11 @@ export function Results({
             </>
           )}
         </p>
+        {!reading && unread === 'failed' && (
+          <button ref={retryRef} type="button" class="back" onClick={() => void inventoryStore.retry()}>
+            Try again
+          </button>
+        )}
       </section>
     );
   }
@@ -1249,7 +1272,7 @@ export function Results({
    */
   if ('unchecked' in found) {
     return (
-      <section class="results" aria-labelledby="resultsLabel">
+      <section class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
         <div class="results-head">
           <h2 id="resultsLabel" aria-live="polite">
             Can't check <Unchecked terms={found.unchecked} /> against your export
@@ -1274,7 +1297,7 @@ export function Results({
         : total;
 
   return (
-    <section ref={sectionRef} class="results" aria-labelledby="resultsLabel">
+    <section ref={sectionRef} class="results" aria-labelledby="resultsLabel" tabIndex={-1}>
       <div class="results-head">
         {/*
          * The count sits inside a button so the whole heading row is the fold control, matching the Filters panel
