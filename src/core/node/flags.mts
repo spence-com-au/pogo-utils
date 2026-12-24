@@ -1,4 +1,4 @@
-/** The flags of a script that does one thing and has no commands to read. */
+/** The flags of a script that does one thing and has no commands to read, and how it reports a failure. */
 
 import { said } from '../../errors.ts';
 import { refuse, usageOf } from './usage.mts';
@@ -29,4 +29,16 @@ export function flagsOf(url: string, flags: readonly string[] = []): ReadonlySet
   }
 
   return given;
+}
+
+/**
+ * Has whatever the script throws from here on end it with its message on stderr and exit code 1, rather than with
+ * Node's report of an uncaught error. For a script that does its work at the top level, with no function to put a `try`
+ * around.
+ */
+export function reportFailure(): void {
+  process.on('uncaughtException', (error) => {
+    console.error(said(error));
+    process.exit(1);
+  });
 }

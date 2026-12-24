@@ -20,7 +20,7 @@
 import { GAME_MASTER, SILHOUETTES } from '../src/generated.ts';
 import { encodeSilhouettes, formIcons, silhouettesFor, type Download } from '../src/tools/battle/assets.mts';
 import { cachedAs } from '../src/core/node/download.mts';
-import { flagsOf } from '../src/core/node/flags.mts';
+import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import { type GameData } from '../src/core/game-master.mts';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,6 +28,7 @@ import { join } from 'node:path';
 import prettier from 'prettier';
 
 flagsOf(import.meta.url);
+reportFailure();
 
 const data = JSON.parse(readFileSync(GAME_MASTER, 'utf8')) as GameData;
 const wanted = formIcons(data).size;

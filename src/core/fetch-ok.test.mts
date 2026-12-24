@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { fetchOk, fetchOrCached, httpStatus } from './fetch-ok.mts';
+import { fetchJson, fetchOk, fetchOrCached, httpStatus } from './fetch-ok.mts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,6 +35,30 @@ test('a status the server refused on names itself', async () => {
 test('a status without a reason phrase is the bare number', async () => {
   vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
   await expect(fetchOk('data/gpx-paths.json')).rejects.toThrow(/^404$/);
+});
+
+test('JSON is answered as what it says', async () => {
+  vi.stubGlobal('fetch', async () => Response.json([{ eventID: 'go-fest' }]));
+  await expect(fetchJson('https://example.com/events.json')).resolves.toEqual([{ eventID: 'go-fest' }]);
+});
+
+/** Each step fails with a message that names nothing, so a script's one line would not say which address to look at. */
+test('JSON that cannot be had names its URL, whichever step failed', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>();
+  const failure = () => fetchJson('https://example.com/events.json').catch((error: Error) => error.message);
+
+  vi.stubGlobal('fetch', fetch);
+
+  const cause = new Error('getaddrinfo ENOTFOUND example.com');
+
+  fetch.mockRejectedValueOnce(new TypeError('fetch failed', { cause }));
+  expect(await failure()).toBe('https://example.com/events.json: fetch failed: getaddrinfo ENOTFOUND example.com');
+
+  fetch.mockResolvedValueOnce(new Response(null, { status: 404 }));
+  expect(await failure()).toBe('https://example.com/events.json: 404');
+
+  fetch.mockResolvedValueOnce(new Response('<!doctype html>'));
+  expect(await failure()).toMatch(/^https:\/\/example\.com\/events\.json: .*not valid JSON$/);
 });
 
 /** The network is asked first, so a tab open for days still finds what has been published since. */

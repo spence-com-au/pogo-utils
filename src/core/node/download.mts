@@ -9,7 +9,7 @@
  * to discover the network is down.
  */
 
-import { said } from '../../errors.ts';
+import { messageOf, said } from '../../errors.ts';
 import { BACKGROUND_DIR, ICON_BASE, ICON_DIR } from '../../pokedex/icons.ts';
 import { fetchOk } from '../fetch-ok.mts';
 import { type GameData } from '../game-master.mts';
@@ -300,7 +300,7 @@ export async function cached(
 
     bytes = Buffer.from(await response.arrayBuffer());
   } catch (error) {
-    const reason = said(error);
+    const reason = messageOf(error);
 
     if (existsSync(path)) {
       telling.stale(url, reason);

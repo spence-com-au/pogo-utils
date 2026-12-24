@@ -17,10 +17,11 @@
  */
 
 import { redirectOf, writeRelease } from '../src/core/node/vended-release.mts';
-import { flagsOf } from '../src/core/node/flags.mts';
+import { flagsOf, reportFailure } from '../src/core/node/flags.mts';
 import { DOWNLOAD_URL, releaseFromApk, VENDED_RELEASE } from '../src/pgsharp/release.ts';
 
 flagsOf(import.meta.url);
+reportFailure();
 
 let url = DOWNLOAD_URL;
 

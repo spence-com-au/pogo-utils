@@ -6,7 +6,7 @@
 
 import { expect, test } from 'vitest';
 
-import { said } from './errors.js';
+import { messageOf, said } from './errors.js';
 
 test('a caught value says what it is, whether or not it was ever an Error', () => {
   // The ordinary case, and the only one that reaching straight for `.message` would have got right.
@@ -23,4 +23,43 @@ test('a caught value says what it is, whether or not it was ever an Error', () =
   // The check is `instanceof` rather than a `message` field, so something shaped like an error is not taken for one.
   // Worth pinning because the looser check reads as more generous and is how a plain object's message gets trusted.
   expect(said({ message: 'not an Error' })).toBe('[object Object]');
+});
+
+/**
+ * The shapes below are undici's own, measured rather than assumed: a connect failure is a `TypeError` over an
+ * `AggregateError` whose own message is empty and whose entries are one per address tried. A reporter reading
+ * `message` alone printed `fetch failed` for every failure below HTTP and named none of them.
+ */
+test('a failure is reported with its cause rather than as a bare wrapper', () => {
+  const connect = new TypeError('fetch failed', {
+    cause: new AggregateError([
+      new Error('connect ETIMEDOUT 159.203.148.75:443'),
+      new Error('connect ECONNREFUSED :::443'),
+    ]),
+  });
+
+  expect(messageOf(connect)).toBe('fetch failed: connect ETIMEDOUT 159.203.148.75:443, connect ECONNREFUSED :::443');
+
+  // A DNS failure hangs one ordinary error off `cause`, which says enough on its own.
+  expect(messageOf(new TypeError('fetch failed', { cause: new Error('getaddrinfo ENOTFOUND ntfy.sh') }))).toBe(
+    'fetch failed: getaddrinfo ENOTFOUND ntfy.sh',
+  );
+
+  // A cause the message above it already quotes is not said twice.
+  expect(messageOf(new Error('data/one.gpx: 404', { cause: new Error('404') }))).toBe('data/one.gpx: 404');
+
+  // A cause the message above it merely reads as a fragment of is its own reason, not a repeat of one.
+  expect(messageOf(new Error('Request failed: 503 reading /api/config', { cause: new Error('503') }))).toBe(
+    'Request failed: 503 reading /api/config: 503',
+  );
+
+  // `cause` is writable, so a cycle is reachable, and a walk that circled one would hang an overnight run silently.
+  const circular = new Error('outer');
+
+  circular.cause = new Error('inner', { cause: circular });
+
+  expect(messageOf(circular)).toBe('outer: inner');
+
+  expect(messageOf(new Error('Try later'))).toBe('Try later');
+  expect(messageOf('not an error at all')).toBe('not an error at all');
 });
