@@ -116,13 +116,15 @@ function variantsOf(pokemon: Pokemon, name: string, key: string): Variant[] {
   });
 }
 
+/** Whether a species, or a regional variant of one, is its forms, with no plain one beside them. */
+export const declaredAsForms = (pokemon: Pokemon) => pokemon.variants.some(({ region }) => region === null);
+
 /**
  * What each hunt has to register of a species. A species declared as forms is those forms, Unown being its letters and
  * no plain Unown beside them, where one with a regional variant is itself and the variant both.
  */
 function slotsOf(parts: readonly Pick<Variant, 'key' | 'name' | 'pokemon'>[]): Entry['slots'] {
   const released = parts.filter(({ pokemon }) => pokemon.released);
-  const declaredAsForms = (pokemon: Pokemon) => pokemon.variants.some(({ region }) => region === null);
 
   const shiny = released
     .filter(({ pokemon }) => pokemon.shinyEligible && !declaredAsForms(pokemon))

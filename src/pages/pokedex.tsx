@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { CATEGORIES, ENTRIES, HUNTS, numbered, tileNumber, type Entry, type HuntId } from '../pokedex/entries.js';
 import { spriteOf, typeIcon, type Icons } from '../pokedex/icons.js';
-import { loadMarks, MARK_KEYS, missingOf, toggleMark, type Marks } from '../pokedex/marks.js';
+import { changeMarks, loadMarks, MARK_KEYS, missingOf, toggleMark, type Marks } from '../pokedex/marks.js';
 import { colourOf, inkOn, type Types } from '../pokedex/types.js';
 import {
   availabilityOf,
@@ -28,6 +28,8 @@ import {
   type State,
 } from '../pokedex/state.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
+import { readWalk } from '../pokedex/walk.js';
+import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
 import { isComposingKey, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
 import { fetchOk } from '../core/fetch-ok.mts';
@@ -35,6 +37,7 @@ import { POKEMON_ICONS, POKEMON_TYPES } from '../generated.js';
 import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { replaceQuery, toHash } from '../router.js';
 import { useInventory } from '../inventory-store.js';
+import { JsonFileButton } from '../json-file-button.js';
 import { openPhonePanel } from '../phone.js';
 import { closeOnBackdrop } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
@@ -419,6 +422,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const [markingOn, setMarkingOn] = useState(false);
   const marking = markingOn && state.mode !== 'pokemon';
 
+  /** The Pokédex walk's file the reader picked, until they choose what to do with it. */
+  const [picked, setPicked] = useState<Picked | null>(null);
+
   useEffect(() => onSavedElsewhere(Object.values(MARK_KEYS), () => setMarks(loadMarks())), []);
 
   /**
@@ -489,13 +495,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     }
   }
 
-  /**
-   * Mark a slot as registered, or take the mark off, and say so where the browser would not save it. Answers whether it
-   * did.
-   */
-  function mark(hunt: HuntId, key: string): boolean {
-    const written = toggleMark(hunt, key);
-
+  /** Show the marks as they were `written`, or say that the browser would not save them. Answers whether it did. */
+  function show(written: Marks | null): boolean {
     setUnsaved(written === null);
 
     if (written === null) {
@@ -505,6 +506,20 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
     setMarks(written);
 
     return true;
+  }
+
+  /** Mark a slot as registered, or take the mark off. */
+  const mark = (hunt: HuntId, key: string) => show(toggleMark(hunt, key));
+
+  /** Read a Pokédex walk's file, for the sheet to say what it would change. */
+  async function pickWalk(file: File) {
+    setUnsaved(false);
+
+    try {
+      setPicked({ walk: readWalk(await file.text()) });
+    } catch (e) {
+      setPicked({ refused: said(e) });
+    }
   }
 
   /**
@@ -672,6 +687,16 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 : marking &&
                   `Press each one you have.${state.mode === 'shiny' ? ' One with several forms opens instead.' : ''}`}
             </p>
+            {!marking && (
+              <JsonFileButton
+                class="ghost"
+                accept=".jsonl"
+                title="Mark what the game has registered, from a pokedex.jsonl"
+                onFile={(file) => void pickWalk(file)}
+              >
+                Import
+              </JsonFileButton>
+            )}
             <button type="button" class={marking ? 'ghost done' : 'ghost'} onClick={() => setMarkingOn(!marking)}>
               {marking ? 'Done' : 'Mark what you have'}
             </button>
@@ -831,6 +856,16 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           </div>
         </section>
       </dialog>
+
+      {picked !== null && (
+        <WalkSheet
+          picked={picked}
+          marks={marks}
+          problem={unsaved ? UNSAVED : null}
+          onChange={(adds, removes) => show(changeMarks(adds, removes))}
+          onClose={() => setPicked(null)}
+        />
+      )}
 
       {/*
        * The game's region list: a card per region with its starters, how much of it is registered in this mode and a

@@ -52,20 +52,28 @@ test('ownedForms marks nothing from an ordinary-form row of a species whose vari
   expect(ownedForms([row(105, null)], entry(105))).toStrictEqual(new Map());
 });
 
-test('ownedForms marks every form unsure from an owned form no variant claims', () => {
-  // Paldean Tauros 128: the game master's `Paldea Aqua` is no prefix of the dex's `Aqua Breed` nor its region
-  // `Paldean`, so it could be any of the four, and none is drawn as owned or as not.
+test('ownedForms ticks a form the game master has another word for', () => {
+  // Paldean Tauros 128, Unown 201 and Cherrim 421, whose `Sunny` is `SUNSHINE` in the dex. Castform 351's is `SUNNY`.
   expect(ownedForms([row(128, 'Paldea Aqua')], entry(128))).toStrictEqual(
-    new Map(entry(128).variants.map(({ name }) => [name, 'unsure'])),
+    new Map([['Paldean Tauros (Aqua Breed)', 'yours']]),
   );
+  expect(ownedForms([row(201, 'Exclamation Point')], entry(201))).toStrictEqual(new Map([['Unown (!)', 'yours']]));
+  expect(ownedForms([row(421, 'Sunny')], entry(421))).toStrictEqual(new Map([['Cherrim (Sunshine)', 'yours']]));
+  expect(ownedForms([row(351, 'Sunny')], entry(351))).toStrictEqual(new Map([['Castform (Sunny)', 'yours']]));
 });
 
-test('ownedForms marks every form unsure from an ordinary-form row of a species with no Normal form', () => {
+test('ownedForms ticks the ordinary form by whichever name the dex has for it', () => {
   // Dialga 483: a null form is its Altered Forme, which the dex files as `ALTERED_FORME` rather than `NORMAL`.
-  expect(ownedForms([row(483, null)], entry(483))).toStrictEqual(
+  expect(ownedForms([row(483, null)], entry(483))).toStrictEqual(new Map([['Dialga (Altered Forme)', 'yours']]));
+});
+
+test('ownedForms marks every form unsure from an owned form no variant claims', () => {
+  // Hippopotas 449: the game master has the one form where the dex has a male and a female, so it could be either, and
+  // neither is drawn as owned or as not.
+  expect(ownedForms([row(449, null)], entry(449))).toStrictEqual(
     new Map([
-      ['Dialga (Altered Forme)', 'unsure'],
-      ['Dialga (Origin Forme)', 'unsure'],
+      ['Hippopotas (Male)', 'unsure'],
+      ['Hippopotas (Female)', 'unsure'],
     ]),
   );
 });
@@ -109,13 +117,14 @@ test('ownedForms marks only the claimants unsure from an owned form two variants
 });
 
 test('ownedForms keeps a matched form yours beside an unplaced one, whichever is read first', () => {
-  // Unown 201: `R` is the dex's `Unown (R)` alone, where `Exclamation Point` is no variant's, so it could be any other.
+  // Zygarde 718: `Ten Percent` is the dex's `10% Forme` alone, where `Complete Ten Percent` is no variant's, so it
+  // could be any other.
   const expected = new Map(
-    entry(201).variants.map(({ name }) => [name, name === 'Unown (R)' ? 'yours' : 'unsure'] as const),
+    entry(718).variants.map(({ name }) => [name, name === 'Zygarde (10% Forme)' ? 'yours' : 'unsure'] as const),
   );
 
-  expect(ownedForms([row(201, 'R'), row(201, 'Exclamation Point')], entry(201))).toStrictEqual(expected);
-  expect(ownedForms([row(201, 'Exclamation Point'), row(201, 'R')], entry(201))).toStrictEqual(expected);
+  expect(ownedForms([row(718, 'Ten Percent'), row(718, 'Complete Ten Percent')], entry(718))).toStrictEqual(expected);
+  expect(ownedForms([row(718, 'Complete Ten Percent'), row(718, 'Ten Percent')], entry(718))).toStrictEqual(expected);
 });
 
 test('ownedForms marks nothing from a row of another species', () => {

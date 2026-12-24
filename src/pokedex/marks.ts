@@ -8,6 +8,7 @@
  */
 
 import { ENTRIES, HUNTS, type Entry, type HuntId, type Slot } from './entries.js';
+import { applyBackup } from '../backup.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import { load, toggle } from '../stored-list.js';
 
@@ -39,6 +40,33 @@ export function toggleMark(hunt: HuntId, key: string): Marks | null {
   const written = toggle(MARK_KEYS[hunt], isKey, key);
 
   return written && { ...loadMarks(), [hunt]: written };
+}
+
+/** Slots to mark, or to take the marks off, by hunt and `Slot.key`. */
+export type MarkChanges = Readonly<Record<HuntId, readonly string[]>>;
+
+/**
+ * What is marked once `adds` are marked and `removes` are not, built on what storage holds now, or null when storage
+ * refused the write. All of it or none, as for a site backup: a store near its quota may take one hunt's list and
+ * refuse the next.
+ */
+export function changeMarks(adds: MarkChanges, removes?: MarkChanges): Marks | null {
+  const held = loadMarks();
+  const next = Object.fromEntries(
+    HUNTS.map(({ id }) => {
+      const dropped = new Set(removes?.[id]);
+
+      return [id, new Set([...held[id], ...adds[id]].filter((key) => !dropped.has(key)))];
+    }),
+  ) as unknown as Marks;
+
+  try {
+    applyBackup(HUNTS.map(({ id }) => [MARK_KEYS[id], [...next[id]]]));
+
+    return next;
+  } catch {
+    return null;
+  }
 }
 
 /** What a hunt has yet to register of a species. */
