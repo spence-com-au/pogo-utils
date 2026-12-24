@@ -337,9 +337,18 @@ describe('agendaOf', () => {
  * Greedy interval partitioning: the first lane whose previous bar has already ended is reused, otherwise a new one
  * opens. Three overlapping events need three lanes; a fourth starting after the first ended goes back into lane 0.
  */
+/** An item whose bar holds its name, or whose name reaches on to `to`. */
+const laned = (startMs: number, endMs: number, to = endMs): TrackItem => ({
+  ev: parsed({}),
+  startMs,
+  endMs,
+  lane: 0,
+  drawn: [startMs, to],
+  beside: to === endMs ? null : 'right',
+});
+
 test('packLanes stacks overlapping events and reuses a freed lane', () => {
-  const item = (startMs: number, endMs: number): TrackItem => ({ ev: parsed({}), startMs, endMs, lane: 0 });
-  const items = [item(0, 30), item(10, 40), item(20, 50), item(30, 60)];
+  const items = [laned(0, 30), laned(10, 40), laned(20, 50), laned(30, 60)];
 
   expect(packLanes(items)).toBe(3);
   expect(items.map((it) => it.lane)).toEqual([0, 1, 2, 0]);
@@ -347,11 +356,18 @@ test('packLanes stacks overlapping events and reuses a freed lane', () => {
 
 /** A lane is free on the instant its previous bar ends, since a window is half-open at that end. */
 test('packLanes reuses a lane for an event starting as the last one ends', () => {
-  const item = (startMs: number, endMs: number): TrackItem => ({ ev: parsed({}), startMs, endMs, lane: 0 });
-  const items = [item(0, 10), item(10, 20)];
+  const items = [laned(0, 10), laned(10, 20)];
 
   expect(packLanes(items)).toBe(1);
   expect(items.map((it) => it.lane)).toEqual([0, 0]);
+});
+
+/** The event has ended, but the lane is not free while its name runs on past the start of the next. */
+test('packLanes keeps a lane until the name beside a short bar ends', () => {
+  const items = [laned(0, 10, 45), laned(20, 60), laned(50, 90)];
+
+  expect(packLanes(items)).toBe(2);
+  expect(items.map((it) => it.lane)).toEqual([0, 1, 0]);
 });
 
 test('packLanes needs no lanes for no events', () => {
@@ -375,6 +391,7 @@ describe('layoutTracks', () => {
       hidden: new Set(),
       carried: new Set(['event', 'research', 'go-battle-league']),
       isVisible: () => true,
+      nameMs: () => 3 * DAY_MS,
       ...over,
     });
 
@@ -399,6 +416,34 @@ describe('layoutTracks', () => {
     expect(rangeStart.getTime()).toBe(addDays(startOfDay(LAYOUT_NOW), -TRACK_LEAD_DAYS).getTime());
     expect(span).toBe(TRACK_MIN_DAYS);
     expect(rangeEndMs - rangeStart.getTime()).toBe(TRACK_MIN_DAYS * DAY_MS);
+  });
+
+  test('a bar of a day or less has its name beside it, before it where there is no room after', () => {
+    const { rows, rangeEndMs, span } = layout([
+      days('short', 1, 1.25),
+      days('next', 3, 9),
+      days('day', 10, 11),
+      days('longer', 14, 15.5),
+      days('last', 29.75, 30),
+      days('late', 25, 28),
+    ]);
+
+    const items = rows[0]?.items ?? [];
+    const from = (ms: number) => (ms - RANGE_START_MS) / DAY_MS;
+
+    expect(items.map(({ ev, beside, drawn }) => [ev.eventID, beside, ...drawn.map(from)])).toEqual([
+      ['short', 'right', 1, 4.5],
+      ['next', null, 3, 9],
+      ['day', 'right', 10, 14],
+      ['longer', null, 14, 15.5],
+      ['late', null, 25, 28],
+      ['last', 'left', 26.75, 30.25],
+    ]);
+
+    // The names of the first and the last each cross a bar, which is then in a lane of its own.
+    expect(items.map(({ lane }) => lane)).toEqual([0, 1, 0, 0, 0, 1]);
+    expect(span).toBe(TRACK_MIN_DAYS);
+    expect(from(rangeEndMs)).toBe(TRACK_MIN_DAYS);
   });
 
   test('the range grows to the latest end, up to the maximum', () => {
@@ -481,7 +526,7 @@ describe('layoutTracks', () => {
 
 describe('trackBar', () => {
   const DAY_PX = 40;
-  const item = (startMs: number, endMs: number) => ({ ev: parsed({}), startMs, endMs, lane: 0 });
+  const item = (startMs: number, endMs: number) => ({ startMs, endMs });
 
   test('a bar sits at its start and runs for its length', () => {
     expect(trackBar(item(2 * DAY_MS, 5 * DAY_MS), 0, 30 * DAY_MS, DAY_PX)).toEqual({ left: 80, width: 120 });
