@@ -86,6 +86,12 @@ body[data-page='integrations'] {
     line-height: 1.5;
   }
 
+  /* The import password, which has a hyphen a line could break after, leaving it unclear whether to type it. */
+
+  .backup code {
+    white-space: nowrap;
+  }
+
   /**
    * A panel's notes (Live PokeMap's `Press Import under Live PokeMap's display filters`, the Coin Bag's `Showing builds
    * for` and the iOS sideload note) read as footnotes to the paragraph above. The panel's own column spaces them, so
