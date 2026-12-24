@@ -112,9 +112,14 @@ export function contains(name: string, typed: string): boolean {
  * The names with what was typed anywhere in them, both folded, the nearest to it first: one typed whole, then those
  * starting with it, then the rest, each group in the order it was given. A name spelt as it was typed comes ahead of
  * one only folding to it, a sign being all that tells `Nidoran♂` from `Nidoran♀`. Text the fold leaves nothing of, an
- * empty box or a sign alone, is typed whole of no name, and finds them all in the order they came.
+ * empty box or a sign alone, is typed whole of no name, and finds them all in the order they came. A name is matched by
+ * any of its `spellings`, and goes by the nearest of them.
  */
-export function nearestFirst(names: readonly string[], typed: string): string[] {
+export function nearestFirst(
+  names: readonly string[],
+  typed: string,
+  spellings: (name: string) => readonly string[] = (name) => [name],
+): string[] {
   const lowered = typed.trim().toLowerCase();
   const asked = fold(typed);
 
@@ -128,15 +133,16 @@ export function nearestFirst(names: readonly string[], typed: string): string[] 
   const holding = [];
 
   for (const name of names) {
-    const folded = fold(name);
+    const written = spellings(name);
+    const folded = written.map(fold);
 
-    if (name.toLowerCase() === lowered) {
+    if (written.some((one) => one.toLowerCase() === lowered)) {
       spelt.push(name);
-    } else if (folded === asked) {
-      whole.push(name);
-    } else if (folded.startsWith(asked)) {
-      starting.push(name);
     } else if (folded.includes(asked)) {
+      whole.push(name);
+    } else if (folded.some((one) => one.startsWith(asked))) {
+      starting.push(name);
+    } else if (folded.some((one) => one.includes(asked))) {
       holding.push(name);
     }
   }

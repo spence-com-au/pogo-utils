@@ -21,10 +21,11 @@
  */
 
 import { ATOMS, inLine, quoted, type Answer } from './atoms.js';
-import { among, folded, starts, text as textNeedle } from './kinds.js';
+import { among, folded, inForm, starts, text as textNeedle } from './kinds.js';
 import { eventTitle } from './events.js';
 import { referredViews, type Views } from './filters.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
+import { spellingsOf } from '../pokemon/regions.js';
 import { PUNCTUATION, read, words, type Read } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
 import { CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
@@ -679,7 +680,7 @@ function allowing(rest: Node, guises: readonly Guise[]) {
       case 'species':
         return among(needle(), [guise.species], exact !== null);
       case 'form':
-        return among(needle(), guise.form === null ? [] : [guise.form], exact !== null);
+        return inForm(needle(), guise.form, exact !== null);
       case 'costume':
         return among(needle(), guise.costume === null ? [] : [guise.costume], exact !== null);
 
@@ -764,7 +765,9 @@ function findsMore(atom: string, name: string, names: readonly string[]) {
     ? (other: string) => starts(other, name)
     : atom === 'event'
       ? (other: string) => fold(other).includes(fold(name))
-      : (other: string) => folded(other).includes(folded(name));
+      : atom === 'form'
+        ? (other: string) => inForm(folded(name), other)
+        : (other: string) => folded(other).includes(folded(name));
 
   return names.some((other) => sameValue(other) !== sameValue(name) && finds(other));
 }
@@ -797,7 +800,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   // Two names written alike are offered once, the first met, as `distinct` keeps them in what an export holds.
   const offered = new Set<string>();
 
-  return nearestFirst(names, atomValue(typed))
+  return nearestFirst(names, atomValue(typed), word.atom === 'form' ? spellingsOf : undefined)
     .slice(0, ['nickname', 'species', 'family'].includes(word.atom) ? MANY : Infinity)
     .flatMap((name) => {
       const plain = atomValue(name);
