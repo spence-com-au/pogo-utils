@@ -799,6 +799,93 @@ test('a restore that parses clears what an earlier one said', async () => {
   expect(next.status).toStrictEqual({ state: 'idle' });
 });
 
+test('a kept export is parsed in a Worker, and the rows it answers with land', async () => {
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  const answered = vi.fn();
+  const terminate = vi.fn();
+
+  // The reader's own code answers for the Worker, as Node has no document either. What passes between the two is cloned
+  // as a browser clones it.
+  vi.stubGlobal(
+    'Worker',
+    class {
+      onmessage?: (event: { data: unknown }) => void;
+      terminate = terminate;
+
+      postMessage(asked: unknown) {
+        answered.mockImplementation((answer: unknown) => this.onmessage?.({ data: structuredClone(answer) }));
+        vi.stubGlobal('postMessage', answered);
+        (globalThis as unknown as Window).onmessage?.(new MessageEvent('message', { data: structuredClone(asked) }));
+      }
+    },
+  );
+
+  mocks.parseSnapshot.mockReset().mockReturnValue({ account: { name: '0xNULL' }, time: '2026-11-23 10:00:00 AEDT' });
+
+  const next = new InventoryStore(new PhoneStore());
+  await next.restore();
+
+  const read = { rows: [{ dex: 25 }], trainer: { name: '0xNULL' }, exportedOn: new Date(2026, 10, 23) };
+  expect(answered).toHaveBeenCalledExactlyOnceWith(read);
+  expect(mocks.parseSnapshot, 'once, in the Worker').toHaveBeenCalledExactlyOnceWith('the export');
+  expect({ rows: next.rows, trainer: next.trainer, exportedOn: next.exportedOn }).toStrictEqual(read);
+  expect(terminate).toHaveBeenCalledOnce();
+});
+
+test('an export whose Worker fails is parsed on the page, which says why where it does not parse', async () => {
+  const terminate = vi.fn();
+
+  vi.stubGlobal(
+    'Worker',
+    class {
+      onerror = () => {};
+      postMessage = () => this.onerror();
+      terminate = terminate;
+    },
+  );
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+  expect(terminate).toHaveBeenCalledOnce();
+
+  mocks.parseSnapshot.mockImplementation(() => {
+    throw new Error('Unexpected token');
+  });
+
+  await store.open(new Blob(['not json']));
+
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Unexpected token' });
+});
+
+test('an export whose Worker never answers is parsed on the page after a while', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  onTestFinished(() => void vi.useRealTimers());
+
+  const postMessage = vi.fn();
+
+  vi.stubGlobal(
+    'Worker',
+    class {
+      postMessage = postMessage;
+      terminate = () => {};
+    },
+  );
+
+  const store = new InventoryStore(phones);
+  const opening = store.open(new Blob(['the export']));
+  await vi.waitFor(() => expect(postMessage).toHaveBeenCalled());
+  vi.advanceTimersByTime(30_000);
+  await opening;
+
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+});
+
 test('a browser that refuses storage keeps nothing, and tells only the console', async () => {
   vi.stubGlobal('indexedDB', undefined);
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -1270,6 +1357,154 @@ test("the next visit reads the kept folder's export again only once it has chang
 
   // Looked for once a visit: the second check asked the file, not IndexedDB.
   expect(mocks.keptFolder).toHaveBeenCalledTimes(1);
+});
+
+/** Chrome on Android with a kept folder, whose export has changed to `text` since it was last read. */
+function changed(text: string) {
+  const { folder, write } = picked();
+  picker(folder);
+  keptPick = { folder, modified: 1 };
+  write(text, 2);
+
+  return folder;
+}
+
+/** The next visit, a store started from nothing, once it has checked the kept folder. */
+async function nextVisit() {
+  const next = new InventoryStore(new PhoneStore());
+  await next.checkFile();
+
+  return next;
+}
+
+test("a read of the kept folder's export that a reload cut off is made again on the next visit", async () => {
+  const folder = changed('the newer export');
+  mocks.gameData.mockReturnValueOnce(new Promise(() => {}));
+
+  void new InventoryStore(phones).checkFile();
+  await vi.waitFor(() => expect(mocks.gameData).toHaveBeenCalled());
+
+  expect((await nextVisit()).rows).toStrictEqual([{ dex: 25 }]);
+  expect(keptPick).toStrictEqual({ folder, modified: 2 });
+});
+
+test.each([
+  ['game master', mocks.gameData],
+  ['reader', mocks.loadChunk],
+])('a changed export is read again until the %s it needs can be fetched', async (_, fetched) => {
+  changed('the newer export');
+  fetched.mockRejectedValueOnce(new Error('Failed to fetch')).mockRejectedValueOnce(new Error('Failed to fetch'));
+
+  await nextVisit();
+  const store = await nextVisit();
+
+  expect(store.status).toStrictEqual({ state: 'failed', reason: 'could not read the inventory: Failed to fetch' });
+
+  await store.checkFile();
+
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(store.status).toStrictEqual({ state: 'idle' });
+});
+
+test('an export the browser refused to keep is read again on the next visit', async () => {
+  changed('the newer export');
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('indexedDB', undefined);
+
+  const store = await nextVisit();
+  await store.checkFile();
+
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(mocks.parseSnapshot, 'once a visit').toHaveBeenCalledTimes(1);
+
+  vi.stubGlobal('indexedDB', new IDBFactory());
+
+  expect((await nextVisit()).rows).toStrictEqual([{ dex: 25 }]);
+});
+
+test('a read a newer one overtook is made again by the next check', async () => {
+  changed('the newer export');
+
+  let answer: (gameMaster: object) => void = () => {};
+  mocks.gameData.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+
+  const store = new InventoryStore(phones);
+  const checking = store.checkFile();
+  await vi.waitFor(() => expect(mocks.gameData).toHaveBeenCalled());
+  await store.read(phone(async () => bytes('the phone export')).phone);
+  answer({});
+  await checking;
+  mocks.parseSnapshot.mockClear();
+  await store.checkFile();
+
+  expect(mocks.parseSnapshot).toHaveBeenCalledExactlyOnceWith('the newer export');
+});
+
+test('a changed export that does not parse says why once, and is not read again on the next visit', async () => {
+  changed('not json');
+  mocks.parseSnapshot.mockImplementation(() => {
+    throw new Error('Unexpected token');
+  });
+
+  expect((await nextVisit()).status.state).toBe('failed');
+  expect((await nextVisit()).status).toStrictEqual({ state: 'idle' });
+  expect(mocks.parseSnapshot).toHaveBeenCalledTimes(1);
+});
+
+test('an export that does not parse is not read again after one the browser refused to keep', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal('indexedDB', undefined);
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+
+  const folder = changed('not json');
+  mocks.parseSnapshot.mockImplementation(() => {
+    throw new Error('Unexpected token');
+  });
+  await store.checkFile();
+
+  expect(store.status.state).toBe('failed');
+  expect(keptPick).toStrictEqual({ folder, modified: 2 });
+});
+
+test("a changed export of another trainer's asks on each visit until it is turned down", async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  await new InventoryStore(phones).open(new Blob(['alice']));
+  changed('bob');
+
+  const left = new InventoryStore(phones);
+  void left.checkFile();
+  await prompted(left);
+
+  const store = new InventoryStore(phones);
+  const checking = store.checkFile();
+  await prompted(store);
+  store.answerReplace(false);
+  await checking;
+  mocks.parseSnapshot.mockClear();
+
+  await nextVisit();
+
+  expect(mocks.parseSnapshot).not.toHaveBeenCalledWith('bob');
+});
+
+test("a Forget as the kept folder's export lands, before it is kept, leaves no folder kept", async () => {
+  changed('the newer export');
+
+  const store = new InventoryStore(phones);
+  let forgetting: Promise<void> | undefined;
+  store.subscribe(() => {
+    if (store.rows !== null) {
+      forgetting ??= store.clear();
+    }
+  });
+
+  await store.checkFile();
+  await forgetting;
+
+  expect(forgetting).toBeDefined();
+  expect(keptPick).toBeNull();
 });
 
 test('a check that finds the export unchanged redraws nothing', async () => {

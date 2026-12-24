@@ -822,6 +822,7 @@ test('with no export open, an atom is offered what the game master has of what t
   expect(possibleAt('species(sinistea) & costume(|')).toEqual(['Halloween 2026']);
   expect(possibleAt('costume(halloween 2026) & species(sinistea) & form(|')).toEqual(['Antique', 'Phony']);
   expect(possibleAt('costume(halloween 2026 01) & species(sinistea) & form(|')).toEqual(['Antique', 'Phony']);
+  expect(possibleAt('costume(spring 2026) & species(corsola) & form(|')).toEqual(['Galarian']);
 
   // Where the rest rules some out, the species are those it allows, in dex order, a family reaching all of its own.
   expect(possibleAt('form(alola) & species(|')).toEqual(expect.arrayContaining(['Rattata', 'Raichu', 'Marowak']));

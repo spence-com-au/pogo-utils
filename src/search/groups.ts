@@ -217,12 +217,28 @@ export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
   return words.length > 0 ? words : values.flatMap(([, { plain }]) => (plain === undefined ? [] : [plain]));
 }
 
-/** The comparison `key` makes of two groups: Count by how many each holds, any other by the Pokémon each stands for. */
-function compareGroups(key: SortKey): (one: ResultsGroup, two: ResultsGroup) => number {
+/**
+ * What Name reads of a group: every word of its label, or with the species picked the species alone, which keeps Alolan
+ * Marowak under `M`, as it is on its own, and leaves the variants of a species to the next key.
+ */
+const nameOf = ({ rows: [row], label }: ResultsGroup, fields: readonly GroupField[]) =>
+  (fields.includes('species') ? labelOf(row, ['species']) : label).map(({ spoken }) => spoken).join(' · ');
+
+/**
+ * The comparison `key` makes of two groups: Count by how many each holds, Name by what each is called, any other by the
+ * Pokémon each stands for.
+ */
+function compareGroups(key: SortKey, fields: readonly GroupField[]): (one: ResultsGroup, two: ResultsGroup) => number {
   if (key.by === 'count') {
     return key.reversed
       ? (one, two) => one.rows.length - two.rows.length
       : (one, two) => two.rows.length - one.rows.length;
+  }
+
+  if (key.by === 'name') {
+    const names = (one: ResultsGroup, two: ResultsGroup) => nameOf(one, fields).localeCompare(nameOf(two, fields));
+
+    return key.reversed ? (one, two) => names(two, one) : names;
   }
 
   const rows = compare(key);
@@ -232,10 +248,11 @@ function compareGroups(key: SortKey): (one: ResultsGroup, two: ResultsGroup) => 
 
 /**
  * `rows` in groups by `fields`, in the order `sort` puts them. A group stands where its first Pokémon would under that
- * order, so Pokédex puts them in dex order and Recent puts the newest catch's group first; Count puts the biggest group
- * first, in its place among the keys, so Pokédex then Count puts each species' most common variant first. Groups the
- * sort leaves level go ordinary form, costume and background first, then newest catch first. Inside a group the Pokémon
- * keep the order, and Count leaves them to the keys after it.
+ * order, so Pokédex puts them in dex order and Recent puts the newest catch's group first; Name goes by what each group
+ * is called, never by a nickname; Count puts the biggest group first, in its place among the keys, so Pokédex then
+ * Count puts each species' most common variant first. Groups the sort leaves level go ordinary form, costume and
+ * background first, then newest catch first. Inside a group the Pokémon keep the order, by nickname under Name, and
+ * Count leaves them to the keys after it.
  */
 export function groupsOf(
   rows: readonly Row[],
@@ -244,7 +261,10 @@ export function groupsOf(
 ): ResultsGroup[] {
   const byKey = new Map<string, [Row, ...Row[]]>();
 
-  for (const row of sorted(rows, sort, plainFirst(fields))) {
+  // Which Pokémon a group stands for is settled without Name, as no card shows the nickname Name would settle it by.
+  const unnamed = sort.filter(({ by }) => by !== 'name');
+
+  for (const row of sorted(rows, unnamed, plainFirst(fields))) {
     const key = keyOf(row, fields);
     const members = byKey.get(key);
 
@@ -257,11 +277,13 @@ export function groupsOf(
 
   const groups = [...byKey].map(([key, members]) => ({ key, rows: members, label: labelOf(members[0], fields) }));
 
-  // Compared key by key so Count takes its place among them. A pair the keys leave level keeps the order the groups
-  // were met in, which is the order without Count.
-  const orders = sort.map(compareGroups);
+  // Compared key by key so Count and Name take their places among them. A pair the keys leave level keeps the order the
+  // groups were met in, which is the order without either.
+  const orders = sort.map((key) => compareGroups(key, fields));
 
-  return groups.toSorted((one, two) => orders.reduce((order, by) => order || by(one, two), 0));
+  return groups
+    .toSorted((one, two) => orders.reduce((order, by) => order || by(one, two), 0))
+    .map((group) => ({ ...group, rows: sorted(group.rows, sort) as ResultsGroup['rows'] }));
 }
 
 /**

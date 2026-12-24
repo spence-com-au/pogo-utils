@@ -506,12 +506,13 @@ keys before it leave level. Pressing a pill turns its key the other way, as CP l
 The grouping and the sort go in the link, `g=species,form,costume&o=number,count`, a reversed key with a `-` before it,
 from [`src/search/view.ts`](src/search/view.ts), so a saved filter or a shared link opens laid out as it was left; which
 group is open does not, and a reload lands on the groups. A group stands where its first Pokémon would under the sort
-picked, and **Count**, offered only while the cards are grouped, puts the biggest first in its place among the keys, so
-Pokédex then Count puts each species' most common variant first. Groups the sort leaves level, as **Pokédex** leaves
-Raichu and Alolan Raichu, put no form, no costume and no background first. A built-in filter can name a grouping and a
-sort of its own, and one that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped by
-species, form, costume, shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used
-to be kept in storage under `pogo-utils:search:sort`, and the page clears that key.
+picked, except that **Name** goes by the species or, without it, the words on the card, never by a nickname. **Count**,
+offered only while the cards are grouped, puts the biggest first in its place among the keys, so Pokédex then Count puts
+each species' most common variant first. Groups the sort leaves level, as **Pokédex** leaves Raichu and Alolan Raichu,
+put no form, no costume and no background first. A built-in filter can name a grouping and a sort of its own, and one
+that names neither leaves the reader's. All Pokémon is only that: every Pokémon grouped by species, form, costume,
+shiny, shadow or purified, Dynamax or Gigantamax and background, in Pokédex order. The sort used to be kept in storage
+under `pogo-utils:search:sort`, and the page clears that key.
 
 The Search box can say the grouping and the sort too, as a view tail at the end of its text:
 `shiny | group by species, form | sort by pokedex, !cp`. A `|` is the game's AND everywhere else, so only a part that is
