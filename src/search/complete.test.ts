@@ -340,13 +340,34 @@ test('a name typed whole leads the values of an atom, and the rest keep their or
   expect(labels('species("nidoran♂|')).toEqual(['Only "Nidoran♂"', 'Only "Nidoran♀"']);
   expect(labels('species("nidoran♂"|')).toEqual(['Only "Nidoran♂"', 'Only "Nidoran♀"']);
 
-  // `☂` folds to nothing, as an empty box does, and is no name typed whole for that.
+  // `☂` folds to nothing, which an empty box is, and is no name typed whole for that.
   const owned: Owned = { tag: ['Keepers', 'Keep', '☂', 'Best♀', 'Best♂'] };
 
   expect(labels('tag(|', owned).filter((label) => !label.startsWith('Only'))).toEqual(owned.tag);
   expect(labels('tag(keep|', owned)).toEqual(['Keep', 'Only "Keep"', 'Keepers']);
   expect(completions('#keep', owned.tag).map((row) => row.label)).toEqual(['Keep', 'Keepers']);
   expect(completions('#best♂', owned.tag).map((row) => row.label)).toEqual(['Best♂', 'Best♀']);
+});
+
+test('a sign typed alone is offered the names with that sign, not every name', () => {
+  const owned: Owned = { nickname: ['Bee', 'Zed ☂'], tag: ['Keep', '☂ Rain'] };
+  const labels = (text: string) =>
+    everyAt(text, owned)
+      .filter((row) => !isExact(row))
+      .map((row) => row.label);
+
+  expect(labels('nickname(☂|')).toEqual(['Zed ☂']);
+  expect(labels('tag(☂|')).toEqual(['☂ Rain']);
+  expect(labels('#☂|')).toEqual(['☂ Rain']);
+  expect(labels('species(♀|')).toEqual(['Nidoran♀']);
+  expect(everyAt('nickname("☂|', owned).map((row) => row.label)).toEqual(['Only "Zed ☂"']);
+
+  expect(labels('nickname(~|')).toEqual([]);
+  expect(labels('#~|')).toEqual([]);
+
+  // Beside a letter it is left out of the comparison, and with nothing typed every name is offered.
+  expect(labels('nickname(ze~|')).toEqual(['Zed ☂']);
+  expect(labels('nickname(|')).toEqual(owned.nickname);
 });
 
 test('a word behind a `#` is offered the export’s tags, and one behind any mark but `+` no species', () => {
