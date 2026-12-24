@@ -137,7 +137,7 @@ the [Prune workflow](.github/workflows/prune.yaml) removes the entry when the ev
 `<name>` and `<pgr:country>` are required; the viewer names any file missing either instead of guessing from the file
 name.
 
-The Routes page's Copy button hands over the one entry it sits beside, written back out as a GPX file of its own rather
+The Map page's Copy button hands over the one entry it sits beside, written back out as a GPX file of its own rather
 than the country file it was read from.
 
 Every file is real GPX 1.1 and is checked against the schema on each push, using the copy of it vendored at

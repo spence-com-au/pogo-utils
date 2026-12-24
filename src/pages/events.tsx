@@ -369,7 +369,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const newlyVisible = () => newlyVisibleIn(events, prefs, filter);
 
   /**
-   * A link from the Routes page arrives as `#/events?event=<eventID>` and lands by searching for that event's name.
+   * A link from the Map page arrives as `#/events?event=<eventID>` and lands by searching for that event's name.
    * Reusing the search box rather than scrolling to the card leaves the term visible, and emptying it is how a reader
    * already knows to get the other cards back. The event is always there to find, the linter rejecting a `<pgr:event>`
    * naming an ID neither `data/events.json` nor the feed carries, though it may be gone by the time a link kept
@@ -396,8 +396,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     setSearch(match.name);
     setArrived(true);
 
-    // Reveal its status bucket for the same reason: the Routes page keeps linking an event for up to a day after it
-    // ends here. The clock rather than `now`, which can lag it, so an event that has just ended is not missed.
+    // Reveal its status bucket for the same reason: the Map page keeps linking an event for up to a day after it ends
+    // here. The clock rather than `now`, which can lag it, so an event that has just ended is not missed.
     const kind = statusOf(match, new Date()).kind;
 
     setReveals((was) => ({

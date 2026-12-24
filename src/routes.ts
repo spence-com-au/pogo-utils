@@ -1,5 +1,5 @@
 /**
- * What a GPX file says to the Routes page, and how far a route goes. `src/pages/map.tsx` holds the Leaflet map and so
+ * What a GPX file says to the Map page, and how far a route goes. `src/pages/map.tsx` holds the Leaflet map and so
  * cannot be reached outside a browser, where nothing here wants more than an XML tree.
  *
  * The shapes are the viewer's rather than the format's — a `<trk>` becomes something with a `latlngs` Leaflet will

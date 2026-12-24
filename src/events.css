@@ -810,7 +810,7 @@ body[data-page='events'] {
   /**
    * Lifted above the overlay link that makes the whole card open the event's source page (`.card-link`, z-index 1), the
    * same way the dismiss button is — without it the overlay swallows the click and this link can never be followed. It
-   * is sized to its own text so the rest of the line still opens the source page, and wears the chip the Routes sidebar
+   * is sized to its own text so the rest of the line still opens the source page, and wears the chip the Map sidebar
    * gives the other end of this pair, so the two directions of the same link look alike. Its --event hue is the colour
    * those routes are actually drawn in over there, which is the point of using it here rather than the accent.
    */

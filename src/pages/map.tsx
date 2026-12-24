@@ -982,7 +982,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     <div class="app">
       <aside id="sidebar">
         <header>
-          <h1 class="sr">Routes</h1>
+          <h1 class="sr">Map</h1>
           <div class="sub" aria-live="polite">
             {count}
           </div>
