@@ -1382,6 +1382,21 @@ test('a name an atom would find others by is offered again in quotes, which find
   expect(everyAt('species(pikachu|)').some(isExact)).toBe(false);
 });
 
+test('a background whose name others hold is offered alone too, off the names the game master has', () => {
+  const owned = possible(DATA);
+  const labels = (text: string) => everyAt(text, owned).map((row) => row.label);
+
+  expect(labels('background(world championships 2026|')).toEqual([
+    'World Championships 2026',
+    'Only "World Championships 2026"',
+    'San Francisco World Championships 2026',
+  ]);
+  expect(labels('background(barcelona|')).toEqual(['Barcelona City Safari 2023']);
+  expect(take('background(world championships 2026|', '"World Championships 2026")', owned)).toBe(
+    'background("World Championships 2026")|',
+  );
+});
+
 test('a regional form is offered whichever way its region is typed', () => {
   const owned: Owned = { form: ['N', 'Alola', 'Galarian', 'Paldea Aqua'] };
   const labels = (text: string) => everyAt(text, owned).map((row) => row.label);
