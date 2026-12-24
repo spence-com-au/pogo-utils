@@ -21,6 +21,16 @@ const pgsdata = (args: string[], input?: Uint8Array) => spawnSync('node', [SCRIP
 /** A payload like the one the site writes, small enough to pin as text. */
 const PAYLOAD = JSON.stringify({ scope: 'gameplay_and_app', personal: { version: 1, sections: {} } });
 
+/** The same as `to-json` writes it. */
+const INDENTED = `{
+  "scope": "gameplay_and_app",
+  "personal": {
+    "version": 1,
+    "sections": {}
+  }
+}
+`;
+
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), 'pgsdata-'));
   onTestFinished(() => rmSync(dir, { recursive: true }));
@@ -37,7 +47,7 @@ test('to-json reads a plain backup and writes its JSON', async () => {
 
   expect(stderr.toString()).toBe('');
   expect(status).toBe(0);
-  expect(stdout.toString().trimEnd()).toBe(PAYLOAD);
+  expect(stdout.toString()).toBe(INDENTED);
 });
 
 test("to-json reads a backup sealed with the site's default password and no --password", async () => {
@@ -51,7 +61,7 @@ test("to-json reads a backup sealed with the site's default password and no --pa
 
   expect(stderr.toString()).toBe('');
   expect(status).toBe(0);
-  expect(stdout.toString().trimEnd()).toBe(PAYLOAD);
+  expect(stdout.toString()).toBe(INDENTED);
 });
 
 test('to-json reads a password backup given its password, and rejects the wrong one', async () => {
@@ -62,7 +72,7 @@ test('to-json reads a password backup given its password, and rejects the wrong 
   const good = pgsdata(['to-json', file, '--password', 'horse']);
   expect(good.stderr.toString()).toBe('');
   expect(good.status).toBe(0);
-  expect(good.stdout.toString().trimEnd()).toBe(PAYLOAD);
+  expect(good.stdout.toString()).toBe(INDENTED);
 
   const wrong = pgsdata(['to-json', file, '--password', 'donkey']);
   expect(wrong.status).toBe(1);
@@ -94,7 +104,7 @@ test('to-dat packs JSON back, round-tripping through to-json', async () => {
   expect(dat.status).toBe(0);
 
   const again = pgsdata(['to-json', '-'], new Uint8Array(dat.stdout));
-  expect(again.stdout.toString().trimEnd()).toBe(PAYLOAD);
+  expect(again.stdout.toString()).toBe(INDENTED);
 });
 
 test('to-dat with --password seals a backup only that password reads back', async () => {
@@ -109,7 +119,7 @@ test('to-dat with --password seals a backup only that password reads back', asyn
 
   const back = pgsdata(['to-json', '-', '--password', 'horse'], bytes);
   expect(back.status).toBe(0);
-  expect(back.stdout.toString().trimEnd()).toBe(PAYLOAD);
+  expect(back.stdout.toString()).toBe(INDENTED);
 });
 
 test('to-dat recomputes each section count and sha256, so a hand-edited backup is one the app will import', async () => {
@@ -158,7 +168,29 @@ test('what is not a backup fails with the reason alone', () => {
 
   expect(status).toBe(1);
   expect(stdout.toString()).toBe('');
-  expect(stderr.toString().trimEnd()).toBe('not a PGSharp HLXBKUP backup');
+  expect(stderr.toString().trimEnd()).toBe('standard input: not a PGSharp HLXBKUP backup');
+});
+
+test.each(['null', '42', '"str"', '[1,2]', '{}', '{"personal": null}', '{"personal": []}'])(
+  'to-dat refuses %s, which is JSON but no backup’s',
+  (json) => {
+    const { status, stdout, stderr } = pgsdata(['to-dat', '-'], new TextEncoder().encode(json));
+
+    expect(status).toBe(1);
+    expect(stdout.length).toBe(0);
+    expect(stderr.toString()).toMatch(/^standard input: not the JSON of a PGSharp backup/);
+  },
+);
+
+test('to-dat names the file whose JSON is broken', () => {
+  const file = join(fixture(), 'payload.json');
+  writeFileSync(file, '{"personal": ');
+
+  const { status, stdout, stderr } = pgsdata(['to-dat', file]);
+
+  expect(status).toBe(1);
+  expect(stdout.length).toBe(0);
+  expect(stderr.toString()).toContain(`${file}: Unexpected end of JSON input`);
 });
 
 test.each([

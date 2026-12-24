@@ -12,8 +12,8 @@
  *     at the import prompt. With one, the backup is sealed under that password instead.
  *
  *   pnpm pgsdata to-json FILE [--password PW] > backup.json
- *     Decrypt a backup and write the JSON it holds. With no --password it reads the plain envelope or one sealed
- *     with the site's default password (`pogo-utils`); a backup sealed with anything else needs that password.
+ *     Decrypt a backup and write the JSON it holds, indented. With no --password it reads the plain envelope or one
+ *     sealed with the site's default password (`pogo-utils`); a backup sealed with anything else needs that password.
  *
  * `help`, or `--help` or `-h` beside any command, prints this.
  */
@@ -70,28 +70,61 @@ async function run() {
 
   const input = readFileSync(file === '-' ? 0 : file);
 
-  if (command === 'to-json') {
-    // The default matches the password the page seals with, so the common case — a backup the reader built with the
-    // page — opens with no --password. When the reader left --password off and the default doesn't decrypt, the
-    // backup is sealed under some other password rather than corrupt, so tell them so instead of leaving them to read
-    // "the password is wrong" and wonder which password that is.
-    try {
-      process.stdout.write(await read(input, options.password ?? DEFAULT_BACKUP_PASSWORD));
-    } catch (error) {
-      if (options.password === undefined && error instanceof WrongPassword) {
-        throw new Error('this backup is password-protected: pass --password with the password it was sealed under', {
-          cause: error,
-        });
-      }
+  try {
+    process.stdout.write(await (command === 'to-json' ? unpack : pack)(input, options.password));
+  } catch (error) {
+    throw new Error(`${file === '-' ? 'standard input' : file}: ${said(error)}`, { cause: error });
+  }
+}
 
-      throw error;
+/**
+ * The JSON a backup holds, indented so that it can be read, diffed and edited: it is sealed all on one line. `pack`
+ * writes it back that way.
+ */
+async function unpack(backup: Uint8Array, password?: string): Promise<string> {
+  let payload: Uint8Array;
+
+  // The default matches the password the page seals with, so the common case — a backup the reader built with the
+  // page — opens with no --password. When the reader left --password off and the default doesn't decrypt, the backup is
+  // sealed under some other password rather than corrupt, so tell them so instead of leaving them to read "the password
+  // is wrong" and wonder which password that is.
+  try {
+    payload = await read(backup, password ?? DEFAULT_BACKUP_PASSWORD);
+  } catch (error) {
+    if (password === undefined && error instanceof WrongPassword) {
+      throw new Error('this backup is password-protected: pass --password with the password it was sealed under', {
+        cause: error,
+      });
     }
 
-    process.stdout.write('\n');
-  } else {
-    const payload = new TextEncoder().encode(JSON.stringify(await rehash(JSON.parse(new TextDecoder().decode(input)))));
-    process.stdout.write(await encrypt(payload, options.password ?? DEFAULT_BACKUP_PASSWORD));
+    throw error;
   }
+
+  return `${JSON.stringify(parsed(payload), null, 2)}\n`;
+}
+
+/** The backup a JSON payload makes, refusing JSON that is not one's rather than sealing it without a word. */
+async function pack(json: Uint8Array, password = DEFAULT_BACKUP_PASSWORD): Promise<Uint8Array> {
+  const payload = parsed(json);
+
+  if (!isPayload(payload)) {
+    throw new Error('not the JSON of a PGSharp backup, which holds an object called `personal`');
+  }
+
+  return encrypt(new TextEncoder().encode(JSON.stringify(await rehash(payload))), password);
+}
+
+const parsed = (json: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(json));
+
+/** What a backup's JSON is known by: the site writes `personal` in every one, and `rehash` looks in it. */
+interface Payload {
+  personal: { sections?: Record<string, unknown> };
+}
+
+function isPayload(value: unknown): value is Payload {
+  const personal = (value as Partial<Payload> | null)?.personal;
+
+  return typeof personal === 'object' && personal !== null && !Array.isArray(personal);
 }
 
 /**
@@ -102,12 +135,8 @@ async function run() {
  * through that is not of that shape (missing `items`, a hash the reader has already overwritten, or an entry someone
  * added to the top level) is passed on unchanged, so the common `sections: {}` on an empty profile does not throw.
  */
-async function rehash(payload: unknown): Promise<unknown> {
-  if (!payload || typeof payload !== 'object') {
-    return payload;
-  }
-
-  const sections = (payload as { personal?: { sections?: Record<string, unknown> } }).personal?.sections;
+async function rehash(payload: Payload): Promise<Payload> {
+  const { sections } = payload.personal;
 
   if (!sections || typeof sections !== 'object') {
     return payload;
