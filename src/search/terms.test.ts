@@ -257,6 +257,11 @@ test('a legacy move is one LEGACY_MOVES names for the species, but for the storm
   expect(isLegacyMove(speciesNamed('GRIMER').dex, null, 'Acid')).toBe(true);
   expect(isLegacyMove(speciesNamed('GRIMER').dex, null, 'Acid Spray')).toBe(false);
 
+  // Struggle is legacy on Beldum alone: Magikarp can still learn it.
+  expect(isLegacyMove(speciesNamed('BELDUM').dex, null, 'Struggle')).toBe(true);
+  expect(isLegacyMove(speciesNamed('BELDUM').dex, null, 'Iron Head')).toBe(false);
+  expect(isLegacyMove(speciesNamed('MAGIKARP').dex, null, 'Struggle')).toBe(false);
+
   expect(isLegacyMove(speciesNamed('TORNADUS').dex, 'Incarnate', 'Bleakwind Storm')).toBe(true);
   expect(isLegacyMove(speciesNamed('TORNADUS').dex, 'Therian', 'Bleakwind Storm')).toBe(false);
   expect(isLegacyMove(null, null, 'Grass Knot')).toBe(false);

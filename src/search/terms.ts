@@ -790,6 +790,12 @@ export const bounded = (value: number, range: Range) => Math.min(Math.max(value,
  * before then holds it. `@special` finds these and every Elite TM move besides, and the game master records what a
  * species can learn now rather than what it once could, so the list is kept by hand.
  *
+ * Beldum's Struggle is the one row p337 does not list. The game master taught it Struggle
+ * [on 2024-09-16](https://github.com/alexelgt/game_masters/commit/65e9bcc2d0e2410e4d7c6f3f796f2632aa8da743) and Iron
+ * Head in its place
+ * [the next day](https://github.com/alexelgt/game_masters/commit/7d251d5ee2eb7f841e6ab2d72e448f62e11100d0), with no
+ * Elite TM move.
+ *
  * `@1acid` rather than `@acid`, because the game completes a move's name: `@acid` takes in Acid Spray, which Muk learns
  * now. `@1` is the fast slot, which holds Acid and never Acid Spray.
  *
@@ -811,6 +817,7 @@ export const LEGACY_MOVES: readonly (readonly [Pokemon, string])[] = [
   [speciesNamed('PORYGON'), '@quick attack'],
   [speciesNamed('PICHU'), '@quick attack'],
   [speciesNamed('SHEDINJA'), '@bite'],
+  [speciesNamed('BELDUM'), '@struggle'],
   [speciesNamed('DIALGA'), '@roar of time'],
   [speciesNamed('PALKIA'), '@spacial rend'],
   [speciesNamed('TORNADUS'), '@bleakwind storm'],
