@@ -23,7 +23,11 @@ import { replaceQuery } from '../router.js';
 import { LEADERS, LEAGUES, type Mode } from '../tools/battle/menus.mts';
 import { OptionError, readOptions, type Asked } from '../tools/battle/options.mts';
 import { energyOf, PARTY, summary, type Fight, type Side } from '../tools/battle/reporter.mts';
+import { noWebUsb } from '../core/browser/usb-support.js';
 import { type Image } from '../core/png.mts';
+
+/** Why this browser cannot connect a phone, or null where it can: fixed for the page's life, so asked once. */
+const unsupported = noWebUsb();
 
 /**
  * The form as typed: every field, whichever mode leaves it out. Each mode has its own league, Training's one of three
@@ -372,7 +376,9 @@ export default function BattlePage({ query: fragment }: { query: string }) {
               ? `${elsewhere.name} is in a battle in another tab.`
               : elsewhere
                 ? `${elsewhere.name} is connected in another tab. Use it here with 📱 in the top bar.`
-                : 'No phone connected. Connect one with 📱 in the top bar.';
+                : unsupported !== null
+                  ? `${unsupported} Or try the demo phone with 📱 in the top bar.`
+                  : 'No phone connected. Connect one, or try the demo phone, with 📱 in the top bar.';
 
   return (
     <>
