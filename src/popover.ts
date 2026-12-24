@@ -7,6 +7,8 @@
  * presses down outside the other first, which closes it; a keyboard press on a button fires its click with no
  * `pointerdown` at all, so without this, tabbing from the open bell to the gear and pressing Enter stacked both.
  *
+ * With a finger the layer behind a panel closes it, and keeps the press from what is under it.
+ *
  * And what the modal dialogs share, which the browser closes on Escape: a click on the backdrop closes one.
  */
 
@@ -60,6 +62,13 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
     };
   }, [open]);
 }
+
+/**
+ * Spread onto the layer drawn behind an open panel at phone width, where nearly all the page beside a panel does
+ * something when pressed: it closes the panel and takes the press. On the click, since a layer gone any sooner would
+ * let that through to the page, or once the press turns into a scroll, which ends in no click.
+ */
+export const behindPanel = (close: () => void) => ({ class: 'menu-behind', onClick: close, onPointerCancel: close });
 
 /** Whether the press under way began on the backdrop of the dialog it is in. */
 let fromBackdrop = false;

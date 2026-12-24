@@ -15,7 +15,7 @@ import { relative, type ParsedEvent } from './event-schedule.js';
 import { eventStore, type EventStore } from './event-store.js';
 import { keepFocus } from './focus.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
-import { useDismiss } from './popover.js';
+import { behindPanel, useDismiss } from './popover.js';
 import { type ReleaseStore } from './release-store.js';
 import { toHash } from './router.js';
 import { useStore, type Store } from './store.js';
@@ -184,6 +184,7 @@ export function Notices() {
         )}
       </button>
 
+      {open && <div {...behindPanel(() => setOpen(false))} />}
       <div class="menu-panel" id="notices-list" hidden={!open}>
         <div class="menu-head">
           <span>Notifications</span>

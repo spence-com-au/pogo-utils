@@ -42,7 +42,7 @@ import { inventoryStore, useInventory, type KeptFolder } from './inventory-store
 import { JsonFileButton } from './json-file-button.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
 import { phoneTurn, usePhoneTurn } from './phone-turn.js';
-import { closeOnBackdrop, useDismiss } from './popover.js';
+import { behindPanel, closeOnBackdrop, useDismiss } from './popover.js';
 import { onSavedElsewhere } from './saved-elsewhere.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { useStore } from './store.js';
@@ -704,6 +704,7 @@ export function Phone() {
         />
       </button>
 
+      {open && <div {...behindPanel(close)} />}
       {open && (
         <div class={opener === null ? 'menu-panel' : 'menu-panel floating'}>
           <div class="menu-head">
