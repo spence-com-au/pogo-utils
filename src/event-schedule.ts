@@ -22,7 +22,7 @@ export interface ParsedEvent {
   /** The event's source page, or undefined where the feed's was not a web URL — see `webLink`. */
   link: string | undefined;
 
-  /** Whether the feed gave `start` a zone, so the label can say "your local time". */
+  /** Whether the feed gave `start` a zone, so the label can say it was converted to the reader's own. */
   startHasZone: boolean;
 
   /** When the event was first vended, or null for one not yet stamped — see `StampedEvent`. */
@@ -129,17 +129,20 @@ const dateYearFmt = new Intl.DateTimeFormat(undefined, { ...DATE_TIME, year: 'nu
  *
  * A date outside the current year says which it is in, without which 12 September to 11 September reads as a range that
  * ends before it starts.
+ *
+ * A start with a zone is one instant, drawn here on the reader's clock rather than the venue's, so the line says so.
+ * One with none is the same clock time everywhere, so there is nothing to say.
  */
 export function timeRange(ev: ParsedEvent, now: Date) {
-  const local = ev.start && !ev.startHasZone ? ' (your local time)' : '';
+  const converted = ev.start && ev.startHasZone ? ' (in your time zone)' : '';
   const date = (at: Date) => (at.getFullYear() === now.getFullYear() ? dateFmt : dateYearFmt).format(at);
 
   if (ev.start && ev.end) {
-    return `${date(ev.start)} – ${date(ev.end)}${local}`;
+    return `${date(ev.start)} – ${date(ev.end)}${converted}`;
   }
 
   if (ev.start) {
-    return `From ${date(ev.start)}${local}`;
+    return `From ${date(ev.start)}${converted}`;
   }
 
   if (ev.end) {
