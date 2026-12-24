@@ -26,6 +26,7 @@ import {
   restOf,
   startsClause,
   stepped,
+  steppedOver,
   stillWaits,
   tabbed,
   taken,
@@ -532,9 +533,10 @@ export function useTypeahead({
   }
 
   /**
-   * The waiting joiner put in ahead of what is about to be typed or pasted, where that starts another clause, so typing
-   * after *Type to add* adds one as taking a row does. Only at a bare caret where the joiner is waiting: text going in
-   * over a selection or anywhere else in the box is the reader's own edit.
+   * A `)` stepped over (`steppedOver`), or the waiting joiner put in ahead of what is about to be typed or pasted,
+   * where that starts another clause, so typing after *Type to add* adds one as taking a row does. Only at a bare
+   * caret, and for the joiner only where it is waiting: text going in over a selection or anywhere else in the box is
+   * the reader's own edit.
    *
    * Written before the text goes in rather than from `onInput`, where a phone keyboard is still composing its first
    * letter and would add it again to a box that changed under it. Nor from `onKeyDown`, as such a keyboard often does
@@ -548,17 +550,34 @@ export function useTypeahead({
     const input = inputRef.current;
     const caret = input?.selectionStart ?? null;
 
-    if (
-      input === null ||
-      event.data === null ||
-      caret === null ||
-      input.selectionEnd !== caret ||
-      joinerAt(waitingRef.current, input.value, caret) === ''
-    ) {
+    if (input === null || event.data === null || caret === null || input.selectionEnd !== caret) {
       return;
     }
 
-    const joiner = joinerFor(input.value.slice(0, caret), event.data);
+    const { value } = input;
+    const typed = value.slice(0, caret) + event.data + value.slice(caret);
+    const over = steppedOver(value, typed, caret + event.data.length);
+
+    // Stepped over a `)` as one edit too, so Ctrl+Z still works; `onInput` does it where this cannot.
+    if (over.text !== typed && event.cancelable) {
+      event.preventDefault();
+      input.setSelectionRange(caret + 1, caret + 1);
+
+      if (over.text === value) {
+        closeList();
+      } else {
+        document.execCommand('insertText', false, event.data);
+        onInput();
+      }
+
+      return;
+    }
+
+    if (joinerAt(waitingRef.current, value, caret) === '') {
+      return;
+    }
+
+    const joiner = joinerFor(value.slice(0, caret), event.data);
 
     if (joiner === '') {
       return;
@@ -576,7 +595,7 @@ export function useTypeahead({
       return;
     }
 
-    const following = input.value.length - caret;
+    const following = value.length - caret;
 
     input.setRangeText(joiner, caret, caret, 'end');
 
@@ -598,7 +617,8 @@ export function useTypeahead({
 
   /**
    * What was typed, read once the reader pauses, and the rows for the word the caret is now in. An undo has the joiner
-   * the box opened with to go by, as what it takes back may have spent it.
+   * the box opened with to go by, as what it takes back may have spent it. Composed text steps over a `)` here, as
+   * `onBeforeInput` cannot cancel it.
    */
   function onInput(event?: InputEvent) {
     const input = inputRef.current;
@@ -607,16 +627,19 @@ export function useTypeahead({
       return;
     }
 
-    const { value } = input;
-    const caret = input.selectionStart ?? value.length;
+    const { text, caret } = steppedOver(raw, input.value, input.selectionStart ?? input.value.length);
     const undone = event?.inputType === 'historyUndo';
     const waiting = undone ? openedRef.current : waitingRef.current;
 
-    waitingRef.current = waiting !== null && stillWaits(waiting, value, undone) ? waiting : null;
-    typeText(value);
+    waitingRef.current = waiting !== null && stillWaits(waiting, text, undone) ? waiting : null;
+    typeText(text);
+
+    if (text !== input.value) {
+      setCaretAt(caret);
+    }
 
     // Emptying the box puts it back as it was on opening, kinds and all.
-    offer(value, caret, value.trim() === '');
+    offer(text, caret, text.trim() === '');
   }
 
   function onKeyDown(event: KeyboardEvent) {
