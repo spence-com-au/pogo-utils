@@ -166,7 +166,7 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
     nundo: [],
     transfer: [],
     specialmoves: ['@frustration', '@return', 'smeargle'],
-    tradeable: ['meltan', 'melmetal'],
+    tradeable: ['zygarde', 'eternatus', 'meltan', 'melmetal'],
   };
 
   /*
@@ -253,7 +253,7 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
     nundo: '0attack&0defense&0hp',
     transfer: transfer.join('&'),
     specialmoves: '@special&!@frustration&!@return&!sme',
-    tradeable: '!shadow&!traded&!mythical,808-809',
+    tradeable: '!shadow&!traded&!zy&!ete&!mythical,808-809',
   };
   const nameTexts = (node: Node): string[] =>
     isGroup(node) ? node.parts.flatMap(nameTexts) : node.kind === 'name' ? [node.text] : [];
