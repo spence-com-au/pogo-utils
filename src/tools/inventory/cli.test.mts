@@ -152,6 +152,14 @@ test.each([[['scan', 'backup.jsonl']], [['dex', '150', '151']]])('`%j` is refuse
   );
 });
 
+/** `adb` would take it as no phone named, and so reach whichever is attached. */
+test.each([['scan'], ['dex']])('`%s` refuses a blank `--serial`', async (command) => {
+  const failure = await run(process.execPath, [SCRIPT, command, '--serial', '']).catch((error: unknown) => error);
+
+  expect(failure).toMatchObject({ code: 1 });
+  expect((failure as { stderr: string }).stderr).toMatch(/\n\n--serial is blank; [^\n]*\n$/);
+});
+
 /**
  * A command the script does not know is a failure rather than a silent no-op, and it says what the commands are. The
  * exit code is the half that matters: `help` and a typo print the same text.

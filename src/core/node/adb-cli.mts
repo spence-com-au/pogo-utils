@@ -19,15 +19,33 @@ const run = (serial: string | undefined, args: readonly string[]): Promise<Buffe
       [...(serial ? ['-s', serial] : []), ...args],
       { encoding: 'buffer', maxBuffer: 256 * 1024 * 1024, timeout: TIMEOUT_MS },
       (error, stdout, stderr) => {
-        if (error) {
-          const detail = error.killed ? NO_ANSWER : stderr.toString().trim() || error.message;
-          reject(new Error(`adb ${args.join(' ')}: ${detail}`));
-        } else {
+        const wrote = stderr.toString().trim();
+
+        if (!error) {
           resolve(stdout);
+        } else if (error.code === 'ENOENT') {
+          reject(
+            new Error(`could not run adb (${error.message}); install Android's platform tools and put adb on PATH`),
+          );
+        } else if (wrote.includes('more than one device')) {
+          severalAttached().then(reject, reject);
+        } else {
+          reject(new Error(`adb ${args.join(' ')}: ${error.killed ? NO_ANSWER : wrote || error.message}`));
         }
       },
     );
   });
+
+/** What a call naming no phone fails with where several are attached: the serials to choose from. */
+async function severalAttached(): Promise<Error> {
+  const listed = (await run(undefined, ['devices'])).toString();
+
+  // Up to the tab rather than the first space, which the name a phone advertises over mDNS can hold, as
+  // `adb-0A1B2C-d3E4f5 (2)._adb-tls-connect._tcp` does.
+  const serials = [...listed.matchAll(/^(.+)\t/gm)].map(([, serial]) => serial);
+
+  return new Error(`more than one phone is attached; pass --serial with one of: ${serials.join(', ')}`);
+}
 
 /**
  * Refuses the phone `serial` names, or the only one attached, unless `adb` reaches it over USB, which `get-devpath`

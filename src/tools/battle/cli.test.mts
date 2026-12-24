@@ -137,6 +137,16 @@ test.each([
   expect(stderr).toContain(message);
 });
 
+test.each([[['run', '--leader', 'spark', '--league', 'great']], [['record', 'out.h264']]])(
+  '%j refuses a blank --serial',
+  async (args) => {
+    const { code, stderr } = await battle(...args, '--serial', '');
+
+    expect(code).toBe(1);
+    expect(stderr).toMatch(/\n\n--serial is blank; [^\n]*\n$/);
+  },
+);
+
 test.each([['0'], ['181'], ['2.5'], ['ten']])('refuses --seconds %s', async (seconds) => {
   const { code, stderr } = await battle('record', '--seconds', seconds, 'out.h264');
 
@@ -145,20 +155,20 @@ test.each([['0'], ['181'], ['2.5'], ['ten']])('refuses --seconds %s', async (sec
 });
 
 // Said in a line, with no stack trace or `Node.js` banner behind it.
-test.each([
-  [['record', '--seconds', '1', devNull], 'adb get-devpath: spawn adb ENOENT'],
-  [['run', '--leader', 'spark', '--league', 'great'], 'adb get-state: spawn adb ENOENT'],
-])('%j reports an adb it cannot find rather than throwing', async (args, message) => {
-  const { code, stderr } = await promisify(execFile)('node', [SCRIPT, ...args], {
-    env: { ...process.env, PATH: dirname(process.execPath) },
-  }).then(
-    () => ({ code: 0, stderr: '' }),
-    (error: { code: number; stderr: string }) => error,
-  );
+test.each([[['record', '--seconds', '1', devNull]], [['run', '--leader', 'spark', '--league', 'great']]])(
+  '%j reports an adb it cannot find rather than throwing',
+  async (args) => {
+    const { code, stderr } = await promisify(execFile)('node', [SCRIPT, ...args], {
+      env: { ...process.env, PATH: dirname(process.execPath) },
+    }).then(
+      () => ({ code: 0, stderr: '' }),
+      (error: { code: number; stderr: string }) => error,
+    );
 
-  expect(code).toBe(1);
-  expect(stderr).toBe(`${message}\n`);
-});
+    expect(code).toBe(1);
+    expect(stderr).toBe("could not run adb (spawn adb ENOENT); install Android's platform tools and put adb on PATH\n");
+  },
+);
 
 /**
  * A directory holding an `adb` that runs `body` as a shell script, `body` being handed the directory to keep files in.

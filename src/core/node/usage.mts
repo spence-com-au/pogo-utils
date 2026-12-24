@@ -25,3 +25,13 @@ export function refuse(usage: string, reason: string): never {
   console.error(`${usage}\n\n${reason}`);
   process.exit(1);
 }
+
+/**
+ * Refuses a `--serial` given blank, as `--serial "$PIXEL"` is with the variable unset. `adb` takes a blank one as none
+ * given, and so would reach whichever phone is attached.
+ */
+export function refuseBlankSerial(usage: string, serial: string | undefined): void {
+  if (serial?.trim() === '') {
+    refuse(usage, '--serial is blank; pass a serial `adb devices` lists, or leave the flag out');
+  }
+}

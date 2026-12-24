@@ -47,7 +47,7 @@ import { Device } from '../src/core/adb.mts';
 import { said } from '../src/errors.ts';
 import { screenPower } from '../src/tools/adb/screen-power.mts';
 import { adbCli, usbOnly } from '../src/core/node/adb-cli.mts';
-import { refuse, usageOf } from '../src/core/node/usage.mts';
+import { refuse, refuseBlankSerial, usageOf } from '../src/core/node/usage.mts';
 import { execFile } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -65,6 +65,17 @@ const TAKES: Record<string, string> = {
   'screen-on': 'no arguments',
 };
 
+/**
+ * The newest file called `name` on the phone `serial` names, or null where there is none. The phone is asked after
+ * first, so that one that cannot be reached is named as that rather than as a search that failed.
+ */
+async function locate(name: string, serial: string | undefined): Promise<string | null> {
+  const device = new Device(adbCli(serial));
+  await device.check();
+
+  return device.locate(name);
+}
+
 // Everything that can throw, `parseArgs` on a bad flag included, runs in here so the one `catch` below reports it.
 async function run() {
   const { values: options, positionals } = parseArgs({
@@ -77,6 +88,10 @@ async function run() {
 
   const [command = 'help', ...rest] = options.help ? [] : positionals;
   const power = command === 'screen-off' ? 'off' : command === 'screen-on' ? 'on' : undefined;
+
+  if (Object.hasOwn(TAKES, command)) {
+    refuseBlankSerial(USAGE, options.serial);
+  }
 
   if (power && rest.length === 0) {
     const dex = readFileSync(new URL('../src/tools/adb/screen-power/ScreenPower.dex', import.meta.url));
@@ -101,7 +116,7 @@ async function run() {
     console.log(lines.join('\n'));
   } else if (command === 'find' && rest.length === 1 && rest[0] !== undefined) {
     const name = rest[0];
-    const path = await new Device(adbCli(options.serial)).locate(name);
+    const path = await locate(name, options.serial);
 
     if (path === null) {
       console.error(`${name}: not found on the phone`);
@@ -114,7 +129,7 @@ async function run() {
     // guard above: a destructured binding does not pick up the narrowing on `rest[0]` that the condition carries.
     const name = rest[0];
     const local = rest[1];
-    const remote = await new Device(adbCli(options.serial)).locate(name);
+    const remote = await locate(name, options.serial);
 
     if (remote === null) {
       throw new Error(`no file called ${JSON.stringify(name)} on the phone`);
