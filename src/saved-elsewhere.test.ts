@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { HIDDEN_KEYS } from './hidden-entries.js';
-import { announceImport, onSavedElsewhere } from './saved-elsewhere.js';
+import { announceImport, announceSave, onSavedElsewhere } from './saved-elsewhere.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 
 /** What the browser fires in the tabs that did not write: with the key, or with none where storage was cleared. */
@@ -35,7 +35,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('a save under one of the keys, a clear and an import are heard, and a save under another key is not', () => {
+test('a save under one of the keys, there or here, a clear and an import are heard, and another key is not', () => {
   const changed = vi.fn();
 
   onSavedElsewhere(Object.values(HIDDEN_KEYS), changed);
@@ -53,6 +53,12 @@ test('a save under one of the keys, a clear and an import are heard, and a save 
 
   announceImport();
   expect(changed).toHaveBeenCalledTimes(4);
+
+  announceSave(`${KEY_PREFIX}events:dismissed`);
+  expect(changed).toHaveBeenCalledTimes(4);
+
+  announceSave(HIDDEN_KEYS.routes);
+  expect(changed).toHaveBeenCalledTimes(5);
 });
 
 test('a page that has closed hears nothing more', () => {

@@ -567,6 +567,12 @@ reads it. A form the walk could not name, or one that could be either of two on 
 could be the male or the female, changes no shiny mark, and the page names the species to check by hand. A file with a
 line that is not a species is refused whole, by the line's number.
 
+PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
+[`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS and 100% in it. It takes no mark off, since a
+Pokémon stays registered once it is transferred, and a mark taken off by hand comes back at the next read while the
+Pokémon is still held. The demo phone marks nothing, being nobody's account. A shiny marks nothing where the export does
+not settle its form, as an Unown with its letter unset could be any of them.
+
 [`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts) for the
 flags and for what there is to mark, and [`src/pokedex/marks.ts`](src/pokedex/marks.ts) keeps the Pokédex marks in
 `localStorage`, one list a hunt, so the site backup carries them and no link does. The PGSharp feed filters and the Live

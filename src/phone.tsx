@@ -168,6 +168,7 @@ function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null
         ) : landed !== null ? (
           <>
             {landed}
+            {phone?.serial !== DEMO_SERIAL && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
             {phone === null &&
               (folder !== null
                 ? ` ${folderNote(folder)}`
@@ -804,7 +805,8 @@ export function Phone() {
           </h2>
           <p>
             The Pokémon just read are <strong>{pendingReplace?.next.name}</strong>’s, not{' '}
-            <strong>{pendingReplace?.previous.name}</strong>’s.
+            <strong>{pendingReplace?.previous.name}</strong>’s. The Pokédex keeps its marks and adds{' '}
+            {pendingReplace?.next.name}’s.
           </p>
           <div class="replace-buttons">
             <button type="button" class="replace-cancel" onClick={() => inventoryStore.answerReplace(false)}>

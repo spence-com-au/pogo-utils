@@ -151,10 +151,16 @@ export class InventoryStore extends Store {
   /** Where a change to the kept copy is told to the site's other browser tabs, once `share` has given one. */
   #channel: KeptChannel | null = null;
 
-  /** Reads each phone `phones` comes to hold, unless it is the one last read. */
-  constructor(phones: PhoneStore) {
+  readonly #own: (rows: readonly Row[]) => void;
+
+  /**
+   * Reads each phone `phones` comes to hold, unless it is the one last read. `own` is told the rows of each read that
+   * lands, and of the kept copy as it is restored, but never the demo phone's, which are nobody's.
+   */
+  constructor(phones: PhoneStore, own: (rows: readonly Row[]) => void = () => {}) {
     super();
     this.#phones = phones;
+    this.#own = own;
 
     phones.subscribe(() => {
       const { phone, lent } = phones;
@@ -260,6 +266,8 @@ export class InventoryStore extends Store {
       this.trainer = landed.trainer;
       this.exportedOn = landed.exportedOn;
       this.readAt = kept.at;
+
+      this.#own(landed.rows);
 
       if (this.status === this.#restoreFailure) {
         this.status = { state: 'idle' };
@@ -520,6 +528,7 @@ export class InventoryStore extends Store {
       }
 
       if (willKeep) {
+        this.#own(landed.rows);
         this.#written = this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
       }
     } else {
@@ -668,8 +677,17 @@ async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
   return 'rows' in landed ? landed.trainer : null;
 }
 
+/** Marks what the reader holds on the Pokédex, in a chunk of its own since it brings the whole dex with it. */
+async function markOwn(rows: readonly Row[]): Promise<void> {
+  try {
+    (await loadChunk(() => import('./pokedex/held.js'))).markHeld(rows);
+  } catch (error) {
+    console.error(`the Pokédex was not marked from the export: ${said(error)}`);
+  }
+}
+
 /** The document's store, which outlives any one tab. */
-export const inventoryStore = new InventoryStore(phoneStore);
+export const inventoryStore = new InventoryStore(phoneStore, (rows) => void markOwn(rows));
 
 void inventoryStore.restore();
 

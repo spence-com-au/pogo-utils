@@ -991,6 +991,48 @@ test('a read for a different trainer prompts, and accepted replaces the rows and
   expect(next.trainer).toEqual({ name: 'Bob' });
 });
 
+test('the rows of a read off a phone, of an opened file and of the kept copy are told as the reader’s own', async () => {
+  const own = vi.fn();
+  const store = new InventoryStore(phones, own);
+
+  mocks.rowsOf.mockReturnValueOnce([{ dex: 1 }]).mockReturnValueOnce([{ dex: 2 }]);
+  await store.read(phone(async () => bytes('off the phone')).phone);
+  await store.open(new Blob(['a file']));
+  expect(own.mock.calls).toEqual([[[{ dex: 1 }]], [[{ dex: 2 }]]]);
+
+  const restored = vi.fn();
+  mocks.rowsOf.mockReturnValue([{ dex: 2 }]);
+  await new InventoryStore(new PhoneStore(), restored).restore();
+  expect(restored.mock.calls).toEqual([[[{ dex: 2 }]]]);
+});
+
+test('the demo phone’s rows, and a read turned down for its trainer, are not told as the reader’s own', async () => {
+  parsed({ alice: 'Alice', bob: 'Bob' });
+  mocks.rowsOf.mockImplementation((snapshot: { account?: { name?: string } }) =>
+    snapshot.account?.name === 'Alice' ? [{ dex: 1 }] : [{ dex: 25 }],
+  );
+
+  const own = vi.fn();
+  const store = new InventoryStore(phones, own);
+
+  await phones.hold(phone(async () => bytes('bob'), DEMO_SERIAL).phone);
+  await landed(store);
+  expect(store.rows).toStrictEqual([{ dex: 25 }]);
+  expect(own).not.toHaveBeenCalled();
+
+  await store.open(new Blob(['alice']));
+  own.mockClear();
+
+  const opening = store.open(new Blob(['bob']));
+  await prompted(store);
+  expect(own).not.toHaveBeenCalled();
+
+  // Turned down, the kept copy comes back in its place, and is Alice's own.
+  store.answerReplace(false);
+  await opening;
+  await vi.waitFor(() => expect(own.mock.calls).toEqual([[[{ dex: 1 }]]]));
+});
+
 test('a read for the same trainer does not prompt', async () => {
   mocks.parseSnapshot.mockReturnValue({ account: { name: 'Alice' } });
 

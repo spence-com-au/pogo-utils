@@ -7,9 +7,9 @@
  * its forms the game drew them under.
  */
 
-import { declaredAsForms, ENTRIES, HUNTS, type Entry, type HuntId } from './entries.js';
+import { ENTRY_BY_DEX, HUNTS, type HuntId } from './entries.js';
 import type { MarkChanges, Marks } from './marks.js';
-import { claimantsOf } from './owned.js';
+import { placeOf } from './owned.js';
 import type { Entry as Line } from '../tools/inventory/pokedex-walk.mts';
 
 /** One species of the walk's record, as much of it as the marks are read from. */
@@ -18,8 +18,6 @@ export interface WalkedSpecies extends Pick<Line, 'dex'> {
 }
 
 type WalkedForm = Pick<Line['forms'][number], 'form' | HuntId>;
-
-const BY_DEX: ReadonlyMap<number, Entry> = new Map(ENTRIES.map((entry) => [entry.dex, entry]));
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -32,7 +30,7 @@ const isForm = (value: unknown) =>
 
 const isSpecies = (value: unknown): value is WalkedSpecies =>
   isObject(value) &&
-  BY_DEX.has(value.dex as number) &&
+  ENTRY_BY_DEX.has(value.dex as number) &&
   Array.isArray(value.forms) &&
   value.forms.length > 0 &&
   value.forms.every(isForm);
@@ -73,22 +71,6 @@ export function readWalk(text: string): readonly WalkedSpecies[] {
   return [...new Map(read.map((species) => [species.dex, species])).values()];
 }
 
-/** The key of the one form a walk's is, or null where the walk could not name it or it could be several. */
-function placeOf(entry: Entry, form: WalkedForm['form']): string | null {
-  if (isObject(form)) {
-    return null;
-  }
-
-  // The species itself, where the dex keeps no forms of it apart or keeps only the regional ones beside it.
-  if (entry.variants.length === 0 || (form === null && !declaredAsForms(entry.species))) {
-    return String(entry.dex);
-  }
-
-  const claimants = claimantsOf(entry.variants, form);
-
-  return claimants.length === 1 ? (claimants[0]?.key ?? null) : null;
-}
-
 /**
  * What the marks lack of the walk and hold against it, with the species of each form that could not be placed, one for
  * every such form.
@@ -106,13 +88,14 @@ export function changesFrom(
   const unplaced: string[] = [];
 
   for (const { dex, forms } of walk) {
-    const entry = BY_DEX.get(dex);
+    const entry = ENTRY_BY_DEX.get(dex);
 
     if (!entry) {
       continue;
     }
 
-    const placed = forms.map((form) => ({ ...form, place: placeOf(entry, form.form) }));
+    // A form the walk could not name has no place.
+    const placed = forms.map((line) => ({ ...line, place: isObject(line.form) ? null : placeOf(entry, line.form) }));
 
     // A species with no shiny to register has nothing a form could be placed on.
     if (entry.slots.shiny.length > 0) {
