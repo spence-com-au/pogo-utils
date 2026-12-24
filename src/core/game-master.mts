@@ -292,6 +292,7 @@ export interface GameData {
    * costumes, whose `icon` stays the one both genders share, since the battle tool matches the screen against that.
    */
   femaleIcons: Record<string, { icon: string; shiny: string | null }>;
+
   types: string[];
 
   /**
