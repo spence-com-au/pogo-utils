@@ -59,6 +59,9 @@ function launching(pkg: string): string {
  */
 const quoted = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
 
+/** A `find -name` pattern that `name` alone matches, with a backslash ahead of each character it would read as one. */
+const literally = (name: string) => name.replace(/[*?[\]\\]/g, '\\$&');
+
 /** The app in front: its package, and the Android user — the profile — whose copy of it that is. */
 export interface Focus {
   package: string;
@@ -256,7 +259,7 @@ export class Device {
     return (
       (await newest(indexed)) ??
       newest(
-        (await text('find', '/sdcard/', '-type', 'f', '-name', quoted(name), '2>/dev/null', '||', 'true'))
+        (await text('find', '/sdcard/', '-type', 'f', '-name', quoted(literally(name)), '2>/dev/null', '||', 'true'))
           .split('\n')
           .filter(Boolean),
       )
