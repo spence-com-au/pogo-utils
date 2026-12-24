@@ -10,7 +10,7 @@
  * dismissals apply to all three.
  */
 
-import { Fragment, type ComponentChildren, type HTMLAttributes, type TargetedKeyboardEvent } from 'preact';
+import { Fragment, type ComponentChildren, type HTMLAttributes } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { byCodeUnit } from '../code-unit.js';
@@ -48,7 +48,7 @@ import {
   type Reveals,
 } from '../event-store.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
-import { keepFocus, usePinned } from '../focus.js';
+import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT, CALENDAR_FEED } from '../generated.js';
 import { toHash } from '../router.js';
 
@@ -192,17 +192,6 @@ function eventBar(
  */
 async function fetchRouteIndex(): Promise<RouteIndex> {
   return (await fetchOrCached(ENTRIES_BY_EVENT)).json();
-}
-
-/**
- * Bring a bar into view once Tab has reached it. WebKit leaves one where it is while enough of it is inside the
- * timeline's box, though the pinned names or the edge of the box hide it. Told by the key's `code`, as WebKit on Linux
- * has no name for it while Shift is held.
- */
-function showTabbedTo({ code, target, currentTarget }: TargetedKeyboardEvent<HTMLElement>) {
-  if (code === 'Tab' && target !== currentTarget) {
-    (target as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
 }
 
 export default function EventsPage({ query: fragment }: { query: string }) {

@@ -3,7 +3,7 @@
  * is disabled, and brings what it goes to into the window even where a page keeps something pinned over that part.
  */
 
-import type { RefObject } from 'preact';
+import type { RefObject, TargetedKeyboardEvent } from 'preact';
 import { useEffect } from 'preact/hooks';
 
 /**
@@ -58,6 +58,17 @@ export const greyed = (when: boolean, onClick: () => unknown) => ({
   'aria-disabled': when,
   'onClick': when ? undefined : () => void onClick(),
 });
+
+/**
+ * Brings what Tab has reached into view, as the `onKeyUp` of a box that scrolls sideways. A browser can leave it where
+ * it is while some of it is inside the box, though the edge of the box, or what is pinned over it, hides the rest. Told
+ * by the key's `code`, as WebKit on Linux has no name for it while Shift is held.
+ */
+export function showTabbedTo({ code, target, currentTarget }: TargetedKeyboardEvent<HTMLElement>) {
+  if (code === 'Tab' && target !== currentTarget) {
+    (target as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
 
 /**
  * Hands the stylesheet the height of what a page keeps `pinned` to the top of the window, as `--pinned-h` on its
