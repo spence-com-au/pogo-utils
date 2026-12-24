@@ -556,15 +556,15 @@ A **Pokédex mark** says the reader has a species registered, and is made with t
 **Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it. A shiny is marked a
 form at a time, so in the Shiny dex a species with several opens on its switches rather than guess at one. The other
 three are marked for the species whole, as the game registers them: Alolan Meowth's entry has a SHINY tile and no other.
-A species or a form not in the game, or with no shiny out, has nothing to mark and is never missing.
+What is not in the game, a shiny that is not out included, cannot be marked and is never missing.
 
 [`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts) for the
 flags and for what there is to mark, and [`src/pokedex/marks.ts`](src/pokedex/marks.ts) keeps the Pokédex marks in
-`localStorage`, one list a hunt, so the settings export carries them and no link does. The PGSharp feed filters and the
-Live PokeMap display filter are built from those marks when they are downloaded or copied, and watch for whatever is
-missing that the wild can turn up. A browser that has marked nothing is missing everything. PGSharp stores a species as
-its dex number and nothing finer, so Shiny Hunting watches for one until every form of it that spawns is marked. The
-page says when a species is missing but the nearby feed cannot alert on it: only a raid will ever produce a 100% Mewtwo.
+`localStorage`, one list a hunt, so the site backup carries them and no link does. The PGSharp feed filters and the Live
+PokeMap display filter are built from those marks when they are downloaded or copied, and watch for whatever is missing
+that the wild can turn up. A browser that has marked nothing is missing everything. PGSharp stores a species as its dex
+number and nothing finer, so Shiny Hunting watches for one until every form of it that spawns is marked. The page says
+when a species is missing but the nearby feed cannot alert on it: only a raid will ever produce a 100% Mewtwo.
 
 The pictures are the game's own, hotlinked from [PokeMiners' `pogo_assets`](https://github.com/PokeMiners/pogo_assets) —
 the same 256×256 renders [`src/core/game-master.mts`](src/core/game-master.mts) matches a screenshot against, so the two
@@ -587,10 +587,10 @@ The **PGSharp** tab on the **Integrations** page (`#/integrations?tab=pgsharp`,
 [`src/pages/integrations.tsx`](src/pages/integrations.tsx)) builds a _partial_ `PGSBackup.dat` containing every route
 and waypoint here plus the nearby-feed filters from [`src/pgsharp/filters.ts`](src/pgsharp/filters.ts) —
 `Shiny Hunting`, `100%`, `XXL` and `XXS`, each watching for what is not [marked on the Pokédex](#pokédex) and left out
-once nothing is missing. No existing backup is needed: click **Download**, then import the file into PGSharp and type
-`pogo-utils` into its import prompt as the password. Importing replaces your routes, waypoints and nearby-feed filters
-and resets the feed menu’s two quick slots, which the format carries alongside and PGSharp’s importer refuses a backup
-without; the rest of your PGSharp profile is left as it was. Everything runs in the browser.
+once nothing it could alert on is missing. No existing backup is needed: click **Download**, then import the file into
+PGSharp and type `pogo-utils` into its import prompt as the password. Importing replaces your routes, waypoints and
+nearby-feed filters and resets the feed menu’s two quick slots, which the format carries alongside and PGSharp’s
+importer refuses a backup without; the rest of your PGSharp profile is left as it was. Everything runs in the browser.
 
 The file is PGSharp's `HLXBKUP` container, sealed with AES-256-GCM under the password: a 10-byte envelope, a 16-byte
 salt and a 12-byte nonce, then the gzipped JSON payload with its 16-byte tag. PGSharp refuses the plain envelope on
@@ -627,7 +627,7 @@ an allowlist of every wild species with a shiny not [marked on the Pokédex](#po
 stores. Click **Copy to clipboard**, then press **Import** under Live PokeMap's own display filters. A copy rather than
 a download because its importer takes neither a file nor a pasted field — it calls `navigator.clipboard.readText()` and
 reads whatever is on the clipboard, so a downloaded file would only have to be opened and copied out by hand first. With
-every shiny marked there is nothing to copy, and the page says so rather than write an allowlist of nothing, which
+every wild shiny marked there is nothing to copy, and the page says so rather than write an allowlist of nothing, which
 nobody has checked Live PokeMap reads as no species rather than every one.
 
 It is the shinies alone. XXL, XXS and 100% are thresholds rather than lists — `filterXXL`, `filterXXS` and `minIV` say
