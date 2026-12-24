@@ -934,6 +934,9 @@ function FactValue({ fact }: { fact: Fact }) {
 /**
  * What the detail dialog shows of one Pokémon: its card drawn large at the top, between the arrows that step through
  * the results, then everything else the export holds of it, section by section.
+ *
+ * The name and the CP are live, so a screen reader is told which Pokémon a step came to: the CP as well, since the next
+ * card is often another of the same species and its name no change.
  */
 function Detail({
   row,
@@ -976,7 +979,7 @@ function Detail({
       <div class={row.lucky ? 'mon head lucky' : 'mon head'}>
         <span class="top">
           <Overlays marks={marks} corner="top-left" />
-          <span class="cp">
+          <span class="cp" aria-live="polite" aria-atomic="true">
             <small>CP</small> {row.cp}
           </span>
           {row.favourite && STAR}
@@ -1010,7 +1013,9 @@ function Detail({
             ›
           </button>
         </div>
-        <h2 id="monName">{shownName(row)}</h2>
+        <h2 id="monName" aria-live="polite">
+          {shownName(row)}
+        </h2>
         {row.lucky && <p class="lucky-word">Lucky</p>}
       </div>
 
