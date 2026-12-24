@@ -63,6 +63,9 @@ export interface Backup {
  */
 const SECTION_VERSION = 1;
 
+/** `1 route` or `2 routes`, for a noun that takes an `s`. */
+const counted = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
 /**
  * Synthesize a partial HLXBKUP from scratch, carrying the favourite and the nearby-feed-filter sections. Nothing is
  * read from an existing backup, so importing this leaves the rest of the profile as PGSharp had it, apart from the
@@ -93,11 +96,11 @@ export async function buildBackup(
   const routes = r.out;
 
   if (p.dropped) {
-    notes.push(`${p.dropped} duplicate waypoint name(s) skipped`);
+    notes.push(`${counted(p.dropped, 'duplicate waypoint name')} skipped`);
   }
 
   if (r.dropped) {
-    notes.push(`${r.dropped} duplicate route name(s) skipped`);
+    notes.push(`${counted(r.dropped, 'duplicate route name')} skipped`);
   }
 
   points.sort(byName);
@@ -106,7 +109,7 @@ export async function buildBackup(
   const noTz = applyTimezones(points);
 
   if (noTz) {
-    notes.push(`${noTz} waypoint(s) without a timezone`);
+    notes.push(`${counted(noTz, 'waypoint')} without a timezone`);
   }
 
   /**
@@ -150,12 +153,14 @@ export async function buildBackup(
 }
 
 /**
- * The counts line the page shows once a build has finished, with any caveats bracketed after them. The brackets are
- * omitted when there are no caveats, so a clean build does not trail an empty `()`. Here rather than in the page so a
- * test can pin the exact output.
+ * The line the page shows once a build has been handed over: how many of each kind the file holds, with any caveats
+ * bracketed after them. The brackets are omitted when there are no caveats, so a clean build does not trail an empty
+ * `()`. Here rather than in the page so a test can pin the exact output.
  */
 export function backupSummary({ points, routes, pokemon, notes }: Omit<Backup, 'bytes'>) {
   const detail = notes.length ? ` (${notes.join('; ')})` : '';
 
-  return `${points} waypoint(s), ${routes} route(s) and ${pokemon} feed filter(s)${detail}.`;
+  const counts = `${counted(points, 'waypoint')}, ${counted(routes, 'route')} and ${counted(pokemon, 'feed filter')}`;
+
+  return `Downloaded ${counts}${detail}.`;
 }
