@@ -393,6 +393,10 @@ const BY_HAND: Readonly<Record<string, (species: Pokemon) => void>> = {
   MAUSHOLD: (species) => species.addForms('FAMILY_OF_THREE', 'FAMILY_OF_FOUR'),
   SQUAWKABILLY: (species) =>
     species.addForms('GREEN_PLUMAGE', 'BLUE_PLUMAGE').isRegional().addForms('YELLOW_PLUMAGE', 'WHITE_PLUMAGE'),
+  MASCHIFF: (species) => species.doesNotSpawn(),
+  MABOSSTIFF: (species) => species.doesNotSpawn(),
+  SHROODLE: (species) => species.doesNotSpawn(),
+  GRAFAIAI: (species) => species.doesNotSpawn(),
   BRAMBLIN: (species) => species.doesNotSpawn(),
   BRAMBLEGHAST: (species) => species.doesNotSpawn(),
   PALAFIN: (species) => species.addForms('ZERO_FORM', 'HERO_FORM'),
