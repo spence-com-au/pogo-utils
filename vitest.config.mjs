@@ -1,4 +1,5 @@
 import { relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import { BaseSequencer } from 'vitest/node';
 
@@ -88,6 +89,18 @@ class Balanced extends BaseSequencer {
 }
 
 export default defineConfig({
+  resolve: {
+    // The tests' own copy of which Pokémon are released and have a shiny, for the reason `src/testing/game-master.mts`
+    // gives for the game master's: the site's follows the game, with a new shiny most months, and the Vend workflow
+    // pushes it to `master` with no tests run first. Matched as `src/pokemon/pokedex.ts` alone spells it, so a test of
+    // the site's file reads it off disk. Refresh it by copying the site's over it.
+    alias: [
+      {
+        find: /^\.\/availability\.json$/,
+        replacement: fileURLToPath(new URL('src/testing/availability.json', import.meta.url)),
+      },
+    ],
+  },
   test: {
     dir: 'src',
     testTimeout: 60_000,

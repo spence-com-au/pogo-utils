@@ -39,11 +39,10 @@ for (const form of data.forms) {
  * the game does not show until this was corrected, and `icons.test.mts` pins all four of those species for that
  * reason.
  *
- * Read as text rather than imported: that module reaches its `Pokemon` class through `'./pokemon.js'`, which Node
- * resolves literally when it strips types to run this, so importing it is an `ERR_MODULE_NOT_FOUND` whatever the
- * project files say. A quoted string is what makes the read simple — a region is passed as a bare constant
- * (`withRegion(GALAR)`), so the first quoted argument after a `new Pokemon(…)` is that species' first form and never
- * its region.
+ * Read as text rather than imported, because the report at the end names the species that split their forms over
+ * several calls, which the objects those calls build no longer say. A quoted string is what makes the read simple — a
+ * region is passed as a bare constant (`withRegion(GALAR)`), so the first quoted argument after a `new Pokemon(…)` is
+ * that species' first form and never its region.
  */
 function readSpecies(): { first: ReadonlyMap<number, string>; last: number; split: number[] } {
   const source = readFileSync(SPECIES, 'utf8');

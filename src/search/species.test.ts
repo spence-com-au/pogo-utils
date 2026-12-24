@@ -140,9 +140,9 @@ test('every row the list can offer goes to the game as the one term it shows', (
   // `type: null`, asking for `type` or ` null`, and a negated pill would let Type: Null itself through. The Pokédex's
   // two links write the same lowercased name for the same released species.
   //
-  // It holds only while Type: Null is unreleased, and nothing can say yet how the game reads a species it does not
-  // carry: `772` should find the species, but nothing shows `+772` finds its family. So releasing it fails here, where
-  // the game is there to try the spellings against, rather than in a search a reader trusts.
+  // Nothing can say yet how the game reads a species it does not carry: `772` should find the species, but nothing
+  // shows `+772` finds its family. So `testing/availability.json` having it released fails here, once the game is there
+  // to try the spellings against (#2311), rather than in a search a reader trusts.
   for (const name of OFFERABLE) {
     for (const text of [written({ name, family: false }), written({ name, family: true })]) {
       const pill = all(named(text));

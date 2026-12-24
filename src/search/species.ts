@@ -27,9 +27,8 @@ import { IDS_BY_TERM } from './terms.js';
  * There is no quoting, so a name holding one of these would be split silently on the way out — a row writing
  * `type: null` goes to the game as `type` OR ` null`, and `parse.js` reads the same pasted string back as two pills.
  *
- * It holds only while Type: Null is unreleased, and nothing can say yet how the game reads a species it does not
- * carry: `772` should find the species, but nothing shows `+772` finds its family. When the game ships it, the
- * canary in `species.test.ts` fires and the handling is settled against what the game actually does.
+ * Nothing can say yet how the game reads a species it does not carry: `772` should find Type: Null, but nothing shows
+ * `+772` finds its family. #2311 settles it against what the game does once it is out, and until then no row offers it.
  */
 export const writeable = (name: string): boolean => ![...name].some((c) => Object.hasOwn(PUNCTUATION, c));
 
@@ -39,7 +38,7 @@ export const writeable = (name: string): boolean => ![...name].some((c) => Objec
  *
  * A name holding a game operator is left out: there is no spelling of it the game reads as the one term the row
  * stands for, so a row offering it would hand back a pill the string disagrees with (`writeable`). Only Type: Null
- * fits, and it is unreleased.
+ * fits.
  *
  * Takes the dex as an argument so a test can offer from one made for the case, rather than from the game's, whose
  * releases are Niantic's to make.

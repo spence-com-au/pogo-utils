@@ -553,12 +553,29 @@ it, each of its forms and regional variants with the same answers, and a link in
 family. The arrows step through the species the filters left, and the link carries the mode, the filters and the open
 species.
 
-Nothing on it is kept by hand. [`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads
+The page keeps nothing of its own. [`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads
 [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts) for the flags and the hunt lists in [`src/filters/`](src/filters) for
 what is still wanted — the same Sets the PGSharp backup is built from — so crossing a species off `xxl.js` takes it off
 the page's XXL filter too. A hunt list is a checklist and the backup's feed filter is that hunt list narrowed to what
 the wild can turn up, so the page says when a species is wanted but the nearby feed cannot alert on it: Mewtwo is still
 wanted as a 100%, and only a raid will ever produce one.
+
+Most of the flags are vended. [`src/pokemon/availability.json`](src/pokemon/availability.json) lists the species and
+regional variants not in the game yet and those in it without a shiny, which
+[`scripts/vend-availability.mts`](scripts/vend-availability.mts) works out from [PvPoke](https://pvpoke.com)'s game
+master and [Leek Duck's shiny checklist](https://leekduck.com/shiny/):
+
+```sh
+pnpm vend:availability
+```
+
+The [Vend workflow](.github/workflows/vend.yaml) runs it on a schedule, so a debut or a new shiny reaches this page, the
+Search box's suggestions and the feed filters with nothing edited by hand. A run that would take a Pokémon back out of
+the game, or its shiny away, is refused rather than written, since the game does neither and a list that came back short
+looks like exactly that. A species' class is in [`src/pokemon/classes.json`](src/pokemon/classes.json), which
+`pnpm vend:game-master` writes with the game master. What `pokedex.ts` still says by hand is which species are Regional
+or a Baby, which do not spawn in the wild, and which single forms are not in the game, or have no shiny, where the rest
+of their species do.
 
 The pictures are the game's own, hotlinked from [PokeMiners' `pogo_assets`](https://github.com/PokeMiners/pogo_assets) —
 the same 256×256 renders [`src/core/game-master.mts`](src/core/game-master.mts) matches a screenshot against, so the two

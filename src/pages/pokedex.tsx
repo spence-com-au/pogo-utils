@@ -173,7 +173,7 @@ function Detail({
    * The shiny is offered only where the game has one, and this flag is what says so rather than a missing file:
    * PokeAPI draws a shiny for every species, so each species falling back to it would offer one. The game's own
    * assets are stricter and agree — Hoopa, Volcanion, Cosmog, Kubfu, Urshifu and Zarude have no shiny render, and
-   * `pokedex.ts` marks each of them `isNotShinyEligible`, as it does many more.
+   * `availability.json` lists each of them as shinyless, as it does many more.
    *
    * Opened on the shiny in the shiny dex, as the game's own shiny tab opens an entry, and on the ordinary picture
    * otherwise. A toggle is held with the species it was made for, so stepping to the next one starts it afresh. Not

@@ -31,7 +31,12 @@ on:
       - 'src/gpx-source.mts'
       - 'src/pgsharp/release.ts'
       - 'src/pokedex/icons.ts'
+      - 'src/pokemon/availability.json'
+      - 'src/pokemon/availability.mts'
+      - 'src/pokemon/classes.json'
       - 'src/pokemon/names.ts'
+      - 'src/pokemon/pokedex.ts'
+      - 'src/pokemon/pokemon.ts'
       - 'src/pokemon/regions.ts'
       - 'src/release.ts'
       - 'src/tools/battle/assets.mts'
@@ -73,6 +78,10 @@ jobs:
 
       matrix:
         include:
+          - name: 'Availability'
+            vend: 'availability'
+            message: 'Update which Pokémon are released and have a shiny'
+            files: 'src/pokemon/availability.json'
           - name: 'Coin Bag'
             vend: 'coin-bag'
             message: 'Update the Coin Bag release'
