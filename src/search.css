@@ -2340,6 +2340,22 @@ body[data-page='search'] {
       padding: 0 14px;
     }
 
+    /* What is pressed inside a pill, as tall as the pill has room for, and the dash wide enough to hit. */
+
+    .pill .bounds input,
+    .pill .bounds select {
+      padding-block: 9px;
+    }
+
+    .pill .bounds.shut > .dash {
+      padding: 9px 8px;
+    }
+
+    .toggle,
+    .output button.ghost {
+      padding-block: 10px;
+    }
+
     .suggestions li[role='option'] {
       padding: 11px 12px;
       font-size: 15px;
