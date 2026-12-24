@@ -1,6 +1,6 @@
 /**
- * What a mark does between the press and the filters: which slot it is stored for, what a load trusts, the refusal the
- * page has to say out loud, and which species it leaves for PGSharp and Live PokeMap to watch.
+ * What a Pokédex mark does between the press and the filters: which Pokédex slot it is stored for, what a load trusts,
+ * the refusal the page has to say out loud, and which species it leaves for PGSharp and Live PokeMap to watch.
  */
 
 import { beforeEach, expect, test } from 'vitest';
@@ -103,8 +103,8 @@ test('a species is watched until every form of it that spawns is marked', () => 
   expect(watchedFor('shiny', marksOf({ shiny: [first as string] }))).toContain(422);
   expect(watchedFor('shiny', marksOf({ shiny: [first as string, ...rest] }))).not.toContain(422);
 
-  // Galarian Weezing never spawns, so once the ordinary one is marked there is nothing for a scanner to turn up,
-  // though the page goes on showing the other as missing.
+  // Galarian Weezing never spawns, so once the ordinary one is marked there is nothing for a scanner to turn up, though
+  // the page goes on showing the other as missing.
   const weezing = marksOf({ shiny: ['110'] });
 
   expect(names(entry('Weezing'), weezing)).toEqual(['Galarian Weezing']);

@@ -42,8 +42,9 @@ import { Sprite } from '../sprite.js';
 import { nameFragment } from '../search/query.js';
 import { writeable } from '../search/species.js';
 
-/** What is said where a mark was pressed that the browser refused to save, and so was not made. */
+/** What is said where the browser refused to save a Pokédex mark, which is then not made. */
 const UNSAVED = 'This browser could not save that.';
+
 const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
 
 /** The whole dex, as the header names it and the region list draws it: under Pikachu, Eevee and Mew, as in the game. */

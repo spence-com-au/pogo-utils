@@ -2,16 +2,16 @@
  * What the reader has marked as registered on the Pokédex page, and what that leaves for the filters to watch: the feed
  * filters in the PGSharp backup and the Live PokeMap display filter are both what is missing here.
  *
- * A mark says a slot is registered rather than wanted, so a browser that has marked nothing is missing everything, and
- * a species new to the game is missing until it is marked. Stored under `KEY_PREFIX` like every other choice this app
- * keeps, so `src/backup.ts`'s sweep carries them without being told they exist.
+ * A Pokédex mark says a Pokédex slot is registered rather than wanted, so a browser that has marked nothing is missing
+ * everything, and a species new to the game is missing until it is marked. Stored under `KEY_PREFIX` like every other
+ * choice this app keeps, so `src/backup.ts`'s sweep carries them without being told they exist.
  */
 
 import { ENTRIES, HUNTS, type Entry, type HuntId, type Slot } from './entries.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import { load, toggle } from '../stored-list.js';
 
-/** Where each hunt's marks are stored, as a list of `Slot.key`. */
+/** Where each hunt's Pokédex marks are stored, as a list of `Slot.key`. */
 export const MARK_KEYS: Readonly<Record<HuntId, string>> = {
   shiny: `${KEY_PREFIX}pokedex:marks:shiny`,
   xxl: `${KEY_PREFIX}pokedex:marks:xxl`,
@@ -32,8 +32,8 @@ export const loadMarks = (): Marks =>
 
 /**
  * What is marked once `key` is marked if it was not, or unmarked if it was — or null when storage refused the write.
- * Not applied regardless, since the filters read the marks from storage when they are built: one held only by the page
- * would have PGSharp alert on what the page shows as registered.
+ * Not applied regardless, since the filters read the Pokédex marks from storage when they are built: one held only by
+ * the page would have PGSharp alert on what the page shows as registered.
  */
 export function toggleMark(hunt: HuntId, key: string): Marks | null {
   const written = toggle(MARK_KEYS[hunt], isKey, key);

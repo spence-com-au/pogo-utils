@@ -240,7 +240,7 @@ test('two flags narrow to what both hold of', () => {
   expect(both.every((entry) => entry.shiny && entry.categories.includes('legendary'))).toBe(true);
 });
 
-/** Missing is read off the marks, so a mark takes the species off the toggle of its own hunt and no other. */
+/** Read off the Pokédex marks, so one takes the species off the toggle of its own hunt and no other. */
 test('a missing toggle admits what the hunt can register and the reader has not marked', () => {
   const marks = marksOf({ xxs: ['25'] });
   const missing = (id: string) => admitted({ flags: new Set([`hunt-${id}`]) }, marks);

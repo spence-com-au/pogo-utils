@@ -100,8 +100,8 @@ test('a form declared twice stops rather than replacing the first', () => {
 });
 
 test('a frozen species refuses a builder and goes on answering a read', () => {
-  // The dex is frozen once declared, so a builder called from a page throws rather than flipping state
-  // every consumer of the shared table sees.
+  // The dex is frozen once declared, so a builder called from a page throws rather than flipping state every consumer
+  // of the shared table sees.
   expect(() => POKEMON.BULBASAUR.isNotReleased()).toThrow(/^BULBASAUR is frozen/);
   expect(POKEMON.BULBASAUR.released).toBe(true);
   expect(POKEMON.BULBASAUR.dex).toBe(1);

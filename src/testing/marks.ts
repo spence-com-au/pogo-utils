@@ -1,4 +1,4 @@
-/** Marks for a test: what the reader has marked as registered, without storage in between. */
+/** Pokédex marks for a test: what the reader has marked as registered, without storage in between. */
 
 import { ENTRIES, HUNTS } from '../pokedex/entries.js';
 import type { Marks } from '../pokedex/marks.js';

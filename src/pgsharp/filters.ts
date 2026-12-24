@@ -34,8 +34,8 @@ const baseShinyHuntingFilter = {
 };
 
 /**
- * The feed filters for what these marks leave missing. One with no species left to watch is left out rather than
- * written: it would load cleanly and never alert, which reads on the device as a feed filter still waiting.
+ * The feed filters for what these Pokédex marks leave missing. One with no species left to watch is left out rather
+ * than written: it would load cleanly and never alert, which reads on the device as a feed filter still waiting.
  */
 export const feedFilters = (marks: Marks) =>
   [

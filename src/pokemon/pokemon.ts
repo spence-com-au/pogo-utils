@@ -261,8 +261,8 @@ export default class Pokemon {
 
   /**
    * The variants hung directly off this one, regions first, each in the order declared — for reading the dex rather
-   * than asking for a form by name. A variant carrying variants answers for them in turn, so Paldean Tauros lists
-   * its three breeds and the species lists only Paldean Tauros.
+   * than asking for a form by name. A variant carrying variants answers for them in turn, so Paldean Tauros lists its
+   * three breeds and the species lists only Paldean Tauros.
    */
   get variants() {
     return [

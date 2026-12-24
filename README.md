@@ -552,14 +552,14 @@ it, switches for what the reader has registered, each of its forms and regional 
 link into the **Search** page for it or its family. The arrows step through the species the filters left, and the link
 carries the mode, the filters and the open species.
 
-A **mark** says the reader has a species registered, and is made with those switches or, for many at once, with **Mark
-what you have** over the tabs, which has a press on a tile mark it instead of opening it. A shiny is marked a form at a
-time, so in the Shiny dex a species with several opens on its switches rather than guess at one. The other three are
-marked for the species whole, as the game registers them: Alolan Meowth's entry has a SHINY tile and no other. A species
-or a form not in the game, or with no shiny out, has nothing to mark and is never missing.
+A **Pokédex mark** says the reader has a species registered, and is made with those switches or, for many at once, with
+**Mark what you have** over the tabs, which has a press on a tile mark it instead of opening it. A shiny is marked a
+form at a time, so in the Shiny dex a species with several opens on its switches rather than guess at one. The other
+three are marked for the species whole, as the game registers them: Alolan Meowth's entry has a SHINY tile and no other.
+A species or a form not in the game, or with no shiny out, has nothing to mark and is never missing.
 
 [`src/pokedex/entries.ts`](src/pokedex/entries.ts) reads [`src/pokemon/pokedex.ts`](src/pokemon/pokedex.ts) for the
-flags and for what there is to mark, and [`src/pokedex/marks.ts`](src/pokedex/marks.ts) keeps the marks in
+flags and for what there is to mark, and [`src/pokedex/marks.ts`](src/pokedex/marks.ts) keeps the Pokédex marks in
 `localStorage`, one list a hunt, so the settings export carries them and no link does. The PGSharp feed filters and the
 Live PokeMap display filter are built from those marks when they are downloaded or copied, and watch for whatever is
 missing that the wild can turn up. A browser that has marked nothing is missing everything. PGSharp stores a species as

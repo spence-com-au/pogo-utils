@@ -139,9 +139,9 @@ export function matchesQuery(entry: Entry, query: string) {
 }
 
 /**
- * Whether an entry survives every control that is set. The state and the marks are parameters rather than module-scope,
- * so the predicate is a function of what was asked for and nothing else — which is also what lets a test ask it about a
- * state no sequence of clicks would have to be replayed to reach.
+ * Whether an entry survives every control that is set. The state and the Pokédex marks are parameters rather than
+ * module-scope, so the predicate is a function of what was asked for and nothing else — which is also what lets a test
+ * ask it about a state no sequence of clicks would have to be replayed to reach.
  */
 export function matches(entry: Entry, state: State, marks: Marks) {
   if (!matchesQuery(entry, state.q)) {

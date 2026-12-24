@@ -37,12 +37,12 @@ export const HUNTS = [
 export type HuntId = (typeof HUNTS)[number]['id'];
 
 /**
- * One thing a hunt registers: a single form for the shiny hunt, and the species whole for the others. The game divides
- * them so — Alolan Meowth's entry draws a SHINY tile and no other. Only what is in the game is a slot, with its shiny
- * out for the shiny hunt, so what nobody can register is never missing.
+ * A Pokédex slot, one thing a hunt registers: a single form for the shiny hunt, and the species whole for the others.
+ * The game divides them so — Alolan Meowth's entry draws a SHINY tile and no other. Only what is in the game is a slot,
+ * with its shiny out for the shiny hunt, so what nobody can register is never missing.
  *
- * `key` is what a mark is stored under. `spawns` is whether the wild turns it up, which is all PGSharp's nearby feed
- * and Live PokeMap can show.
+ * `key` is what a Pokédex mark is stored under. `spawns` is whether the wild turns it up, which is all PGSharp's nearby
+ * feed and Live PokeMap can show.
  */
 export interface Slot {
   key: string;

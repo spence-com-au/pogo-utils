@@ -225,17 +225,19 @@ _event feed_ and _nearby feed_ rather than _feed_.
 - **Hunt:** Shiny, XXL, XXS or 100%: what a species can be registered as beyond being caught. Each has a Pokédex mode
   and a PGSharp feed filter.
 - **In the wild:** Spawns in the wild.
-- **Mark:** The reader's word that a slot is registered, kept in the browser. **Marking** is making marks from the grid.
-- **Missing:** A slot with no mark, which the PGSharp feed filters and the display filter watch for where it spawns.
+- **Missing:** A Pokédex slot with no Pokédex mark, which the PGSharp feed filters and the display filter watch for
+  where it spawns.
 - **Perfect:** 15/15/15 IVs. Nundo, the opposite, is a built-in Search filter.
 - **Pokédex category:** Legendary, Mythical, Ultra Beast, Baby, Regional.
+- **Pokédex mark:** The reader's word that a Pokédex slot is registered, kept in the browser. **Marking** is making
+  Pokédex marks from the grid.
 - **Pokédex mode:** A tab of the Pokédex page: Pokémon, Shiny, XXL, XXS, 100%.
+- **Pokédex slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only
+  what is in the game is one.
 - **Region:** A generation's region (Kanto, Johto, …).
 - **Regional variant:** A regional form such as Alolan.
-- **Registered:** In the reader's Pokédex for a Pokédex mode, which the page goes by the marks for.
+- **Registered:** In the reader's Pokédex for a Pokédex mode, which the page goes by the Pokédex marks for.
 - **Released:** In Pokémon GO at all.
-- **Slot:** One thing a hunt can register: a form for the shiny hunt, and the species whole for the others. Only what is
-  in the game is one.
 
 ## Integrations
 

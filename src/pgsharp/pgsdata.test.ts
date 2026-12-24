@@ -21,7 +21,7 @@ import { marksOf } from '../testing/marks.js';
 /** The password every test in this file seals with; `cli.test.mts` covers DEFAULT_BACKUP_PASSWORD on its own. */
 const PASSWORD = 'test-password';
 
-/** One species marked, so a build that ignored the marks would come back with it still watched for. */
+/** One species marked, so a build that ignored the Pokédex marks would come back with it still watched for. */
 const MARKS = marksOf({ xxl: ['25'] });
 
 /** The feed filters a build with those marks carries. */
