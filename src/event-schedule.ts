@@ -78,12 +78,16 @@ export function addDays(d: Date, n: number) {
 }
 
 /**
+ * How many days `target` is from `now`, counted on the reader's calendar rather than off the hours elapsed, since Intl
+ * words one as "tomorrow" or "yesterday" and each of those names a day: on Wednesday evening Friday starts in 2 days,
+ * though 28 hours are left. The count is rounded because a day the clocks change on is 23 or 25 hours long.
+ */
+const daysTo = (target: Date, now: Date) =>
+  Math.round((startOfDay(target).getTime() - startOfDay(now).getTime()) / DAY_MS);
+
+/**
  * The largest unit that keeps a relative label's number readable, and that number — whether "in 90 minutes" reads as
  * hours. The wording is Intl's: `relative()` hands this to a `RelativeTimeFormat`.
- *
- * Days are counted on the reader's calendar rather than off the hours elapsed, since Intl words one as "tomorrow" or
- * "yesterday" and each of those names a day: on Wednesday evening Friday starts in 2 days, though 28 hours are left.
- * The count is rounded because a day the clocks change on is 23 or 25 hours long.
  */
 export function relativeUnit(target: Date, now: Date) {
   const mins = Math.round((target.getTime() - now.getTime()) / 60_000);
@@ -97,9 +101,7 @@ export function relativeUnit(target: Date, now: Date) {
     return { value: Math.round(mins / 60), unit: 'hour' as const };
   }
 
-  const days = (startOfDay(target).getTime() - startOfDay(now).getTime()) / DAY_MS;
-
-  return { value: Math.round(days), unit: 'day' as const };
+  return { value: daysTo(target, now), unit: 'day' as const };
 }
 
 const relFmt = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
@@ -112,6 +114,9 @@ export function relative(target: Date, now: Date) {
 
   return relFmt.format(value, unit);
 }
+
+/** `relative()` for a `target` known only to the day, so one today reads "today" and not the hours since midnight. */
+export const relativeDay = (target: Date, now: Date) => relFmt.format(daysTo(target, now), 'day');
 
 const DATE_TIME = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' } as const;
 const dateFmt = new Intl.DateTimeFormat(undefined, DATE_TIME);

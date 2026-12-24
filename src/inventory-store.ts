@@ -92,6 +92,12 @@ export class InventoryStore extends Store {
    */
   trainer: Trainer | null = null;
 
+  /**
+   * The day PGSharp wrote the export the rows came from, or null where the export does not say or there are no rows.
+   * Parsed from the kept export again each visit, as `trainer` is.
+   */
+  exportedOn: Date | null = null;
+
   /** When the read the rows came from was made, in milliseconds since the epoch, or null with no rows. */
   readAt: number | null = null;
 
@@ -252,6 +258,7 @@ export class InventoryStore extends Store {
     if ('rows' in landed) {
       this.rows = landed.rows;
       this.trainer = landed.trainer;
+      this.exportedOn = landed.exportedOn;
       this.readAt = kept.at;
 
       if (this.status === this.#restoreFailure) {
@@ -501,6 +508,7 @@ export class InventoryStore extends Store {
 
       this.rows = landed.rows;
       this.trainer = landed.trainer;
+      this.exportedOn = landed.exportedOn;
       this.readAt = kept.at;
       this.status = { state: 'idle' };
 
@@ -606,10 +614,11 @@ export class InventoryStore extends Store {
     this.folder = null;
   }
 
-  /** Empties what is shown of a read: the rows, the trainer they came from and when they were read. */
+  /** Empties what is shown of a read: the rows, their trainer and when they were exported and read. */
   #blank(): void {
     this.rows = null;
     this.trainer = null;
+    this.exportedOn = null;
     this.readAt = null;
   }
 

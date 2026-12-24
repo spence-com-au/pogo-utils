@@ -660,6 +660,26 @@ test('the latest read is kept, and the next visit parses it again with when it w
   expect(next.readAt).toBe(store.readAt);
 });
 
+test('the day the export was written lands with its rows, comes back next visit and goes with a clear', async () => {
+  mocks.parseSnapshot.mockReturnValue({ time: '2026-11-23 10:00:00 AEDT' });
+
+  const store = new InventoryStore(phones);
+  await store.open(new Blob(['the export']));
+
+  expect(store.exportedOn).toEqual(new Date(2026, 10, 23));
+  expect((await kept([{ dex: 25 }])).exportedOn).toEqual(new Date(2026, 10, 23));
+
+  // The next export has no `time`, so the day of the one before it does not stay beside its rows.
+  mocks.parseSnapshot.mockReturnValue({});
+  await store.open(new Blob(['an export with no time']));
+  expect(store.exportedOn).toBeNull();
+
+  mocks.parseSnapshot.mockReturnValue({ time: '2026-11-23 10:00:00 AEDT' });
+  await store.open(new Blob(['the export']));
+  await store.clear();
+  expect(store.exportedOn).toBeNull();
+});
+
 test('an opened export is kept the same way', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the opened export']));

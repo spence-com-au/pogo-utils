@@ -223,6 +223,9 @@ export interface Snapshot {
   pokemons: Mon[];
   tags: Tag[];
   account?: Account;
+
+  /** When PGSharp wrote the export, on the phone's clock, as `2026-12-04 09:53:26 AEDT`. */
+  time?: string;
 }
 
 /** The trainer behind the export, as the phone panel shows them. Null where the export states no name. */
@@ -239,6 +242,23 @@ export function trainerOf(snapshot: Snapshot): Trainer | null {
   const name = snapshot.account?.name;
 
   return typeof name === 'string' && name !== '' ? { name } : null;
+}
+
+/**
+ * The day PGSharp wrote the export, as midnight in the reader's own time zone, or null where `time` is missing or does
+ * not start with a date. The day is taken off the front rather than the whole handed to `Date`, which in Chromium knows
+ * only the US zones by name and so answers an Invalid Date for `2026-12-04 09:53:26 AEDT`.
+ */
+export function exportedOn({ time }: Snapshot): Date | null {
+  if (typeof time !== 'string' || !/^\d{4}-\d{2}-\d{2}\b/.test(time)) {
+    return null;
+  }
+
+  const [year = 0, month = 0, day = 0] = time.slice(0, 10).split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+
+  // The constructor rolls a day its month does not have into the next, and reads a year below 100 as the 1900s.
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
 }
 
 /** The raw game IDs a row was derived from, kept beside it so a resolution gone wrong is visible. */
