@@ -54,9 +54,9 @@ import type { Display, Mon, Snapshot, Tag } from './snapshot.mts';
 
 /**
  * Where in the parsed export the first failing field is, and what was expected there. `path` is the dotted JSON path
- * (`$.pokemons[12].pokemonDisplay.alignment`), so `textRows`'s existing wrap — "could not read the inventory: …" —
- * carries enough detail to tell one break from another. A class rather than a plain `Error` so a test can filter on
- * `instanceof` instead of matching the prose.
+ * (`$.pokemons[12].pokemonDisplay.alignment`), so what `textRows` prints on the console carries enough detail to tell
+ * one break from another, where the page says only that the export is not one it knows. A class rather than a plain
+ * `Error` so a test can filter on `instanceof` instead of matching the prose.
  */
 export class SchemaError extends Error {
   readonly path: string;
