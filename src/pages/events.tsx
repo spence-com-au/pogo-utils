@@ -306,6 +306,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const toolbarRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const missedRef = useRef<HTMLParagraphElement>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
 
   /** Whether the month about to be drawn was opened from the foot of the last one; spent as it is drawn. */
   const fromFoot = useRef(false);
@@ -513,6 +514,32 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }, [calMonth]);
 
   usePinned(toolbarRef);
+
+  /**
+   * Scroll the timeline to the first bar a search finds, where none of them is in view: a bar can be months off, and
+   * the reader would be told of matches over an empty grid. Only as the search or what it is held against changes, so
+   * a reader who has since scrolled away is left there. By `scrollLeft`, as `scrollIntoView` could move the page too.
+   */
+  useLayoutEffect(() => {
+    const timeline = timelineRef.current;
+
+    if (timeline === null || search.trim() === '') {
+      return;
+    }
+
+    // A bar's `offsetLeft` is measured from where the pinned names end, so it is also the scroll that puts it there.
+    const bars = Array.from(timeline.querySelectorAll<HTMLElement>('.bar'), ({ offsetLeft, offsetWidth }) => ({
+      from: offsetLeft,
+      to: offsetLeft + offsetWidth,
+    }));
+
+    const from = timeline.scrollLeft;
+    const to = from + timeline.clientWidth - TRACK_LABEL_PX;
+
+    if (bars.length > 0 && !bars.some((bar) => bar.from < to && bar.to > from)) {
+      timeline.scrollLeft = Math.min(...bars.map((bar) => bar.from));
+    }
+  }, [search, view, generation, unhidden]);
 
   /**
    * Re-render every minute so relative labels stay honest, and re-fetch every tenth to catch new events. A tab coming
@@ -1079,7 +1106,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /** The Tracks view: a Gantt chart, one fixed row per event type. */
   function tracks() {
-    const { rangeStart, rangeStartMs, rangeEndMs, span, rows } = layoutTracks(events, TRACKS, {
+    const { rangeStart, rangeStartMs, rangeEndMs, span, rows, undrawn } = layoutTracks(events, TRACKS, {
       now,
       hidden,
       carried: new Set(labels.keys()),
@@ -1089,6 +1116,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const width = span * TRACK_DAY_PX;
     const todayX = ((startOfDay(now).getTime() - rangeStartMs) / DAY_MS) * TRACK_DAY_PX;
     const shown = rows.reduce((sum, row) => sum + row.items.length, 0);
+
+    // Held to the cards' own type filters as well as this view's, since the two can be set apart.
+    const inCards = undrawn.filter(
+      (ev) => admits(ev, prefs, hiddenFor(prefs, 'cards'), filter) && isRevealed(ev),
+    ).length;
 
     const drawnRows = rows.flatMap(({ track, items, lanes }) => {
       const height = Math.max(1, lanes) * (TRACK_BAR_H + TRACK_LANE_GAP) + TRACK_LANE_GAP;
@@ -1128,10 +1160,18 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         TRACKS.some(({ type }) => type === ev.eventType) &&
         overlaps(windowOf(ev), rangeStartMs, rangeStartMs + TRACK_MAX_DAYS * DAY_MS),
 
-      count: shown ? `${shown} event${shown === 1 ? '' : 's'}` : 'No events to show',
+      count: [
+        shown ? `${shown} event${shown === 1 ? '' : 's'}` : 'No events to show',
+        ...(inCards ? [`${inCards} ${shown ? 'more ' : ''}in Cards`] : []),
+      ].join(' · '),
       body: (
         <div class="tracks">
-          <div class="tracks-scroll" style={{ '--track-label': `${TRACK_LABEL_PX}px` }} onKeyUp={showTabbedTo}>
+          <div
+            class="tracks-scroll"
+            ref={timelineRef}
+            style={{ '--track-label': `${TRACK_LABEL_PX}px` }}
+            onKeyUp={showTabbedTo}
+          >
             <div
               class="tracks-inner"
               style={{ 'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`, '--track-day': `${TRACK_DAY_PX}px` }}

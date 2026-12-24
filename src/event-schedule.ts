@@ -343,7 +343,7 @@ export interface TrackRow<R extends { type: string }> {
 
 /**
  * What the Tracks view draws: its span, and one row per track that survives the filters, each with its events packed
- * into lanes.
+ * into lanes. And what it does not: `undrawn` is each event `isVisible` admits that has no bar, for the page to say so.
  *
  * A type with no track (GO Battle League, GO Pass) has no row, so it is dropped; an event ending before the window's
  * left edge is skipped. A track whose type is in `hidden` drops out entirely: a row is one `eventType`, which is what
@@ -415,7 +415,10 @@ export function layoutTracks<R extends { type: string }>(
     return [{ track, items: inRange, lanes: packLanes(inRange) }];
   });
 
-  return { rangeStart, rangeStartMs, rangeEndMs, span, rows };
+  const drawn = new Set(rows.flatMap(({ items }) => items.map(({ ev }) => ev)));
+  const undrawn = events.filter((ev) => isVisible(ev) && !drawn.has(ev));
+
+  return { rangeStart, rangeStartMs, rangeEndMs, span, rows, undrawn };
 }
 
 /** A bar's left edge and width in pixels, clipped to the range and never narrower than half a day's column. */

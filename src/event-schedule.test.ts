@@ -432,6 +432,22 @@ describe('layoutTracks', () => {
     expect(rows[0]?.items.map((item) => item.ev.eventID)).toEqual(['far', 'before']);
   });
 
+  test('an event let through that has no bar is told of, and one filtered out is not', () => {
+    const { undrawn } = layout(
+      [
+        days('far', 0, 500),
+        days('beyond', TRACK_MAX_DAYS + 5, TRACK_MAX_DAYS + 9),
+        days('over', -20, -10),
+        parsed({ eventID: 'undated', eventType: 'event' }),
+        days('league', 0, 1, 'go-battle-league'),
+        days('dismissed', TRACK_MAX_DAYS + 5, TRACK_MAX_DAYS + 9),
+      ],
+      { isVisible: (ev) => ev.eventID !== 'dismissed' },
+    );
+
+    expect(undrawn.map((ev) => ev.eventID)).toEqual(['beyond', 'over', 'undated', 'league']);
+  });
+
   test('a row whose type is filtered off drops out, but one merely emptied by visibility keeps its row', () => {
     const events = [days('a', 0, 1), days('b', 0, 1, 'research')];
     const notEvent = (ev: ParsedEvent) => ev.eventType !== 'event';
