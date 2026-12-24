@@ -678,7 +678,8 @@ nobody has checked Live PokeMap reads as no species rather than every one.
 It is the shinies alone. XXL, XXS and 100% are thresholds rather than lists — `filterXXL`, `filterXXS` and `minIV` say
 them without naming a species, and Live PokeMap surfaces all three unprompted, its `alwaysShowSize` and
 `alwaysShowPerfect` defaulting on. Which species are missing a shiny is the one thing it cannot work out for itself, and
-it is the same list PGSharp's Shiny Hunting filter watches.
+it is the same list PGSharp's Shiny Hunting filter watches. Switching that filter off, or saving others, on the
+Pokédex's PGSharp filters sheet changes nothing here.
 
 **Importing replaces your display filters entirely.** Live PokeMap spreads an imported `config` over its own defaults
 rather than over what you had, so every field the file leaves out — the IV and level bounds among them — goes back to
