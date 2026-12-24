@@ -23,7 +23,7 @@ import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
-import { keepFocus } from '../focus.js';
+import { greyed, keepFocus } from '../focus.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
@@ -1076,7 +1076,7 @@ export function Results({
   folded: boolean;
   onFold: () => void;
 }) {
-  const { rows, status, unread } = useInventory();
+  const { rows, status, restoring, unread } = useInventory();
   const phone = usePhone();
   const [icons, setIcons] = useState<Icons>({});
   const { group, sort } = view;
@@ -1322,12 +1322,12 @@ export function Results({
   }
 
   if (rows === null || found === null || spriteOf === null) {
-    const reading = status.state === 'reading' || held;
+    const landing = status.state === 'reading' || held;
 
     return (
       <section class="results" aria-label="Your Pokémon" tabIndex={-1}>
         <p class="empty">
-          {reading ? (
+          {landing || restoring ? (
             'Reading your Pokémon…'
           ) : unread === 'failed' ? (
             'Your Pokémon are kept, but could not be read just now.'
@@ -1342,8 +1342,9 @@ export function Results({
             </>
           )}
         </p>
-        {!reading && unread === 'failed' && (
-          <button ref={retryRef} type="button" class="back" onClick={() => void inventoryStore.retry()}>
+        {/* Greyed rather than gone while a try runs, or one that fails would have dropped the focus. */}
+        {!landing && unread === 'failed' && (
+          <button ref={retryRef} type="button" class="back" {...greyed(restoring, () => inventoryStore.retry())}>
             Try again
           </button>
         )}

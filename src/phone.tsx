@@ -140,7 +140,7 @@ const folderNote = ({ asks }: KeptFolder) =>
  * or the kept folder again, open the export or choose its folder, and forget what was read.
  */
 function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null; elsewhere: boolean }) {
-  const { rows: owned, trainer, exportedOn, readAt, status, folder } = useInventory();
+  const { rows: owned, trainer, exportedOn, readAt, status, restoring, folder } = useInventory();
   const reading = status.state === 'reading';
   const phone = held ?? lent;
 
@@ -176,6 +176,8 @@ function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null
                   ? ` Choose the folder PGSharp saves ${PGSTATS} in to keep them up to date.`
                   : suggested && ' Connect a phone to read them again.')}
           </>
+        ) : restoring ? (
+          'Reading your Pokémon…'
         ) : held ? (
           'Press Refresh to read your Pokémon from the phone.'
         ) : folder !== null ? (
@@ -234,7 +236,7 @@ function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null
  */
 export function ReadBar() {
   const { phone, lent } = useStore(phoneStore);
-  const { rows: owned, readAt, status, folder } = useInventory();
+  const { rows: owned, readAt, status, restoring, folder } = useInventory();
 
   /** What came of the last press here: a read under way, one that failed, or nothing to show. */
   const [press, setPress] = useState<'none' | 'reading' | 'failed'>('none');
@@ -268,7 +270,9 @@ export function ReadBar() {
             ? status.reason
             : owned !== null && readAt !== null
               ? `Your Pokémon were read ${ago(readAt)}.`
-              : 'Your Pokémon have not been read yet.'}
+              : restoring
+                ? 'Reading your Pokémon…'
+                : 'Your Pokémon have not been read yet.'}
       </p>
       <div class="read-bar-actions">
         <button type="button" {...greyed(status.state === 'reading', read)}>
