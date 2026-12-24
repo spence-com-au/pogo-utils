@@ -373,12 +373,21 @@ test('a family row says what it adds to the species', () => {
   );
 });
 
-test('a term row carries its category’s help, and a range row says how to write a span', () => {
-  const status = CATEGORIES.find((category) => category.id === 'status');
+test('a term row carries its own help, else its category’s, and a range row says how to write a span', () => {
+  const help = (typed: string) => completions(typed).find((row) => row.writes === typed)?.help;
+  const appraisal = CATEGORIES.find((category) => category.id === 'appraisal');
 
-  expect(completions('shiny').find((row) => row.writes === 'shiny')?.help).toBe(status?.help);
-  expect(completions('cp').find((row) => row.writes === 'cp')?.help).toMatch(/span/);
-  expect(completions('attack').find((row) => row.writes === 'attack')?.help).toMatch(/bars/);
+  expect(appraisal?.help).toBeDefined();
+  expect(help('4*')).toBe(appraisal?.help);
+  expect(help('exraid')).toMatch(/finds nothing now/);
+  expect(help('candyxl')).toMatch(/Best Buddy/);
+
+  // The rows beside them, which a note on the category would have told of those instead.
+  expect(help('traded')).toBeUndefined();
+  expect(help('shiny')).toBeUndefined();
+
+  expect(help('cp')).toMatch(/span/);
+  expect(help('attack')).toMatch(/bars/);
 });
 
 test('every row that writes a whole search reads back as the pill it names', () => {
@@ -490,7 +499,6 @@ test('a typed word finds an atom’s row beside the term it shares letters with,
     label: 'Costume',
     kind: status?.label,
     note: status?.label,
-    help: status?.help,
   });
 });
 
