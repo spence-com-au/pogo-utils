@@ -1,8 +1,9 @@
 /**
  * Which downloads carry `GITHUB_TOKEN`, with `fetch` stubbed to record what it was sent: the host is the point, and no
- * local server can be `api.github.com`. When the cache answers from disk and when it downloads again or falls back on
- * the copy it has, and what `cachedAs` does with a copy that will not decode. And what `loadGameData` makes of a game
- * master the cache is seeded with, the week's grace reading each file without a word.
+ * local server can be `api.github.com`. What becomes of one that GitHub refuses. When the cache answers from disk and
+ * when it downloads again or falls back on the copy it has, and what `cachedAs` does with a copy that will not decode.
+ * And what `loadGameData` makes of a game master the cache is seeded with, the week's grace reading each file without a
+ * word.
  */
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
@@ -65,6 +66,39 @@ test('sends nothing without GITHUB_TOKEN', async () => {
   vi.stubEnv('GITHUB_TOKEN', '');
 
   expect(await authorisation('https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master')).toBeNull();
+});
+
+const LISTING_URL = 'https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master';
+
+test('a GITHUB_TOKEN that GitHub refuses is named, and the listing asked for again without it', async () => {
+  vi.stubEnv('GITHUB_TOKEN', 'expired');
+
+  const fetch = vi.fn(async (_: string, init?: RequestInit) =>
+    new Headers(init?.headers).has('Authorization')
+      ? new Response('', { status: 401, statusText: 'Unauthorized' })
+      : new Response('{}'),
+  );
+
+  vi.stubGlobal('fetch', fetch);
+
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  expect(String(await cached(scratch(), 'file', LISTING_URL, true))).toBe('{}');
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(error).toHaveBeenCalledWith(expect.stringContaining(`${LISTING_URL}: GitHub refused GITHUB_TOKEN`));
+});
+
+test.each([
+  ['a refusal that is not of the token', 'secret', 403],
+  ['a refusal with no token to leave out', '', 401],
+])('%s is not asked for again', async (_, token, status) => {
+  vi.stubEnv('GITHUB_TOKEN', token);
+
+  const { fetch, error } = network(async () => new Response('', { status }));
+
+  await expect(cached(scratch(), 'file', LISTING_URL, true)).rejects.toThrow(`${LISTING_URL}: ${status}`);
+  expect(fetch).toHaveBeenCalledOnce();
+  expect(error).not.toHaveBeenCalledWith(expect.stringContaining('GITHUB_TOKEN'));
 });
 
 const FILE_URL = 'https://example.com/file';

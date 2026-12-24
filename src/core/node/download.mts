@@ -11,7 +11,7 @@
 
 import { said } from '../../errors.ts';
 import { BACKGROUND_DIR, ICON_BASE, ICON_DIR } from '../../pokedex/icons.ts';
-import { fetchOk } from '../fetch-ok.mts';
+import { fetchOk, httpStatus } from '../fetch-ok.mts';
 import { type GameData } from '../game-master.mts';
 import { decodePng, type Image } from '../png.mts';
 import {
@@ -249,6 +249,27 @@ function authorised(url: string): Record<string, string> {
   return token && new URL(url).host === 'api.github.com' ? { Authorization: `Bearer ${token}` } : {};
 }
 
+/**
+ * `fetchOk`, with the token where `authorised` has one for `url`. GitHub answers 401 to one that has expired or been
+ * revoked, though the listings are public and it answers with none, so a refused token is named and left out.
+ */
+async function fetchAuthorised(url: string): Promise<Response> {
+  const headers = authorised(url);
+  const response = await fetch(url, { headers });
+
+  if (response.status === 401 && headers.Authorization) {
+    console.error(`  ${url}: GitHub refused GITHUB_TOKEN, which may have expired; asking again without it`);
+
+    return fetchOk(url);
+  }
+
+  if (!response.ok) {
+    throw new Error(httpStatus(response));
+  }
+
+  return response;
+}
+
 /** What `cached` says of a file it has no copy of from this week. */
 export interface Telling {
   downloading(url: string): void;
@@ -295,8 +316,8 @@ export async function cached(
 
   try {
     // `fetch` rejects rather than answering when there is no network at all, which is the case a stale copy is most
-    // wanted for, so the fallback has to cover a throw as well as a status: `fetchOk` makes the status one too.
-    const response = await fetchOk(url, { headers: authorised(url) });
+    // wanted for, so the fallback has to cover a throw as well as a status: `fetchAuthorised` makes the status one too.
+    const response = await fetchAuthorised(url);
 
     bytes = Buffer.from(await response.arrayBuffer());
   } catch (error) {
