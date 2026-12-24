@@ -330,8 +330,8 @@ export function shapeOf(list: HTMLElement): Shape {
   };
 }
 
-/** Where a card is among all of its grid's, counting from 1, or null for none. */
-const placeOf = (slot: Element | null | undefined) => (slot ? Number(slot.getAttribute('aria-posinset')) : null);
+/** Where a card is among all of its grid's, counting from 1. */
+const placeOf = (slot: Element) => Number(slot.getAttribute('aria-posinset'));
 
 /**
  * How far down the window the card that holds the search covers the results. Only while it is pinned there: in a very
@@ -376,10 +376,12 @@ function Grid<T>({
   const shown = items.slice(start * view.columns, end * view.columns);
 
   /**
-   * The place of the card with the focus when the grid was last measured, which the rows drawn next may be without. It
-   * has to show its focus, as `keepFocus` has it, so that a card pressed with a mouse or a finger is left alone.
+   * The card with the focus and its place, read before this draw is put on the page, which can take the card away or
+   * give it another place. It has to show its focus, as `keepFocus` has it, so that a card pressed with a mouse or a
+   * finger is left alone.
    */
-  const focused = useRef<number | null>(null);
+  const focused = listRef.current?.querySelector(':focus-visible')?.closest('.slot');
+  const held = focused && { slot: focused, place: placeOf(focused) };
 
   const measure = (least: number) => {
     const list = listRef.current;
@@ -388,36 +390,36 @@ function Grid<T>({
       return;
     }
 
-    focused.current = placeOf(list.querySelector(':focus-visible')?.closest('.slot'));
-
     const shape = shapeOf(list);
     const { top } = list.getBoundingClientRect();
 
     setView((was) => nextLines(was, shape, least, top, innerHeight, items.length));
   };
 
-  // Ahead of the effects that measure, which would find the focus already gone. The card in the window nearest the one
-  // that had it, or nearest the window where the page has gone past the grid. Without scrolling, since the reader is.
-  // The focus may have moved on to something else since, such as the search box, whose search then changes the rows.
+  // The card in the window nearest the one that had the focus, or nearest the window where the page has gone past the
+  // grid. Without scrolling, since the reader is.
   useLayoutEffect(() => {
-    const list = listRef.current;
-    const from = focused.current;
-    const elsewhere = document.activeElement !== document.body && !list?.contains(document.activeElement);
-
-    if (from === null || elsewhere || hasNeighbours(Math.floor((from - 1) / view.columns), start, end, lines)) {
+    if (!held) {
       return;
     }
 
-    const covered = document.querySelector('.output')?.getBoundingClientRect().bottom ?? 0;
+    const drawn = held.slot.isConnected;
+    const from = drawn ? placeOf(held.slot) : held.place;
 
-    const [nearest] = [...(list?.querySelectorAll('.slot') ?? [])]
+    if (drawn && hasNeighbours(Math.floor((from - 1) / view.columns), start, end, lines)) {
+      return;
+    }
+
+    const covered = coveredBySearch();
+
+    const [nearest] = [...(listRef.current?.querySelectorAll('.slot') ?? [])]
       .map((slot) => {
         const { top, bottom } = slot.getBoundingClientRect();
 
         return {
           slot,
           outside: Math.max(0, covered - top, bottom - innerHeight),
-          apart: Math.abs((placeOf(slot) ?? 0) - from),
+          apart: Math.abs(placeOf(slot) - from),
         };
       })
       .sort((a, b) => a.outside - b.outside || a.apart - b.apart);
