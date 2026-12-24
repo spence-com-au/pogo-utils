@@ -1109,6 +1109,11 @@ body[data-page='pokedex'] {
     border-radius: 50%;
   }
 
+  /* A badge whose icon did not load has the same space either side of its word. */
+  .type:has(img[hidden]) {
+    padding-left: 12px;
+  }
+
   .detail .body {
     font-size: 13px;
   }

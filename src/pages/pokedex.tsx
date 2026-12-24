@@ -78,11 +78,24 @@ function useTable<T extends object>(path: string, without: string): T | Record<s
   return table;
 }
 
-/** A type as the game's entry screen draws one: its round icon in a pill of its own colour, with its name beside it. */
+/**
+ * A type as the game's entry screen draws one: its round icon in a pill of its own colour, with its name beside it. An
+ * icon that does not arrive is hidden rather than left as the browser's broken-image glyph. Hiding the element will do
+ * where `Sprite` keeps the URL that failed, since badges are keyed by type and so an icon's `src` never changes.
+ */
 function TypeBadge({ type }: { type: string }) {
   return (
     <span class="type" style={{ '--type': colourOf(type), '--type-ink': inkOn(type) }}>
-      <img src={typeIcon(type)} alt="" width={20} height={20} decoding="async" />
+      <img
+        src={typeIcon(type)}
+        alt=""
+        width={20}
+        height={20}
+        decoding="async"
+        onError={(event) => {
+          event.currentTarget.hidden = true;
+        }}
+      />
       {type}
     </span>
   );
