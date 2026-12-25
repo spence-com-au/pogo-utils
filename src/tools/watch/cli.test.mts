@@ -1088,7 +1088,7 @@ test('the command refuses to start without its credentials, a query or a server 
     NTFY_SERVER: 'localhost:8080',
   });
 
-  const [noHost, whyNot] = await start([fixturePath('shiny-hunt.json')], {
+  const [noHost, reason] = await start([fixturePath('shiny-hunt.json')], {
     LPM_USERNAME: 'u',
     LPM_PASSWORD: 'p',
     LPM_BASE_URL: 'play.livepokemap.invalid',
@@ -1105,7 +1105,7 @@ test('the command refuses to start without its credentials, a query or a server 
     1,
     expect.stringContaining('NTFY_SERVER is not an http:// or https:// URL: localhost:8080'),
   ]);
-  expect([noHost, whyNot]).toStrictEqual([
+  expect([noHost, reason]).toStrictEqual([
     1,
     'LPM_BASE_URL is not an http:// or https:// URL: play.livepokemap.invalid\n',
   ]);
