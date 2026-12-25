@@ -119,10 +119,11 @@ export function articleText(html: string, url: string) {
  * and prints as the date it is, which is all anything here does with one.
  *
  * This is what separates an announcement still worth acting on from one that is only history, and it does it from the
- * announcement's own words rather than from when it was published. A long-running event has to say how long it runs —
+ * announcement's own words rather than from when it was published. A long-running event usually says how long it runs —
  * an airline partnership to August 2027, a stamp rally to September 2029, a mall tour to March 2027 — while a Community
  * Day can only ever name its one weekend. So the furthest date in the prose dates the *event*, where `datePublished`
- * dates only the press release, and the two are routinely months apart in opposite directions.
+ * dates only the press release, and the two are routinely months apart in opposite directions. One with no end names
+ * its start and nothing later, which is what `saysNoEnd` is for.
  *
  * A day is assumed late in the month when the text gives a month and year alone, so that "through March 2027" is not
  * read as expiring on the 1st.
@@ -141,6 +142,13 @@ export function latestDateNamed(text: string) {
 
   return latest;
 }
+
+// The ways these announcements have said that an event has no end: "This stamp rally has no set end date", "available
+// moving forward with no planned end date at this time" and, of a theme park's, "during park hours daily".
+const NO_END_PATTERN = /\bno (?:\w+ )?end date\b|\bmoving forward\b|\bduring park hours\b/iu;
+
+/** Whether the text says that what it announces has no end. One that merely gives none is not caught. */
+export const saysNoEnd = (text: string) => NO_END_PATTERN.test(text);
 
 /** A calendar date as `YYYY-MM-DD`, or `undefined` for one that does not exist, such as February 30. */
 function isoDate(year: number, month: number, day: number) {
