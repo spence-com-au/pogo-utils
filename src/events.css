@@ -560,6 +560,12 @@ body[data-page='events'] {
     filter: brightness(1.05);
   }
 
+  /* With no picture under the mark, the type starts past it rather than beneath it. */
+
+  .card:not(:has(.thumb)) .new-mark ~ .body .badge {
+    margin-left: 36px;
+  }
+
   /* A left accent stripe marks the event's state at a glance without a legend. */
 
   .card.active {
