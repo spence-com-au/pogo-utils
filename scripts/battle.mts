@@ -236,7 +236,7 @@ if (command === 'run') {
   // The type icons are 18 small files, cached beside the form icons.
   const types = await ready(
     together({ dir: join(CACHE, 'types'), what: 'type icons', total: data.types.length }, (download) =>
-      typeIcons(data, download),
+      typeIcons(data, download, (line) => console.error(line)),
     ),
   );
 

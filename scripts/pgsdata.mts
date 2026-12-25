@@ -64,6 +64,12 @@ async function run() {
     refuse(USAGE, `${command} takes one FILE`);
   }
 
+  // As `--password="$PASSWORD"` gives it with the variable unset. `to-json` takes one, which is how a backup already
+  // sealed under it is read.
+  if (command === 'to-dat' && options.password === '') {
+    refuse(USAGE, '--password is empty, which PGSharp refuses on import; pass a password, or leave the flag out');
+  }
+
   if (command === 'to-dat' && process.stdout.isTTY) {
     throw new Error('a backup is binary, so send it to a file: pnpm pgsdata to-dat FILE > PGSBackup.dat');
   }

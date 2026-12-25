@@ -764,6 +764,73 @@ test('a failed read whose kept export no longer parses keeps its own reason', as
   expect(next.rows).toBeNull();
 });
 
+test('a restore says it is under way until the kept export lands, and tells its readers of both', async () => {
+  await new InventoryStore(phones).open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  const next = new InventoryStore(new PhoneStore());
+  const told: [boolean, unknown][] = [];
+
+  next.subscribe(() => told.push([next.restoring, next.rows]));
+
+  expect(next.restoring).toBe(false);
+  const restoring = next.restore();
+  expect(next.restoring).toBe(true);
+  expect(next.status, 'a file can still be opened').toStrictEqual({ state: 'idle' });
+
+  await restoring;
+  expect(told).toStrictEqual([
+    [true, null],
+    [false, [{ dex: 25 }]],
+  ]);
+});
+
+test('a restore with nothing to show says it is over', async () => {
+  const over = async () => {
+    const next = new InventoryStore(new PhoneStore());
+    const told = vi.fn();
+    const restoring = next.restore();
+
+    expect(next.restoring).toBe(true);
+    next.subscribe(() => told(next.restoring));
+    await restoring;
+
+    expect(next.rows).toBeNull();
+    expect(told.mock.lastCall).toStrictEqual([false]);
+  };
+
+  // Nothing kept.
+  await over();
+
+  await new InventoryStore(phones).open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  mocks.parseSnapshot.mockImplementation(() => {
+    throw new Error('Unexpected token');
+  });
+  await over();
+
+  vi.stubGlobal('indexedDB', {
+    open: () => {
+      throw new Error('refused');
+    },
+  });
+  await over();
+});
+
+test('a Forget during a restore is not left waiting on it', async () => {
+  await new InventoryStore(phones).open(new Blob(['the export']));
+  await kept([{ dex: 25 }]);
+
+  const next = new InventoryStore(new PhoneStore());
+  const restoring = next.restore();
+  const clearing = next.clear();
+
+  expect(next.restoring).toBe(false);
+  await Promise.all([restoring, clearing]);
+  expect(next.rows).toBeNull();
+});
+
 test('a kept export that no longer parses says why', async () => {
   const store = new InventoryStore(phones);
   await store.open(new Blob(['the export']));
@@ -996,7 +1063,7 @@ test('an export whose Worker never answers is parsed on the page after a while',
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
 });
 
-test('a browser that refuses storage keeps nothing, and tells only the console', async () => {
+test('a browser that refuses storage keeps nothing, and the panel says so', async () => {
   vi.stubGlobal('indexedDB', undefined);
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
 
@@ -1006,7 +1073,31 @@ test('a browser that refuses storage keeps nothing, and tells only the console',
 
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
   expect(store.status).toStrictEqual({ state: 'idle' });
-  await vi.waitFor(() => expect(errors).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(store.unkept).toBe(true));
+  expect(errors).toHaveBeenCalledOnce();
+});
+
+test('a read the browser did not keep is said to be so until one after it is kept, or it is forgotten', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  const store = new InventoryStore(phones);
+  const storage = indexedDB;
+
+  const open = async (keeps: boolean) => {
+    vi.stubGlobal('indexedDB', keeps ? storage : undefined);
+    await store.open(new Blob(['the export']));
+    await vi.waitFor(() => expect(store.unkept).toBe(!keeps));
+  };
+
+  await open(false);
+  await open(true);
+  await kept([{ dex: 25 }]);
+  expect(store.unkept).toBe(false);
+
+  // The delete fails as well, which says nothing of a read.
+  await open(false);
+  await store.clear();
+  expect(store.unkept).toBe(false);
 });
 
 test('a kept export that no longer parses can still be forgotten', async () => {

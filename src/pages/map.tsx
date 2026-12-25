@@ -27,7 +27,7 @@ import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entr
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { placeView, pressedView, routeView, type Pair, type View } from '../route-view.js';
 import { said } from '../errors.js';
-import { toHash } from '../router.js';
+import { fromHash, replaceQuery, toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 
 /**
@@ -108,6 +108,9 @@ function cityStyle(place: Waypoint): L.CircleMarkerOptions {
     fillOpacity: 1,
   };
 }
+
+/** What is typed in the filter as the entries are matched against it. */
+const termOf = (typed: string) => typed.trim().toLowerCase();
 
 /**
  * A map popup: a bold title, a detail line, and a copy button.
@@ -282,6 +285,43 @@ interface Row {
   coordStr: string | null;
 }
 
+/** What a fragment asks for by name: every entry added for an event, or the one the reader last selected. */
+type Named = { event: string } | { kind: Kind; fullName: string };
+
+/** What an entry of each kind is named by in the fragment. */
+const PARAMS: Readonly<Record<Kind, string>> = { routes: 'route', waypoints: 'waypoint' };
+
+/** What a fragment names. Nothing for an empty `event=`, which every entry added for no event would match. */
+function namedIn(fragment: string): Named | null {
+  const params = new URLSearchParams(fragment);
+  const event = params.get('event');
+
+  if (event) {
+    return { event };
+  }
+
+  for (const kind of ['routes', 'waypoints'] as const) {
+    const fullName = params.get(PARAMS[kind]);
+
+    if (fullName) {
+      return { kind, fullName };
+    }
+  }
+
+  return null;
+}
+
+/** The filter a fragment carries, which is typed into the box as the page opens. */
+const filterIn = (fragment: string) => new URLSearchParams(fragment).get('q') ?? '';
+
+/** Change the page's query in the address, leaving the rest of it as it was. */
+function write(change: (params: URLSearchParams) => void) {
+  const params = new URLSearchParams(fromHash(location.hash).query);
+
+  change(params);
+  replaceQuery('map', `${params}`);
+}
+
 export default function MapPage({ query: fragment }: { query: string }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
@@ -299,7 +339,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const [unreachable, setUnreachable] = useState<readonly Failure[]>([]);
   const [rejected, setRejected] = useState<readonly Failure[]>([]);
 
-  const [filter, setFilter] = useState('');
+  /** What is typed in the filter box, which the address carries too. */
+  const [filter, setFilter] = useState(() => filterIn(fragment));
 
   /**
    * What is selected, as a list rather than one of each: a link from the Events page names an event rather than an
@@ -343,11 +384,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const rows = useRef(new Map<string, HTMLElement>());
 
   /**
-   * An `?event=` the fragment named that has not been applied yet, because the files it names entries in had not
-   * arrived, or the events that know the ID it had before a rename. Spent once, so a hashchange lands it and nothing
-   * else re-applies it.
+   * What the fragment named that has not been selected yet, because the files its entries are in had not arrived, or
+   * the events that know the ID an `?event=` had before a rename. Spent once, so a hashchange lands it and nothing else
+   * re-applies it.
    */
-  const pending = useRef<string | null>(null);
+  const pending = useRef<Named | null>(null);
 
   useEffect(() => {
     loadedRef.current = loaded;
@@ -355,12 +396,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
   useEffect(() => onSavedElsewhere(Object.values(HIDDEN_KEYS), () => setHidden(loadHidden())), []);
 
-  /** The first of a selection, scrolled to once the groups above it are open — which is the render this runs after. */
+  /**
+   * The first of a selection, scrolled to once the groups above it are open, which is the render this runs after. A
+   * frame later still, since a press that empties the filter then has every other group closed, moving the row.
+   */
   useEffect(() => {
     const first = selected[0];
 
     if (first !== undefined) {
-      rows.current.get(first)?.scrollIntoView({ block: 'nearest' });
+      requestAnimationFrame(() => rows.current.get(first)?.scrollIntoView({ block: 'nearest' }));
     }
   }, [selected]);
 
@@ -476,7 +520,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
               setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
             );
           });
-          line.on('click', ({ latlng }) => press(entry.id, line, latlng));
+          line.on('click', ({ latlng }) => press(entry, 'routes', line, latlng));
           routes.push(entry);
         }
 
@@ -492,7 +536,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
               setToast(ok ? `Copied ${place.name} coordinates to clipboard` : 'Copy failed'),
             ),
           );
-          marker.on('click', ({ latlng }) => press(entry.id, marker, latlng));
+          marker.on('click', ({ latlng }) => press(entry, 'waypoints', marker, latlng));
           cities.push(entry);
         }
       }
@@ -509,8 +553,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
         return;
       }
 
-      // One fit or the other: with both, the map would zoom to every entry and only then to the event's.
-      if (!focusEvent(read)) {
+      // One fit or the other: with both, the map would zoom to every entry and only then to those named.
+      if (!focusNamed(read)) {
         const world = L.featureGroup([...routes.map((r) => r.line), ...cities.map((c) => c.marker)]);
 
         map.fitBounds(world.getBounds(), { padding: [16, 16] });
@@ -656,11 +700,32 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
   }
 
-  /** Select an entry pressed on the map itself, whose popup Leaflet has opened where it was pressed. */
-  function press(id: string, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
-    const ids = [id];
+  /**
+   * Put an entry the reader has selected in the address, so that Back, a reload and a shared link select it again, in
+   * place of whatever was selected there before it.
+   */
+  function record(kind: Kind, fullName: string) {
+    write((params) => {
+      ['event', ...Object.values(PARAMS)].forEach((name) => params.delete(name));
+      params.set(PARAMS[kind], fullName);
+    });
+  }
+
+  /**
+   * Select an entry pressed on the map itself, whose popup Leaflet has opened where it was pressed. The map draws every
+   * entry whatever is typed, so one the filter leaves out empties it, to have its row in the list.
+   */
+  function press(entry: RouteEntry | CityEntry, kind: Kind, layer: L.Polyline | L.CircleMarker, at: L.LatLng) {
+    const ids = [entry.id];
+
+    // The address rather than `filter`, which is still as it was when the layers were drawn.
+    if (!matchesFilter(entry, termOf(filterIn(fromHash(location.hash).query)))) {
+      setFilter('');
+      write((params) => params.delete('q'));
+    }
 
     select(ids, { pan: false });
+    record(kind, entry.fullName);
 
     moveTo(ids, (map) => {
       const [middle, zoom] = [flat(map, map.getCenter()), map.getZoom()];
@@ -704,23 +769,42 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * work out how to get the other rows back, where selecting answers "which ones are they" and leaves the page in a
    * state they already know how to leave.
    *
-   * Returns whether it moved the map, which is what lets the initial fit happen only when no event claimed the view.
+   * One the reader selected here themselves is named by `?route=` or `?waypoint=` instead, and lands on that alone.
+   *
+   * Returns whether it moved the map, which is what lets the initial fit happen only when nothing claimed the view.
    */
-  function focusEvent(against: Loaded): boolean {
+  function focusNamed(against: Loaded): boolean {
     const asked = pending.current;
 
     if (asked === null) {
       return false;
     }
 
-    const id = eventFor(asked)?.eventID ?? asked;
+    if ('kind' in asked) {
+      const held = asked.kind === 'routes' ? against.routes : against.cities;
+      const entry = held.find(({ fullName }) => fullName === asked.fullName);
+
+      pending.current = null;
+
+      if (entry === undefined) {
+        setToast(`No route or waypoint called “${asked.fullName}”`);
+
+        return false;
+      }
+
+      select([entry.id]);
+
+      return true;
+    }
+
+    const id = eventFor(asked.event)?.eventID ?? asked.event;
     const routes = against.routes.filter((route) => route.event === id);
     const places = against.cities.filter((city) => city.event === id);
     const none = routes.length === 0 && places.length === 0;
 
     // An ID from before a rename finds nothing until the events have loaded.
     if (none && eventStore.loading) {
-      void eventStore.ensureLoaded().then(() => focusEvent(against));
+      void eventStore.ensureLoaded().then(() => focusNamed(against));
 
       return false;
     }
@@ -729,7 +813,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     // Said out loud rather than silently ignored: the link came from somewhere, so landing nowhere needs explaining.
     if (none) {
-      setToast(`No routes or places for “${eventFor(id)?.name ?? id}”`);
+      setToast(`No routes or waypoints for “${eventFor(id)?.name ?? id}”`);
 
       return false;
     }
@@ -761,17 +845,24 @@ export default function MapPage({ query: fragment }: { query: string }) {
     return true;
   }
 
-  // The fragment's `?event=`, read on arrival and whenever a link changes it. The files may not have arrived yet, in
+  // What the fragment names, read on arrival and whenever a link changes it. The files may not have arrived yet, in
   // which case the load above spends it once they have. Keyed on the fragment alone: keyed on `loaded` too, the render
   // the load's own `setLoaded` causes would read it back into `pending` and apply it a second time.
   useEffect(() => {
-    // An empty one names no event, where an entry added for none has an empty one of its own and would match it.
-    pending.current = new URLSearchParams(fragment).get('event') || null;
+    pending.current = namedIn(fragment);
+    setFilter(filterIn(fragment));
 
     const held = loadedRef.current;
 
-    if (held !== null) {
-      focusEvent(held);
+    if (held === null) {
+      return;
+    }
+
+    if (pending.current === null) {
+      select([]);
+      mapRef.current?.closePopup();
+    } else {
+      focusNamed(held);
     }
   }, [fragment]);
 
@@ -779,7 +870,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * The rows, grouped the way the sidebar draws them, with the filter already applied. Matched against the entries
    * rather than attributes written onto their rows, the store already holding both strings.
    */
-  const term = filter.trim().toLowerCase();
+  const term = termOf(filter);
 
   const all: Row[] = [
     ...(loaded?.routes ?? []).map((route) => {
@@ -906,7 +997,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     <div class="app">
       <aside id="sidebar">
         <header>
-          <h1 class="sr">Routes</h1>
+          <h1 class="sr">Map</h1>
           <div class="sub" aria-live="polite">
             {count}
           </div>
@@ -918,7 +1009,12 @@ export default function MapPage({ query: fragment }: { query: string }) {
             placeholder="Filter routes &amp; waypoints…"
             autocomplete="off"
             value={filter}
-            onInput={(event) => setFilter(event.currentTarget.value)}
+            onInput={(event) => {
+              const typed = event.currentTarget.value;
+
+              setFilter(typed);
+              write((params) => (typed.trim() ? params.set('q', typed.trim()) : params.delete('q')));
+            }}
           />
         </div>
 
@@ -1018,7 +1114,10 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                     rows.current.set(row.id, node);
                                   }
                                 }}
-                                onClick={() => select([row.id])}
+                                onClick={() => {
+                                  select([row.id]);
+                                  record(row.kind, row.fullName);
+                                }}
                               >
                                 {/*
                                  * The row is not a button itself, as it holds the Copy and eye buttons and a link, so

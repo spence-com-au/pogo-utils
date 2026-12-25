@@ -74,6 +74,9 @@ export interface Term {
    * set it, so a pill reads `Weak to: Water` rather than `Weak to: < Water`.
    */
   pill?: string;
+
+  /** What is worth knowing about this term alone, said under its row in place of the category's `help`. */
+  help?: string;
 }
 
 export interface Category {
@@ -88,7 +91,10 @@ export interface Category {
    * they are — `Shiny`, `Gen 1` — is not named, so its pills stay short.
    */
   namedOnPill?: true;
+
+  /** What is worth knowing about every term in the category, said under each row that has no `help` of its own. */
   help?: string;
+
   terms: readonly Term[];
   exclusive?: boolean;
   exhaustive?: boolean;
@@ -210,9 +216,6 @@ export const CATEGORIES: readonly Category[] = [
     id: 'status',
     label: 'Status',
     hue: 8,
-    help:
-      'For a lucky shiny, join the two with `&`, not a comma. `candyxl` misses a Best Buddy boosted past 40, and ' +
-      '`hypertraining` finds Pokémon still in training, not finished ones.',
     terms: [
       { id: 'shiny', term: 'shiny', label: 'Shiny' },
       { id: 'lucky', term: 'lucky', label: 'Lucky' },
@@ -230,8 +233,18 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Language Tag',
         leftToGame: 'The export carries no language tag.',
       },
-      { id: 'candyxl', term: 'candyxl', label: 'Powered Up Past Level 40' },
-      { id: 'hypertraining', term: 'hypertraining', label: 'Hyper Training' },
+      {
+        id: 'candyxl',
+        term: 'candyxl',
+        label: 'Powered Up Past Level 40',
+        help: 'Misses a Best Buddy boosted past 40.',
+      },
+      {
+        id: 'hypertraining',
+        term: 'hypertraining',
+        label: 'Hyper Training',
+        help: 'Finds Pokémon still in training, not finished ones.',
+      },
       { id: 'defender', term: 'defender', label: 'In a Gym' },
     ],
   },
@@ -265,17 +278,15 @@ export const CATEGORIES: readonly Category[] = [
     id: 'mega',
     label: 'Mega and Max',
     hue: 95,
-    help:
-      'Can Mega Evolve needs enough Mega Energy to evolve now, which the page cannot check. `dynamax` leaves out ' +
-      'Gigantamax.',
     terms: [
       {
         id: 'megaevolve',
         term: 'megaevolve',
         label: 'Can Mega Evolve',
         leftToGame: 'Needs the Mega Energy to evolve it now, which the export does not carry.',
+        help: 'Needs enough Mega Energy to evolve now, which the page cannot check.',
       },
-      { id: 'dynamax', term: 'dynamax', label: 'Can Dynamax' },
+      { id: 'dynamax', term: 'dynamax', label: 'Can Dynamax', help: 'Leaves out Gigantamax.' },
       { id: 'gigantamax', term: 'gigantamax', label: 'Can Gigantamax' },
     ],
   },
@@ -299,7 +310,6 @@ export const CATEGORIES: readonly Category[] = [
     id: 'evolution',
     label: 'Evolution',
     hue: 265,
-    help: '`New to the Pokédex` evolves into a species you have not registered.',
     terms: [
       {
         id: 'evolve',
@@ -313,6 +323,7 @@ export const CATEGORIES: readonly Category[] = [
         label: 'New to the Pokédex',
         leftToGame:
           'Needs the candy to evolve it now and the species in your Pokédex, which the export does not carry.',
+        help: 'Evolves into a species you have not registered.',
       },
       {
         id: 'item',
@@ -330,9 +341,6 @@ export const CATEGORIES: readonly Category[] = [
     id: 'moves',
     label: 'Moves',
     hue: 120,
-    help:
-      'The game fills a locked second charged slot with a move named `move_name_0000`, which `@3move` matches. Rule ' +
-      'it out to find Pokémon with a second move.',
     terms: [
       { id: 'special', term: '@special', label: 'Exclusive Move' },
       { id: 'adventureeffect', term: 'adventureeffect', label: 'Adventure Effect' },
@@ -342,7 +350,16 @@ export const CATEGORIES: readonly Category[] = [
         label: 'Weather Boosted',
         leftToGame: 'Needs the weather where you are now, which the export does not carry.',
       },
-      { id: 'secondmove', term: '@3move', label: 'No Second Charged Move' },
+
+      /**
+       * The game fills a locked second charged slot with a move named `move_name_0000`, which is what `@3move` matches.
+       */
+      {
+        id: 'secondmove',
+        term: '@3move',
+        label: 'No Second Charged Move',
+        help: 'Rule it out to find Pokémon with a second move.',
+      },
     ],
   },
   {
@@ -351,26 +368,41 @@ export const CATEGORIES: readonly Category[] = [
     hue: 200,
 
     /*
-     * Three of these the game does not answer the way the label reads, per the community phrase list. They stay in
-     * the catalogue — the game takes all three — but the help says so, this page's output being what a mass transfer is
-     * run from, and says whose claim it is: none of the three was checked against the game, and `primalraid` is a bug
-     * Niantic can fix out from under the sentence.
+     * Three of these the game does not answer the way the label reads, per the community phrase list: EX Raid, Primal
+     * Raid and From Team GO Rocket. They stay in the catalogue — the game takes all three — but the help of each says
+     * so, this page's output being what a mass transfer is run from, and says whose claim it is: none of the three was
+     * checked against the game, and `primalraid` is a bug Niantic can fix out from under the sentence.
      */
-    help:
-      'The community phrase list reports three that fail: `EX Raid` finds nothing now, `Primal Raid` is broken, and ' +
-      '`From Team GO Rocket` misses Shadows from raids or research, which `Shadow` or `Purified` finds.',
-
     terms: [
       { id: 'traded', term: 'traded', label: 'Traded' },
       { id: 'hatched', term: 'hatched', label: 'Hatched' },
       { id: 'raid', term: 'raid', label: 'Raid' },
       { id: 'remote', term: 'remoteraid', label: 'Remote Raid', leftToGame: RAID_KIND },
-      { id: 'exraid', term: 'exraid', label: 'EX Raid', leftToGame: RAID_KIND },
+      {
+        id: 'exraid',
+        term: 'exraid',
+        label: 'EX Raid',
+        leftToGame: RAID_KIND,
+        help: 'The community phrase list reports that this finds nothing now.',
+      },
       { id: 'megaraid', term: 'megaraid', label: 'Mega Raid', leftToGame: RAID_KIND },
-      { id: 'primalraid', term: 'primalraid', label: 'Primal Raid', leftToGame: RAID_KIND },
+      {
+        id: 'primalraid',
+        term: 'primalraid',
+        label: 'Primal Raid',
+        leftToGame: RAID_KIND,
+        help: 'The community phrase list reports that this is broken.',
+      },
       { id: 'research', term: 'research', label: 'Research' },
       { id: 'party', term: 'party', label: 'Party Play' },
-      { id: 'rocket', term: 'rocket', label: 'From Team GO Rocket' },
+      {
+        id: 'rocket',
+        term: 'rocket',
+        label: 'From Team GO Rocket',
+        help:
+          'The community phrase list reports that this misses Shadows from raids or research, which `Shadow` or ' +
+          '`Purified` finds.',
+      },
       { id: 'gbl', term: 'gbl', label: 'GO Battle League' },
       { id: 'snapshot', term: 'snapshot', label: 'Photobomb' },
     ],
@@ -380,11 +412,15 @@ export const CATEGORIES: readonly Category[] = [
     label: 'Background',
     namedOnPill: true,
     hue: 220,
-    help: '`Any Background` matches either kind. `Profile` is the subset also visible on the trainer profile.',
     terms: [
       { id: 'locationbackground', term: 'locationbackground', label: 'Location' },
       { id: 'specialbackground', term: 'specialbackground', label: 'Event' },
-      { id: 'profilebackground', term: 'profilebackground', label: 'Profile' },
+      {
+        id: 'profilebackground',
+        term: 'profilebackground',
+        label: 'Profile',
+        help: 'The Location and Event backgrounds also visible on the trainer profile.',
+      },
 
       /**
        * `background` is the union of the two kinds above, so as an inclusion it says nothing picking both does not. It
@@ -394,7 +430,7 @@ export const CATEGORIES: readonly Category[] = [
        * `profilebackground` is a subset of `background` rather than a third kind beside Location and Event — a Profile
        * backdrop is already one of those two.
        */
-      { id: 'background', term: 'background', label: 'Any Background' },
+      { id: 'background', term: 'background', label: 'Any Background', help: 'Matches Location and Event alike.' },
     ],
   },
   {
@@ -872,7 +908,7 @@ export const isLegacyMove = (dex: number | null, form: string | null, move: stri
  * a reader names with `filter(…)`. The point of pressing one is to land mid-way through a query rather than to hand
  * over a finished one.
  *
- * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer rules out every kind
+ * Each earns its place by being tedious, risky or hard to find to click together. Safe to transfer rules out most kinds
  * of Pokémon worth keeping, each of which matters, and forgetting any single one of them is how a shiny ends up as
  * candy. Nundo is three spans, each set to 0 in its own pair of boxes, and Special moves rules out two moves and a
  * species, each a name typed by hand. Apex is two species and three terms that no label on the page puts together, the
@@ -918,8 +954,8 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
   },
 
   /**
-   * Everything worth keeping, ruled out, for a mass transfer to be run from: one bracket behind a `!`, holding a term
-   * apiece for most of it and a bracketed `&` for what a Pokémon is kept only for having together.
+   * Most of what is worth keeping, ruled out, for a mass transfer to be run from: one bracket behind a `!`, holding a
+   * term apiece for most of it and a bracketed `&` for what a Pokémon is kept only for having together.
    *
    * **High IVs.** Two IVs at 15 and the third at 11 or more is kept, and a hundo is that with all three at 15, so no
    * `4*` stands beside them. The game ignores a negation on an IV term, so `clauses.ts` sends each of the three ways
@@ -933,7 +969,8 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
    * `clauses.ts` names the game's own failure, where a level search finds only the buddy out.
    *
    * **The only one of a species**, by Pokédex number as the game counts: `count1`. With two or more, it keeps none of
-   * them, there being no search for the best of each.
+   * them, there being no search for the best of each, and it counts no form apart, so the note tells the reader to
+   * check first.
    *
    * `hypertraining` finds a Pokémon only while it is in training, and `candyxl` one powered up past 40.
    *
@@ -944,7 +981,9 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
   {
     id: 'transfer',
     label: 'Safe to transfer',
-    note: 'Rules out everything worth keeping.',
+    note:
+      'Leaves out shinies, costumes, high IVs and other rare ones. It can still hold every one you have of a species ' +
+      'or form, so check before you transfer.',
     query: `!(${[
       'shiny',
       '(xxl,xxs)',

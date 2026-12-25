@@ -22,6 +22,7 @@ import {
   bySoonestEnd,
   DAY_MS,
   layoutTracks,
+  nextMonthOf,
   overlaps,
   relative,
   startOfDay,
@@ -49,10 +50,12 @@ import {
 } from '../event-store.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
 import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
-import { ENTRIES_BY_EVENT, CALENDAR_FEED } from '../generated.js';
-import { fromHash, replaceQuery, toHash } from '../router.js';
+import { ENTRIES_BY_EVENT } from '../generated.js';
+import { useKept } from '../kept.js';
+import { replaceQuery, toHash } from '../router.js';
 
 import type { RouteIndex } from '../types.js';
+import { Subscribe } from './events-subscribe.js';
 
 /**
  * How often to recompute the relative labels against the wall clock, and — every `REFETCH_EVERY` ticks — pull the feed
@@ -148,6 +151,31 @@ const TRACK_BAR_H = 22;
 const TRACK_LANE_GAP = 4;
 const TRACK_LABEL_PX = 132;
 
+/** The size of the name on a bar, and the space either side of it, handed over as `--bar-text` and `--bar-pad`. */
+const TRACK_TEXT_PX = 11;
+const TRACK_PAD_PX = 7;
+
+/** How wide each name comes out on the timeline, by the name: measured once, as every redraw lays the tracks out. */
+const nameWidths = new Map<string, number>();
+
+/** How wide `name` comes out beside its bar, in pixels, with the space either side of it. */
+function nameWidth(name: string) {
+  let width = nameWidths.get(name);
+
+  if (width === undefined) {
+    const context = document.createElement('canvas').getContext('2d');
+
+    if (context !== null) {
+      context.font = `${TRACK_TEXT_PX}px ${getComputedStyle(document.body).fontFamily}`;
+    }
+
+    width = Math.ceil(context?.measureText(name).width ?? name.length * TRACK_TEXT_PX) + 2 * TRACK_PAD_PX;
+    nameWidths.set(name, width);
+  }
+
+  return width;
+}
+
 /**
  * A card's picture, which takes itself off the card when it fails to load rather than leaving the browser's
  * broken-image glyph. Its own component so the failure is state rather than a node removing itself from a tree the
@@ -193,6 +221,9 @@ function eventBar(
 async function fetchRouteIndex(): Promise<RouteIndex> {
   return (await fetchOrCached(ENTRIES_BY_EVENT)).json();
 }
+
+/** The search a fragment carries, which is typed into the box as the page opens. */
+const searchIn = (fragment: string) => new URLSearchParams(fragment).get('q') ?? '';
 
 export default function EventsPage({ query: fragment }: { query: string }) {
   /**
@@ -240,11 +271,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const [arrived, setArrived] = useState(false);
   const view = arrived ? 'cards' : prefs.view;
 
-  const [search, setSearch] = useState('');
+  /** What is typed in the search box, which the address carries too, or the name of the event a link landed on. */
+  const [search, setSearch] = useState(() => searchIn(fragment));
 
   // A session's choices rather than saved preferences; `prefs` is what survives a reload.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [reveals, setReveals] = useState<Reveals>(NOTHING_REVEALED);
+  const [reveals, setReveals] = useKept<Reveals>('reveals', NOTHING_REVEALED);
 
   /**
    * The types unhidden for this visit, by an `?event=` link to land on its event or by **Show them** over a search, let
@@ -255,6 +287,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /** The event that link landed on, whose status bucket is unfolded to show it, held here for the same reason. */
   const [landed, setLanded] = useState<ParsedEvent>();
+
+  /**
+   * The ID of that event while the reader has left the search box as the link filled it, which narrows the page to it:
+   * the names of other events can hold its own, as "Super Mega Raid Day" holds "Raid Day".
+   */
+  const [linked, setLinked] = useState<string | null>(null);
 
   // Worked out from the `now` the cards are drawn by, so the bucket is always the one the event's card is in.
   const unfolded = landed && statusOf(landed, now).kind;
@@ -280,8 +318,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const thisMonth = now.getFullYear() * 12 + now.getMonth();
 
   // What the calendar view has unfolded: the events covering the whole month, and the days before today.
-  const [showAllMonth, setShowAllMonth] = useState(false);
-  const [showEarlier, setShowEarlier] = useState(false);
+  const [showAllMonth, setShowAllMonth] = useKept('showAllMonth', false);
+  const [showEarlier, setShowEarlier] = useKept('showEarlier', false);
 
   /**
    * An `?event=` the fragment named and the feed had not yet arrived to apply. Held rather than re-read so the arrival
@@ -294,6 +332,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   const toolbarRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const subscribeRef = useRef<HTMLDialogElement>(null);
   const missedRef = useRef<HTMLParagraphElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
 
@@ -306,9 +345,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** The same with the dismissed events let through, whichever way the "Hidden" chip is set. */
   const withDismissed = { ...filter, reveals: { ...reveals, showHidden: true } };
 
-  /** Whether an event passes the new and dismissed events filters, each while it is on. */
+  /** Whether an event is the one a link landed on, or any while none is. */
+  const isLinked = (ev: ParsedEvent) => linked === null || ev.eventID === linked;
+
+  /** Whether an event passes the new and dismissed events filters, each while it is on, and is the one linked to. */
   const isNarrowedTo = (ev: ParsedEvent) =>
-    (!filteringNew || isNew(ev)) && (!filteringDismissed || isDismissed(prefs, ev));
+    isLinked(ev) && (!filteringNew || isNew(ev)) && (!filteringDismissed || isDismissed(prefs, ev));
 
   /**
    * Whether an event survives the type-filter, dismissal and search-term filters of the view that is open, and the new
@@ -361,14 +403,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * The events the reader is being told are new, which is also what the top bar lists while nothing is searched for:
    * unacknowledged, and among those the ones the cards view admits.
    */
-  const newlyVisible = () => newlyVisibleIn(events, prefs, filter);
+  const newlyVisible = () => newlyVisibleIn(events, prefs, filter).filter(isLinked);
 
   /**
-   * A link from the Routes page arrives as `#/events?event=<eventID>` and lands by searching for that event's name.
+   * A link from the Map page arrives as `#/events?event=<eventID>` and lands by searching for that event's name.
    * Reusing the search box rather than scrolling to the card leaves the term visible, and emptying it is how a reader
-   * already knows to get the other cards back. The event is always there to find, the linter rejecting a `<pgr:event>`
-   * naming an ID neither `data/events.json` nor the feed carries, though it may be gone by the time a link kept
-   * elsewhere, such as a bookmark, is followed.
+   * already knows to get the other cards back. Until they edit it, only that event is shown. The event is always there
+   * to find, the linter rejecting a `<pgr:event>` naming an ID neither `data/events.json` nor the feed carries, though
+   * it may be gone by the time a link kept elsewhere, such as a bookmark, is followed.
    */
   function applyPending(against: readonly ParsedEvent[]) {
     const id = pending.current;
@@ -389,10 +431,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
      */
     setUnhidden(new Set([match.eventType]));
     setSearch(match.name);
+    setLinked(match.eventID);
     setArrived(true);
 
-    // Reveal its status bucket for the same reason: the Routes page keeps linking an event for up to a day after it
-    // ends here. The clock rather than `now`, which can lag it, so an event that has just ended is not missed.
+    // Reveal its status bucket for the same reason: the Map page keeps linking an event for up to a day after it ends
+    // here. The clock rather than `now`, which can lag it, so an event that has just ended is not missed.
     const kind = statusOf(match, new Date()).kind;
 
     setReveals((was) => ({
@@ -443,6 +486,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   useEffect(() => {
     pending.current = new URLSearchParams(fragment).get('event');
     setUnlisted(false);
+
+    if (pending.current === null) {
+      setSearch(searchIn(fragment));
+      setLinked(null);
+    }
+
     applyPending(events);
 
     // The events here may be from before the link's was added, so a fresh load is what says whether it is listed.
@@ -483,24 +532,45 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }, [store.restores]);
 
   /**
+   * Scroll the start of the events to just under the pinned toolbar, where the reader is past it. The toolbar is
+   * measured each time because it wraps on a phone and grows with the filters open.
+   */
+  function toStart() {
+    const start = mainRef.current?.getBoundingClientRect().top ?? 0;
+    const covered = toolbarRef.current?.getBoundingClientRect().bottom ?? 0;
+
+    if (start < covered) {
+      scrollBy({ top: start - covered });
+    }
+  }
+
+  /**
    * A month opened from the foot of the last one starts at its own bar, where the page would otherwise stay as far down
    * as that foot was. The arrows and Today are in the bar, so a reader pressing one of those is there already.
    *
-   * The bar goes under the pinned toolbar, measured each time because it wraps on a phone and grows with the filters
-   * open. A layout effect, so the month is never painted at the old depth. Focus stays on the button at the foot, so
-   * that pressing it again from the keyboard opens the month after.
+   * A layout effect, so the month is never painted at the old depth. Focus stays on the button at the foot, so that
+   * pressing it again from the keyboard opens the month after.
    */
   useLayoutEffect(() => {
-    const toolbar = toolbarRef.current;
-    const main = mainRef.current;
-
-    if (!fromFoot.current || toolbar === null || main === null) {
-      return;
+    if (fromFoot.current) {
+      fromFoot.current = false;
+      toStart();
     }
-
-    fromFoot.current = false;
-    scrollBy({ top: main.getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom });
   }, [calMonth]);
+
+  /** The types the chips draw as off and the tracks drop a row for: the stored set, less the ones unhidden for now. */
+  const hidden = new Set([...hiddenFor(prefs, view)].filter((eventType) => !unhidden.has(eventType)));
+
+  /** What the reader picks in the pinned toolbar, which each draw a new list, opened at its start. */
+  const asked = JSON.stringify([view, search.trim(), reveals, [...hidden]]);
+  const lastAsked = useRef(asked);
+
+  useLayoutEffect(() => {
+    if (asked !== lastAsked.current) {
+      lastAsked.current = asked;
+      toStart();
+    }
+  }, [asked]);
 
   usePinned(toolbarRef);
 
@@ -588,20 +658,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
     setCalMonth(held);
     history.replaceState(held, '');
-  }
-
-  /**
-   * Let go of the event a link named, whether it is showing, unlisted or one a load may yet bring. Its `?event=` goes
-   * from the address too, or a reload would land on it again. Not before this, so that the address can still be shared
-   * while the event is showing.
-   */
-  function leaveLink() {
-    pending.current = null;
-    setUnlisted(false);
-
-    if (new URLSearchParams(fromHash(location.hash).query).has('event')) {
-      replaceQuery('events', '');
-    }
   }
 
   /**
@@ -697,9 +753,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   const types = [...labels].sort(([, a], [, b]) => byCodeUnit(a, b));
 
-  /** The types the chips draw as off and the tracks drop a row for: the stored set, less the ones unhidden for now. */
-  const hidden = new Set([...hiddenFor(prefs, view)].filter((eventType) => !unhidden.has(eventType)));
-
   const newly = newlyVisible().length;
 
   /**
@@ -723,7 +776,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * otherwise leave the count pressing through to "No events to show".
    */
   const dismissedCount = events.filter(
-    (ev) => isDismissed(prefs, ev) && admits(ev, prefs, hiddenFor(prefs, 'cards'), withDismissed) && isRevealed(ev),
+    (ev) =>
+      isLinked(ev) &&
+      isDismissed(prefs, ev) &&
+      admits(ev, prefs, hiddenFor(prefs, 'cards'), withDismissed) &&
+      isRevealed(ev),
   ).length;
 
   /**
@@ -980,6 +1037,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const draws = (ev: ParsedEvent) => overlaps(windowOf(ev), month.getTime(), next.getTime());
     const inMonth = visible.filter(draws).length;
 
+    // A search, or a filter for new events, can empty a month that has events, so an empty one says that nothing
+    // matches and leads to the next month where something does.
+    const narrowed = search.trim() !== '' || filteringNew;
+    const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month) : null;
+    const none = inMonth === 0 ? 'No match this month.' : 'No match today.';
+
     /**
      * How many of the days come before today, which are the first that many since the days run in order. Counted in the
      * month holding today alone: a month already over is nothing but earlier days, and folding the lot would leave only
@@ -1083,13 +1146,31 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                     {entries.map((entry) => renderRow(entry.ev, when(entry)))}
                     {running.length > 0 && <h3 class="agenda-sub">On now</h3>}
                     {running.map((ev) => renderRow(ev, until(ev)))}
-                    {entries.length + running.length === 0 && <p class="agenda-none">Nothing starts or ends today.</p>}
+                    {entries.length + running.length === 0 && (
+                      <p class="agenda-none">{narrowed ? none : 'Nothing starts or ends today.'}</p>
+                    )}
                   </div>
                 </section>
               );
             })}
 
-            {days.length + allMonth.length === 0 && <p class="agenda-none">No events this month.</p>}
+            {days.length + allMonth.length === 0 && (
+              <p class="agenda-none">{narrowed ? none : 'No events this month.'}</p>
+            )}
+
+            {nextMatch !== null && (
+              <button
+                type="button"
+                class="navbtn agenda-match"
+                onClick={() => {
+                  // The button goes with the month, so the focus goes to Today, which leads back.
+                  keepFocus('.calbar .navbtn');
+                  showMonth(nextMatch.getFullYear() * 12 + nextMatch.getMonth());
+                }}
+              >
+                Next match: {(nextMatch.getFullYear() === year ? monthNameFmt : monthFmt).format(nextMatch)}
+              </button>
+            )}
 
             <button
               type="button"
@@ -1114,6 +1195,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       hidden,
       carried: new Set(labels.keys()),
       isVisible,
+      nameMs: ({ name }) => (nameWidth(name) / TRACK_DAY_PX) * DAY_MS,
     });
 
     const width = span * TRACK_DAY_PX;
@@ -1140,7 +1222,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             return eventBar(
               item.ev,
               {
-                class: `bar ${status}${isNew(item.ev) ? ' new' : ''}${typeClass(item.ev.eventType)}`,
+                class: [
+                  `bar ${status}${isNew(item.ev) ? ' new' : ''}${typeClass(item.ev.eventType)}`,
+                  ...(item.beside === null ? [] : ['short', item.beside]),
+                ].join(' '),
                 title: `${item.ev.name} — ${timeRange(item.ev, now)}`,
                 style: {
                   left: `${bar.left}px`,
@@ -1149,7 +1234,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                   height: `${TRACK_BAR_H}px`,
                 },
               },
-              item.ev.name,
+              item.beside === null ? item.ev.name : <span class="beside">{item.ev.name}</span>,
               opening(item.ev),
             );
           })}
@@ -1177,7 +1262,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           >
             <div
               class="tracks-inner"
-              style={{ 'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`, '--track-day': `${TRACK_DAY_PX}px` }}
+              style={{
+                'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`,
+                '--track-day': `${TRACK_DAY_PX}px`,
+                '--bar-text': `${TRACK_TEXT_PX}px`,
+                '--bar-pad': `${TRACK_PAD_PX}px`,
+              }}
             >
               <div class="track-corner">Tracks</div>
               <div class="track-axis" style={{ width: `${width}px` }}>
@@ -1310,8 +1400,16 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             autocomplete="off"
             value={search}
             onInput={(event) => {
-              leaveLink();
-              setSearch(event.currentTarget.value);
+              const typed = event.currentTarget.value;
+
+              // A search leaves the link behind, whether its event is showing, unlisted or one a load may yet bring.
+              pending.current = null;
+              setUnlisted(false);
+              setSearch(typed);
+              setLinked(null);
+
+              // Written here rather than from an effect, which would put the name a link searches for over the link.
+              replaceQuery('events', typed.trim() && `${new URLSearchParams({ q: typed.trim() })}`);
             }}
           />
           <button type="button" onClick={() => void load(store.refresh())}>
@@ -1438,7 +1536,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           )}
         </p>
 
-        {!unloaded && drawn.body}
+        {/* Nothing until a load has landed, as the calendar would say of today that nothing starts or ends. */}
+        {generation > 0 && drawn.body}
       </main>
 
       <footer>
@@ -1451,9 +1550,15 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           <a href="https://github.com/bigfoott/ScrapedDuck" target="_blank" rel="noopener">
             ScrapedDuck
           </a>
-          , plus some of our own. Times are in your timezone. <a href={CALENDAR_FEED}>Subscribe in your calendar</a>.
+          , plus some of our own. Times are in your timezone.{' '}
+          <button type="button" aria-haspopup="dialog" onClick={() => subscribeRef.current?.showModal()}>
+            Subscribe in your calendar
+          </button>
+          .
         </p>
       </footer>
+
+      <Subscribe dialogRef={subscribeRef} />
     </>
   );
 }

@@ -41,8 +41,8 @@ import { greyed, keepFocus } from './focus.js';
 import { inventoryStore, useInventory, type KeptFolder } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
-import { phoneTurn, usePhoneTurn } from './phone-turn.js';
-import { closeOnBackdrop, useDismiss } from './popover.js';
+import { phoneTurn, useCanConnect, usePhoneTurn } from './phone-turn.js';
+import { behindPanel, closeOnBackdrop, useDismiss } from './popover.js';
 import { onSavedElsewhere } from './saved-elsewhere.js';
 import { KEY_PREFIX } from './storage-namespace.js';
 import { useStore } from './store.js';
@@ -139,13 +139,11 @@ const folderNote = ({ asks }: KeptFolder) =>
  * What was read of the reader's Pokémon and how long ago it was exported and read, with buttons to read the held phone
  * or the kept folder again, open the export or choose its folder, and forget what was read.
  */
-function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null; elsewhere: boolean }) {
-  const { rows: owned, trainer, exportedOn, readAt, status, folder } = useInventory();
+function Yours({ held, lent }: { held: Held | null; lent: Held | null }) {
+  const { rows: owned, trainer, exportedOn, readAt, unkept, status, restoring, folder } = useInventory();
   const reading = status.state === 'reading';
   const phone = held ?? lent;
-
-  // Whether to suggest connecting a phone, which is no help while there is one already, here or in another tab.
-  const suggested = unsupported === null && phone === null && !elsewhere;
+  const canConnect = useCanConnect();
 
   // The trainer name leads the line so it reads as whose Pokémon these are; where the export carries no name — an older
   // one, or the demo phone's — the count stands on its own as it always has. The age of the export is what tells the
@@ -164,29 +162,41 @@ function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null
         {reading ? (
           'Reading your Pokémon…'
         ) : status.state === 'failed' ? (
-          status.reason
+          <>
+            {/* The Pokémon read before are still the ones in use. */}
+            {landed !== null && (
+              <>
+                {landed}
+                <br />
+              </>
+            )}
+            {status.reason}
+          </>
         ) : landed !== null ? (
           <>
             {landed}
+            {unkept && ' This browser could not save them, so they last until you close the page.'}
             {phone?.serial !== DEMO_SERIAL && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
             {phone === null &&
               (folder !== null
                 ? ` ${folderNote(folder)}`
                 : canKeep()
                   ? ` Choose the folder PGSharp saves ${PGSTATS} in to keep them up to date.`
-                  : suggested && ' Connect a phone to read them again.')}
+                  : canConnect && ' Connect a phone to read them again.')}
           </>
+        ) : restoring ? (
+          'Reading your Pokémon…'
         ) : held ? (
           'Press Refresh to read your Pokémon from the phone.'
         ) : folder !== null ? (
           folderNote(folder)
         ) : canKeep() ? (
           <>
-            {suggested ? 'Connect a phone or choose' : 'Choose'} the folder PGSharp saves <code>{PGSTATS}</code> in.
+            {canConnect ? 'Connect a phone or choose' : 'Choose'} the folder PGSharp saves <code>{PGSTATS}</code> in.
           </>
         ) : (
           <>
-            {suggested ? 'Connect a phone or open' : 'Open'} PGSharp’s <code>{PGSTATS}</code>.
+            {canConnect ? 'Connect a phone or open' : 'Open'} PGSharp’s <code>{PGSTATS}</code>.
           </>
         )}
       </p>
@@ -234,7 +244,7 @@ function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null
  */
 export function ReadBar() {
   const { phone, lent } = useStore(phoneStore);
-  const { rows: owned, readAt, status, folder } = useInventory();
+  const { rows: owned, readAt, status, restoring, folder } = useInventory();
 
   /** What came of the last press here: a read under way, one that failed, or nothing to show. */
   const [press, setPress] = useState<'none' | 'reading' | 'failed'>('none');
@@ -268,7 +278,9 @@ export function ReadBar() {
             ? status.reason
             : owned !== null && readAt !== null
               ? `Your Pokémon were read ${ago(readAt)}.`
-              : 'Your Pokémon have not been read yet.'}
+              : restoring
+                ? 'Reading your Pokémon…'
+                : 'Your Pokémon have not been read yet.'}
       </p>
       <div class="read-bar-actions">
         <button type="button" {...greyed(status.state === 'reading', read)}>
@@ -700,6 +712,7 @@ export function Phone() {
         />
       </button>
 
+      {open && <div {...behindPanel(close)} />}
       {open && (
         <div class={opener === null ? 'menu-panel' : 'menu-panel floating'}>
           <div class="menu-head">
@@ -786,7 +799,7 @@ export function Phone() {
             )}
           </section>
 
-          <Yours held={phone} lent={lent} elsewhere={elsewhere !== null} />
+          <Yours held={phone} lent={lent} />
         </div>
       )}
 

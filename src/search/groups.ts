@@ -296,14 +296,15 @@ export const oneSpecies = ({ rows: [first, ...rest] }: ResultsGroup) => rest.eve
  * The Pokémon a group's card is drawn as: its first, with what the fields picked do not share taken off, so the picture
  * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even
  * when a shiny one sorts first, one not grouped by costume wears none, and one not grouped by gender is drawn as the
- * male where the female looks different.
+ * male where the female looks different. One grouped by gender keeps a form that is the gender, as the female's of
+ * Frillish is, since the whole group has it.
  */
 export function sampleOf({ rows: [first] }: ResultsGroup, fields: readonly GroupField[]): Row {
   const has = (field: GroupField) => fields.includes(field);
 
   return {
     ...first,
-    form: has('form') ? first.form : null,
+    form: has('form') || (has('gender') && first.form?.toLowerCase() === first.gender) ? first.form : null,
     costume: has('costume') ? first.costume : [],
     shiny: has('shiny') && first.shiny,
     gender: has('gender') ? first.gender : null,

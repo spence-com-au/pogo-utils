@@ -38,11 +38,17 @@ export interface Period {
 }
 
 /**
+ * What parts one word from the next: a space, or the punctuation the query itself is read by, which the Search box
+ * writes as a space. `PUNCTUATION` in `parse.ts` lists it, but that file reaches this one through `atoms.ts`.
+ */
+const BETWEEN_WORDS = /[\s&|,;:!()]+/u;
+
+/**
  * Text folded for matching: lower case and without accents, as `fold` does it, but word by word, so the spaces between
  * words are kept. `gofest 2026` finds `Gofest 2026 Cap Red` and `gofest2026` does not, a space being one more thing a
  * reader can mean.
  */
-export const folded = (typed: string) => typed.split(/\s+/u).map(fold).filter(Boolean).join(' ');
+export const folded = (typed: string) => typed.split(BETWEEN_WORDS).map(fold).filter(Boolean).join(' ');
 
 /** A text value, as the needle it is matched by. One that folds to nothing would match every name, so it is refused. */
 export function text(value: string): string {

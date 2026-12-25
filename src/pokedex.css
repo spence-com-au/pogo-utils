@@ -574,6 +574,12 @@ body[data-page='pokedex'] {
     background: var(--sky);
     color: var(--go-ink);
     box-shadow: 0 -8px 30px rgb(0 0 0 / 25%);
+
+    /* A contrast theme takes the sky off, being a gradient, and would leave the page showing through. */
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+      background: Canvas;
+    }
   }
 
   .sheet::backdrop {
@@ -1101,6 +1107,11 @@ body[data-page='pokedex'] {
   .type img {
     display: block;
     border-radius: 50%;
+  }
+
+  /* A badge whose icon did not load has the same space either side of its word. */
+  .type:has(img[hidden]) {
+    padding-left: 12px;
   }
 
   .detail .body {

@@ -403,6 +403,15 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   expect(spriteOf(drawn(1, ['species'], unfezant))).toBe(`${ICON_BASE}pm521.icon.png`);
   expect(spriteOf(drawn(1, ['species', 'gender'], unfezant))).toBe(`${ICON_BASE}pm521.g2.icon.png`);
 
+  // So is one whose female is a form of her own.
+  const frillish = { dex: 592, species: 'Frillish', form: 'Female', gender: 'female' } as const;
+
+  expect(spriteOf(drawn(1, ['species'], frillish))).toBe(`${ICON_BASE}pm592.icon.png`);
+  expect(spriteOf(drawn(1, ['species', 'gender'], frillish))).toBe(`${ICON_BASE}pm592.fFEMALE.icon.png`);
+
+  // One whose export leaves the gender out is grouped with others of any form.
+  expect(drawn(1, ['species', 'gender'], { ...frillish, gender: null })).toMatchObject({ form: null });
+
   // Minior has no ordinary form to fall back on, so a group not split by form is drawn as the Pokédex draws it.
   const minior = { dex: 774, species: 'Minior', form: 'Meteor Blue' };
 

@@ -270,12 +270,15 @@ body[data-page='battle'] {
     color: var(--muted);
   }
 
+  /* A line can name the address of what could not be had, which is wider than the panel on a phone. */
+
   .runs {
     margin: 0;
     padding: 8px 0 0;
     border-top: 1px solid var(--border);
     list-style: none;
     color: var(--muted);
+    overflow-wrap: anywhere;
   }
 
   .none {

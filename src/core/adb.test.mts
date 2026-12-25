@@ -3,7 +3,7 @@
  * every tool goes through.
  */
 
-import { Device, type Transport } from './adb.mts';
+import { Device, type Transport, untypeable } from './adb.mts';
 import { expect, test } from 'vitest';
 
 /** A phone in `state` that records every shell command and answers each with `answer`, or what `answer` makes of it. */
@@ -47,6 +47,13 @@ test('typed text has its spaces sent as `%s` inside single quotes, which is how 
   await device.type('+burmy & cp196');
 
   expect(sent).toStrictEqual([['input', 'text', "'+burmy%s&%scp196'"]]);
+});
+
+test('the characters a text is refused for are named once each, accents and signs alike', () => {
+  expect(untypeable('+eevee & !shiny, cp10-20 & @3move & <fire & Mr. Mime #tag_1*')).toStrictEqual([]);
+  expect(untypeable('Zog%')).toStrictEqual(['%']);
+  expect(untypeable('zip/zap%, zip/zap')).toStrictEqual(['/', '%']);
+  expect(untypeable("flabébé's 🎃")).toStrictEqual(['é', "'", '🎃']);
 });
 
 test('text the shell would read as anything but itself is refused before it is sent', async () => {

@@ -163,6 +163,20 @@ export default function IntegrationsPage({ query }: { query: string }) {
     [],
   );
 
+  /**
+   * Take the word of a copy that worked down again, so that the next press has something to say. A failure stays until
+   * then, as it says what to do.
+   */
+  useEffect(() => {
+    if (filterStatus?.kind !== 'ok') {
+      return;
+    }
+
+    const clear = setTimeout(() => setFilterStatus(null), 2000);
+
+    return () => clearTimeout(clear);
+  }, [filterStatus]);
+
   useEffect(() => {
     void pgsharpReleaseStore.ensureLoaded();
     void coinBagReleaseStore.ensureLoaded();

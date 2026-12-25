@@ -54,14 +54,15 @@ test('a hidden filter is not offered, built-in or the reader’s own', () => {
 
 test('a filter Copy cannot copy, or adb cannot type, is offered with no search, and a name adb cannot type is left off', () => {
   const offered = offers(
-    [own('Local', 'iv(44-)'), own('Fairy babies', 'flabébé'), own('Nidoran ♀', 'shiny')],
+    [own('Local', 'iv(44-)'), own('Fairy babies', 'flabébé'), own('Nidoran ♀', 'shiny'), own('Percent', 'Zog%')],
     EVERY_BUILT_IN,
   );
 
   expect(offered).toEqual([
-    { key: ownKey('Fairy babies'), label: 'Fairy babies', search: null, why: 'untypeable' },
+    { key: ownKey('Fairy babies'), label: 'Fairy babies', search: null, why: 'untypeable', characters: ['é'] },
     { key: ownKey('Local'), label: 'Local', search: null, why: 'local' },
     { key: ownKey('Nidoran ♀'), label: 'Nidoran ♀', search: { query: 'shiny', name: null } },
+    { key: ownKey('Percent'), label: 'Percent', search: null, why: 'untypeable', characters: ['%'] },
   ]);
 });
 

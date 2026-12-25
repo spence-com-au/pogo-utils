@@ -1,23 +1,29 @@
 /**
  * When the Search box turns back into pills after a press leaves it: once the press has clicked, so the taller box
- * does not move the button out from under it. Played on a bare `EventTarget`, each event sent in the task a browser
- * sends it in.
+ * does not move the button out from under it, and once another has had time to follow it where it was on a button the
+ * box would move. Played on a bare `EventTarget`, each event sent in the task a browser sends it in.
  */
 
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 
-import { watchPresses } from './search-typeahead.js';
+import { AGAIN, watchPresses } from './search-typeahead.js';
 
 /** What happened, in order: the events the page was sent, and the change once it was made. */
 let seen: string[];
 
 let page: EventTarget;
+let leaving: AbortController;
 let afterPress: ReturnType<typeof watchPresses>;
+
+/** Whether the presses sent are on a button the change would move, as *Copy* is on a phone. */
+let onButton: boolean;
 
 beforeEach(() => {
   seen = [];
   page = new EventTarget();
-  afterPress = watchPresses(page, new AbortController().signal);
+  leaving = new AbortController();
+  onButton = false;
+  afterPress = watchPresses(page, leaving.signal, () => onButton);
 });
 
 /** A pointer event with the mouse buttons down that a browser says are, or a mouse event. */
@@ -30,6 +36,27 @@ function send(type: string, buttons = 0) {
 const leave = () => afterPress(() => seen.push('pills'));
 
 const nextTask = () => new Promise((resolve) => setTimeout(resolve));
+
+/** A finger's tap, all of it in one task, the box left by it where it is the `first`. */
+function tap(first = false) {
+  send('pointerdown', 1);
+  send('pointerup');
+
+  if (first) {
+    afterPress(
+      () => seen.push('pills'),
+      () => seen.push('list shut'),
+    );
+  }
+
+  send('click');
+}
+
+/** The clock held for the rest of the test, to be moved on by hand. */
+function holdClock() {
+  vi.useFakeTimers();
+  onTestFinished(() => void vi.useRealTimers());
+}
 
 test('a mouse button held keeps the pills back until it has been let go and clicked', async () => {
   send('pointerdown', 1);
@@ -78,4 +105,47 @@ test('leaving the box by the keyboard waits for no press, not even one whose end
   await nextTask();
 
   expect(seen).toEqual(['pills', 'pointerdown', 'pills']);
+});
+
+test('taps on a button the pills would move keep them back until no other follows, the list shut by the first', () => {
+  holdClock();
+  onButton = true;
+  tap(true);
+  vi.advanceTimersByTime(AGAIN - 100);
+  tap();
+  vi.advanceTimersByTime(AGAIN - 100);
+  tap();
+  vi.advanceTimersByTime(AGAIN - 1);
+
+  const tapped = ['pointerdown', 'pointerup', 'click'];
+
+  expect(seen).toEqual([...tapped, 'list shut', ...tapped, ...tapped]);
+
+  vi.advanceTimersByTime(1);
+  expect(seen.at(-1)).toBe('pills');
+});
+
+test('a press elsewhere, held past the wait, keeps the pills back until it is let go', () => {
+  holdClock();
+  onButton = true;
+  tap(true);
+  onButton = false;
+  send('pointerdown', 1);
+  vi.advanceTimersByTime(AGAIN * 2);
+  expect(seen).not.toContain('pills');
+
+  send('pointerup');
+  send('click');
+  vi.advanceTimersByTime(0);
+  expect(seen.slice(-2)).toEqual(['click', 'pills']);
+});
+
+test('a page left during the wait is not changed', () => {
+  holdClock();
+  onButton = true;
+  tap(true);
+  leaving.abort();
+  vi.advanceTimersByTime(AGAIN * 2);
+
+  expect(seen).not.toContain('pills');
 });

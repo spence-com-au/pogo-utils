@@ -24,7 +24,10 @@
  *     --dark         the dark theme, its files ending -dark.png
  *     --full         the whole page rather than one screen of it
  *
- * Playwright's Chromium is not part of `pnpm install`: `pnpm exec playwright install chromium` downloads it once.
+ * Playwright's Chromium is not part of `pnpm install`: `pnpm exec playwright install chromium` downloads it once. Where
+ * it cannot be downloaded, `CHROMIUM` in the environment names another to run, as in a Claude Code cloud session:
+ *
+ *   CHROMIUM=/opt/pw-browsers/chromium pnpm shot search
  *
  * `--help` or `-h` prints this.
  */
@@ -264,7 +267,7 @@ async function run() {
   mkdirSync(out, { recursive: true });
 
   const base = options.before ? DEPLOYED : await serve();
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
 
   try {
     for (const shot of plan({ base, route, name: options.name, state, dark: options.dark })) {

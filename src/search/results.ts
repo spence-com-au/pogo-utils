@@ -189,8 +189,8 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: Judge): Resul
 /**
  * Each Pokémon's picture: its own form's, or its costume's, in its shiny colouring where it is shiny and the game has
  * one, and the species' where the game data has no such form. A costume is looked for among the forms first, where the
- * newer ones are, then among the costumes the game data keeps apart from them, such as Cubone's `Fall 2023`. Null for a
- * species the game data does not know.
+ * newer ones are, then among the costumes the game data keeps apart from them, such as Cubone's `Fall 2023`, and one
+ * with no picture yet draws the Pokémon without it. Null for a species the game data does not know.
  *
  * The species' picture is the one the Pokédex draws, out of `icons`, the table `build:sprites` writes. A group's card
  * is drawn as its species wherever the cards are not grouped by form, and a species the game draws only as a form —
@@ -225,8 +225,9 @@ export function sprites(
     }
   }
 
+  // One drawn on a form other than the ordinary, as Pumpkaboo's is on each of its sizes, is kept by the form as well.
   for (const costume of costumeIcons) {
-    const key = `${costume.dex} ${costume.name}`;
+    const key = `${costume.dex} ${costume.form === undefined ? '' : `${costume.form} `}${costume.name}`;
 
     if (!byName.has(key)) {
       byName.set(key, costume);
@@ -246,9 +247,13 @@ export function sprites(
     }
 
     const costume = row.costume?.length === 1 ? row.costume[0] : undefined;
-    const art =
-      (costume === undefined ? undefined : byName.get(`${row.dex} ${costume}`)) ??
-      byName.get(`${row.dex} ${row.form ?? ''}`);
+    const dressed =
+      costume === undefined
+        ? undefined
+        : (byName.get(`${row.dex} ${row.form} ${costume}`) ?? byName.get(`${row.dex} ${costume}`));
+
+    // A costume newer than `pogo_assets` is a form with no picture until its next update.
+    const art = dressed?.icon ? dressed : byName.get(`${row.dex} ${row.form ?? ''}`);
 
     if (art === undefined) {
       return spriteOf(row.dex, row.shiny, icons);

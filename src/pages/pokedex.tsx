@@ -78,11 +78,24 @@ function useTable<T extends object>(path: string, without: string): T | Record<s
   return table;
 }
 
-/** A type as the game's entry screen draws one: its round icon in a pill of its own colour, with its name beside it. */
+/**
+ * A type as the game's entry screen draws one: its round icon in a pill of its own colour, with its name beside it. An
+ * icon that does not arrive is hidden rather than left as the browser's broken-image glyph. Hiding the element will do
+ * where `Sprite` keeps the URL that failed, since badges are keyed by type and so an icon's `src` never changes.
+ */
 function TypeBadge({ type }: { type: string }) {
   return (
     <span class="type" style={{ '--type': colourOf(type), '--type-ink': inkOn(type) }}>
-      <img src={typeIcon(type)} alt="" width={20} height={20} decoding="async" />
+      <img
+        src={typeIcon(type)}
+        alt=""
+        width={20}
+        height={20}
+        decoding="async"
+        onError={(event) => {
+          event.currentTarget.hidden = true;
+        }}
+      />
       {type}
     </span>
   );
@@ -221,7 +234,8 @@ function Registered({
 
 /**
  * What the dialog shows for one species, laid out as the game's entry screen is: the picture on a band of the species'
- * own colour with the arrows either side of it, the number and name under it, its types, then the facts and forms.
+ * own colour with the arrows either side of it, the number and name under it, its types, then the facts and forms. The
+ * name is live, so a screen reader is told which species a step came to.
  */
 function Detail({
   entry,
@@ -336,7 +350,9 @@ function Detail({
 
       <div class="title">
         <span class="num">{numbered(entry.dex)}</span>
-        <h2 id="detailName">{entry.name}</h2>
+        <h2 id="detailName" aria-live="polite">
+          {entry.name}
+        </h2>
         {types.length > 0 && (
           <p class="types">
             {types.map((type) => (
@@ -411,6 +427,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const queryRef = useRef<HTMLInputElement>(null);
   const regionsRef = useRef<HTMLDialogElement>(null);
+
+  /** The page as the search sheet opened over it, for telling whether the sheet changed which species are shown. */
+  const searchedFrom = useRef('');
 
   /** Each tile's button by the species it stands for, so a closing dialog can hand the focus back to the right one. */
   const tiles = useRef(new Map<number, HTMLButtonElement>());
@@ -770,7 +789,10 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             type="button"
             class="round search"
             aria-label={searching ? 'Search and filter (filters on)' : 'Search and filter'}
-            onClick={() => searchRef.current?.showModal()}
+            onClick={() => {
+              searchedFrom.current = mine;
+              searchRef.current?.showModal();
+            }}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="10" cy="10" r="6.5" />
@@ -783,9 +805,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
-            <span class="tag">
-              {mineHeld === null ? 'Yours' : `${mineHeld.toLocaleString()} / ${visible.length.toLocaleString()}`}
-            </span>
+            <span class="tag">{mineHeld === null ? 'Yours' : `Yours ${mineHeld.toLocaleString()}`}</span>
           </button>
           {searching && (
             <button
@@ -818,7 +838,17 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
        * The search, as a sheet over the grid rather than a bar pinned above it: the game keeps its grid clear and puts
        * searching behind the glass. The grid behind narrows as the reader types, so closing it is the only "apply".
        */}
-      <dialog ref={searchRef} class="sheet" aria-label="Search and filter" {...closeOnBackdrop}>
+      <dialog
+        ref={searchRef}
+        class="sheet"
+        aria-label="Search and filter"
+        {...closeOnBackdrop}
+        onClose={() => {
+          if (mine !== searchedFrom.current) {
+            window.scrollTo({ top: 0 });
+          }
+        }}
+      >
         <section class="controls">
           <div class="row">
             <input
@@ -882,7 +912,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           {searchAllRegions(queryRef)}
 
           <div class="meta">
-            <span class="matched">
+            {/* The page's own count is live too, but behind this dialog, where a screen reader hears nothing of it. */}
+            <span class="matched" aria-live="polite" aria-atomic="true">
               {visible.length} of {searched.length} {generation === undefined ? 'species' : `in ${region}`}
             </span>
             <button

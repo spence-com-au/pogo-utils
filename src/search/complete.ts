@@ -270,8 +270,8 @@ const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help
 }));
 
 const termRows = (category: Category): Entry[] =>
-  category.terms.map(({ term, label, aliases }) => ({
-    row: { writes: term, label, kind: category.label, help: category.help },
+  category.terms.map(({ term, label, aliases, help }) => ({
+    row: { writes: term, label, kind: category.label, help: help ?? category.help },
     aliases,
   }));
 
@@ -583,11 +583,11 @@ function guisesOf(data: GameData): readonly Guise[] {
     }
   }
 
-  for (const { dex, name } of data.costumeIcons) {
+  for (const { dex, name, form: worn } of data.costumeIcons) {
     const forms = byDex.get(dex) ?? [];
 
     if (!forms.some((form) => form.costume && form.form === name)) {
-      wearing(forms, name, null);
+      wearing(worn === undefined ? forms : forms.filter(({ form }) => form === worn), name, null);
     }
   }
 
