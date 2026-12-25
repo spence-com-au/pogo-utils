@@ -795,6 +795,28 @@ test('every button and box on the Pokédex has an edge in a contrast theme', () 
   expect([...bare]).toEqual(['.dexhead .stats button']);
 });
 
+test('the Pokédex region list says what is open and how much is registered in a contrast theme', () => {
+  // Such a theme draws every border in its own colour and takes every fill that is not one of its own.
+  const usual = new Map<string, string>();
+  const forced = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    if (parent instanceof Rule) {
+      const under = parent.parent?.type === 'atrule' && (parent.parent as AtRule).params.includes('forced-colors');
+
+      parent.selectors.forEach((selector) => (under ? forced : usual).set(`${selector} ${prop}`, value));
+    }
+  });
+
+  // The open region's edge is as wide as ever, and the rest's narrower than that.
+  expect(usual.get('.regioncard border')).toMatch(/^4px /);
+  expect(forced.get(".regioncard:not([aria-current='true']) border-width")).toBe('1px');
+
+  // The bar's outline is what the part filled is out of.
+  expect(forced.get('.regioncard .bar border')).toBe('1px solid');
+  expect(forced.get('.regioncard .bar span background')).toBe('ButtonText');
+});
+
 /**
  * The sheets under `src/` that `main.tsx` imports, resolved to paths. Only relative specifiers are this check's: a
  * package's sheet — `leaflet/dist/leaflet.css` — lives outside `src/` and is no file the walk would find.
