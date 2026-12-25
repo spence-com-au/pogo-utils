@@ -270,13 +270,25 @@
   font-weight: 600;
 }
 
+/**
+ * Padded out over the whole height of the panel's head and up to its edge, to be easy to hit with a finger. The margin
+ * takes the padding back, so the head is no taller for it.
+ */
 .notices-clear-all {
+  margin: -10px -12px;
+  padding: 11px 12px;
   border: none;
   background: none;
   color: var(--track);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
+}
+
+/* Drawn inside the box, as the panel scrolls and would clip an outline that stood outside it. */
+.notices-clear-all:focus-visible {
+  outline: 2px solid var(--track);
+  outline-offset: -2px;
 }
 
 .notices-empty {
