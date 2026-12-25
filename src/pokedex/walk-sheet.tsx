@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'preact/hooks';
 
 import { type MarkChanges, type Marks } from './marks.js';
 import { changesFrom, type WalkedSpecies } from './walk.js';
+import { LOCALE } from '../locale.js';
 import { closeOnBackdrop } from '../popover.js';
 
 /** What came of reading the file: the walk in it, or why it was turned away. */
@@ -30,12 +31,12 @@ function Difference({
   onChange: (adds: MarkChanges, removes?: MarkChanges) => void;
 }) {
   const { adds, removes, unplaced } = changesFrom(walk, marks);
-  const added = countOf(adds).toLocaleString();
-  const removed = countOf(removes).toLocaleString();
+  const added = countOf(adds).toLocaleString(LOCALE);
+  const removed = countOf(removes).toLocaleString(LOCALE);
 
   return (
     <>
-      <p>This file has {walk.length.toLocaleString()} species. Marks on any others stay as they are.</p>
+      <p>This file has {walk.length.toLocaleString(LOCALE)} species. Marks on any others stay as they are.</p>
       {countOf(adds) + countOf(removes) === 0 ? (
         <p>Your marks already match it.</p>
       ) : (
@@ -58,8 +59,8 @@ function Difference({
       )}
       {unplaced.length > 0 && (
         <p>
-          {unplaced.length === 1 ? '1 form' : `${unplaced.length.toLocaleString()} forms`} could not be matched, so
-          check the shiny marks on {[...new Set(unplaced)].join(', ')}.
+          {unplaced.length === 1 ? '1 form' : `${unplaced.length.toLocaleString(LOCALE)} forms`} could not be matched,
+          so check the shiny marks on {[...new Set(unplaced)].join(', ')}.
         </p>
       )}
       <p role="status">{problem}</p>

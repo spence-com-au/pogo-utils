@@ -52,6 +52,7 @@ import { fetchOrCached } from '../core/fetch-ok.mts';
 import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT } from '../generated.js';
 import { useKept } from '../kept.js';
+import { LOCALE } from '../locale.js';
 import { replaceQuery, toHash } from '../router.js';
 
 import type { RouteIndex } from '../types.js';
@@ -77,14 +78,14 @@ const SOON_MS = DAY_MS;
  */
 const STAGGER_MAX = 14;
 
-const monthFmt = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
-const monthNameFmt = new Intl.DateTimeFormat(undefined, { month: 'long' });
-const dayFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-const dayYearFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-const weekdayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-const longDayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-const hourFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric' });
-const minuteFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const monthFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' });
+const monthNameFmt = new Intl.DateTimeFormat(LOCALE, { month: 'long' });
+const dayFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' });
+const dayYearFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric', year: 'numeric' });
+const weekdayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short' });
+const longDayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', month: 'long', day: 'numeric' });
+const hourFmt = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric' });
+const minuteFmt = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
 
 /**
  * The format for a time of day, leaving the minutes off on the hour — "6 am" rather than "6:00 am" — since nearly every
