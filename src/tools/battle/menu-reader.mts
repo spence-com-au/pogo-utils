@@ -94,6 +94,11 @@ export class MenuReader {
   // The party as the party screen last showed it, with the moves of each card the selection screen was read for.
   #party: Card[] = [];
 
+  // What was last told of the party screen, its cards and, where a party is looked for, which is in front: the screen
+  // is read again for as long as it stays up, and told again only where it reads otherwise. A battle clears it, so that
+  // the party of each battle is told, whether or not it is the last one's.
+  #toldParty: { cards?: string; front?: string } = {};
+
   // Each card as the party screen showed it when it was last tried on the selection screen, by silhouette and CP, of
   // which `party` holds what was read: a GO Battle League set comes back to the party screen before every battle, and
   // reading three cards takes 33s or more. A card is the one tried before where its silhouette names the same species
@@ -151,10 +156,14 @@ export class MenuReader {
     return this.#screen;
   }
 
-  /** The battle is back: whatever the read under way finds, it is of a screen the battle has since come back from. */
+  /**
+   * The battle is back: whatever the read under way finds, it is of a screen the battle has since come back from, and
+   * the party told is that battle's, the next one's being told afresh.
+   */
   leave(): void {
     this.#otherSince = undefined;
     this.#reading = undefined;
+    this.#toldParty = {};
   }
 
   /**
@@ -255,7 +264,7 @@ export class MenuReader {
         this.#cap = menu.cap;
       }
 
-      this.#log(`party: ${silhouettes.map((species) => species ?? '?').join(', ')}`);
+      this.#tellParty('cards', silhouettes.map((species) => species ?? '?').join(', '));
     }
 
     // A party named is looked for along the carousel before its party is used, the search starting afresh each time the
@@ -270,7 +279,7 @@ export class MenuReader {
         this.#watch.progress();
       }
 
-      this.#log(`party: ${menu.title ?? '?'} in front, looking for ${mode.party}`);
+      this.#tellParty('front', `${menu.title ?? '?'} in front, looking for ${mode.party}`);
       menu =
         step === 'use' ? menu : step === 'unread' ? { screen: 'unknown' } : { screen: 'party', swipe: CAROUSEL[step] };
     } else if (menu.screen !== 'party') {
@@ -348,6 +357,14 @@ export class MenuReader {
     return 'acted';
   }
 
+  /** Tells what the party screen shows of its cards or of the party in front, unless that is what was last told. */
+  #tellParty(of: 'cards' | 'front', line: string) {
+    if (this.#toldParty[of] !== line) {
+      this.#toldParty[of] = line;
+      this.#log(`party: ${line}`);
+    }
+  }
+
   /**
    * `cards` with the moves of each card in `slots` merged in, read off the selection screen in turn as `readCard` reads
    * them, and whether the party screen is showing again. Stops at one that left anything but the party screen showing,
@@ -378,7 +395,8 @@ export class MenuReader {
       if (panel) {
         const { species: name, ...moves } = panel;
         read[slot] = { ...card, species: name, moves };
-        this.#log(`${name ?? '?'} CP ${cp}: ${moves.fast ?? '?'} / ${moves.charged.join(', ')}`);
+        const charged = moves.charged.join(', ') || 'charged moves not read';
+        this.#log(`${name ?? '?'} CP ${cp}: ${moves.fast ?? '?'} / ${charged}`);
       } else {
         this.#log(`card ${slot + 1} unread: ${why ?? '?'}`, undefined, undefined, true);
       }
