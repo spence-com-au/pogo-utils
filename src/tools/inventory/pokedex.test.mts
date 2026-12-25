@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { tesseractCli } from '../../core/node/ocr-cli.mts';
 import { remembered } from '../../core/node/test-reads.mts';
 import { useEngine, type Line } from '../../core/ocr.mts';
-import { crop, decodePng, type Image } from '../../core/png.mts';
+import { crop, decodePng, rgb, type Image } from '../../core/png.mts';
 import {
   alertOf,
   caughtFrame,
@@ -290,6 +290,41 @@ test('a light line across the margin leaves the form row whole', async () => {
       ['Pharaoh', 'icon'],
     ]);
   }
+});
+
+/** What PGSharp floats over the left of `furfrou-0`: its star button, and the panel with its timer. */
+const STAR = { top: 818, width: 128, height: 110 };
+const TIMER = { top: 438, width: 305, height: 102 };
+
+/**
+ * A row PGSharp covers one end of is still one row. A walk's scrolled capture of Furfrou had the star beside its second
+ * row and the timer over the top of its first, and read 12 tiles for the 10 drawn. It is not kept, so what covers each
+ * row here is drawn on: copied from `furfrou-0`, without the backdrop round it, to `to` down the capture.
+ */
+test.each([
+  ["the star beside Furfrou's second row", STAR, 'furfrou-0', 1648, 10],
+  ["the timer over Unown's first", TIMER, 'unown-band-0', 480, 28],
+])('%s leaves the form rows as they were', async (_, { top, width, height }, name, to, count) => {
+  const { image, lines: found } = await read(name);
+  const { from, to: foot } = formBand(image, found);
+  const drawn = crop(capture('furfrou-0'), 0, top, width, height);
+  const covered = { ...image, data: Uint8Array.from(image.data) };
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const [r, g, b] = rgb(drawn, x, y);
+
+      // The backdrop is the one thing here so much bluer than it is red.
+      if (b - r <= 45) {
+        covered.data.set([r, g, b], ((to + y) * image.width + x) * 4);
+      }
+    }
+  }
+
+  const rows = (shot: Image) => formsOn(shot, from, foot).map(({ box, look }) => [look, box.top, box.height]);
+
+  expect(rows(image)).toHaveLength(count);
+  expect(rows(covered)).toStrictEqual(rows(image));
 });
 
 /** The genders an entry draws, as the walk reads them, or with the `ALERT` label unread. */

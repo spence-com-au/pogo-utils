@@ -709,17 +709,27 @@ export interface FormTile {
 }
 
 /**
+ * How much more blue than red the backdrop is, at least, by which it is told from what PGSharp floats over it: 60 to 79
+ * down the margins of `furfrou-0.png`, light lines and all, where the panels are 30 to 39 and the star button under 20.
+ */
+const BACKDROP_BLUE = 45;
+
+/**
  * The form row's tiles between `from` and `to`, or none for an entry with one form. They are found as the categories'
  * rows are, by being paler than the backdrop, but with no columns to go by: the game centres one row of up to five and
  * wraps the rest, so every run of pale pixels across a row is a tile.
  *
- * The backdrop's colour at a height is taken from the left margin, which no tile reaches, as the median across it: the
- * backdrop's diagonal light lines cross a line of the margin a few pixels wide, but run down any one column of it for
- * tens of lines. Taken at x = 43 alone, a line 10 to 15 paler there broke Furfrou's second row in two on
- * `furfrou-0.png` and `furfrou-line-0.png`, each piece short of a tile or joined to the labels above it.
+ * The backdrop's colour at a height is taken from the margins either side, which no tile reaches, as the median of what
+ * shows it there. PGSharp's star button covers most of the left one for about a quarter of a tile's height, and one of
+ * its panels all of either: taken from what covered it, the row beside the star broke in two, each piece joined to the
+ * labels it was nearer. The backdrop's own diagonal light lines cross a line of a margin a few pixels wide, but run
+ * down any one column of it for tens of lines. Taken at x = 43 alone, a line 10 to 15 paler there broke Furfrou's
+ * second row in two on `furfrou-0.png` and `furfrou-line-0.png`, each piece short of a tile or joined to the labels
+ * above it.
  */
 export function formsOn(image: Image, from: number, to: number): FormTile[] {
-  const margin = image.width * 0.03;
+  const margin = image.width * 0.06;
+  const step = 4;
   const backdrops = new Map<number, number>();
 
   const backdrop = (y: number) => {
@@ -728,11 +738,16 @@ export function formsOn(image: Image, from: number, to: number): FormTile[] {
     if (red === undefined) {
       const reds: number[] = [];
 
-      for (let x = 0; x < margin * 2; x += 2) {
-        reds.push(rgb(image, x, y)[0]);
+      for (let x = 0; x < margin; x += 2) {
+        for (const [r, , b] of [rgb(image, x, y), rgb(image, image.width - 1 - x, y)]) {
+          if (b - r > BACKDROP_BLUE) {
+            reds.push(r);
+          }
+        }
       }
 
-      red = median(reds);
+      // The colour of the line above, which was asked for first, where both margins are covered.
+      red = reds.length > 0 ? median(reds) : (backdrops.get(y - step) ?? 0);
       backdrops.set(y, red);
     }
 
@@ -740,7 +755,6 @@ export function formsOn(image: Image, from: number, to: number): FormTile[] {
   };
 
   const pale = (x: number, y: number) => rgb(image, x, y)[0] - backdrop(y) > 10;
-  const step = 4;
   const rows: [number, number][] = [];
   let run: number | null = null;
 
