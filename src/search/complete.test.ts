@@ -375,6 +375,15 @@ test('a sign typed alone is offered the names with that sign, not every name', (
   expect(labels('nickname(|')).toEqual(owned.nickname);
 });
 
+test('a name an atom would refuse is not one of its rows, and is where another takes it', () => {
+  const owned: Owned = { nickname: ['☆☆', 'Plain Jane', 'ピカ'], tag: ['☆☆'] };
+  const rows = everyAt('nickname(|', owned);
+
+  expect(rows.filter((row) => !isExact(row)).map((row) => row.label)).toEqual(['Plain Jane', 'ピカ']);
+  expect(rows.map((row) => read(`nickname(${row.writes}`).error)).toEqual(rows.map(() => null));
+  expect(everyAt('tag(|', owned).map((row) => row.label)).toContain('☆☆');
+});
+
 test('a word behind a `#` is offered the export’s tags, and one behind any mark but `+` no species', () => {
   const owned: Owned = { tag: ['Keepers', 'Remote Trade', 'PvP:Great'] };
   const written = (text: string) => everyAt(text, owned).map((row) => row.writes);

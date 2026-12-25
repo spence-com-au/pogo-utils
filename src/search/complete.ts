@@ -845,6 +845,17 @@ function findingAmong(atom: string, names: readonly string[]) {
   };
 }
 
+/** Whether an atom turns a value down, as `nickname(…)` does one of nothing but signs. */
+function refused(atom: string, value: string): boolean {
+  try {
+    ATOMS.get(atom)?.value(value);
+
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /**
  * The rows the value of an atom is offered, each closing the atom where it is still open and leaving the caret past
  * its `)`, the value being finished once it is taken. A species is written in lower case, as a name typed on its own
@@ -854,7 +865,7 @@ function findingAmong(atom: string, names: readonly string[]) {
  * Under a name its value would also find others by, the same name in quotes, which finds it alone: `A`, then
  * `Only "A"`. A reader who has typed the opening quote is offered only those. A name whose value finds another even in
  * quotes, as `Ace%` does `~Ace%`, is offered in none, and nor is any under `filter(…)`, which always wants the whole
- * name.
+ * name. One the atom would refuse is not offered at all.
  */
 function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const kind = ATOMS.get(word.atom)?.label ?? word.atom;
@@ -880,7 +891,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
     .flatMap((name) => {
       const plain = atomValue(name);
 
-      if (plain === '' || offered.has(plain.toLowerCase())) {
+      if (plain === '' || offered.has(plain.toLowerCase()) || refused(word.atom, plain)) {
         return [];
       }
 
