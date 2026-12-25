@@ -3,6 +3,15 @@
      xmlns:pgr="https://spence.com.au/pogo-utils/gpx/1"
      version="1.1"
      creator="https://github.com/spence-com-au/pogo-utils">
+  <wpt lat="35.229915" lon="126.849875">
+    <name>Gwangju National Science Museum</name>
+    <extensions>
+      <pgr:city>Gwangju</pgr:city>
+      <pgr:country>South Korea</pgr:country>
+      <pgr:event temporary="true">pokemon-fossil-museum-gwangju-2026</pgr:event>
+    </extensions>
+  </wpt>
+
   <wpt lat="37.567814" lon="126.986783">
     <name>Jung District</name>
     <extensions>
