@@ -14,6 +14,7 @@ import { coinBagReleaseStore } from './coin-bag/release-store.js';
 import { relative, type ParsedEvent } from './event-schedule.js';
 import { eventStore, type EventStore } from './event-store.js';
 import { keepFocus } from './focus.js';
+import { LOCALE } from './locale.js';
 import { pgsharpReleaseStore } from './pgsharp/release-store.js';
 import { behindPanel, useDismiss } from './popover.js';
 import { type ReleaseStore } from './release-store.js';
@@ -46,7 +47,7 @@ export interface Notice {
   clear: () => void;
 }
 
-const dayFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const dayFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' });
 
 /**
  * One notice per event the Events page would mark New. Choosing one opens that page on the event, through the same

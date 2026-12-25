@@ -10,6 +10,7 @@ import { HUNTS } from './entries.js';
 import type { Marks } from './marks.js';
 import { fromFragment, narrowing, type State } from './state.js';
 import { keepFocus } from '../focus.js';
+import { LOCALE } from '../locale.js';
 import { BUILT_IN_NAMES, feedFilters, isWritten, watchedBy, type FeedFilter } from '../pgsharp/filters.js';
 import {
   CHOICE_KEYS,
@@ -116,7 +117,9 @@ function Row({
         <span class="name">{name}</span>
       </label>
       <span class="watches">
-        {on && !isWritten(filter) ? 'Nothing to watch, so left out' : `${watches.length.toLocaleString()} species`}
+        {on && !isWritten(filter)
+          ? 'Nothing to watch, so left out'
+          : `${watches.length.toLocaleString(LOCALE)} species`}
       </span>
       {search !== name && <span class="note">{search}</span>}
       {children}
@@ -160,7 +163,7 @@ export function FiltersSheet({
   const search = searchOf(state);
   const saved = choices.own.find((one) => one.search === search);
   const { hunt, watches } = watchedBy(search, marks);
-  const count = watches.length.toLocaleString();
+  const count = watches.length.toLocaleString(LOCALE);
 
   return (
     <dialog ref={ref} class="sheet pgsharp" aria-labelledby="pgsharpTitle" {...closeOnBackdrop} onClose={onClose}>

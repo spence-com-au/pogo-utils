@@ -26,6 +26,7 @@ import { loadManifest, parseGpxDocument } from '../gpx.js';
 import { loadHidden } from '../hidden-entries.js';
 import { storeTool, toolOf, TOOLS, type Tool } from '../integration-tools.js';
 import { displayFilterText, shinyHuntFilter } from '../livepokemap/display-filter.js';
+import { LOCALE } from '../locale.js';
 import { loadMarks, MARK_KEYS } from '../pokedex/marks.js';
 import { gpxFavourites, type Point, type Route } from '../pgsharp/favourites.js';
 import { feedFilters, isWritten } from '../pgsharp/filters.js';
@@ -288,7 +289,7 @@ export default function IntegrationsPage({ query }: { query: string }) {
                 <ul class="feeds">
                   {filters.map(({ name, watches }) => (
                     <li key={name}>
-                      {name} <span>{watches.length.toLocaleString()} species</span>
+                      {name} <span>{watches.length.toLocaleString(LOCALE)} species</span>
                     </li>
                   ))}
                 </ul>

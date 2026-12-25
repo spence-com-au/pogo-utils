@@ -40,6 +40,7 @@ import { canKeep } from './export-file.js';
 import { greyed, keepFocus } from './focus.js';
 import { inventoryStore, useInventory, type KeptFolder } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
+import { LOCALE } from './locale.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
 import { phoneTurn, useCanConnect, usePhoneTurn } from './phone-turn.js';
 import { behindPanel, closeOnBackdrop, useDismiss } from './popover.js';
@@ -152,7 +153,7 @@ function Yours({ held, lent }: { held: Held | null; lent: Held | null }) {
   const exported = exportedOn === null ? '' : `, exported ${daysAgo(exportedOn)}`;
   const landed =
     owned !== null && readAt !== null
-      ? `${whose}${owned.length.toLocaleString()} Pokémon${exported}, read ${ago(readAt)}.`
+      ? `${whose}${owned.length.toLocaleString(LOCALE)} Pokémon${exported}, read ${ago(readAt)}.`
       : null;
 
   return (

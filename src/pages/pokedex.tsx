@@ -42,6 +42,7 @@ import { GENERATIONS, regionOf, regionsOf } from '../pokemon/generations.js';
 import { toHash, writeQuery } from '../router.js';
 import { useInventory } from '../inventory-store.js';
 import { JsonFileButton } from '../json-file-button.js';
+import { LOCALE } from '../locale.js';
 import { openPhonePanel } from '../phone.js';
 import { closeOnBackdrop } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
@@ -746,7 +747,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
-            <span class="tag">{mineHeld === null ? 'Yours' : `Yours ${mineHeld.toLocaleString()}`}</span>
+            <span class="tag">{mineHeld === null ? 'Yours' : `Yours ${mineHeld.toLocaleString(LOCALE)}`}</span>
           </button>
           {searching && (
             <button
