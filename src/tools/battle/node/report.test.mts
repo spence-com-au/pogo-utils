@@ -51,7 +51,7 @@ test('gives the name what a narrower terminal leaves, and the bar what it can', 
   expect(panel(FIGHT, 20).split('\n').slice(0, 2)).toEqual(['Cha  74% │ Mag  50%', '◓◓○ ███░ │ ◓◓◓ ██░░']);
 });
 
-// Cut from its left to fit, 74% read as 4%.
+// Whole or not at all, at every width.
 test('never cuts a side’s HP short, however narrow the terminal', () => {
   for (let width = 0; width <= 80; width++) {
     const [ours = ''] = (panel(FIGHT, width).split('\n')[0] ?? '').split(' │ ');
