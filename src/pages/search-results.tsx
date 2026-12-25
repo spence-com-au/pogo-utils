@@ -33,6 +33,7 @@ import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
 import { usePhone } from '../phone-store.js';
+import { useCanConnect } from '../phone-turn.js';
 import { costumeTitle } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
@@ -1088,6 +1089,7 @@ export function Results({
 }) {
   const { rows, status, restoring, unread } = useInventory();
   const phone = usePhone();
+  const canConnect = useCanConnect();
   const [icons, setIcons] = useState<Icons>({});
   const { group, sort } = view;
   const grouped = group.length > 0;
@@ -1366,8 +1368,8 @@ export function Results({
             'No export open yet. Press Refresh in 📱 in the top bar to read your Pokémon from the phone.'
           ) : (
             <>
-              No export open yet. Connect your phone or open your PGSharp export with 📱 in the top bar to see which of
-              your Pokémon match.
+              No export open yet. {canConnect ? 'Connect your phone or open' : 'Open'} your PGSharp export with 📱 in
+              the top bar to see which of your Pokémon match.
             </>
           )}
         </p>

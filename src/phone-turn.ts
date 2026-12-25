@@ -21,6 +21,7 @@
  * A browser with no Web Locks has no line: every tab holds a phone as it can, and none hears of the others.
  */
 
+import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone } from './core/browser/webusb.js';
 import { DEMO_SERIAL, phoneStore, type PhoneStore } from './phone-store.js';
 import { KEY_PREFIX } from './storage-namespace.js';
@@ -379,4 +380,12 @@ export const phoneTurn = new PhoneTurn({
 /** The document's turn, with the calling component redrawn whenever it changes. */
 export function usePhoneTurn(): PhoneTurn {
   return useStore(phoneTurn);
+}
+
+/** Whether connecting a phone would help: this browser can, and no tab has one, held or in a battle. */
+export function useCanConnect(): boolean {
+  const { phone, lent } = useStore(phoneStore);
+  const { elsewhere } = usePhoneTurn();
+
+  return noWebUsb() === null && phone === null && lent === null && elsewhere === null;
 }
