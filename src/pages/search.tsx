@@ -365,9 +365,19 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    *
    * The Compact toggle is not cleared, and nor are the grouping and the sort. Each is a setting for whatever the
    * reader does next rather than a leftover of what they did last, and each says on screen which way it is set.
+   *
+   * The search cleared is left for Back to return to, the button being easy to hit by mistake. A box with no search in
+   * it is written the same cleared, and leaves nothing.
    */
   function clear() {
-    setState((was) => ({ ...emptyState(), optimise: was.optimise, group: was.group, sort: was.sort }));
+    const cleared = { ...emptyState(), optimise: state.optimise, group: state.group, sort: state.sort };
+    const next = toFragment(cleared);
+
+    if (next !== mine) {
+      pushQuery('search', next);
+    }
+
+    setState(cleared);
     resetBoxes();
   }
 
