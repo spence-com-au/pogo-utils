@@ -62,8 +62,16 @@ export interface Completion {
   /** What the right of the row says, where it says anything: its kind among rows of many kinds, a kind's first rows. */
   note?: string;
 
-  /** What is worth knowing about the row, said under the list while it is the one the keyboard is on. */
+  /** What is worth knowing about the row, drawn where `helpOn` says. */
   help?: string;
+
+  /**
+   * Where the list draws `help`, so that it shows to a finger or a mouse as well: on the `row` itself, or, for help the
+   * terms of a kind share, under the name of the `kind` while its list is open. Left out where the help is about what
+   * to type after the row, most of which is said again once the row is taken, or says no more than the label. That is
+   * said under the list while the keyboard is on the row (`footerHelp`).
+   */
+  helpOn?: 'row' | 'kind';
 
   /**
    * Where in `writes` the caret lands where that is not its end: in front of an IV's phrase, the span going first,
@@ -271,7 +279,14 @@ const ATOM_ROWS: readonly Entry[] = [...ATOMS.values()].map(({ name, label, help
 
 const termRows = (category: Category): Entry[] =>
   category.terms.map(({ term, label, aliases, help }) => ({
-    row: { writes: term, label, kind: category.label, help: help ?? category.help },
+    row: {
+      writes: term,
+      label,
+      kind: category.label,
+      ...(help !== undefined
+        ? { help, helpOn: 'row' }
+        : category.help !== undefined && { help: category.help, helpOn: 'kind' }),
+    },
     aliases,
   }));
 
@@ -386,6 +401,20 @@ const BACK: Completion = { writes: '', label: 'All terms', kind: '', opens: '' }
  */
 export const browse = (kind: string): Completion[] => (kind === '' ? [...KINDS] : [BACK, ...(BY_KIND.get(kind) ?? [])]);
 
+/** Whether the rows are those of one open kind, under the row back to the kinds. */
+export const inKind = (offered: readonly Completion[]) => offered[0]?.opens === '';
+
+/** What is said under the name of an open kind: the help its terms share. */
+export const kindHelp = (offered: readonly Completion[]) =>
+  inKind(offered) ? offered.find(({ helpOn }) => helpOn === 'kind')?.help : undefined;
+
+/** What is said under the list for the row the keyboard is on: its help, where the list does not draw it already. */
+export function footerHelp(offered: readonly Completion[], active: number) {
+  const row = offered[active];
+
+  return row?.helpOn === 'row' || (row?.helpOn === 'kind' && inKind(offered)) ? undefined : row?.help;
+}
+
 /** The text an entry answers to: what it writes, its label and its aliases, folded to lower case. */
 const texts = ({ row, aliases }: Entry) =>
   [row.writes, row.label, ...(aliases ?? [])].map((text) => text.toLowerCase());
@@ -438,7 +467,13 @@ export function completions(typed: string, tags: readonly string[] = []): Comple
     const writes = speciesTerm(offer);
 
     return offer.family
-      ? { writes, label: `${offer.name} (family)`, kind: 'Pokémon', help: `\`${writes}\` also matches its evolutions.` }
+      ? {
+          writes,
+          label: `${offer.name} (family)`,
+          kind: 'Pokémon',
+          help: `\`${writes}\` also matches its evolutions.`,
+          helpOn: 'row',
+        }
       : { writes, label: offer.name, kind: 'Pokémon' };
   });
 
@@ -876,6 +911,7 @@ const KEYWORD_ROWS: readonly Completion[] = [
     kind: 'Results',
     note: 'Results',
     help: 'Group the results, as the Group list does: `| group by species, form`.',
+    helpOn: 'row',
   },
   {
     writes: 'sort by ',
@@ -883,10 +919,11 @@ const KEYWORD_ROWS: readonly Completion[] = [
     kind: 'Results',
     note: 'Results',
     help: 'Put the results in order, lowest first, or highest first with a `!`: `| sort by pokedex, !cp`.',
+    helpOn: 'row',
   },
 ];
 
-/** What Count says under the list, which orders nothing until the results are grouped. */
+/** What Count says on its row, as it orders nothing until the results are grouped. */
 const COUNT_HELP = 'The biggest results group first, while the results are grouped.';
 
 /** The row for `NO_GROUPS`, which a group part takes in place of fields. */
@@ -895,6 +932,7 @@ const NO_GROUPS_ROW: Completion = {
   label: 'Nothing',
   kind: 'Group by',
   help: 'No groups, where a filter in the search would group the results.',
+  helpOn: 'row',
 };
 
 /**
@@ -916,7 +954,7 @@ function viewRows(part: 'group' | 'sort', typed: string, listed: readonly string
         label: entry.label,
         kind,
         ...('ways' in entry && { note: entry.ways[Number(descending === entry.rising)] }),
-        ...(entry.id === 'count' && { help: COUNT_HELP }),
+        ...(entry.id === 'count' && { help: COUNT_HELP, helpOn: 'row' as const }),
       })),
     ...nothing,
   ];
