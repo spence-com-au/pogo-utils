@@ -1423,6 +1423,59 @@ body[data-page='pokedex'] {
     }
   }
 
+  /* A phone at 200% page zoom, which lays the page out some 180 to 215px wide. */
+  @media (width <= 280px) {
+    .dexhead .stats {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .detail .picture .sprite {
+      width: 110px;
+      height: 110px;
+    }
+
+    /* Clear of the shiny switch in the corner above the second. */
+    .detail .step {
+      align-self: end;
+    }
+
+    .detail h2 {
+      font-size: 18px;
+    }
+
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .facts dt {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    /* The round buttons share the width out between them, up to five with a search on. */
+    .actions {
+      gap: 4px;
+    }
+
+    .round {
+      flex: 0 1 48px;
+      min-width: 0;
+      height: auto;
+      aspect-ratio: 1;
+    }
+
+    .round .tag {
+      padding: 2px 4px;
+      font-size: 9px;
+      letter-spacing: 0;
+    }
+  }
+
   /**
    * The footer runs on under the bar floating over the foot of the screen, so the room the last of it needs to scroll
    * clear of that bar is below it rather than below the grid. Its words are in the page's ink: the theme's muted grey

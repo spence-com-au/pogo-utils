@@ -39,8 +39,14 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
       covered = inDialog();
     };
 
-    const away = (event: Event) => {
-      if (!covered && !(event.target instanceof Node && root.current?.contains(event.target))) {
+    const away = ({ target, type }: Event) => {
+      const menu = root.current;
+
+      // A press on words in the menu, which take no focus of their own, gives it to whatever around the menu can take
+      // it. The reader is still in the menu, and closing it then would undo the press before it clicks.
+      const around = type === 'focusin' && menu !== null && target instanceof Node && target.contains(menu);
+
+      if (!covered && !around && !(target instanceof Node && menu?.contains(target))) {
         close();
       }
     };

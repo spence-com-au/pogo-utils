@@ -211,6 +211,14 @@ test.each(['null', '42', '"str"', '[1,2]', '{}', '{"personal": null}', '{"person
   },
 );
 
+test('to-json names a directory given for a file', () => {
+  const dir = fixture();
+  const { status, stderr } = pgsdata(['to-json', dir]);
+
+  expect(status).toBe(1);
+  expect(stderr.toString()).toBe(`${dir} is a directory, not a file\n`);
+});
+
 test('to-dat names the file whose JSON is broken', () => {
   const file = join(fixture(), 'payload.json');
   writeFileSync(file, '{"personal": ');

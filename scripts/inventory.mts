@@ -51,6 +51,7 @@ import { adbCli, adbHeld, usbOnly } from '../src/core/node/adb-cli.mts';
 import { Device, type Transport } from '../src/core/adb.mts';
 import { configWith, DEFAULTS, type Config, type Point } from '../src/tools/inventory/config.mts';
 import { CACHE, cachedIcon, loadGameData } from '../src/core/node/download.mts';
+import { contentsOf } from '../src/core/node/files.mts';
 import { tesseractCli } from '../src/core/node/ocr-cli.mts';
 import { useEngine } from '../src/core/ocr.mts';
 import { encodePng } from '../src/core/png.mts';
@@ -60,7 +61,7 @@ import { PGSTATS, readExport, unreadExport } from '../src/tools/inventory/pgstat
 import { parseSnapshot, rowsOf } from '../src/tools/inventory/snapshot.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
 import { refuse, refuseBlankSerial, usageOf } from '../src/core/node/usage.mts';
-import { accessSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 
@@ -179,11 +180,11 @@ function inFile<T>(file: string, read: () => T, hint = ''): T {
 }
 
 /**
- * The settings in `file` over `DEFAULTS`. The file is read outside `inFile`, since Node's message for one that is
- * missing names it already.
+ * The settings in `file` over `DEFAULTS`. The file is read outside `inFile`, since the message for one that cannot be
+ * read names it already.
  */
 function configIn(file: string): Config {
-  const text = readFileSync(file, 'utf8');
+  const text = contentsOf(file).toString();
 
   return inFile(file, () => configWith(JSON.parse(text)));
 }
@@ -260,7 +261,8 @@ function dexRecord() {
   accessSync(exists ? out : dirname(out), constants.W_OK);
 
   const earlier: Entry[] = exists
-    ? readFileSync(out, 'utf8')
+    ? contentsOf(out)
+        .toString()
         .split('\n')
         .flatMap((line, i) => (line ? [inFile(`${out} line ${i + 1}`, () => JSON.parse(line) as Entry)] : []))
     : [];

@@ -130,8 +130,8 @@ const MISHANDLED = [
   {
     pattern: spanOf('buddylevel', false),
     note:
-      'a buddy level answers only the buddy you have out where the game has not loaded properly, so this rules out ' +
-      'that one rather than every Pokémon at that buddy level',
+      'until the game has fully loaded, this can leave buddies like these in the list, so check before you ' +
+      'transfer',
   },
 ];
 
@@ -896,7 +896,7 @@ export function clausesOf(node: Node, filters: Lookup = lookup()): Written {
     return {
       clauses: [],
       typed: [],
-      error: `That spreads past ${CLAUSES} clauses, which is longer than any search box will take`,
+      error: 'This search is too long for the game. Use fewer brackets',
       mishandled: [],
       localOnly,
       unknown: missing,
