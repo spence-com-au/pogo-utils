@@ -15,6 +15,7 @@ import { Nav } from './nav.js';
 import { ReadBar } from './phone.js';
 import {
   arrive,
+  arriveBeside,
   fromHash,
   isOpened,
   pageOf,
@@ -44,10 +45,10 @@ const PAGES: Record<Page, () => Promise<{ default: PageComponent }>> = {
 /**
  * The route the address bar currently describes.
  *
- * `hashchange` is the only thing that moves it. The pages write their own state back with `replaceState`, which fires
- * no such event — deliberately, since a page re-reading a fragment it had just written would be told to adopt the state
- * it is already in, once per keystroke. What is left to this is arrival: a link followed in, a tab clicked, and the
- * Back button, which are the three ways a reader changes page.
+ * `hashchange` is what moves it, or going to another history entry with the same address. The pages write their own
+ * state back with `replaceState`, which fires no such event — deliberately, since a page re-reading a fragment it had
+ * just written would be told to adopt the state it is already in, once per keystroke. What is left to this is arrival:
+ * a link followed in, a tab clicked, and the Back button, which are the three ways a reader changes page.
  */
 function useRoute(): Arrival {
   const [route, setRoute] = useState<Arrival>(() => ({ ...fromHash(readFragment()), visit: 0, opened: isOpened() }));
@@ -58,10 +59,15 @@ function useRoute(): Arrival {
     const entries = 'navigation' in window ? navigation : null;
     let returned = false;
 
-    // Sent before the `hashchange`, which does not say what made it. A page writing its address sends one of these too.
-    const moved = ({ navigationType }: NavigationCurrentEntryChangeEvent) => {
+    // Sent before the `hashchange`, which does not say what made it, and with none after it where both entries have one
+    // address. A page writing its address sends one of these too.
+    const moved = ({ navigationType, from }: NavigationCurrentEntryChangeEvent) => {
       if (navigationType === 'traverse' || navigationType === 'push') {
         returned = navigationType === 'traverse';
+
+        if (from.url === entries?.currentEntry?.url) {
+          setRoute((last) => arriveBeside(last, readFragment(), isOpened()));
+        }
       }
     };
 
