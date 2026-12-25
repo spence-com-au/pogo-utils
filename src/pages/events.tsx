@@ -438,10 +438,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     // here. The clock rather than `now`, which can lag it, so an event that has just ended is not missed.
     const kind = statusOf(match, new Date()).kind;
 
+    // The dismissed events too where it is one, since the Map sends the reader here to restore it.
     setReveals((was) => ({
-      ...was,
       showPast: was.showPast || kind === 'ended',
       showUndated: was.showUndated || kind === 'tbd',
+      showHidden: was.showHidden || isDismissed(prefs, match),
     }));
 
     // Unfold that bucket too, which hides the card just the same while folded. Not persisted either.
