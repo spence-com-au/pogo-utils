@@ -1320,6 +1320,9 @@ export function Results({
 
     if (shown !== null && !dialog.open) {
       dialog.showModal();
+
+      // A dialog shut and opened again is still scrolled to where the last one was left.
+      dialog.scrollTop = 0;
     } else if (shown === null && dialog.open) {
       dialog.close();
     }
