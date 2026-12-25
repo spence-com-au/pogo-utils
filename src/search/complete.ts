@@ -67,9 +67,10 @@ export interface Completion {
 
   /**
    * Where the list draws `help`, so that it shows to a finger or a mouse as well: on the `row` itself, or, for help the
-   * terms of a kind share, under the name of the `kind` while its list is open. Left out where the help is about what
-   * to type after the row, most of which is said again once the row is taken, or says no more than the label. That is
-   * said under the list while the keyboard is on the row (`footerHelp`).
+   * terms of a kind share, once for the `kind`, under its name while its list is open and otherwise on the first of its
+   * rows (`helpAt`). Left out where the help is about what to type after the row, most of which is said again once the
+   * row is taken, or says no more than the label. That is said under the list while the keyboard is on the row
+   * (`footerHelp`).
    */
   helpOn?: 'row' | 'kind';
 
@@ -408,11 +409,25 @@ export const inKind = (offered: readonly Completion[]) => offered[0]?.opens === 
 export const kindHelp = (offered: readonly Completion[]) =>
   inKind(offered) ? offered.find(({ helpOn }) => helpOn === 'kind')?.help : undefined;
 
+/**
+ * The row the list draws a row's help on: itself, or, for help its kind shares, the first in the list with the same, so
+ * the four sizes that `x` offers say it once. -1 where no row draws it.
+ */
+export function helpAt(offered: readonly Completion[], index: number) {
+  const row = offered[index];
+
+  if (row?.helpOn === 'row') {
+    return index;
+  }
+
+  return row?.helpOn === 'kind' && !inKind(offered) ? offered.findIndex(({ help }) => help === row.help) : -1;
+}
+
 /** What is said under the list for the row the keyboard is on: its help, where the list does not draw it already. */
 export function footerHelp(offered: readonly Completion[], active: number) {
   const row = offered[active];
 
-  return row?.helpOn === 'row' || (row?.helpOn === 'kind' && inKind(offered)) ? undefined : row?.help;
+  return row?.helpOn === undefined ? row?.help : undefined;
 }
 
 /** The text an entry answers to: what it writes, its label and its aliases, folded to lower case. */

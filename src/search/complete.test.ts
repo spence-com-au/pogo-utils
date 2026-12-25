@@ -12,6 +12,7 @@ import {
   completions,
   finished,
   footerHelp,
+  helpAt,
   hint,
   joined,
   joinerAt,
@@ -1439,7 +1440,7 @@ test('an atom’s values are narrowed by the search, not by the view tail after 
 test('the list draws what is worth knowing about a term, and the keyboard is not told it twice', () => {
   const lists = [
     ...browse('').flatMap(({ opens }) => (opens === undefined ? [] : [browse(opens)])),
-    ...['exraid', 'pika', 'kanto', '4*', 'cp'].map((typed) => completions(typed)),
+    ...['exraid', 'pika', 'kanto', '4*', 'x', 'fa', 'cp'].map((typed) => completions(typed)),
     ...['shiny | |', 'shiny | group by |', 'shiny | sort by |'].map((text) =>
       offers(wordAt(text.slice(0, -1), text.length - 1), NOTHING, true),
     ),
@@ -1447,7 +1448,7 @@ test('the list draws what is worth knowing about a term, and the keyboard is not
 
   for (const list of lists) {
     list.forEach((row, index) => {
-      const drawn = [row.helpOn === 'row' ? row.help : undefined, row.helpOn === 'kind' ? kindHelp(list) : undefined];
+      const drawn = [list[helpAt(list, index)]?.help, row.helpOn === 'kind' ? kindHelp(list) : undefined];
 
       expect(
         [...drawn, footerHelp(list, index)].filter((help) => help !== undefined),
@@ -1455,6 +1456,13 @@ test('the list draws what is worth knowing about a term, and the keyboard is not
       ).toEqual(row.help === undefined ? [] : [row.help]);
     });
   }
+
+  // What a category shares is said once in a list of rows of many, on the first of its own.
+  const sizes = completions('x');
+
+  expect(sizes.filter((_row, index) => helpAt(sizes, index) === 0).map((row) => row.label)).toEqual(
+    sizes.filter((row) => row.kind === 'Size').map((row) => row.label),
+  );
 
   // A term's own is on its row in any list, and what a category shares is under its name.
   expect(completions('exraid')).toMatchObject([{ label: 'EX Raid', helpOn: 'row' }]);
