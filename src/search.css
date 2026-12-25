@@ -1283,8 +1283,8 @@ body[data-page='search'] {
    *
    * And no wrapping: a wrap puts the two ends on two lines and leaves the dash beside the label joining nothing,
    * where the stacking at the foot of this sheet is scoped to the width at which stacking is what a reader wants. So
-   * the ends stay on one line at any width. On a phone the label is what gives instead, as the foot of this sheet
-   * says.
+   * the ends stay on one line at any width but a phone's, where the label is what gives first, as the foot of this
+   * sheet says.
    */
 
   .pill .bounds {
@@ -1306,13 +1306,17 @@ body[data-page='search'] {
   }
 
   /**
+   * Wide enough for the five digits of the longest limit at whatever size the browser draws them: a `ch` is measured
+   * off the digits as drawn, where a pixel or an `em` stays small as the reader's browser enlarges the text. The
+   * quarter over five is for a face whose 4 is wider than its 0, and the 10px is the box's padding and border.
+   *
    * No arrows on a number box: on a desktop, Chromium keeps room for them even while they are hidden, which cuts a
    * digit off a five-digit number. The up and down keys step it all the same. Firefox drops them for the `appearance`,
    * and the other browsers for the pseudo-element's.
    */
 
   .pill .bounds input {
-    width: 54px;
+    width: max(54px, 5.25ch + 10px);
     appearance: textfield;
     text-align: right;
   }
@@ -2394,7 +2398,7 @@ body[data-page='search'] {
      * Two named ends will not sit either side of a label in a phone's column, so they stack. The direction is the
      * whole of the change: `.bounds` already sets `align-items: center`, which centres them across the column once
      * the main axis runs down it, and the dash keeps its place between the two ends it joins. The number boxes are
-     * 54px and go on sitting side by side, which is why this asks for the `select`.
+     * narrower and go on sitting side by side where they fit, which is why this asks for the `select`.
      */
 
     .pill .bounds:has(select) {
@@ -2407,7 +2411,8 @@ body[data-page='search'] {
      *
      * A long label beside two number boxes is wider than a phone's column — *Kilometres from Current Location* is — and
      * one line would push the page sideways. So the pill is held to the column and its label wraps inside the face,
-     * the ends and the ✕ keeping their line beside it.
+     * the ends and the ✕ keeping their line beside it. The label gives way as far as its longest word, and where that
+     * leaves the ends too little, as enlarged text does, the second goes under the first rather than over the label.
      */
 
     .pill {
@@ -2415,11 +2420,15 @@ body[data-page='search'] {
     }
 
     .pill .face {
-      min-width: 0;
+      flex: 1 0 min-content;
       padding: 10px 6px 10px 14px;
       font-size: 14px;
       text-align: start;
       white-space: normal;
+    }
+
+    .pill .bounds {
+      flex-wrap: wrap;
     }
 
     /**
