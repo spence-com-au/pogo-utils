@@ -1,9 +1,9 @@
 /**
  * Which downloads carry `GITHUB_TOKEN`, with `fetch` stubbed to record what it was sent: the host is the point, and no
  * local server can be `api.github.com`. What becomes of one that GitHub refuses. When the cache answers from disk and
- * when it downloads again or falls back on the copy it has, and what `cachedAs` does with a copy that will not decode.
- * And what `loadGameData` makes of a game master the cache is seeded with, the week's grace reading each file without a
- * word.
+ * when it downloads again or falls back on the copy it has, what becomes of bytes that will not decode, and how long a
+ * server that has gone quiet is waited for. And what `loadGameData` makes of a game master the cache is seeded with,
+ * the week's grace reading each file without a word.
  */
 
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
 import { ICON_BASE, STILL_DIR, STILLS } from '../../pokedex/icons.ts';
 import { DATA, siteGameMaster } from '../../testing/game-master.mts';
 import { encodePng } from '../png.mts';
-import { BACKGROUND_CACHE, backgroundBlobs, cached, cachedAs, cachedIcon, loadGameData } from './download.mts';
+import { BACKGROUND_CACHE, backgroundBlobs, cachedAs, cachedIcon, loadGameData } from './download.mts';
 import { backgroundsOf, costumesOf, UNNUMBERED_CARDS } from './protocol.mts';
 import { seedCache, type Seed } from './test-cache.mts';
 
@@ -22,6 +22,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 /** A directory of its own, so a test's files are the only ones in it, removed once the test finishes. */
@@ -32,6 +33,10 @@ const scratch = () => {
 
   return dir;
 };
+
+/** `cachedAs` for a file that is read as it comes, whatever it holds. */
+const cached = (dir: string, file: string, url: string, refresh: boolean) =>
+  cachedAs(dir, file, url, refresh, (bytes) => bytes);
 
 /** The `Authorization` header `cached` sent for `url`, or null for none. */
 async function authorisation(url: string): Promise<string | null> {
@@ -118,7 +123,7 @@ function aged(dir: string, file: string, text: string, days: number) {
 }
 
 /** `fetch` stubbed to answer with whatever `respond` makes, and what the cache says on stderr kept off the terminal. */
-function network(respond: () => Promise<Response>) {
+function network(respond: (url: string, init: { signal: AbortSignal }) => Promise<Response>) {
   const fetch = vi.fn(respond);
 
   vi.stubGlobal('fetch', fetch);
@@ -213,7 +218,7 @@ test.each(FAILURES)(
   },
 );
 
-test('a download that will not decode is refused by its URL and dropped, so the next run downloads again', async () => {
+test('a download that will not decode is refused by its URL and never kept, so the next run downloads again', async () => {
   const { fetch } = network(async () => new Response('<html>Service unavailable</html>'));
   const dir = scratch();
 
@@ -222,6 +227,86 @@ test('a download that will not decode is refused by its URL and dropped, so the 
 
   await expect(cachedAs(dir, 'file', FILE_URL, false, json)).rejects.toThrow(FILE_URL);
   expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test('a download that will not decode leaves the copy from before in use, and says so', async () => {
+  const { error } = network(async () => new Response('<html>Service unavailable</html>'));
+  const dir = scratch();
+
+  aged(dir, 'file', '["old"]', 8);
+
+  expect(await cachedAs(dir, 'file', FILE_URL, false, json)).toStrictEqual(['old']);
+  expect(error).toHaveBeenCalledWith(expect.stringContaining(`${FILE_URL}: Unexpected token`));
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('using the copy from before'));
+  expect(readFileSync(join(dir, 'file'), 'utf8')).toBe('["old"]');
+  expect(readdirSync(dir)).toStrictEqual(['file']);
+});
+
+test('a copy from before that will not decode either is dropped', async () => {
+  network(async () => new Response('<html>Service unavailable</html>'));
+  const dir = scratch();
+
+  aged(dir, 'file', '["cut sh', 8);
+
+  await expect(cachedAs(dir, 'file', FILE_URL, false, json)).rejects.toThrow(`${FILE_URL}: Unterminated string`);
+  expect(existsSync(join(dir, 'file'))).toBe(false);
+});
+
+/** Rejects once the request `signal` belongs to is given up on, and until then holds it as a quiet server does. */
+const quiet = (signal: AbortSignal) =>
+  new Promise<never>((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason as Error));
+  });
+
+/** A response whose body arrives as `pieces` yields it. */
+const arriving = (pieces: () => AsyncGenerator<string>) =>
+  new Response(ReadableStream.from(pieces()).pipeThrough(new TextEncoderStream()));
+
+test.each<[string, (signal: AbortSignal) => Promise<Response>]>([
+  ['never answers', quiet],
+  [
+    'stops part-way',
+    async (signal) =>
+      arriving(async function* () {
+        yield 'ne';
+        await quiet(signal);
+      }),
+  ],
+])('a server that %s is given up on after 30 seconds, for the copy from before', async (_, respond) => {
+  vi.useFakeTimers();
+
+  const { error } = network((__, { signal }) => respond(signal));
+  const dir = scratch();
+
+  aged(dir, 'file', 'old', 8);
+
+  const read = cached(dir, 'file', FILE_URL, false);
+
+  await vi.advanceTimersByTimeAsync(29_000);
+  expect(error).not.toHaveBeenCalledWith(expect.stringContaining('using the copy from before'));
+
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(String(await read)).toBe('old');
+  expect(error).toHaveBeenCalledWith(expect.stringContaining(`${FILE_URL}: nothing arrived for 30 seconds; using`));
+});
+
+test('a download that is slow but still arriving is waited for, however long it takes', async () => {
+  vi.useFakeTimers();
+
+  network(async (_, { signal }) =>
+    arriving(async function* () {
+      for (const piece of ['n', 'e', 'w']) {
+        await Promise.race([new Promise((next) => setTimeout(next, 20_000)), quiet(signal)]);
+        yield piece;
+      }
+    }),
+  );
+
+  const read = cached(scratch(), 'file', FILE_URL, false);
+
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(String(await read)).toBe('new');
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 test('a copy on disk that will not decode is dropped too, without a download', async () => {
@@ -248,12 +333,12 @@ test('an icon is downloaded into the icons directory once, and read back from it
   expect(readdirSync(join(dir, 'icons'))).toStrictEqual(['pm1.icon.png']);
 });
 
-test('an icon that is not a PNG is refused by its URL and dropped', async () => {
+test('an icon that is not a PNG is refused by its URL and never kept', async () => {
   network(async () => new Response('<html>Not found</html>'));
   const dir = scratch();
 
   await expect(cachedIcon(dir)('pm1.icon.png')).rejects.toThrow(`${ICON_BASE}pm1.icon.png: `);
-  expect(readdirSync(join(dir, 'icons'))).toStrictEqual([]);
+  expect(readdirSync(dir)).toStrictEqual([]);
 });
 
 /** The `playerLevel` template `loadGameData` requires, whose table runs from 0.1 up by 0.01 a level. */

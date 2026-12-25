@@ -1,6 +1,6 @@
 /**
  * Many small downloads told of as one, for the icons a battle reads the screen against: 1,399 of the forms and 18 of
- * the types, each of which `cached` would give a line of its own, and with no network a second to say so.
+ * the types, each of which `cachedAs` would give a line of its own, and with no network a second to say so.
  */
 
 import { cachedAs, type Telling } from '../../../core/node/download.mts';

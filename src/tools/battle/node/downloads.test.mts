@@ -8,7 +8,7 @@ const FILES = ['a.png', 'b.png', 'c.png'];
 
 /**
  * What `together` writes while the three files are read one after another, `respond` answering for the network and
- * `kept` the days old each file on disk is. What `cached` says of a file on its own fails the test.
+ * `kept` the days old each file on disk is. What `cachedAs` says of a file on its own fails the test.
  */
 async function told({
   isTTY = false,
