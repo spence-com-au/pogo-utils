@@ -122,6 +122,32 @@ test.each([
   );
 });
 
+/**
+ * PGSharp's sidebar runs down the left edge and over the first letters of a header, from 18 to 81 of 1008 pixels across
+ * on `compact-11.png`. No capture kept has it beside the header after the first section, so its grey is drawn on here,
+ * all the way down.
+ */
+test.each([
+  ['compact-11.png', 11],
+  ['xl-compact-12.png', 12],
+  ['expanded.png', 4],
+])("the first section on %s ends at the next one's header with a sidebar over its start", async (file, tiles) => {
+  const image = decodePng(fixture(file));
+  const { width, height } = image;
+  const data = Uint8Array.from(image.data);
+
+  for (let y = 0; y < height; y++) {
+    const [left, right] = [18, 81].map((x) => Math.round((x / 1008) * width)) as [number, number];
+
+    data.fill(128, (y * width + left) * 4, (y * width + right) * 4);
+  }
+
+  const found = await panelIn({ width, height, data });
+
+  expect(found?.overflows).toBe(false);
+  expect(found?.tiles).toHaveLength(tiles);
+});
+
 test('a 16:9 screen, the squattest the walk takes, shows all 12 favourites and the header after them', async () => {
   const found = await panelIn(reshaped(decodePng(fixture('xl-compact-12.png')), 16 / 9, 'top'));
 
