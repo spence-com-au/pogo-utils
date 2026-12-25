@@ -88,9 +88,10 @@ function useRoute(): Arrival {
 /**
  * The component for a page, once its chunk has arrived.
  *
- * `null` while it is in flight, which is a frame or two from cache and a round trip on a first visit. The load is
- * guarded by the page it was started for: switching tabs twice quickly resolves the two imports in whichever order the
- * network gives them, and without the check the first to arrive would paint over the page the reader is actually on.
+ * `null` while it is in flight, which is a frame or two from cache and a round trip on a first visit, or seconds on a
+ * slow connection, when the shell says the page is loading. The load is guarded by the page it was started for:
+ * switching tabs twice quickly resolves the two imports in whichever order the network gives them, and without the
+ * check the first to arrive would paint over the page the reader is actually on.
  *
  * A failure is kept with its page too: the effect that clears it runs only after the next page has painted, which would
  * otherwise name the next page beside the last one's error. Every arrival loads again, not only one at a new page, so a
@@ -183,8 +184,12 @@ export function Shell() {
         <p class="unloaded" role="alert">
           Could not load the {pageOf(page).label} page. Check your connection and try again.
         </p>
+      ) : Component ? (
+        <Component key={`${page}#${visit}`} query={query} />
       ) : (
-        Component && <Component key={`${page}#${visit}`} query={query} />
+        <p class="status loading" role="status">
+          Loading…
+        </p>
       )}
     </>
   );
