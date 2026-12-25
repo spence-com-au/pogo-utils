@@ -132,8 +132,12 @@ export interface Panel {
  * recent searches in the expanded one. A favourite's label can read the same, as Send to phone's `Special moves` is
  * named `Special`, but a label sits under its tile, inside a tile's size of its middle, and a header a row clear of
  * any.
+ *
+ * Each is known by its last letters, since PGSharp's sidebar can cover its first: `Recommended` read as `ecommended` on
+ * a Pixel 4 XL, and painted over further along reads as `ommended` or `Dmmended`. One word and no more, so that two
+ * labels read as one line are no header.
  */
-const NEXT_SECTION = /^(recommended|special)$/;
+const NEXT_SECTION = /^[a-z]*(mended|cial)$/;
 
 /**
  * Where the panel's close button starts, in widths from the foot of the screen: the foot of what a section with no
