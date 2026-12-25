@@ -15,6 +15,7 @@
  */
 
 import { KEY, type Device } from '../../core/adb.mts';
+import { BOTTOM, down } from '../battle/layout.mts';
 import { tapOn, type Config, type Point, type Tap } from './config.mts';
 import { type Form, type GameData } from '../../core/game-master.mts';
 import { centre, fold, ocr, type Line } from '../../core/ocr.mts';
@@ -303,14 +304,15 @@ export const tabOf = (text: string) =>
   TABS.findIndex(({ label }) => fold(text) === fold(label) || (label === CATEGORIES.perfect && readsPerfect(text)));
 
 /**
- * The labels of the tab strip along the foot of a screen, left to right. The strip keeps to the foot, so its band is so
- * many widths above it, which is the same on a screen of any shape. The labels start 0.315 to 0.365 widths above the
+ * The labels of the tab strip along the foot of a screen, left to right. They start 0.315 to 0.365 widths above the
  * foot on the fixtures.
  */
-export const stripOf = (lines: readonly Line[], { width, height }: Pick<Image, 'width' | 'height'>) =>
-  lines
-    .filter((l) => l.top > height - width * 0.42 && l.top < height - width * 0.21 && tabOf(l.text) >= 0)
-    .sort((a, b) => a.left - b.left);
+export const stripOf = (lines: readonly Line[], screen: Pick<Image, 'width' | 'height'>) => {
+  const top = down(-0.42, BOTTOM, screen) * screen.height;
+  const foot = down(-0.21, BOTTOM, screen) * screen.height;
+
+  return lines.filter((l) => l.top > top && l.top < foot && tabOf(l.text) >= 0).sort((a, b) => a.left - b.left);
+};
 
 /**
  * Which label of `strip` to tap for the tab `label`: its own where it is in sight, and otherwise the furthest one in
