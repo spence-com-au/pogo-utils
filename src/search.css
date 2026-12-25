@@ -1303,9 +1303,20 @@ body[data-page='search'] {
     font-size: 11px;
   }
 
+  /**
+   * No arrows on a number box: on a desktop, Chromium keeps room for them even while they are hidden, which cuts a
+   * digit off a five-digit number. The up and down keys step it all the same. Firefox drops them for the `appearance`,
+   * and the other browsers for the pseudo-element's.
+   */
+
   .pill .bounds input {
     width: 54px;
+    appearance: textfield;
     text-align: right;
+  }
+
+  .pill .bounds input::-webkit-inner-spin-button {
+    appearance: none;
   }
 
   /**
