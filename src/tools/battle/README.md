@@ -273,14 +273,14 @@ what to put back so that a tab closed mid-run is put right at the phone's next c
 ([`src/battle/awake.ts`](../../battle/awake.ts)).
 
 **[`reporter.mts`](reporter.mts)** is how a run tells of itself: events (a tap, a throw, a shield taken and why, a
-faint) and a status sent every frame, which the Worker passes on to the Battle tab to draw.
-**[`report.mts`](node/report.mts)** draws them in a terminal. There, `live` draws a fixed full-screen panel with our
-side on the left and the opponent's on the right. Where the terminal speaks the Kitty graphics protocol, as Kitty,
-Ghostty and WezTerm do, the phone's latest frame is drawn down the panel's left edge at full height, so long as the
-table beside it still has 80 columns and `--no-graphics` doesn't leave it out. [`kitty.mts`](node/kitty.mts) draws it,
-passing each frame as a temporary file the terminal reads, and asks the terminal first, so one that can't read the file,
-such as a remote one, draws no picture rather than a broken one. Where stderr isn't a terminal, `plain` writes lines
-instead, which is what `--verbose` gives there.
+faint) and a status sent every frame. The Worker passes them on to the Battle tab to draw, all but the events marked for
+debugging, such as a menu's tap. **[`report.mts`](node/report.mts)** draws them in a terminal. There, `live` draws a
+fixed full-screen panel with our side on the left and the opponent's on the right. Where the terminal speaks the Kitty
+graphics protocol, as Kitty, Ghostty and WezTerm do, the phone's latest frame is drawn down the panel's left edge at
+full height, so long as the table beside it still has 80 columns and `--no-graphics` doesn't leave it out.
+[`kitty.mts`](node/kitty.mts) draws it, passing each frame as a temporary file the terminal reads, and asks the terminal
+first, so one that can't read the file, such as a remote one, draws no picture rather than a broken one. Where stderr
+isn't a terminal, `plain` writes lines instead, which is what `--verbose` gives there.
 
 The phone is drawn ten times a second rather than every frame. At 30 a second Ghostty fell behind reading the 1.2 MB
 files, and the run sat blocked writing the panel to it, for 181ms at the longest. Ten a second costs the run itself
