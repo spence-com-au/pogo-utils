@@ -190,17 +190,26 @@ const OTHER = 0.18;
 /** How far a pixel has to be from its tile's backdrop to stand out from it, summed over the channels. */
 const STANDS_OUT = 45;
 
+/** How far across the line at `y` something PGSharp floats over the left of the screen reaches, or 0 for not at all. */
+type Cover = (y: number) => number;
+
+const UNCOVERED: Cover = () => 0;
+
 /**
  * The colour of a tile's backdrop: the median of the strip along its top, which is clear of the icon and of the small
- * glyph in a category tile's corner.
+ * glyph in a category tile's corner. Along its foot where the top is covered, which is as clear on a form's tile, the
+ * only kind read under a `cover`.
  */
-function backdropOf(image: Image, box: Box): number[] {
+function backdropOf(image: Image, box: Box, cover = UNCOVERED): number[] {
   const step = Math.max(1, Math.round(box.width / 80));
   const strip: [number, number, number][] = [];
+  const right = box.left + box.width * 0.9;
+  const top = box.top + box.height * 0.07;
+  const y = cover(top) < right ? top : box.top + box.height * 0.93;
 
   // Far enough in to be past the white frame round the form showing, and the tile's own rounded edge.
-  for (let x = box.left + box.width * 0.4; x < box.left + box.width * 0.9; x += step) {
-    strip.push(rgb(image, x, box.top + box.height * 0.07));
+  for (let x = Math.max(box.left + box.width * 0.4, cover(y)); x < right; x += step) {
+    strip.push(rgb(image, x, y));
   }
 
   return [0, 1, 2].map((c) => median(strip.map((p) => p[c] ?? 0)));
@@ -209,11 +218,12 @@ function backdropOf(image: Image, box: Box): number[] {
 /**
  * What the tile at `box` holds. Its backdrop is taken row by row, by `backdropAt`; a pixel stands out where it is far
  * from its row's, and the ones that do are a silhouette where most of them are within a few steps of their own median
- * colour and next to none are another.
+ * colour and next to none are another. What is under a `cover` is not looked at: the timer's panel is one flat slate,
+ * and an icon with it across the middle came out a silhouette.
  */
-function lookOf(image: Image, box: Box): Look {
+function lookOf(image: Image, box: Box, cover = UNCOVERED): Look {
   const step = Math.max(1, Math.round(box.width / 80));
-  const top = backdropOf(image, box);
+  const top = backdropOf(image, box, cover);
   const standing: { seen: [number, number, number]; behind: number[] }[] = [];
   let asked = 0;
 
@@ -223,7 +233,7 @@ function lookOf(image: Image, box: Box): Look {
   for (let y = box.top + box.height * 0.25; y < box.top + box.height * 0.82; y += step) {
     const behind = backdropAt(image, box, y, top);
 
-    for (let x = box.left + box.width * 0.1; x < box.left + box.width * 0.85; x += step) {
+    for (let x = Math.max(box.left + box.width * 0.1, cover(y)); x < box.left + box.width * 0.85; x += step) {
       const seen = rgb(image, x, y);
       asked++;
 
@@ -715,46 +725,74 @@ export interface FormTile {
 const BACKDROP_BLUE = 45;
 
 /**
+ * Whether a pixel is the backdrop, or a tile over it, rather than something PGSharp floats over them. The green of the
+ * timer's digits is as much more blue than red, but greener still, where the backdrop is bluer than it is green.
+ */
+const isBackdrop = ([r, g, b]: readonly [number, number, number]) => b - r > BACKDROP_BLUE && b >= g;
+
+/**
+ * How far up the backdrop's pixels on a line, darkest first, its own colour is taken from. No line is so full of tiles
+ * that the margins and the gaps between them come to less, and a tenth of the way up is past the few darker pixels
+ * round the edge of a silhouette: within 2 of the margins on every line of the seven form rows under
+ * `fixtures/pokedex/`, where the darkest twentieth was out by 30 on `furfrou-0.png` and a sixth by 14 on `unown-0.png`.
+ */
+const GAPS = 0.1;
+
+/** `value` of each line, worked out once however many pixels of the line ask. */
+function remember<T>(value: (y: number) => T): (y: number) => T {
+  const held = new Map<number, T>();
+
+  return (y) => {
+    if (!held.has(y)) {
+      held.set(y, value(y));
+    }
+
+    return held.get(y) as T;
+  };
+}
+
+/**
  * The form row's tiles between `from` and `to`, or none for an entry with one form. They are found as the categories'
  * rows are, by being paler than the backdrop, but with no columns to go by: the game centres one row of up to five and
  * wraps the rest, so every run of pale pixels across a row is a tile.
  *
- * The backdrop's colour at a height is taken from the margins either side, which no tile reaches, as the median of what
- * shows it there. PGSharp's star button covers most of the left one for about a quarter of a tile's height, and one of
- * its panels all of either: taken from what covered it, the row beside the star broke in two, each piece joined to the
- * labels it was nearer. The backdrop's own diagonal light lines cross a line of a margin a few pixels wide, but run
- * down any one column of it for tens of lines. Taken at x = 43 alone, a line 10 to 15 paler there broke Furfrou's
- * second row in two on `furfrou-0.png` and `furfrou-line-0.png`, each piece short of a tile or joined to the labels
- * above it.
+ * The backdrop's colour at a height is taken from all of it that shows on that line, as its darkest but for `GAPS`,
+ * since the tiles lay their white over it. It steps by 17 from one line to the next where a band of the game's light
+ * crosses `unown-band-0.png`, so no other line will do for it, and the margins alone will not either: PGSharp's timer
+ * covers the left one while its panel on the right covers the other.
+ *
+ * What PGSharp floats over the left of the row is left out of it, its slate being neither tile nor gap.
  */
 export function formsOn(image: Image, from: number, to: number): FormTile[] {
-  const margin = image.width * 0.06;
+  const margin = Math.round(image.width * 0.06);
   const step = 4;
-  const backdrops = new Map<number, number>();
 
-  const backdrop = (y: number) => {
-    let red = backdrops.get(y);
+  const backdrop = remember((y) => {
+    const reds: number[] = [];
 
-    if (red === undefined) {
-      const reds: number[] = [];
+    for (let x = 0; x < image.width; x += step) {
+      const pixel = rgb(image, x, y);
 
-      for (let x = 0; x < margin; x += 2) {
-        for (const [r, , b] of [rgb(image, x, y), rgb(image, image.width - 1 - x, y)]) {
-          if (b - r > BACKDROP_BLUE) {
-            reds.push(r);
-          }
-        }
+      if (isBackdrop(pixel)) {
+        reds.push(pixel[0]);
       }
-
-      // The colour of the line above, which was asked for first, where both margins are covered.
-      red = reds.length > 0 ? median(reds) : (backdrops.get(y - step) ?? 0);
-      backdrops.set(y, red);
     }
 
-    return red;
-  };
+    return reds.sort((a, b) => a - b)[Math.floor(reds.length * GAPS)] ?? 0;
+  });
 
-  const pale = (x: number, y: number) => rgb(image, x, y)[0] - backdrop(y) > 10;
+  // What covers a tile reaches it over the margin, whose last pixel no tile does.
+  const cover = remember((y) => {
+    let x = margin - 1;
+
+    while (x < image.width && !isBackdrop(rgb(image, x, y))) {
+      x++;
+    }
+
+    return x < margin ? 0 : x;
+  });
+
+  const pale = (x: number, y: number) => x >= cover(y) && rgb(image, x, y)[0] - backdrop(y) > 10;
   const rows: [number, number][] = [];
   let run: number | null = null;
 
@@ -796,14 +834,19 @@ export function formsOn(image: Image, from: number, to: number): FormTile[] {
 
     for (let x = margin; x < image.width - margin + step; x += step) {
       let count = 0;
+      let covered = 0;
 
       for (let y = top; y < bottom; y += step) {
         count += Number(pale(x, y));
+        covered += Number(x < cover(y));
       }
 
       // Pale over a sixth of the row's height is a tile: a silhouette as big as Paldean Tauros's leaves little more of
-      // its tile pale than the margins above and below it, where the gap between two tiles is pale nowhere.
-      const inTile = count * step > (bottom - top) * 0.16;
+      // its tile pale than the margins above and below it, where the gap between two tiles is pale nowhere. A tenth of
+      // what shows is enough where part is covered, since the timer over the top of Furfrou's Matron Trim leaves only
+      // the margin under its feet.
+      const height = (bottom - top) / step;
+      const inTile = count > (covered > 0 ? (height - covered) * 0.1 : height * 0.16);
 
       if (inTile && start === null) {
         start = x;
@@ -811,7 +854,7 @@ export function formsOn(image: Image, from: number, to: number): FormTile[] {
         if (x - start > tall) {
           const box = { left: start, top, width: x - start, height: bottom - top };
 
-          tiles.push({ box, look: lookOf(image, box), selected: framed(image, box) });
+          tiles.push({ box, look: lookOf(image, box, cover), selected: framed(image, box) });
         }
 
         start = null;

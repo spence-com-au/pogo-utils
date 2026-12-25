@@ -297,16 +297,16 @@ const STAR = { top: 818, width: 128, height: 110 };
 const TIMER = { top: 438, width: 305, height: 102 };
 
 /** `image` with one of those drawn on it, copied from `furfrou-0` without the backdrop round it, to `to` down it. */
-function covered(image: Image, { top, width, height }: typeof STAR, to: number): Image {
-  const drawn = crop(capture('furfrou-0'), 0, top, width, height);
+async function covered(image: Image, { top, width, height }: typeof STAR, to: number): Promise<Image> {
+  const drawn = crop((await read('furfrou-0')).image, 0, top, width, height);
   const data = Uint8Array.from(image.data);
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const [r, g, b] = rgb(drawn, x, y);
 
-      // The backdrop is the one thing here so much bluer than it is red.
-      if (b - r <= 45) {
+      // The backdrop is the one thing here so much bluer than it is red, but for the timer's green digits.
+      if (b - r <= 45 || g > b) {
         data.set([r, g, b], ((to + y) * image.width + x) * 4);
       }
     }
@@ -329,8 +329,36 @@ test.each([
   const rows = (shot: Image) => formsOn(shot, from, foot).map(({ box, look }) => [look, box.top, box.height]);
 
   expect(rows(image)).toHaveLength(count);
-  expect(rows(covered(image, panel, to))).toStrictEqual(rows(image));
+  expect(rows(await covered(image, panel, to))).toStrictEqual(rows(image));
 });
+
+/**
+ * The timer beside a form row at any height leaves every tile found, and none that is registered a silhouette, which
+ * the walk would put down as not registered without a tap. A tile whose picture is under the panel has nothing to be
+ * told by and may come out as anything else, since the walk taps those and looks for the frame.
+ */
+test.each(['furfrou-0', 'minior-0', 'unown-band-0'])(
+  'the timer at any height over the form row of %s',
+  async (name) => {
+    const { image, lines: found } = await read(name);
+    const { from, to: foot } = formBand(image, found);
+    const whole = formsOn(image, from, foot);
+    const rows = whole.map(({ box }) => [box.top, box.height]);
+
+    for (let to = Math.round(from) - TIMER.height; to < foot; to += 24) {
+      const tiles = formsOn(await covered(image, TIMER, to), from, foot);
+
+      expect(
+        tiles.map(({ box }) => [box.top, box.height]),
+        `the tiles with the timer at ${to}`,
+      ).toStrictEqual(rows);
+      expect(
+        tiles.flatMap(({ look }, i) => (look === 'silhouette' && whole[i]?.look === 'icon' ? [i] : [])),
+        `the icons made silhouettes with the timer at ${to}`,
+      ).toStrictEqual([]);
+    }
+  },
+);
 
 /**
  * The tile showing is known with the star over the left of its frame, in the form row and in the CAUGHT tab alike. The
@@ -340,14 +368,16 @@ test.each([
 test('the star beside the tile showing leaves it the one showing', async () => {
   const furfrou = await read('furfrou-0');
   const { from, to } = formBand(furfrou.image, furfrou.lines);
-  const showing = formsOn(covered(furfrou.image, STAR, 1396), from, to).flatMap((t, i) => (t.selected ? [i] : []));
+  const showing = formsOn(await covered(furfrou.image, STAR, 1396), from, to).flatMap((t, i) =>
+    t.selected ? [i] : [],
+  );
 
   expect(showing).toStrictEqual([0]);
 
   const bulbasaur = await read('bulbasaur-1');
   const caught = caughtOn(bulbasaur.image, bulbasaur.lines, false);
   const own = caught.find((c) => c.category === null) ?? expect.unreachable('bulbasaur-1 draws its own tile');
-  const starred = covered(bulbasaur.image, STAR, Math.round(own.box.top + own.box.height / 2) - 55);
+  const starred = await covered(bulbasaur.image, STAR, Math.round(own.box.top + own.box.height / 2) - 55);
 
   expect(caught.filter(({ box }) => framed(starred, box)).map((c) => c.category)).toStrictEqual([null]);
 });
