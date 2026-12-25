@@ -20,7 +20,7 @@ export const titleise = (constant: string): string => constant.toLowerCase().spl
 
 /**
  * The form names the constant-to-words rule gets wrong: the two Unown that are punctuation, percentages the constant
- * had to spell out, five whose hyphen, accent or apostrophe was dropped, and three the games write with a lower-case
+ * had to spell out, eight whose hyphen, accent or apostrophe was dropped, and three the games write with a lower-case
  * `of` where `titleise` capitalises every segment alike. Every other form reads the way `titleise` writes it.
  *
  * The two `COMPLETE_` ones are the game master's alone. The game calls them "10% Forme" and "50% Forme" as it does the
@@ -35,6 +35,9 @@ const FORM_SPELLINGS: Record<string, string> = {
   COMPLETE_FIFTY_PERCENT: 'Complete 50%',
   TWO_SEGMENT_FORM: 'Two-Segment Form',
   THREE_SEGMENT_FORM: 'Three-Segment Form',
+  RED_STRIPED: 'Red-Striped',
+  BLUE_STRIPED: 'Blue-Striped',
+  WHITE_STRIPED: 'White-Striped',
   POM_POM_STYLE: 'Pom-Pom Style',
   PAU_STYLE: "Pa'u Style",
   POKE_BALL: 'Poké Ball',

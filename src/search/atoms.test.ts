@@ -399,6 +399,12 @@ test('a form the game master names by a code is found by that name and by its ti
   const found = (value: string, species: string, form: string) => judged('form', value, formed(species, form));
 
   expect([found('two-segment', 'Dudunsparce', 'Two'), found('two', 'Dudunsparce', 'Two')]).toEqual([true, true]);
+
+  // Basculin's title has the hyphen that the game master's name leaves out.
+  for (const value of ['red striped', '"red striped"', 'red-striped', '"red-striped"', 'striped']) {
+    expect([value, found(value, 'Basculin', 'Red Striped')]).toEqual([value, true]);
+  }
+
   expect([found('50%', 'Zygarde', 'Fifty Percent'), found('fifty percent', 'Zygarde', 'Fifty Percent')]).toEqual([
     true,
     true,
