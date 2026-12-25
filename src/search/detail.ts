@@ -216,14 +216,19 @@ export function stepFrom(at: number, by: number, count: number): number | null {
   return at < 0 || to < 0 || to >= count ? null : to;
 }
 
+/** What says which Pokémon is open: the row it was opened from, or its id alone where its history entry says it. */
+export type OpenMon = Pick<Row, 'id'>;
+
 /**
- * The Pokémon opened from the row `open`, in `rows` as they are now: that row itself until the export is read again,
- * and then the one with its id. Not the one with its `index`, which moves as a Pokémon listed before it comes or goes.
+ * The Pokémon `open`, in `rows` as they are now: the row it was opened from until the export is read again, and then
+ * the one with its id. Not the one with its `index`, which moves as a Pokémon listed before it comes or goes.
  * Null once no row has its id, and where several share it, since nothing then says which of them was opened.
  */
-export function foundAgain(open: Row, rows: readonly Row[]): Row | null {
-  if (rows.includes(open)) {
-    return open;
+export function foundAgain(open: OpenMon, rows: readonly Row[]): Row | null {
+  const pressed = rows.find((row) => row === open);
+
+  if (pressed) {
+    return pressed;
   }
 
   const [found, ...others] = rows.filter(({ id }) => id === open.id);

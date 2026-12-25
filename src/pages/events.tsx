@@ -138,7 +138,7 @@ const TRACKS = [
 const REVEALS = [
   { name: 'showPast', label: 'Ended', cardsOnly: true },
   { name: 'showUndated', label: 'Undated', cardsOnly: true },
-  { name: 'showHidden', label: 'Hidden', cardsOnly: false },
+  { name: 'showHidden', label: 'Dismissed', cardsOnly: false },
 ] as const satisfies readonly { name: keyof Reveals; label: string; cardsOnly: boolean }[];
 
 // Tracks view geometry. TRACK_DAY_PX is the single source for a day column's width: the bars are positioned in pixels
@@ -274,8 +274,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** What is typed in the search box, which the address carries too, or the name of the event a link landed on. */
   const [search, setSearch] = useState(() => searchIn(fragment));
 
-  /** The status buckets folded since the search last changed, which stand in for the saved ones while one is on. */
-  const [foldedInSearch, setFoldedInSearch] = useState<ReadonlySet<StatusKind>>(new Set());
+  /** The status buckets folded since the page was last narrowed, which stand in for the saved ones while it is. */
+  const [foldedSince, setFoldedSince] = useState<ReadonlySet<StatusKind>>(new Set());
 
   // A session's choices rather than saved preferences; `prefs` is what survives a reload.
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -339,7 +339,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** What the cards view is drawing under beyond the saved filters, which the top bar's count reads too. */
   const filter = { reveals, search, now, unhidden };
 
-  /** The same with the dismissed events let through, whichever way the "Hidden" chip is set. */
+  /** The same with the dismissed events let through, whichever way the "Dismissed" chip is set. */
   const withDismissed = { ...filter, reveals: { ...reveals, showHidden: true } };
 
   /** Whether an event is the one a link landed on, or any while none is. */
@@ -359,9 +359,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /** Whether the reader has revealed the status bucket this event falls in. */
   const isRevealed = (ev: ParsedEvent) => isRevealedIn(ev, filter);
-
-  /** The status buckets folded under their headings. */
-  const folds = foldsFor(prefs, search, foldedInSearch);
 
   /** Whether the event has turned up since the reader last acknowledged what was on the page. */
   const isNew = (ev: ParsedEvent) => isNewIn(prefs, ev);
@@ -405,7 +402,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** Change the search, which opens every status bucket again, so that none hides what it finds. */
   function searchFor(text: string) {
     setSearch(text);
-    setFoldedInSearch(new Set());
+    setFoldedSince(new Set());
   }
 
   /**
@@ -612,10 +609,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const timer = setInterval(() => {
       tick += 1;
 
+      setNow(new Date());
+
       if (tick % REFETCH_EVERY === 0) {
         void load(store.load());
-      } else {
-        setNow(new Date());
       }
     }, TICK_MS);
 
@@ -695,15 +692,15 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   function toggleGroup(kind: StatusKind) {
-    // Not saved, since this folds what the search found and lasts only until the search changes.
-    if (search.trim() !== '') {
-      const edited = new Set(foldedInSearch);
+    // Not saved, since this folds what the page is narrowed to and lasts only until that changes.
+    if (narrowed) {
+      const edited = new Set(foldedSince);
 
       if (!edited.delete(kind)) {
         edited.add(kind);
       }
 
-      setFoldedInSearch(edited);
+      setFoldedSince(edited);
 
       return;
     }
@@ -774,9 +771,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * Counted over the feed rather than the stored set, which keeps the ID of every event ever dismissed: one that has
-   * since left the feed is nothing "Hidden" could bring back. And only the ones the cards would draw once narrowed to
-   * them, for the reason `isRevealed` gives: a dismissed event that has since ended, or whose type is now hidden, would
-   * otherwise leave the count pressing through to "No events to show".
+   * since left the feed is nothing "Dismissed" could bring back. And only the ones the cards would draw once narrowed
+   * to them, for the reason `isRevealed` gives: a dismissed event that has since ended, or whose type is now hidden,
+   * would otherwise leave the count pressing through to "No events to show".
    */
   const dismissedCount = events.filter(
     (ev) =>
@@ -797,6 +794,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       setOnlyDismissed(false);
     }
   }, [dismissedCount]);
+
+  /** Whether the page is narrowed by a search or by one of those counts, any of which can leave a view with nothing. */
+  const narrowed = search.trim() !== '' || filteringNew || filteringDismissed;
+
+  /** The status buckets folded under their headings. */
+  const folds = foldsFor(prefs, narrowed, foldedSince);
 
   /**
    * One card. The overlay link covers it, so every other control has to be a sibling of that link.
@@ -836,7 +839,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         )}
 
         {/*
-         * A dismissed card only appears while "Hidden" is on; there the same corner button restores it rather than
+         * A dismissed card only appears while "Dismissed" is on; there the same corner button restores it rather than
          * dismissing it again.
          */}
         <button
@@ -982,7 +985,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                 type="button"
                 aria-pressed={filteringDismissed}
                 title={filteringDismissed ? 'Show every event' : 'Show only these events'}
-                onClick={() => setOnlyDismissed(!filteringDismissed)}
+                onClick={() => {
+                  setOnlyDismissed(!filteringDismissed);
+                  setFoldedSince(new Set());
+                }}
               >
                 {dismissedCount} dismissed
               </button>
@@ -1040,9 +1046,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const draws = (ev: ParsedEvent) => overlaps(windowOf(ev), month.getTime(), next.getTime());
     const inMonth = visible.filter(draws).length;
 
-    // A search, or a filter for new events, can empty a month that has events, so an empty one says that nothing
-    // matches and leads to the next month where something does.
-    const narrowed = search.trim() !== '' || filteringNew;
+    // Narrowing can empty a month that has events, so an empty one says that nothing matches and leads to the next
+    // month where something does.
     const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month) : null;
     const none = inMonth === 0 ? 'No match this month.' : 'No match today.';
 
@@ -1319,7 +1324,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** What is wrong with the events on the page or with the link to one, ahead of their count. */
   const notice =
     failed !== null
-      ? `Could not refresh events: ${failed} · `
+      ? 'Could not refresh the events · '
       : !store.complete
         ? 'Some events could not be loaded · '
         : unlisted && 'That event is no longer listed · ';
@@ -1331,7 +1336,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const count = awaited ? (
     'Loading events…'
   ) : unloaded ? (
-    `Could not load events: ${failed}`
+    'Could not load the events. Check your connection and press Refresh.'
   ) : (
     <>
       {notice}
@@ -1347,7 +1352,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
          * A live region, rather than `<main>`: the count answers a search, a filter or a load in one line, where the
          * body under it changes on every keystroke and with the relative times on the minute tick.
          */}
-        <p class="sub count" aria-live="polite">
+        <p class={`sub count${unloaded ? ' err' : ''}`} aria-live="polite">
           {count}
         </p>
 
@@ -1364,7 +1369,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             class="new-count"
             aria-pressed={filteringNew}
             title={filteringNew ? 'Show every event' : 'Show only these events'}
-            onClick={() => setOnlyNew(!filteringNew)}
+            onClick={() => {
+              setOnlyNew(!filteringNew);
+              setFoldedSince(new Set());
+            }}
           >
             {newly} new event{newly === 1 ? '' : 's'}
           </button>

@@ -527,6 +527,32 @@ body[data-page='map'] {
     box-shadow: var(--shadow-lift);
   }
 
+  #banner .run {
+    display: block;
+    margin-top: 8px;
+  }
+
+  #banner .close {
+    float: right;
+    width: 36px;
+    height: 36px;
+    margin: -8px -12px 0 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 20px;
+    cursor: pointer;
+  }
+
+  #banner p {
+    margin: 0;
+  }
+
+  #banner p + b {
+    display: block;
+    margin-top: 8px;
+  }
+
   #banner code {
     background: rgb(127 127 127 / 18%);
     padding: 1px 5px;
@@ -565,7 +591,13 @@ body[data-page='map'] {
     font-size: 14px;
   }
 
-  @media (width <= 720px) {
+  /**
+   * The list goes above the map where there is no room beside it, which there is on a small phone held sideways. Not by
+   * the orientation alone: a browser that shrinks the page for its on-screen keyboard makes an upright phone wider than
+   * it is tall.
+   */
+
+  @media (width <= 560px), (width <= 720px) and (orientation: portrait) {
     .app {
       grid-template-columns: 1fr;
       grid-template-rows: 45% 55%;

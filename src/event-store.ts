@@ -103,8 +103,8 @@ function covers({ through, ids }: Seen, ev: Known & Pick<ParsedEvent, 'added'>) 
 }
 
 /**
- * Whether an event survives the type-filter, dismissal and search-term filters — the ones meaning "I do not want to
- * see this", so every view honours them. "Hidden" reveals a dismissal the way "Ended" reveals a past event, and
+ * Whether an event survives the type-filter, dismissal and search-term filters — the ones meaning "I do not want to see
+ * this", so every view honours them. "Dismissed" reveals a dismissal the way "Ended" reveals a past event, and
  * `unhidden` lets types through the type filters the same way: a temporary reveal rather than a change to what was
  * saved. The status reveals are `isRevealed`'s.
  */
@@ -139,11 +139,11 @@ export function isRevealed(ev: ParsedEvent, { reveals, now }: Pick<CardsFilter, 
 }
 
 /**
- * The status buckets folded under their headings: the saved ones, or the ones in `duringSearch` while a search is on,
- * since a saved fold would hide what the search finds.
+ * The status buckets folded under their headings: the saved ones, or the ones in `since` while the page is `narrowed`,
+ * by a search or by a count of events, since a saved fold would hide what it is narrowed to.
  */
-export function foldsFor(prefs: Prefs, search: string, duringSearch: ReadonlySet<StatusKind>): ReadonlySet<string> {
-  return search.trim() === '' ? prefs.collapsed : duringSearch;
+export function foldsFor(prefs: Prefs, narrowed: boolean, since: ReadonlySet<StatusKind>): ReadonlySet<string> {
+  return narrowed ? since : prefs.collapsed;
 }
 
 /**
@@ -495,6 +495,7 @@ export class EventStore extends Store {
      */
     if (feed.status === 'rejected' && local.status === 'rejected') {
       this.failed = said(feed.reason);
+      console.error(`${VENDED_EVENTS}: ${this.failed}`);
       this.emit();
       return;
     }

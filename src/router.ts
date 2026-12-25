@@ -47,7 +47,7 @@ export function fromHash(hash: string): Route {
 
 /**
  * A route as the shell hands it down, how many times it has been arrived at again since the page was built and whether
- * its history entry is one `writeQuery` added.
+ * its history entry is one the page added for something it opened over itself.
  */
 export interface Arrival extends Route {
   visit: number;
@@ -55,7 +55,7 @@ export interface Arrival extends Route {
 }
 
 /**
- * The arrival a `hashchange` to `hash` makes, after `last`, at an entry `writeQuery` added where it is `opened` and by
+ * The arrival a `hashchange` to `hash` makes, after `last`, at an entry the page added where it is `opened` and by
  * Back or Forward where it is `returned` to.
  *
  * A fragment that parses to the route the page was already handed is still a new arrival: the page has written its
@@ -71,15 +71,25 @@ export interface Arrival extends Route {
  * `useKept` does.
  *
  * None of this holds for something a page opens over itself. The page already shows what it has just opened, and going
- * back from it is to the same page beneath, which would lose the reader's place if it were built again.
+ * back from it is to the same page beneath, which would lose the reader's place if it were built again. Going forward
+ * to it with the query the page was handed is the exception, the page having shown another since.
  */
 export function arrive(last: Arrival, hash: string, opened: boolean, returned = false): Arrival {
   const next = fromHash(hash);
 
-  const again = next.query === last.query ? !opened : !last.opened && (next.query === '' || (returned && !opened));
+  const again =
+    next.query === last.query ? !opened || returned : !last.opened && (next.query === '' || (returned && !opened));
 
   return { ...next, visit: next.page === last.page && again ? last.visit + 1 : last.visit, opened };
 }
+
+/**
+ * The arrival at another history entry with the address the last one had, for which there is no `hashchange`. The page
+ * shows what the address says already, so it is only for what the entry holds that this is a new visit, and going to or
+ * from something the page opened over itself is not one.
+ */
+export const arriveBeside = (last: Arrival, hash: string, opened: boolean): Arrival =>
+  opened || last.opened ? { ...last, opened } : { ...fromHash(hash), visit: last.visit + 1, opened };
 
 /**
  * The fragment last read by `readFragment` or written by `replaceQuery`, which is the one the open page goes by. Any
@@ -90,7 +100,7 @@ let known: string | undefined;
 /** The fragment in the address bar, read by the shell for the page it is about to show. */
 export const readFragment = () => (known = location.hash);
 
-/** Whether the current history entry is one `writeQuery` added, which is marked in its state. */
+/** Whether the current history entry is one `writeQuery` or `addOpened` added, which is marked in its state. */
 export const isOpened = () => (history.state as { opened?: unknown } | null)?.opened === true;
 
 /**
@@ -109,6 +119,16 @@ export function replaceQuery(page: Page, query: string) {
     history.replaceState(history.state, '', toHash(page, query));
     readFragment();
   }
+}
+
+/**
+ * Adds a history entry for something a page opens over itself that has no address of its own, so that Back closes it.
+ * What was opened is `held` in the entry's state, for the page to open again where the reader returns to the entry.
+ */
+export function addOpened(held: Readonly<Record<string, unknown>>) {
+  // For a browser that `keepScroll` leaves to its own restoration, as in `writeQuery`.
+  history.scrollRestoration = 'manual';
+  history.pushState({ ...held, opened: true }, '');
 }
 
 /**
