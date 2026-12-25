@@ -1002,9 +1002,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const draws = (ev: ParsedEvent) => overlaps(windowOf(ev), month.getTime(), next.getTime());
     const inMonth = visible.filter(draws).length;
 
-    // A search, or a filter for new or dismissed events, can empty a month that has events, so an empty one says that
-    // nothing matches and leads to the next month where something does.
-    const narrowed = search.trim() !== '' || filteringNew || filteringDismissed;
+    // A search, or a filter for new events, can empty a month that has events, so an empty one says that nothing
+    // matches and leads to the next month where something does.
+    const narrowed = search.trim() !== '' || filteringNew;
     const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month) : null;
     const none = inMonth === 0 ? 'No match this month.' : 'No match today.';
 
