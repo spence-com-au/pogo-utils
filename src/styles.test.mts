@@ -1072,24 +1072,38 @@ test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 
   expect(fills.size).toBeGreaterThan(1);
 });
 
-test.each(['light', 'dark'] as const)('the number beside an Events heading reads at 4.5:1 in the %s theme', (theme) => {
-  // It is drawn in its heading's colour, and Upcoming's is only just over 4.5:1 on the page before any `opacity`.
+test.each(['light', 'dark'] as const)('the number beside a group reads at 4.5:1 in the %s theme', (theme) => {
+  /*
+   * It is drawn in the colour of the heading or button it is on, and Upcoming's and a country's grey is only just over
+   * 4.5:1 before any `opacity`. A button changes colour and ground with the pointer over it, so it is weighed that way
+   * as well.
+   */
   const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
-  const declared = new Map<string, string>();
+  const groups = [
+    { sheet: 'events.css', number: 'h2.group .gcount', on: 'h2.group', ground: '--bg' },
+    { sheet: 'events.css', number: 'h2.group .gcount', on: 'h2.group.group-active', ground: '--bg' },
+    { sheet: 'map.css', number: '.continent .gcount', on: '.continent', ground: '--panel' },
+    { sheet: 'map.css', number: '.continent .gcount', on: '.continent:hover', ground: '--bg' },
+    { sheet: 'map.css', number: '.country .gcount', on: '.country', ground: '--panel' },
+    { sheet: 'map.css', number: '.country .gcount', on: '.country:hover', ground: '--bg' },
+  ];
 
-  postcss.parse(readFileSync(join(STYLES, 'events.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
-    declared.set(`${(parent as Rule).selector} ${prop}`, value);
-  });
+  for (const { sheet, number, on, ground } of groups) {
+    const declared = new Map<string, string>();
 
-  // That there is a rule for the number, so a new name for it does not leave this weighing the heading alone.
-  expect(declared.has('h2.group .gcount font-size')).toBe(true);
+    postcss.parse(readFileSync(join(STYLES, sheet), 'utf8')).walkDecls(({ parent, prop, value }) => {
+      if (parent instanceof Rule) {
+        parent.selectors.forEach((selector) => declared.set(`${selector} ${prop}`, value));
+      }
+    });
 
-  const strength = 100 * Number(declared.get('h2.group .gcount opacity') ?? 1);
+    // That there is a rule for the number, so a new name for it does not leave this weighing the group alone.
+    expect(declared.has(`${number} font-size`), number).toBe(true);
 
-  for (const heading of ['h2.group', 'h2.group.group-active']) {
-    const drawn = `color-mix(in srgb, ${declared.get(`${heading} color`)} ${strength}%, var(--bg))`;
+    const strength = 100 * Number(declared.get(`${number} opacity`) ?? 1);
+    const drawn = `color-mix(in srgb, ${declared.get(`${on} color`)} ${strength}%, var(${ground}))`;
 
-    expect(contrast(colourOf(drawn, palette), colourOf('var(--bg)', palette)), heading).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colourOf(drawn, palette), colourOf(`var(${ground})`, palette)), on).toBeGreaterThanOrEqual(4.5);
   }
 });
 
