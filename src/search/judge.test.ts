@@ -1244,16 +1244,30 @@ test('the Nundo built-in filter finds a Pokémon with every IV at 0, and not one
   ]);
 });
 
-test('the Special moves built-in filter finds a special move, and not Frustration, Return or a Smeargle', () => {
+test('the Special moves built-in filter finds a special move, and not Frustration or Return alone or a Smeargle', () => {
   // The game master gives Smeargle no moves at all, so whatever it has sketched is special.
   const smeargle: Row = { ...PIKACHU, dex: 235, species: 'Smeargle', form: null, costume: [], types: ['Normal'] };
   const purified: Row = { ...CHARMANDER, shadow: false, purified: true };
+  const tyranitar: Row = { ...purified, dex: 248, species: 'Tyranitar', form: null, types: ['Rock', 'Dark'] };
+  const metagross: Row = { ...purified, dex: 376, species: 'Metagross', form: null, types: ['Steel', 'Psychic'] };
+  const mewtwo: Row = { ...CHARMANDER, dex: 150, species: 'Mewtwo', form: null, types: ['Psychic'] };
 
   judgesBuiltIn('specialmoves', [
     ['a Pikachu with Surf', holding(PIKACHU, 'Quick Attack', 'Surf'), 'yes'],
     ['a Pikachu with moves a TM teaches', PIKACHU, 'no'],
     ['a Shadow with Frustration', holding(CHARMANDER, 'Ember', 'Frustration'), 'no'],
     ['a purified Pokémon with Return', holding(purified, 'Ember', 'Return'), 'no'],
+    ['one with a move a TM teaches after Return', holding(purified, 'Ember', 'Return', 'Flamethrower'), 'no'],
+    ['one with a move a TM teaches before Return', holding(purified, 'Ember', 'Flamethrower', 'Return'), 'no'],
+    ['one with one after Frustration', holding(CHARMANDER, 'Ember', 'Frustration', 'Flamethrower'), 'no'],
+    ['one with one before Frustration', holding(CHARMANDER, 'Ember', 'Flamethrower', 'Frustration'), 'no'],
+    ['a purified Tyranitar with Smack Down and Return', holding(tyranitar, 'Smack Down', 'Return'), 'yes'],
+    [
+      'a purified Metagross with Return and Meteor Mash',
+      holding(metagross, 'Zen Headbutt', 'Return', 'Meteor Mash'),
+      'yes',
+    ],
+    ['a Shadow Mewtwo with Psystrike and Frustration', holding(mewtwo, 'Confusion', 'Psystrike', 'Frustration'), 'yes'],
     ['a Smeargle', holding(smeargle, 'Fire Fang', 'Flamethrower'), 'no'],
   ]);
 });

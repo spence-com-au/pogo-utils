@@ -1007,11 +1007,17 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
       '((4attack&4defense&3-hp), (4attack&3-defense&4hp), (3-attack&4defense&4hp))',
     ].join(', ')})`,
   },
+
+  /**
+   * Return and Frustration are special to the game and not worth finding on their own, so they are ruled out where they
+   * are the only special move there is. A Pokémon never has both, purifying a Shadow being what swaps the one for the
+   * other, so any other special move is its fast move or its other charged move, and then both charged moves are.
+   */
   {
     id: 'specialmoves',
     label: 'Special moves',
     note: 'Exclusive moves that cannot be learnt with regular TMs.',
-    query: '@special & !@frustration & !@return & !smeargle',
+    query: '@special & ((!@return & !@frustration), @1special, (@2special & @3special)) & !smeargle',
   },
 
   /**

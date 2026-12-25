@@ -167,7 +167,7 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
     ],
     nundo: [],
     transfer: [],
-    specialmoves: ['@frustration', '@return', 'smeargle'],
+    specialmoves: ['@return', '@frustration', '@1special', '@2special', '@3special', 'smeargle'],
     tradeable: ['zygarde', 'eternatus', 'meltan', 'melmetal'],
   };
 
@@ -224,6 +224,14 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
       '!pawmi,@brick break',
     ].join(' & '),
     transfer: transfer.join(' & '),
+    specialmoves: [
+      '@special',
+      '!@return,@1special,@2special',
+      '!@return,@1special,@3special',
+      '!@frustration,@1special,@2special',
+      '!@frustration,@1special,@3special',
+      '!smeargle',
+    ].join(' & '),
   };
 
   /*
@@ -254,7 +262,14 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
     ].join('&'),
     nundo: '0attack&0defense&0hp',
     transfer: transfer.join('&'),
-    specialmoves: '@special&!@frustration&!@return&!sme',
+    specialmoves: [
+      '@special',
+      '!@return,@1special,@2special',
+      '!@return,@1special,@3special',
+      '!@frustration,@1special,@2special',
+      '!@frustration,@1special,@3special',
+      '!sme',
+    ].join('&'),
     tradeable: '!shadow&!traded&!zy&!ete&!mythical,808-809',
   };
   const nameTexts = (node: Node): string[] =>
