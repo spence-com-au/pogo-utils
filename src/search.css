@@ -1661,7 +1661,6 @@ body[data-page='search'] {
     top: calc(100% + 6px);
     left: 0;
     display: grid;
-    min-width: 13em;
     gap: 2px;
     margin: 0;
     padding: 8px 12px 10px;
@@ -1671,9 +1670,20 @@ body[data-page='search'] {
     box-shadow: var(--shadow);
   }
 
+  /**
+   * As wide as its longest field, which wraps only where enlarged text or a zoomed page leaves it no room: a phone has
+   * 39px to the list's left, and this keeps 9px to its right.
+   */
+
+  .group-fields {
+    width: max-content;
+    max-width: calc(100vw - 48px);
+  }
+
   .sort-orders {
     right: 0;
     left: auto;
+    min-width: 13em;
   }
 
   .group-fields[hidden],
@@ -1706,6 +1716,7 @@ body[data-page='search'] {
   }
 
   .group-fields input {
+    flex: none;
     width: 18px;
     height: 18px;
     margin: 0;
