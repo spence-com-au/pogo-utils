@@ -537,13 +537,15 @@ body[data-page='search'] {
   }
 
   /**
-   * Held for a moment after a copy, so the click is acknowledged where the reader is already looking rather than in a
-   * banner somewhere else on the page.
+   * Held for a moment after a copy or a save, so the click is acknowledged where the reader is already looking rather
+   * than in a banner somewhere else on the page.
    */
 
-  .output button.copy.done {
+  .output button.copy.done,
+  .output button.save.done {
     border-color: var(--start);
     background: var(--start);
+    color: var(--panel);
   }
 
   /* The three side by side even in a phone's column, where stacked they would add a row to a card that sticks. */

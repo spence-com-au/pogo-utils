@@ -734,15 +734,19 @@ export function FiltersPanel({
  * `fragment` is the arrangement to keep. Saving over a filter replaces its description too, so `describing` is `null`
  * until the reader types in that box, which until then shows the description of the filter being replaced. A blank one
  * is `undefined`, which `JSON.stringify` leaves out of what is stored.
+ *
+ * `onSaved` is called once a filter is saved, for the page to say so: the Filters panel it goes in can be folded.
  */
 export function SavingDialog({
   dialogRef,
   filters,
   fragment,
+  onSaved,
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   filters: Filters;
   fragment: string;
+  onSaved: () => void;
 }) {
   const [naming, setNaming] = useState('');
   const [describing, setDescribing] = useState<string | null>(null);
@@ -766,6 +770,7 @@ export function SavingDialog({
 
     if (!loops && changeOwnFilters((list) => withOwnFilter(list, filter))) {
       dialogRef.current?.close();
+      onSaved();
     }
   }
 
