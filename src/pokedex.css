@@ -570,8 +570,8 @@ body[data-page='pokedex'] {
 
   /**
    * A contrast theme drops the shadows and gives every fill the page's own colour, as see-through as it was, so nothing
-   * in the bar would stand apart from the grid behind it. It leaves the pressed tab's edge and shadow to this sheet,
-   * as `chrome.css` opts that out of its colours.
+   * in the bar would stand apart from the grid behind it. It leaves the pressed tab's edge and shadow to this sheet, as
+   * `chrome.css` opts that out of its colours.
    */
   @media (forced-colors: active) {
     .mode,
