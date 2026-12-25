@@ -24,6 +24,7 @@
     <extensions>
       <pgr:city>Inagi, Tokyo</pgr:city>
       <pgr:country>Japan</pgr:country>
+      <pgr:event>pokepark-kanto-2026</pgr:event>
     </extensions>
   </wpt>
 
@@ -195,6 +196,7 @@
     <extensions>
       <pgr:city>Inagi, Tokyo</pgr:city>
       <pgr:country>Japan</pgr:country>
+      <pgr:event>pokepark-kanto-2026</pgr:event>
     </extensions>
     <trkseg>
       <trkpt lat="35.624880" lon="139.520360"/>
