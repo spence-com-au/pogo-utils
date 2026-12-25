@@ -75,7 +75,7 @@ export interface Term {
    */
   pill?: string;
 
-  /** What is worth knowing about this term alone, said under its row in place of the category's `help`. */
+  /** What is worth knowing about this term alone, said on its row in the list in place of the category's `help`. */
   help?: string;
 }
 
@@ -92,7 +92,10 @@ export interface Category {
    */
   namedOnPill?: true;
 
-  /** What is worth knowing about every term in the category, said under each row that has no `help` of its own. */
+  /**
+   * What is worth knowing about every term in the category that has no `help` of its own, said under the category's
+   * name in the list.
+   */
   help?: string;
 
   terms: readonly Term[];
