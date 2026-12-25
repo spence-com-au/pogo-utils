@@ -518,24 +518,45 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }, [store.restores]);
 
   /**
+   * Scroll the start of the events to just under the pinned toolbar, where the reader is past it. The toolbar is
+   * measured each time because it wraps on a phone and grows with the filters open.
+   */
+  function toStart() {
+    const start = mainRef.current?.getBoundingClientRect().top ?? 0;
+    const covered = toolbarRef.current?.getBoundingClientRect().bottom ?? 0;
+
+    if (start < covered) {
+      scrollBy({ top: start - covered });
+    }
+  }
+
+  /**
    * A month opened from the foot of the last one starts at its own bar, where the page would otherwise stay as far down
    * as that foot was. The arrows and Today are in the bar, so a reader pressing one of those is there already.
    *
-   * The bar goes under the pinned toolbar, measured each time because it wraps on a phone and grows with the filters
-   * open. A layout effect, so the month is never painted at the old depth. Focus stays on the button at the foot, so
-   * that pressing it again from the keyboard opens the month after.
+   * A layout effect, so the month is never painted at the old depth. Focus stays on the button at the foot, so that
+   * pressing it again from the keyboard opens the month after.
    */
   useLayoutEffect(() => {
-    const toolbar = toolbarRef.current;
-    const main = mainRef.current;
-
-    if (!fromFoot.current || toolbar === null || main === null) {
-      return;
+    if (fromFoot.current) {
+      fromFoot.current = false;
+      toStart();
     }
-
-    fromFoot.current = false;
-    scrollBy({ top: main.getBoundingClientRect().top - toolbar.getBoundingClientRect().bottom });
   }, [calMonth]);
+
+  /** The types the chips draw as off and the tracks drop a row for: the stored set, less the ones unhidden for now. */
+  const hidden = new Set([...hiddenFor(prefs, view)].filter((eventType) => !unhidden.has(eventType)));
+
+  /** What the reader picks in the pinned toolbar, which each draw a new list, opened at its start. */
+  const asked = JSON.stringify([view, search.trim(), reveals, [...hidden]]);
+  const lastAsked = useRef(asked);
+
+  useLayoutEffect(() => {
+    if (asked !== lastAsked.current) {
+      lastAsked.current = asked;
+      toStart();
+    }
+  }, [asked]);
 
   usePinned(toolbarRef);
 
@@ -717,9 +738,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   const types = [...labels].sort(([, a], [, b]) => byCodeUnit(a, b));
-
-  /** The types the chips draw as off and the tracks drop a row for: the stored set, less the ones unhidden for now. */
-  const hidden = new Set([...hiddenFor(prefs, view)].filter((eventType) => !unhidden.has(eventType)));
 
   const newly = newlyVisible().length;
 
