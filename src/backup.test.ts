@@ -1,4 +1,4 @@
-import { IDBDatabase, IDBFactory } from 'fake-indexeddb';
+import { IDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { applyBackup, backupName, ownedKeys, parseBackup, restoreBackup, writeBackup } from './backup.js';
@@ -576,9 +576,34 @@ test('a restore replaces the databases the file names and leaves the rest', asyn
 });
 
 /**
- * Another tab with the database open, as one mid-way through an `inStore` is, holds the restore rather than failing
- * it, and says so once it does — so the Settings panel can tell the reader what to close. Let go, the restore finishes
- * as if it had never waited.
+ * A browser with less room for the site than the kept export takes refuses to write even that back, so what a refused
+ * restore leaves can only be what it never took away.
+ */
+test('a restore refused for lack of room leaves the kept database as it was', async () => {
+  await replaceDatabase('pogo-utils:inventory', { export: { latest: 'kept', older: 'kept too' } });
+
+  const { put } = IDBObjectStore.prototype;
+
+  const full = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...asked) {
+    const request = put.apply(this, asked);
+
+    this.transaction.abort();
+
+    return request;
+  });
+
+  await expect(restoreBackup(backup4Of({}, { inventory: { export: { latest: 'new' } } }), () => {})).rejects.toThrow(
+    'did not commit',
+  );
+  expect(full).toHaveBeenCalled();
+
+  expect(await readDatabase('pogo-utils:inventory')).toEqual({ export: { latest: 'kept', older: 'kept too' } });
+});
+
+/**
+ * Another tab with the database open, as one mid-way through an `inStore` is, holds a restore that has to delete it
+ * rather than failing it, and says so once it does — so the Settings panel can tell the reader what to close. Let go,
+ * the restore finishes as if it had never waited.
  */
 test('a restore another tab blocks says so, and finishes once that tab lets go', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -597,7 +622,7 @@ test('a restore another tab blocks says so, and finishes once that tab lets go',
   const held = await new Promise<IDBDatabase>((resolve) => (holding.onsuccess = () => resolve(holding.result)));
 
   const written = await restoreBackup(
-    backup4Of({}, { inventory: { export: { latest: 'newer' } } }),
+    backup4Of({}, { inventory: { other: { latest: 'newer' } } }),
     () => {},
     () => {
       blocked++;
@@ -608,7 +633,7 @@ test('a restore another tab blocks says so, and finishes once that tab lets go',
   expect(written).toBe(1);
   expect(blocked).toBe(1);
   expect(warn).toHaveBeenCalledOnce();
-  expect(await readDatabase('pogo-utils:inventory')).toEqual({ export: { latest: 'newer' } });
+  expect(await readDatabase('pogo-utils:inventory')).toEqual({ other: { latest: 'newer' } });
 });
 
 /**
