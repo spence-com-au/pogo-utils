@@ -234,16 +234,24 @@ const NAME_LENGTH = 12;
 /**
  * `name` as the game can hold it: whole where it fits, else cut at the last word that does, `Safe to transfer` named
  * `Safe to`, and cut short only where its first word is too long by itself.
+ *
+ * Emoji go first, since the Set Search Name box drops every character past U+FFFF: `Ab😀cd` came back from it as
+ * `Abcd` on a Pixel 4 XL, where `A★B` and `flabébé` came back whole. So do the invisible joiners an emoji is built
+ * with. A name that is all emoji leaves none.
  */
 export function fitName(name: string): string {
-  if (name.length <= NAME_LENGTH) {
-    return name;
+  const kept = name
+    .replace(/[\u{10000}-\u{10FFFF}]|\u200D|\uFE0F/gu, '')
+    .replace(/ {2,}/g, ' ')
+    .trim();
+
+  if (kept.length <= NAME_LENGTH) {
+    return kept;
   }
 
-  const cut = name.slice(0, NAME_LENGTH + 1).lastIndexOf(' ');
+  const cut = kept.slice(0, NAME_LENGTH + 1).lastIndexOf(' ');
 
-  // An emoji is two of the twelve, and one the cut falls inside goes whole, since half of one is no character.
-  return (cut > 0 ? name.slice(0, cut) : name.slice(0, NAME_LENGTH).replace(/[\uD800-\uDBFF]$/, '')).trimEnd();
+  return kept.slice(0, cut > 0 ? cut : NAME_LENGTH).trimEnd();
 }
 
 /**
@@ -532,7 +540,7 @@ export function phoneFavourites(
     }
 
     await tap(below(title, BELOW.nameBox));
-    await enter(fitName(name));
+    await enter(name);
     await tap(below(title, BELOW.nameOk));
   };
 
@@ -722,7 +730,14 @@ export function phoneFavourites(
         throw new Error(`the game did not save ${query}`);
       }
 
-      await rename(saved, name).catch((error: unknown) => {
+      const fitted = fitName(name);
+
+      // With no name the game shows the search in its place.
+      if (fitted === '') {
+        return;
+      }
+
+      await rename(saved, fitted).catch((error: unknown) => {
         // Saved by now, and a send skips a search the game holds, so sending again would not name it.
         throw new Error(
           `${query} was saved but not named ${name}: ${(error as Error).message}. Sending again will not name it, ` +
