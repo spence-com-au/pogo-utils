@@ -16,6 +16,7 @@ import {
   joined,
   joinerAt,
   joinerFor,
+  pastTail,
   keptBy,
   kindHelp,
   offers,
@@ -1113,12 +1114,32 @@ test('an `&` put in goes by the spaces typed around it, and waits for what comes
   expect(joinerAt(null, 'shiny | group by family', 5)).toBe('');
 });
 
+test('a word typed past the view tail the box opened with starts a clause, and a `,` or a `|` goes on with the tail', () => {
+  const text = 'shiny | group by family';
+  const waiting = { joiner: ' & ', front: 'shiny', rest: ' | group by family' };
+
+  for (const added of ['p', ' p', '4', '!', '(', 'pikachu & lucky']) {
+    expect(pastTail(waiting, text, text.length, added), added).toBe(true);
+    expect(pastTail(waiting, `${text}  `, text.length + 1, added), added).toBe(true);
+  }
+
+  for (const added of [',', ', species', '|', ' | sort by cp', '&', ')', ' ']) {
+    expect(pastTail(waiting, text, text.length, added), added).toBe(false);
+  }
+
+  // Nor inside the tail, with no tail there, or once the reader has typed in the box.
+  expect(pastTail(waiting, text, text.length - 1, 'p')).toBe(false);
+  expect(pastTail({ ...waiting, rest: '' }, 'shiny', 5, 'p')).toBe(false);
+  expect(pastTail(null, text, text.length, 'p')).toBe(false);
+});
+
 test('an `&` goes on waiting past spaces and an undo, and past nothing else typed or taken out', () => {
   const waiting = { joiner: ' & ', front: 'mew', rest: ' | group by family' };
 
   expect(stillWaits(waiting, 'mew  | group by family', false)).toBe(true);
   expect(stillWaits(waiting, 'mew | group by family', true)).toBe(true);
   expect(stillWaits(waiting, 'mew  | group by family', true)).toBe(true);
+  expect(stillWaits(waiting, 'mew | group by family ', false)).toBe(true);
   expect(stillWaits({ ...waiting, rest: '' }, 'mew', true)).toBe(true);
 
   // The end of the word typed again, by itself or over a selection, which `mewtwo` can still follow.
@@ -1129,6 +1150,7 @@ test('an `&` goes on waiting past spaces and an undo, and past nothing else type
     expect(stillWaits(waiting, 'mewt | group by family', undone)).toBe(false);
     expect(stillWaits(waiting, 'mew & shiny | group by family', undone)).toBe(false);
     expect(stillWaits(waiting, 'mew | group by species', undone)).toBe(false);
+    expect(stillWaits(waiting, 'mew | group by family, ', undone)).toBe(false);
     expect(stillWaits({ ...waiting, rest: '' }, 'mew & shiny', undone)).toBe(false);
   }
 });

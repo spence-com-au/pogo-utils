@@ -1050,6 +1050,7 @@ export interface Word {
  * until a second term goes in.
  */
 export interface Waiting {
+  /** Empty in a box that opened with no search, which wants nothing in front of its first term. */
   joiner: string;
 
   /** The search the joiner goes in after, and what the box opened with behind it: the view tail, where there is one. */
@@ -1452,14 +1453,32 @@ export function joinerAt(waiting: Waiting | null, text: string, caret: number) {
 }
 
 /**
- * Whether a joiner is still waiting once an edit has left `text` in the box: where it only put spaces after the search,
- * or was an undo back to the text the box opened on. Reached any other way, that text is the end of the search typed
- * again, as the `w` of `mew` is on the way to `mewtwo`.
+ * Whether `added` starts another clause though the caret is past the view tail the box opened with, where a press after
+ * the end of the text or End puts it. It then goes in at the end of the search instead, as `| group by family` can only
+ * go on with another field or part. So a `,` or a `|` stays with the tail, as does any mark that starts no clause.
+ */
+export function pastTail(waiting: Waiting | null, text: string, caret: number, added: string) {
+  const [first] = added.trimStart();
+
+  return (
+    waiting !== null &&
+    waiting.rest !== '' &&
+    caret >= text.trimEnd().length &&
+    first !== undefined &&
+    (first === '!' || first === '(' || !breaks(first))
+  );
+}
+
+/**
+ * Whether a joiner is still waiting once an edit has left `text` in the box: where it only put spaces after the search
+ * or the view tail, or was an undo back to the text the box opened on. Reached any other way, that text is the end of
+ * the search typed again, as the `w` of `mew` is on the way to `mewtwo`.
  */
 export function stillWaits({ front, rest }: Waiting, text: string, undone: boolean) {
-  const spaces = text.slice(front.length, text.length - rest.length);
+  const kept = rest === '' ? text : text.trimEnd();
+  const spaces = kept.slice(front.length, kept.length - rest.length);
 
-  return text === front + spaces + rest && spaces.trim() === '' && (undone || spaces !== '');
+  return kept === front + spaces + rest && spaces.trim() === '' && (undone || spaces !== '' || kept !== text);
 }
 
 /** A name no key types, which stands in for the atom at the caret while the rest of the query is read around it. */
