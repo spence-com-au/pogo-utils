@@ -286,7 +286,6 @@
 }
 
 /* Drawn inside the box, as the panel scrolls and would clip an outline that stood outside it. */
-
 .notices-clear-all:focus-visible {
   outline: 2px solid var(--track);
   outline-offset: -2px;
