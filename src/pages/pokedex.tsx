@@ -47,7 +47,7 @@ import { closeOnBackdrop } from '../popover.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 import { Sprite } from '../sprite.js';
 import { UNSAVED } from '../stored-list.js';
-import { nameFragment } from '../search/query.js';
+import { dexFragment, nameFragment } from '../search/query.js';
 import { writeable } from '../search/species.js';
 
 const CATEGORY_LABELS = new Map(CATEGORIES.map(({ id, label }) => [id, label]));
@@ -301,7 +301,6 @@ function Detail({
   }, [entry.dex, first, last]);
   const shiny = entry.shiny && (toggled?.dex === entry.dex ? toggled.shiny : shinyFirst);
   const picture = spriteOf(entry.dex, shiny, icons);
-  const name = entry.name.toLowerCase();
 
   return (
     <>
@@ -393,17 +392,17 @@ function Detail({
         {/*
          * A species not in the game cannot be in the storage a search string is typed into, so it gets no search. A
          * name holding a game operator has no spelling the game reads as one term either — Type: Null's colon is an
-         * OR, so a link to `type: null` would ask for `type` or ` null` — so `writeable` filters those too, the same
-         * check the search page's own suggestion list reads. The links are keyed by their words rather than their
-         * term, which changes with every species: a link rebuilt on each step would take the focus with it.
+         * OR, so its family's link would ask for `+type` or ` null` — so `writeable` filters those too, the same check
+         * the search page's own suggestion list reads. The links are keyed by their words rather than what they ask
+         * for, which changes with every species: a link rebuilt on each step would take the focus with it.
          */}
         {entry.released && writeable(entry.name) && (
           <p class="links">
             {[
-              { text: 'Search for it', term: name },
-              { text: 'Search its family', term: `+${name}` },
-            ].map(({ text, term }) => (
-              <a key={text} class="ghost" href={toHash('search', nameFragment(term))}>
+              { text: 'Search for it', search: dexFragment(entry.dex) },
+              { text: 'Search its family', search: nameFragment(`+${entry.name.toLowerCase()}`) },
+            ].map(({ text, search }) => (
+              <a key={text} class="ghost" href={toHash('search', search)}>
                 {text}
               </a>
             ))}
