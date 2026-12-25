@@ -181,17 +181,20 @@ function flat(map: L.Map, at: L.LatLngExpression): Pair {
  * Move the map, or remove it, once it is not animating a zoom, which takes it a quarter of a second. Leaflet ignores a
  * view it is given meanwhile, and throws as the zoom ends if the map has been removed.
  *
- * A zoom starts on the frame after it is asked for, with no sign of it before that, so this looks on the next frame.
+ * A zoom starts on the frame after it is asked for, with no sign of it before that. A double press asks for one just
+ * after its second press is heard, so on the next frame it has yet to start, and this looks on the one after.
  */
 function afterZoom(map: L.Map, act: () => void) {
-  requestAnimationFrame(() => {
+  const look = () => {
     // The class is what Leaflet puts on the map for as long as the zoom lasts.
     if (map.getPane('mapPane')?.classList.contains('leaflet-zoom-anim')) {
       map.once('zoomend', act);
     } else {
       act();
     }
-  });
+  };
+
+  requestAnimationFrame(() => requestAnimationFrame(look));
 }
 
 // Leaflet's own `autoPan` measures from the view the map is leaving, so its movement and the one `show` makes would run
