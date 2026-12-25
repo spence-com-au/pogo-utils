@@ -35,6 +35,7 @@ test('a text value is folded to its needle with one space between its words', ()
   expect(text('Gofest  2026')).toBe('gofest 2026');
   expect(text('Alóla')).toBe('alola');
   expect(text("Pa'u")).toBe('pau');
+  expect(text('Hey!Yo')).toBe('hey yo');
   expect(refusal(text, '-')).toBe('`-` has no letter or digit to look for');
 });
 

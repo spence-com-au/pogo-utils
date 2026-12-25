@@ -1553,6 +1553,15 @@ test('an exact row finds the name it is offered for, punctuation and all', () =>
   expect(asked('Bob&Al 2')).toBe('no');
 });
 
+test.each(Object.keys(PUNCTUATION))('the row for a nickname with `%s` between two letters finds it', (character) => {
+  const nickname = `Hey${character}Yo`;
+  const [row] = everyAt('nickname(|', { nickname: [nickname] });
+  const { tree } = read(`nickname(${row?.writes}`);
+
+  expect(row?.label).toBe(nickname);
+  expect(tree !== null && ROWS[0] && JUDGE(tree, { ...ROWS[0], nickname })).toBe('yes');
+});
+
 test('two nicknames that differ only by a quote at their end are one name in an export', () => {
   const blank = { costume: null, form: null, tags: [], events: [], ball: null, backgroundName: null };
   const owned = ownedBy(
