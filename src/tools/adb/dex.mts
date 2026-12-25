@@ -18,7 +18,7 @@ export async function runDex(
   main: string,
   args: readonly string[] = [],
 ): Promise<Uint8Array> {
-  // Base64's letters are all safe to the phone's shell unquoted, and some 6 KB of them go in one command.
+  // Base64's letters are all safe to the phone's shell unquoted, and some 8 KB of them go in one command.
   const encoded = btoa(String.fromCharCode(...dex));
 
   return transport

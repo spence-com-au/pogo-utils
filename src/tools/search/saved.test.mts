@@ -369,9 +369,10 @@ function saving() {
             .replace(/text="t07[^"]*"/, () => `text="${(bar as string).replaceAll('&', '&amp;')}"`),
     );
 
+  // The name's box drops emoji where the search's keeps them, as the game's did on a Pixel 4 XL.
   const write = (text: string) => {
     expect(bar).not.toBeNull();
-    bar = text;
+    bar = screen === 'rename' ? text.replace(/[\u{10000}-\u{10FFFF}]/gu, '') : text;
 
     return Promise.resolve();
   };
@@ -405,6 +406,17 @@ test.concurrent(
   },
 );
 
+test.concurrent.each([
+  ['Nido♀ 🎉', 'Nido♀'],
+  ['🎉', ''],
+])('a search keeps its emoji and the name %s goes without', { timeout: 60_000 }, async (name, kept) => {
+  const { device, views, write, favourites } = saving();
+
+  await phoneFavourites(device, { views, write }).save('shiny🎉', name);
+
+  expect(favourites).toEqual([{ query: 'shiny🎉', name: kept }]);
+});
+
 test.concurrent('a bar that keeps other text than was written stops the save', { timeout: 60_000 }, async () => {
   const { device, views, write, favourites } = saving();
   const folded = (text: string) => write(text.normalize('NFD').replaceAll('\u0301', ''));
@@ -432,9 +444,11 @@ test("a name is cut at the last word inside the game's 12 characters, and only c
   expect(fitName('Legacy moves too')).toBe('Legacy moves');
   expect(fitName('Unbreakablestring')).toBe('Unbreakables');
 
-  // An emoji the cut falls inside goes whole.
-  expect(fitName('Jackolantern🎃')).toBe('Jackolantern');
-  expect(fitName('Jackolanter🎃')).toBe('Jackolanter');
+  // The game's name box drops emoji, and keeps every other character it was sent.
+  expect(fitName('Fire 🔥 types')).toBe('Fire types');
+  expect(fitName('Nido♀🎉🎉🎉🎉')).toBe('Nido♀');
+  expect(fitName('★ flabébé 👩‍🚀')).toBe('★ flabébé');
+  expect(fitName('🏳️‍🌈')).toBe('');
 });
 
 test('a search is cut so each piece ends on a word, and the pieces make the search again', () => {

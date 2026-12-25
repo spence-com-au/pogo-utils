@@ -104,7 +104,7 @@ const result = await build({
    * One `.png` entry covers a stylesheet carrying four `url()`s because the fourth needs no loader at all:
    * `url(#default#VML)` is a fragment rather than a file, which esbuild passes through instead of failing to resolve.
    *
-   * A dex is the other way round, its bytes inlined as a `Uint8Array`: `Views.dex` is 4.5 KB that Send to phone writes
+   * A dex is the other way round, its bytes inlined as a `Uint8Array`: `Views.dex` is 5.7 KB that Send to phone writes
    * to the phone, in the chunk only a send loads, where a file would be one more fetch at the moment it is needed.
    */
   loader: { '.png': 'file', '.dex': 'binary' },
