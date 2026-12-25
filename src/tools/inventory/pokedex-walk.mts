@@ -302,10 +302,14 @@ async function toList(w: Walker) {
 export const tabOf = (text: string) =>
   TABS.findIndex(({ label }) => fold(text) === fold(label) || (label === CATEGORIES.perfect && readsPerfect(text)));
 
-/** The labels of the tab strip along the foot of a screen `height` high, left to right. */
-export const stripOf = (lines: readonly Line[], height: number) =>
+/**
+ * The labels of the tab strip along the foot of a screen, left to right. The strip keeps to the foot, so its band is so
+ * many widths above it, which is the same on a screen of any shape. The labels start 0.315 to 0.365 widths above the
+ * foot on the fixtures.
+ */
+export const stripOf = (lines: readonly Line[], { width, height }: Pick<Image, 'width' | 'height'>) =>
   lines
-    .filter((l) => l.top > height * 0.8 && l.top < height * 0.9 && tabOf(l.text) >= 0)
+    .filter((l) => l.top > height - width * 0.42 && l.top < height - width * 0.21 && tabOf(l.text) >= 0)
     .sort((a, b) => a.left - b.left);
 
 /**
@@ -333,7 +337,7 @@ export function tabTap(strip: readonly Line[], label: string): { line: Line; arr
 async function toTab(w: Walker, label: string) {
   for (let attempt = 0; attempt < TABS.length; attempt++) {
     const image = await settled(w.device);
-    const chosen = tabTap(stripOf(await pokedexLines(image), image.height), label);
+    const chosen = tabTap(stripOf(await pokedexLines(image), image), label);
 
     if (!chosen) {
       break;
