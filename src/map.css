@@ -489,6 +489,15 @@ body[data-page='map'] {
     background: var(--bg);
   }
 
+  /**
+   * A pressed dot can keep the focus, and Chrome rings an SVG element in focus however it came by it, where anything
+   * else is ringed only for a keyboard. Tab passes over the dots (see `drawDot` in `map.tsx`), but a key pressed while
+   * one has the focus still rings it, as Enter opens a waypoint's popup from there.
+   */
+  .leaflet-interactive:focus:not(:focus-visible) {
+    outline: none;
+  }
+
   footer {
     /* Rather than the auto margins every other page's footer has, which in this column would shrink it to its text. */
     margin: 0;
