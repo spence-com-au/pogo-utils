@@ -1233,6 +1233,9 @@ export function Results({
     const back = () => {
       keepFocus('#resultsLabel button');
       toStart();
+
+      // The browser may send the scroll event only after `keepFocus` has looked for a button that is gone.
+      look();
     };
 
     const look = () => onPast(label.getBoundingClientRect().bottom <= coveredBySearch() ? back : null);
