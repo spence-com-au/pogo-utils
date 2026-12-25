@@ -4,8 +4,18 @@
  */
 
 import { GAME_PACKAGE, launchable } from '../../core/adb.mts';
+import { BOTTOM, place, type Size } from '../battle/layout.mts';
 
 export type Point = [number, number];
+
+/**
+ * Where to tap: a point as fractions of the screen's width and height, which is all a `--config` file gives, or where
+ * that point is on a screen of a given size, for what the game does not draw at one fraction of every screen.
+ */
+export type Tap = Point | ((screen: Size) => Point);
+
+/** Where `tap` is on `screen`, as fractions of its width and height. */
+export const tapOn = (tap: Tap, screen: Size): Point => (typeof tap === 'function' ? tap(screen) : tap);
 
 export interface Config {
   package: string;
@@ -21,19 +31,19 @@ export interface Config {
     next: [Point, Point];
   };
 
-  /** Where to tap, as fractions of the screen's width and height. Used where OCR cannot find the control by name. */
+  /** Where to tap where OCR cannot find the control by name. */
   taps: {
     /** The Poké Ball on the map that opens the main menu. */
-    mainMenu: Point;
+    mainMenu: Tap;
 
     /** The close button at the foot of the detail screen, which a Pokédex entry and its grid have in the same place. */
-    closeDetail: Point;
+    closeDetail: Tap;
 
     /**
      * The Pokédex button in the main menu. Tapped blind rather than found by its label, because that label sits above
      * the icon rather than inside it and tapping it dismisses the menu.
      */
-    pokedexButton: Point;
+    pokedexButton: Tap;
   };
 
   /** How long to let each animation settle before the next screenshot, in milliseconds. */
@@ -50,9 +60,14 @@ export interface Config {
 export const DEFAULTS: Config = {
   package: GAME_PACKAGE,
   taps: {
-    mainMenu: [0.5, 0.91],
+    // Near its top, where `towardsMenu` looks for it from.
+    mainMenu: (screen) => place([0.5, -0.19], BOTTOM, screen),
+
     closeDetail: [0.5, 0.93],
-    pokedexButton: [0.25, 0.6],
+
+    // The button's middle, 0.848 widths above the foot on a Pixel 4 XL in `fixtures/pokedex/menu.png` and on a Pixel 8
+    // Pro in `../search/fixtures/menu.png`.
+    pokedexButton: (screen) => place([0.222, -0.848], BOTTOM, screen),
   },
   swipes: {
     next: [
