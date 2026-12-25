@@ -649,7 +649,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           </h1>
           <p class="count" aria-live="polite">
             <span class="sr">{MODES.find(({ id }) => id === state.mode)?.label} registered: </span>
-            {held} / {visible.length}
+            {held.toLocaleString(LOCALE)} / {visible.length.toLocaleString(LOCALE)}
           </p>
         </div>
         <ul class="stats" aria-label="Registered in each mode">
@@ -660,7 +660,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                 aria-pressed={state.mode === id}
                 onClick={() => setState((was) => ({ ...was, mode: was.mode === id ? 'pokemon' : id }))}
               >
-                <span class="figure">{visible.filter((entry) => registered(entry, id, marks)).length}</span>
+                <span class="figure">
+                  {visible.filter((entry) => registered(entry, id, marks)).length.toLocaleString(LOCALE)}
+                </span>
                 <span class="label">
                   {id === 'perfect' && <span aria-hidden="true">★ </span>}
                   {label}
@@ -928,7 +930,8 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           <div class="meta">
             {/* The page's own count is live too, but behind this dialog, where a screen reader hears nothing of it. */}
             <span class="matched" aria-live="polite" aria-atomic="true">
-              {visible.length} of {searched.length} {generation === undefined ? 'species' : `in ${region}`}
+              {visible.length.toLocaleString(LOCALE)} of {searched.length.toLocaleString(LOCALE)}{' '}
+              {generation === undefined ? 'species' : `in ${region}`}
             </span>
             <button
               type="button"
@@ -981,7 +984,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
       <dialog ref={regionsRef} class="sheet regionlist" aria-labelledby="regionsTitle" {...closeOnBackdrop}>
         <div class="listhead">
           <h2 id="regionsTitle">Pokédex</h2>
-          <p>Registered: {ENTRIES.filter((entry) => registered(entry, state.mode, marks)).length}</p>
+          <p>
+            Registered: {ENTRIES.filter((entry) => registered(entry, state.mode, marks)).length.toLocaleString(LOCALE)}
+          </p>
         </div>
         <ul>
           {[null, ...GENERATIONS].map((row) => {
@@ -1012,7 +1017,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
                       </span>
                     )}
                     <span class="tally">
-                      {got} / {of.length}
+                      {got.toLocaleString(LOCALE)} / {of.length.toLocaleString(LOCALE)}
                     </span>
                   </span>
                   <span class="art" aria-hidden="true">
