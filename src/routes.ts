@@ -86,9 +86,17 @@ export function fmtDist(m: number): string {
   return m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m) + ' m';
 }
 
-/** Whether the Map's filter keeps an entry: whether what was typed is in its name or its country's. */
-export function matchesFilter({ name, country }: Pick<Route | Waypoint, 'name' | 'country'>, typed: string): boolean {
-  return contains(name, typed) || contains(country, typed);
+/** What an entry is listed by. A waypoint has no variant. */
+type Listed = Pick<Route, 'name' | 'country'> & Partial<Pick<Route, 'variant'>>;
+
+/** An entry's name as the page shows it, with the variant that tells two routes in one park apart. */
+export function shownName({ name, variant }: Listed): string {
+  return variant ? `${name} (${variant})` : name;
+}
+
+/** Whether the Map's filter keeps an entry: whether what was typed is in its name as shown or its country's. */
+export function matchesFilter(entry: Listed, typed: string): boolean {
+  return contains(shownName(entry), typed) || contains(entry.country, typed);
 }
 
 /** Two keyed pairs in the code-unit order of their keys, as `byCodeUnit` orders two strings. */

@@ -17,7 +17,16 @@ import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import COUNTRIES from '../countries.js';
-import { byKey, fmtDist, gpxEntries, matchesFilter, routeDistance, type Route, type Waypoint } from '../routes.js';
+import {
+  byKey,
+  fmtDist,
+  gpxEntries,
+  matchesFilter,
+  routeDistance,
+  shownName,
+  type Route,
+  type Waypoint,
+} from '../routes.js';
 import { copyText, el } from '../dom.js';
 import { eventStore, useEventStore } from '../event-store.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
@@ -269,11 +278,15 @@ function CopyButton({ text, title, onCopied }: { text: string; title: string; on
  * One row in the sidebar, before it knows which group will hold it. `hidden` is true when the PGSharp backup will leave
  * the entry out, from either source: the Map-page eye toggled it, or its event has been dismissed on the Events page.
  * `dismissed` says which so the eye's label can name the dismissal and send the reader back to Events to put it back.
+ *
+ * `title` is the name the row shows. Rows sort by the bare `name` and then by distance, which puts the short route of a
+ * pair above the long one.
  */
 interface Row {
   id: string;
   kind: Kind;
   name: string;
+  title: string;
   fullName: string;
   country: string;
   dist: number;
@@ -515,9 +528,10 @@ export default function MapPage({ query: fragment }: { query: string }) {
           // Bound as the layer is made, so Leaflet's own click handler is there for the first click; built as it opens.
           line.bindPopup(() => {
             const detail = `${route.country} · ${route.latlngs.length} points · ${fmtDist(entry.distance)}`;
+            const title = shownName(route);
 
-            return buildPopup(route.name, detail, 'Copy GPX', route.gpx, (ok) =>
-              setToast(ok ? `Copied “${route.name}” GPX to clipboard` : 'Copy failed'),
+            return buildPopup(title, detail, 'Copy GPX', route.gpx, (ok) =>
+              setToast(ok ? `Copied “${title}” GPX to clipboard` : 'Copy failed'),
             );
           });
           line.on('click', ({ latlng }) => press(entry, 'routes', line, latlng));
@@ -880,6 +894,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         id: route.id,
         kind: 'routes' as const,
         name: route.name,
+        title: shownName(route),
         fullName: route.fullName,
         country: route.country,
         dist: route.distance,
@@ -898,6 +913,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         id: city.id,
         kind: 'waypoints' as const,
         name: city.name,
+        title: city.name,
         fullName: city.fullName,
         country: city.country,
         dist: 0,
@@ -1125,7 +1141,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                  * click, from a pointer or Enter or Space, bubbles to the row's.
                                  */}
                                 <button type="button" class="name" aria-current={chosen.has(row.id) || undefined}>
-                                  {row.name}
+                                  {row.title}
                                 </button>
                                 <span class="end">
                                   {!place && <span class="meta">{fmtDist(row.dist)}</span>}
@@ -1136,8 +1152,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                       setToast(
                                         ok
                                           ? place
-                                            ? `Copied ${row.name} coordinates to clipboard`
-                                            : `Copied “${row.name}” GPX to clipboard`
+                                            ? `Copied ${row.title} coordinates to clipboard`
+                                            : `Copied “${row.title}” GPX to clipboard`
                                           : 'Copy failed',
                                       )
                                     }
@@ -1154,7 +1170,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                     type="button"
                                     class="eye"
                                     title={action}
-                                    aria-label={`${row.name}: ${action}`}
+                                    aria-label={`${row.title}: ${action}`}
                                     disabled={row.dismissed}
                                     onClick={(event) => {
                                       event.stopPropagation();

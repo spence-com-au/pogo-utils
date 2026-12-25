@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { byKey, fmtDist, gpxEntries, haversine, matchesFilter, routeDistance } from './routes.js';
+import { byKey, fmtDist, gpxEntries, haversine, matchesFilter, routeDistance, shownName } from './routes.js';
 import { parseXml } from './testing/xml.js';
 
 const gpx = (body: string) =>
@@ -113,6 +113,15 @@ test.for([
   { metres: 713427.48, reads: '713.43 km' },
 ])('$metres m reads as $reads', ({ metres, reads }) => {
   expect(fmtDist(metres)).toBe(reads);
+});
+
+test('a route is shown with its variant where it has one, and the filter finds it by that', () => {
+  const pair = ['short', 'long'].map((variant) => ({ name: 'Tan Track, Melbourne', country: 'Australia', variant }));
+
+  expect(pair.map(shownName)).toEqual(['Tan Track, Melbourne (short)', 'Tan Track, Melbourne (long)']);
+  expect(shownName({ name: 'Kings Park, Perth', country: 'Australia', variant: '' })).toBe('Kings Park, Perth');
+
+  expect(pair.map((route) => matchesFilter(route, 'melbourne (long)'))).toEqual([false, true]);
 });
 
 test("the Map's filter finds an entry by its name or its country, typed without accents or punctuation", () => {
