@@ -565,7 +565,13 @@ body[data-page='map'] {
     font-size: 14px;
   }
 
-  @media (width <= 720px) {
+  /**
+   * The list goes above the map where there is no room beside it, which there is on a small phone held sideways. Not by
+   * the orientation alone: a browser that shrinks the page for its on-screen keyboard makes an upright phone wider than
+   * it is tall.
+   */
+
+  @media (width <= 560px), (width <= 720px) and (orientation: portrait) {
     .app {
       grid-template-columns: 1fr;
       grid-template-rows: 45% 55%;
