@@ -192,6 +192,12 @@ export interface Mon {
 
   /** Every Mega Evolution it has taken, by the number a Mega's `tempEvolution` gives it: `[3, 2]` for Y, then X. */
   megaEvolvedForms?: readonly number[];
+
+  /**
+   * The trainer a traded Pokémon came from, whom the game names under OBTAINED IN A TRADE. The export has an
+   * `ownerName` too, which is empty.
+   */
+  originalOwnerNickname?: string | null;
 }
 
 /**
@@ -463,6 +469,9 @@ export interface Row {
 
   /** When it was traded, in milliseconds since 1970, and null for one never traded. */
   tradedAt: number | null;
+
+  /** The trainer it was traded from, null for one never traded and where the export gives no name. */
+  tradedFrom: string | null;
 
   hatched: boolean;
 
@@ -837,6 +846,7 @@ function rowOf(
     notes: note === null ? [] : [note],
     caught: mon.creationTimeMs,
     tradedAt: mon.tradedTimeMs > 0 ? mon.tradedTimeMs : null,
+    tradedFrom: mon.tradedTimeMs > 0 ? mon.originalOwnerNickname || null : null,
     hatched: mon.hatchedFromEgg,
     party: mon.caughtInParty,
     defender: mon.deployedFortId !== '',

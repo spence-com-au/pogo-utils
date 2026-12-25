@@ -287,6 +287,16 @@ test('a term is found by a word it answers to as well as by its label', () => {
   expect(writes('Alolan')).toContain('alola');
 });
 
+test('the words players have for 15/15/15, Dynamax and Gigantamax offer the term, and 100 offers no star rating', () => {
+  const words = { hundo: '4*', perfect: '4*', dmax: 'dynamax', gmax: 'gigantamax' };
+
+  for (const [word, term] of Object.entries(words)) {
+    expect(writes(word)).toEqual([term]);
+  }
+
+  expect(writes('100')).not.toContain('4*');
+});
+
 test('a named level is found by its name and writes its number', () => {
   expect(writes('great')).toContain('buddy3');
   expect(completions('great').find((row) => row.writes === 'buddy3')).toMatchObject({ label: 'Great Buddy' });

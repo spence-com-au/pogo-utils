@@ -62,10 +62,14 @@ The report has four lists. The first two are there for opposite reasons, the thi
 back what matching by article hides.
 
 **"Announced, unaccounted for, and not yet over"** is the discovery list. Everything an article's own prose dates into
-the future and no source names. That date filter is what makes a 223-article archive readable — an announcement worth
-acting on has to say so itself, since a long-running event must state how long it runs while a Community Day can only
-name its one weekend. The article's words decide, not `datePublished`, which dates the press release and is routinely
-months out in either direction.
+the future and no source names. That date filter is what makes a 223-article archive readable — a long-running event
+usually states how long it runs, while a Community Day can only name its one weekend. The article's words decide, not
+`datePublished`, which dates the press release and is routinely months out in either direction.
+
+An event with no end names only its start, so once it has begun its dates read as those of one that is over. An article
+that says there is none, as `no set end date` or `during park hours`, is therefore listed whatever dates it names, below
+the dated ones. Read it for whether the event is still on, since nothing takes it off this list but an entry. One that
+says nothing of its end is still filtered out.
 
 **"Undated, but naming something we hold"** is the correction list, and it exists because the date filter has one blind
 spot it cannot close: an article that _changes_ an event gives no new date. "The event will be rescheduled to a later
@@ -105,8 +109,9 @@ Mall Exploration (`apac-mall-exploration-2026`): its ten venue windows were carr
 maintainer as not interesting enough to list. Nothing links the article now, so it stays in the discovery list. Reject
 it on sight rather than proposing it again.
 
-A date the parser failed to read would be filtered out silently, so the counts at the end of the report are printed for
-a reason: before concluding that a specific event you suspected is genuinely absent, check it is not sitting in them.
+A date the parser failed to read would be filtered out silently, and so is an event still running whose article does not
+say it has no end, so the counts at the end of the report are printed for a reason: before concluding that a specific
+event you suspected is genuinely absent, check it is not sitting in them.
 
 No article list is one-article-one-event, so resolve each by reading rather than by counting:
 
@@ -170,6 +175,8 @@ An entry takes this shape, and only `name`, `start` and `end` are yours to judge
   `event-kuala-lumpur-30th-anniversary-2026`. Group siblings under a shared prefix so a family of events sorts and reads
   together, and keep it unique — GPX files reference these IDs in `<pgr:event>`, and `pnpm lint` rejects an ID this file
   repeats, as it does a `<pgr:event>` naming one this file does not have.
+- **`end` is `null` for an event whose article says it has no end, or gives none.** A made-up date would take it off the
+  page while it is still running.
 - **`name` is the event's name, not the headline.** Niantic writes headlines as marketing
   (`PokéXciting! Comes to KLCC Park — Get Ready, Kuala Lumpur!`); the entry gets the name the event goes by
   (`PokéXciting! — Kuala Lumpur`). The article body usually states it plainly as a heading above the dates.

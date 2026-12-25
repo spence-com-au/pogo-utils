@@ -242,14 +242,19 @@ const REQUIRED_MON_FIELDS: Record<Exclude<RequiredKeys<Mon>, 'isEgg' | 'pokemonD
 
 /**
  * The optional fields of a Mon. Each may be absent for an older export; when present, the type is pinned the same as
- * a required field's is. `originDetail` may also be null on a row the game left blank — the type says so and the
- * check matches.
+ * a required field's is. `originDetail` may also be null on a row the game left blank, and `originalOwnerNickname` is
+ * let be null too, since a field that fails its check refuses the whole export — the types say so and the checks match.
  */
 const OPTIONAL_MON_FIELDS: Record<OptionalKeys<Mon>, Check> = {
   originEvents: asStringArray,
   preBoostedCp: asNumber,
   preBoostedAdditionalCpMultiplier: asNumber,
   megaEvolvedForms: asNumberArray,
+  originalOwnerNickname: (value, path) => {
+    if (value !== null) {
+      asString(value, path);
+    }
+  },
   originDetail: (value, path) => {
     if (value === null) {
       return;

@@ -291,6 +291,26 @@ export function linesInView(top: number, tall: number, height: number, lines: nu
   return { first, last };
 }
 
+/** What the reader's place in a grid is kept by as its rows change shape. */
+interface Anchor {
+  /** The first card of the row at the reader's place, counting from 0. */
+  card: number;
+
+  /** How much of that row is above the place, from 0 for none of it to just under 1. */
+  share: number;
+}
+
+/** The anchor `down` pixels below the top of a grid of this shape, or null above the grid and before it has a shape. */
+export function anchorAt(down: number, { height, columns }: Shape): Anchor | null {
+  const rows = down / height;
+
+  return height === 0 || down < 0 ? null : { card: Math.floor(rows) * columns, share: rows % 1 };
+}
+
+/** How many pixels below the top of a grid of this shape `anchor` is. */
+export const downTo = ({ card, share }: Anchor, { height, columns }: Shape) =>
+  (Math.floor(card / columns) + share) * height;
+
 /**
  * Whether Tab and Shift+Tab both have a card to go to from one in `row`, of a grid drawing the rows `[first, last)` of
  * `lines`. The ends of the grid are as far as either goes in it, so a card there is not missing one.
@@ -366,6 +386,9 @@ const coveredBySearch = () => {
  * its columns off an unresolved `repeat(…)`. It keeps the rows it last drew instead, and measures again when it is
  * shown, so it comes back as tall as it was and the page can be scrolled back to where it stood.
  *
+ * A new width can change how many columns there are and how tall a row is, and the height of the page above the grid,
+ * so the card under the pinned search is put back there. Which card that is has to be known from before the change.
+ *
  * A card with the keyboard's focus goes like any other once the window is far enough from it, which would drop the
  * focus to the page and have the next Tab leave the grid. So the focus is handed to a card in the window first.
  */
@@ -384,6 +407,14 @@ function Grid<T>({
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   const [view, setView] = useState<Lines>({ first: 0, last: FIRST_ROWS, height: 0, columns: COLUMNS });
+
+  // The view on the page, for the listeners below, which outlast the draw that added them.
+  const viewRef = useRef(view);
+  viewRef.current = view;
+
+  /** What is under the pinned search and how wide the grid was then, or null while the grid starts below that. */
+  const anchorRef = useRef<(Anchor & { width: number }) | null>(null);
+
   const lines = Math.ceil(items.length / view.columns);
   const start = Math.min(view.first, Math.max(0, lines - 1));
   const end = Math.min(lines, Math.max(start + 1, view.last));
@@ -401,14 +432,42 @@ function Grid<T>({
     const list = listRef.current;
 
     if (list === null || hidden) {
+      // Whatever shows the grid again scrolls it to where it should be.
+      anchorRef.current = null;
+
       return;
     }
 
-    const shape = shapeOf(list);
-    const { top } = list.getBoundingClientRect();
+    const was = viewRef.current;
+    const { top, width } = list.getBoundingClientRect();
+    const covered = coveredBySearch();
+    const anchor = anchorRef.current;
+    let goal = top;
+    let next = nextLines(was, shapeOf(list), least, top, innerHeight, items.length);
 
-    setView((was) => nextLines(was, shape, least, top, innerHeight, items.length));
+    // The rows are drawn for where the grid is about to be scrolled to.
+    if (anchor !== null && anchor.width !== width) {
+      goal = covered - downTo(anchor, next);
+      next = nextLines(was, next, least, goal, innerHeight, items.length);
+    }
+
+    setView(next);
+
+    // The grid is as tall as a new shape makes it only once that is drawn, which measures it again.
+    if (next.height === was.height && next.columns === was.columns) {
+      if (goal !== top) {
+        scrollBy({ top: top - goal });
+      }
+
+      const under = anchorAt(covered - goal, next);
+
+      anchorRef.current = under && { ...under, width };
+    }
   };
+
+  // The cards a new height or number of columns draws can be taller than those it was measured from. Ahead of the
+  // effect below, which goes by where the cards are in the window.
+  useLayoutEffect(() => measure(view.height), [view.height, view.columns]);
 
   // The card in the window nearest the one that had the focus, or nearest the window where the page has gone past the
   // grid. Without scrolling, since the reader is.
@@ -459,9 +518,6 @@ function Grid<T>({
       removeEventListener('resize', later);
     };
   }, [items, hidden]);
-
-  // The cards a new height or number of columns draws can be taller than those it was measured from.
-  useLayoutEffect(() => measure(view.height), [view.height, view.columns]);
 
   /*
    * The space the undrawn rows would take, as padding above and below the drawn ones, so the scrollbar and the page

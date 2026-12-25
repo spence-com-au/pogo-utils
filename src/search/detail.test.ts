@@ -104,10 +104,17 @@ test('says how it was caught, and the events it was caught under', () => {
   ]);
 });
 
-test('says when it was traded, and nothing for one never traded', () => {
+test('says when it was traded and who it came from, and nothing for one never traded', () => {
   const history = (over: Partial<Row>) => dialog({ ...row(1), origin: 'none', events: [], ...over })['History'];
 
-  expect(history({ tradedAt: 1650000000000 })).toEqual(['Caught: 14 Nov 2023', 'Traded: 15 Apr 2022']);
+  expect(history({ tradedAt: 1650000000000, tradedFrom: 'MadeUpFriend' })).toEqual([
+    'Caught: 14 Nov 2023',
+    'Traded: 15 Apr 2022, from MadeUpFriend',
+  ]);
+  expect(history({ tradedAt: 1650000000000, tradedFrom: null })).toEqual([
+    'Caught: 14 Nov 2023',
+    'Traded: 15 Apr 2022',
+  ]);
   expect(history({ tradedAt: null })).toEqual(['Caught: 14 Nov 2023']);
 });
 
