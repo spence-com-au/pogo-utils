@@ -989,6 +989,11 @@ body[data-page='pokedex'] {
     background: var(--panel);
     color: var(--text);
     box-shadow: 0 16px 40px rgb(0 0 0 / 35%);
+
+    /* A contrast theme drops the shadow, which is all that marks its edge. On a phone it fills the screen. */
+    @media (forced-colors: active) and (width > 560px) {
+      border: 1px solid CanvasText;
+    }
   }
 
   .detail::backdrop {

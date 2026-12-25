@@ -791,8 +791,8 @@ test('every button and box on the Pokédex has an edge in a contrast theme', () 
     }
   });
 
-  // The counts at the top have no fill or shadow to lose, and the entry is what the buttons are on.
-  expect([...bare]).toEqual(['.dexhead .stats button', '.detail']);
+  // The counts at the top have no fill or shadow to lose.
+  expect([...bare]).toEqual(['.dexhead .stats button']);
 });
 
 /**
