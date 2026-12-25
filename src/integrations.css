@@ -107,15 +107,14 @@ body[data-page='integrations'] {
 
   /**
    * The rest of `.run` is chrome.css's. The PGSharp download is a link drawn as one of these buttons, so it is named
-   * beside them. A link takes the page's font and line height where a button takes the browser's own, so both are
-   * pinned here to keep the two alike.
+   * beside them. A link takes the page's line height where a button takes the browser's own, so it is pinned here to
+   * keep the two alike.
    */
 
   .backup button.run,
   .backup a.run {
     align-self: flex-start;
     text-decoration: none;
-    font-family: inherit;
     line-height: normal;
   }
 

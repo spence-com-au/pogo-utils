@@ -291,9 +291,6 @@ body[data-page='events'] {
    * border — which makes that row the legend for the three colour-coded views below it: the chip carries the same
    * `.type-*` class the cards, the calendar's rows and the timeline's bars do, so --type-color inherits here and one
    * palette serves all four. The three reveals carry no type and so fall through to the muted grey.
-   *
-   * `font-family` has to be asked for because these are buttons: a button does not inherit it, and left alone the chips
-   * come out in the UA's default face rather than the page's.
    */
 
   .chip {
@@ -306,7 +303,6 @@ body[data-page='events'] {
     border-radius: 999px;
     background: color-mix(in srgb, var(--chip-color) 10%, var(--panel));
     color: var(--text);
-    font-family: inherit;
     font-size: 12px;
     cursor: pointer;
     user-select: none;
