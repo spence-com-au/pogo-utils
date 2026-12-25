@@ -224,7 +224,11 @@ export default function IntegrationsPage({ query }: { query: string }) {
       download(backup.bytes, 'PGSBackup.dat', 'application/octet-stream');
       setStatus({ message: backupSummary(backup), kind: 'ok' });
     } catch (e) {
-      setStatus({ message: `Could not build the backup: ${said(e)}`, kind: 'err' });
+      console.error(said(e));
+      setStatus({
+        message: 'Could not build the backup. Check your connection and press Download again.',
+        kind: 'err',
+      });
     } finally {
       setRunning(false);
     }

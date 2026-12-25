@@ -62,6 +62,10 @@ body[data-page='events'] {
     color: var(--muted);
   }
 
+  header.page .count.err {
+    color: var(--accent);
+  }
+
   /**
    * The dismissed count is a button drawn as plain text, so the line still reads as one run of counts; `color` has to
    * be asked for because a button does not inherit it. Pressed, it is showing what it counts and turns bold.
