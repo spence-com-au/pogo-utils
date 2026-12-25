@@ -405,11 +405,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
   /** Which groups are open. Everything starts closed, and the filter reopens whatever still has rows in it. */
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 
-  /** The message at the foot of the map, and whether it says that something went wrong. */
-  const [toast, setToast] = useState<{ text: string; problem: boolean } | null>(null);
+  /** The message at the foot of the map, and whether it stays longer, as one nothing else on the page explains does. */
+  const [toast, setToast] = useState<{ text: string; longer: boolean } | null>(null);
 
-  const say = (text: string) => setToast({ text, problem: false });
-  const warn = (text: string) => setToast({ text, problem: true });
+  const say = (text: string, longer = false) => setToast({ text, longer });
+  const warn = (text: string) => say(text, true);
   const sayCopied = (ok: boolean, what: string) => (ok ? say(`Copied ${what} to clipboard`) : warn('Copy failed'));
 
   /**
@@ -469,8 +469,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return;
     }
 
-    // Longer for a problem, which nothing else on the page explains.
-    const clear = setTimeout(() => setToast(null), toast.problem ? 5000 : 1800);
+    const clear = setTimeout(() => setToast(null), toast.longer ? 5000 : 1800);
 
     return () => clearTimeout(clear);
   }, [toast]);
@@ -836,6 +835,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
 
     setHidden(next);
+
+    // Nothing else says so on a phone, which never shows the eye's title.
+    const out = next[row.kind].has(row.fullName);
+
+    say(`“${row.title}” is ${out ? 'left out of' : 'back in'} the PGSharp backup`, true);
   }
 
   /** The continent and country group keys an entry's row sits under, so selecting it can open both. */
