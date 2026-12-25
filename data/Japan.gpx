@@ -10,6 +10,15 @@
     </extensions>
   </wpt>
 
+  <wpt lat="35.728996" lon="139.718902">
+    <name>Pokémon GO Lab</name>
+    <extensions>
+      <pgr:city>Tokyo</pgr:city>
+      <pgr:country>Japan</pgr:country>
+      <pgr:event temporary="true">pokemon-go-lab-2026</pgr:event>
+    </extensions>
+  </wpt>
+
   <wpt lat="35.625803" lon="139.521281">
     <name>PokéPark Kanto</name>
     <extensions>

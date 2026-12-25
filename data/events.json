@@ -66,6 +66,16 @@
     "added": "2026-10-12T00:00:00.000Z"
   },
   {
+    "eventID": "pokemon-go-lab-2026",
+    "name": "Professor Willow's Assistant Pikachu — Pokémon GO Lab, Tokyo",
+    "eventType": "regional-event",
+    "heading": "Regional Event",
+    "link": "https://shop.pokemon.co.jp/ja/shop/common/events/202610/000604.html",
+    "image": "https://lh3.googleusercontent.com/ShSK79Cg5mCLJso3ekYZl88WrKAz2DjPiGssK3SoWrNfGNZyX44NLmuoo_Z93EDr4Lc29t3JdUF_FGcIGzt0_pJOuCYZj2ocHhtOD8fVrVo",
+    "start": "2026-10-07T00:00:00.000",
+    "end": null
+  },
+  {
     "eventID": "pokemon-run-30-bangkok-2027",
     "name": "Pokémon RUN 30 — Central World, Bangkok, Thailand",
     "eventType": "regional-event",
