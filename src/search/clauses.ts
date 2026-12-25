@@ -129,7 +129,9 @@ const MISHANDLED = [
   },
   {
     pattern: spanOf('buddylevel', false),
-    note: 'until the game has fully loaded, this can leave buddies like these in the list, so check before you transfer',
+    note:
+      'until the game has fully loaded, this can leave buddies like these in the list, so check before you ' +
+      'transfer',
   },
 ];
 
