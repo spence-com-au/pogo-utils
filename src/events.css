@@ -480,6 +480,14 @@ body[data-page='events'] {
     z-index: 1;
   }
 
+  /* Drawn inside the card, which clips what goes past its edge. */
+
+  .card-link:focus-visible {
+    border-radius: inherit;
+    outline: 2px solid var(--track);
+    outline-offset: -2px;
+  }
+
   .dismiss {
     position: absolute;
     top: 6px;
