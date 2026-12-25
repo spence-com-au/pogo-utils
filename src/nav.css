@@ -270,7 +270,13 @@
   font-weight: 600;
 }
 
+/**
+ * Padded out over the whole height of the panel's head and up to its edge, to be easy to hit with a finger. The margin
+ * takes the padding back, so the head is no taller for it.
+ */
 .notices-clear-all {
+  margin: -10px -12px;
+  padding: 11px 12px;
   border: none;
   background: none;
   color: var(--track);
