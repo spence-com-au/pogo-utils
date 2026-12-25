@@ -115,7 +115,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * The tree left by a link that could be read only in part, so the note that says so goes with the first change to it.
    * Held here, as the address is written back without the lost part.
    */
-  const [partial, setPartial] = useState<State['tree']>();
+  const [readInPart, setReadInPart] = useState<State['tree']>();
 
   /** Whether the box is being typed in, which is the text field rather than the pills. */
   const [editing, setEditing] = useState(false);
@@ -201,11 +201,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
       /** Whether the search fits only with its names read as species, which the line under the box says. */
       asSpecies: readsAsSpecies(state.tree, known),
+
+      /** Whether the search is still what was left of a link that could be read only in part. */
+      partial: state.tree === readInPart,
     },
     typing.closing,
   );
 
-  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, unread, asSpecies } = notes;
+  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, unread, asSpecies, partial } = notes;
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -235,7 +238,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     const next = arrived(fragment);
 
     setState(next);
-    setPartial(isPartial(fragment) ? next.tree : undefined);
+    setReadInPart(isPartial(fragment) ? next.tree : undefined);
     resetBoxes();
   }, [fragment]);
 
@@ -686,7 +689,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             )}
           </p>
 
-          <p class="caveat" hidden={state.tree !== partial}>
+          <p class="caveat" hidden={!partial}>
             Part of this link could not be read.
           </p>
 
