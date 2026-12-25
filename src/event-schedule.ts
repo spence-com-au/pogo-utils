@@ -189,9 +189,8 @@ export function statusOf(ev: ParsedEvent, now: Date): Status {
 }
 
 /**
- * The instant window an event occupies, for the month's count and the Tracks timeline. A start with no end is a
- * single-day marker rather than an open-ended band that would run to the timeline's end; an end with no start is a day
- * at its end date.
+ * The instant window an event occupies, for the Tracks timeline. A start with no end is a single-day marker rather than
+ * an open-ended band that would run to the timeline's end; an end with no start is a day at its end date.
  * `start ?? end` is null exactly when both are, so the dateless case needs no guard of its own.
  */
 export function windowOf(ev: ParsedEvent): Span | null {
