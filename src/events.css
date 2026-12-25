@@ -619,6 +619,28 @@ body[data-page='events'] {
   }
 
   /**
+   * What takes the place of a card just dismissed, with the way to undo that. On a phone, where it is all there is
+   * across the page, it is tall enough to cover where the × could be pressed, so that a second tap there lands on
+   * nothing rather than on the next card. Beside other cards the grid makes it as tall as they are.
+   */
+
+  .undo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 10px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .undo-row .undo {
+    font-size: inherit;
+  }
+
+  /**
    * Per-type colour palette. Each event type gets a distinctive hue in --type-color, set here so it inherits to the
    * card badge, the calendar's swatches and the timeline's bars that carry the same class. Kept in CSS rather than JS
    * so the dark-mode overrides below sit beside the light values; the slugs are the feed's stable `eventType`, and a
