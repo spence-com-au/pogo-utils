@@ -731,8 +731,9 @@ export function FiltersPanel({
  * does. The page opens it through `dialogRef`; whatever was typed is dropped when it closes, so the next time starts
  * blank.
  *
- * `fragment` is the arrangement to keep. A blank description is `undefined`, which `JSON.stringify` leaves out of what
- * is stored.
+ * `fragment` is the arrangement to keep. Saving over a filter replaces its description too, so `describing` is `null`
+ * until the reader types in that box, which until then shows the description of the filter being replaced. A blank one
+ * is `undefined`, which `JSON.stringify` leaves out of what is stored.
  */
 export function SavingDialog({
   dialogRef,
@@ -744,10 +745,12 @@ export function SavingDialog({
   fragment: string;
 }) {
   const [naming, setNaming] = useState('');
-  const [describing, setDescribing] = useState('');
+  const [describing, setDescribing] = useState<string | null>(null);
   const [looping, setLooping] = useState(false);
   const { own, unsaved, changeOwnFilters } = filters;
   const unreadable = naming.trim() !== '' && !referable(naming);
+  const replaced = own.find(({ label }) => sameName(label, naming.trim()));
+  const description = describing ?? replaced?.description ?? '';
 
   /**
    * The pills saved as a filter under the name typed, the dialog staying open on a refusal to say so. A filter that
@@ -756,7 +759,7 @@ export function SavingDialog({
   function saveFilter(event: Event) {
     event.preventDefault();
 
-    const filter = { label: naming.trim(), fragment, description: describing.trim() || undefined };
+    const filter = { label: naming.trim(), fragment, description: description.trim() || undefined };
     const loops = refersToItself(filter, loadOwnFilters());
 
     setLooping(loops);
@@ -774,7 +777,7 @@ export function SavingDialog({
       {...closeOnBackdrop}
       onClose={() => {
         setNaming('');
-        setDescribing('');
+        setDescribing(null);
         setLooping(false);
       }}
     >
@@ -796,11 +799,11 @@ export function SavingDialog({
           class="field"
           aria-label="Description"
           placeholder="Description (optional)"
-          value={describing}
+          value={description}
           autocomplete="off"
           onInput={(event) => setDescribing(event.currentTarget.value)}
         />
-        <p class="help" hidden={!own.some(({ label }) => sameName(label, naming.trim()))}>
+        <p class="help" hidden={replaced === undefined}>
           This replaces your filter with that name.
         </p>
         <p class="broken" role="alert" hidden={!unreadable}>
