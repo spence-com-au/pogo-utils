@@ -481,6 +481,38 @@ test("a group's card is drawn as what its Pokémon have in common", () => {
   expect(drawn(2, ['species'], mega)).toMatchObject({ backgroundImage: null, backgroundEffect: null });
 });
 
+test("a costume drawn on a form is drawn on its group's card, which does not name the form", () => {
+  const costumeIcons = ['Average', 'Super'].map((form) => ({
+    dex: 710,
+    name: 'Fall 2022',
+    form,
+    icon: `pm710.f${form.toUpperCase()}.cFALL_2022.icon.png`,
+    shiny: null,
+    evolves: true,
+  }));
+
+  const spriteOf = sprites({ ...DATA, costumeIcons }, {});
+  const pumpkaboo = { ...row(1), dex: 710, species: 'Pumpkaboo', costume: ['Fall 2022'] };
+  const sizes = ['Average', 'Super'].map((form, at): Row => ({ ...pumpkaboo, index: 100 + at, form, cp: 100 + at }));
+  const fields = ['species', 'costume'] as const;
+
+  const drawn = (sort: string, over: Partial<Row> = {}) =>
+    groupsOf(
+      sizes.map((size) => ({ ...size, ...over })),
+      fields,
+      sort,
+    ).map((group) => [card(group), spriteOf(sampleOf(group, fields))]);
+
+  // Several sizes in one group are drawn as its first, which the sort picks.
+  expect(drawn('cp')).toEqual([['Pumpkaboo · Fall 2022 ×2', `${ICON_BASE}pm710.fSUPER.cFALL_2022.icon.png`]]);
+  expect(drawn('-cp')).toEqual([['Pumpkaboo · Fall 2022 ×2', `${ICON_BASE}pm710.fAVERAGE.cFALL_2022.icon.png`]]);
+
+  // With no costume, or one the export cannot settle, the form is still left out.
+  for (const costume of [[], null, ['Fall 2022', 'Fall 2023']]) {
+    expect(drawn('cp', { costume }).map(([, sprite]) => sprite)).toEqual([`${ICON_BASE}pm710.icon.png`]);
+  }
+});
+
 test('a group of many species draws none of them', () => {
   const species = (fields: readonly GroupField[]) => groupsOf(ROWS, fields, 'recent').map(oneSpecies);
 

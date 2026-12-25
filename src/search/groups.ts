@@ -312,14 +312,17 @@ export const oneSpecies = ({ rows: [first, ...rest] }: ResultsGroup) => rest.eve
  * shows what the group has in common. A group of Pikachu not grouped by shiny is drawn in its ordinary colours even
  * when a shiny one sorts first, one not grouped by costume wears none, and one not grouped by gender is drawn as the
  * male where the female looks different. One grouped by gender keeps a form that is the gender, as the female's of
- * Frillish is, since the whole group has it.
+ * Frillish is, since the whole group has it. One in a costume keeps the form wearing it, since some costumes are only
+ * drawn on a form, as Ponyta's of 2021 is on the Galarian one. So Pumpkaboo of several sizes are drawn in the first's.
  */
 export function sampleOf({ rows: [first] }: ResultsGroup, fields: readonly GroupField[]): Row {
   const has = (field: GroupField) => fields.includes(field);
+  const dressed = has('costume') && first.costume?.length === 1;
+  const gendered = has('gender') && first.form?.toLowerCase() === first.gender;
 
   return {
     ...first,
-    form: has('form') || (has('gender') && first.form?.toLowerCase() === first.gender) ? first.form : null,
+    form: has('form') || dressed || gendered ? first.form : null,
     costume: has('costume') ? first.costume : [],
     shiny: has('shiny') && first.shiny,
     gender: has('gender') ? first.gender : null,
