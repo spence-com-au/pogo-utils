@@ -197,8 +197,8 @@ const UNCOVERED: Cover = () => 0;
 
 /**
  * The colour of a tile's backdrop: the median of the strip along its top, which is clear of the icon and of the small
- * glyph in a category tile's corner. Along its foot where the top is covered, which is as clear on a form's tile, the
- * only kind read under a `cover`.
+ * glyph in a category tile's corner. Where a `cover` hides all of that strip, the one along the tile's foot is taken
+ * instead, which is as clear on a form's tile, the only kind read under a `cover`.
  */
 function backdropOf(image: Image, box: Box, cover = UNCOVERED): number[] {
   const step = Math.max(1, Math.round(box.width / 80));
