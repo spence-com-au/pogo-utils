@@ -2,15 +2,13 @@
  * What Send to phone offers and sends: every filter in the Filters panel that is not hidden, for the reader to pick
  * from, and each one picked as the string Copy would copy, named as the panel names it, and saved only where the game
  * does not already hold it. Some cannot be picked, and say why (`Unsendable`): one that searches for nothing, as All
- * Pokémon or a reference to it does, since the game's own empty search already finds every Pokémon; one Copy cannot
- * copy; and one `adb` cannot type, since the phone is typed into with `input text`, which passes `Flabébé` and
- * `Nidoran♀` to no keyboard.
+ * Pokémon or a reference to it does, since the game's own empty search already finds every Pokémon; and one Copy
+ * cannot copy.
  *
  * The game's side is a `Favourites`, which the phone's walk in `src/tools/search/saved.mts` answers and the demo phone
  * answers from memory, so nothing here loads the walk.
  */
 
-import { typeable, untypeable } from '../core/adb.mts';
 import type { Favourites } from '../tools/search/saved.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import { allFilters, filterKey, lookup, type OwnFilter } from './filters.js';
@@ -21,20 +19,17 @@ import { BUILT_IN_FILTERS } from './terms.js';
 /** One search to send: the string the game is to run, and the name its tile is to show. */
 export interface Outgoing {
   query: string;
-  name: string | null;
+  name: string;
 }
 
-/**
- * Why a filter cannot be sent: it searches for nothing, the game cannot run it, or the phone cannot type it, with the
- * `characters` of its search that it cannot.
- */
-export type Unsendable = { why: 'everything' | 'local' } | { why: 'untypeable'; characters: readonly string[] };
+/** Why a filter cannot be sent: it searches for nothing, or the game cannot run it. */
+export type Unsendable = 'everything' | 'local';
 
 /**
  * One filter Send to phone offers: its `filterKey`, which the pick is stored by, its name as the panel shows it, and
  * its search, or why the game cannot take it.
  */
-export type Offer = { key: string; label: string } & ({ search: Outgoing } | ({ search: null } & Unsendable));
+export type Offer = { key: string; label: string } & ({ search: Outgoing } | { search: null; why: Unsendable });
 
 /**
  * Where one search of a send stands: not reached yet, held by the game already, being saved, saved, or its save threw,
@@ -76,13 +71,7 @@ export function offers(own: readonly OwnFilter[], hidden: readonly string[], ord
       return { ...offer, search: null, why: 'local' };
     }
 
-    const characters = untypeable(composed.query);
-
-    if (characters.length > 0) {
-      return { ...offer, search: null, why: 'untypeable', characters };
-    }
-
-    return { ...offer, search: { query: composed.query, name: typeable(filter.label) ? filter.label : null } };
+    return { ...offer, search: { query: composed.query, name: filter.label } };
   });
 }
 

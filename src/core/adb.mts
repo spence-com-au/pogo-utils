@@ -31,15 +31,12 @@ export const NO_ANSWER = `no answer after ${TIMEOUT_MS / 1000}s; is the phone st
 export const GAME_PACKAGE = 'com.nianticlabs.pokemongo';
 
 /**
- * The characters `type` would refuse this for, each once: all but a space and the ones a storage search is made of —
- * `<` and `>` among them for the type-effectiveness searches, and `.` for Mr. Mime. `type` single-quotes the text, so
- * none of those reaches the shell as anything but itself; a `'` would end the quote, and is refused with the rest.
+ * Whether `type` would send this rather than refuse it: a space, and the characters a storage search is made of — `<`
+ * and `>` among them for the type-effectiveness searches, and `.` for Mr. Mime. `type` single-quotes the text, so none
+ * of them reaches the shell as anything but itself; a `'` would end the quote, and is refused with the rest. Text with
+ * any other character goes into a box by `writeText` in `src/tools/adb/views.mts`.
  */
-export const untypeable = (text: string) =>
-  [...new Set(text)].filter((character) => !/^[\w &,!@#*+<>.-]$/.test(character));
-
-/** Whether `type` would send this rather than refuse it. */
-export const typeable = (text: string) => untypeable(text).length === 0;
+export const typeable = (text: string) => /^[\w &,!@#*+<>.-]*$/.test(text);
 
 /**
  * Whether `launch` would start this rather than refuse it: an Android package name, dot-separated segments that each

@@ -52,17 +52,17 @@ test('a hidden filter is not offered, built-in or the reader’s own', () => {
   expect(offers([own('Gone', 'xxs', true)], EVERY_BUILT_IN)).toEqual([]);
 });
 
-test('a filter Copy cannot copy, or adb cannot type, is offered with no search, and a name adb cannot type is left off', () => {
+test('a filter Copy cannot copy is offered with no search, and one no keyboard writes goes as it is, name and all', () => {
   const offered = offers(
     [own('Local', 'iv(44-)'), own('Fairy babies', 'flabébé'), own('Nidoran ♀', 'shiny'), own('Percent', 'Zog%')],
     EVERY_BUILT_IN,
   );
 
   expect(offered).toEqual([
-    { key: ownKey('Fairy babies'), label: 'Fairy babies', search: null, why: 'untypeable', characters: ['é'] },
+    { key: ownKey('Fairy babies'), label: 'Fairy babies', search: { query: 'flabébé', name: 'Fairy babies' } },
     { key: ownKey('Local'), label: 'Local', search: null, why: 'local' },
-    { key: ownKey('Nidoran ♀'), label: 'Nidoran ♀', search: { query: 'shiny', name: null } },
-    { key: ownKey('Percent'), label: 'Percent', search: null, why: 'untypeable', characters: ['%'] },
+    { key: ownKey('Nidoran ♀'), label: 'Nidoran ♀', search: { query: 'shiny', name: 'Nidoran ♀' } },
+    { key: ownKey('Percent'), label: 'Percent', search: { query: 'Zog%', name: 'Percent' } },
   ]);
 });
 
@@ -104,8 +104,8 @@ test('a search the game holds is compared as Copy would write it', () => {
 });
 
 /** A game holding `held`, which records what it is asked to save. */
-function game(held: string[]): Favourites & { saved: [string, string | null][] } {
-  const saved: [string, string | null][] = [];
+function game(held: string[]): Favourites & { saved: [string, string][] } {
+  const saved: [string, string][] = [];
 
   return {
     saved,
@@ -124,18 +124,18 @@ test('only what the game does not hold is saved, compared as Copy would write it
   const phone = game(held);
   const searches = [
     { query: 'shiny & 4*', name: 'Shiny hundos' },
-    { query: 'xxl', name: null },
+    { query: 'xxl', name: 'Big' },
     { query: 'xxl ', name: 'Big again' },
   ];
 
   expect(await sendSearches(phone, searches)).toEqual({ added: 1, already: 2, cancelled: false });
-  expect(phone.saved).toEqual([['xxl', null]]);
+  expect(phone.saved).toEqual([['xxl', 'Big']]);
   expect(await sendSearches(phone, searches)).toEqual({ added: 0, already: 3, cancelled: false });
 });
 
 test('a send past the 12 favourites the game keeps saves none of them, says how many fit and which the game holds', async () => {
   const held = Array.from({ length: 10 }, (_, at) => `${at + 1}*`);
-  const searches = ['1*', 'xxl', 'xxs', 'shiny'].map((query) => ({ query, name: null }));
+  const searches = ['1*', 'xxl', 'xxs', 'shiny'].map((query) => ({ query, name: query }));
   const phone = game(held);
   const told: string[] = [];
 
@@ -157,7 +157,7 @@ test('a send past the 12 favourites the game keeps saves none of them, says how 
 });
 
 test('a send of more than the game keeps, which no removal makes room for, says to pick fewer', async () => {
-  const searches = Array.from({ length: 13 }, (_, at) => ({ query: `cp${1000 + at}-`, name: null }));
+  const searches = Array.from({ length: 13 }, (_, at) => ({ query: `cp${1000 + at}-`, name: `${at}` }));
 
   await expect(sendSearches(game(['shiny']), searches)).rejects.toThrow(
     'the game keeps 12 favourite searches and holds 1, so it has room for 11 of these 13 and nothing was sent. ' +
@@ -167,7 +167,7 @@ test('a send of more than the game keeps, which no removal makes room for, says 
 
 test('progress says which the game holds once read, then each save as it starts and ends', async () => {
   const told: string[] = [];
-  const searches = ['xxl', 'shiny', 'xxs'].map((query) => ({ query, name: null }));
+  const searches = ['xxl', 'shiny', 'xxs'].map((query) => ({ query, name: query }));
 
   await sendSearches(game(['shiny']), searches, { progress: (states) => told.push(states.join(' ')) });
 
@@ -185,16 +185,16 @@ test('a save that throws ends as failed, so the send does not look still under w
   const held = game([]);
   const phone = {
     ...held,
-    save: (query: string, name: string | null) =>
+    save: (query: string, name: string) =>
       query === 'b' ? Promise.reject(new Error('The shell timed out')) : held.save(query, name),
   };
 
-  const searches = ['a', 'b', 'c'].map((query) => ({ query, name: null }));
+  const searches = ['a', 'b', 'c'].map((query) => ({ query, name: query }));
   const sending = sendSearches(phone, searches, { progress: (states) => told.push(states.join(' ')) });
 
   await expect(sending).rejects.toThrow('The shell timed out');
   expect(told.at(-1)).toBe('added failed waiting');
-  expect(held.saved).toEqual([['a', null]]);
+  expect(held.saved).toEqual([['a', 'a']]);
 });
 
 test('a cancel pressed during a save lets that save finish and starts no other', async () => {
@@ -202,17 +202,17 @@ test('a cancel pressed during a save lets that save finish and starts no other',
   const held = game([]);
   const phone = {
     ...held,
-    save: async (query: string, name: string | null) => {
+    save: async (query: string, name: string) => {
       controller.abort();
       await held.save(query, name);
     },
   };
 
-  const searches = ['a', 'b', 'c'].map((query) => ({ query, name: null }));
+  const searches = ['a', 'b', 'c'].map((query) => ({ query, name: query }));
   const sent = await sendSearches(phone, searches, { signal: controller.signal });
 
   expect(sent).toEqual({ added: 1, already: 0, cancelled: true });
-  expect(held.saved).toEqual([['a', null]]);
+  expect(held.saved).toEqual([['a', 'a']]);
 });
 
 test('a cancel pressed while the favourites are read sends nothing and says it was cancelled', async () => {
@@ -228,7 +228,7 @@ test('a cancel pressed while the favourites are read sends nothing and says it w
     },
   };
 
-  const sent = await sendSearches(phone, [{ query: 'xxl', name: null }], { signal: controller.signal });
+  const sent = await sendSearches(phone, [{ query: 'xxl', name: 'Big' }], { signal: controller.signal });
 
   expect(sent).toEqual({ added: 0, already: 0, cancelled: true });
   expect(held.saved).toEqual([]);
