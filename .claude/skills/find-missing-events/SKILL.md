@@ -67,9 +67,9 @@ usually states how long it runs, while a Community Day can only name its one wee
 `datePublished`, which dates the press release and is routinely months out in either direction.
 
 An event with no end names only its start, so once it has begun its dates read as those of one that is over. An article
-that says there is none, as `no set end date`, `moving forward` or `during park hours`, is therefore listed whatever
-dates it names, below the dated ones. Read it for whether the event is still on, since nothing takes it off this list
-but an entry. One that says nothing of its end is still filtered out.
+that says there is none, as `no set end date` or `during park hours`, is therefore listed whatever dates it names, below
+the dated ones. Read it for whether the event is still on, since nothing takes it off this list but an entry. One that
+says nothing of its end is still filtered out.
 
 **"Undated, but naming something we hold"** is the correction list, and it exists because the date filter has one blind
 spot it cannot close: an article that _changes_ an event gives no new date. "The event will be rescheduled to a later

@@ -145,7 +145,7 @@ export function latestDateNamed(text: string) {
 
 // The ways these announcements have said that an event has no end: "This stamp rally has no set end date", "available
 // moving forward with no planned end date at this time" and, of a theme park's, "during park hours daily".
-const NO_END_PATTERN = /\bno (?:\w+ )?end date\b|\bmoving forward\b|\bduring park hours\b/iu;
+const NO_END_PATTERN = /\bno (?:\w+ )?end date\b|\bduring park hours\b/iu;
 
 /** Whether the text says that what it announces has no end. One that merely gives none is not caught. */
 export const saysNoEnd = (text: string) => NO_END_PATTERN.test(text);
