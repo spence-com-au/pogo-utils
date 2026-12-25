@@ -20,6 +20,7 @@ import {
   fromHash,
   howToWrite,
   isPage,
+  lastQuery,
   pageOf,
   pushQuery,
   readFragment,
@@ -260,6 +261,27 @@ test('a query pushed over another leaves that one for Back, and what the page wr
   pushQuery('search', '');
   expect(location.hash).toBe('#/search?q=A1_Npikachu');
   expect(entries).toHaveLength(2);
+});
+
+test('a page is remembered at the last query it was at, and no other page is given it', () => {
+  const { location } = browse(toHash('search'));
+
+  replaceQuery('search', 'q=A1_Tshiny');
+  location.hash = toHash('pokedex', 'q=pika');
+  readFragment();
+
+  // A species opened over the list, whose query is written another way.
+  writeQuery('pokedex', 'q=pika&n=25', (query) => query.includes('n='));
+
+  expect(lastQuery('search')).toBe('q=A1_Tshiny');
+  expect(lastQuery('pokedex')).toBe('q=pika&n=25');
+  expect(lastQuery('battle')).toBe('');
+
+  // The tab of the page already open, which the shell hears of and a page need not write anything after.
+  location.hash = toHash('pokedex');
+  readFragment();
+  expect(lastQuery('pokedex')).toBe('');
+  expect(lastQuery('search')).toBe('q=A1_Tshiny');
 });
 
 test('a page writing its query leaves what its history entry holds alone', () => {

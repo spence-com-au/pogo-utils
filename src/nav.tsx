@@ -10,12 +10,14 @@ import { useEffect, useRef } from 'preact/hooks';
 import { showIn } from './dom.js';
 import { Notices } from './notices.js';
 import { Phone } from './phone.js';
-import { PAGES, toHash, type Page } from './router.js';
+import { lastQuery, PAGES, toHash, type Page } from './router.js';
 import { Settings } from './settings.js';
 
 /**
- * A tab links the page's bare fragment, so clicking one opens that page in its default state rather than carrying the
- * query across. Nothing else would make sense: a `q` typed into the Pokédex filter means nothing on the Map.
+ * The open page's tab links its bare fragment, so clicking it puts that page back in its default state. Any other links
+ * the page as the reader last left it on this visit, so looking at another page does not lose the search built on this
+ * one. The query is only ever the page's own: a `q` typed into the Pokédex filter means nothing on the Map. A link here
+ * is worked out as the open page changes, which is when the one left has written its last.
  *
  * `aria-current` is derived from which page is open, which is what it is for — a reader on a screen reader is told
  * which tab they are on, and the stylesheet draws the same fact from the same attribute rather than from a second
@@ -42,7 +44,7 @@ export function Nav({ current, retry }: { current: Page; retry: (() => void) | u
           <a
             key={name}
             class="tab"
-            href={toHash(name)}
+            href={toHash(name, name === current ? '' : lastQuery(name))}
             title={label}
             aria-current={name === current ? 'page' : undefined}
             onClick={name === current ? retry : undefined}

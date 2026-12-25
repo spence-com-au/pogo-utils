@@ -100,8 +100,25 @@ export const arriveBeside = (last: Arrival, hash: string, opened: boolean): Arri
  */
 let known: string | undefined;
 
+/**
+ * The query each page was last at, for its tab to go back to. Kept in memory rather than in storage, where two browser
+ * tabs would write over each other's.
+ */
+const lastQueries = new Map<Page, string>();
+
+/** The query `page` was last at since the document loaded, or an empty one where it has not been opened. */
+export const lastQuery = (page: Page) => lastQueries.get(page) ?? '';
+
 /** The fragment in the address bar, read by the shell for the page it is about to show. */
-export const readFragment = () => (known = location.hash);
+export function readFragment() {
+  known = location.hash;
+
+  const { page, query } = fromHash(known);
+
+  lastQueries.set(page, query);
+
+  return known;
+}
 
 /** Whether the current history entry is one `writeQuery` or `addOpened` added, which is marked in its state. */
 export const isOpened = () => (history.state as { opened?: unknown } | null)?.opened === true;
