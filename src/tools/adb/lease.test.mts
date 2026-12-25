@@ -246,7 +246,7 @@ test.each([
   },
 );
 
-test('fails where no adb is on the PATH besides the wrapper', async () => {
+test('says to install adb, and nothing more, where none is on the PATH besides the wrapper', async () => {
   const { code, stderr } = await promisify(execFile)(process.execPath, [SCRIPT, 'adb', 'shell', 'true'], {
     env: { ...env(), PATH: dirname(WRAPPER) },
   }).then(
@@ -254,8 +254,10 @@ test('fails where no adb is on the PATH besides the wrapper', async () => {
     (error: { code: number; stderr: string }) => error,
   );
 
-  expect(code).not.toBe(0);
-  expect(stderr).toContain('no adb on the PATH besides the lease wrappers');
+  expect(code).toBe(1);
+  expect(stderr).toBe(
+    "adb: there is no adb on the PATH for bin/adb to run; install Android's platform tools and put adb on PATH\n",
+  );
 });
 
 test('leases each phone apart', async () => {

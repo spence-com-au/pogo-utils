@@ -211,7 +211,7 @@ const executable = (path: string) => {
  * The `adb` the wrapper stands in front of: the first on the PATH in no checkout's `bin/`, which is told by the lease
  * script beside it. Passing over this checkout's alone would not do: a session started from another's Bash command
  * inherits that checkout's `bin/` behind its own, and each wrapper would take the other for the real `adb` and run it,
- * for ever.
+ * for ever. Where there is none, says so and exits.
  */
 function realAdb(): string {
   const adb = (process.env.PATH ?? '')
@@ -221,7 +221,10 @@ function realAdb(): string {
     .find(executable);
 
   if (!adb) {
-    throw new Error('adb: no adb on the PATH besides the lease wrappers');
+    console.error(
+      "adb: there is no adb on the PATH for bin/adb to run; install Android's platform tools and put adb on PATH",
+    );
+    process.exit(1);
   }
 
   return adb;
