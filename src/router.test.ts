@@ -71,6 +71,15 @@ test('a fragment naming no page lands home with nothing carried over from it', (
   }
 });
 
+test('a page name typed with a capital letter or a slash at the end names its page, and keeps its query', () => {
+  const query = 'q=A1_Tshiny';
+
+  for (const name of ['Search', 'SEARCH', 'search/', 'Search/']) {
+    expect(fromHash(`#/${name}`), name).toEqual({ page: 'search', query: '' });
+    expect(fromHash(`#/${name}?${query}`), name).toEqual({ page: 'search', query });
+  }
+});
+
 test('a page with no state of its own is addressed without a trailing question mark', () => {
   // Not cosmetic: the tab bar links `toHash(name)` and the browser shows the result, so a stray `?` is in every URL a
   // reader copies out of the address bar after clicking a tab.
