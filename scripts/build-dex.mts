@@ -67,9 +67,9 @@ async function build() {
     const work = mkdtempSync(join(tmpdir(), 'build-dex-'));
 
     try {
-      // Java 8's class files, which join strings without the `invokedynamic` later releases use and D8 would rewrite;
-      // `-Xlint:-options` hushes the JDK's warning that 8 is old.
-      jdk('javac', ['--release', '8', '-Xlint:-options', '-d', work, source]);
+      // Java 8's class files, which join strings without the `invokedynamic` later releases use and D8 would rewrite.
+      // Any warning fails the build, as `javac` is all that lints the Java, bar `options`, which warns that 8 is old.
+      jdk('javac', ['--release', '8', '-Xlint:all,-options', '-Werror', '-d', work, source]);
 
       // Android 8 and later, well short of any phone a battle has been played on.
       const d8 = ['-cp', jar, 'com.android.tools.r8.D8', '--release', '--min-api', '26'];
