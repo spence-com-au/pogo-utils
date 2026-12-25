@@ -887,7 +887,41 @@ export function judging({ rows, data, now }: Collection) {
     return (asTag(written) && taggedAs(written, row)) || term(id, row);
   }
 
+  // What answers for each text read before as a name and nothing else, which keeps whether it starts each species and
+  // nickname: a list of a hundred names is asked about every Pokémon in the export, and finding that out folds both.
+  const names = new Map<string, (row: Row) => Answer>();
+
+  function naming(text: string) {
+    const species = reaching(text)?.species;
+    const answers = new Map<string, boolean>();
+
+    const begins = (name: string) => {
+      let answer = answers.get(name);
+
+      if (answer === undefined) {
+        answer = starts(name, text);
+        answers.set(name, answer);
+      }
+
+      return answer;
+    };
+
+    // The start of a species' name or a nickname, or the whole of a tag's, where `#` completes one. The export names
+    // every tag, so a tag only ever adds a yes.
+    return (row: Row): Answer =>
+      (species?.has(numberOf(row)) ?? (row.species !== null && begins(row.species))) ||
+      (row.nickname !== null && begins(row.nickname)) ||
+      (row.tags.length > 0 && taggedAs(text, row)) ||
+      (row.species === null ? null : false);
+  }
+
   function byName(text: string, row: Row): Answer {
+    const named = names.get(text);
+
+    if (named !== undefined) {
+      return named(row);
+    }
+
     if (text.startsWith('+')) {
       // `+<name>` picks out a family — every form in an evolutionary line shares one, so `+eevee` finds Eevee and
       // every Eeveelution — and the game reads a prefix as the name itself: `+char` the three species the `+` on
@@ -990,15 +1024,12 @@ export function judging({ rows, data, now }: Collection) {
       return (row.nickname ?? '').toLowerCase().startsWith(text.toLowerCase()) || taggedAs(text, row);
     }
 
-    // The start of a species' name or a nickname, or the whole of a tag's, where `#` completes one. The export names
-    // every tag, so a tag only ever adds a yes.
-    const species = reaching(text)?.species;
-    const named =
-      (species?.has(numberOf(row)) ?? (row.species !== null && starts(row.species, text))) ||
-      (row.nickname !== null && starts(row.nickname, text)) ||
-      taggedAs(text, row);
+    // What a text is read as goes by the text alone, so one that gets here for one Pokémon does for them all.
+    const answers = naming(text);
 
-    return named || (row.species === null ? null : false);
+    names.set(text, answers);
+
+    return answers(row);
   }
 
   function leaf(node: Leaf, row: Row): Answer {
