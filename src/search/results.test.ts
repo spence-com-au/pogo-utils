@@ -12,6 +12,9 @@ import type { Row } from '../tools/inventory/snapshot.mts';
 import { cloudsOver, forgetStoredSort, resultsOf, shownName, sorted, sprites, STORED_SORT_KEY } from './results.js';
 import { expect, test } from 'vitest';
 
+/** The names the grid shows for these Pokémon. */
+const shown = (rows: readonly Row[]) => rows.map((row) => shownName(row));
+
 /** A typed search's results, by the names the grid shows. */
 function results(query: string, rows: readonly Row[] = ROWS) {
   const found = resultsOf(treeOf(query), rows, judge);
@@ -23,14 +26,14 @@ function results(query: string, rows: readonly Row[] = ROWS) {
   const { matches, unknown, hiddenPower } = found;
 
   return {
-    matches: matches.map(shownName),
-    unknown: unknown.map(shownName),
-    hiddenPower: hiddenPower.map(shownName),
+    matches: shown(matches),
+    unknown: shown(unknown),
+    hiddenPower: shown(hiddenPower),
   };
 }
 
 /** The fixture's names in a sort written as a link writes it, `number,shiny,-cp`. */
-const names = (sort: string) => sorted(ROWS, keys(sort)).map(shownName);
+const names = (sort: string) => shown(sorted(ROWS, keys(sort)));
 
 test('a match is drawn as one and the rest not, where the search settles every Pokémon', () => {
   expect(results('shiny')).toEqual({ matches: ['Alolan Marowak'], unknown: [], hiddenPower: [] });
@@ -68,7 +71,7 @@ test('a Pokémon with a move the game data does not know is set aside the same w
   const fresh = { ...holding(byForm('PikachuNormal'), 'Quick Attack', 99999), nickname: 'Fresh' };
   const found = resultsOf(treeOf('@special'), [...ROWS, fresh], judge);
 
-  expect('unknown' in found && found.unknown.map(shownName)).toEqual(['Unknown', 'Fresh']);
+  expect('unknown' in found && shown(found.unknown)).toEqual(['Unknown', 'Fresh']);
 });
 
 /** A Pokémon with a Hidden Power, beside two whose moves the export gives the types of. */
@@ -198,6 +201,25 @@ test("the card's name works in the form the game leaves to the sprite", () => {
   // Non-regional forms bracket after the species, so an Unown letter and a Deoxys mode each name themselves.
   expect(shownName(stub({ nickname: null, species: 'Unown', form: 'R' }))).toBe('Unown (R)');
   expect(shownName(stub({ nickname: null, species: 'Deoxys', form: 'Attack' }))).toBe('Deoxys (Attack)');
+
+  // By its form title, where the game master's own name is a code, and only on the species it is a code for.
+  expect(
+    [
+      { species: 'Zacian', form: 'Hero' },
+      { species: 'Palafin', form: 'Hero' },
+      { species: 'Lugia', form: 'S' },
+      { species: 'Raikou', form: 'S' },
+      { species: 'Unown', form: 'Question Mark' },
+      { species: 'Spinda', form: '04' },
+    ].map((fields) => shownName(stub({ nickname: null, ...fields }))),
+  ).toEqual([
+    'Zacian (Hero of Many Battles)',
+    'Palafin (Hero)',
+    'Lugia (Apex)',
+    'Raikou (S)',
+    'Unown (?)',
+    'Spinda (Pattern 5)',
+  ]);
 
   // No form at all is the species alone.
   expect(shownName(stub({ nickname: null, species: 'Pikachu', form: null }))).toBe('Pikachu');

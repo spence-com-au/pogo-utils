@@ -8,6 +8,7 @@
  */
 
 import { MAX_LEVEL } from '../core/game-master.mts';
+import { formTitle } from '../pokemon/forms.js';
 import { fold } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
 
@@ -150,9 +151,12 @@ export function among(
   return hits === 0 ? false : hits === names.length ? true : null;
 }
 
-/** Whether a needle is in a form's name, or with `exact` is the whole of it, in any of the form's spellings. */
-export const inForm = (needle: string, form: string | null, exact = false) =>
-  among(needle, form === null ? [] : [spellingsOf(form)], exact);
+/**
+ * Whether a needle is in a form's name, or with `exact` is the whole of it, in any of the form's spellings or its form
+ * title. The game master's own name goes on finding it for a search saved before the titles were shown.
+ */
+export const inForm = (needle: string, species: string, form: string | null, exact = false) =>
+  among(needle, form === null ? [] : [[formTitle(species, form), ...spellingsOf(form)]], exact);
 
 /**
  * `N`, `N-M`, `N-` and `-M` are the game's own spelling of a span, and `N..M`, `N..` and `..M` the one the dates have

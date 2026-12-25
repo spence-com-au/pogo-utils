@@ -404,10 +404,12 @@ fetched once the box opens, and `ball(…)` every ball; nicknames, tags and even
 query narrows them where it asks for a species, a form, a costume, a family or a dex number, so `pikachu & costume(` is
 offered Pikachu's costumes; a part the game master cannot answer, such as `shiny`, narrows nothing. A costume is offered
 by its title from [`src/search/costumes.ts`](src/search/costumes.ts), as `Clone` for the game master's `Copy 2019`,
-which is what the results show too, and `costume(…)` finds it by either name. An event is offered by the game's own key
-for it with its underscores as spaces, as in `community day snivy event name`, since the game's English names cover only
-the older events. An atom with nothing to offer, such as `iv(…)`, says what goes there instead. An empty atom is not
-refused while the caret is still between its brackets, so taking an atom's row leaves time to type its value.
+which is what the results show too, and `costume(…)` finds it by either name. A form is offered by its title from
+[`src/pokemon/forms.ts`](src/pokemon/forms.ts) in the same way, as `Hero of Many Battles` for Zacian's `Hero`. An event
+is offered by the game's own key for it with its underscores as spaces, as in `community day snivy event name`, since
+the game's English names cover only the older events. An atom with nothing to offer, such as `iv(…)`, says what goes
+there instead. An empty atom is not refused while the caret is still between its brackets, so taking an atom's row
+leaves time to type its value.
 
 The `?` beside Copy and Save opens **How to write a search**, [`src/pages/search-help.tsx`](src/pages/search-help.tsx):
 the operators, the spans, the `+ @ # < >` marks and what a bare word matches, then every atom in `ATOMS` with its

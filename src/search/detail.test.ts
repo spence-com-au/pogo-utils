@@ -261,4 +261,10 @@ test('tells a screen reader what the card shows, the marks included', () => {
   // Neither a species the game data does not know nor a costume it cannot settle on is guessed at.
   expect(cardLabel({ ...row(1), nickname: 'Sparky', species: null }, [])).toBe('Sparky, CP 764, Favourite');
   expect(cardLabel({ ...row(1), costume: ['Jan 2020', 'Party Hat'] }, [])).toBe('Pikachu, CP 764, Favourite');
+
+  // A form shown as a mark is said in words, or Unown's `!` and `?` would sound alike.
+  const unown = { ...row(1), species: 'Unown', form: 'Question Mark' };
+
+  expect(cardLabel(unown, [])).toBe('Unown (Question Mark), CP 764, Favourite');
+  expect(cardLabel({ ...unown, nickname: 'Why' }, [])).toBe('Why, Unown (Question Mark), CP 764, Favourite');
 });

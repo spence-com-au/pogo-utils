@@ -126,6 +126,50 @@ test('a form is worked into the name beside the species, and is a word of its ow
   ]);
 });
 
+test('two forms the game master gives one name are a group each, where they are shown by two', () => {
+  const formed = (index: number, species: string | null, form: string | null): Row => ({
+    ...row(1),
+    index,
+    species,
+    form,
+  });
+
+  const rows = [
+    formed(100, 'Lugia', 'S'),
+    formed(101, 'Unown', 'S'),
+    formed(102, 'Raikou', 'S'),
+    formed(103, 'Zacian', 'Hero'),
+    formed(104, 'Zamazenta', 'Hero'),
+    formed(105, 'Palafin', 'Hero'),
+
+    // Unown's `?` is not the group of what the export cannot settle.
+    formed(106, 'Unown', 'Question Mark'),
+    formed(107, null, null),
+  ];
+
+  expect(groupsOf(rows, ['form'], 'name').map(card)).toEqual([
+    'Apex ×1',
+    'Hero ×1',
+    'Hero of Many Battles ×2',
+    '? ×1',
+    'S ×2',
+    'Unknown form ×1',
+  ]);
+});
+
+test('a screen reader is told the words for a form shown as a mark', () => {
+  const unown = { ...row(1), species: 'Unown', form: 'Exclamation Point' };
+
+  expect(labelOf(unown, ['form'])).toEqual([{ text: '!', spoken: 'Exclamation Point' }]);
+  expect(labelOf(unown, ['species', 'form'])).toEqual([{ text: 'Unown (!)', spoken: 'Unown (Exclamation Point)' }]);
+});
+
+test("Name puts Spinda's patterns in the order of their numbers", () => {
+  const patterns = ['09', '00', '01'].map((form, at): Row => ({ ...row(1), index: 100 + at, species: 'Spinda', form }));
+
+  expect(groupsOf(patterns, ['form'], 'name').map(card)).toEqual(['Pattern 1 ×1', 'Pattern 2 ×1', 'Pattern 10 ×1']);
+});
+
 test('each field is read off the Pokémon in the words the card can hold', () => {
   expect(named(['species', 'shiny', 'gender', 'size', 'alignment', 'lucky'], row(2))).toBe('Marowak · Shiny · ♀ · XL');
   expect(named(['species', 'shiny', 'gender', 'size', 'alignment', 'lucky'], row(5))).toBe(

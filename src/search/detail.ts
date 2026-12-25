@@ -12,6 +12,7 @@
 
 import type { IVs } from '../core/game-master.mts';
 import type { Origin, Row, Slot } from '../tools/inventory/snapshot.mts';
+import { formWords } from '../pokemon/forms.js';
 import { toHash } from '../router.js';
 import { costumeTitle } from './costumes.js';
 import { eventTitle } from './events.js';
@@ -246,8 +247,8 @@ export const pokedexLink = (dex: number) => toHash('pokedex', `n=${dex}`);
  */
 export const cardLabel = (row: Row, marks: readonly string[]) =>
   [
-    shownName(row),
-    ...(row.nickname !== null && row.species !== null ? [withForm(row.species, row.form)] : []),
+    shownName(row, formWords),
+    ...(row.nickname !== null && row.species !== null ? [withForm(row.species, row.form, formWords)] : []),
     ...(row.costume?.length === 1 ? row.costume.map(costumeTitle) : []),
     `CP ${row.cp}`,
     ...(row.lucky ? ['Lucky'] : []),

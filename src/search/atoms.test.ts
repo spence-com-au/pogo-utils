@@ -381,6 +381,47 @@ test('a regional form with more to its name is found by its region said either w
   expect(judged('form', '"paldean"', aqua)).toBe(false);
 });
 
+test('a form the game master names by a code is found by that name and by its title, whole or in part', () => {
+  const formed = (species: string, form: string) => ({ ...byForm('MarowakAlola'), species, form });
+
+  const zacian = formed('Zacian', 'Hero');
+  const palafin = formed('Palafin', 'Hero');
+
+  // A search saved before the titles were shown is written with the game master's name.
+  for (const value of ['hero', '"hero"', 'Hero']) {
+    expect([value, judged('form', value, zacian), judged('form', value, palafin)]).toEqual([value, true, true]);
+  }
+
+  for (const value of ['hero of many battles', '"Hero of Many Battles"', 'many']) {
+    expect([value, judged('form', value, zacian), judged('form', value, palafin)]).toEqual([value, true, false]);
+  }
+
+  const found = (value: string, species: string, form: string) => judged('form', value, formed(species, form));
+
+  expect([found('two-segment', 'Dudunsparce', 'Two'), found('two', 'Dudunsparce', 'Two')]).toEqual([true, true]);
+  expect([found('50%', 'Zygarde', 'Fifty Percent'), found('fifty percent', 'Zygarde', 'Fifty Percent')]).toEqual([
+    true,
+    true,
+  ]);
+  expect([found('"50%"', 'Zygarde', 'Fifty Percent'), found('"50%"', 'Zygarde', 'Complete Fifty Percent')]).toEqual([
+    true,
+    false,
+  ]);
+  expect([found('apex', 'Lugia', 'S'), found('"s"', 'Lugia', 'S'), found('apex', 'Raikou', 'S')]).toEqual([
+    true,
+    true,
+    false,
+  ]);
+  expect([found('question mark', 'Unown', 'Question Mark'), found('?', 'Unown', 'Question Mark')]).toEqual([
+    true,
+    true,
+  ]);
+  expect([found('exclamation', 'Unown', 'Exclamation Point'), found('?', 'Unown', 'Exclamation Point')]).toEqual([
+    true,
+    false,
+  ]);
+});
+
 test('an ordinary form is no to every form, and an unresolved species is unsure', () => {
   // The ordinary form has no name of its own, so nothing is in it; a Pokémon the game master could not resolve has no
   // form the export can say either way about.

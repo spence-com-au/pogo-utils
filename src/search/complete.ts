@@ -25,6 +25,7 @@ import { costumeSpellings, costumeTitle } from './costumes.js';
 import { among, atomValue, folded, inForm, sameValue, starts, text as textNeedle } from './kinds.js';
 import { eventTitle } from './events.js';
 import { referredViews, type Views } from './filters.js';
+import { formWords, otherNamesOf } from '../pokemon/forms.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
 import { PUNCTUATION, read, words, type Read } from './parse.js';
@@ -533,22 +534,27 @@ function distinct(names: readonly string[]) {
   return [...counts.values()];
 }
 
+/** Alphabetical order, with a number in a name counted as one: Spinda's `Pattern 2` before its `Pattern 10`. */
+const { compare: alphabetically } = new Intl.Collator(undefined, { numeric: true });
+
 /** The names on the rows, the one on the most rows first. */
 const tally = (names: readonly string[]) =>
   distinct(names)
-    .sort((one, other) => other.count - one.count || one.name.localeCompare(other.name))
+    .sort((one, other) => other.count - one.count || alphabetically(one.name, other.name))
     .map(({ name }) => name);
 
 /** The names in alphabetical order. */
 const alphabetical = (names: readonly string[]) =>
   distinct(names)
     .map(({ name }) => name)
-    .sort((one, other) => one.localeCompare(other));
+    .sort(alphabetically);
 
 /** What an export holds for the atoms that look for a name. */
 export const ownedBy = (rows: readonly Row[]): Owned => ({
   costume: tally(rows.flatMap((row) => (row.costume ?? []).map(costumeTitle))),
-  form: tally(rows.flatMap((row) => (row.form === null ? [] : [row.form]))),
+  form: tally(
+    rows.flatMap(({ species, form }) => (species === null || form === null ? [] : [formWords(species, form)])),
+  ),
   nickname: tally(rows.flatMap((row) => (row.nickname ? [row.nickname] : []))),
   tag: tally(rows.flatMap((row) => row.tags)),
 
@@ -711,7 +717,7 @@ function allowing(rest: Node, guises: readonly Guise[]) {
       case 'species':
         return among(needle(), [guise.species], exact !== null);
       case 'form':
-        return inForm(needle(), guise.form, exact !== null);
+        return inForm(needle(), guise.species, guise.form, exact !== null);
       case 'costume':
         return among(needle(), guise.costume === null ? [] : [costumeSpellings(guise.costume)], exact !== null);
 
@@ -761,7 +767,7 @@ export function possible(data: GameData | null, rest: Node | null = null): Owned
 
   return {
     costume: alphabetical(kept.flatMap(({ costume }) => (costume === null ? [] : [costumeTitle(costume)]))),
-    form: alphabetical(kept.flatMap(({ form }) => form ?? [])),
+    form: alphabetical(kept.flatMap((guise) => (guise.form === null ? [] : [formWords(guise.species, guise.form)]))),
     ball: distinct(Object.values(BALLS)).map(({ name }) => name),
     background: alphabetical(Object.values(data?.backgroundNames ?? {})),
     ...(species.length < distinct(every.map((guise) => guise.species)).length && { species }),
@@ -805,7 +811,8 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
 function findingAmong(atom: string, names: readonly string[]) {
   const byStart = BY_START.has(atom);
   const folds = byStart || atom === 'event' ? fold : folded;
-  const all = names.map((name) => ({ name, texts: (atom === 'form' ? spellingsOf(name) : [name]).map(folds) }));
+  const spellings = (name: string) => (atom === 'form' ? [...spellingsOf(name), ...otherNamesOf(name)] : [name]);
+  const all = names.map((name) => ({ name, texts: spellings(name).map(folds) }));
 
   // What two names or more fold to. Not nothing, as names of signs alone are compared as typed.
   const shared = new Set<string>();
