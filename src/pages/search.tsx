@@ -27,7 +27,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useCopy } from '../copy.js';
 import { usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
-import { replaceQuery } from '../router.js';
+import { pushQuery, replaceQuery } from '../router.js';
 import { unquoted } from '../search/atoms.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
 import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
@@ -153,6 +153,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const outputRef = useRef<HTMLElement>(null);
   const [helping, setHelping] = useState(false);
 
+  /** The fragment of the last filter pressed, which the box still holds until the reader changes the search. */
+  const pressedRef = useRef<string | null>(null);
+
   usePinned(outputRef);
 
   const read = current(state, known);
@@ -277,9 +280,20 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    *
    * A filter spreading past what a search box takes, as one in a list restored from elsewhere can, is laid out all the
    * same, as `arrived` lays out a link, so the refusal says why the box is empty.
+   *
+   * The search replaced is left for Back to return to. Not one that is only the last filter pressed, which can be
+   * pressed again: a reader trying one filter after another goes back past them all at once.
    */
   function arrange(tree: Node, view?: View, text = '') {
-    setState((was) => settled({ ...was, ...view, tree: laidOut(tree) }));
+    const arranged = settled({ ...state, ...view, tree: laidOut(tree) });
+    const next = toFragment(arranged);
+
+    if (root.parts.length > 0 && mine !== pressedRef.current && mine !== next) {
+      pushQuery('search', next);
+    }
+
+    pressedRef.current = next;
+    setState(arranged);
     bounds.dropTyped();
     bounds.dropHeld();
     typing.setRaw(text);

@@ -433,7 +433,8 @@ export function useTypeahead({
    * A typed query put in the box in place of whatever was there, once the reader stops typing or leaves the box.
    * Replacing rather than merging, because a reader writing a whole search means that search. `replaceQuery` is
    * `replaceState` (`router.js`), so the link in the address bar follows along and the browser's Back button leaves the
-   * page rather than stepping back through every query.
+   * page rather than stepping back through every query. Only a press that throws the search away adds an entry to go
+   * back to (`pushQuery`).
    *
    * **Not on every keystroke**, because nearly every keystroke is a query half written: `(pika` is a refusal. Said as
    * each key landed, the refusal was under the box from the first character a reader typed, telling them off for a
