@@ -289,8 +289,8 @@ export const CATEGORIES: readonly Category[] = [
         leftToGame: 'Needs the Mega Energy to evolve it now, which the export does not carry.',
         help: 'Needs enough Mega Energy to evolve now, which the page cannot check.',
       },
-      { id: 'dynamax', term: 'dynamax', label: 'Can Dynamax', help: 'Leaves out Gigantamax.' },
-      { id: 'gigantamax', term: 'gigantamax', label: 'Can Gigantamax' },
+      { id: 'dynamax', term: 'dynamax', label: 'Can Dynamax', aliases: ['dmax'], help: 'Leaves out Gigantamax.' },
+      { id: 'gigantamax', term: 'gigantamax', label: 'Can Gigantamax', aliases: ['gmax'] },
     ],
   },
   {
@@ -306,7 +306,7 @@ export const CATEGORIES: readonly Category[] = [
       { id: 'star1', term: '1*', label: '1 ★' },
       { id: 'star2', term: '2*', label: '2 ★' },
       { id: 'star3', term: '3*', label: '3 ★' },
-      { id: 'star4', term: '4*', label: '4 ★' },
+      { id: 'star4', term: '4*', label: '4 ★', aliases: ['hundo', 'perfect'] },
     ],
   },
   {
