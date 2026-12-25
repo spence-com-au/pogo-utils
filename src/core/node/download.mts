@@ -67,8 +67,8 @@ const ICON_INDEX =
   'https://api.github.com/repos/PokeMiners/pogo_assets/git/trees/master:' + encodeURIComponent(ICON_DIR);
 
 /**
- * Where that listing is cached, derived from `ICON_DIR` rather than written down beside it. `cached` keys on the file
- * name and a week's grace alone, so a fixed name across a change of directory answers the new URL with the old
+ * Where that listing is cached, derived from `ICON_DIR` rather than written down beside it. `cachedAs` keys on the
+ * file name and a week's grace alone, so a fixed name across a change of directory answers the new URL with the old
  * directory's listing until the week is out.
  *
  * Exported for `seedCache` in `test-cache.mts`, which seeds a cache to keep the tests off the network: a name
@@ -119,7 +119,7 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Where the downloads are kept between runs, under the working directory and resolved against it once, as the module
- * loads. Absolute because a relative one spins a core forever once the working directory is deleted: `cached`'s
+ * loads. Absolute because a relative one spins a core forever once the working directory is deleted: `cachedAs`'s
  * recursive `mkdirSync` retries a relative path's `ENOENT` without end on Node 24, which Node fixed in 26.11.0 and has
  * not backported ([nodejs/node#66268](https://github.com/nodejs/node/issues/66268)). Resolved here, a directory already
  * gone throws `ENOENT` from `process.cwd()` before anything starts, and one deleted later is made again.
@@ -141,8 +141,7 @@ async function listingOf(
   try {
     // Refused rather than read: a truncated listing is the stale directory's failure by another route — every name it
     // carries resolves, and the ones it dropped go unread with nothing to say so. Thrown from the decode so `cachedAs`
-    // drops the copy, which kept would answer for the week. Headroom under the tree endpoint's 7 MB limit is not a
-    // guard.
+    // never keeps it, which would answer for the week. Headroom under the tree endpoint's 7 MB limit is not a guard.
     const listing = await cachedAs(dir, file, url, refresh, (bytes) => {
       const parsed = JSON.parse(String(bytes)) as { tree?: { path: string }[]; truncated?: boolean };
 
@@ -253,14 +252,14 @@ function authorised(url: string): Record<string, string> {
  * `fetchOk`, with the token where `authorised` has one for `url`. GitHub answers 401 to one that has expired or been
  * revoked, though the listings are public and it answers with none, so a refused token is named and left out.
  */
-async function fetchAuthorised(url: string): Promise<Response> {
+async function fetchAuthorised(url: string, signal: AbortSignal): Promise<Response> {
   const headers = authorised(url);
-  const response = await fetch(url, { headers });
+  const response = await fetch(url, { headers, signal });
 
   if (response.status === 401 && headers.Authorization) {
     console.error(`  ${url}: GitHub refused GITHUB_TOKEN, which may have expired; asking again without it`);
 
-    return fetchOk(url);
+    return fetchOk(url, { signal });
   }
 
   if (!response.ok) {
@@ -270,11 +269,40 @@ async function fetchAuthorised(url: string): Promise<Response> {
   return response;
 }
 
-/** What `cached` says of a file it has no copy of from this week. */
+/** The longest a download may go with nothing arriving, where `fetch` alone would wait five minutes. */
+const QUIET = 30_000;
+
+/**
+ * What `url` holds, given up on once nothing has arrived for `QUIET`. The wait starts again with each piece rather than
+ * covering the whole, as `AbortSignal.timeout` would: the game master is 19 MB, minutes on a slow line that is still
+ * bringing it.
+ */
+async function download(url: string): Promise<Buffer> {
+  const quiet = new AbortController();
+  const timer = setTimeout(() => quiet.abort(new Error(`nothing arrived for ${QUIET / 1000} seconds`)), QUIET);
+
+  try {
+    const response = await fetchAuthorised(url, quiet.signal);
+    const pieces: Uint8Array[] = [];
+
+    timer.refresh();
+
+    for await (const piece of response.body ?? []) {
+      pieces.push(piece);
+      timer.refresh();
+    }
+
+    return Buffer.concat(pieces);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** What `cachedAs` says of a file it has no copy of from this week. */
 export interface Telling {
   downloading(url: string): void;
 
-  /** It could not be downloaded, for `reason`, so the copy from before is read. */
+  /** It could not be downloaded, or what came could not be read, for `reason`, so the copy from before is read. */
   stale(url: string, reason: string): void;
 }
 
@@ -291,20 +319,38 @@ const LINES: Telling = {
 };
 
 /**
- * A download kept under `dir` for a week, or the copy from before where the network fails. Throws where there is
- * neither.
+ * A download read into whatever it holds by `decode` and kept under `dir` for a week, or the copy from before where a
+ * new one cannot be had. Throws where there is neither, with the URL named whichever step failed: a caller relays a
+ * failure as a two-space continuation rather than a crash, and a message naming nothing says neither which of the three
+ * files nor which icon went unread.
+ *
+ * Decoded before it takes the copy's place, because `response.ok` passes a 200 carrying an error page in place of JSON
+ * or a PNG, and the copy may be the only good one there is.
  */
-export async function cached(
+export async function cachedAs<T>(
   dir: string,
   file: string,
   url: string,
   refresh: boolean,
+  decode: (bytes: Buffer) => T,
   telling = LINES,
-): Promise<Buffer> {
+): Promise<T> {
   const path = join(dir, file);
 
+  // A copy that will not decode is dropped, this being the only place that knows it is no good: kept, it would be read
+  // back for the rest of the week.
+  const kept = () => {
+    try {
+      return decode(readFileSync(path));
+    } catch (error) {
+      rmSync(path, { force: true });
+
+      throw new Error(`${url}: ${messageOf(error)}`, { cause: error });
+    }
+  };
+
   if (!refresh && existsSync(path) && Date.now() - statSync(path).mtimeMs < WEEK) {
-    return readFileSync(path);
+    return kept();
   }
 
   // Ungated, because the week's grace above already gates it: this line is reached only where the copy is missing or
@@ -313,19 +359,19 @@ export async function cached(
   telling.downloading(url);
 
   let bytes: Buffer;
+  let read: T;
 
   try {
     // `fetch` rejects rather than answering when there is no network at all, which is the case a stale copy is most
     // wanted for, so the fallback has to cover a throw as well as a status: `fetchAuthorised` makes the status one too.
-    const response = await fetchAuthorised(url);
-
-    bytes = Buffer.from(await response.arrayBuffer());
+    bytes = await download(url);
+    read = decode(bytes);
   } catch (error) {
     const reason = messageOf(error);
 
     if (existsSync(path)) {
       telling.stale(url, reason);
-      return readFileSync(path);
+      return kept();
     }
 
     throw new Error(`${url}: ${reason}`, { cause: error });
@@ -339,39 +385,7 @@ export async function cached(
   writeFileSync(partial, bytes);
   renameSync(partial, path);
 
-  return bytes;
-}
-
-/**
- * A download read into whatever it holds, with the URL named whichever step failed. `response.ok` passes a 200
- * carrying an error page in place of JSON or a PNG, so the bytes that will not decode are the ones already cached and
- * the download that fetched them is over.
- *
- * Named here rather than at the two callers, because they are the ones that cannot: each relays a failure as a
- * two-space continuation rather than a crash, and a message naming nothing says neither which of the three files nor
- * which icon went unread.
- *
- * The copy is dropped rather than kept, this being the only place that knows it is no good — `cached` would read it
- * back for the rest of the week, past its own `Downloading` line. Dropped whether it was downloaded here or read off
- * disk, bytes that do not decode being no more use on a second reading than a first.
- */
-export async function cachedAs<T>(
-  dir: string,
-  file: string,
-  url: string,
-  refresh: boolean,
-  decode: (bytes: Buffer) => T,
-  telling = LINES,
-): Promise<T> {
-  const bytes = await cached(dir, file, url, refresh, telling);
-
-  try {
-    return decode(bytes);
-  } catch (error) {
-    rmSync(join(dir, file), { force: true });
-
-    throw new Error(`${url}: ${said(error)}`, { cause: error });
-  }
+  return read;
 }
 
 async function cachedJson(dir: string, file: string, url: string, refresh: boolean): Promise<unknown> {
