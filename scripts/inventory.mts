@@ -61,8 +61,8 @@ import { PGSTATS, readExport, unreadExport } from '../src/tools/inventory/pgstat
 import { parseSnapshot, rowsOf } from '../src/tools/inventory/snapshot.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
 import { refuse, refuseBlankSerial, usageOf } from '../src/core/node/usage.mts';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { accessSync, constants, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 
 /**
@@ -251,6 +251,26 @@ function dexRange() {
 }
 
 /**
+ * The file the walk writes and the entries already in it, read ahead of the phone as the numbers above are. The file
+ * itself is left alone, though one that could not be written is refused.
+ */
+function dexRecord() {
+  const out = options.out ?? 'pokedex.jsonl';
+  const exists = existsSync(out);
+
+  accessSync(exists ? out : dirname(out), constants.W_OK);
+
+  const earlier: Entry[] = exists
+    ? contentsOf(out)
+        .toString()
+        .split('\n')
+        .flatMap((line, i) => (line ? [inFile(`${out} line ${i + 1}`, () => JSON.parse(line) as Entry)] : []))
+    : [];
+
+  return { out, earlier };
+}
+
+/**
  * Walks the Pokédex from `from` to `to` and writes a line for each species it reaches, then checks the whole record
  * against what the game counts. The file is rewritten as each line is read, each species read replacing its own line
  * and every other line left as it was, so a run cut short keeps what it read and leaves the rest of the record alone;
@@ -259,8 +279,12 @@ function dexRange() {
  *
  * `held` is the shell the touchscreen is made on, which the caller closes once the walk is over.
  */
-async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, config: Config) {
-  const out = options.out ?? 'pokedex.jsonl';
+async function dex(
+  held: Transport,
+  { from, to }: ReturnType<typeof dexRange>,
+  config: Config,
+  { out, earlier }: ReturnType<typeof dexRecord>,
+) {
   const device = new Device(adbCli(options.serial));
   await device.check();
   await usbOnly(options.serial);
@@ -298,12 +322,6 @@ async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, c
     say: console.error,
   });
 
-  const earlier: Entry[] = existsSync(out)
-    ? contentsOf(out)
-        .toString()
-        .split('\n')
-        .flatMap((line, i) => (line ? [inFile(`${out} line ${i + 1}`, () => JSON.parse(line) as Entry)] : []))
-    : [];
   const read = new Map<number, Entry>();
 
   // The record as far as the walk has got: each species read replaces its own line, and every other line stays as it
@@ -360,10 +378,11 @@ if (command === 'scan' || command === 'dex') {
     } else {
       const range = dexRange();
       const config = dexConfig();
+      const record = dexRecord();
       const held = adbHeld(options.serial);
 
       try {
-        await dex(held, range, config);
+        await dex(held, range, config, record);
       } finally {
         held.close();
       }

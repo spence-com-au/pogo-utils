@@ -162,6 +162,21 @@ test('to-dat recomputes each section count and sha256, so a hand-edited backup i
   );
 });
 
+test('a whole number too large for JavaScript keeps its digits both ways, and in the hash', async () => {
+  const items = '[{"id":1234567890123456789,"lat":1.5}]';
+  const json = `{"personal":{"sections":{"points":{"version":1,"items":${items}}}}}`;
+  const back = pgsdata(
+    ['to-json', '-'],
+    new Uint8Array(pgsdata(['to-dat', '-'], new TextEncoder().encode(json)).stdout),
+  );
+
+  expect(back.stderr.toString()).toBe('');
+  expect(back.stdout.toString()).toContain('"id": 1234567890123456789,');
+  expect(back.stdout.toString()).toContain(
+    await sectionHash({ version: 1, count: 1, items: [{ id: 1234567890123456789n, lat: 1.5 }] }),
+  );
+});
+
 test('to-dat passes through a section shape it does not recognise', async () => {
   // An empty sections map, and one whose section is a bare array rather than a {version, count, items, sha256} object,
   // both have to survive untouched: the rehash walks what it knows and hands the rest through.

@@ -107,7 +107,7 @@ async function unpack(backup: Uint8Array, password?: string): Promise<string> {
     throw error;
   }
 
-  return `${JSON.stringify(parsed(payload), null, 2)}\n`;
+  return `${written(parsed(payload), 2)}\n`;
 }
 
 /** The backup a JSON payload makes, refusing JSON that is not one's rather than sealing it without a word. */
@@ -118,10 +118,26 @@ async function pack(json: Uint8Array, password = DEFAULT_BACKUP_PASSWORD): Promi
     throw new Error('not the JSON of a PGSharp backup, which holds an object called `personal`');
   }
 
-  return encrypt(new TextEncoder().encode(JSON.stringify(await rehash(payload))), password);
+  return encrypt(new TextEncoder().encode(written(await rehash(payload))), password);
 }
 
-const parsed = (json: Uint8Array): unknown => JSON.parse(new TextDecoder().decode(json));
+/**
+ * What JSON says, with a whole number too large for a JavaScript number to hold as a `bigint`, which keeps every digit
+ * of it for `written`.
+ */
+const parsed = (json: Uint8Array): unknown =>
+  JSON.parse(new TextDecoder().decode(json), (_key, value: unknown, context?: { source: string }) =>
+    Number.isInteger(value) && !Number.isSafeInteger(value) && /^-?\d+$/.test(context?.source ?? '')
+      ? BigInt(context?.source ?? '')
+      : value,
+  );
+
+/** The JSON of what `parsed` answered, a `bigint` in it as the number it was read from. */
+const written = (value: unknown, indent?: number): string =>
+  JSON.stringify(value, (_key, held: unknown) => (typeof held === 'bigint' ? rawJSON(String(held)) : held), indent);
+
+/** `JSON.rawJSON`, which TypeScript's own library does not declare yet. */
+const { rawJSON } = JSON as unknown as { rawJSON: (text: string) => unknown };
 
 /** What a backup's JSON is known by: the site writes `personal` in every one, and `rehash` looks in it. */
 interface Payload {
