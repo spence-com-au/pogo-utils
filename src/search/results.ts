@@ -70,9 +70,10 @@ export const withForm = (species: string, form: string | null, naming = formTitl
 /**
  * The name the card shows: the nickname, else the species with its form worked in. The game shows the species alone —
  * an Alolan Rattata is `Rattata` there, as `species.ts` says — and leaves the form to the sprite, which here would
- * leave a reader telling two forms apart by their colours.
+ * leave a reader telling two forms apart by their colours. `naming` is what the form goes by, as in `withForm`.
  */
-export const shownName = (row: Row) => row.nickname ?? withForm(row.species ?? 'Unknown', row.form);
+export const shownName = (row: Row, naming = formTitle) =>
+  row.nickname ?? withForm(row.species ?? 'Unknown', row.form, naming);
 
 /**
  * The name the sort reads, which keeps a form-folded Pokémon under its species's own letter — `Alolan Marowak` sorts

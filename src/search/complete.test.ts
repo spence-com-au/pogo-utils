@@ -863,6 +863,7 @@ test('with no export open, an atom is offered what the game master has of what t
   expect(possibleAt('species(spinda) & form(|').slice(0, 3)).toEqual(['Pattern 1', 'Pattern 2', 'Pattern 3']);
   expect(possibleAt('form(two-segment) & species(|')).toEqual(['Dudunsparce']);
   expect(possibleAt('form("hero") & species(|')).toEqual(['Zacian', 'Zamazenta', 'Palafin']);
+
   expect(possibleAt('costume(halloween 2026) & species(sinistea) & form(|')).toEqual(['Antique', 'Phony']);
   expect(possibleAt('costume(halloween 2026 01) & species(sinistea) & form(|')).toEqual(['Antique', 'Phony']);
   expect(possibleAt('costume(spring 2026) & species(corsola) & form(|')).toEqual(['Galarian']);

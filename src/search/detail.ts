@@ -17,7 +17,7 @@ import { toHash } from '../router.js';
 import { costumeTitle } from './costumes.js';
 import { eventTitle } from './events.js';
 import { labelOf } from './groups.js';
-import { withForm } from './results.js';
+import { shownName, withForm } from './results.js';
 import { isLegacyMove } from './terms.js';
 
 /** One move as the card and the dialog list it, marked where `isLegacyMove` says it can no longer be learned. */
@@ -247,7 +247,7 @@ export const pokedexLink = (dex: number) => toHash('pokedex', `n=${dex}`);
  */
 export const cardLabel = (row: Row, marks: readonly string[]) =>
   [
-    row.nickname ?? withForm(row.species ?? 'Unknown', row.form, formWords),
+    shownName(row, formWords),
     ...(row.nickname !== null && row.species !== null ? [withForm(row.species, row.form, formWords)] : []),
     ...(row.costume?.length === 1 ? row.costume.map(costumeTitle) : []),
     `CP ${row.cp}`,
