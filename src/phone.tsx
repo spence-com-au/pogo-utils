@@ -164,7 +164,16 @@ function Yours({ held, lent, elsewhere }: { held: Held | null; lent: Held | null
         {reading ? (
           'Reading your Pokémon…'
         ) : status.state === 'failed' ? (
-          status.reason
+          <>
+            {/* The Pokémon read before are still the ones in use. */}
+            {landed !== null && (
+              <>
+                {landed}
+                <br />
+              </>
+            )}
+            {status.reason}
+          </>
         ) : landed !== null ? (
           <>
             {landed}
