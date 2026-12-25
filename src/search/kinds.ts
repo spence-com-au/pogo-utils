@@ -50,12 +50,33 @@ const BETWEEN_WORDS = /[\s&|,;:!()]+/u;
  */
 export const folded = (typed: string) => typed.split(BETWEEN_WORDS).map(fold).filter(Boolean).join(' ');
 
-/** A text value, as the needle it is matched by. One that folds to nothing would match every name, so it is refused. */
+/**
+ * A name as an atom's value can hold it, with the game's punctuation turned to spaces, which a name the export holds
+ * can carry — a nickname can be anything — and an atom refuses or would end at. A text value is matched with its
+ * punctuation and case folded away anyway, so `pvp: great` and `PvP Great` find the same Pokémon, which leaves the
+ * name's own capitals to keep: `ball(Premier Ball)` reads as the export spells it. A quote at either end is left off
+ * too, which matching folds away anyway, so `"Ace"` is not read as exact, and `"Ace` and `"Ace"` are one name.
+ */
+export const atomValue = (name: string) =>
+  name
+    .split(BETWEEN_WORDS)
+    .filter(Boolean)
+    .join(' ')
+    .replace(/^["“”]+|["“”]+$/gu, '')
+    .trim();
+
+/** What two names an atom would write alike share. */
+export const sameValue = (name: string) => atomValue(name).toLowerCase();
+
+/**
+ * A text value, as the needle it is matched by. One the fold leaves nothing of, such as `☆☆`, is kept as typed, for
+ * `among` to look for it so. One of brackets alone would still match every name, so it is refused.
+ */
 export function text(value: string): string {
-  const needle = folded(value);
+  const needle = folded(value) || sameValue(value);
 
   if (needle === '') {
-    throw new Error(`\`${value}\` has no letter or digit to look for`);
+    throw new Error(`\`${value}\` has nothing to look for`);
   }
 
   return needle;
@@ -65,8 +86,7 @@ text.help = 'Type part of a name between the brackets.';
 
 /**
  * A text value matched against the start of a name, as the game's `#keep` finds a tag called `Keepers`. Handed on as
- * typed, for `starts` to fold as it folds a typed `#keep`, so a value the fold leaves nothing of, such as an emoji, is
- * compared as typed rather than refused as `text` refuses it.
+ * typed, for `starts` to fold as it folds a typed `#keep`.
  */
 export function prefix(value: string): string {
   return value;
@@ -101,6 +121,9 @@ export function same(name: string, typed: string) {
  * the export does not settle which one it is, so this is yes when every one holds the needle, no when none does and
  * unsure when only some do. No names at all is no, and null is a row that cannot say. A name with more than one
  * spelling is the list of them, and holds the needle when any of them does.
+ *
+ * A needle of nothing but signs, such as `☆☆`, is looked for in a name as an atom would write it: folded, the needle
+ * would be part of every name.
  */
 export function among(
   needle: string,
@@ -111,8 +134,17 @@ export function among(
     return null;
   }
 
-  // A whole name is compared as `same` compares one, without its spaces: the Search box writes `Bob&Al` as `Bob Al`.
-  const holding = (name: string) => (exact ? same(name, needle) : folded(name).includes(needle));
+  const signs = fold(needle) === '';
+
+  const holding = (name: string) => {
+    if (signs) {
+      return exact ? sameValue(name) === needle : sameValue(name).includes(needle);
+    }
+
+    // A whole name is compared as `same` compares one, without its spaces: the Search box writes `Bob&Al` as `Bob Al`.
+    return exact ? same(name, needle) : folded(name).includes(needle);
+  };
+
   const hits = names.filter((name) => [name].flat().some(holding)).length;
 
   return hits === 0 ? false : hits === names.length ? true : null;

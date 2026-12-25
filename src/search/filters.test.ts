@@ -518,11 +518,11 @@ test('a filter true of everything for a blank pill in an any matches nothing rul
 });
 
 test('a name the box cannot read inside filter(…) is one saving refuses, and every built-in can be read', () => {
-  for (const name of ['Nundo', 'Safe to transfer', 'Raid 5★', ' Rare ']) {
+  for (const name of ['Nundo', 'Safe to transfer', 'Raid 5★', ' Rare ', '⭐']) {
     expect(referable(name), name).toBe(true);
   }
 
-  for (const name of ['⭐', 'Raid: 5★', 'Best :)', 'a, b', 'x & y', '!rare']) {
+  for (const name of ['Raid: 5★', 'Best :)', 'a, b', 'x & y', '!rare']) {
     expect(referable(name), name).toBe(false);
   }
 
@@ -533,6 +533,10 @@ test('names of symbols alone are told apart, though they fold to nothing', () =>
   expect(sameName('🔥', '⭐')).toBe(false);
   expect(sameName('⭐', ' ⭐ ')).toBe(true);
   expect(withOwnFilter([own('🔥', 'shiny')], own('⭐', 'lucky')).map(({ label }) => label)).toEqual(['🔥', '⭐']);
+
+  storeOwnFilters([own('🔥', 'shiny'), own('⭐', 'lucky')]);
+
+  expect(copied('filter(⭐)')).toBe('lucky');
 });
 
 test('a blank pill in a filter does not stop it being ruled out', () => {

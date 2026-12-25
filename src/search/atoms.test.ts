@@ -159,8 +159,8 @@ test('an empty or blank value is a parse error', () => {
 });
 
 test('a text value with nothing to look for is a parse error', () => {
-  // A value that folds to nothing would be a substring of every name, which is no search at all.
-  expect(refusedFor('costume(-)')).toMatch(/`-` has no letter or digit/);
+  // Brackets are written as spaces, so these alone would be a substring of every name, which is no search at all.
+  expect(refusedFor('costume(())')).toBe('`()` has nothing to look for');
 });
 
 test('an unclosed `(` is a parse error named after the atom', () => {
@@ -401,6 +401,14 @@ test('the nickname judge finds the text anywhere in a nickname, and a Pokémon w
   expect(judged('nickname', 'pvp', nicknamed)).toBe(true);
   expect(judged('nickname', 'great  pvp', nicknamed)).toBe(true);
   expect(judged('nickname', 'ultra', nicknamed)).toBe(false);
+
+  // Signs alone are looked for as typed, so they find the nickname holding them and not every nickname.
+  const starred = { ...nicknamed, nickname: 'Great ☆☆' };
+
+  expect(judged('nickname', '☆☆', starred)).toBe(true);
+  expect(judged('nickname', '☆☆', nicknamed)).toBe(false);
+  expect(judged('nickname', '"☆☆"', starred)).toBe(false);
+  expect(judged('nickname', '"☆☆"', { ...nicknamed, nickname: '☆☆' })).toBe(true);
 
   // The species is not looked at: a Dragonite with no nickname is no to `nickname(dragon)`.
   const plain = byForm('DragoniteNormal');
@@ -968,6 +976,10 @@ test('`event(…)` takes any one of several events, and a Pokémon caught at non
   // A Pokémon with no event is no, whether the export lists none or leaves the field out, as it does on the Unown.
   expect(judged('event', 'gofest', atEvents())).toBe(false);
   expect(judged('event', 'gofest', byForm('UnownR'))).toBe(false);
+
+  // Signs alone find only a key holding them.
+  expect(judged('event', '_', both)).toBe(true);
+  expect(judged('event', '☆', both)).toBe(false);
 });
 
 test('`event(…)` answers every Pokémon in the export yes or no', () => {
@@ -987,7 +999,6 @@ test('`event(…)` answers every Pokémon in the export yes or no', () => {
 
 test('`event(…)` refuses a value it cannot look for as the query is read', () => {
   expect(refusedFor('event()')).toBe('`event(…)` needs a value between its brackets');
-  expect(refusedFor('event(_)')).toBe('`_` has no letter or digit to look for');
   expect(refusedFor('event(gofest,safari)')).toBe('`event(…)` takes one value. Try `event(gofest),event(safari)`');
 });
 
@@ -1049,7 +1060,6 @@ test('`ball(…)` answers every Pokémon in the export yes or no', () => {
 
 test('`ball(…)` refuses a value it cannot look for as the query is read', () => {
   expect(refusedFor('ball()')).toBe('`ball(…)` needs a value between its brackets');
-  expect(refusedFor('ball(-)')).toBe('`-` has no letter or digit to look for');
   expect(refusedFor('ball(great,ultra)')).toBe('`ball(…)` takes one value. Try `ball(great),ball(ultra)`');
 });
 

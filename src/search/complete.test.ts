@@ -1682,6 +1682,28 @@ test.each(Object.keys(PUNCTUATION))('the row for a nickname with `%s` between tw
   expect(tree !== null && ROWS[0] && JUDGE(tree, { ...ROWS[0], nickname })).toBe('yes');
 });
 
+test('every row for a name of nothing but signs finds it, and one in quotes finds it alone', () => {
+  const names = ['☆☆', '☆☆☆', '☂&☂', '"~"', '~~', 'Plain Jane'];
+  const rows = everyAt('nickname(|', { nickname: names });
+
+  const finds = (value: string) => {
+    const { tree, error } = read(`nickname(${value}`);
+
+    return error ?? names.filter((nickname) => tree && ROWS[0] && JUDGE(tree, { ...ROWS[0], nickname }) === 'yes');
+  };
+
+  expect(rows.map((row) => [row.label, finds(row.writes)])).toEqual([
+    ['☆☆', ['☆☆', '☆☆☆']],
+    ['Only "☆☆"', ['☆☆']],
+    ['☆☆☆', ['☆☆☆']],
+    ['☂&☂', ['☂&☂']],
+    ['"~"', ['"~"', '~~']],
+    ['Only ""~""', ['"~"']],
+    ['~~', ['~~']],
+    ['Plain Jane', ['Plain Jane']],
+  ]);
+});
+
 test('two nicknames that differ only by a quote at their end are one name in an export', () => {
   const blank = { costume: null, form: null, tags: [], events: [], ball: null, backgroundName: null };
   const owned = ownedBy(

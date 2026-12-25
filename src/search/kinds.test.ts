@@ -36,7 +36,12 @@ test('a text value is folded to its needle with one space between its words', ()
   expect(text('Alóla')).toBe('alola');
   expect(text("Pa'u")).toBe('pau');
   expect(text('Hey!Yo')).toBe('hey yo');
-  expect(refusal(text, '-')).toBe('`-` has no letter or digit to look for');
+});
+
+test('a text value of nothing but signs is looked for as typed, and one of nothing but brackets is refused', () => {
+  expect(text('☆☆')).toBe('☆☆');
+  expect(text('☆ (☂)')).toBe('☆ ☂');
+  expect(refusal(text, '()')).toBe('`()` has nothing to look for');
 });
 
 test('a needle is among a row’s names by all of them, none of them or only some', () => {
@@ -52,6 +57,12 @@ test('a needle is among a row’s names by all of them, none of them or only som
   expect(among('copy', [['Clone', 'Copy 2019'], 'Holiday 2016'])).toBe(null);
   expect(among('clone', [['Clone', 'Copy 2019']], true)).toBe(true);
   expect(among('copy', [['Clone', 'Copy 2019']], true)).toBe(false);
+
+  // Signs alone are looked for as typed, where folded they would be part of every name.
+  expect(among('☆', ['Ace ☆☆'])).toBe(true);
+  expect(among('☆', ['Ace'])).toBe(false);
+  expect(among('☆ ☂', ['☆&☂'], true)).toBe(true);
+  expect(among('☆', ['☆☆'], true)).toBe(false);
 
   // A row that cannot say is unsure, however it is asked.
   expect(among('anything', null)).toBe(null);
