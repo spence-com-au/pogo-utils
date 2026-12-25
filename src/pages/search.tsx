@@ -153,7 +153,11 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const outputRef = useRef<HTMLElement>(null);
   const [helping, setHelping] = useState(false);
 
-  /** The fragment of the last filter pressed, which the box still holds until the reader changes the search. */
+  /**
+   * The fragment of the last filter pressed, which the box still holds until the reader changes the search. Lost as
+   * Back or Forward builds the page again, so a filter pressed after that adds an entry: one more Back, and no search
+   * lost. Not read back from the address, which a link may have brought rather than a press.
+   */
   const pressedRef = useRef<string | null>(null);
 
   /** What brings the start of the results back, while the reader has scrolled past it. */
