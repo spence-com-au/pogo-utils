@@ -115,6 +115,26 @@ export function stepByArrow(event: KeyboardEvent, step: (by: number) => void) {
 }
 
 /**
+ * Scrolls `strip`, where it scrolls sideways, as far as it takes to have all of the item matching `selector` in view.
+ * By the strip's own `scrollLeft` rather than `scrollIntoView`, which would scroll the page too.
+ */
+export function showIn(strip: HTMLElement | null, selector: string) {
+  const item = strip?.querySelector<HTMLElement>(selector);
+
+  if (!strip || !item) {
+    return;
+  }
+
+  const left = item.offsetLeft - strip.offsetLeft;
+
+  if (left < strip.scrollLeft) {
+    strip.scrollLeft = left;
+  } else if (left + item.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+    strip.scrollLeft = left + item.offsetWidth - strip.clientWidth;
+  }
+}
+
+/**
  * An element, optionally with a class and some text. An empty `className` is skipped where an empty `text` is not, so
  * `el('span', null, '')` is a classless empty span rather than one reading `null`.
  */

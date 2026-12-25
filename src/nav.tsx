@@ -7,6 +7,7 @@
 
 import { useEffect, useRef } from 'preact/hooks';
 
+import { showIn } from './dom.js';
 import { Notices } from './notices.js';
 import { Phone } from './phone.js';
 import { PAGES, toHash, type Page } from './router.js';
@@ -28,23 +29,10 @@ export function Nav({ current, retry }: { current: Page; retry: (() => void) | u
 
   /**
    * Bring the open tab into view where the tabs scroll, as on a narrow phone, so the one marked current is never the
-   * one scrolled off the end. The bar's own `scrollLeft` rather than `scrollIntoView`, which would scroll the page too.
+   * one scrolled off the end.
    */
   useEffect(() => {
-    const bar = nav.current;
-    const tab = bar?.querySelector<HTMLElement>('[aria-current="page"]');
-
-    if (!bar || !tab) {
-      return;
-    }
-
-    const left = tab.offsetLeft - bar.offsetLeft;
-
-    if (left < bar.scrollLeft) {
-      bar.scrollLeft = left;
-    } else if (left + tab.offsetWidth > bar.scrollLeft + bar.clientWidth) {
-      bar.scrollLeft = left + tab.offsetWidth - bar.clientWidth;
-    }
+    showIn(nav.current, '[aria-current="page"]');
   }, [current]);
 
   return (
