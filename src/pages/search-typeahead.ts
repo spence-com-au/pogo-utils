@@ -265,6 +265,9 @@ export function useTypeahead({
   /** What holds the box as text until a press that leaves it has clicked (`watchPresses`). */
   const afterPressRef = useRef<ReturnType<typeof watchPresses>>((change) => change());
 
+  /** What the last press went down on. */
+  const pressedRef = useRef<EventTarget | null>(null);
+
   /** The last time the box was left, or null once it is typed in again, which calls off its turning back to pills. */
   const leftRef = useRef<object | null>(null);
 
@@ -332,6 +335,14 @@ export function useTypeahead({
     const leaving = new AbortController();
 
     afterPressRef.current = watchPresses(document, leaving.signal, roundBox);
+
+    document.addEventListener(
+      'pointerdown',
+      ({ target }) => {
+        pressedRef.current = target;
+      },
+      { capture: true, signal: leaving.signal },
+    );
 
     return () => leaving.abort();
   }, []);
@@ -541,7 +552,9 @@ export function useTypeahead({
     const mine = {};
     const listed = offered.length > 0;
     const unread = idleRef.current !== null;
-    const pressing = onCard(event.relatedTarget);
+
+    // Safari does not focus a button that is pressed, so there the event names nothing the focus went to.
+    const pressing = onCard(event.relatedTarget ?? pressedRef.current);
 
     const read = () => {
       if (unread) {
