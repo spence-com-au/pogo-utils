@@ -8,9 +8,10 @@
  *
  *   pnpm shot [ROUTE] [OPTIONS]
  *     Shoot ROUTE, a fragment route such as `search` or `pokedex?q=pika`, at 1280 and at 390 wide, in en-AU and
- *     Sydney time. The branch's `dist/` is served for it and stopped after; `--before` shoots master where it is
- *     deployed instead. ROUTE is the Events page where it is left out. Each file is NAME-STATE-SIZE.png, as in
- *     `search-after-phone.png`, so a before and an after never write over each other. Prints each file's path.
+ *     Sydney time. The branch's `dist/` is served for it and stopped after, with a warning where a source file has
+ *     changed since the build; `--before` shoots master where it is deployed instead. ROUTE is the Events page where
+ *     it is left out. Each file is NAME-STATE-SIZE.png, as in `search-after-phone.png`, so a before and an after never
+ *     write over each other. Prints each file's path.
  *
  *     --before       shoot master at https://spence.com.au/pogo-utils/ rather than the local build
  *     --demo         hold the demo phone first, so the page has Your Pokémon to show and no real account
@@ -34,6 +35,7 @@
 
 import { said } from '../src/errors.ts';
 import { DEPLOYED, foldOf, LOCALE, plan, SIZES, ZONE, type Shot } from '../src/tools/shot/plan.mts';
+import { newerThanBuild } from '../src/tools/shot/stale.mts';
 import { usageOf } from '../src/core/node/usage.mts';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -260,6 +262,12 @@ async function run() {
 
   if (options.search !== undefined && !/^#?\/?search(\?|$)/.test(route)) {
     throw new Error('--search types into the Search box, which only the search route has');
+  }
+
+  const newer = options.before ? undefined : newerThanBuild();
+
+  if (newer !== undefined) {
+    console.error(`${newer} has changed since the last build, so these shots may be out of date; run \`pnpm build\``);
   }
 
   const out = resolve(options.out);
