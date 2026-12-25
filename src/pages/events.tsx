@@ -1550,7 +1550,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           <a href="https://github.com/bigfoott/ScrapedDuck" target="_blank" rel="noopener">
             ScrapedDuck
           </a>
-          , plus some of our own. Times are in your timezone.{' '}
+          , plus some of our own.{' '}
           <button type="button" aria-haspopup="dialog" onClick={() => subscribeRef.current?.showModal()}>
             Subscribe in your calendar
           </button>
