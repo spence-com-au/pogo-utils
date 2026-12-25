@@ -66,6 +66,9 @@ import { Subscribe } from './events-subscribe.js';
 const TICK_MS = 60_000;
 const REFETCH_EVERY = 10;
 
+/** How long the Refresh button goes on saying that the events are up to date. */
+const REFRESHED_MS = 2000;
+
 /**
  * How near an event's start or end has to be for the card's label to read as urgent — the `soon` class. A day covers
  * the "today or tonight" window a reader would actually change their plans over.
@@ -261,6 +264,22 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * is by a fetch that fails — see `load`, which tolerates any one of the three sources going missing.
    */
   const [routeIndex, setRouteIndex] = useState<RouteIndex>({});
+
+  /**
+   * What the Refresh button says, which goes by its press alone: the page fetches the events by itself too, and a
+   * button nobody pressed should not change.
+   */
+  const [refreshing, setRefreshing] = useState<'Refresh' | 'Refreshing…' | 'Up to date'>('Refresh');
+
+  useEffect(() => {
+    if (refreshing !== 'Up to date') {
+      return;
+    }
+
+    const rest = setTimeout(() => setRefreshing('Refresh'), REFRESHED_MS);
+
+    return () => clearTimeout(rest);
+  }, [refreshing]);
 
   /** Recomputed every minute, which is what keeps the relative labels honest without anything else being redrawn. */
   const [now, setNow] = useState(() => new Date());
@@ -478,6 +497,13 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       pending.current = null;
       setUnlisted(true);
     }
+  }
+
+  /** Load the events again for a reader who asked. A load that missed a file leaves the count line to say so. */
+  async function refresh() {
+    setRefreshing('Refreshing…');
+    await load(store.refresh());
+    setRefreshing(store.complete ? 'Up to date' : 'Refresh');
   }
 
   // The fragment's `?event=` is read before the first fetch, so the arrival is applied as soon as there is a feed to
@@ -1444,8 +1470,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               replaceQuery('events', typed.trim() && `${new URLSearchParams({ q: typed.trim() })}`);
             }}
           />
-          <button type="button" onClick={() => void load(store.refresh())}>
-            Refresh
+          {/* Not disabled as it works, which would drop the focus. A second press gets the load already going. */}
+          <button type="button" class="refresh" onClick={() => void refresh()}>
+            {refreshing}
           </button>
           {/*
            * `aria-expanded` carries the state and the title says which way a click goes, so the label stays neutral in

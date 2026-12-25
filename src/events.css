@@ -210,6 +210,18 @@ body[data-page='events'] {
   }
 
   /**
+   * As wide as the longest thing it says, laid out under the words and never seen, so the search box beside it keeps
+   * its width as the words change.
+   */
+
+  .controls .refresh::after {
+    content: 'Refreshing…';
+    display: block;
+    height: 0;
+    visibility: hidden;
+  }
+
+  /**
    * The filter disclosure reads quieter than Refresh beside it — a border and transparent fill rather than the accent
    * one — on a row of its own at the foot of the panel.
    *
