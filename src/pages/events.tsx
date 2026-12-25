@@ -519,8 +519,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     }
   }, [calMonth]);
 
+  /** The types the chips draw as off and the tracks drop a row for: the stored set, less the ones unhidden for now. */
+  const hidden = new Set([...hiddenFor(prefs, view)].filter((eventType) => !unhidden.has(eventType)));
+
   /** What the reader picks in the pinned toolbar, which each draw a new list, opened at its start. */
-  const asked = JSON.stringify([view, search.trim(), reveals, [...hiddenFor(prefs, view)]]);
+  const asked = JSON.stringify([view, search.trim(), reveals, [...hidden]]);
   const lastAsked = useRef(asked);
 
   useLayoutEffect(() => {
@@ -710,9 +713,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   const types = [...labels].sort(([, a], [, b]) => byCodeUnit(a, b));
-
-  /** The types the chips draw as off and the tracks drop a row for: the stored set, less the ones unhidden for now. */
-  const hidden = new Set([...hiddenFor(prefs, view)].filter((eventType) => !unhidden.has(eventType)));
 
   const newly = newlyVisible().length;
 
