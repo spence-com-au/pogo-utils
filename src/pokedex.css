@@ -1366,7 +1366,7 @@ body[data-page='pokedex'] {
     }
 
     .dexhead .count {
-      padding-inline: 18px;
+      padding-inline: 15px;
       font-size: 20px;
     }
 
@@ -1454,7 +1454,7 @@ body[data-page='pokedex'] {
   /* The pill gives up some of its width on the narrowest phones, so "All regions" is drawn whole beside it. */
   @media (width <= 340px) {
     .dexhead .count {
-      padding-inline: 10px;
+      padding-inline: 8px;
       font-size: 18px;
     }
   }
