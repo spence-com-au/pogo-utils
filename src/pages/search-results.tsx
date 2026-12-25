@@ -1081,6 +1081,7 @@ export function Results({
   onFold,
   local,
   canCopy,
+  onPast,
   data,
   judge,
 }: {
@@ -1104,6 +1105,12 @@ export function Results({
   onSort: (sort: SortKey[]) => void;
   folded: boolean;
   onFold: () => void;
+
+  /**
+   * Told how to bring the results' heading back once it has gone up out of sight, and null once it is back, for the
+   * page to offer that where the reader can see it.
+   */
+  onPast: (back: (() => void) | null) => void;
 }) {
   const { rows, status, restoring, unread } = useInventory();
   const phone = usePhone();
@@ -1209,6 +1216,40 @@ export function Results({
       scrollBy({ top: top - covered });
     }
   }
+
+  /*
+   * Whether the heading is above what can be seen of the results. Looked at as the page scrolls rather than by an
+   * `IntersectionObserver`, whose margin would have to follow the height of the card pinned over them.
+   */
+  const headed = matches !== null && spriteOf !== null;
+
+  useEffect(() => {
+    const label = sectionRef.current?.querySelector('#resultsLabel');
+
+    if (!headed || !label) {
+      return;
+    }
+
+    const back = () => {
+      keepFocus('#resultsLabel button');
+      toStart();
+
+      // The browser may send the scroll event only after `keepFocus` has looked for a button that is gone.
+      look();
+    };
+
+    const look = () => onPast(label.getBoundingClientRect().bottom <= coveredBySearch() ? back : null);
+
+    look();
+    addEventListener('scroll', look, { passive: true });
+    addEventListener('resize', look);
+
+    return () => {
+      removeEventListener('scroll', look);
+      removeEventListener('resize', look);
+      onPast(null);
+    };
+  }, [headed]);
 
   // A new search opens at its first result. By the search and not what it finds, which the export being read again can
   // change under a reader part-way down.

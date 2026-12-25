@@ -210,6 +210,18 @@ body[data-page='events'] {
   }
 
   /**
+   * As wide as the longest thing it says, laid out under the words and never seen, so the search box beside it keeps
+   * its width as the words change.
+   */
+
+  .controls .refresh::after {
+    content: 'Refreshing…';
+    display: block;
+    height: 0;
+    visibility: hidden;
+  }
+
+  /**
    * The filter disclosure reads quieter than Refresh beside it — a border and transparent fill rather than the accent
    * one — on a row of its own at the foot of the panel.
    *
@@ -616,6 +628,28 @@ body[data-page='events'] {
 
   .card.dismissed .dismiss {
     opacity: 1;
+  }
+
+  /**
+   * What takes the place of a card just dismissed, with the way to undo that. On a phone, where it is all there is
+   * across the page, it is tall enough to cover where the × could be pressed, so that a second tap there lands on
+   * nothing rather than on the next card. Beside other cards the grid makes it as tall as they are.
+   */
+
+  .undo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 10px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .undo-row .undo {
+    font-size: inherit;
   }
 
   /**

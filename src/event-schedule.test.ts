@@ -6,6 +6,7 @@ import {
   bySoonestEnd,
   DAY_MS,
   layoutTracks,
+  listedIn,
   mergeEvents,
   nextMonthOf,
   overlaps,
@@ -26,6 +27,7 @@ import {
   type ParsedEvent,
   type TrackItem,
 } from './event-schedule.js';
+import { byCodeUnit } from './code-unit.js';
 import { testEveryZone } from './testing/zones.js';
 
 import type { FeedEvent } from './types.js';
@@ -308,29 +310,62 @@ describe('agendaOf', () => {
   });
 
   /**
-   * What runs right through today rides on it, the soonest to end first, leaving out the events listed elsewhere: one
-   * starting or ending today is an entry of the day, and one covering the month is under `allMonth`.
+   * What runs right through today rides on it, the soonest to end first and one with no end last, leaving out the
+   * events listed elsewhere: one starting or ending today is an entry of the day, and one covering the month is under
+   * `allMonth`.
    */
   test('today carries the events running through it', () => {
     const { days } = agenda(
       [
+        parsed({ eventID: 'open', start: at(2026, 7, 10) }),
         parsed({ eventID: 'later', start: at(2026, 9, 10), end: at(2026, 9, 28) }),
         parsed({ eventID: 'sooner', start: at(2026, 9, 15), end: at(2026, 9, 23) }),
         parsed({ eventID: 'season', start: at(2026, 6, 1), end: at(2026, 12, 1) }),
         parsed({ eventID: 'ends-today', start: at(2026, 9, 15), end: at(2026, 9, 21, 20) }),
         parsed({ eventID: 'starts-today', start: at(2026, 9, 21, 9), end: at(2026, 9, 22, 9) }),
+        parsed({ eventID: 'opens-today', start: at(2026, 9, 21, 10) }),
+        parsed({ eventID: 'opens-tomorrow', start: at(2026, 9, 22) }),
+        parsed({ eventID: 'closes', end: at(2026, 9, 28) }),
       ],
       at(2026, 9, 21, 12),
     );
 
     const today = days.find((day) => day.day.getDate() === 21);
 
-    expect(today?.running.map((ev) => ev.eventID)).toEqual(['sooner', 'later']);
+    expect(today?.running.map((ev) => ev.eventID)).toEqual(['sooner', 'later', 'open']);
     expect(entries(today?.entries ?? [])).toEqual([
       ['starts-today', 'start'],
+      ['opens-today', 'start'],
       ['ends-today', 'end'],
     ]);
     expect(days.filter((day) => day !== today).every((day) => day.running.length === 0)).toBe(true);
+  });
+
+  /** One that ends as a month begins finished the month before. */
+  test('a month lists each event that starts, ends or runs in it', () => {
+    const now = at(2026, 9, 21, 12);
+    const events = [
+      parsed({ eventID: 'open', start: at(2026, 7, 10) }),
+      parsed({ eventID: 'opens-later', start: at(2026, 11, 2) }),
+      parsed({ eventID: 'closes', end: at(2026, 10, 7) }),
+      parsed({ eventID: 'closes-at-midnight', end: at(2026, 10, 1) }),
+      parsed({ eventID: 'season', start: at(2026, 6, 1), end: at(2026, 12, 1) }),
+      parsed({ eventID: 'day', start: at(2026, 9, 3, 10), end: at(2026, 9, 3, 11) }),
+      parsed({ eventID: 'undated' }),
+    ];
+
+    const months = [7, 8, 9, 10, 11, 12].map((monthOfYear) =>
+      [...listedIn(events, at(2026, monthOfYear, 1), now)].map(({ eventID }) => eventID).sort(byCodeUnit),
+    );
+
+    expect(months).toEqual([
+      ['open', 'season'],
+      ['season'],
+      ['day', 'open', 'season'],
+      ['closes', 'season'],
+      ['opens-later', 'season'],
+      [],
+    ]);
   });
 });
 
@@ -351,7 +386,16 @@ test.for([
     parsed({ start: at(year, month, 20), end: at(year, month + 1, 10) }),
   );
 
-  expect(nextMonthOf([...events, parsed({ eventID: 'undated' })], at(2026, 12, 1))).toEqual(next);
+  expect(nextMonthOf([...events, parsed({ eventID: 'undated' })], at(2026, 12, 1), at(2026, 12, 15))).toEqual(next);
+});
+
+/** The two months the calendar lists it in: the one it started in, then the one holding today. */
+test('the next month of an event running with no end is the one it started in, then this one', () => {
+  const next = [9, 10, 11, 12].map((month) =>
+    nextMonthOf([parsed({ start: at(2026, 10, 20) })], at(2026, month, 1), at(2026, 12, 15)),
+  );
+
+  expect(next).toEqual([at(2026, 10, 1), at(2026, 12, 1), at(2026, 12, 1), null]);
 });
 
 /** An item whose bar holds its name, or whose name reaches on to `to`. */

@@ -22,6 +22,7 @@ import {
   bySoonestEnd,
   DAY_MS,
   layoutTracks,
+  listedIn,
   nextMonthOf,
   overlaps,
   relative,
@@ -65,6 +66,9 @@ import { Subscribe } from './events-subscribe.js';
  */
 const TICK_MS = 60_000;
 const REFETCH_EVERY = 10;
+
+/** How long the Refresh button goes on saying that the events are up to date. */
+const REFRESHED_MS = 2000;
 
 /**
  * How near an event's start or end has to be for the card's label to read as urgent — the `soon` class. A day covers
@@ -223,6 +227,9 @@ async function fetchRouteIndex(): Promise<RouteIndex> {
   return (await fetchOrCached(ENTRIES_BY_EVENT)).json();
 }
 
+/** What finds an event's place in the grid, whether its card is in it or the row left as that was dismissed. */
+const slotOf = ({ eventID }: ParsedEvent) => `[data-event="${CSS.escape(eventID)}"]`;
+
 /** The search a fragment carries, which is typed into the box as the page opens. */
 const searchIn = (fragment: string) => new URLSearchParams(fragment).get('q') ?? '';
 
@@ -261,6 +268,22 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * is by a fetch that fails — see `load`, which tolerates any one of the three sources going missing.
    */
   const [routeIndex, setRouteIndex] = useState<RouteIndex>({});
+
+  /**
+   * What the Refresh button says, which goes by its press alone: the page fetches the events by itself too, and a
+   * button nobody pressed should not change.
+   */
+  const [refreshing, setRefreshing] = useState<'Refresh' | 'Refreshing…' | 'Up to date'>('Refresh');
+
+  useEffect(() => {
+    if (refreshing !== 'Up to date') {
+      return;
+    }
+
+    const rest = setTimeout(() => setRefreshing('Refresh'), REFRESHED_MS);
+
+    return () => clearTimeout(rest);
+  }, [refreshing]);
 
   /** Recomputed every minute, which is what keeps the relative labels honest without anything else being redrawn. */
   const [now, setNow] = useState(() => new Date());
@@ -303,6 +326,13 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /** Whether the reader has narrowed the cards to the dismissed events, by pressing the summary's count of them. */
   const [onlyDismissed, setOnlyDismissed] = useState(false);
+
+  /**
+   * The IDs of the events dismissed since the reader last changed what the page shows, whose cards give their places to
+   * rows offering to undo that. All of them rather than the last alone, as a row that went at the next dismissal would
+   * move the cards after it up under the finger. Not saved, so a reload brings the cards alone.
+   */
+  const [undoable, setUndoable] = useState<ReadonlySet<string>>(new Set());
 
   /**
    * The month the calendar view is showing, or the current one until the reader steps off it. `showMonth` keeps it with
@@ -357,6 +387,16 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const isVisible = (ev: ParsedEvent) =>
     admits(ev, prefs, hiddenFor(prefs, view), filteringDismissed ? withDismissed : filter) && isNarrowedTo(ev);
+
+  /**
+   * Whether an event's card has its place taken by the row that offers to undo its dismissal. Not where the page shows
+   * it all the same, for the dismissed events being shown or for having been restored since from somewhere else.
+   */
+  const isUndoable = (ev: ParsedEvent) =>
+    undoable.has(ev.eventID) &&
+    !isVisible(ev) &&
+    admits(ev, prefs, hiddenFor(prefs, view), withDismissed) &&
+    isNarrowedTo(ev);
 
   /** Whether the reader has revealed the status bucket this event falls in. */
   const isRevealed = (ev: ParsedEvent) => isRevealedIn(ev, filter);
@@ -480,6 +520,13 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     }
   }
 
+  /** Load the events again for a reader who asked. A load that missed a file leaves the count line to say so. */
+  async function refresh() {
+    setRefreshing('Refreshing…');
+    await load(store.refresh());
+    setRefreshing(store.complete ? 'Up to date' : 'Refresh');
+  }
+
   // The fragment's `?event=` is read before the first fetch, so the arrival is applied as soon as there is a feed to
   // find the event in. A link followed from this page changes only the fragment, so this lands that too.
   useEffect(() => {
@@ -566,6 +613,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   useLayoutEffect(() => {
     if (asked !== lastAsked.current) {
       lastAsked.current = asked;
+      setUndoable(new Set());
       toStart();
     }
   }, [asked]);
@@ -820,6 +868,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     return (
       <article
         key={ev.eventID}
+        data-event={ev.eventID}
         class={`card ${status.kind}${dismissed ? ' dismissed' : ''}${typeClass(ev.eventType)}`}
         style={{ '--i': String(Math.min(index, STAGGER_MAX)) }}
       >
@@ -849,11 +898,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           title={dismissed ? 'Restore this event' : 'Dismiss this event'}
           aria-label={`${dismissed ? 'Restore' : 'Dismiss'} “${ev.name}”`}
           onClick={() => {
-            keepFocus('.controls .active, .dismiss');
-
             if (dismissed) {
+              keepFocus('.controls .active, .dismiss');
               store.undismiss(ev);
             } else {
+              keepFocus(slotOf(ev), '.undo');
+              setUndoable(new Set([...undoable, ev.eventID]));
               store.dismiss(ev);
             }
           }}
@@ -922,6 +972,30 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   /**
+   * The row left where a card was dismissed. It holds the card's place, so that the next card does not move up under
+   * the finger and a double tap dismisses one event rather than two. **Undo** is at the start of it, away from where
+   * the × was, or that second tap would undo the first.
+   */
+  function renderUndo(ev: ParsedEvent) {
+    return (
+      <div key={ev.eventID} data-event={ev.eventID} class="undo-row">
+        <button
+          type="button"
+          class="navbtn undo"
+          aria-label={`Undo dismissing “${ev.name}”`}
+          onClick={() => {
+            keepFocus(slotOf(ev), '.dismiss');
+            store.undismiss(ev);
+          }}
+        >
+          Undo
+        </button>
+        Dismissed
+      </div>
+    );
+  }
+
+  /**
    * One event on the calendar: its name, and when on that day it starts or ends. A function rather than a component for
    * the reason `renderCard` is one: declared in here, a component is a fresh type on every render and the whole month
    * is rebuilt rather than diffed.
@@ -965,15 +1039,23 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** The cards view: a bucket per status, each a grid of cards. */
   function cards() {
     const buckets: Record<StatusKind, ParsedEvent[]> = { active: [], upcoming: [], tbd: [], ended: [] };
+
+    // Less the rows standing in for cards just dismissed, which are no longer among the events.
+    const counts: Record<StatusKind, number> = { active: 0, upcoming: 0, tbd: 0, ended: 0 };
     let shown = 0;
 
     for (const ev of events) {
-      if (!isVisible(ev) || !isRevealed(ev)) {
+      const visible = isVisible(ev);
+
+      if (!(visible || isUndoable(ev)) || !isRevealed(ev)) {
         continue;
       }
 
-      buckets[statusOf(ev, now).kind].push(ev);
-      shown += 1;
+      const { kind } = statusOf(ev, now);
+
+      buckets[kind].push(ev);
+      counts[kind] += Number(visible);
+      shown += Number(visible);
     }
 
     // Each bucket reads best from what is nearest to now. `events` is sorted by start, which is that order for upcoming
@@ -991,10 +1073,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       count: (
         <>
           {shown ? `${shown} event${shown === 1 ? '' : 's'}` : 'No events to show'}
-          {buckets.active.length > 0 && (
+          {counts.active > 0 && (
             <>
               {' · '}
-              {buckets.active.length} happening now
+              {counts.active} happening now
             </>
           )}
           {dismissedCount > 0 && (
@@ -1007,6 +1089,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                 onClick={() => {
                   setOnlyDismissed(!filteringDismissed);
                   setFoldedSince(new Set());
+                  setUndoable(new Set());
                 }}
               >
                 {dismissedCount} dismissed
@@ -1038,11 +1121,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               onClick={() => toggleGroup(kind)}
             >
               {label}
-              <span class="gcount">{buckets[kind].length}</span>
+              <span class="gcount">{counts[kind]}</span>
             </button>
           </h2>
           <div key={`g-${kind}-${generation}`} id={`group-${kind}`} class="grid enter" hidden={folds.has(kind)}>
-            {buckets[kind].map(renderCard)}
+            {buckets[kind].map((ev, index) => (isUndoable(ev) ? renderUndo(ev) : renderCard(ev, index)))}
           </div>
         </Fragment>
       )),
@@ -1062,12 +1145,13 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const today = startOfDay(now).getTime();
     const visible = events.filter(isVisible);
     const { allMonth, days } = agendaOf(visible, month, now);
-    const draws = (ev: ParsedEvent) => overlaps(windowOf(ev), month.getTime(), next.getTime());
+    const listed = listedIn(events, month, now);
+    const draws = (ev: ParsedEvent) => listed.has(ev);
     const inMonth = visible.filter(draws).length;
 
     // Narrowing can empty a month that has events, so an empty one says that nothing matches and leads to the next
     // month where something does.
-    const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month) : null;
+    const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month, now) : null;
     const none = inMonth === 0 ? 'No match this month.' : 'No match today.';
 
     /**
@@ -1393,6 +1477,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             onClick={() => {
               setOnlyNew(!filteringNew);
               setFoldedSince(new Set());
+              setUndoable(new Set());
             }}
           >
             {newly} new event{newly === 1 ? '' : 's'}
@@ -1444,8 +1529,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               replaceQuery('events', typed.trim() && `${new URLSearchParams({ q: typed.trim() })}`);
             }}
           />
-          <button type="button" onClick={() => void load(store.refresh())}>
-            Refresh
+          {/* Not disabled as it works, which would drop the focus. A second press gets the load already going. */}
+          <button type="button" class="refresh" onClick={() => void refresh()}>
+            {refreshing}
           </button>
           {/*
            * `aria-expanded` carries the state and the title says which way a click goes, so the label stays neutral in

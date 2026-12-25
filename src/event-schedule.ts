@@ -189,9 +189,8 @@ export function statusOf(ev: ParsedEvent, now: Date): Status {
 }
 
 /**
- * The instant window an event occupies, for the month's count and the Tracks timeline. A start with no end is a
- * single-day marker rather than an open-ended band that would run to the timeline's end; an end with no start is a day
- * at its end date.
+ * The instant window an event occupies, for the Tracks timeline. A start with no end is a single-day marker rather than
+ * an open-ended band that would run to the timeline's end; an end with no start is a day at its end date.
  * `start ?? end` is null exactly when both are, so the dateless case needs no guard of its own.
  */
 export function windowOf(ev: ParsedEvent): Span | null {
@@ -244,7 +243,8 @@ export interface AgendaDay {
  * The edges are the event's own `start` and `end` rather than its `windowOf`, which rounds a one-ended event out to
  * midnight and would lose the time the agenda prints. A one-ended event has the one edge to list and never covers a
  * month. Today is a day of the agenda whenever it falls in the month, with or without anything on it, and carries the
- * events running through it that are not already listed under `allMonth`, the soonest to end first.
+ * events running through it that are not already listed under `allMonth`, the soonest to end first. One that has
+ * started and has no end is among them, since `statusOf` has it running, and it comes last.
  */
 export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date) {
   const monthStart = new Date(month.getFullYear(), month.getMonth(), 1);
@@ -299,7 +299,7 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
     const tomorrow = addDays(today.day, 1);
 
     today.running = events
-      .filter(({ start, end }) => start !== null && end !== null && start < today.day && end >= tomorrow)
+      .filter(({ start, end }) => start !== null && start < today.day && (end === null || end >= tomorrow))
       .filter((ev) => !allMonth.includes(ev))
       .sort(bySoonestEnd);
   }
@@ -313,18 +313,30 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
   return { allMonth, days: [...byDay.values()].sort((a, b) => a.day.getTime() - b.day.getTime()) };
 }
 
-/** The first month after `month` that has any of the events in it, or null where none has. */
-export function nextMonthOf(events: readonly ParsedEvent[], month: Date) {
-  const from = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime();
-  const later = events.map(windowOf).filter((win) => win !== null && win[1] > from) as Span[];
+/** The events `agendaOf` lists in `month`, which its count and `nextMonthOf` go by, so neither can disagree with it. */
+export function listedIn(events: readonly ParsedEvent[], month: Date, now: Date) {
+  const { allMonth, days } = agendaOf(events, month, now);
 
-  if (later.length === 0) {
-    return null;
+  return new Set([
+    ...allMonth,
+    ...days.flatMap(({ entries, running }) => [...entries.map(({ ev }) => ev), ...running]),
+  ]);
+}
+
+/** The first month after `month` that `agendaOf` lists any of the events in, or null where there is none. */
+export function nextMonthOf(events: readonly ParsedEvent[], month: Date, now: Date) {
+  const after = (from: Date) => new Date(from.getFullYear(), from.getMonth() + 1, 1);
+
+  // Nothing is listed past the last date of any event but one running with no end, which today lists.
+  const last = Math.max(Number(now), ...events.map(({ start, end }) => Number(end ?? start)));
+
+  for (let next = after(month); next.getTime() <= last; next = after(next)) {
+    if (listedIn(events, next, now).size > 0) {
+      return next;
+    }
   }
 
-  const first = new Date(Math.max(from, Math.min(...later.map(([start]) => start))));
-
-  return new Date(first.getFullYear(), first.getMonth(), 1);
+  return null;
 }
 
 /**
