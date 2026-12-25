@@ -617,6 +617,20 @@ body[data-page='pokedex'] {
     min-width: 0;
   }
 
+  /**
+   * In the ink of the magnifier beside it, as the browser's own grey is under 4.5:1 on the box, and `opacity` because
+   * Firefox fades a placeholder. In dark that ink is what typed text is drawn in too, so there it is faded, or an empty
+   * box would look filled in.
+   */
+  .controls .row input::placeholder {
+    color: var(--pill-ink);
+    opacity: 1;
+
+    @media (prefers-color-scheme: dark) {
+      color: color-mix(in srgb, var(--pill-ink) 80%, transparent);
+    }
+  }
+
   .controls input[type='search'] {
     padding-left: 40px;
     background: var(--pill)
