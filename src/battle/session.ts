@@ -22,12 +22,15 @@ export interface Told {
 
 export type Phase =
   | { kind: 'idle' }
-  | { kind: 'connecting'; message: string }
+  | { kind: 'connecting'; message: string; stopping: boolean }
   | { kind: 'running'; run: Run; stopping: boolean }
 
   // How it ended, in lines: how the battles went, `Stopped.`, or why it failed where `failed`. With the run, where one
   // began, for the phone's last frame: without one there is neither phone nor battle to show.
   | { kind: 'over'; lines: string[]; failed: boolean; run?: Run };
+
+/** How a run called off before it began ends, with no `run`, as there is no phone or battle to show. */
+const CALLED_OFF: Phase = { kind: 'over', lines: ['Stopped.'], failed: false };
 
 /** Events kept, the oldest let go: far more than the tab shows, as `live` keeps more than a terminal is tall. */
 const KEPT = 1_000;
@@ -48,6 +51,9 @@ export class Session extends Store {
   status: Status | undefined;
   told: Told[] = [];
 
+  /** Calls off the start under way. */
+  #calledOff = new AbortController();
+
   /** Whether the latest run is on the demo phone, where a run cut short leaves nothing mid-battle. */
   #demo = false;
 
@@ -65,7 +71,7 @@ export class Session extends Store {
 
   /**
    * Plays `count` battles of `mode` on the phone `store` holds, its game data loaded first so that a failure to load
-   * any leaves the phone untouched.
+   * any leaves the phone untouched. `stop` calls it off at any point before it has begun.
    */
   async start(store: PhoneStore, { mode, count }: { mode: Mode; count: number }): Promise<void> {
     if (this.phase.kind === 'connecting' || this.phase.kind === 'running') {
@@ -76,14 +82,23 @@ export class Session extends Store {
     this.#demo = store.phone?.serial === DEMO_SERIAL;
     this.status = undefined;
     this.told = [];
-    this.#set({ kind: 'connecting', message: 'Loading the game data…' });
+    this.#calledOff = new AbortController();
+    this.#set({ kind: 'connecting', message: 'Loading the game data…', stopping: false });
+
+    const { signal } = this.#calledOff;
 
     let loaded: Awaited<ReturnType<typeof loadBattle>>;
 
     try {
       const league = mode.mode === 'gbl' ? mode.league : null;
       loaded = await loadBattle(league, (line) => this.#report.event(line));
+      signal.throwIfAborted();
     } catch (error) {
+      if (signal.aborted) {
+        this.#set(CALLED_OFF);
+        return;
+      }
+
       // The reason is the browser's own words, and names a file of the site's.
       console.error(said(error));
       this.#neverBegan('Could not start the battle. Check your connection and press Start again.');
@@ -93,15 +108,27 @@ export class Session extends Store {
     const { data, icons, typeIcons, meta, pvpoke } = loaded;
     let run: Run;
 
-    this.#set({ kind: 'connecting', message: 'Starting the battle and waiting for the phone’s screen…' });
+    this.#set({
+      kind: 'connecting',
+      message: 'Starting the battle and waiting for the phone’s screen…',
+      stopping: false,
+    });
 
     try {
       run = await lend(
         store,
         { battle: { mode, data, icons, typeIcons, meta, count }, base: location.href, pvpoke },
         this.#report,
+        undefined,
+        undefined,
+        signal,
       );
     } catch (error) {
+      if (error === signal.reason) {
+        this.#set(CALLED_OFF);
+        return;
+      }
+
       // The reason is told as well, since it says which of the two to check: that the phone is unplugged, say.
       this.#neverBegan(
         'Could not start the battle. Check the phone and your connection, then press Start again.',
@@ -110,7 +137,8 @@ export class Session extends Store {
       return;
     }
 
-    this.#set({ kind: 'running', run, stopping: false });
+    // Already stopping where it began just as it was called off.
+    this.#set({ kind: 'running', run, stopping: signal.aborted });
 
     try {
       const tally = await run.ended;
@@ -121,7 +149,10 @@ export class Session extends Store {
   }
 
   stop(): void {
-    if (this.phase.kind === 'running' && !this.phase.stopping) {
+    if (this.phase.kind === 'connecting' && !this.phase.stopping) {
+      this.#set({ kind: 'connecting', message: 'Stopping…', stopping: true });
+      this.#calledOff.abort();
+    } else if (this.phase.kind === 'running' && !this.phase.stopping) {
       this.phase.run.stop();
       this.#set({ ...this.phase, stopping: true });
     }

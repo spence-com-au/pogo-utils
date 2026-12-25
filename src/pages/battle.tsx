@@ -470,11 +470,7 @@ export default function BattlePage({ query: fragment }: { query: string }) {
             <button class="run" type="submit" aria-disabled={!ready}>
               Start
             </button>
-            <button
-              class="ghost"
-              type="button"
-              {...greyed(phase.kind !== 'running' || phase.stopping, () => session.stop())}
-            >
+            <button class="ghost" type="button" {...greyed(!busy || phase.stopping, () => session.stop())}>
               Stop
             </button>
           </div>

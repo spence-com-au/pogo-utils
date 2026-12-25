@@ -2,14 +2,15 @@
  * The page and the battle's Worker talking over a channel as they would across the Worker's boundary, each message
  * cloned, with stand-ins for the phone over WebUSB, `FakeDecoder` for WebCodecs and an OCR engine that reads nothing,
  * and the battle loop itself playing what the phone's screen shows: who holds the phone when, what the page is told and
- * answered, how the phone is kept awake and put back, and how a run that fails hands the phone back all the same.
+ * answered, how the phone is kept awake and put back, and how a run that fails, or is called off before it begins,
+ * hands the phone back all the same.
  */
 
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import type { Phone as Connection } from '../core/browser/webusb.js';
-import { PhoneStore } from '../phone-store.js';
+import { DEMO_SERIAL, PhoneStore } from '../phone-store.js';
 import { fixture } from '../testing/fixture.mts';
 import { DATA } from '../testing/game-master.mts';
 import { type Status } from '../tools/battle/reporter.mts';
@@ -73,9 +74,14 @@ afterEach(() => {
  * A page holding a phone and a Worker reaching it through `open`, with what each opens and lets go of told to `log` in
  * the order it happens.
  */
-async function setUp(log: string[], open: (serial: string) => Promise<Connection>, bases: string[] = []) {
+async function setUp(
+  log: string[],
+  open: (serial: string) => Promise<Connection>,
+  bases: string[] = [],
+  serial = 'pixel',
+) {
   const store = new PhoneStore();
-  const held = fakeConnection('pixel', H264, log);
+  const held = fakeConnection(serial, H264, log);
   await store.hold(held.connection);
 
   const worker = channel.port1;
@@ -86,9 +92,9 @@ async function setUp(log: string[], open: (serial: string) => Promise<Connection
       postMessage: (message) => worker.postMessage(message),
       addEventListener: (type, listener) => worker.addEventListener(type, listener as EventListener),
     },
-    (serial) => {
-      log.push(`worker opened ${serial}`);
-      return open(serial);
+    (wanted) => {
+      log.push(`worker opened ${wanted}`);
+      return open(wanted);
     },
     (base) => {
       bases.push(base);
@@ -107,10 +113,10 @@ async function setUp(log: string[], open: (serial: string) => Promise<Connection
   worker.start();
   page.start();
 
-  const back = fakeConnection('pixel', H264, log);
+  const back = fakeConnection(serial, H264, log);
 
-  const reconnect = (serial: string) => {
-    log.push(`page opened ${serial}`);
+  const reconnect = (wanted: string) => {
+    log.push(`page opened ${wanted}`);
     return Promise.resolve(back.connection);
   };
 
@@ -241,6 +247,73 @@ test.for([
   await run;
   expect(store.phone).toBe(back.connection);
   expect(log.slice(-2)).toEqual(['worker ended', 'page opened pixel']);
+});
+
+test('called off before the first frame, waits for the Worker to let the phone go before the page opens it again', async () => {
+  const log: string[] = [];
+  const there = fakeConnection('pixel', H264, log);
+  let open: (connection: Connection) => void = () => undefined;
+  const opening = new Promise<Connection>((resolve) => (open = resolve));
+  const { store, start, reconnect, back } = await setUp(log, () => opening);
+  const calledOff = new AbortController();
+  const run = lend(store, PLAY, told().report, start, reconnect, calledOff.signal);
+
+  await vi.waitFor(() => expect(log).toContain('worker opened pixel'));
+  calledOff.abort();
+  open(there.connection);
+
+  await expect(run).rejects.toBe(calledOff.signal.reason);
+  expect(log).toEqual([
+    'pixel let go',
+    'worker started',
+    'worker opened pixel',
+    'pixel let go',
+    'worker ended',
+    'page opened pixel',
+  ]);
+  expect(store.phone).toBe(back.connection);
+  expect(store.lent).toBeNull();
+});
+
+test('called off before the first frame, ends the demo phone’s Worker at once, which holds no device', async () => {
+  const log: string[] = [];
+  const { store, start, reconnect, back } = await setUp(log, () => new Promise(() => {}), [], DEMO_SERIAL);
+  const calledOff = new AbortController();
+  const run = lend(store, PLAY, told().report, start, reconnect, calledOff.signal);
+
+  await vi.waitFor(() => expect(log).toContain(`worker opened ${DEMO_SERIAL}`));
+  calledOff.abort();
+
+  await expect(run).rejects.toBe(calledOff.signal.reason);
+  expect(log.slice(-2)).toEqual(['worker ended', `page opened ${DEMO_SERIAL}`]);
+  expect(store.phone).toBe(back.connection);
+});
+
+test('called off as the page lets the phone go, starts no Worker and holds the phone again', async () => {
+  const log: string[] = [];
+  const { store, start, reconnect, back } = await setUp(log, () => Promise.reject(new Error('never asked')));
+  const calledOff = new AbortController();
+  const run = lend(store, PLAY, told().report, start, reconnect, calledOff.signal);
+
+  calledOff.abort();
+
+  await expect(run).rejects.toBe(calledOff.signal.reason);
+  expect(log).toEqual(['pixel let go', 'page opened pixel']);
+  expect(store.phone).toBe(back.connection);
+});
+
+test('called off before the first frame, fails with why the phone could not be taken back', async () => {
+  const log: string[] = [];
+  const there = fakeConnection('pixel', H264);
+  const { store, start } = await setUp(log, () => Promise.resolve(there.connection));
+  const reconnect = () => Promise.reject(new Error('the phone pixel is unplugged'));
+  const calledOff = new AbortController();
+  const run = lend(store, PLAY, told().report, start, reconnect, calledOff.signal);
+
+  calledOff.abort();
+
+  await expect(run).rejects.toThrow(new Error('the phone pixel is unplugged'));
+  expect(store.phone).toBeNull();
 });
 
 test('answers with the last frame asked for once the Worker has thrown, which hands over none', async () => {
