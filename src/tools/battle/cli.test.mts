@@ -248,6 +248,7 @@ test.each([
 ])('records %j at %s and writes it to OUT', async (answer, size) => {
   const bin = fakeAdb((dir) => `${sized(answer)}echo "$@" > ${join(dir, 'args')}\nprintf x\n`);
   const out = join(bin, 'out.h264');
+  writeFileSync(out, 'an earlier recording');
 
   const { code, stderr } = await record(bin, out);
 
@@ -271,13 +272,31 @@ test.each([[''], ['Error: no display']])('refuses a wm size that answered %j', a
 test.each([
   ['exits 0 with its reason on stderr', 'echo "Unable to get output buffers" >&2', 'Unable to get output buffers'],
   ['exits non-zero without a reason', 'exit 3', 'exit 3, nothing recorded'],
-])('reports a screenrecord that %s', async (_, body, reason) => {
+])('reports a screenrecord that %s and leaves OUT as it was', async (_, body, reason) => {
   const bin = fakeAdb(() => `${sized('Physical size: 1440x3040')}${body}\n`);
+  const earlier = join(bin, 'earlier.h264');
+  const absent = join(bin, 'absent.h264');
+  writeFileSync(earlier, 'an earlier recording');
 
-  const { code, stderr } = await record(bin, join(bin, 'out.h264'));
+  for (const out of [earlier, absent]) {
+    const { code, stderr } = await record(bin, out);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain(`screenrecord failed: ${reason}`);
+  }
+
+  expect(readFileSync(earlier, 'utf8')).toBe('an earlier recording');
+  expect(existsSync(absent)).toBe(false);
+});
+
+// `adb` records on until it is stopped, so an OUT in a directory that is not there is not found out at the end.
+test('reports an OUT it cannot open as soon as there is something to write', async () => {
+  const bin = fakeAdb(() => `${sized('Physical size: 1440x3040')}echo x\nexec sleep 60\n`);
+
+  const { code, stderr } = await record(bin, join(bin, 'absent', 'out.h264'));
 
   expect(code).toBe(1);
-  expect(stderr).toContain(`screenrecord failed: ${reason}`);
+  expect(stderr).toMatch(/could not write .*: ENOENT/);
 });
 
 // A FIFO stands for any OUT that is not a regular file, such as `/dev/stdout` piped to a player, which reading back

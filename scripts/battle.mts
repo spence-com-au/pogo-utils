@@ -82,10 +82,10 @@ import { useEngine } from '../src/core/ocr.mts';
 import { MODEL, MODEL_SHA256, tesseractWasm } from '../src/core/ocr-wasm.mts';
 import { refuse, refuseBlankSerial, usageOf } from '../src/core/node/usage.mts';
 import { createHash } from 'node:crypto';
-import { createWriteStream } from 'node:fs';
+import { statSync } from 'node:fs';
+import { open, type FileHandle } from 'node:fs/promises';
 import { constants } from 'node:os';
 import { join } from 'node:path';
-import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 
@@ -467,13 +467,28 @@ if (command === 'run') {
 
   console.error(`recording ${seconds}s to ${out}`);
 
-  const file = createWriteStream(out);
+  let file: FileHandle | undefined;
+  let written = 0;
 
   // An OUT that cannot be written fails here, with `adb` still recording into a pipe nobody reads, which would keep the
   // script alive until `--seconds` ran out. It is waited for once killed, so that the script has reaped it on exit
   // rather than leave a zombie for whatever adopts it, which can take seconds to.
   try {
-    await pipeline(recording.stdout, file);
+    // Opened once the first bytes have come, since opening it empties it: a recording that fails before then leaves an
+    // earlier one at OUT as it was, or no file where there was none. Nothing is awaited ahead of the loop, because Node
+    // throws away the output of a process that has exited with nobody yet reading it.
+    for await (const chunk of recording.stdout as AsyncIterable<Buffer>) {
+      file ??= await open(out, 'w');
+      await file.appendFile(chunk);
+      written += chunk.length;
+    }
+
+    // A named pipe is opened even where nothing came, because whatever reads it waits until it has been.
+    if (!file && statSync(out, { throwIfNoEntry: false })?.isFIFO()) {
+      file = await open(out, 'w');
+    }
+
+    await file?.close();
   } catch (error) {
     recording.kill();
     console.error(`could not write ${out}: ${said(error)}`);
@@ -485,8 +500,8 @@ if (command === 'run') {
 
   // `screenrecord` refuses with exit 0 and its reason on stderr, so nothing written is the failure to look for too. The
   // bytes are counted on the way out rather than read back, since OUT can be a pipe, which reading back would wait on
-  // for good while this script holds its write end.
-  if (code !== 0 || file.bytesWritten === 0) {
+  // for good.
+  if (code !== 0 || written === 0) {
     console.error(`screenrecord failed: ${stderr.trim() || `exit ${code}, nothing recorded`}`);
     process.exit(1);
   }
