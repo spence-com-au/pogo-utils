@@ -707,6 +707,23 @@ test('a species the game data does not know is unsure on a name, settled on its 
   expect(ask('sparky', byForm('DeoxysAttack'))).toBe('yes');
 });
 
+test('a list of names finds what each finds alone, however often one judge is asked', () => {
+  const rows: Row[] = [...ROWS, { ...PIKACHU, species: 'Flabébé', dex: 669, nickname: 'ミミ', tags: ['Pet Name'] }];
+  const names = ['pika', 'flabebe', 'spark', 'ミ', 'pet name', 'fire', '+eevee', '#pet', '@thunder', 'nobody'];
+  const asking = judging({ rows, data: DATA, now: NOW });
+  const found = (query: string) => rows.map((row) => asking(treeOf(query), row));
+
+  const alone = rows.map((row) => {
+    const verdicts = names.map((name) => judging({ rows: [row], data: DATA, now: NOW })(treeOf(name), row));
+
+    return verdicts.includes('yes') ? 'yes' : verdicts.includes('unsure') ? 'unsure' : 'no';
+  });
+
+  expect(found(names.join())).toEqual(alone);
+  expect(found(names.join())).toEqual(alone);
+  expect(new Set(alone)).toEqual(new Set(['yes', 'unsure', 'no']));
+});
+
 test('a name is folded as the suggestions fold it, and text that folds to nothing is matched as typed', () => {
   const mime: Row = { ...PIKACHU, species: 'Mr. Mime', dex: 122, nickname: 'ミミ', tags: ['My Tag'] };
 
