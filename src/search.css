@@ -364,8 +364,7 @@ body[data-page='search'] {
     content: '›';
   }
 
-  .suggestions .opens[aria-selected='true']::after,
-  .suggestions .opens:hover::after {
+  .suggestions .opens[aria-selected='true']::after {
     color: var(--accent);
   }
 
@@ -411,18 +410,21 @@ body[data-page='search'] {
   }
 
   /**
-   * The row the keyboard is on and the row the pointer is over are painted the same, because they mean the same thing —
-   * the one Enter or a click would take.
+   * The accent is for the row Enter would take, which the arrow keys and Tab choose. A click would take the row under
+   * the pointer but Enter would not, so that one has a fainter ground of its own, and the accent only where it is
+   * chosen too.
    */
 
-  .suggestions li[aria-selected='true'],
   .suggestions li[role='option']:hover {
+    background: var(--bg);
+  }
+
+  .suggestions li[role='option'][aria-selected='true'] {
     background: var(--accent-soft);
     color: var(--accent);
   }
 
-  .suggestions li[aria-selected='true'] :is(.note, .about),
-  .suggestions li[role='option']:hover :is(.note, .about) {
+  .suggestions li[aria-selected='true'] :is(.note, .about) {
     color: var(--accent);
   }
 
