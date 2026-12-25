@@ -58,19 +58,28 @@ const countHidden = (hidden: readonly string[], own: readonly OwnFilter[]) =>
  * builds on rather than something a copy held here would overwrite. `redraw` is for a removal or a hide, which change
  * nothing else a render reads, and for a list written elsewhere.
  *
- * `unsaved` is whether the last write of either list was refused, and `showHidden` whether hidden filters are drawn,
- * dimmed, to be shown again. Neither is stored, as the Search box's `editing` is not.
+ * `unsaved` is whether the last write of either list was refused, `showHidden` whether hidden filters are drawn,
+ * dimmed, to be shown again, and `removed` the reader's filter last removed, with the lists as they were before it
+ * went. None is stored, as the Search box's `editing` is not.
  */
 export function useFilters() {
   const [unsaved, setUnsaved] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
+  const [removed, setRemoved] = useState<{ label: string; own: OwnFilter[]; order: string[] } | null>(null);
   const [, redraw] = useState(0);
   const own = loadOwnFilters();
   const hidden = loadHidden();
   const order = loadOrder();
   const hiddenCount = countHidden(hidden, own);
 
-  useEffect(() => onSavedElsewhere([OWN_FILTERS_KEY, HIDDEN_KEY, ORDER_KEY], () => redraw((count) => count + 1)), []);
+  useEffect(
+    () =>
+      onSavedElsewhere([OWN_FILTERS_KEY, HIDDEN_KEY, ORDER_KEY], () => {
+        setRemoved(null);
+        redraw((count) => count + 1);
+      }),
+    [],
+  );
 
   /**
    * Showing the hidden ones ends once none is left hidden, whether the last was shown again, removed or saved over,
@@ -87,10 +96,17 @@ export function useFilters() {
   const storeOrderOf = (keys: readonly string[]) =>
     storeOrder(inNameOrder(BUILT_IN_FILTERS, loadOwnFilters(), keys) ? [] : keys);
 
-  /** A write of the reader's filters or the hidden built-ins told to the reader. */
+  /**
+   * A write of the reader's filters or the hidden built-ins told to the reader. One that was kept ends the offer to
+   * undo a removal, which puts the lists back as they were before it and so would undo this as well.
+   */
   function written(stored: boolean) {
     setUnsaved(!stored);
     redraw((count) => count + 1);
+
+    if (stored) {
+      setRemoved(null);
+    }
 
     return stored;
   }
@@ -120,8 +136,24 @@ export function useFilters() {
      * at the end as any new one does rather than back where this one stood.
      */
     removeOwnFilter: (label: string) => {
-      if (written(storeOwnFilters(withoutOwnFilter(loadOwnFilters(), label)))) {
-        storeOrderOf(loadOrder().filter((key) => key !== ownKey(label)));
+      const before = { label, own: loadOwnFilters(), order: loadOrder() };
+
+      if (written(storeOwnFilters(withoutOwnFilter(before.own, label)))) {
+        storeOrderOf(before.order.filter((key) => key !== ownKey(label)));
+        setRemoved(before);
+      }
+    },
+
+    removed,
+
+    /** The filter last removed put back as it was and where it was. A hidden one is drawn, as it was to be removed. */
+    undoRemoval: () => {
+      if (removed !== null && written(storeOwnFilters(removed.own))) {
+        storeOrder(removed.order);
+
+        if (removed.own.some(({ label, hidden: wasHidden }) => label === removed.label && wasHidden)) {
+          setShowHidden(true);
+        }
       }
     },
 
@@ -556,6 +588,8 @@ export function FiltersPanel({
     changeOwnFilters,
     toggleHidden,
     removeOwnFilter,
+    removed,
+    undoRemoval,
     rearrange,
   } = filters;
 
@@ -669,9 +703,7 @@ export function FiltersPanel({
                   class="drop"
                   aria-label={`Remove the ${label} filter`}
                   onClick={() => {
-                    // A built-in has no ✕, so the focus goes to its eye.
-                    keepFocus('#filtersLabel button, .filters .saved', 'button:last-child');
-
+                    keepFocus('.removed button');
                     removeOwnFilter(label);
                   }}
                 >
@@ -687,6 +719,25 @@ export function FiltersPanel({
         </p>
         <p class="sr" aria-live="polite">
           {moving.said}
+        </p>
+
+        {/* Drawn empty where there is nothing to undo, since a screen reader follows only a region already there. */}
+        <p class="tools removed" role="status">
+          {removed !== null && (
+            <>
+              Removed {removed.label}.
+              <button
+                type="button"
+                class="ghost"
+                onClick={() => {
+                  keepFocus(`.filters [data-key="${CSS.escape(ownKey(removed.label))}"]`, 'button:last-child');
+                  undoRemoval();
+                }}
+              >
+                Undo
+              </button>
+            </>
+          )}
         </p>
 
         {(hiddenCount > 0 || arranged) && (
