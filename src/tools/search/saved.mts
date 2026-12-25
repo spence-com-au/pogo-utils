@@ -16,7 +16,7 @@
  * captures. Only a `Recent` read where nothing covers it is used, to tell a compact view with no favourites.
  */
 
-import { KEY, type Device } from '../../core/adb.mts';
+import { KEY, typeable, type Device } from '../../core/adb.mts';
 import { said } from '../../errors.ts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { chroma, rgb, type Image } from '../../core/png.mts';
@@ -28,12 +28,12 @@ import { toFront, towardsMenu } from '../inventory/screen.mts';
 import { MOST_FAVOURITES } from './most-favourites.mts';
 
 /**
- * The game's favourite searches: every one's full string, and saving one more under a name or none. A read takes
- * seconds a favourite on a phone, so it looks at `signal` between them and throws once it is aborted.
+ * The game's favourite searches: every one's full string, and saving one more under a name. A read takes seconds a
+ * favourite on a phone, so it looks at `signal` between them and throws once it is aborted.
  */
 export interface Favourites {
   read(signal?: AbortSignal): Promise<string[]>;
-  save(query: string, name: string | null): Promise<void>;
+  save(query: string, name: string): Promise<void>;
 }
 
 /**
@@ -242,7 +242,8 @@ export function fitName(name: string): string {
 
   const cut = name.slice(0, NAME_LENGTH + 1).lastIndexOf(' ');
 
-  return (cut > 0 ? name.slice(0, cut) : name.slice(0, NAME_LENGTH)).trimEnd();
+  // An emoji is two of the twelve, and one the cut falls inside goes whole, since half of one is no character.
+  return (cut > 0 ? name.slice(0, cut) : name.slice(0, NAME_LENGTH).replace(/[\uD800-\uDBFF]$/, '')).trimEnd();
 }
 
 /**
@@ -318,12 +319,19 @@ export function phoneFavourites(
     config = DEFAULTS,
     say = () => {},
     views,
+    write,
   }: {
     config?: Pick<Config, 'package' | 'user'>;
     say?: (message: string) => void;
 
     /** The views of the window in front, as `Views.dex` reads them, in place of the slower `uiautomator dump`. */
     views?: () => Promise<string>;
+
+    /**
+     * Puts text in the box that has focus, whatever characters it holds, as `Views.dex` does. Without it a search or
+     * a name that `input text` cannot type is refused.
+     */
+    write?: (text: string) => Promise<void>;
   } = {},
 ): Favourites & { close(): Promise<void> } {
   let screen: Size = { width: 0, height: 0 };
@@ -450,7 +458,8 @@ export function phoneFavourites(
   /**
    * Types `text` into the input bar in place of whatever it holds, and submits it once the bar holds exactly that.
    * `input text` goes through the phone's keyboard, whose autocorrect once made a sent Apex `lugia,no-one & …`, so
-   * what landed is read back rather than trusted, and a send stops rather than save what was not asked for.
+   * what landed is read back rather than trusted, and a send stops rather than save what was not asked for. Text it
+   * cannot type, as the é in `flabébé`, is put in the bar by `write` instead, and read back the same way.
    */
   const enter = async (text: string) => {
     const before = await raisedBar('the game raised no keyboard for its search box');
@@ -463,7 +472,9 @@ export function phoneFavourites(
       await inFront();
       await device.key(KEY.MOVE_END, ...Array<number>(held.length + CLEAR_MARGIN).fill(KEY.DEL));
 
-      if (attempt === 0) {
+      if (write !== undefined && !typeable(text)) {
+        await write(text);
+      } else if (attempt === 0) {
         await device.type(text);
       } else {
         await backwards(text);
@@ -495,7 +506,9 @@ export function phoneFavourites(
   const mistyped = (got: string, text: string) => {
     if (got !== text) {
       throw new Error(
-        `the phone's keyboard typed ${JSON.stringify(got)} for ${JSON.stringify(text)}; turn off its autocorrect`,
+        typeable(text)
+          ? `the phone's keyboard typed ${JSON.stringify(got)} for ${JSON.stringify(text)}; turn off its autocorrect`
+          : `the game's text box took ${JSON.stringify(got)} for ${JSON.stringify(text)}`,
       );
     }
   };
@@ -709,16 +722,14 @@ export function phoneFavourites(
         throw new Error(`the game did not save ${query}`);
       }
 
-      if (name !== null) {
-        await rename(saved, name).catch((error: unknown) => {
-          // Saved by now, and a send skips a search the game holds, so sending again would not name it.
-          throw new Error(
-            `${query} was saved but not named ${name}: ${(error as Error).message}. Sending again will not name it, ` +
-              'so rename it in the game.',
-            { cause: error },
-          );
-        });
-      }
+      await rename(saved, name).catch((error: unknown) => {
+        // Saved by now, and a send skips a search the game holds, so sending again would not name it.
+        throw new Error(
+          `${query} was saved but not named ${name}: ${(error as Error).message}. Sending again will not name it, ` +
+            'so rename it in the game.',
+          { cause: error },
+        );
+      });
     },
 
     async close() {

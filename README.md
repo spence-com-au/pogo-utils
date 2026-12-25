@@ -268,15 +268,15 @@ after it goes on the end, and **Sort by name** puts them back.
 and saves each one you tick as one of the game's favourite searches, named as the panel names it, cut to the 12
 characters the game keeps. It only adds: a search the game already has is skipped, and nothing in the game is removed or
 renamed. A filter that cannot be sent is dimmed, cannot be ticked and says why: one that searches for nothing, as All
-Pokémon does, since the game's empty search already finds every Pokémon; one Copy cannot copy; and one with a character
-the phone cannot be sent, such as the é in Flabébé. The game saves a search from its recent searches, so sending
-replaces those. It says how long the ones you tick will take, up to two minutes a filter, and sends once you press
-**Send**. The list then shows where each one stands: already in the game, being saved or added. **Hide** closes it while
-the send carries on, and **Send to phone** opens it again; **Stop** ends the send once the search being saved is in.
-What you tick is kept under `pogo-utils:search:send`, so the next send starts from it. Leave the game on the map and
-keep the phone unlocked while it runs. Any phone will do, held upright. An unfolded phone or a tablet, anything squatter
-than 16:9, is refused before the first tap, since not every favourite would be in sight. It has been run on a Pixel 8
-Pro and a Pixel 4 XL. [`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
+Pokémon does, since the game's empty search already finds every Pokémon; and one Copy cannot copy. The game saves a
+search from its recent searches, so sending replaces those. It says how long the ones you tick will take, up to two
+minutes a filter, and sends once you press **Send**. The list then shows where each one stands: already in the game,
+being saved or added. **Hide** closes it while the send carries on, and **Send to phone** opens it again; **Stop** ends
+the send once the search being saved is in. What you tick is kept under `pogo-utils:search:send`, so the next send
+starts from it. Leave the game on the map and keep the phone unlocked while it runs. Any phone will do, held upright. An
+unfolded phone or a tablet, anything squatter than 16:9, is refused before the first tap, since not every favourite
+would be in sight. It has been run on a Pixel 8 Pro and a Pixel 4 XL.
+[`src/tools/search/saved.mts`](src/tools/search/saved.mts) walks the game, and
 [`src/search/send.ts`](src/search/send.ts) picks what to send.
 
 **`filter(Name)` uses one in a search**, so `filter(Apex) & filter(Nundo)` is Apex and Nundo together. It is a
@@ -823,7 +823,9 @@ unplugged, so `adb` cannot reach the phone until then or until the site is close
 Pokédex marks and the Search page judges a search against, and the Search page's **Send to phone** walks the game's
 storage search to read its favourite searches and add to them. That walk taps the screen and reads it with the OCR
 below, finding each favourite's full text in the input bar the game raises over the keyboard, which `uiautomator dump`
-can see. The demo phone keeps its favourites in memory instead.
+can see. It types a search into that bar with `input text`, or, for one with a character that cannot type, such as the é
+in Flabébé, has [`Views.java`](src/tools/adb/views/Views.java) set the bar's text. The demo phone keeps its favourites
+in memory instead.
 
 With no phone to hand, **Try the demo phone** beside **Connect** in 📱's panel holds a demo phone instead, which answers
 from recorded screens rather than an account, so each tab can be tried without one; **Disconnect** puts it away. It is

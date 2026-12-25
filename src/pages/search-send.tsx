@@ -50,7 +50,7 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
 
   // Through `loadChunk`, as every chunk the site fetches late is: a tab left open across a deploy reloads once onto the
   // new build, before anything has touched the phone.
-  const [{ Device }, { phoneFavourites }, { useEngine }, { wasmEngine }, { heldShell }, { viewsOf }, views] =
+  const [{ Device }, { phoneFavourites }, { useEngine }, { wasmEngine }, { heldShell }, { viewsOf, writeText }, views] =
     await loadChunk(() =>
       Promise.all([
         import('../core/adb.mts'),
@@ -75,6 +75,7 @@ async function favouritesOn(phone: Phone): Promise<{ favourites: Favourites; clo
 
   const favourites = phoneFavourites(new Device({ ...phone.transport, shell }), {
     views: () => viewsOf({ shell }, views.default),
+    write: (text) => writeText({ shell }, views.default, text),
   });
 
   return {
@@ -199,16 +200,11 @@ function standing({ states, stopping, said }: Run): string {
   return stopping ? 'Stopping once this one is saved…' : `Sending ${done + 1} of ${of}…`;
 }
 
-const EITHER = new Intl.ListFormat('en-AU', { type: 'disjunction' });
-
 /** Why a filter cannot be sent, as its row says. */
-function whyNot(offer: Unsendable) {
-  if (offer.why === 'untypeable') {
-    return `The phone can’t type ${EITHER.format(offer.characters)}`;
-  }
-
-  return offer.why === 'local' ? 'The game can’t run this search' : 'Needs no search in the game';
-}
+const WHY: Record<Unsendable, string> = {
+  everything: 'Needs no search in the game',
+  local: 'The game can’t run this search',
+};
 
 /** Where one filter of a send stands, as its row says. */
 const STATE: Record<SendState, string> = {
@@ -279,7 +275,7 @@ function Picking({
               }
             />
             <span class="name">{offer.label}</span>
-            {offer.search === null && <span class="note">{whyNot(offer)}</span>}
+            {offer.search === null && <span class="note">{WHY[offer.why]}</span>}
           </label>
         ))}
       </fieldset>

@@ -1,5 +1,7 @@
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 /**
  * Prints the views of the window in front as `uiautomator dump` does, an XML node for each carrying its text, class,
@@ -8,15 +10,24 @@ import java.lang.reflect.Method;
  * then waits for the window to go idle, where this reads it as it stands. Run as the shell user, by `app_process` with
  * this class's dex on its classpath, since an app may not connect a `UiAutomation`.
  *
+ * Given an argument, UTF-8 in base64, it puts that text in the text box that has focus instead, in place of whatever
+ * the box holds, and prints nothing. The text goes to the box itself rather than through a keyboard, so it may hold any
+ * character, where `input text` fails for one the phone's virtual keyboard has no key for.
+ *
  * Reflection throughout, as `ScreenPower` is written, so that it builds against a plain JDK rather than Android's own
  * classes, which leave out the hidden constructor and `connect` it calls.
  */
 public final class Views {
+    /** `AccessibilityNodeInfo`'s constants, whose values are part of Android's public API. */
+    private static final int FOCUS_INPUT = 1;
+    private static final int ACTION_SET_TEXT = 0x00200000;
+    private static final String TEXT_ARGUMENT = "ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE";
+
     public static void main(String[] args) {
         int status = 0;
 
         try {
-            System.out.println(dump());
+            run(args);
         } catch (Throwable e) {
             // Uncaught, it would end the process with nothing said but `Killed`, the reason going to logcat alone.
             System.err.println(e instanceof InvocationTargetException ? e.getCause() : e);
@@ -27,7 +38,7 @@ public final class Views {
         System.exit(status);
     }
 
-    private static String dump() throws Exception {
+    private static void run(String[] args) throws Exception {
         // `UiAutomation` makes a handler on the main thread's looper, which `app_process` leaves unmade.
         Class<?> looper = Class.forName("android.os.Looper");
         looper.getMethod("prepareMainLooper").invoke(null);
@@ -46,11 +57,12 @@ public final class Views {
 
         try {
             Object root = root(automation, automationClass.getMethod("getRootInActiveWindow"));
-            StringBuilder out = new StringBuilder("<hierarchy>");
 
-            node(root, out, Class.forName("android.graphics.Rect"));
-
-            return out.append("</hierarchy>").toString();
+            if (args.length > 0) {
+                write(root, new String(Base64.getDecoder().decode(args[0]), StandardCharsets.UTF_8));
+            } else {
+                System.out.println(dump(root));
+            }
         } finally {
             automationClass.getMethod("disconnect").invoke(automation);
         }
@@ -69,6 +81,35 @@ public final class Views {
         }
 
         throw new IllegalStateException("no window in front");
+    }
+
+    /** Puts `text` in the text box under `root` that has focus, in place of what it holds. */
+    private static void write(Object root, String text) throws Exception {
+        Class<?> viewClass = root.getClass();
+        Object box = viewClass.getMethod("findFocus", int.class).invoke(root, FOCUS_INPUT);
+
+        if (box == null) {
+            throw new IllegalStateException("no text box has focus");
+        }
+
+        Class<?> bundleClass = Class.forName("android.os.Bundle");
+        Object arguments = bundleClass.getConstructor().newInstance();
+        bundleClass.getMethod("putCharSequence", String.class, CharSequence.class)
+                .invoke(arguments, TEXT_ARGUMENT, text);
+
+        Method act = viewClass.getMethod("performAction", int.class, bundleClass);
+
+        if (!(Boolean) act.invoke(box, ACTION_SET_TEXT, arguments)) {
+            throw new IllegalStateException("the text box took no text");
+        }
+    }
+
+    private static String dump(Object root) throws Exception {
+        StringBuilder out = new StringBuilder("<hierarchy>");
+
+        node(root, out, Class.forName("android.graphics.Rect"));
+
+        return out.append("</hierarchy>").toString();
     }
 
     /** Writes `view` and every view under it to `out`. */

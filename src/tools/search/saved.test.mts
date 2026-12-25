@@ -276,6 +276,145 @@ test.concurrent.each([
   },
 );
 
+/**
+ * The search panel on a Pixel 8 Pro holding one favourite, which a send saves a second to and names, answering taps on
+ * the controls its captures show. Its `views` and `write` stand in for `Views.dex`, and `typed` is what `input text`
+ * was sent.
+ */
+function saving() {
+  const files = { compact: 'compact-1.png', expanded: 'expanded.png', manage: 'manage.png', rename: 'rename.png' };
+  const favourites: { query: string; name: string }[] = [];
+  const typed: string[] = [];
+  let screen: keyof typeof files = 'compact';
+  let box = '';
+  let recent = '';
+  let name = '';
+
+  /** What the input bar holds, null while the keyboard is down. */
+  let bar: string | null = null;
+
+  const near = ([x, y]: readonly number[], [atX, atY]: readonly [number, number]) =>
+    Math.hypot((x as number) - atX, (y as number) - atY) < 45;
+
+  const tapped = (at: readonly number[]) => {
+    if (bar !== null && near(at, [893, 1345])) {
+      if (screen === 'rename') {
+        name = bar;
+      } else {
+        box = bar;
+        recent = bar;
+      }
+
+      bar = null;
+    } else if (screen === 'rename' && near(at, [504, 1004])) {
+      bar = name;
+    } else if (screen === 'rename' && near(at, [504, 1205])) {
+      (favourites.at(-1) as { name: string }).name = name;
+      screen = 'compact';
+    } else if (screen === 'manage' && near(at, [161, 1795])) {
+      screen = 'rename';
+    } else if (near(at, [924, 350])) {
+      box = '';
+    } else if (near(at, [600, 350])) {
+      bar = box;
+    } else if (near(at, [890, 474])) {
+      screen = screen === 'compact' ? 'expanded' : 'compact';
+    } else {
+      throw new Error(`a tap at ${at.join(',')} missed on ${screen}`);
+    }
+  };
+
+  const held = (at: readonly number[]) => {
+    if (screen === 'expanded' && near(at, [157, 632])) {
+      favourites.push({ query: recent, name: '' });
+    } else if (screen === 'compact' && favourites.length === 1 && near(at, [619, 632])) {
+      screen = 'manage';
+    } else {
+      throw new Error(`a hold at ${at.join(',')} missed on ${screen}`);
+    }
+  };
+
+  const device = new Device({
+    state: () => Promise.resolve('device'),
+    shell: (args) => {
+      const [, what, ...rest] = args;
+
+      if (what === 'tap') {
+        tapped(rest.map(Number));
+      } else if (what === 'swipe') {
+        held(rest.map(Number));
+      } else if (what === 'keyevent') {
+        bar = rest[0] === '111' ? null : '';
+      } else if (what === 'text') {
+        typed.push(rest.join(' '));
+        bar += rest.join(' ').slice(1, -1).replaceAll('%s', ' ');
+      }
+
+      return Promise.resolve(
+        new TextEncoder().encode(
+          what === 'input_method' ? `mInputShown=${bar !== null}` : `mCurrentFocus=Window{81ff99a u0 ${GAME}/.Main}`,
+        ),
+      );
+    },
+    screencap: () =>
+      Promise.resolve(fixture(screen === 'compact' && favourites.length === 1 ? 'compact-2.png' : files[screen])),
+  });
+
+  const views = () =>
+    Promise.resolve(
+      bar === null
+        ? fixture('unfocused.xml').toString()
+        : fixture('focused.xml')
+            .toString()
+            .replace(/text="t07[^"]*"/, () => `text="${(bar as string).replaceAll('&', '&amp;')}"`),
+    );
+
+  const write = (text: string) => {
+    expect(bar).not.toBeNull();
+    bar = text;
+
+    return Promise.resolve();
+  };
+
+  return { device, views, write, favourites, typed };
+}
+
+test.concurrent(
+  'a search and a name no keyboard types are written to the bar instead, and one it types is typed',
+  { timeout: 60_000 },
+  async () => {
+    const { device, views, write, favourites, typed } = saving();
+
+    await phoneFavourites(device, { views, write }).save('flabébé & shiny', 'Fairy');
+
+    expect(favourites).toEqual([{ query: 'flabébé & shiny', name: 'Fairy' }]);
+    expect(typed).toEqual(["'Fairy'"]);
+  },
+);
+
+test.concurrent(
+  'a search no keyboard types is refused, unsaved, where nothing can write it',
+  { timeout: 60_000 },
+  async () => {
+    const { device, views, favourites } = saving();
+
+    await expect(phoneFavourites(device, { views }).save('Zog%', 'Percent')).rejects.toThrow(
+      /^Zog% was not saved: refusing to type "Zog%": /,
+    );
+    expect(favourites).toEqual([]);
+  },
+);
+
+test.concurrent('a bar that keeps other text than was written stops the save', { timeout: 60_000 }, async () => {
+  const { device, views, write, favourites } = saving();
+  const folded = (text: string) => write(text.normalize('NFD').replaceAll('\u0301', ''));
+
+  await expect(phoneFavourites(device, { views, write: folded }).save('flabébé', 'Fairy')).rejects.toThrow(
+    'flabébé was not saved: the game\'s text box took "flabebe" for "flabébé"',
+  );
+  expect(favourites).toEqual([]);
+});
+
 test('an unfolded phone, squatter than 16:9, is refused before a tap, even with storage already open', async () => {
   const storage = reshaped(decodePng(fixture('xl-compact-1.png')), 2208 / 1840, 'top');
   const { device, showing } = game({ map: storage, menu: storage, storage, panel: storage }, PIXEL_4_XL);
@@ -292,6 +431,10 @@ test("a name is cut at the last word inside the game's 12 characters, and only c
   expect(fitName('Special moves')).toBe('Special');
   expect(fitName('Legacy moves too')).toBe('Legacy moves');
   expect(fitName('Unbreakablestring')).toBe('Unbreakables');
+
+  // An emoji the cut falls inside goes whole.
+  expect(fitName('Jackolantern🎃')).toBe('Jackolantern');
+  expect(fitName('Jackolanter🎃')).toBe('Jackolanter');
 });
 
 test('a search is cut so each piece ends on a word, and the pieces make the search again', () => {
