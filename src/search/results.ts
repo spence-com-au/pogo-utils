@@ -225,8 +225,9 @@ export function sprites(
     }
   }
 
+  // One drawn on a form other than the ordinary, as Pumpkaboo's is on each of its sizes, is kept by the form as well.
   for (const costume of costumeIcons) {
-    const key = `${costume.dex} ${costume.name}`;
+    const key = `${costume.dex} ${costume.form === undefined ? '' : `${costume.form} `}${costume.name}`;
 
     if (!byName.has(key)) {
       byName.set(key, costume);
@@ -246,7 +247,10 @@ export function sprites(
     }
 
     const costume = row.costume?.length === 1 ? row.costume[0] : undefined;
-    const dressed = costume === undefined ? undefined : byName.get(`${row.dex} ${costume}`);
+    const dressed =
+      costume === undefined
+        ? undefined
+        : (byName.get(`${row.dex} ${row.form} ${costume}`) ?? byName.get(`${row.dex} ${costume}`));
 
     // A costume newer than `pogo_assets` is a form with no picture until its next update.
     const art = dressed?.icon ? dressed : byName.get(`${row.dex} ${row.form ?? ''}`);

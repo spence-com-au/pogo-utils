@@ -18,11 +18,11 @@
  *
  * **Quotes ask for the whole name.** An atom that looks a name up takes its value in quotes as an exact match:
  * `form(a)` is every form with an `a` in it and `form("A")` Unown's A alone. Folding still applies, so case, accents
- * and punctuation are no part of it. The quotes can be straight or curly, as text pasted from a chat app or a document
- * often has the curly kind. They stay on the pill's value, which is what the pill writes back, and only count where
- * they wrap the whole of it, so a nickname with a `"` inside it is still found by `nickname(…)`, and one opened and
- * never closed is refused as a value still being typed. No game term asks for a whole name, so an exact atom is always
- * local-only, `tag("keep")` included.
+ * and punctuation are no part of it, and `species("Nidoran♀")` finds both Nidoran, which `29` and `32` tell apart. The
+ * quotes can be straight or curly, as text pasted from a chat app or a document often has the curly kind. They stay on
+ * the pill's value, which is what the pill writes back, and only count where they wrap the whole of it, so a nickname
+ * with a `"` inside it is still found by `nickname(…)`, and one opened and never closed is refused as a value still
+ * being typed. No game term asks for a whole name, so an exact atom is always local-only, `tag("keep")` included.
  */
 
 import { type Variant } from '../core/game-master.mts';

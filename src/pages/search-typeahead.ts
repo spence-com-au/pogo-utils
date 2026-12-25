@@ -106,6 +106,9 @@ export const AGAIN = 500;
 const roundBox = (target: EventTarget | null) =>
   target instanceof Element && target.closest('.output :is(button, label, summary)') !== null;
 
+/** Whether `target` is in a result card, which a new search can take off the page. */
+const onCard = (target: EventTarget | null) => target instanceof Element && target.closest('.mons') !== null;
+
 /**
  * Watches `page` for presses, and hands back what makes a change to the layout once the press behind it, if there is
  * one, has clicked, and no other is likely to follow it.
@@ -262,6 +265,9 @@ export function useTypeahead({
   /** What holds the box as text until a press that leaves it has clicked (`watchPresses`). */
   const afterPressRef = useRef<ReturnType<typeof watchPresses>>((change) => change());
 
+  /** What the last press went down on. */
+  const pressedRef = useRef<EventTarget | null>(null);
+
   /** The last time the box was left, or null once it is typed in again, which calls off its turning back to pills. */
   const leftRef = useRef<object | null>(null);
 
@@ -329,6 +335,14 @@ export function useTypeahead({
     const leaving = new AbortController();
 
     afterPressRef.current = watchPresses(document, leaving.signal, roundBox);
+
+    document.addEventListener(
+      'pointerdown',
+      ({ target }) => {
+        pressedRef.current = target;
+      },
+      { capture: true, signal: leaving.signal },
+    );
 
     return () => leaving.abort();
   }, []);
@@ -527,19 +541,31 @@ export function useTypeahead({
   }
 
   /**
-   * The box back to pills: whatever is still waiting to be read is read now, and the `&` that was waiting for a clause
+   * The box back to pills: whatever is still waiting to be read is read now, or once a press on a result card has
+   * opened it, as the new search can take the card away before the press clicks. The `&` that was waiting for a clause
    * that never came is dropped, as is a `cp` or an `@1` left without its number or its move. The pills themselves wait
    * for the press that left the box, if one did, so that it clicks what it was aimed at and so does another straight
    * after it, and `closing` has the notes under the box wait with them. The list waits for the first alone, as it
    * floats over the page and closing it moves nothing.
    */
-  function stopTyping() {
+  function stopTyping(event: FocusEvent) {
     const mine = {};
     const listed = offered.length > 0;
+    const unread = idleRef.current !== null;
 
-    if (idleRef.current !== null) {
-      settle();
-      importTyped(raw);
+    // Safari does not focus a button that is pressed, so there the event names nothing the focus went to.
+    const pressing = onCard(event.relatedTarget ?? pressedRef.current);
+
+    const read = () => {
+      if (unread) {
+        importTyped(raw);
+      }
+    };
+
+    settle();
+
+    if (!pressing) {
+      read();
     }
 
     setRaw(finished(raw));
@@ -555,6 +581,10 @@ export function useTypeahead({
         }
       },
       () => {
+        if (pressing) {
+          read();
+        }
+
         if (listed && leftRef.current === mine) {
           closeList();
         }
@@ -572,6 +602,8 @@ export function useTypeahead({
    * A row taken in place of the word it was offered for, or the list a kind's row opens. An atom's row leaves the caret
    * between its brackets, where the list goes straight on to the values it could hold, or says what goes there, and a
    * range's or a move slot's leaves it where the number or the move goes, and says what that looks like.
+   *
+   * Written as an edit of the browser's own where it can be, which Ctrl+Z takes back, as text set from here is not.
    */
   function take(row: Completion, keyed = false) {
     if (row.opens !== undefined) {
@@ -590,6 +622,10 @@ export function useTypeahead({
     const next = wordAt(after.text, after.caret);
 
     waitingRef.current = null;
+    inputRef.current?.setSelectionRange(word.start, word.end);
+    document.execCommand('insertText', false, (word.joiner ?? '') + row.writes);
+
+    // After the edit, as `onInput` hears it and offers rows for the word just taken. What it wrote is what is set here.
     typeText(after.text);
     setCaretAt(after.caret);
 
@@ -702,7 +738,8 @@ export function useTypeahead({
       return;
     }
 
-    const { text, caret } = steppedOver(raw, input.value, input.selectionStart ?? input.value.length);
+    // The end of the selection, as undoing a row selects the word it puts back.
+    const { text, caret } = steppedOver(raw, input.value, input.selectionEnd ?? input.value.length);
     const undone = event?.inputType === 'historyUndo';
     const waiting = undone ? openedRef.current : waitingRef.current;
 

@@ -1176,6 +1176,31 @@ export function Results({
     }
   }, [found, openKey, opened]);
 
+  /** Scrolls the top of the panel into view, where the reader is past it. */
+  function toStart() {
+    // Below the card that holds the search, which would otherwise cover the heading, and the gap the page leaves
+    // under it, read off the page rather than copied out of the stylesheet.
+    const section = sectionRef.current;
+    const top = section?.getBoundingClientRect().top ?? 0;
+    const gap = section?.parentElement ? parseFloat(getComputedStyle(section.parentElement).rowGap) || 0 : 0;
+    const covered = coveredBySearch() + gap;
+
+    if (top < covered) {
+      scrollBy({ top: top - covered });
+    }
+  }
+
+  // A new search opens at its first result. By the search and not what it finds, which the export being read again can
+  // change under a reader part-way down.
+  const lastAsked = useRef(asked);
+
+  useLayoutEffect(() => {
+    if (asked !== lastAsked.current) {
+      lastAsked.current = asked;
+      toStart();
+    }
+  }, [asked]);
+
   /*
    * Opening a group brings the top of the panel into view, the group's few cards sitting where the first groups did,
    * and puts focus on the way back, the card pressed being gone. Going back puts the group's card where it sat in the
@@ -1189,17 +1214,7 @@ export function Results({
   useLayoutEffect(() => {
     if (openKey !== null) {
       backRef.current?.focus({ preventScroll: true });
-
-      // Below the card that holds the search, which would otherwise cover the heading, and the gap the page leaves
-      // under it, read off the page rather than copied out of the stylesheet.
-      const section = sectionRef.current;
-      const top = section?.getBoundingClientRect().top ?? 0;
-      const gap = section?.parentElement ? parseFloat(getComputedStyle(section.parentElement).rowGap) || 0 : 0;
-      const covered = coveredBySearch() + gap;
-
-      if (top < covered) {
-        scrollBy({ top: top - covered });
-      }
+      toStart();
 
       return;
     }

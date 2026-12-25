@@ -224,11 +224,17 @@ function arity(token: string) {
   return Number.isNaN(declared) ? 0 : Math.max(0, declared);
 }
 
+/** How far a read has got through a fragment's tokens, and whether any it came to was dropped or not there. */
+interface Cursor {
+  index: number;
+  lost: boolean;
+}
+
 /**
  * Steps past `count` parts without building them, each group among them taking its own parts along. A loop rather than
  * a recursion, since it runs exactly where the nesting has gone too deep to descend any further.
  */
-function skip(all: readonly string[], at: { index: number }, count: number) {
+function skip(all: readonly string[], at: Cursor, count: number) {
   for (let left = count; left > 0 && at.index < all.length; left -= 1) {
     const token = all[at.index] ?? '';
 
@@ -248,7 +254,7 @@ function skip(all: readonly string[], at: { index: number }, count: number) {
  * A group always consumes the parts it declared, dropped or not, so one bad pill cannot shift everything after it. The
  * count is clamped to the tokens actually left, so a link claiming a billion parts is a short tree rather than a hang.
  */
-function read(all: readonly string[], at: { index: number }, depth: number): Node | null {
+function read(all: readonly string[], at: Cursor, depth: number): Node | null {
   const token = all[at.index];
 
   at.index += 1;
@@ -272,9 +278,14 @@ function read(all: readonly string[], at: { index: number }, depth: number): Nod
       return null;
     }
 
-    const parts = Array.from({ length: count }, () => read(all, at, depth + 1)).filter((part) => part !== null);
+    const parts = Array.from({ length: count }, () => read(all, at, depth + 1));
 
-    return group(kind === 'A' ? 'all' : 'any', parts);
+    at.lost ||= count < arity(token) || parts.includes(null);
+
+    return group(
+      kind === 'A' ? 'all' : 'any',
+      parts.filter((part) => part !== null),
+    );
   }
 
   if (kind === 'T') {
@@ -371,13 +382,25 @@ export function fromFragment(fragment: string): State {
     sort: sortKeys(sort, fields.length > 0),
   };
 
-  const written = params.get('q');
+  const { root } = readTree(params.get('q'));
 
-  if (written) {
-    const root = read(written.split('_'), { index: 0 }, 0);
-
-    state.tree = root === null ? emptyTree() : isGroup(root) ? root : group('all', [root]);
-  }
+  state.tree = root === null ? emptyTree() : isGroup(root) ? root : group('all', [root]);
 
   return state;
 }
+
+/** The tree a link's `q` describes, or null where it describes none, and whether part of it could not be read. */
+function readTree(written: string | null) {
+  if (!written) {
+    return { root: null, lost: false };
+  }
+
+  const all = written.split('_');
+  const at: Cursor = { index: 0, lost: false };
+  const root = read(all, at, 0);
+
+  return { root, lost: at.lost || root === null || at.index < all.length };
+}
+
+/** Whether part of the search in a fragment could not be read, as in a link cut short, which finds more than it did. */
+export const isPartial = (fragment: string) => readTree(new URLSearchParams(fragment).get('q')).lost;

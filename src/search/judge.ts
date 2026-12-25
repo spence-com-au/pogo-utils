@@ -22,6 +22,7 @@ import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { type MaxMoves, type Origin, type Row, type Slot } from '../tools/inventory/snapshot.mts';
 import { ATOMS, inLine, quoted, tagged, type Answer } from './atoms.js';
 import { starts } from './kinds.js';
+import { dexOf } from './species.js';
 import { IDS_BY_TERM, RANGES_BY_ID, readsAsTag, TERMS_BY_ID } from './terms.js';
 import { isGroup, leafText, whole, type Leaf, type Node } from './tree.js';
 
@@ -577,6 +578,28 @@ export function judging({ rows, data, now }: Collection) {
     familiesByName.set(folded, families);
   }
 
+  /**
+   * The species a name finds, by dex number, and their families, or null where `dexOf` leaves it to the folded name.
+   * Compact writes the same numbers, and the signs `fold` drops are all that tell `nidoran♀` from Nidoran♂. Kept for
+   * each name, as `dexOf` walks the whole dex.
+   */
+  const reached = new Map<string, { species: Set<number>; families: Set<string> } | null>();
+
+  function reaching(name: string) {
+    let found = reached.get(name);
+
+    if (found === undefined) {
+      const numbers = name === '' ? null : dexOf(name);
+      const species = new Set(numbers);
+      const families = data.forms.filter(({ dex }) => species.has(dex)).map(({ family }) => family);
+
+      found = numbers === null ? null : { species, families: new Set(families) };
+      reached.set(name, found);
+    }
+
+    return found;
+  }
+
   /** Whether a Pokémon is in the family of the species named `name`, unsure as `+<name>` is where nothing says. */
   function familyNamed(name: string, row: Row): Answer {
     const form = formOf(row);
@@ -864,7 +887,41 @@ export function judging({ rows, data, now }: Collection) {
     return (asTag(written) && taggedAs(written, row)) || term(id, row);
   }
 
+  // What answers for each text read before as a name and nothing else, which keeps whether it starts each species and
+  // nickname: a list of a hundred names is asked about every Pokémon in the export, and finding that out folds both.
+  const names = new Map<string, (row: Row) => Answer>();
+
+  function naming(text: string) {
+    const species = reaching(text)?.species;
+    const answers = new Map<string, boolean>();
+
+    const begins = (name: string) => {
+      let answer = answers.get(name);
+
+      if (answer === undefined) {
+        answer = starts(name, text);
+        answers.set(name, answer);
+      }
+
+      return answer;
+    };
+
+    // The start of a species' name or a nickname, or the whole of a tag's, where `#` completes one. The export names
+    // every tag, so a tag only ever adds a yes.
+    return (row: Row): Answer =>
+      (species?.has(numberOf(row)) ?? (row.species !== null && begins(row.species))) ||
+      (row.nickname !== null && begins(row.nickname)) ||
+      (row.tags.length > 0 && taggedAs(text, row)) ||
+      (row.species === null ? null : false);
+  }
+
   function byName(text: string, row: Row): Answer {
+    const named = names.get(text);
+
+    if (named !== undefined) {
+      return named(row);
+    }
+
     if (text.startsWith('+')) {
       // `+<name>` picks out a family — every form in an evolutionary line shares one, so `+eevee` finds Eevee and
       // every Eeveelution — and the game reads a prefix as the name itself: `+char` the three species the `+` on
@@ -872,15 +929,15 @@ export function judging({ rows, data, now }: Collection) {
       // family cannot be looked up (an unknown species) or where no vended species starts with the typed text (an
       // unreleased species the game may know of).
       const form = formOf(row);
-      const asked = fold(text.slice(1));
+      const name = text.slice(1);
 
       if (form === null) {
         return null;
       }
 
-      const families = familiesByStart.get(asked);
+      const families = reaching(name)?.families ?? familiesByStart.get(fold(name));
 
-      return families === undefined ? null : families.has(form.family);
+      return families === undefined || families.size === 0 ? null : families.has(form.family);
     }
 
     /*
@@ -967,11 +1024,12 @@ export function judging({ rows, data, now }: Collection) {
       return (row.nickname ?? '').toLowerCase().startsWith(text.toLowerCase()) || taggedAs(text, row);
     }
 
-    // The start of a species' name or a nickname, or the whole of a tag's, where `#` completes one. The export names
-    // every tag, so a tag only ever adds a yes.
-    const named = [row.species, row.nickname].some((one) => one !== null && starts(one, text)) || taggedAs(text, row);
+    // What a text is read as goes by the text alone, so one that gets here for one Pokémon does for them all.
+    const answers = naming(text);
 
-    return named || (row.species === null ? null : false);
+    names.set(text, answers);
+
+    return answers(row);
   }
 
   function leaf(node: Leaf, row: Row): Answer {

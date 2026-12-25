@@ -9,7 +9,8 @@ import { gameData } from './core/browser/fetch.js';
 import type { Phone } from './core/browser/webusb.js';
 import { type GameData } from './core/game-master.mts';
 import { said } from './errors.js';
-import { readExport, unreadExport } from './tools/inventory/pgstats.mts';
+import { PGSTATS, readExport, unreadExport } from './tools/inventory/pgstats.mts';
+import { SchemaError } from './tools/inventory/schema.mts';
 import { exportedOn, parseSnapshot, rowsOf, trainerOf, type Row, type Trainer } from './tools/inventory/snapshot.mts';
 
 /**
@@ -72,8 +73,27 @@ export async function textRows(text: string): Promise<Result> {
 
     return { ...parsed, text };
   } catch (error) {
-    return { reason: `could not read the inventory: ${said(error)}`, corrupt };
+    // Only of the export: a game master cut short is no fault of it.
+    const wrong = corrupt ? wrongWith(error) : null;
+
+    if (wrong !== null) {
+      console.error(`could not read the inventory: ${said(error)}`);
+    }
+
+    return { reason: `could not read the ${wrong ?? `inventory: ${said(error)}`}`, corrupt };
   }
+}
+
+/**
+ * What the reader can make of an export that does not parse, or null where `error` is neither of the two ways one is
+ * known not to. Which character or field it broke on goes to the console, for whoever keeps the site.
+ */
+function wrongWith(error: unknown): string | null {
+  if (error instanceof SyntaxError) {
+    return 'export: it is damaged or cut short.';
+  }
+
+  return error instanceof SchemaError ? `export: it is not a ${PGSTATS} this site knows.` : null;
 }
 
 /**

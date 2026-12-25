@@ -43,7 +43,7 @@ import {
 } from '../search/filters.js';
 import { asLayout, laidOut, layoutOf } from '../search/layout.js';
 import { current } from '../search/optimise.js';
-import { copyable, emptyState, fromFragment, toFragment, type State } from '../search/query.js';
+import { copyable, emptyState, fromFragment, isPartial, toFragment, type State } from '../search/query.js';
 import { forgetStoredSort } from '../search/results.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
@@ -110,6 +110,12 @@ function tinted(text: string) {
 
 export default function SearchPage({ query: fragment }: { query: string }) {
   const [state, setState] = useState<State>(() => arrived(fragment));
+
+  /**
+   * The tree left by a link that could be read only in part, so the note that says so goes with the first change to it.
+   * Held here, as the address is written back without the lost part.
+   */
+  const [readInPart, setReadInPart] = useState<State['tree']>();
 
   /** Whether the box is being typed in, which is the text field rather than the pills. */
   const [editing, setEditing] = useState(false);
@@ -195,11 +201,14 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
       /** Whether the search fits only with its names read as species, which the line under the box says. */
       asSpecies: readsAsSpecies(state.tree, known),
+
+      /** Whether the search is still what was left of a link that could be read only in part. */
+      partial: state.tree === readInPart,
     },
     typing.closing,
   );
 
-  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, unread, asSpecies } = notes;
+  const { rewrites, lossy, error, localOnly, unknown, mishandled, rawError, unread, asSpecies, partial } = notes;
 
   /**
    * The fragment this state would be linked as, which is both what goes in the address bar and when to put it there.
@@ -226,7 +235,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
    * hands the new query down as a prop. Reading it again here is what stops the pills describing the previous visit.
    */
   useLayoutEffect(() => {
-    setState(arrived(fragment));
+    const next = arrived(fragment);
+
+    setState(next);
+    setReadInPart(isPartial(fragment) ? next.tree : undefined);
     resetBoxes();
   }, [fragment]);
 
@@ -675,6 +687,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                 `${LIST.format(unknown.map((name) => `\`${name}\``))}, so it can't be copied. Save ` +
                 `${unknown.length === 1 ? 'one' : 'them'} under that name, or take ${unknown.length === 1 ? 'it' : 'them'} out.`,
             )}
+          </p>
+
+          <p class="caveat" hidden={!partial}>
+            Part of this link could not be read.
           </p>
 
           <p class="help" hidden={!asSpecies}>

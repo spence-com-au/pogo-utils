@@ -291,9 +291,6 @@ body[data-page='events'] {
    * border — which makes that row the legend for the three colour-coded views below it: the chip carries the same
    * `.type-*` class the cards, the calendar's rows and the timeline's bars do, so --type-color inherits here and one
    * palette serves all four. The three reveals carry no type and so fall through to the muted grey.
-   *
-   * `font-family` has to be asked for because these are buttons: a button does not inherit it, and left alone the chips
-   * come out in the UA's default face rather than the page's.
    */
 
   .chip {
@@ -306,7 +303,6 @@ body[data-page='events'] {
     border-radius: 999px;
     background: color-mix(in srgb, var(--chip-color) 10%, var(--panel));
     color: var(--text);
-    font-family: inherit;
     font-size: 12px;
     cursor: pointer;
     user-select: none;
@@ -1155,6 +1151,10 @@ body[data-page='events'] {
     align-self: flex-end;
   }
 
+  .agenda-match {
+    align-self: flex-start;
+  }
+
   @media (width <= 640px) {
     .agenda-day {
       grid-template-columns: 44px minmax(0, 1fr);
@@ -1249,11 +1249,11 @@ body[data-page='events'] {
     position: absolute;
     display: block;
     overflow: hidden;
-    padding: 0 7px;
+    padding: 0 var(--bar-pad);
     border-radius: 5px;
     background: var(--type-color, var(--track));
     color: var(--on-type);
-    font-size: 11px;
+    font-size: var(--bar-text);
     line-height: 22px;
     text-decoration: none;
     text-overflow: ellipsis;
@@ -1264,6 +1264,32 @@ body[data-page='events'] {
     @media (forced-colors: active) {
       border: 1px solid;
     }
+  }
+
+  /**
+   * The name of a bar too short to hold it, on the page beside the bar rather than on its colour. It stays inside the
+   * link, so it is pressed and read out with the bar. `packLanes` keeps the lane clear for it, and `layoutTracks` picks
+   * the side: after the bar, or before it at the end of the timeline, which it would otherwise widen.
+   */
+
+  .bar.short {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .bar .beside {
+    position: absolute;
+    top: 0;
+    padding: 0 var(--bar-pad);
+    color: var(--text);
+  }
+
+  .bar.right .beside {
+    left: 100%;
+  }
+
+  .bar.left .beside {
+    right: 100%;
   }
 
   /* A past event keeps its type colour but dims, matching the cards and the calendar's rows. */

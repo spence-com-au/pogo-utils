@@ -237,6 +237,30 @@
   top: 50px;
 }
 
+/**
+ * Behind an open panel at phone width, to take a press outside it. Below the bar, so one tap still goes from a panel to
+ * another or to a tab, and over the whole window for a panel held to it, where the bar may be out of view.
+ */
+.menu-behind {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  z-index: 1999;
+  height: calc(100dvh - 100%);
+
+  &:has(+ .floating) {
+    position: fixed;
+    top: 0;
+    height: 100dvh;
+  }
+
+  @media (width <= 740px) {
+    display: block;
+  }
+}
+
 .menu-head {
   display: flex;
   align-items: center;

@@ -13,7 +13,7 @@ import { said } from './errors.js';
 import { eventStore } from './event-store.js';
 import { inventoryStore } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
-import { useDismiss } from './popover.js';
+import { behindPanel, useDismiss } from './popover.js';
 import { announceImport } from './saved-elsewhere.js';
 
 export function Settings() {
@@ -97,6 +97,7 @@ export function Settings() {
         <span aria-hidden="true">⚙️</span>
       </button>
 
+      {open && <div {...behindPanel(() => setOpen(false))} />}
       <div class="menu-panel" id="settings-panel" hidden={!open}>
         <div class="menu-head">
           <span>Settings</span>

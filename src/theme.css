@@ -78,3 +78,11 @@ body {
   background: var(--bg);
   line-height: 1.4;
 }
+
+/* A control does not inherit the page's font unless asked. The family alone, as each sets a size and weight to suit. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
