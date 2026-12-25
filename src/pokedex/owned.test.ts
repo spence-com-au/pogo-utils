@@ -9,6 +9,7 @@ import { expect, test } from 'vitest';
 
 import { ENTRIES } from './entries.js';
 import { ownedForms, ownedSpecies } from './owned.js';
+import { MODES } from './state.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 
 const row = (dex: number | null, form: string | null = null) => ({ dex, form }) as unknown as Row;
@@ -24,7 +25,37 @@ const entry = (dex: number) => {
 };
 
 test('ownedSpecies is the dex numbers held at least one of, dropping the rows that resolved to none', () => {
-  expect(ownedSpecies([row(25), row(1), row(25), row(null)])).toStrictEqual(new Set([25, 1]));
+  expect(ownedSpecies([row(25), row(1), row(25), row(null)], 'pokemon')).toStrictEqual(new Set([25, 1]));
+});
+
+test('ownedSpecies counts only the Pokémon that fit the mode, whatever else of the species is held', () => {
+  const held = (dex: number | null, over: Partial<Row> = {}): Row => ({
+    ...row(dex),
+    shiny: false,
+    size: 'average',
+    iv: { attack: 15, defense: 15, stamina: 14 },
+    ...over,
+  });
+
+  const rows = [
+    held(25),
+    held(25, { shiny: true }),
+    held(1),
+    held(1, { size: 'XXL' }),
+    held(4, { size: 'XL' }),
+    held(4, { size: 'XXS' }),
+    held(7, { size: null }),
+    held(7, { iv: { attack: 15, defense: 15, stamina: 15 } }),
+    held(null, { shiny: true }),
+  ];
+
+  expect(MODES.map(({ id }) => [id, [...ownedSpecies(rows, id)]])).toStrictEqual([
+    ['pokemon', [25, 1, 4, 7]],
+    ['shiny', [25]],
+    ['xxl', [1]],
+    ['xxs', [4]],
+    ['perfect', [7]],
+  ]);
 });
 
 test('ownedForms ticks a form the dex spells as the game master does', () => {

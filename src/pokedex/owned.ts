@@ -8,6 +8,7 @@
 
 import { squash, type Row } from '../tools/inventory/snapshot.mts';
 import { declaredAsForms, type Entry } from './entries.js';
+import { type Mode } from './state.js';
 
 type Variant = Entry['variants'][number];
 
@@ -17,9 +18,18 @@ type Variant = Entry['variants'][number];
  */
 export type OwnedForms = ReadonlyMap<string, 'yours' | 'unsure'>;
 
-/** The dex numbers the reader owns at least one of. */
-export const ownedSpecies = (rows: readonly Row[]): ReadonlySet<number> =>
-  new Set(rows.flatMap((row) => (row.dex === null ? [] : [row.dex])));
+/** Which Pokémon each mode of the Pokédex is about. */
+const FITS: Readonly<Record<Mode, (row: Row) => boolean>> = {
+  pokemon: () => true,
+  shiny: ({ shiny }) => shiny,
+  xxl: ({ size }) => size === 'XXL',
+  xxs: ({ size }) => size === 'XXS',
+  perfect: ({ iv }) => iv.attack === 15 && iv.defense === 15 && iv.stamina === 15,
+};
+
+/** The dex numbers the reader owns at least one of that fits the `mode`. */
+export const ownedSpecies = (rows: readonly Row[], mode: Mode): ReadonlySet<number> =>
+  new Set(rows.flatMap((row) => (row.dex !== null && FITS[mode](row) ? [row.dex] : [])));
 
 /** The parts of a variant's key that the game master has another word for, and that word as it squashes. */
 const SPELLINGS: ReadonlyMap<string, string> = new Map([

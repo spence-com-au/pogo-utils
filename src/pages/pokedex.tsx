@@ -462,8 +462,11 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const visible = ENTRIES.filter((entry) => matches(entry, state, marks));
   const shown = new Set(visible.map((entry) => entry.dex));
 
-  /** The dex numbers the reader owns, and how many of the filtered grid are among them — null until a read lands. */
-  const ownedDex = rows !== null ? ownedSpecies(rows) : new Set<number>();
+  /**
+   * The dex numbers the reader owns one of that fits the mode, and how many of the filtered grid are among them — null
+   * until a read lands.
+   */
+  const ownedDex = rows !== null ? ownedSpecies(rows, state.mode) : new Set<number>();
   const mineHeld = rows !== null ? visible.filter((entry) => ownedDex.has(entry.dex)).length : null;
 
   const open = state.open === null ? null : (ENTRIES.find((entry) => entry.dex === state.open) ?? null);
