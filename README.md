@@ -270,9 +270,10 @@ characters the game keeps and without emoji, which it drops from a name. It only
 skipped, and nothing in the game is removed or renamed. A filter that cannot be sent is dimmed, cannot be ticked and
 says why: one that searches for nothing, as All Pokémon does, since the game's empty search already finds every Pokémon;
 and one Copy cannot copy. The game saves a search from its recent searches, so sending replaces those. It says how long
-the ones you tick will take, up to two minutes a filter, and sends once you press **Send**. The list then shows where
-each one stands: already in the game, being saved or added. **Hide** closes it while the send carries on, and **Send to
-phone** opens it again; **Stop** ends the send once the search being saved is in. What you tick is kept under
+the ones you tick will take, up to two minutes a filter, and sends once you press **Send**. The game keeps at most 12
+favourite searches, so with more than that ticked it says how many to untick instead. The list then shows where each one
+stands: already in the game, being saved or added. **Hide** closes it while the send carries on, and **Send to phone**
+opens it again; **Stop** ends the send once the search being saved is in. What you tick is kept under
 `pogo-utils:search:send`, so the next send starts from it. Leave the game on the map and keep the phone unlocked while
 it runs. Any phone will do, held upright. An unfolded phone or a tablet, anything squatter than 16:9, is refused before
 the first tap, since not every favourite would be in sight. It has been run on a Pixel 8 Pro and a Pixel 4 XL.
