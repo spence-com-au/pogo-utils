@@ -777,15 +777,12 @@ function findingAmong(atom: string, names: readonly string[]) {
   const folds = byStart || atom === 'event' ? fold : folded;
   const all = names.map((name) => ({ name, texts: (atom === 'form' ? spellingsOf(name) : [name]).map(folds) }));
 
-  // A name as `same` folds it, without the spaces `folded` keeps.
-  const unspaced = (text: string) => text.replaceAll(' ', '');
-
   // What two names or more fold to. Not nothing, as names of signs alone are compared as typed.
   const shared = new Set<string>();
   const met = new Map<string, string>();
 
   for (const one of all) {
-    for (const text of one.texts.map(unspaced)) {
+    for (const text of one.texts.map(fold)) {
       const other = met.get(text);
 
       if (other === undefined) {
@@ -809,7 +806,7 @@ function findingAmong(atom: string, names: readonly string[]) {
       return all.some((other) => finds(other) && sameValue(other.name) !== value);
     },
 
-    findsAlone: (name: string) => !shared.has(unspaced(folds(name))),
+    findsAlone: (name: string) => !shared.has(fold(name)),
   };
 }
 
