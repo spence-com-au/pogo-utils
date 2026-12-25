@@ -228,3 +228,27 @@ test('a `--config` file that is missing is named once', async () => {
   expect(failure).toMatchObject({ code: 1 });
   expect((failure as { stderr: string }).stderr.split(file)).toHaveLength(2);
 });
+
+/** A walk would otherwise drive the phone as far as its first entry before it looked at what `--out` names. */
+test('`dex` refuses an `--out` it could not write, and one it cannot read, before it reaches the phone', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dex-'));
+  const record = join(dir, 'dex.jsonl');
+
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(record, '{"dex": 1}\n{"dex"\n');
+
+  const nowhere = join(dir, 'nope', 'dex.jsonl');
+
+  for (const [out, reason] of [
+    [nowhere, `no such file or directory, access '${join(dir, 'nope')}'`],
+    [record, `${record} line 2: not JSON`],
+  ] as const) {
+    // With no `adb` on the PATH, so that a command which went on to the phone would fail over that instead.
+    const failure = await run(process.execPath, [SCRIPT, 'dex', '--out', out], { env: { PATH: dir } }).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toMatchObject({ code: 1 });
+    expect((failure as { stderr: string }).stderr).toContain(reason);
+  }
+});

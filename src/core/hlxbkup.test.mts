@@ -75,6 +75,20 @@ test('a backup carrying an unknown flag is rejected as unknown rather than as ne
   await expect(read(backup)).rejects.not.toThrow(/password-protected/);
 });
 
+test('a password backup cut off before anything it seals is told from a wrong password', async () => {
+  const backup = await encrypt(PAYLOAD, 'pw');
+
+  await expect(read(backup.subarray(0, 53), 'pw')).rejects.toThrow(/cut short/);
+  await expect(read(backup.subarray(0, 54), 'pw')).rejects.toThrow(/password is wrong/);
+});
+
+test('a no-password backup whose contents do not match their checksum is refused', async () => {
+  const backup = plain(PAYLOAD);
+  backup[backup.length - 8] = (backup.at(-8) ?? 0) ^ 0x01; // the first byte of the gzip's CRC-32
+
+  await expect(read(backup)).rejects.toThrow(/damaged/);
+});
+
 test('tampering with a password backup fails the tag', async () => {
   const backup = await encrypt(PAYLOAD, 'pw');
   backup[backup.length - 1] = (backup.at(-1) ?? 0) ^ 0x01; // flip a tag bit
@@ -96,6 +110,7 @@ test('canonicalize sorts keys, quotes strings as org.json does, and trails every
     '{"lat":-37.7841,"lng":144.9512,"name":"Zoo\\/Park","open":true,"tags":["a","b",],"tz":"Australia\\/Melbourne",}',
   );
   expect(canonicalize([])).toBe('[]');
+  expect(canonicalize([1234567890123456789n])).toBe('[1234567890123456789,]');
   expect(canonicalize({ b: 1, a: [{ z: 2, y: 3 }] })).toBe('{"a":[{"y":3,"z":2,},],"b":1,}');
 });
 

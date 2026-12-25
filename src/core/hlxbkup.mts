@@ -15,6 +15,8 @@
 
 import { gunzipSync, gzipSync } from 'fflate';
 
+import { crc32 } from './png.mts';
+
 /** `HLXBKUP\0` — the eight magic bytes every backup opens with. */
 const MAGIC = Uint8Array.of(0x48, 0x4c, 0x58, 0x42, 0x4b, 0x55, 0x50, 0x00);
 
@@ -149,7 +151,19 @@ export async function read(bytes: Uint8Array, password?: string): Promise<Uint8A
   }
 
   if (flag === FLAG_PLAIN) {
-    return new Uint8Array(gunzipSync(bytes.subarray(PLAIN_PREFIX_LEN)));
+    const zipped = bytes.subarray(PLAIN_PREFIX_LEN);
+    const payload = new Uint8Array(gunzipSync(zipped));
+
+    // The checksum ahead of the length that ends a gzip, which `gunzipSync` does not check. A sealed backup needs no
+    // such check, since one damaged anywhere fails its tag.
+    if (
+      new DataView(zipped.buffer, zipped.byteOffset, zipped.byteLength).getUint32(zipped.length - 8, true) !==
+      crc32(payload)
+    ) {
+      throw new Error('this backup is damaged: what it holds does not match its checksum');
+    }
+
+    return payload;
   }
 
   if (flag !== FLAG_PASSWORD) {
@@ -158,6 +172,10 @@ export async function read(bytes: Uint8Array, password?: string): Promise<Uint8A
     throw new Error(
       `this backup carries an unknown flag (${hex}): this tool reads plain (0x00) and password-sealed (0x01)`,
     );
+  }
+
+  if (bytes.length < SEALED_PREFIX_LEN + TAG_LEN) {
+    throw new Error('this backup is cut short: it ends before what it holds begins');
   }
 
   if (password === undefined) {
@@ -192,6 +210,8 @@ export async function read(bytes: Uint8Array, password?: string): Promise<Uint8A
  * `org.json` quotes them (with `/` escaped), a trailing comma inside every array and object, a boolean as itself, and
  * a number as Android's `org.json` writes it back. Matched byte-for-byte against the hashes a real backup carries.
  *
+ * A `bigint` is a whole number too large for a JavaScript number to hold, which the app holds as a `Long` all the same.
+ *
  * A property whose value is `undefined` is dropped, since `JSON.stringify` leaves it out of the file.
  */
 export function canonicalize(value: unknown): string {
@@ -203,7 +223,7 @@ export function canonicalize(value: unknown): string {
     return quote(value);
   }
 
-  if (typeof value === 'boolean') {
+  if (typeof value === 'boolean' || typeof value === 'bigint') {
     return String(value);
   }
 

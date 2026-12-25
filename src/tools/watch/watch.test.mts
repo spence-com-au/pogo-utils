@@ -58,6 +58,7 @@ test('a query is a display filter spread over the defaults, as Live PokeMap impo
   );
   expect(() => parseQuery('a', '{"_lpm_display_filter": true}')).toThrow('not a Live PokeMap display filter');
   expect(() => parseQuery('a', 'nope')).toThrow('a: not JSON');
+  expect(parseQuery('a', '\uFEFF{"_lpm_display_filter": true, "config": {"minIV": 90}}').config.minIV).toBe(90);
 
   // A field of the wrong type is refused rather than left to make a watcher that never fires.
   expect(() => parseQuery('a', '{"_lpm_display_filter": true, "config": {"minIV": "90"}}')).toThrow('config.minIV');

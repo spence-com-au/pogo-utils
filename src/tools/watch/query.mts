@@ -32,7 +32,8 @@ export interface Query {
  */
 export function parseQuery(name: string, text: string): Query {
   try {
-    return { name, config: readDisplayFilter(text) };
+    // Some editors save a file with a byte order mark, which a browser drops as it reads one for Live PokeMap.
+    return { name, config: readDisplayFilter(text.replace(/^\uFEFF/, '')) };
   } catch (error) {
     throw new Error(`${name}: ${(error as Error).message}`, { cause: error });
   }
