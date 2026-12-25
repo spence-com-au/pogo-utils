@@ -617,6 +617,20 @@ body[data-page='pokedex'] {
     min-width: 0;
   }
 
+  /**
+   * In the ink of the magnifier beside it, as the browser's own grey is under 4.5:1 on the box, and `opacity` because
+   * Firefox fades a placeholder. In dark that ink is what typed text is drawn in too, so there it is faded, or an empty
+   * box would look filled in.
+   */
+  .controls .row input::placeholder {
+    color: var(--pill-ink);
+    opacity: 1;
+
+    @media (prefers-color-scheme: dark) {
+      color: color-mix(in srgb, var(--pill-ink) 80%, transparent);
+    }
+  }
+
   .controls input[type='search'] {
     padding-left: 40px;
     background: var(--pill)
@@ -1350,9 +1364,43 @@ body[data-page='pokedex'] {
       border-radius: 0;
     }
 
+    /**
+     * A short entry fills the screen too, which puts the close button at the foot of it on every species. Only while
+     * open, since any `display` here beats the one a browser hides a closed dialog with.
+     */
+    .detail[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail .body {
+      flex: 1 0 auto;
+    }
+
     .detail .picture .sprite {
       width: 200px;
       height: 200px;
+    }
+  }
+
+  /**
+   * A phone held sideways, where the picture above would leave the number and the name under the pinned close button as
+   * the entry opens. It follows the height of the screen instead, and the entry takes nearly all of it.
+   */
+  @media (height <= 480px) {
+    .detail {
+      @media (width > 560px) {
+        max-height: calc(100dvh - 16px);
+      }
+    }
+
+    .hero {
+      padding-block: 8px 4px;
+    }
+
+    .detail .picture .sprite {
+      width: clamp(80px, 30dvh, 120px);
+      height: clamp(80px, 30dvh, 120px);
     }
   }
 

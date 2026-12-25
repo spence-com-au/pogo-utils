@@ -11,11 +11,13 @@ import {
   browse,
   completions,
   finished,
+  footerHelp,
   hint,
   joined,
   joinerAt,
   joinerFor,
   keptBy,
+  kindHelp,
   offers,
   ownedBy,
   possible,
@@ -1429,6 +1431,42 @@ test('an atom’s values are narrowed by the search, not by the view tail after 
   const at = wordAt(refused, 'costume('.length);
 
   expect(at === null ? null : restOf(refused, at)).toEqual({ kind: 'name', text: 'group by species', negated: false });
+});
+
+test('the list draws what is worth knowing about a term, and the keyboard is not told it twice', () => {
+  const lists = [
+    ...browse('').flatMap(({ opens }) => (opens === undefined ? [] : [browse(opens)])),
+    ...['exraid', 'pika', 'kanto', '4*', 'cp'].map((typed) => completions(typed)),
+    ...['shiny | |', 'shiny | group by |', 'shiny | sort by |'].map((text) =>
+      offers(wordAt(text.slice(0, -1), text.length - 1), NOTHING, true),
+    ),
+  ];
+
+  for (const list of lists) {
+    list.forEach((row, index) => {
+      const drawn = [row.helpOn === 'row' ? row.help : undefined, row.helpOn === 'kind' ? kindHelp(list) : undefined];
+
+      expect(
+        [...drawn, footerHelp(list, index)].filter((help) => help !== undefined),
+        row.label,
+      ).toEqual(row.help === undefined ? [] : [row.help]);
+    });
+  }
+
+  // A term's own is on its row in any list, and what a category shares is under its name.
+  expect(completions('exraid')).toMatchObject([{ label: 'EX Raid', helpOn: 'row' }]);
+  expect(browse('Origin').find(({ label }) => label === 'EX Raid')?.helpOn).toBe('row');
+  expect(kindHelp(browse('Origin'))).toBeUndefined();
+
+  for (const { label, help, terms } of CATEGORIES) {
+    const rows = browse(label).filter(({ helpOn }) => helpOn === 'row');
+
+    expect(kindHelp(browse(label)), label).toBe(help);
+    expect(
+      rows.map((row) => row.label),
+      label,
+    ).toEqual(terms.filter((term) => term.help !== undefined).map((term) => term.label));
+  }
 });
 
 test('every range with a phrase has a row', () => {

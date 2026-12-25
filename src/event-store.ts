@@ -139,11 +139,11 @@ export function isRevealed(ev: ParsedEvent, { reveals, now }: Pick<CardsFilter, 
 }
 
 /**
- * Whether a status bucket is folded under its heading. The one an `?event=` link unfolded to show its event is open
- * however the reader left it, as `unhidden` lets that event's type through.
+ * The status buckets folded under their headings: the saved ones, or the ones in `duringSearch` while a search is on,
+ * since a saved fold would hide what the search finds.
  */
-export function isFolded(prefs: Prefs, kind: StatusKind, unfolded?: StatusKind) {
-  return prefs.collapsed.has(kind) && kind !== unfolded;
+export function foldsFor(prefs: Prefs, search: string, duringSearch: ReadonlySet<StatusKind>): ReadonlySet<string> {
+  return search.trim() === '' ? prefs.collapsed : duringSearch;
 }
 
 /**

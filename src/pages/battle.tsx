@@ -2,8 +2,8 @@
  * The Battle page: Team Leader training or GO Battle League battles played on the phone, as `pnpm battle run` plays
  * them, from the browser. The phone connected from the phone button is lent to the battle's Worker for the run, which
  * plays it there, where a hidden tab's timers are not held back, and tells the page what it does: how the run stands,
- * the two sides of the battle, what each does and the menus it taps through, drawn as the terminal draws its panel,
- * with the phone's screen beside them.
+ * the two sides of the battle and what each does, laid out as the terminal lays out its panel, with the phone's screen
+ * beside them.
  *
  * The run is the document's rather than the page's, in `session.ts`, so it goes on while another tab is open and is
  * found again, Stop and all, on coming back. What was typed into the form is the fragment's, as on the Pokédex page, so
@@ -22,7 +22,7 @@ import { capitalise } from '../pokemon/names.js';
 import { replaceQuery } from '../router.js';
 import { LEADERS, LEAGUES, type Mode } from '../tools/battle/menus.mts';
 import { OptionError, readOptions, type Asked } from '../tools/battle/options.mts';
-import { energyOf, PARTY, summary, type Fight, type Side } from '../tools/battle/reporter.mts';
+import { PARTY, summary, type Fight, type Side } from '../tools/battle/reporter.mts';
 import { noWebUsb } from '../core/browser/usb-support.js';
 import { type Image } from '../core/png.mts';
 
@@ -244,15 +244,15 @@ function Battle({ fight }: { fight: Fight | undefined }) {
   return (
     <div class="sides">
       <SideOf side={fight.own} title="Ours">
-        {fight.ourEnergy && <p>energy {energyOf(fight.ourEnergy)}</p>}
-        <p>{fight.moves.join(', ') || '?'}</p>
+        {fight.ourEnergy && <p>about {fight.ourEnergy.energy} energy</p>}
+        <p>{fight.moves.join(', ') || 'moves not read yet'}</p>
         <p>
           {fight.bait ? 'baiting with' : 'throwing'} {fight.throwing ?? 'the first ready'}
         </p>
         <p>{fight.shield ? 'shielding' : 'not shielding'}</p>
       </SideOf>
       <SideOf side={fight.opponent} title="Theirs">
-        {fight.energy && <p>energy {energyOf(fight.energy)}</p>}
+        {fight.energy && <p>about {fight.energy.energy} energy</p>}
       </SideOf>
     </div>
   );
@@ -267,8 +267,8 @@ const Line = ({ told: { line, why } }: { told: Told }) => (
 );
 
 /**
- * The panel the terminal draws: how the run stands above, the battle and what each side did, ours at the left and
- * theirs at the right, and the menus the run tapped through below.
+ * The panel the terminal draws, less what is there for debugging: how the run stands above, the battle and what each
+ * side did, ours at the left and theirs at the right, and what the run did between battles below.
  */
 function Panel() {
   const { phase, status, told } = session;
@@ -277,7 +277,7 @@ function Panel() {
 
   return (
     <section class="panel">
-      <p class="summary">{summary(status, phase.kind === 'over')}</p>
+      <p class="summary">{summary(status, phase.kind === 'over', false)}</p>
       <Battle fight={status?.fight} />
       {/* Newest at the foot, kept in view by laying the list out from the foot up. */}
       <ol class="did">
@@ -385,9 +385,9 @@ export default function BattlePage({ query: fragment }: { query: string }) {
       <header class="page">
         <h1 class="sr">Battle</h1>
         <p class="sub">
-          Play Team Leader training or GO Battle League battles on an Android phone from the browser, as{' '}
-          <code>pnpm battle run</code> does. It watches the screen and taps through each battle and the menus between
-          them, starting from the map or anywhere in between.
+          Play Team Leader training or GO Battle League battles on an Android phone. Plug it in by USB with USB
+          debugging on, or try the demo phone. The page watches the screen and taps through each battle and the menus
+          between them, starting from the map or anywhere in between.
         </p>
       </header>
 

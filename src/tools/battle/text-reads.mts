@@ -92,7 +92,7 @@ export function lookForBanner(
           }
         }
       })
-      .catch((error: unknown) => log(`banner not read: ${said(error)}`))
+      .catch((error: unknown) => log(`banner not read: ${said(error)}`, undefined, undefined, true))
       .finally(() => (battle.bannerReading = false));
   }
 }
@@ -128,7 +128,7 @@ export function lookForReady(
       .then((ready) => {
         pending.ready ||= ready;
       })
-      .catch((error: unknown) => log(`Get Ready! not read: ${said(error)}`))
+      .catch((error: unknown) => log(`Get Ready! not read: ${said(error)}`, undefined, undefined, true))
       .finally(() => (battle.readyReading = false));
   }
 }

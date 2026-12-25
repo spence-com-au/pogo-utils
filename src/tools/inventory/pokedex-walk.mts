@@ -15,7 +15,7 @@
  */
 
 import { KEY, type Device } from '../../core/adb.mts';
-import { type Config, type Point } from './config.mts';
+import { tapOn, type Config, type Point, type Tap } from './config.mts';
 import { type Form, type GameData } from '../../core/game-master.mts';
 import { centre, fold, ocr, type Line } from '../../core/ocr.mts';
 import { difference, type Image } from '../../core/png.mts';
@@ -177,8 +177,12 @@ export interface Walker extends Walking {
 /** A walker over `walking` that has fronted nothing and fetched no icon yet. */
 export const walker = (walking: Walking): Walker => ({ ...walking, fronted: null, icons: new Map() });
 
-/** Where a point given as fractions of the screen is on `image`, in pixels. */
-const at = (image: Image, [x, y]: Point): Point => [x * image.width, y * image.height];
+/** Where `place`, a tap the config gives, is on `image`, in pixels. */
+function at(image: Image, place: Tap): Point {
+  const [x, y] = tapOn(place, image);
+
+  return [x * image.width, y * image.height];
+}
 
 const tap = async (w: Walker, p: Point, wait = w.config.waits.tap) => {
   await w.device.tap(p);
@@ -279,7 +283,7 @@ async function toList(w: Walker) {
     }
 
     await towardsMenu(device, image, lines, shown, {
-      mainMenu: config.taps.mainMenu,
+      mainMenu: tapOn(config.taps.mainMenu, image),
       isMenu: isMainMenu,
       tap: (point) => tap(w, point, config.waits.menu),
       back: async () => {

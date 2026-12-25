@@ -671,6 +671,20 @@ test.for([
 });
 
 /**
+ * A start with a zone is converted to the reader's clock, which the venue's own reads differently from, so the line
+ * says whose it is on. One with none is the same clock time everywhere and says nothing.
+ */
+test('a date line says it is in the reader’s time zone only where it was converted to it', () => {
+  const start = at(2026, 12, 23, 10);
+  const line = (over: Partial<ParsedEvent>) => timeRange(parsed({ start, ...over }), start);
+
+  expect(line({ startHasZone: true, end: at(2026, 12, 24) })).toMatch(/ \(in your time zone\)$/);
+  expect(line({ startHasZone: true })).toMatch(/^From .* \(in your time zone\)$/);
+  expect(line({ end: at(2026, 12, 24) })).not.toContain('time zone');
+  expect(line({})).not.toContain('time zone');
+});
+
+/**
  * This repository's own entries are merged over the feed's by `eventID`, which is what lets `data/events.json` correct
  * an upstream entry rather than duplicate it. The name is the evidence: one list, and it reads as the local spelling.
  */

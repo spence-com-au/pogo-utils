@@ -5,11 +5,11 @@
  * over WebUSB has a control of its own in the bar, in `phone.tsx`.
  */
 
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { backupName, restoreBackup, writeBackup } from './backup.js';
 import { download } from './dom.js';
-import { said } from './errors.js';
+import { said, storageRefusal } from './errors.js';
 import { eventStore } from './event-store.js';
 import { inventoryStore } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
@@ -34,6 +34,14 @@ export function Settings() {
 
   useDismiss(open, () => setOpen(false), root);
 
+  // What was said goes with the panel, unless an import is waiting for the reader to close another tab. Not in the
+  // callback above, since `useDismiss` keeps the one from the draw the panel opened in, before any import could wait.
+  useEffect(() => {
+    if (!open && !waiting) {
+      setStatus(null);
+    }
+  }, [open]);
+
   /**
    * Hand what is saved over as a file. A storage failure is reported rather than swallowed: `writeBackup` lets
    * one through for exactly this reason, a download that quietly did not happen being worse than one that says why. A
@@ -44,7 +52,7 @@ export function Settings() {
       download(await writeBackup(), backupName(new Date()), 'application/json');
       setStatus(null);
     } catch (e) {
-      setStatus(`Could not save a backup: ${said(e)}`);
+      setStatus(storageRefusal(e) ?? `Could not save a backup: ${said(e)}`);
     }
   }
 
@@ -77,7 +85,7 @@ export function Settings() {
           : `Restored ${written} saved item${written === 1 ? '' : 's'}.`,
       );
     } catch (e) {
-      setStatus(`Could not restore that file: ${said(e)}`);
+      setStatus(storageRefusal(e) ?? `Could not restore that file: ${said(e)}`);
     } finally {
       setWaiting(false);
     }

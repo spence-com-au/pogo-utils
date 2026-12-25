@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { KEYS, loadPrefs } from './event-prefs.js';
-import { mergeEvents, type StatusKind } from './event-schedule.js';
+import { mergeEvents } from './event-schedule.js';
 import {
   admits,
   EventStore,
   fetchEvents,
-  isFolded,
+  foldsFor,
   matchesHiddenByType,
   NOTHING_REVEALED,
   type CardsFilter,
@@ -461,21 +461,19 @@ test('a type a link unhid is counted while the Events page is open, and a chip k
 });
 
 /**
- * A fold hides a bucket's cards as a type filter does, so the bucket of the event a link lands on is open however the
- * reader left it. Every other bucket stays as it was, and so does what is saved.
+ * A fold hides a bucket's cards as a type filter does, so the saved folds are ignored while a search is on, which would
+ * otherwise count matches over an empty page. An `?event=` link fills the search box, so its event is covered too.
  */
-test('the bucket a link unfolded is open, and stays folded in the stored set', () => {
+test('a search opens every bucket the reader had folded, and folds of its own stand in for the saved ones', () => {
   const prefs = loadPrefs();
 
   prefs.collapsed = new Set(['active', 'ended']);
 
-  const folded = (unfolded?: StatusKind) =>
-    (['active', 'upcoming', 'tbd', 'ended'] as const).filter((kind) => isFolded(prefs, kind, unfolded));
+  expect(foldsFor(prefs, 'raid', new Set())).toEqual(new Set());
+  expect(foldsFor(prefs, 'raid', new Set(['upcoming']))).toEqual(new Set(['upcoming']));
 
-  expect(folded()).toEqual(['active', 'ended']);
-  expect(folded('active')).toEqual(['ended']);
-  expect(folded('upcoming')).toEqual(['active', 'ended']);
-  expect(prefs.collapsed).toEqual(new Set(['active', 'ended']));
+  // Nothing but spaces is no search.
+  expect(foldsFor(prefs, ' ', new Set(['upcoming']))).toEqual(new Set(['active', 'ended']));
 });
 
 /**

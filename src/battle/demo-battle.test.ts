@@ -311,15 +311,28 @@ test('plays a Training battle through to a win', { timeout: 300_000 }, async () 
     views: () => clock.takes(TOUCH_MS, held.views()),
   };
   const told: string[] = [];
+  const shown: string[] = [];
 
   try {
     const mode = { mode: 'training', leader: DEMO_BATTLE.leader, league: DEMO_BATTLE.league } as const;
     const tally = await run(phone, { mode, data: DATA, icons: [], typeIcons: {}, count: 1 }, clock.run, {
-      event: (line) => told.push(line),
+      event: (line, _side, _why, debugging) => {
+        told.push(line);
+
+        if (!debugging) {
+          shown.push(line);
+        }
+      },
       status: () => {},
     });
 
     expect(tally, told.join('\n')).toEqual({ battles: 1, won: 1, lost: 0 });
+
+    // What the page shows of it: how the battle went, and nothing of how the run read the screen or what it tapped.
+    expect(shown).toEqual(expect.arrayContaining(['battle 1 started', 'threw Dive', 'took shield', 'battle 1 won']));
+    expect(shown.filter((line) => /overlay|off the battle|unread|not read|: (tap|scroll)$|^tap /.test(line))).toEqual(
+      [],
+    );
   } finally {
     held.close();
     await connection.close();

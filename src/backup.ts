@@ -441,6 +441,9 @@ export async function restoreBackup(
     return null;
   }
 
+  // Asked before the databases, so that blocked storage says so. Chrome's IndexedDB throws an `UnknownError` for it.
+  localStorage.getItem(KEY_PREFIX);
+
   const before = await applyDatabases(databases, onBlocked);
 
   try {

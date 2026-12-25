@@ -279,8 +279,9 @@ body[data-page='search'] {
   /**
    * What the word at the caret could become, floating over the page rather than pushing it down, which would move the
    * results the reader was looking at with every key. A row is its label, with its kind or a kind's first few rows
-   * beside it in grey; a kind's own rows sit under the kind's name; the help of the row the keyboard is on is said
-   * beneath the list, and between an atom's brackets with nothing to offer, what goes there.
+   * beside it in grey, and its own help on a line below them; a kind's own rows sit under the kind's name and the help
+   * they share. What goes after a row is said beneath the list while the keyboard is on it, and between an atom's
+   * brackets with nothing to offer.
    */
 
   .output .popup {
@@ -386,6 +387,30 @@ body[data-page='search'] {
   }
 
   /**
+   * What is worth knowing about a term, on the second line of its row, or about every term of a kind, under the kind's
+   * name. Always there rather than only on the row the pointer is over, so that nothing moves under it.
+   */
+
+  .suggestions .about,
+  .suggestions .shared {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .suggestions .about {
+    flex: 0 0 100%;
+  }
+
+  .suggestions .shared {
+    padding: 0 10px 4px;
+  }
+
+  .suggestions li:has(.about) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  /**
    * The row the keyboard is on and the row the pointer is over are painted the same, because they mean the same thing —
    * the one Enter or a click would take.
    */
@@ -396,8 +421,8 @@ body[data-page='search'] {
     color: var(--accent);
   }
 
-  .suggestions li[aria-selected='true'] .note,
-  .suggestions li[role='option']:hover .note {
+  .suggestions li[aria-selected='true'] :is(.note, .about),
+  .suggestions li[role='option']:hover :is(.note, .about) {
     color: var(--accent);
   }
 

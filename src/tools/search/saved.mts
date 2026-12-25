@@ -21,7 +21,7 @@ import { said } from '../../errors.ts';
 import { centre, findLine, fold, ocr, type Line } from '../../core/ocr.mts';
 import { chroma, rgb, type Image } from '../../core/png.mts';
 import { BOTTOM, down, place, type Size } from '../battle/layout.mts';
-import { DEFAULTS, type Config, type Point } from '../inventory/config.mts';
+import { DEFAULTS, tapOn, type Config, type Point } from '../inventory/config.mts';
 import { pokedexLines } from '../inventory/pokedex.mts';
 import { settled } from '../inventory/scroll.mts';
 import { toFront, towardsMenu } from '../inventory/screen.mts';
@@ -256,11 +256,10 @@ export function pieces(text: string): string[] {
 }
 
 /**
- * What the walk taps with nothing on the screen to find it by, as `layout.mts` places a piece on a screen of any
- * shape: a fraction of the width across, and widths from the foot of the screen. The map's Poké Ball is tapped near its
- * top, where `towardsMenu` looks for it from. The `×` closes storage.
+ * The `×` that closes storage, tapped with nothing on the screen to find it by, as `layout.mts` places a piece on a
+ * screen of any shape: a fraction of the width across, and widths from the foot of the screen.
  */
-const FROM_FOOT = { ball: [0.5, -0.19], close: [0.5, -0.131] } as const satisfies Record<string, Point>;
+const CLOSE: Point = [0.5, -0.131];
 
 /** Across the search row, as fractions of the width: the box, the `×` that clears it and the `<` that shuts it. */
 const SEARCH_ROW = { box: 0.595, clear: 0.917, back: 0.096 } as const;
@@ -566,7 +565,7 @@ export function phoneFavourites(
       // The menu is known by POKÉDEX where the Pokédex walk knows it by POKÉMON: OCR reads no POKÉMON off it on the
       // Pixel 8 Pro's `fixtures/menu.png`, where it reads POKÉDEX.
       await towardsMenu(device, image, lines, await pokedexLines(image), {
-        mainMenu: place(FROM_FOOT.ball, BOTTOM, image),
+        mainMenu: tapOn(DEFAULTS.taps.mainMenu, image),
         isMenu: (read) => findLine(read, /^pokedex$/) !== undefined,
         tap,
         back: async () => {
@@ -742,7 +741,7 @@ export function phoneFavourites(
       await sleep(STEP_MS);
       await tap(inRow(SEARCH_ROW.back));
 
-      const [x, y] = place(FROM_FOOT.close, BOTTOM, screen);
+      const [x, y] = place(CLOSE, BOTTOM, screen);
 
       await tap([x * screen.width, y * screen.height]);
     },

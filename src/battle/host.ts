@@ -44,8 +44,10 @@ export function host(
   // Nothing told once the page has heard the run is over, which a loop still winding down after its stop would tell.
   const tell = (message: Message) => over || port.postMessage(message);
 
+  // Lines for debugging are left out, since they name screens and buttons in the run's own words, not a player's.
   const report: Reporter = {
-    event: (line, side, why) => tell({ type: 'event', line, ...(side && { side }), ...(why && { why }) }),
+    event: (line, side, why, debugging) =>
+      debugging || tell({ type: 'event', line, ...(side && { side }), ...(why && { why }) }),
     status: (status) => tell({ type: 'status', status }),
   };
 

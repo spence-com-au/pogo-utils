@@ -138,7 +138,9 @@ export function toFragment(state: State) {
 /**
  * Whether an entry answers what was typed. A number is a dex number — `25`, `#25` and `#0025` all mean Pikachu, and
  * only Pikachu, since a reader typing a number has one species in mind rather than every number with a 25 in it. Any
- * other text is part of a name, compared as `contains` does, so `flabebe` still finds Flabébé.
+ * other text is part of a name, the species' own or that of a form or regional variant, compared as `contains` does, so
+ * `flabebe` still finds Flabébé and `alolan vulpix` finds Vulpix. The names are compared one at a time, so nothing
+ * matches across the end of one and the start of the next.
  *
  * The digits are bounded because `0*` and an unbounded `\d+` overlap, and a run of zeros that ends in anything but a
  * digit then backtracks quadratically — over a query read out of a shared link, for every entry in the grid. Seven is
@@ -147,7 +149,9 @@ export function toFragment(state: State) {
 export function matchesQuery(entry: Entry, query: string) {
   const number = query.trim().match(/^#?0*(\d{1,7})$/);
 
-  return number ? entry.dex === Number(number[1]) : contains(entry.name, query);
+  return number
+    ? entry.dex === Number(number[1])
+    : [entry, ...entry.variants].some(({ name }) => contains(name, query));
 }
 
 /**

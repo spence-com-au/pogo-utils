@@ -26,7 +26,7 @@
 
   <g clip-path="url(#ball)">
     <rect width="32" height="32" fill="#fff" />
-    <rect width="32" height="16" fill="#e3350d" />
+    <rect width="32" height="16" fill="#ce2f0b" />
     <rect y="13" width="32" height="6" fill="#1c1f26" />
   </g>
 

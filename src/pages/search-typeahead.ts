@@ -15,7 +15,9 @@ import {
   awaiting,
   browse,
   finished,
+  footerHelp,
   hint,
+  inKind,
   joined,
   joinerAt,
   joinerFor,
@@ -812,7 +814,7 @@ export function useTypeahead({
       event.preventDefault();
 
       // Out of a kind's rows and back to the kinds, before the list closes and the box is left.
-      if (offered[0]?.opens === '') {
+      if (inKind(offered)) {
         show('', true);
       } else if (offered.length > 0) {
         closeList();
@@ -843,10 +845,10 @@ export function useTypeahead({
     activeRow,
 
     /**
-     * What is said under the list: the help of the row the keyboard is on, or, with no row to offer between an atom's
-     * brackets or after a range's phrase, what goes there.
+     * What is said under the list: the help of the row the keyboard is on, where the list does not draw it itself, or,
+     * with no row to offer between an atom's brackets or after a range's phrase, what goes there.
      */
-    footer: activeRow?.help ?? (offered.length === 0 ? (hint(raw, word) ?? picked) : undefined),
+    footer: footerHelp(offered, active) ?? (offered.length === 0 ? (hint(raw, word) ?? picked) : undefined),
 
     inputRef,
     tintsRef,

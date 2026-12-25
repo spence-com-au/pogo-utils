@@ -160,7 +160,9 @@ test('plays the battle in the Worker, telling the page what it does, and puts th
   const run = await lend(store, PLAY, report, start, reconnect);
 
   await vi.waitFor(() => expect(statuses.length).toBeGreaterThan(0));
-  expect(events[0]).toBe("opponents' moves as PvPoke ranks all at 1500 CP: 0 species");
+  expect(events, 'less the line about the overlay, which is for debugging').toEqual([
+    "opponents' moves as PvPoke ranks all at 1500 CP: 0 species",
+  ]);
   expect(statuses.at(-1)).toMatchObject({ battles: 0, count: Infinity, screen: 'other', lostAfter: 20_000 });
   expect(bases, 'the OCR found against the page').toEqual([PLAY.base]);
   expect(there.ran).toEqual(['settings get global stay_on_while_plugged_in', 'svc power stayon usb']);

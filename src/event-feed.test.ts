@@ -34,8 +34,8 @@ const NAIVE = '2026-09-23T10:00:00.000';
 const ZONED = '2026-05-22T14:00:00.000Z';
 
 test('a naive datetime carries no zone, which is the distinction neither consumer may lose', () => {
-  // These are the two shapes the feed actually emits, and the whole of what the page labels "your local time" and the
-  // calendar writes as a floating `DATE-TIME` rather than as UTC.
+  // These are the two shapes the feed actually emits, and the whole of what decides which the page labels "in your time
+  // zone" and which the calendar writes as a floating `DATE-TIME` rather than as UTC.
   expect(HAS_ZONE.test(NAIVE)).toBe(false);
   expect(HAS_ZONE.test(ZONED)).toBe(true);
 });
