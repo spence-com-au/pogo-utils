@@ -44,9 +44,9 @@ import { Tabs } from '../tabs.js';
 /**
  * Build the favourite lists by re-parsing every GPX file, so the result is decided by each file's own elements and
  * metadata rather than by how the map viewer happened to load them. Every file is fetched and parsed before the backup
- * is touched, so a bad or nameless file aborts with a clear message instead of writing a half-built backup. The readers
- * name the element at fault; the file is added here, where it is known, so a failure reads as "England/West End,
- * London.gpx: <trk> has no <pgr:country>".
+ * is touched, so a bad or nameless file aborts instead of writing a half-built backup, and the console says why. The
+ * readers name the element at fault; the file is added here, where it is known, so a failure reads there as
+ * "England/West End, London.gpx: <trk> has no <pgr:country>".
  */
 async function buildRepoFavourites() {
   /**
