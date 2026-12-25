@@ -51,11 +51,7 @@ footer a {
   color: var(--track);
 }
 
-/**
- * A line of progress or failure under a panel, and the shell's own when a page fails to load. Here rather than in a
- * page's sheet because the shell draws its message on every page, and a rule scoped to one page left it plain body text
- * on the rest — indistinguishable from content, on the one line telling the reader the page is missing.
- */
+/** A line of progress or failure under a panel. Here rather than in a page's sheet as several pages have one. */
 
 .status {
   font-size: 12px;
@@ -68,11 +64,13 @@ footer a {
 }
 
 /**
- * The banner over a page still being built. Here rather than in a page's sheet because the shell draws it, above
- * whichever page `UNDER_CONSTRUCTION` names.
+ * The banner over a page still being built, and what stands in for one whose code did not load. Here rather than in a
+ * page's sheet because the shell draws them, on whichever page it is. The second brings a ground of its own to be read
+ * on, since the page's can be any colour.
  */
 
-.construction {
+.construction,
+.unloaded {
   margin: 14px max(22px, calc((100% - var(--content-w)) / 2 + 22px)) 0;
   padding: 8px 12px;
   border: 1px solid var(--city);
@@ -81,6 +79,11 @@ footer a {
   line-height: 1.45;
   color: var(--text);
   background: color-mix(in srgb, var(--city) 12%, var(--panel));
+}
+
+.unloaded {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 /**

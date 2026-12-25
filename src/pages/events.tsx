@@ -1324,7 +1324,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** What is wrong with the events on the page or with the link to one, ahead of their count. */
   const notice =
     failed !== null
-      ? `Could not refresh events: ${failed} · `
+      ? 'Could not refresh the events · '
       : !store.complete
         ? 'Some events could not be loaded · '
         : unlisted && 'That event is no longer listed · ';
@@ -1336,7 +1336,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const count = awaited ? (
     'Loading events…'
   ) : unloaded ? (
-    `Could not load events: ${failed}`
+    'Could not load the events. Check your connection and press Refresh.'
   ) : (
     <>
       {notice}
@@ -1352,7 +1352,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
          * A live region, rather than `<main>`: the count answers a search, a filter or a load in one line, where the
          * body under it changes on every keystroke and with the relative times on the minute tick.
          */}
-        <p class="sub count" aria-live="polite">
+        <p class={`sub count${unloaded ? ' err' : ''}`} aria-live="polite">
           {count}
         </p>
 

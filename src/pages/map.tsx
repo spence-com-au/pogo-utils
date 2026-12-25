@@ -13,7 +13,6 @@
 
 import * as L from 'leaflet';
 
-import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import COUNTRIES from '../countries.js';
@@ -36,6 +35,7 @@ import { HIDDEN_KEYS, loadHidden, toggleHidden, type Kind } from '../hidden-entr
 import { COPY_ICON, DONE_ICON, EYE_ICON, EYE_OFF_ICON, icon } from '../icons.js';
 import { placeView, pressedView, routeView, type Pair, type View } from '../route-view.js';
 import { said } from '../errors.js';
+import { greyed, keepFocus } from '../focus.js';
 import { fromHash, replaceQuery, toHash } from '../router.js';
 import { onSavedElsewhere } from '../saved-elsewhere.js';
 
@@ -123,6 +123,11 @@ function cityStyle(place: Waypoint): L.CircleMarkerOptions {
     fillOpacity: 1,
   };
 }
+
+const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
+
+/** The country a file holds, which it is named for. */
+const countryOf = (file: string) => file.replace(/^.*\/|\.gpx$/g, '');
 
 /** What is typed in the filter as the entries are matched against it. */
 const termOf = (typed: string) => typed.trim().toLowerCase();
@@ -351,11 +356,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
    */
   const loadedRef = useRef<Loaded | null>(null);
 
-  /**
-   * The page could not even read the manifest, so there is nothing to draw and the message says what to do about it.
-   */
-  const [fatal, setFatal] = useState<string | null>(null);
-  const [unreachable, setUnreachable] = useState<readonly Failure[]>([]);
+  /** Whether there is nothing to draw, for want of the list of files or of every file in it. */
+  const [fatal, setFatal] = useState(false);
+
+  /** Whether the files are being asked for, and how many times the reader has asked again. */
+  const [loading, setLoading] = useState(true);
+  const [retries, setRetries] = useState(0);
+
+  /** The files that could not be fetched, and those that were and could not be read. */
+  const [unreachable, setUnreachable] = useState<readonly string[]>([]);
   const [rejected, setRejected] = useState<readonly Failure[]>([]);
 
   /** What is typed in the filter box, which the address carries too. */
@@ -481,6 +490,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     let live = true;
 
+    /** The reason goes to the console, as it is the browser's own words for what happened. */
+    const failed = (reason: string) => {
+      console.error(reason);
+      setFatal(true);
+      setLoading(false);
+    };
+
+    setLoading(true);
+
     void (async () => {
       /**
        * Nothing can be drawn without the list, and reading it is the page's first fetch — so this is also where opening
@@ -492,7 +510,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         files = await loadManifest();
       } catch (e) {
         if (live) {
-          setFatal(said(e));
+          failed(`${GPX_PATHS}: ${said(e)}`);
         }
 
         return;
@@ -524,12 +542,18 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       const routes: RouteEntry[] = [];
       const cities: CityEntry[] = [];
-      const missing: Failure[] = [];
+      const missing: string[] = [];
       const bad: Failure[] = [];
 
       for (const { file, read: gpx, failure } of results) {
         if (gpx === null) {
-          (failure instanceof FetchError ? missing : bad).push({ file, reason: said(failure) });
+          if (failure instanceof FetchError) {
+            console.error(`${file}: ${said(failure)}`);
+            missing.push(file);
+          } else {
+            bad.push({ file, reason: said(failure) });
+          }
+
           continue;
         }
 
@@ -565,14 +589,24 @@ export default function MapPage({ query: fragment }: { query: string }) {
         }
       }
 
+      if (missing.length === files.length) {
+        failed(`None of the ${files.length} files could be fetched`);
+
+        return;
+      }
+
       const read: Loaded = { routes, cities };
 
+      // Only now, so that the button that asked again keeps the focus until it has worked.
+      keepFocus('#sidebar input');
+      setFatal(false);
+      setLoading(false);
       loadedRef.current = read;
       setUnreachable(missing);
       setRejected(bad);
       setLoaded(read);
 
-      // Every file listed failed; the banner already names each one, and there is no layer to fit the map to.
+      // Every file that arrived was rejected; the banner names each one, and there is no layer to fit the map to.
       if (routes.length === 0 && cities.length === 0) {
         return;
       }
@@ -588,7 +622,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     return () => {
       live = false;
     };
-  }, []);
+  }, [retries]);
 
   const chosen = new Set(selected);
 
@@ -756,6 +790,12 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
       show(map, layer, (size, popup) => pressedView(flat(map, at), middle, zoom, size, popup));
     });
+  }
+
+  function closeBanner() {
+    keepFocus('#sidebar input');
+    setUnreachable([]);
+    setRejected([]);
   }
 
   /** Hide an entry from the PGSharp backup, or put it back. */
@@ -1010,16 +1050,15 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const routeCount = loaded?.routes.length ?? 0;
   const cityCount = loaded?.cities.length ?? 0;
 
-  const count =
-    fatal !== null
-      ? 'No routes loaded'
-      : loaded === null
-        ? 'Loading routes…'
-        : term !== ''
-          ? `${all.filter((row) => row.hit).length} of ${all.length} match`
-          : cityCount > 0
-            ? `${routeCount} routes · ${cityCount} waypoints`
-            : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
+  const count = fatal
+    ? 'No routes loaded'
+    : loaded === null
+      ? 'Loading routes…'
+      : term !== ''
+        ? `${all.filter((row) => row.hit).length} of ${all.length} match`
+        : cityCount > 0
+          ? `${routeCount} routes · ${cityCount} waypoints`
+          : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
 
   return (
     <div class="app">
@@ -1235,48 +1274,45 @@ export default function MapPage({ query: fragment }: { query: string }) {
       </aside>
 
       <div class="map-wrap">
-        <div id="banner" role="alert" hidden={fatal === null && unreachable.length === 0 && rejected.length === 0}>
-          {fatal !== null && (
+        <div id="banner" role="alert" hidden={!fatal && unreachable.length === 0 && rejected.length === 0}>
+          {fatal ? (
             <>
-              <b>
-                Could not read <code>{GPX_PATHS}</code> — {fatal}.
-              </b>
-              <br />
-              This page loads its routes and <code>.gpx</code> files from a build of the site. To try it locally, run:
-              <br />
-              <code>pnpm build &amp;&amp; pnpm serve</code> and open the address it prints, or use the published site.
+              Could not load the routes and waypoints. Check your connection and try again.
+              <button type="button" class="run" {...greyed(loading, () => setRetries(retries + 1))}>
+                Try again
+              </button>
             </>
+          ) : (
+            <button type="button" class="close" aria-label="Close" onClick={closeBanner}>
+              ×
+            </button>
           )}
 
           {/*
-           * Name every file that could not be read, and why, under a heading saying what kind of failure it was: the
-           * two want opposite things from the reader, so a server that is down must not read as metadata to correct.
-           *
-           * The `<Fragment>` is keyed because this is a list, even though a two-row one whose order never changes: an
-           * anonymous fragment is matched by position, so the pair would be told apart by where they sit rather than by
-           * which they are.
+           * What could not be fetched is kept apart from what could not be read: the two want opposite things from the
+           * reader, so a server that is down must not read as metadata to correct. A file holds one country, named for
+           * it, which is what the first is told by. The second names the file and why, for whoever is changing it.
            */}
-          {(
-            [
-              ['unreachable', 'could not be fetched — try reloading:', unreachable],
-              ['rejected', 'rejected — fix the GPX metadata:', rejected],
-            ] as const
-          ).map(
-            ([kind, what, failures]) =>
-              failures.length > 0 && (
-                <Fragment key={kind}>
-                  <b>
-                    {failures.length} file{failures.length === 1 ? '' : 's'} {what}
-                  </b>
-                  <ul>
-                    {failures.map(({ file, reason }) => (
-                      <li key={file}>
-                        <code>{file}</code> — {reason}
-                      </li>
-                    ))}
-                  </ul>
-                </Fragment>
-              ),
+          {unreachable.length > 0 && (
+            <p>
+              Could not load {LIST.format(unreachable.map(countryOf))}, so {unreachable.length === 1 ? 'its' : 'their'}{' '}
+              places are missing. Reload the page to try again.
+            </p>
+          )}
+
+          {rejected.length > 0 && (
+            <>
+              <b>
+                {rejected.length} file{rejected.length === 1 ? '' : 's'} rejected — fix the GPX metadata:
+              </b>
+              <ul>
+                {rejected.map(({ file, reason }) => (
+                  <li key={file}>
+                    <code>{file}</code> — {reason}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </div>
 

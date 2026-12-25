@@ -495,6 +495,7 @@ export class EventStore extends Store {
      */
     if (feed.status === 'rejected' && local.status === 'rejected') {
       this.failed = said(feed.reason);
+      console.error(`${VENDED_EVENTS}: ${this.failed}`);
       this.emit();
       return;
     }
