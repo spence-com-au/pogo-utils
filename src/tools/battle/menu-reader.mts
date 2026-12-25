@@ -327,15 +327,15 @@ export class MenuReader {
         return 'lost';
       }
 
-      this.#log(`${menu.screen}: scroll`);
+      this.#log(`${menu.screen}: scroll`, undefined, undefined, true);
       await this.#phone.swipe(...menu.swipe, SCROLL_MS);
     } else if (menu.screen === 'matchmaking') {
       this.#watch.progress();
     } else if (menu.screen === 'no-battle' && ++this.#noBattle >= NO_BATTLE_READS) {
-      this.#log('no-battle: a reward to collect');
+      this.#log('no-battle: a reward to collect', undefined, undefined, true);
       return 'stop';
     } else if ('tap' in menu) {
-      this.#log(`${menu.screen}: tap`);
+      this.#log(`${menu.screen}: tap`, undefined, undefined, true);
       await this.#phone.tap(menu.tap);
       this.#watch.progress();
     }
@@ -360,7 +360,7 @@ export class MenuReader {
       const card = read[slot];
 
       if (card?.cp === null || card === undefined) {
-        this.#log(`card ${slot + 1} unread: its CP unread`);
+        this.#log(`card ${slot + 1} unread: its CP unread`, undefined, undefined, true);
         continue;
       }
 
@@ -380,7 +380,7 @@ export class MenuReader {
         read[slot] = { ...card, species: name, moves };
         this.#log(`${name ?? '?'} CP ${cp}: ${moves.fast ?? '?'} / ${moves.charged.join(', ')}`);
       } else {
-        this.#log(`card ${slot + 1} unread: ${why ?? '?'}`);
+        this.#log(`card ${slot + 1} unread: ${why ?? '?'}`, undefined, undefined, true);
       }
 
       if (!back) {

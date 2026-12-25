@@ -92,6 +92,12 @@ test('says how the run stands, counting down to its stopping once nothing has be
   expect(summary({ ...STATUS, screen: 'other', lostIn: 12_300 })).toBe('1 of 3 finished; other, stopping in 13s');
 });
 
+test('leaves the run’s own name for the screen out where asked, as a page does', () => {
+  expect(summary(STATUS, false, false)).toBe('1 of 3 finished');
+  expect(summary({ ...STATUS, lostIn: 12_300 }, false, false)).toBe('1 of 3 finished, stopping in 13s');
+  expect(summary(undefined, false, false)).toBe('0 finished');
+});
+
 test('says only how many battles a run that is over finished, with no screen and nothing left to stop', () => {
   expect(summary({ ...STATUS, screen: 'other', lostIn: 12_300 }, true)).toBe('1 of 3 finished');
   expect(summary({ ...STATUS, count: Infinity }, true)).toBe('1 finished');

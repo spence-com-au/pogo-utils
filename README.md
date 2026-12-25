@@ -905,8 +905,8 @@ of them a second to disk, at most about 15 MB a minute and less for a still scre
 account's trainer names, so it is not to be committed as it is.
 
 The Battle tab plays the same battles from the browser, over WebUSB, with the options `run` takes but for the frames and
-the video kept, and the same panel drawn beside the phone's screen. How it is put together, and the strategy it plays by
-in full, is in [`src/tools/battle/README.md`](src/tools/battle/README.md).
+the video kept, and the same panel, less its lines for debugging, drawn beside the phone's screen. How it is put
+together, and the strategy it plays by in full, is in [`src/tools/battle/README.md`](src/tools/battle/README.md).
 
 A screenshot takes 0.8–1.9 seconds over `adb` against a turn of half a second, so a battle is watched as video instead:
 `screenrecord` on the phone sends H.264 at 30 frames a second and `ffmpeg` decodes it, which needs `ffmpeg` on `PATH`
