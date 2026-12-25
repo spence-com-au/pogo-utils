@@ -2372,6 +2372,25 @@ body[data-page='search'] {
       padding: 0 14px;
     }
 
+    /* What is pressed inside a pill, as tall as the pill has room for, and the dash wide enough to hit. */
+
+    .pill .bounds input,
+    .pill .bounds select {
+      padding-block: 9px;
+    }
+
+    .pill .bounds.shut > .dash {
+      padding: 9px 8px;
+    }
+
+    /* Compact, Clear and the two controls over the filters are in no pill, so they take more than one has room for. */
+
+    .toggle,
+    .output button.ghost,
+    .tools button.ghost {
+      padding-block: 10px;
+    }
+
     .suggestions li[role='option'] {
       padding: 11px 12px;
       font-size: 15px;

@@ -150,6 +150,31 @@ const TRACK_BAR_H = 22;
 const TRACK_LANE_GAP = 4;
 const TRACK_LABEL_PX = 132;
 
+/** The size of the name on a bar, and the space either side of it, handed over as `--bar-text` and `--bar-pad`. */
+const TRACK_TEXT_PX = 11;
+const TRACK_PAD_PX = 7;
+
+/** How wide each name comes out on the timeline, by the name: measured once, as every redraw lays the tracks out. */
+const nameWidths = new Map<string, number>();
+
+/** How wide `name` comes out beside its bar, in pixels, with the space either side of it. */
+function nameWidth(name: string) {
+  let width = nameWidths.get(name);
+
+  if (width === undefined) {
+    const context = document.createElement('canvas').getContext('2d');
+
+    if (context !== null) {
+      context.font = `${TRACK_TEXT_PX}px ${getComputedStyle(document.body).fontFamily}`;
+    }
+
+    width = Math.ceil(context?.measureText(name).width ?? name.length * TRACK_TEXT_PX) + 2 * TRACK_PAD_PX;
+    nameWidths.set(name, width);
+  }
+
+  return width;
+}
+
 /**
  * A card's picture, which takes itself off the card when it fails to load rather than leaving the browser's
  * broken-image glyph. Its own component so the failure is state rather than a node removing itself from a tree the
@@ -1135,6 +1160,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       hidden,
       carried: new Set(labels.keys()),
       isVisible,
+      nameMs: ({ name }) => (nameWidth(name) / TRACK_DAY_PX) * DAY_MS,
     });
 
     const width = span * TRACK_DAY_PX;
@@ -1161,7 +1187,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             return eventBar(
               item.ev,
               {
-                class: `bar ${status}${isNew(item.ev) ? ' new' : ''}${typeClass(item.ev.eventType)}`,
+                class: [
+                  `bar ${status}${isNew(item.ev) ? ' new' : ''}${typeClass(item.ev.eventType)}`,
+                  ...(item.beside === null ? [] : ['short', item.beside]),
+                ].join(' '),
                 title: `${item.ev.name} — ${timeRange(item.ev, now)}`,
                 style: {
                   left: `${bar.left}px`,
@@ -1170,7 +1199,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                   height: `${TRACK_BAR_H}px`,
                 },
               },
-              item.ev.name,
+              item.beside === null ? item.ev.name : <span class="beside">{item.ev.name}</span>,
               opening(item.ev),
             );
           })}
@@ -1198,7 +1227,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           >
             <div
               class="tracks-inner"
-              style={{ 'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`, '--track-day': `${TRACK_DAY_PX}px` }}
+              style={{
+                'gridTemplateColumns': `${TRACK_LABEL_PX}px ${width}px`,
+                '--track-day': `${TRACK_DAY_PX}px`,
+                '--bar-text': `${TRACK_TEXT_PX}px`,
+                '--bar-pad': `${TRACK_PAD_PX}px`,
+              }}
             >
               <div class="track-corner">Tracks</div>
               <div class="track-axis" style={{ width: `${width}px` }}>
