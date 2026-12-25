@@ -45302,16 +45302,10 @@
     "pm465.icon.png": { "icon": "pm465.g2.icon.png", "shiny": "pm465.g2.s.icon.png" },
     "pm473.icon.png": { "icon": "pm473.g2.icon.png", "shiny": "pm473.g2.s.icon.png" },
     "pm521.icon.png": { "icon": "pm521.g2.icon.png", "shiny": "pm521.g2.s.icon.png" },
-    "pm592.icon.png": { "icon": "pm592.fFEMALE.icon.png", "shiny": "pm592.fFEMALE.s.icon.png" },
-    "pm593.icon.png": { "icon": "pm593.fFEMALE.icon.png", "shiny": "pm593.fFEMALE.s.icon.png" },
     "pm64.icon.png": { "icon": "pm64.g2.icon.png", "shiny": "pm64.g2.s.icon.png" },
     "pm65.icon.png": { "icon": "pm65.g2.icon.png", "shiny": "pm65.g2.s.icon.png" },
-    "pm668.icon.png": { "icon": "pm668.fFEMALE.icon.png", "shiny": "pm668.fFEMALE.s.icon.png" },
-    "pm678.icon.png": { "icon": "pm678.fFEMALE.icon.png", "shiny": "pm678.fFEMALE.s.icon.png" },
     "pm84.icon.png": { "icon": "pm84.g2.icon.png", "shiny": "pm84.g2.s.icon.png" },
     "pm85.icon.png": { "icon": "pm85.g2.icon.png", "shiny": "pm85.g2.s.icon.png" },
-    "pm876.fMALE.icon.png": { "icon": "pm876.fFEMALE.icon.png", "shiny": "pm876.fFEMALE.s.icon.png" },
-    "pm916.icon.png": { "icon": "pm916.fFEMALE.icon.png", "shiny": "pm916.fFEMALE.s.icon.png" },
     "pm97.icon.png": { "icon": "pm97.g2.icon.png", "shiny": "pm97.g2.s.icon.png" }
   },
   "types": [

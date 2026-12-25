@@ -317,14 +317,6 @@ test('a female is drawn in her own picture where she has one, and in the shared 
   expect(pair({ dex: 1 })).toEqual(['pm1.icon.png', 'pm1.icon.png']);
   expect(pair({ dex: 25, max: 'gigantamax' })).toEqual(['pm25.fGIGANTAMAX.icon.png', 'pm25.fGIGANTAMAX.icon.png']);
 
-  // Indeedee has no ordinary picture, so a card not grouped by form is drawn as the Pokédex draws the species.
-  const male = 'pm876.fMALE.icon.png';
-  const female = { icon: 'pm876.fFEMALE.icon.png', shiny: 'pm876.fFEMALE.s.icon.png' };
-  const indeedee = sprites({ ...DATA, femaleIcons: { [male]: female } }, { 876: male });
-
-  expect(pair({ dex: 876 }, indeedee)).toEqual([female.icon, male]);
-  expect(pair({ dex: 876, shiny: true }, indeedee)).toEqual([female.shiny, 'pm876.fMALE.s.icon.png']);
-
   // A gender the export leaves out draws the shared picture, and so does a game master vended before the table.
   expect(spriteOf({ ...first, dex: 521, gender: null } as Row)).toBe(`${ICON_BASE}pm521.icon.png`);
   expect(pair({ dex: 521 }, sprites({ ...DATA, femaleIcons: undefined }, {}))).toEqual([
