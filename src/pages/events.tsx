@@ -288,6 +288,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** The event that link landed on, whose status bucket is unfolded to show it, held here for the same reason. */
   const [landed, setLanded] = useState<ParsedEvent>();
 
+  /**
+   * The ID of that event while the reader has left the search box as the link filled it, which narrows the page to it:
+   * the names of other events can hold its own, as "Super Mega Raid Day" holds "Raid Day".
+   */
+  const [linked, setLinked] = useState<string | null>(null);
+
   // Worked out from the `now` the cards are drawn by, so the bucket is always the one the event's card is in.
   const unfolded = landed && statusOf(landed, now).kind;
 
@@ -339,9 +345,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** The same with the dismissed events let through, whichever way the "Hidden" chip is set. */
   const withDismissed = { ...filter, reveals: { ...reveals, showHidden: true } };
 
-  /** Whether an event passes the new and dismissed events filters, each while it is on. */
+  /** Whether an event is the one a link landed on, or any while none is. */
+  const isLinked = (ev: ParsedEvent) => linked === null || ev.eventID === linked;
+
+  /** Whether an event passes the new and dismissed events filters, each while it is on, and is the one linked to. */
   const isNarrowedTo = (ev: ParsedEvent) =>
-    (!filteringNew || isNew(ev)) && (!filteringDismissed || isDismissed(prefs, ev));
+    isLinked(ev) && (!filteringNew || isNew(ev)) && (!filteringDismissed || isDismissed(prefs, ev));
 
   /**
    * Whether an event survives the type-filter, dismissal and search-term filters of the view that is open, and the new
@@ -394,14 +403,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * The events the reader is being told are new, which is also what the top bar lists while nothing is searched for:
    * unacknowledged, and among those the ones the cards view admits.
    */
-  const newlyVisible = () => newlyVisibleIn(events, prefs, filter);
+  const newlyVisible = () => newlyVisibleIn(events, prefs, filter).filter(isLinked);
 
   /**
    * A link from the Map page arrives as `#/events?event=<eventID>` and lands by searching for that event's name.
    * Reusing the search box rather than scrolling to the card leaves the term visible, and emptying it is how a reader
-   * already knows to get the other cards back. The event is always there to find, the linter rejecting a `<pgr:event>`
-   * naming an ID neither `data/events.json` nor the feed carries, though it may be gone by the time a link kept
-   * elsewhere, such as a bookmark, is followed.
+   * already knows to get the other cards back. Until they edit it, only that event is shown. The event is always there
+   * to find, the linter rejecting a `<pgr:event>` naming an ID neither `data/events.json` nor the feed carries, though
+   * it may be gone by the time a link kept elsewhere, such as a bookmark, is followed.
    */
   function applyPending(against: readonly ParsedEvent[]) {
     const id = pending.current;
@@ -422,6 +431,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
      */
     setUnhidden(new Set([match.eventType]));
     setSearch(match.name);
+    setLinked(match.eventID);
     setArrived(true);
 
     // Reveal its status bucket for the same reason: the Map page keeps linking an event for up to a day after it ends
@@ -479,6 +489,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
     if (pending.current === null) {
       setSearch(searchIn(fragment));
+      setLinked(null);
     }
 
     applyPending(events);
@@ -765,7 +776,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * otherwise leave the count pressing through to "No events to show".
    */
   const dismissedCount = events.filter(
-    (ev) => isDismissed(prefs, ev) && admits(ev, prefs, hiddenFor(prefs, 'cards'), withDismissed) && isRevealed(ev),
+    (ev) =>
+      isLinked(ev) &&
+      isDismissed(prefs, ev) &&
+      admits(ev, prefs, hiddenFor(prefs, 'cards'), withDismissed) &&
+      isRevealed(ev),
   ).length;
 
   /**
@@ -1391,6 +1406,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               pending.current = null;
               setUnlisted(false);
               setSearch(typed);
+              setLinked(null);
 
               // Written here rather than from an effect, which would put the name a link searches for over the link.
               replaceQuery('events', typed.trim() && `${new URLSearchParams({ q: typed.trim() })}`);
