@@ -615,11 +615,15 @@ const PIKACHU: readonly Candidate[] = (
 
 /**
  * Pikachu's costumes, named where one icon is plainly nearest; the three GO Fest 2026 caps, alike but for their colour,
- * and two party hats are left unnamed. Three rows of the five read: the first is under PGSharp's star button (#1005),
- * and the fifth runs under the close button.
+ * and two party hats are left unnamed. Four rows of the five read, the fifth running under the close button; the icons
+ * of the first are not among these, so it is only found, though PGSharp's star button is over its left edge.
  */
 test("Pikachu's costumes are named among its own", async () => {
   expect(await costumes('pikachu-3', PIKACHU)).toStrictEqual([
+    undefined,
+    undefined,
+    undefined,
+    undefined,
     undefined,
     'May 2019',
     'Halloween 2017',
@@ -659,9 +663,8 @@ const slots = (from: number, to: number) => Array.from({ length: to - from }, (_
 
 /**
  * Pikachu's 31 costumes, eight rows of four but the last, read off the five screenshots a walk takes of them: each once
- * however many show it, in the game's order. The first row is read off `pikachu-2`, being under PGSharp's star button
- * on `pikachu-3` (#1005); the last is shown twice, `pikachu-6` a short drag on from `pikachu-5` that the end of the
- * entry stopped; and the pill that crosses the empty slot after it on both is no costume.
+ * however many show it, in the game's order. The last row is shown twice, `pikachu-6` a short drag on from `pikachu-5`
+ * that the end of the entry stopped; and the pill that crosses the empty slot after it on both is no costume.
  */
 test("each of an entry's costumes is read once, by its place among them", async () => {
   expect(await placed('pikachu-2', 'pikachu-3', 'pikachu-4', 'pikachu-5', 'pikachu-6')).toStrictEqual({
@@ -675,7 +678,7 @@ test("each of an entry's costumes is read once, by its place among them", async 
  * which leaves what it shows unread and says so rather than counting any of it twice.
  */
 test('a dropped drag reads nothing twice, and one too far to line up reads nothing', async () => {
-  expect(await placed('pikachu-3', 'pikachu-4', 'pikachu-4')).toStrictEqual({ slots: slots(4, 24), unplaced: false });
+  expect(await placed('pikachu-3', 'pikachu-4', 'pikachu-4')).toStrictEqual({ slots: slots(0, 24), unplaced: false });
   expect(await placed('pikachu-2', 'pikachu-5')).toStrictEqual({ slots: slots(0, 8), unplaced: true });
 });
 
