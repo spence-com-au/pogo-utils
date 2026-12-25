@@ -1631,6 +1631,9 @@ test('a name is offered in quotes too where its atom, comparing as it searches, 
   expect(labels('event(|', { event: names })).toEqual(['GO Fest', 'Only "GO Fest"', 'Gofest 2026']);
   expect(labels('costume(|', { costume: names })).toEqual(names);
 
+  // A hyphen is found by a space, so `ace b` finds both of these.
+  expect(labels('nickname(|', { nickname: ['Ace B', 'Ace-B Two'] })).toEqual(['Ace B', 'Only "Ace B"', 'Ace-B Two']);
+
   // A tag that folds to nothing is compared as typed, or it would be the start of every tag.
   expect(labels('tag(|', { tag: ['🔥', 'Keep', 'Upkeep'] })).toEqual(['🔥', 'Keep', 'Upkeep']);
   expect(labels('tag(|', { tag: ['🔥', 'Keep', '🔥🔥'] })).toEqual(['🔥', 'Only "🔥"', 'Keep', '🔥🔥']);

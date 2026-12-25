@@ -52,6 +52,12 @@ const BETWEEN_WORDS = /[\s&|,;:!()]+/u;
 export const folded = (typed: string) => typed.split(BETWEEN_WORDS).map(fold).filter(Boolean).join(' ');
 
 /**
+ * What a needle is looked for in: a name folded, and folded again with its hyphens as spaces, since `Ho-Oh` is typed
+ * `ho oh` as readily as `hooh`.
+ */
+export const readings = (name: string) => [name, name.replaceAll('-', ' ')].map(folded);
+
+/**
  * A name as an atom's value can hold it, with the game's punctuation turned to spaces, which a name the export holds
  * can carry — a nickname can be anything — and an atom refuses or would end at. A text value is matched with its
  * punctuation and case folded away anyway, so `pvp: great` and `PvP Great` find the same Pokémon, which leaves the
@@ -143,7 +149,7 @@ export function among(
     }
 
     // A whole name is compared as `same` compares one, without its spaces: the Search box writes `Bob&Al` as `Bob Al`.
-    return exact ? same(name, needle) : folded(name).includes(needle);
+    return exact ? same(name, needle) : readings(name).some((one) => one.includes(needle));
   };
 
   const hits = names.filter((name) => [name].flat().some(holding)).length;

@@ -495,6 +495,17 @@ test('the species judge folds accents and punctuation, and an unresolved species
   expect(judged('species', 'type null', typeNull)).toBe(true);
   expect(refusedFor('species(type: null)')).toBe('`species(…)` takes one value. Try `species(type):species(null)`');
 
+  // A hyphen can be typed as a space, in quotes or not, as it can in the name typed on its own.
+  const porygonZ = { ...typeNull, species: 'Porygon-Z' };
+
+  for (const value of ['porygon-z', 'porygon z', 'porygonz', '"porygon z"']) {
+    expect([value, judged('species', value, porygonZ), judged('species', value, typeNull)]).toEqual([
+      value,
+      true,
+      false,
+    ]);
+  }
+
   expect(judged('species', 'chu', { ...byForm('PikachuNormal'), species: null, form: null })).toBe(null);
 });
 
