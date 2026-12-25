@@ -1235,25 +1235,35 @@ body[data-page='events'] {
     color: var(--muted);
   }
 
-  /* A past event dims, as its card and its bar do. */
+  /* A past event dims, as its card and its bar do, and so does a dismissed one, which its label tells from the past. */
 
-  .agenda-row.ended {
+  .agenda-row.ended,
+  .agenda-row.dismissed {
     opacity: 0.55;
   }
 
-  /* The card's New mark, as a label: the row is a link, and a button cannot sit inside one. */
+  /* The card's New mark and dashed edge, as labels: the row is a link, and a button cannot sit inside one. */
 
-  .agenda-new {
-    margin-left: 8px;
+  .agenda-new,
+  .agenda-dismissed {
+    margin-left: 4px;
     padding: 1px 6px;
     border-radius: 999px;
-    background: var(--accent);
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     vertical-align: 2px;
+  }
+
+  .agenda-new {
+    background: var(--accent);
     color: var(--panel);
+  }
+
+  .agenda-dismissed {
+    outline: 1px dashed;
+    outline-offset: -1px;
   }
 
   .agenda-sub {
@@ -1416,10 +1426,22 @@ body[data-page='events'] {
     right: 100%;
   }
 
-  /* A past event keeps its type colour but dims, matching the cards and the calendar's rows. */
+  /* A past or a dismissed event keeps its type colour but dims, matching the cards and the calendar's rows. */
 
-  .bar.ended {
+  .bar.ended,
+  .bar.dismissed {
     opacity: 0.55;
+  }
+
+  /**
+   * A dismissed one takes its card's dashed edge too, since dimmed alone it would read as over. An outline inside the
+   * bar, which leaves the ring of a new event its place around it, and off while the keyboard is on the bar, as the
+   * browser's own focus ring is an outline as well.
+   */
+
+  .bar.dismissed:not(:focus-visible) {
+    outline: 2px dashed var(--text);
+    outline-offset: -2px;
   }
 
   /**
