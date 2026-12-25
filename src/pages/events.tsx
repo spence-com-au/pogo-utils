@@ -612,10 +612,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const timer = setInterval(() => {
       tick += 1;
 
+      setNow(new Date());
+
       if (tick % REFETCH_EVERY === 0) {
         void load(store.load());
-      } else {
-        setNow(new Date());
       }
     }, TICK_MS);
 
