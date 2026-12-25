@@ -30,7 +30,7 @@ jobs:
       matrix:
         include:
           # The suite in four, since a few of its files read for a minute or more apiece: each runner takes a quarter of
-          # the suite's time, as `vitest.config.mjs` shares the files out, rather than a quarter of the files. A shard
+          # the suite's time, as `vitest.config.ts` shares the files out, rather than a quarter of the files. A shard
           # ends about when its slowest file does, and `phone-dex-menu.test.mts` alone takes most of two minutes, so
           # more runners than this finish little sooner.
           - name: 'Tesseract CLI (1/4)'

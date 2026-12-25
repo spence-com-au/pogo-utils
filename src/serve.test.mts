@@ -1,6 +1,6 @@
 /**
  * The local server, driven as a subprocess. Nothing under `scripts/` is reachable by the suite by import —
- * `vitest.config.mjs` scopes `dir` to `src/` — so this is what covers three inputs that end the process rather than the
+ * `vitest.config.ts` scopes `dir` to `src/` — so this is what covers three inputs that end the process rather than the
  * request: `/%` through `decodeURIComponent`, `/%00.html` through `statSync`, and an unreadable file through a
  * `createReadStream` whose `'error'` nothing handles.
  *

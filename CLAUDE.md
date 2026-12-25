@@ -27,7 +27,7 @@
   only the test files that import something the branch changed, so a test that reads its input from disk instead, such
   as a stylesheet, a workflow, `data/game-master.json` or a script it runs, is missed. For each changed file nothing
   imports, grep `src` for its name and run the tests that name it as well, as `pnpm test styles` runs the one that reads
-  the stylesheets and `index.html`. A branch that changes `package.json` or `vitest.config.mjs` skips `--changed`, which
+  the stylesheets and `index.html`. A branch that changes `package.json` or `vitest.config.ts` skips `--changed`, which
   runs every test file for those. Leave the rest to its checks rather than a local run of the full suite, in the
   foreground or the background:
   `gh api "repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/check-runs?per_page=100" --jq '.check_runs[] | "\(.conclusion // .status) \(.name) \(.details_url)"'`

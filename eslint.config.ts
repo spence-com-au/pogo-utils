@@ -1,15 +1,16 @@
 import { join } from 'node:path';
 
 import globals from 'globals';
-import { includeIgnoreFile } from 'eslint/config';
+import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier/flat';
 import stylistic from '@stylistic/eslint-plugin';
 import tseslint from 'typescript-eslint';
+import type { Linter } from 'eslint';
 
-import prettierConfig from './prettier.config.mjs';
+import prettierConfig from './prettier.config.ts';
 
-export default [
+export default defineConfig([
   // Whatever the repository does not track goes unlinted, so a checkout lints as CI's fresh clone of it does: `dist/`
   // would be a second copy of every module, `.types/` is generated declarations, `.claude/worktrees/` is another
   // branch's checkout and `.cache/` holds whatever a run or a session left there. Flat config reads no ignore file of
@@ -120,7 +121,7 @@ export default [
       ],
     },
   },
-];
+]);
 
 /**
  * The rules refusing an import whose specifier `regex` matches. The phone, its screen and the game master are reached
@@ -128,7 +129,7 @@ export default [
  * through the inventory tool. `no-restricted-imports` sees a static import alone, so an `import()` is refused by its
  * specifier too.
  */
-function importsNone(regex, message) {
+function importsNone(regex: string, message: string): Linter.RulesRecord {
   return {
     'no-restricted-imports': ['error', { patterns: [{ regex, message }] }],
     'no-restricted-syntax': ['error', { selector: `ImportExpression > Literal[value=/${regex}/]`, message }],

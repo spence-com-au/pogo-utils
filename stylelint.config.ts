@@ -1,6 +1,6 @@
 import stylelint from 'stylelint';
 
-import prettierConfig from './prettier.config.mjs';
+import prettierConfig from './prettier.config.ts';
 
 export default {
   extends: ['stylelint-config-standard'],
@@ -30,7 +30,7 @@ export default {
      */
     'pogo-utils/comment-max-line-length': prettierConfig.printWidth,
   },
-};
+} satisfies stylelint.Config;
 
 /**
  * The plugin behind `pogo-utils/comment-max-line-length`, which reports each line a comment spans that runs past the
@@ -41,27 +41,32 @@ function commentWidth() {
   const ruleName = 'pogo-utils/comment-max-line-length';
   const { report, ruleMessages, validateOptions } = stylelint.utils;
   const messages = ruleMessages(ruleName, {
-    expected: (length, max) => `Expected comment line length to be no more than ${max} characters, not ${length}`,
+    expected: (length: number, max: number) =>
+      `Expected comment line length to be no more than ${max} characters, not ${length}`,
   });
 
-  const rule = (max) => (root, result) => {
+  const rule: stylelint.RuleBase<number> = (max) => (root, result) => {
     if (!validateOptions(result, ruleName, { actual: max, possible: Number.isInteger })) {
       return;
     }
 
-    const lines = root.source.input.css.split('\n');
+    const lines = root.source?.input.css.split('\n') ?? [];
 
     // A line two comments share is measured once, so it is reported once.
-    const spanned = new Set();
+    const spanned = new Set<number>();
 
     root.walkComments(({ source }) => {
+      if (!source?.start || !source.end) {
+        return;
+      }
+
       for (let line = source.start.line; line <= source.end.line; line += 1) {
         spanned.add(line);
       }
     });
 
     for (const line of spanned) {
-      const text = lines[line - 1];
+      const text = lines[line - 1] ?? '';
       const length = [...text].length;
 
       if (length > max) {

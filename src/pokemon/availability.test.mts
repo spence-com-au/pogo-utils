@@ -105,7 +105,7 @@ test('what a list takes back is a species gone from the game or a shiny gone fro
 
 test('every name in the site’s file is one the Pokédex answers to, and listed once', () => {
   // A constant renamed without the file would read as released with a shiny. `pnpm vend:availability` mends it. Read
-  // off disk because `vitest.config.mjs` hands an import of it the tests' copy.
+  // off disk because `vitest.config.ts` hands an import of it the tests' copy.
   const site = JSON.parse(readFileSync(join(ROOT, FILE), 'utf8')) as Availability;
   const listed = [...site.unreleased, ...site.shinyless];
 
