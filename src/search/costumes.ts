@@ -8,6 +8,8 @@
  * own `formName` are looked up by.
  */
 
+import type { Row } from '../tools/inventory/snapshot.mts';
+
 /** The costumes whose name in the game's files says nothing of what is worn. Mewtwo alone has one called `A`. */
 const TITLES: Readonly<Record<string, string>> = {
   'A': 'Armored',
@@ -51,3 +53,27 @@ export const costumeTitle = (name: string): string =>
  * titles were shown is written with.
  */
 export const costumeSpellings = (name: string): string[] => [costumeTitle(name), name];
+
+/** What an export says of a Pokémon's costume, and of whose it is. */
+type Worn = Pick<Row, 'species' | 'costume' | 'costumeEvolves'>;
+
+/**
+ * The title of the costume a Pokémon wears, or of each it could be wearing where the export does not settle on one.
+ *
+ * Pikachu has two costumes the game master calls `Gofest 2022`, so the title of each says what is worn: the flowers,
+ * which the export gives by number, or the scarf, which is a form and so has a null `costumeEvolves`.
+ */
+export function wornTitles({ species, costume, costumeEvolves }: Worn): string[] {
+  const titles = (costume ?? []).map(costumeTitle);
+
+  return species === 'Pikachu' && costume?.length === 1 && costume[0] === 'Gofest 2022'
+    ? titles.map((title) => `${title} ${costumeEvolves === null ? 'Scarf' : 'Flowers'}`)
+    : titles;
+}
+
+/** What `costume(…)` finds each costume a Pokémon could be wearing by, or null where the game master names none. */
+export function wornSpellings(worn: Worn): string[][] | null {
+  const titles = wornTitles(worn);
+
+  return worn.costume?.map((name, at) => [titles[at] ?? name, ...costumeSpellings(name)]) ?? null;
+}

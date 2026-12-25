@@ -14,7 +14,7 @@ import type { IVs } from '../core/game-master.mts';
 import type { Origin, Row, Slot } from '../tools/inventory/snapshot.mts';
 import { formWords } from '../pokemon/forms.js';
 import { toHash } from '../router.js';
-import { costumeTitle } from './costumes.js';
+import { wornTitles } from './costumes.js';
 import { eventTitle } from './events.js';
 import { labelOf } from './groups.js';
 import { shownName, withForm } from './results.js';
@@ -112,14 +112,10 @@ const flag = (label: string, set: boolean, value = 'Yes'): Fact[] =>
  * The costume in full where the export settled on one, and every costume it might be where it named an enum the game
  * master gives several names. The card shows only a settled one; this is the place to say which it could be.
  */
-function costumeOf(costume: Row['costume']): string | null {
-  if (costume === null || costume.length === 0) {
-    return null;
-  }
+function costumeOf(row: Row): string | null {
+  const titles = wornTitles(row);
 
-  const titles = costume.map(costumeTitle).join(', ');
-
-  return costume.length === 1 ? titles : `One of: ${titles}`;
+  return titles.length > 1 ? `One of: ${titles.join(', ')}` : (titles[0] ?? null);
 }
 
 /**
@@ -161,7 +157,7 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...text('Species', withForm(row.species ?? 'Unknown', row.form)),
         ...text('Gender', row.gender === null ? null : GENDERS[row.gender]),
         ...text('Types', row.types.join(' / ')),
-        ...text('Costume', costumeOf(row.costume)),
+        ...text('Costume', costumeOf(row)),
         ...text('Background', backgroundOf(row)),
       ],
     },
@@ -249,7 +245,7 @@ export const cardLabel = (row: Row, marks: readonly string[]) =>
   [
     shownName(row, formWords),
     ...(row.nickname !== null && row.species !== null ? [withForm(row.species, row.form, formWords)] : []),
-    ...(row.costume?.length === 1 ? row.costume.map(costumeTitle) : []),
+    ...(row.costume?.length === 1 ? wornTitles(row) : []),
     `CP ${row.cp}`,
     ...(row.lucky ? ['Lucky'] : []),
     ...marks,

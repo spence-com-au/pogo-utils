@@ -15,7 +15,7 @@
 
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { formTitle, formWords } from '../pokemon/forms.js';
-import { costumeTitle } from './costumes.js';
+import { wornTitles } from './costumes.js';
 import { compare, sorted, withForm } from './results.js';
 import type { GroupField, SortKey } from './view.js';
 
@@ -83,7 +83,8 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
    * Null is a costume the game data has no name for, the empty list none worn, and more than one name a costume the
    * export numbered past the vended `costumes` table: every costume the species could be wearing, which is a group of
    * its own, apart from each one it might be, so a count never claims a Pokémon it is not sure of. Grouped by title,
-   * as the game master calls one costume `Halloween 2026` on Pikachu and `Halloween 2026 01` on Zubat.
+   * as the game master calls one costume `Halloween 2026` on Pikachu and `Halloween 2026 01` on Zubat, and two of
+   * Pikachu's `Gofest 2022`.
    */
   costume: (row) => {
     if (row.costume === null) {
@@ -94,7 +95,7 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
       return ordinary('No costume');
     }
 
-    const titles = row.costume.map(costumeTitle).toSorted((one, two) => one.localeCompare(two));
+    const titles = wornTitles(row).toSorted((one, two) => one.localeCompare(two));
 
     return {
       key: titles.join('\n'),

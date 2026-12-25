@@ -36,7 +36,7 @@ import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
 import { usePhone } from '../phone-store.js';
 import { useCanConnect } from '../phone-turn.js';
-import { costumeTitle } from '../search/costumes.js';
+import { wornTitles } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
 import {
@@ -205,8 +205,8 @@ function Stage({
 }
 
 /** The line under a card's name: the costume it wears and the background it shows, each where it has one. */
-const extraOf = ({ costume, backgroundName }: Row) =>
-  [...(costume?.length === 1 ? costume.map(costumeTitle) : []), backgroundName].filter(Boolean).join(' · ');
+const extraOf = (row: Row) =>
+  [...(row.costume?.length === 1 ? wornTitles(row) : []), row.backgroundName].filter(Boolean).join(' · ');
 
 /**
  * One Pokémon's card. The whole card is the button that opens its detail, its label telling a screen reader what the
