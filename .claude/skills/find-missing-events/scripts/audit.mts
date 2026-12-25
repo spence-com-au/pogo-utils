@@ -221,16 +221,22 @@ export function accountFor<Entry extends Pick<FeedEvent, 'eventID' | 'link'>>(
   };
 }
 
-/**
- * Splits the unmatched articles by the furthest-future date their prose names: `undated` names none, `live` names one
- * from `today` on, and `ended` counts those naming only past dates. `runsTo` is `undefined` for an undated article.
- */
-export function partitionByDate(unmatched: Article[], runsTo: (article: Article) => string | undefined, today: string) {
-  const undated = unmatched.filter((article) => runsTo(article) === undefined);
-  const dated = unmatched.filter((article) => runsTo(article) !== undefined);
-  const live = dated.filter((article) => (runsTo(article) as string) >= today);
+/** When an article's prose has its event over: the furthest-future date it names, and whether it says it has no end. */
+export interface Run {
+  to: string | undefined;
+  endless: boolean;
+}
 
-  return { undated, live, ended: dated.length - live.length };
+/**
+ * Splits the unmatched articles by when their prose has them over: `live` names a date from `today` on or says there is
+ * no end, `undated` names no date, and `ended` counts those naming only past dates.
+ */
+export function partitionByDate(unmatched: Article[], runOf: (article: Article) => Run, today: string) {
+  const isLive = ({ to, endless }: Run) => endless || (to ?? '') >= today;
+  const live = unmatched.filter((article) => isLive(runOf(article)));
+  const undated = unmatched.filter((article) => !isLive(runOf(article)) && runOf(article).to === undefined);
+
+  return { undated, live, ended: unmatched.length - live.length - undated.length };
 }
 
 /** The undated articles whose headline names an event a source already holds, with what they might be about. */

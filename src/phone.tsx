@@ -34,6 +34,7 @@ import { loadChunk } from './chunks.js';
 import type { About } from './core/adb.mts';
 import { noWebUsb } from './core/browser/usb-support.js';
 import type { Phone as Held } from './core/browser/webusb.js';
+import { useEachMinute } from './each-minute.js';
 import { said } from './errors.js';
 import { relative, relativeDay } from './event-schedule.js';
 import { canKeep } from './export-file.js';
@@ -146,12 +147,16 @@ const hasPokemon = ({ rows: owned, unread }: InventoryStore) => owned !== null |
  * What was read of the reader's Pokémon and how long ago it was exported and read, with buttons to read the held phone
  * or the kept folder again, open the export or choose its folder, and forget what was read. `onForget` is null with
  * nothing to forget.
+ *
+ * The two ages are left out of what is announced to a screen reader as it changes, which would be each minute.
  */
 function Yours({ held, lent, onForget }: { held: Held | null; lent: Held | null; onForget: (() => void) | null }) {
   const { rows: owned, trainer, exportedOn, readAt, unkept, status, restoring, folder } = useInventory();
   const reading = status.state === 'reading';
   const phone = held ?? lent;
   const canConnect = useCanConnect();
+
+  useEachMinute();
 
   // The trainer name leads the line so it reads as whose Pokémon these are; where the export carries no name — an older
   // one, or the demo phone's — the count stands on its own as it always has. The age of the export is what tells the
@@ -160,53 +165,49 @@ function Yours({ held, lent, onForget }: { held: Held | null; lent: Held | null;
   const exported = exportedOn === null ? '' : `, exported ${daysAgo(exportedOn)}`;
   const landed =
     owned !== null && readAt !== null
-      ? `${whose}${owned.length.toLocaleString(LOCALE)} Pokémon${exported}, read ${ago(readAt)}.`
+      ? { count: `${whose}${owned.length.toLocaleString(LOCALE)} Pokémon`, ages: `${exported}, read ${ago(readAt)}.` }
       : null;
 
   return (
     <section class="menu-section" aria-labelledby="phone-yours">
       <h2 id="phone-yours">Your Pokémon</h2>
-      <p class="menu-note" aria-live="polite">
-        {reading ? (
-          'Reading your Pokémon…'
-        ) : status.state === 'failed' ? (
-          <>
-            {/* The Pokémon read before are still the ones in use. */}
-            {landed !== null && (
-              <>
-                {landed}
-                <br />
-              </>
-            )}
-            {status.reason}
-          </>
-        ) : landed !== null ? (
-          <>
-            {landed}
-            {unkept && ' This browser could not save them, so they last until you close the page.'}
-            {phone?.serial !== DEMO_SERIAL && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
-            {phone === null &&
-              (folder !== null
-                ? ` ${folderNote(folder)}`
-                : canKeep()
-                  ? ` Choose the folder PGSharp saves ${PGSTATS} in to keep them up to date.`
-                  : canConnect && ' Connect a phone to read them again.')}
-          </>
-        ) : restoring ? (
-          'Reading your Pokémon…'
-        ) : held ? (
-          'Press Refresh to read your Pokémon from the phone.'
-        ) : folder !== null ? (
-          folderNote(folder)
-        ) : canKeep() ? (
-          <>
-            {canConnect ? 'Connect a phone or choose' : 'Choose'} the folder PGSharp saves <code>{PGSTATS}</code> in.
-          </>
-        ) : (
-          <>
-            {canConnect ? 'Connect a phone or open' : 'Open'} PGSharp’s <code>{PGSTATS}</code>.
-          </>
-        )}
+      <p class="menu-note">
+        {/* The Pokémon read before are still the ones in use where a read fails. */}
+        <span aria-live="polite">{reading ? 'Reading your Pokémon…' : landed?.count}</span>
+        {!reading && landed?.ages}
+        <span aria-live="polite">
+          {reading ? null : status.state === 'failed' ? (
+            <>
+              {landed !== null && <br />}
+              {status.reason}
+            </>
+          ) : landed !== null ? (
+            <>
+              {unkept && ' This browser could not save them, so they last until you close the page.'}
+              {phone?.serial !== DEMO_SERIAL && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
+              {phone === null &&
+                (folder !== null
+                  ? ` ${folderNote(folder)}`
+                  : canKeep()
+                    ? ` Choose the folder PGSharp saves ${PGSTATS} in to keep them up to date.`
+                    : canConnect && ' Connect a phone to read them again.')}
+            </>
+          ) : restoring ? (
+            'Reading your Pokémon…'
+          ) : held ? (
+            'Press Refresh to read your Pokémon from the phone.'
+          ) : folder !== null ? (
+            folderNote(folder)
+          ) : canKeep() ? (
+            <>
+              {canConnect ? 'Connect a phone or choose' : 'Choose'} the folder PGSharp saves <code>{PGSTATS}</code> in.
+            </>
+          ) : (
+            <>
+              {canConnect ? 'Connect a phone or open' : 'Open'} PGSharp’s <code>{PGSTATS}</code>.
+            </>
+          )}
+        </span>
       </p>
       <div class="menu-actions">
         {/* Reads the held phone where there is one, and the kept folder otherwise. */}
@@ -292,6 +293,8 @@ function ForgetDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | 
  *
  * It stays while the read its press started is under way, and says why where that read failed. A read the page starts
  * by itself, as it comes back into view, shows in the panel alone.
+ *
+ * How long ago they were read is left out of what is announced to a screen reader, as it is in the panel.
  */
 export function ReadBar() {
   const { phone, lent } = useStore(phoneStore);
@@ -300,6 +303,8 @@ export function ReadBar() {
   /** What came of the last press here: a read under way, one that failed, or nothing to show. */
   const [press, setPress] = useState<'none' | 'reading' | 'failed'>('none');
   const [dismissed, setDismissed] = useState(false);
+
+  useEachMinute();
 
   // A phone is read in the folder's place, so this has nothing to offer while one is held or in a battle.
   const shown =
@@ -320,18 +325,21 @@ export function ReadBar() {
     setPress(inventoryStore.status.state === 'failed' ? 'failed' : 'none');
   }
 
+  const age = status.state === 'idle' && owned !== null && readAt !== null ? ago(readAt) : null;
+
   return (
     <div class="read-bar">
-      <p aria-live="polite">
-        {status.state === 'reading'
-          ? 'Reading your Pokémon…'
-          : status.state === 'failed'
+      <p>
+        {age !== null && `Your Pokémon were read ${age}.`}
+        <span aria-live="polite">
+          {status.state === 'failed'
             ? status.reason
-            : owned !== null && readAt !== null
-              ? `Your Pokémon were read ${ago(readAt)}.`
-              : restoring
+            : age !== null
+              ? null
+              : status.state === 'reading' || restoring
                 ? 'Reading your Pokémon…'
                 : 'Your Pokémon have not been read yet.'}
+        </span>
       </p>
       <div class="read-bar-actions">
         <button type="button" {...greyed(status.state === 'reading', read)}>

@@ -343,13 +343,22 @@ describe('accountFor', () => {
 
 describe('partitionByDate', () => {
   const article = (slug: string): Article => ({ slug, headline: slug, published: '2026-01-01' });
-  const unmatched = ['future', 'today', 'past', 'none'].map(article);
-  const dates: Record<string, string | undefined> = { future: '2026-12-11', today: '2026-12-10', past: '2026-12-09' };
+  const unmatched = ['future', 'today', 'past', 'none', 'begun', 'begun-undated'].map(article);
+  const dates: Record<string, string> = {
+    future: '2026-12-11',
+    today: '2026-12-10',
+    past: '2026-12-09',
+    begun: '2026-02-28',
+  };
 
-  const result = partitionByDate(unmatched, (a) => dates[a.slug], '2026-12-10');
+  const result = partitionByDate(
+    unmatched,
+    ({ slug }) => ({ to: dates[slug], endless: slug.startsWith('begun') }),
+    '2026-12-10',
+  );
 
-  test('keeps an article naming today or later, and counts one naming only past dates as ended', () => {
-    expect(result.live.map((a) => a.slug)).toEqual(['future', 'today']);
+  test('keeps an article naming today or later or saying it has no end, and counts one naming only past dates', () => {
+    expect(result.live.map((a) => a.slug)).toEqual(['future', 'today', 'begun', 'begun-undated']);
     expect(result.ended).toBe(1);
   });
 

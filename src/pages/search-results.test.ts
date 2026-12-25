@@ -1,11 +1,12 @@
 /**
  * Which rows of cards the results grid draws for where it sits against the window: the rows in view and a few past
  * each edge, and never none while it has a row, since a grid drawing no card has none to measure itself by. And that
- * measuring what it drew comes to an end, whatever heights its cards have.
+ * measuring what it drew comes to an end, whatever heights its cards have. And that the card at the reader's place in
+ * the grid is found again once its rows change.
  */
 
 import { afterEach, expect, test, vi } from 'vitest';
-import { hasNeighbours, linesInView, nextLines, shapeOf } from './search-results.js';
+import { anchorAt, downTo, hasNeighbours, linesInView, nextLines, shapeOf } from './search-results.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -30,6 +31,31 @@ test('draws the last row of a grid far above the window, and of one a new search
 
 test('draws nothing of a grid with no rows', () => {
   expect(at(0, 0)).toEqual({ first: 0, last: 0 });
+});
+
+test('finds the card at the reader’s place again as the columns and the row height change', () => {
+  const upright = { height: 250, columns: 2 };
+  const onItsSide = { height: 300, columns: 3 };
+
+  // Half way down the row of cards 257 and 258, the first of which is the second of its row in three columns.
+  const anchor = { card: 256, share: 0.5 };
+
+  expect(anchorAt(128.5 * 250, upright)).toEqual(anchor);
+  expect(downTo(anchor, upright)).toBe(128.5 * 250);
+  expect(downTo(anchor, onItsSide)).toBe(85.5 * 300);
+  expect(downTo(anchor, { ...upright, height: 300 })).toBe(128.5 * 300);
+
+  // And back, to a row of the same cards.
+  const back = { card: 255, share: 0.5 };
+
+  expect(anchorAt(85.5 * 300, onItsSide)).toEqual(back);
+  expect(downTo(back, upright)).toBe(127.5 * 250);
+});
+
+test('has no place to keep above the grid, nor before a card has been measured', () => {
+  expect(anchorAt(-1, { height: 250, columns: 2 })).toBeNull();
+  expect(anchorAt(0, { height: 250, columns: 2 })).toEqual({ card: 0, share: 0 });
+  expect(anchorAt(100, { height: 0, columns: 3 })).toBeNull();
 });
 
 test('a card keeps the focus only while Tab has a card to go to on both sides of it', () => {

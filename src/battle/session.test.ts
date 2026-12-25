@@ -2,12 +2,12 @@
  * The Battle tab's run as the page renders from it, with `lend` and `loadBattle` stood in for: that a second start
  * while one is under way is ignored, that a failure to load the game data leaves the phone unlent, that what the run
  * tells is kept to the latest `KEPT` and that stopping goes once, before the run has begun as well as after, and how
- * each way a run can end reads.
+ * each way a run can end reads. And that the browser asks before the page goes while a run is on a real phone.
  */
 
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { type PhoneStore } from '../phone-store.js';
+import { DEMO_SERIAL, type PhoneStore } from '../phone-store.js';
 import { type Reporter } from '../tools/battle/reporter.mts';
 import { type Tally } from '../tools/battle/run.mts';
 import { lend, type Run } from './client.js';
@@ -32,12 +32,21 @@ function aRun() {
   return { run: { frame: async () => undefined, stop: vi.fn(), ended } satisfies Run, ...end };
 }
 
+/** The page as its tab is reloaded or closed. */
+let page: EventTarget;
+
+/** Whether the browser would ask before it lets the page go. */
+const asks = () => !page.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
 /** Lets the pending promises settle. */
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubGlobal('location', { href: 'http://localhost:8000/#/battle' });
+  page = new EventTarget();
+  vi.stubGlobal('addEventListener', page.addEventListener.bind(page));
+  vi.stubGlobal('removeEventListener', page.removeEventListener.bind(page));
   vi.mocked(loadBattle).mockResolvedValue(LOADED as never);
 });
 
@@ -239,6 +248,43 @@ test('a run that begins just as it is called off is already stopping', async () 
   session.stop();
   await settle();
   expect(session.phase).toStrictEqual({ kind: 'running', run, stopping: true });
+
+  resolve(undefined);
+  await started;
+});
+
+test.each([
+  ['is stopped', ({ resolve }: ReturnType<typeof aRun>) => resolve(undefined)],
+  ['finishes', ({ resolve }: ReturnType<typeof aRun>) => resolve({ battles: 3, won: 3, lost: 0 })],
+  ['fails', ({ reject }: ReturnType<typeof aRun>) => reject(new Error('the phone was unplugged'))],
+])('the browser asks before the page goes while a run is going, and no more once it %s', async (_how, end) => {
+  const run = aRun();
+  vi.mocked(lend).mockResolvedValue(run.run);
+
+  const session = new Session();
+  const started = session.start(STORE, PLAY);
+  expect(asks(), 'before the run has begun').toBe(false);
+
+  await settle();
+  expect(asks()).toBe(true);
+  session.stop();
+  expect(asks(), 'while it stops').toBe(true);
+
+  end(run);
+  await started;
+  expect(asks()).toBe(false);
+});
+
+test('the browser never asks for a run on the demo phone', async () => {
+  const { run, resolve } = aRun();
+  vi.mocked(lend).mockResolvedValue(run);
+
+  const session = new Session();
+  const started = session.start({ phone: { serial: DEMO_SERIAL } } as PhoneStore, PLAY);
+  await settle();
+
+  expect(session.phase.kind).toBe('running');
+  expect(asks()).toBe(false);
 
   resolve(undefined);
   await started;

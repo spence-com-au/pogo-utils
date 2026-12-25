@@ -483,6 +483,39 @@ body[data-page='map'] {
     transform: translateX(-50%) translateY(0);
   }
 
+  /**
+   * Over a popup and under the banner. In this corner it can only cover the part of a popup with nothing to press, the
+   * × being at the top and Copy at the left, and it stands clear of the map's credit.
+   */
+  .show-all {
+    position: absolute;
+    z-index: 900;
+    right: 10px;
+    bottom: 28px;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow-lift);
+    cursor: pointer;
+  }
+
+  .show-all:hover {
+    background: var(--bg);
+  }
+
+  /* A map this narrow has no room for a message beside Show all, so it goes above. */
+
+  @container (width <= 560px) {
+    #toast {
+      bottom: 74px;
+    }
+  }
+
   #map {
     height: 100%;
     width: 100%;
@@ -555,12 +588,13 @@ body[data-page='map'] {
     cursor: pointer;
   }
 
-  #banner p {
+  /* Boxes of their own beside the ×, whose width the banner then counts, so a line with room for both does not wrap. */
+  #banner :is(p, b) {
+    display: flow-root;
     margin: 0;
   }
 
-  #banner p + b {
-    display: block;
+  #banner p + :is(p, b) {
     margin-top: 8px;
   }
 
