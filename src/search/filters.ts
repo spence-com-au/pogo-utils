@@ -353,7 +353,7 @@ export const isReference = (node: Node): node is AtomLeaf =>
 
 /**
  * Whether `filter(…)` can name a filter of this name. The box reads its value as it reads any function's, which takes
- * no `,`, `&`, `|`, `!`, `;` or `:`, wants a letter or a digit and stops at a `)`, so saving refuses a name it cannot.
+ * no `,`, `&`, `|`, `!`, `;` or `:` and stops at a `)`, so saving refuses a name it cannot.
  */
 export function referable(name: string): boolean {
   const { tree } = read(`${FILTER}(${name.trim()})`);

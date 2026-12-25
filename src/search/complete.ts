@@ -22,7 +22,7 @@
 
 import { ATOMS, inLine, quoted, type Answer } from './atoms.js';
 import { costumeSpellings, costumeTitle } from './costumes.js';
-import { among, folded, inForm, starts, text as textNeedle } from './kinds.js';
+import { among, atomValue, folded, inForm, sameValue, starts, text as textNeedle } from './kinds.js';
 import { eventTitle } from './events.js';
 import { referredViews, type Views } from './filters.js';
 import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
@@ -513,26 +513,6 @@ export function completions(typed: string, tags: readonly string[] = []): Comple
 export type Owned = Readonly<Record<string, readonly string[]>>;
 
 /**
- * A name as an atom's value can hold it, with the game's punctuation turned to spaces, which a name the export holds
- * can carry — a nickname can be anything — and an atom refuses or would end at. Read off `parse.js`'s own list, so a
- * mark added there is kept out of a value without a second edit here. A text value is matched with its punctuation and
- * case folded away anyway, so `pvp: great` and `PvP Great` find the same Pokémon, which leaves the name's own capitals
- * to keep: `ball(Premier Ball)` reads as the export spells it. A quote at either end is left off too, which matching
- * folds away anyway, so `"Ace"` is not read as exact, and `"Ace` and `"Ace"` are one name.
- */
-const atomValue = (name: string) =>
-  [...name]
-    .map((character) => (Object.hasOwn(PUNCTUATION, character) ? ' ' : character))
-    .join('')
-    .replace(/\s+/gu, ' ')
-    .trim()
-    .replace(/^["“”]+|["“”]+$/gu, '')
-    .trim();
-
-/** What two names an atom would write alike share. */
-const sameValue = (name: string) => atomValue(name).toLowerCase();
-
-/**
  * The names, each with how many times it was met. Two that an atom would write alike are one name, spelt the way it was
  * first met.
  */
@@ -849,8 +829,10 @@ function findingAmong(atom: string, names: readonly string[]) {
       const value = sameValue(name);
 
       const finds = (other: (typeof all)[number]) =>
-        byStart && asked === ''
-          ? starts(other.name, name)
+        asked === ''
+          ? byStart
+            ? starts(other.name, name)
+            : among(value, [other.name]) === true
           : other.texts.some((text) => (byStart ? text.startsWith(asked) : text.includes(asked)));
 
       return all.some((other) => finds(other) && sameValue(other.name) !== value);

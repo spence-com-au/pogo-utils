@@ -27,7 +27,7 @@
 
 import { type Variant } from '../core/game-master.mts';
 import VENDED_LINES from '../pokemon/lines.json' with { type: 'json' };
-import { fold } from '../pokemon/names.js';
+import { contains } from '../pokemon/names.js';
 import { regionOf } from '../pokemon/regions.js';
 import { costumeSpellings } from './costumes.js';
 import { eventTitle } from './events.js';
@@ -182,7 +182,7 @@ interface Extra<T> {
  * keeps the tree holding nothing but the text the reader typed; a fold or a date is cheap beside the walk it sits in.
  *
  * An empty atom is refused unless `empty` says what it asks, and then it is kept as the empty value, which no kind
- * reads: a text value has to hold a letter or a digit, so an empty one cannot be mistaken for a needle.
+ * reads: a text value has to hold something to look for, so an empty one cannot be mistaken for a needle.
  *
  * A quoted value is refused unless `exact` says what it asks, and is read by the kind without its quotes. It is kept
  * with them, so the pill still writes `"A"` and `judge` can tell it from `A`.
@@ -495,11 +495,7 @@ const REGISTRY: readonly Atom[] = [
       example: 'event(community day)',
     },
     text,
-    (needle, row) => {
-      const squashed = needle.replaceAll(' ', '');
-
-      return row.events.some((key) => fold(key).includes(squashed));
-    },
+    (needle, row) => row.events.some((key) => contains(key, needle)),
     { exact: (needle, row) => row.events.some((key) => same(key, needle) || same(eventTitle(key), needle)) },
   ),
 

@@ -807,7 +807,7 @@ export function SavingDialog({
           This replaces your filter with that name.
         </p>
         <p class="broken" role="alert" hidden={!unreadable}>
-          A search can't name this filter. Use a letter or a number, and leave out , &amp; | ! ; : and brackets.
+          A search can't name this filter. Leave out , &amp; | ! ; : and brackets.
         </p>
         <p class="broken" role="alert" hidden={!looping}>
           This search uses the filter you are saving, so it would use itself. Take that filter out, or save under
