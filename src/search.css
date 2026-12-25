@@ -1009,6 +1009,29 @@ body[data-page='search'] {
     color: var(--muted);
   }
 
+  /**
+   * What the last ✕ removed, and the way to undo it. Held to the foot of the window while the filters run past it, as
+   * they do on a phone, so it is in sight wherever the ✕ was.
+   */
+
+  .filters ~ .removed {
+    position: sticky;
+    bottom: 0;
+    padding-block: 8px;
+    margin-block: 2px 0;
+    background: var(--panel);
+    overflow-wrap: anywhere;
+  }
+
+  .filters ~ .removed:empty {
+    padding: 0;
+    margin: 0;
+  }
+
+  .removed button.ghost {
+    margin-inline-start: 0;
+  }
+
   .naming {
     width: min(360px, calc(100vw - 32px));
   }
