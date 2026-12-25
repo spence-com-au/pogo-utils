@@ -12,8 +12,9 @@ import { FILTER_DEFAULTS, type FilterConfig } from '../../livepokemap/filter-for
 import { Backoff } from './backoff.mts';
 import { LoginRefused } from './client.mts';
 import { namesOf, notificationFor, reasonsFor } from './message.mts';
-import { publish, publishUrl } from './ntfy.mts';
+import { publish } from './ntfy.mts';
 import { admits, blindSpots, parseQuery, shows, wants, widest, type Query } from './query.mts';
+import { rootOf } from './root.mts';
 import { Seen } from './seen.mts';
 import { firstAnswer, match } from './watcher.mts';
 import {
@@ -437,17 +438,17 @@ test('a refused login says once why it was refused', () => {
   );
 });
 
-test("a publish goes to the ntfy server's own root, a subpath and all", () => {
-  expect(String(publishUrl('https://ntfy.sh'))).toBe('https://ntfy.sh/');
-  expect(String(publishUrl('https://ntfy.sh/'))).toBe('https://ntfy.sh/');
-  expect(String(publishUrl('https://example.com/ntfy'))).toBe('https://example.com/ntfy/');
-  expect(String(publishUrl('https://example.com/ntfy/'))).toBe('https://example.com/ntfy/');
+test("a server's root ends in one slash, a subpath and all", () => {
+  expect(String(rootOf('https://ntfy.sh'))).toBe('https://ntfy.sh/');
+  expect(String(rootOf('https://ntfy.sh/'))).toBe('https://ntfy.sh/');
+  expect(String(rootOf('https://example.com/ntfy'))).toBe('https://example.com/ntfy/');
+  expect(String(rootOf('https://example.com/ntfy/'))).toBe('https://example.com/ntfy/');
 });
 
 test.each(['ntfy.example.com', '127.0.0.1:8080', 'localhost:8080', 'ntfy.example.com:8080', 'ftp://ntfy.example.com'])(
-  'a publish has nowhere to go on %s, which is no web address',
+  '%s is no server, being no web address',
   (server) => {
-    expect(() => publishUrl(server)).toThrow();
+    expect(() => rootOf(server)).toThrow();
   },
 );
 

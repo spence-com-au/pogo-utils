@@ -9,6 +9,7 @@
  */
 
 import { httpStatus } from '../../core/fetch-ok.mts';
+import { rootOf } from './root.mts';
 
 export interface Notification {
   title: string;
@@ -30,22 +31,6 @@ export interface Ntfy {
 
   /** An access token, for a server or topic that needs one. */
   token?: string;
-}
-
-/**
- * Where a JSON publish goes: the server's own root, which is not always the host's. A server behind a reverse proxy
- * under a subpath — `https://example.com/ntfy` — takes it at `https://example.com/ntfy/`, so the path is kept and only
- * given the trailing slash it may have been written without. Throws on a server `fetch` cannot post to, which parsing
- * alone does not tell: `localhost:8080` is a URL as well, `localhost:` read as its scheme.
- */
-export function publishUrl(server: string): URL {
-  const url = new URL(server.replace(/\/*$/, '/'));
-
-  if (!/^https?:$/.test(url.protocol)) {
-    throw new TypeError(`${url.protocol} is neither http: nor https:`);
-  }
-
-  return url;
 }
 
 /**
@@ -72,7 +57,7 @@ export async function publish(ntfy: Ntfy, notification: Notification, signal?: A
     headers.Authorization = `Bearer ${ntfy.token}`;
   }
 
-  const response = await fetch(publishUrl(ntfy.server), {
+  const response = await fetch(rootOf(ntfy.server), {
     method: 'POST',
     headers,
     body: JSON.stringify({ topic: ntfy.topic, ...notification }),

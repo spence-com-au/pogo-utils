@@ -67,9 +67,10 @@ export interface Completion {
 
   /**
    * Where the list draws `help`, so that it shows to a finger or a mouse as well: on the `row` itself, or, for help the
-   * terms of a kind share, under the name of the `kind` while its list is open. Left out where the help is about what
-   * to type after the row, most of which is said again once the row is taken, or says no more than the label. That is
-   * said under the list while the keyboard is on the row (`footerHelp`).
+   * terms of a kind share, once for the `kind`, under its name while its list is open and otherwise on the first of its
+   * rows (`helpAt`). Left out where the help is about what to type after the row, most of which is said again once the
+   * row is taken, or says no more than the label. That is said under the list while the keyboard is on the row
+   * (`footerHelp`).
    */
   helpOn?: 'row' | 'kind';
 
@@ -408,11 +409,25 @@ export const inKind = (offered: readonly Completion[]) => offered[0]?.opens === 
 export const kindHelp = (offered: readonly Completion[]) =>
   inKind(offered) ? offered.find(({ helpOn }) => helpOn === 'kind')?.help : undefined;
 
+/**
+ * The row the list draws a row's help on: itself, or, for help its kind shares, the first in the list with the same, so
+ * the four sizes that `x` offers say it once. -1 where no row draws it.
+ */
+export function helpAt(offered: readonly Completion[], index: number) {
+  const row = offered[index];
+
+  if (row?.helpOn === 'row') {
+    return index;
+  }
+
+  return row?.helpOn === 'kind' && !inKind(offered) ? offered.findIndex(({ help }) => help === row.help) : -1;
+}
+
 /** What is said under the list for the row the keyboard is on: its help, where the list does not draw it already. */
 export function footerHelp(offered: readonly Completion[], active: number) {
   const row = offered[active];
 
-  return row?.helpOn === 'row' || (row?.helpOn === 'kind' && inKind(offered)) ? undefined : row?.help;
+  return row?.helpOn === undefined ? row?.help : undefined;
 }
 
 /** The text an entry answers to: what it writes, its label and its aliases, folded to lower case. */
@@ -1050,6 +1065,7 @@ export interface Word {
  * until a second term goes in.
  */
 export interface Waiting {
+  /** Empty in a box that opened with no search, which wants nothing in front of its first term. */
   joiner: string;
 
   /** The search the joiner goes in after, and what the box opened with behind it: the view tail, where there is one. */
@@ -1452,14 +1468,37 @@ export function joinerAt(waiting: Waiting | null, text: string, caret: number) {
 }
 
 /**
- * Whether a joiner is still waiting once an edit has left `text` in the box: where it only put spaces after the search,
- * or was an undo back to the text the box opened on. Reached any other way, that text is the end of the search typed
- * again, as the `w` of `mew` is on the way to `mewtwo`.
+ * What goes in front of `added` where it starts another clause though the caret is past the view tail the box opened
+ * with, where a press after the end of the text or End puts it. It then goes in at the end of the search instead, as
+ * `| group by family` can only go on with another field or part. Null where it stays at the caret: a `,` or a `|` goes
+ * on with the tail, as does any mark that starts no clause.
+ */
+export function joinerPast(waiting: Waiting | null, text: string, caret: number, added: string) {
+  const [first] = added.trimStart();
+
+  if (
+    waiting === null ||
+    waiting.rest === '' ||
+    caret < text.trimEnd().length ||
+    first === undefined ||
+    (first !== '!' && first !== '(' && breaks(first))
+  ) {
+    return null;
+  }
+
+  return space(added[0]) ? waiting.joiner.trimEnd() : waiting.joiner;
+}
+
+/**
+ * Whether a joiner is still waiting once an edit has left `text` in the box: where it only put spaces after the search
+ * or the view tail, or was an undo back to the text the box opened on. Reached any other way, that text is the end of
+ * the search typed again, as the `w` of `mew` is on the way to `mewtwo`.
  */
 export function stillWaits({ front, rest }: Waiting, text: string, undone: boolean) {
-  const spaces = text.slice(front.length, text.length - rest.length);
+  const kept = rest === '' ? text : text.trimEnd();
+  const spaces = kept.slice(front.length, kept.length - rest.length);
 
-  return text === front + spaces + rest && spaces.trim() === '' && (undone || spaces !== '');
+  return kept === front + spaces + rest && spaces.trim() === '' && (undone || spaces !== '' || kept !== text);
 }
 
 /** A name no key types, which stands in for the atom at the caret while the rest of the query is read around it. */

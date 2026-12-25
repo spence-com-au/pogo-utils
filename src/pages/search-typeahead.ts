@@ -21,6 +21,7 @@ import {
   joined,
   joinerAt,
   joinerFor,
+  joinerPast,
   keptBy,
   offers,
   possible,
@@ -533,7 +534,7 @@ export function useTypeahead({
 
     const joiner = rawError !== null ? '' : joined(search).slice(search.length);
 
-    openedRef.current = joiner === '' ? null : { joiner, front: search, rest: text.slice(search.length) };
+    openedRef.current = rawError !== null ? null : { joiner, front: search, rest: text.slice(search.length) };
     waitingRef.current = openedRef.current;
 
     setRaw(text);
@@ -648,8 +649,8 @@ export function useTypeahead({
   /**
    * A `)` stepped over (`steppedOver`), or the waiting joiner put in ahead of what is about to be typed or pasted,
    * where that starts another clause, so typing after *Type to add* adds one as taking a row does. Only at a bare
-   * caret, and for the joiner only where it is waiting: text going in over a selection or anywhere else in the box is
-   * the reader's own edit.
+   * caret, and for the joiner only where it is waiting or past the view tail (`joinerPast`): text going in over a
+   * selection or anywhere else in the box is the reader's own edit.
    *
    * Written before the text goes in rather than from `onInput`, where a phone keyboard is still composing its first
    * letter and would add it again to a box that changed under it. Nor from `onKeyDown`, as such a keyboard often does
@@ -686,18 +687,23 @@ export function useTypeahead({
       return;
     }
 
-    if (joinerAt(waitingRef.current, value, caret) === '') {
+    const waiting = waitingRef.current;
+    const past = joinerPast(waiting, value, caret, event.data);
+
+    if (waiting === null || (past === null && joinerAt(waiting, value, caret) === '')) {
       return;
     }
 
-    const joiner = joinerFor(value.slice(0, caret), event.data);
+    const joiner = past ?? joinerFor(value.slice(0, caret), event.data);
+    const at = past === null ? caret : waiting.front.length;
 
-    if (joiner === '') {
+    if (joiner === '' && past === null) {
       return;
     }
 
     if (event.cancelable) {
       event.preventDefault();
+      input.setSelectionRange(at, at);
 
       // Deprecated, but nothing else makes an edit the browser can undo. WebKit fires this handler again for it, where
       // the joiner's own `&` asks for none. Firefox fires no `input` for one made inside a drop, so the box is read
@@ -708,9 +714,9 @@ export function useTypeahead({
       return;
     }
 
-    const following = value.length - caret;
+    const following = value.length - at;
 
-    input.setRangeText(joiner, caret, caret, 'end');
+    input.setRangeText(joiner, at, at, 'end');
 
     // Chromium puts composed text after the joiner and the caret where it would be without one, so the caret is put
     // after the text before `onInput` reads where it is. Only where it is wrong, as moving it ends a composition in

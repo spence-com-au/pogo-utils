@@ -205,7 +205,7 @@ _event feed_ and _nearby feed_ rather than _feed_.
   type, `start` and `end`. The new entry takes the old one's stamp and lists the old ID in `renamedFrom`, so it is not
   new, a dismissal or a link follows it and the GPX references to the old ID are rewritten. Unlike an adopted entry, the
   old one is gone rather than kept alongside.
-- **Reveals:** Ended, Undated and Hidden, which show events that are hidden by default.
+- **Reveals:** Ended, Undated and Dismissed, which show events that are hidden by default.
 - **Status:** Happening now, Upcoming, Date unknown or Recently ended.
 - **Track:** One row of the Tracks view, holding one event type. Not a GPX track, which is a route on the Map.
 - **Type filter:** An event type turned on or off; its toggle is a **type chip**, which is also the colour key.

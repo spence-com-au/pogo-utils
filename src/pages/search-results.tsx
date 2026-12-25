@@ -29,6 +29,7 @@ import { useKept } from '../kept.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
+import { addOpened, isOpened } from '../router.js';
 import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
@@ -37,7 +38,16 @@ import { useCanConnect } from '../phone-turn.js';
 import { costumeTitle } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
-import { cardLabel, foundAgain, movesOf, pokedexLink, sectionsOf, stepFrom, type Fact } from '../search/detail.js';
+import {
+  cardLabel,
+  foundAgain,
+  movesOf,
+  pokedexLink,
+  sectionsOf,
+  stepFrom,
+  type Fact,
+  type OpenMon,
+} from '../search/detail.js';
 import { cloudsOver, resultsOf, shownName, sorted, sprites } from '../search/results.js';
 import { goesByAge, standInBySlices, type Judge, type StandIn } from '../search/stand-in.js';
 import {
@@ -1044,6 +1054,13 @@ function Detail({
   );
 }
 
+/** The Pokémon whose detail the current history entry has open, by the id `addOpened` was given. */
+function monInEntry(): OpenMon | null {
+  const { mon } = (history.state ?? {}) as { mon?: unknown };
+
+  return typeof mon === 'string' ? { id: mon } : null;
+}
+
 /**
  * The results of `tree` against the export the 📱 panel holds, laid out as `view` says. `folded` and `onFold` hand the
  * fold in from the page, so the collapsed set carried on storage covers both foldable Search panels through the one
@@ -1147,16 +1164,18 @@ export function Results({
   const opened = groups?.find(({ key }) => key === openKey) ?? null;
 
   /*
-   * The Pokémon whose detail is open, as the row it was opened from, and the cards its arrows step through: the open
-   * group's, or every match where the cards are not grouped. A new read of the export makes every row afresh, so it is
-   * found again among them. A new search can take it out of the cards while it is open, which leaves it showing with
-   * nowhere to step.
+   * The Pokémon whose detail is open, and the cards its arrows step through: the open group's, or every match where the
+   * cards are not grouped. A new read of the export makes every row afresh, so it is found again among them. A new
+   * search can take it out of the cards while it is open, which leaves it showing with nowhere to step.
    */
-  const [openMon, setOpenMon] = useState<Row | null>(null);
+  const [openMon, setOpenMon] = useState<OpenMon | null>(monInEntry);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cards = opened?.rows ?? (groups === null ? ungrouped : []);
   const shown = openMon === null || rows === null ? null : foundAgain(openMon, rows);
   const at = shown === null ? -1 : cards.indexOf(shown);
+
+  /** Where the Pokémon last shown is among the cards, for handing its card the focus once its detail has closed. */
+  const lastAt = useRef(-1);
 
   // A new grouping is a new set of groups, none of them the one open. The page opens with the one Back returns to.
   const fields = group.join(',');
@@ -1260,16 +1279,32 @@ export function Results({
     return () => cancelAnimationFrame(frame);
   }, [openKey]);
 
-  // A search that can no longer list Pokémon has none to show the detail of.
+  // A search that can no longer list Pokémon has none to show the detail of, and a new read may lack the one open.
   useEffect(() => {
-    if (matches === null && openMon !== null) {
+    if (found !== null && (matches === null || shown === null)) {
       setOpenMon(null);
     }
-  }, [matches, openMon]);
+  }, [found, matches, shown]);
+
+  // The detail has a history entry of its own, so that Back closes it. One closed any other way takes the entry off.
+  useEffect(() => {
+    const moved = () => setOpenMon(monInEntry);
+
+    addEventListener('popstate', moved);
+
+    return () => removeEventListener('popstate', moved);
+  }, []);
+
+  useEffect(() => {
+    if (openMon === null && isOpened()) {
+      history.back();
+    }
+  }, [openMon]);
 
   /*
    * The dialog is opened and shut from the state rather than beside it, as the Pokédex's is, so Escape, Close and a
-   * press on the backdrop all come down to the state going back to none.
+   * press on the backdrop all come down to the state going back to none. The matches matter too, since a page returned
+   * to with a Pokémon open draws no dialog until it has them.
    */
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -1278,12 +1313,16 @@ export function Results({
       return;
     }
 
+    if (shown !== null) {
+      lastAt.current = at;
+    }
+
     if (shown !== null && !dialog.open) {
       dialog.showModal();
     } else if (shown === null && dialog.open) {
       dialog.close();
     }
-  }, [shown]);
+  }, [shown, matches]);
 
   /** The grid of Pokémon cards on screen: the open group's, or the ungrouped matches. */
   const shownGrid = () => sectionRef.current?.querySelector<HTMLElement>('ul.mons:not([hidden])') ?? null;
@@ -1321,6 +1360,11 @@ export function Results({
     }
   }, [rows]);
 
+  function openDetail(row: Row) {
+    setOpenMon(row);
+    addOpened({ mon: row.id });
+  }
+
   /** Step to the neighbouring card, so the arrows walk the cards in the order the reader sees them. */
   function step(by: number) {
     const to = stepFrom(at, by, cards.length);
@@ -1328,6 +1372,7 @@ export function Results({
 
     if (to !== null && target) {
       setOpenMon(target);
+      history.replaceState({ ...history.state, mon: target.id }, '');
       bringIntoView(to);
     }
   }
@@ -1483,7 +1528,7 @@ export function Results({
               items={opened.rows}
               keyOf={(row) => row.index}
               card={(row, place, of) => (
-                <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => setOpenMon(row)} />
+                <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => openDetail(row)} />
               )}
               label={textOf(opened.label)}
             />
@@ -1518,7 +1563,7 @@ export function Results({
             items={ungrouped}
             keyOf={(row) => row.index}
             card={(row, place, of) => (
-              <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => setOpenMon(row)} />
+              <Card row={row} sprite={spriteOf(row)} place={place} of={of} onOpen={() => openDetail(row)} />
             )}
             label="Matches"
           />
@@ -1539,8 +1584,8 @@ export function Results({
         onClose={() => {
           setOpenMon(null);
 
-          if (at !== -1) {
-            refocus(at);
+          if (lastAt.current !== -1) {
+            refocus(lastAt.current);
           }
         }}
       >

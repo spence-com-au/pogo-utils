@@ -12,10 +12,12 @@ import {
   completions,
   finished,
   footerHelp,
+  helpAt,
   hint,
   joined,
   joinerAt,
   joinerFor,
+  joinerPast,
   keptBy,
   kindHelp,
   offers,
@@ -1113,12 +1115,40 @@ test('an `&` put in goes by the spaces typed around it, and waits for what comes
   expect(joinerAt(null, 'shiny | group by family', 5)).toBe('');
 });
 
+test('a word typed past the view tail starts a clause, and a `,` or a `|` goes on with the tail', () => {
+  const text = 'shiny | group by family';
+  const waiting = { joiner: ' & ', front: 'shiny', rest: ' | group by family' };
+
+  for (const added of ['p', '4', '!', '(', 'pikachu & lucky']) {
+    expect(joinerPast(waiting, text, text.length, added), added).toBe(' & ');
+    expect(joinerPast(waiting, `${text}  `, text.length + 1, added), added).toBe(' & ');
+  }
+
+  for (const added of [',', ', species', '|', ' | sort by cp', '&', ')', ' ']) {
+    expect(joinerPast(waiting, text, text.length, added), added).toBe(null);
+  }
+
+  // One space between the `&` and what is pasted with a space of its own.
+  expect(joinerPast(waiting, text, text.length, ' pikachu')).toBe(' &');
+
+  // Nothing in front of the first term.
+  const first = { joiner: '', front: '', rest: '| group by family' };
+
+  expect(joinerPast(first, first.rest, first.rest.length, 'p')).toBe('');
+
+  // Nor inside the tail, with no tail there, or once the reader has typed in the box.
+  expect(joinerPast(waiting, text, text.length - 1, 'p')).toBe(null);
+  expect(joinerPast({ ...waiting, rest: '' }, 'shiny', 5, 'p')).toBe(null);
+  expect(joinerPast(null, text, text.length, 'p')).toBe(null);
+});
+
 test('an `&` goes on waiting past spaces and an undo, and past nothing else typed or taken out', () => {
   const waiting = { joiner: ' & ', front: 'mew', rest: ' | group by family' };
 
   expect(stillWaits(waiting, 'mew  | group by family', false)).toBe(true);
   expect(stillWaits(waiting, 'mew | group by family', true)).toBe(true);
   expect(stillWaits(waiting, 'mew  | group by family', true)).toBe(true);
+  expect(stillWaits(waiting, 'mew | group by family ', false)).toBe(true);
   expect(stillWaits({ ...waiting, rest: '' }, 'mew', true)).toBe(true);
 
   // The end of the word typed again, by itself or over a selection, which `mewtwo` can still follow.
@@ -1129,6 +1159,7 @@ test('an `&` goes on waiting past spaces and an undo, and past nothing else type
     expect(stillWaits(waiting, 'mewt | group by family', undone)).toBe(false);
     expect(stillWaits(waiting, 'mew & shiny | group by family', undone)).toBe(false);
     expect(stillWaits(waiting, 'mew | group by species', undone)).toBe(false);
+    expect(stillWaits(waiting, 'mew | group by family, ', undone)).toBe(false);
     expect(stillWaits({ ...waiting, rest: '' }, 'mew & shiny', undone)).toBe(false);
   }
 });
@@ -1439,7 +1470,7 @@ test('an atom’s values are narrowed by the search, not by the view tail after 
 test('the list draws what is worth knowing about a term, and the keyboard is not told it twice', () => {
   const lists = [
     ...browse('').flatMap(({ opens }) => (opens === undefined ? [] : [browse(opens)])),
-    ...['exraid', 'pika', 'kanto', '4*', 'cp'].map((typed) => completions(typed)),
+    ...['exraid', 'pika', 'kanto', '4*', 'x', 'fa', 'cp'].map((typed) => completions(typed)),
     ...['shiny | |', 'shiny | group by |', 'shiny | sort by |'].map((text) =>
       offers(wordAt(text.slice(0, -1), text.length - 1), NOTHING, true),
     ),
@@ -1447,7 +1478,7 @@ test('the list draws what is worth knowing about a term, and the keyboard is not
 
   for (const list of lists) {
     list.forEach((row, index) => {
-      const drawn = [row.helpOn === 'row' ? row.help : undefined, row.helpOn === 'kind' ? kindHelp(list) : undefined];
+      const drawn = [list[helpAt(list, index)]?.help, row.helpOn === 'kind' ? kindHelp(list) : undefined];
 
       expect(
         [...drawn, footerHelp(list, index)].filter((help) => help !== undefined),
@@ -1455,6 +1486,13 @@ test('the list draws what is worth knowing about a term, and the keyboard is not
       ).toEqual(row.help === undefined ? [] : [row.help]);
     });
   }
+
+  // What a category shares is said once in a list of rows of many, on the first of its own.
+  const sizes = completions('x');
+
+  expect(sizes.filter((_row, index) => helpAt(sizes, index) === 0).map((row) => row.label)).toEqual(
+    sizes.filter((row) => row.kind === 'Size').map((row) => row.label),
+  );
 
   // A term's own is on its row in any list, and what a category shares is under its name.
   expect(completions('exraid')).toMatchObject([{ label: 'EX Raid', helpOn: 'row' }]);

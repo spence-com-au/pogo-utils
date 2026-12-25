@@ -16,6 +16,7 @@ import {
   HOME,
   PAGES,
   arrive,
+  arriveBeside,
   fromHash,
   howToWrite,
   isPage,
@@ -139,6 +140,27 @@ test('Back and Forward to another entry of the page are a new visit, except to o
 
   expect(back(species, toHash('pokedex', 'q=char'), false)).toBe(0);
   expect(back({ ...species, query: 'q=char', opened: false }, toHash('pokedex', 'q=char&n=5'), true)).toBe(0);
+});
+
+test('Forward to what a page opened over itself is a new visit where the page has shown another search since', () => {
+  const searched = { page: 'search' as const, query: 'q=shiny', visit: 0, opened: false };
+
+  expect(arrive(searched, toHash('search', 'q=shiny'), true, true).visit).toBe(1);
+});
+
+/** Two searches for the same thing, which Back goes between without a `hashchange`. */
+test('Back to an entry with the same address is a new visit, and going back from what a page opened is not', () => {
+  // The query typed since the page was arrived at, which is what it has to be built again from.
+  const typed = { page: 'events' as const, query: '', visit: 0, opened: false };
+  const hash = toHash('events', 'q=raid');
+
+  expect(arriveBeside(typed, hash, false)).toEqual({ page: 'events', query: 'q=raid', visit: 1, opened: false });
+
+  // A Pokémon's details on Search, which have no address of their own. The page is handed no query it could read again.
+  const opened = arriveBeside(typed, hash, true);
+
+  expect(opened).toEqual({ ...typed, opened: true });
+  expect(arriveBeside(opened, hash, false)).toEqual(typed);
 });
 
 test('opening something over a page and going back from it is not a new visit', () => {

@@ -13,6 +13,7 @@
  * message, and nothing from the request.
  */
 
+import { rootOf } from './root.mts';
 import {
   ApiError,
   unwrap,
@@ -74,9 +75,9 @@ export class LivePokeMap {
   readonly #onRequest: (line: string) => void;
   #token: string | null = null;
 
-  /** `onRequest` is told each request as `METHOD /path` as it is sent. */
+  /** `base` ends in a slash or not. `onRequest` is told each request as `METHOD /path` as it is sent. */
   constructor(base: string, credentials: Credentials, onRequest: (line: string) => void = () => {}) {
-    this.#base = base;
+    this.#base = rootOf(base).href.slice(0, -1);
     this.#credentials = credentials;
     this.#onRequest = onRequest;
   }

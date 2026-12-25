@@ -62,6 +62,10 @@ body[data-page='events'] {
     color: var(--muted);
   }
 
+  header.page .count.err {
+    color: var(--accent);
+  }
+
   /**
    * The dismissed count is a button drawn as plain text, so the line still reads as one run of counts; `color` has to
    * be asked for because a button does not inherit it. Pressed, it is showing what it counts and turns bold.
@@ -520,11 +524,30 @@ body[data-page='events'] {
     color: var(--panel);
   }
 
-  /* Touch devices have no hover — always show the dismiss control there. */
+  /**
+   * Touch devices have no hover — always show the dismiss control there. A finger is also less exact than a pointer, so
+   * a press just past the edge of one of the card's controls counts as that control rather than opening the event.
+   */
 
   @media (hover: none) {
     .dismiss {
       opacity: 1;
+    }
+
+    .dismiss::after,
+    .new-mark::after,
+    .card .routes::after {
+      content: '';
+      position: absolute;
+      inset: -14px;
+    }
+
+    .new-mark::after {
+      inset: -10px;
+    }
+
+    .card .routes::after {
+      inset: -8px 0;
     }
   }
 
@@ -560,6 +583,12 @@ body[data-page='events'] {
     filter: brightness(1.05);
   }
 
+  /* With no picture under the mark, the type starts past it rather than beneath it. */
+
+  .card:not(:has(.thumb)) .new-mark ~ .body .badge {
+    margin-left: 36px;
+  }
+
   /* A left accent stripe marks the event's state at a glance without a legend. */
 
   .card.active {
@@ -576,7 +605,7 @@ body[data-page='events'] {
   }
 
   /**
-   * A dismissed card is only ever visible while "Hidden" is on. Dim it and keep its restore button on-screen (rather
+   * A dismissed card is only ever visible while "Dismissed" is on. Dim it and keep its restore button on-screen (rather
    * than hover-only) so the reader can tell it is hidden and bring it back.
    */
 

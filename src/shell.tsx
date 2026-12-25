@@ -15,6 +15,7 @@ import { Nav } from './nav.js';
 import { ReadBar } from './phone.js';
 import {
   arrive,
+  arriveBeside,
   fromHash,
   isOpened,
   pageOf,
@@ -44,10 +45,10 @@ const PAGES: Record<Page, () => Promise<{ default: PageComponent }>> = {
 /**
  * The route the address bar currently describes.
  *
- * `hashchange` is the only thing that moves it. The pages write their own state back with `replaceState`, which fires
- * no such event — deliberately, since a page re-reading a fragment it had just written would be told to adopt the state
- * it is already in, once per keystroke. What is left to this is arrival: a link followed in, a tab clicked, and the
- * Back button, which are the three ways a reader changes page.
+ * `hashchange` is what moves it, or going to another history entry with the same address. The pages write their own
+ * state back with `replaceState`, which fires no such event — deliberately, since a page re-reading a fragment it had
+ * just written would be told to adopt the state it is already in, once per keystroke. What is left to this is arrival:
+ * a link followed in, a tab clicked, and the Back button, which are the three ways a reader changes page.
  */
 function useRoute(): Arrival {
   const [route, setRoute] = useState<Arrival>(() => ({ ...fromHash(readFragment()), visit: 0, opened: isOpened() }));
@@ -58,10 +59,15 @@ function useRoute(): Arrival {
     const entries = 'navigation' in window ? navigation : null;
     let returned = false;
 
-    // Sent before the `hashchange`, which does not say what made it. A page writing its address sends one of these too.
-    const moved = ({ navigationType }: NavigationCurrentEntryChangeEvent) => {
+    // Sent before the `hashchange`, which does not say what made it, and with none after it where both entries have one
+    // address. A page writing its address sends one of these too.
+    const moved = ({ navigationType, from }: NavigationCurrentEntryChangeEvent) => {
       if (navigationType === 'traverse' || navigationType === 'push') {
         returned = navigationType === 'traverse';
+
+        if (from.url === entries?.currentEntry?.url) {
+          setRoute((last) => arriveBeside(last, readFragment(), isOpened()));
+        }
       }
     };
 
@@ -94,7 +100,7 @@ function useRoute(): Arrival {
  */
 function usePageComponent({ page, query, visit }: Arrival) {
   const [loaded, setLoaded] = useState<{ page: Page; Component: PageComponent } | null>(null);
-  const [failed, setFailed] = useState<{ page: Page; error: string } | null>(null);
+  const [failed, setFailed] = useState<Page | null>(null);
   const [retries, setRetries] = useState(0);
 
   useEffect(() => {
@@ -109,8 +115,11 @@ function usePageComponent({ page, query, visit }: Arrival) {
         }
       })
       .catch((error: unknown) => {
+        // The reason is the browser's own words, and names a file of the build.
+        console.error(`${page}: ${said(error)}`);
+
         if (current) {
-          setFailed({ page, error: said(error) });
+          setFailed(page);
         }
       });
 
@@ -121,8 +130,8 @@ function usePageComponent({ page, query, visit }: Arrival) {
 
   return {
     Component: loaded?.page === page ? loaded.Component : null,
-    failed: failed?.page === page ? failed.error : null,
-    retry: failed?.page === page ? () => setRetries(retries + 1) : undefined,
+    failed: failed === page,
+    retry: failed === page ? () => setRetries(retries + 1) : undefined,
   };
 }
 
@@ -170,12 +179,12 @@ export function Shell() {
        * interchangeable, however alike their trees look to the reconciler. The visit is in the key for the arrivals the
        * page could not tell from its `query` alone, which `arrive` counts.
        */}
-      {failed === null ? (
-        Component && <Component key={`${page}#${visit}`} query={query} />
-      ) : (
-        <p class="status err" role="alert">
-          Could not load the {pageOf(page).label} page: {failed}
+      {failed ? (
+        <p class="unloaded" role="alert">
+          Could not load the {pageOf(page).label} page. Check your connection and try again.
         </p>
+      ) : (
+        Component && <Component key={`${page}#${visit}`} query={query} />
       )}
     </>
   );

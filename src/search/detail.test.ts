@@ -224,6 +224,10 @@ test('stays on the Pokémon opened when a new read has lost one listed before it
   expect(foundAgain(row(3), readAgain(ROWS, 1))).toEqual({ ...row(3), index: 2 });
 });
 
+test('opens the Pokémon a history entry names by its id', () => {
+  expect(foundAgain({ id: row(3).id }, ROWS)).toBe(row(3));
+});
+
 test('stays on no Pokémon once the one opened has gone from the export', () => {
   expect(foundAgain(row(3), readAgain(ROWS, 3))).toBeNull();
   expect(foundAgain(row(3), readAgain(ROWS, 1, 3))).toBeNull();

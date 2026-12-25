@@ -42,6 +42,15 @@ export async function fetchJson(url: string): Promise<unknown> {
  * `fetchOk`, or, where that fails, the browser's own copy from the last time, however old. For what a page fetches each
  * time it is built, so that one built again with no connection still has it. A page that says when a refresh has failed
  * needs `fetchOk`, as this hides it.
+ *
+ * `patience` is how many milliseconds the fetch and the reading of what it answers may take, for a page that would
+ * otherwise wait for ever on a file that never arrives. The copy then has two seconds, since one that is there is there
+ * at once, and where there is none the browser goes back to the network for it.
  */
-export const fetchOrCached = (url: string): Promise<Response> =>
-  fetchOk(url).catch(() => fetchOk(url, { cache: 'force-cache' }));
+export function fetchOrCached(url: string, patience?: number): Promise<Response> {
+  const within = (ms?: number) => (ms === undefined ? {} : { signal: AbortSignal.timeout(ms) });
+
+  return fetchOk(url, within(patience)).catch(() =>
+    fetchOk(url, { cache: 'force-cache', ...within(patience && 2000) }),
+  );
+}
