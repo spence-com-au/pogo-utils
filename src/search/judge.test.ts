@@ -13,6 +13,7 @@ import { layoutOf } from './layout.js';
 import { judging, type Verdict } from './judge.js';
 import { read } from './parse.js';
 import { compose, builtInTree } from './query.js';
+import { dexOf } from './species.js';
 import { LEGACY_MOVES, BUILT_IN_FILTERS } from './terms.js';
 import { isGroup, update, type Leaf, type Node, type Path } from './tree.js';
 import { testEveryZone } from '../testing/zones.js';
@@ -722,6 +723,24 @@ test('a list of names finds what each finds alone, however often one judge is as
   expect(found(names.join())).toEqual(alone);
   expect(found(names.join())).toEqual(alone);
   expect(new Set(alone)).toEqual(new Set(['yes', 'unsure', 'no']));
+});
+
+test('a name only its signs tell from another finds the species Compact writes for it, and no other', () => {
+  const of = (species: string, dex: number): Row => ({ ...PIKACHU, species, dex, nickname: null });
+  const rows = [of('Nidoran♀', 29), of('Nidoran♂', 32), of('Ho-Oh', 250), of('Hoothoot', 163), PIKACHU];
+  const found = (query: string) => rows.filter((row) => ask(query, row) === 'yes').map(({ dex }) => dex);
+
+  for (const name of ['nidoran♀', 'nidoran♂', 'ho-o', 'nidoran']) {
+    expect(found(name)).toEqual(dexOf(name));
+  }
+
+  expect(found('+nidoran♀')).toEqual([29]);
+  expect(found('+nidoran')).toEqual([29, 32]);
+  expect(found('hooh')).toEqual([250]);
+  expect(found('!nidoran♀')).toEqual([32, 250, 163, 25]);
+
+  // The signs of the name typed are no part of a nickname.
+  expect(ask('nidoran♀', { ...PIKACHU, nickname: 'Nidoran' })).toBe('yes');
 });
 
 test('a name is folded as the suggestions fold it, and text that folds to nothing is matched as typed', () => {
