@@ -390,6 +390,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
   const [unreachable, setUnreachable] = useState<readonly string[]>([]);
   const [rejected, setRejected] = useState<readonly Failure[]>([]);
 
+  /** Whether the background map came to nothing, with every tile of the first view failing and none loaded since. */
+  const [tilesFailed, setTilesFailed] = useState(false);
+
   /** What is typed in the filter box, which the address carries too. */
   const [filter, setFilter] = useState(() => filterIn(fragment));
 
@@ -488,10 +491,21 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     const map = L.map(node, { worldCopyJump: true, zoomSnap: 0 }).setView([20, 0], 2);
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+    });
+
+    // `load` is Leaflet's word for every tile in view having loaded or failed, so one missing among many says nothing.
+    const settled = () => setTilesFailed(true);
+
+    tiles
+      .once('load', settled)
+      .once('tileload', () => {
+        tiles.off('load', settled);
+        setTilesFailed(false);
+      })
+      .addTo(map);
 
     // A popup takes the focus with it as it goes. One closed by a key gives it to the row of the entry selected.
     map.on('popupclose', ({ popup }) => {
@@ -843,6 +857,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     keepFocus('#sidebar input');
     setUnreachable([]);
     setRejected([]);
+    setTilesFailed(false);
   }
 
   /** Hide an entry from the PGSharp backup, or put it back. */
@@ -1327,7 +1342,11 @@ export default function MapPage({ query: fragment }: { query: string }) {
       </aside>
 
       <div class="map-wrap">
-        <div id="banner" role="alert" hidden={!fatal && unreachable.length === 0 && rejected.length === 0}>
+        <div
+          id="banner"
+          role="alert"
+          hidden={!fatal && !tilesFailed && unreachable.length === 0 && rejected.length === 0}
+        >
           {fatal ? (
             <>
               Could not load the routes and waypoints. Check your connection and try again.
@@ -1352,6 +1371,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
               places are missing. Reload the page to try again.
             </p>
           )}
+
+          {tilesFailed && !fatal && <p>The background map could not be loaded.</p>}
 
           {rejected.length > 0 && (
             <>

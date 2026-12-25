@@ -555,12 +555,13 @@ body[data-page='map'] {
     cursor: pointer;
   }
 
-  #banner p {
+  /* Boxes of their own beside the ×, whose width the banner then counts, so a line with room for both does not wrap. */
+  #banner :is(p, b) {
+    display: flow-root;
     margin: 0;
   }
 
-  #banner p + b {
-    display: block;
+  #banner p + :is(p, b) {
     margin-top: 8px;
   }
 
