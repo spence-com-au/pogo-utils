@@ -32,11 +32,14 @@ export const pageOf = (name: Page) => PAGES.find((page) => page.name === name) ?
 /**
  * The route a fragment describes. An unrecognised page name drops the query with it rather than handing the home page
  * a state written for somewhere else — `q` means something on the Pokédex it does not mean on the Events page.
+ *
+ * A name typed by hand can have a capital letter or a slash at the end and still name its page. The query is left as it
+ * was written, since the case of its values matters.
  */
 export function fromHash(hash: string): Route {
   const path = hash.replace(/^#\/?/, '');
   const cut = path.indexOf('?');
-  const name = cut < 0 ? path : path.slice(0, cut);
+  const name = (cut < 0 ? path : path.slice(0, cut)).replace(/\/$/, '').toLowerCase();
 
   if (!isPage(name)) {
     return { page: HOME, query: '' };
