@@ -38,8 +38,8 @@ import {
 } from '../event-schedule.js';
 import {
   admits,
+  foldsFor,
   isDismissed,
-  isFolded as isFoldedIn,
   isNew as isNewIn,
   isRevealed as isRevealedIn,
   matchesHiddenByType,
@@ -274,6 +274,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** What is typed in the search box, which the address carries too, or the name of the event a link landed on. */
   const [search, setSearch] = useState(() => searchIn(fragment));
 
+  /** The status buckets folded since the search last changed, which stand in for the saved ones while one is on. */
+  const [foldedInSearch, setFoldedInSearch] = useState<ReadonlySet<StatusKind>>(new Set());
+
   // A session's choices rather than saved preferences; `prefs` is what survives a reload.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [reveals, setReveals] = useKept<Reveals>('reveals', NOTHING_REVEALED);
@@ -285,17 +288,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const [unhidden, setUnhidden] = useState<ReadonlySet<string>>(new Set());
 
-  /** The event that link landed on, whose status bucket is unfolded to show it, held here for the same reason. */
-  const [landed, setLanded] = useState<ParsedEvent>();
-
   /**
-   * The ID of that event while the reader has left the search box as the link filled it, which narrows the page to it:
-   * the names of other events can hold its own, as "Super Mega Raid Day" holds "Raid Day".
+   * The ID of the event that link landed on while the reader has left the search box as the link filled it, which
+   * narrows the page to it: the names of other events can hold its own, as "Super Mega Raid Day" holds "Raid Day".
    */
   const [linked, setLinked] = useState<string | null>(null);
-
-  // Worked out from the `now` the cards are drawn by, so the bucket is always the one the event's card is in.
-  const unfolded = landed && statusOf(landed, now).kind;
 
   /**
    * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read
@@ -363,8 +360,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** Whether the reader has revealed the status bucket this event falls in. */
   const isRevealed = (ev: ParsedEvent) => isRevealedIn(ev, filter);
 
-  /** Whether a status bucket is folded under its heading. */
-  const isFolded = (kind: StatusKind) => isFoldedIn(prefs, kind, unfolded);
+  /** The status buckets folded under their headings. */
+  const folds = foldsFor(prefs, search, foldedInSearch);
 
   /** Whether the event has turned up since the reader last acknowledged what was on the page. */
   const isNew = (ev: ParsedEvent) => isNewIn(prefs, ev);
@@ -405,6 +402,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    */
   const newlyVisible = () => newlyVisibleIn(events, prefs, filter).filter(isLinked);
 
+  /** Change the search, which opens every status bucket again, so that none hides what it finds. */
+  function searchFor(text: string) {
+    setSearch(text);
+    setFoldedInSearch(new Set());
+  }
+
   /**
    * A link from the Map page arrives as `#/events?event=<eventID>` and lands by searching for that event's name.
    * Reusing the search box rather than scrolling to the card leaves the term visible, and emptying it is how a reader
@@ -430,7 +433,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
      * event rather than a blanket rule.
      */
     setUnhidden(new Set([match.eventType]));
-    setSearch(match.name);
+    searchFor(match.name);
     setLinked(match.eventID);
     setArrived(true);
 
@@ -443,9 +446,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       showPast: was.showPast || kind === 'ended',
       showUndated: was.showUndated || kind === 'tbd',
     }));
-
-    // Unfold that bucket too, which hides the card just the same while folded. Not persisted either.
-    setLanded(match);
 
     // Arriving acknowledges the event, so the new events filter would hide the very card the link was followed to, as
     // the dismissed events filter would one still showing.
@@ -488,7 +488,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     setUnlisted(false);
 
     if (pending.current === null) {
-      setSearch(searchIn(fragment));
+      searchFor(searchIn(fragment));
       setLinked(null);
     }
 
@@ -516,9 +516,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * An import from the top bar's settings has written over storage, which the store has re-read already. What is left
-   * is the page's own: a change this wholesale cannot leave a session reveal, an unhidden type or an unfolded bucket
-   * widening the page. Skipped on the first render, so opening the page after an import keeps the defaults it opened
-   * with rather than resetting them for an import it never saw.
+   * is the page's own: a change this wholesale cannot leave a session reveal or an unhidden type widening the page.
+   * Skipped on the first render, so opening the page after an import keeps the defaults it opened with rather than
+   * resetting them for an import it never saw.
    */
   const restores = useRef(store.restores);
 
@@ -527,7 +527,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       restores.current = store.restores;
       setReveals(NOTHING_REVEALED);
       setUnhidden(new Set());
-      setLanded(undefined);
     }
   }, [store.restores]);
 
@@ -695,14 +694,17 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   function toggleGroup(kind: StatusKind) {
-    // The bucket a link unfolded shows as open whatever storage says, so a press on its heading folds it. Where storage
-    // has it folded already, dropping the unfold is all that takes.
-    if (kind === unfolded) {
-      setLanded(undefined);
+    // Not saved, since this folds what the search found and lasts only until the search changes.
+    if (search.trim() !== '') {
+      const edited = new Set(foldedInSearch);
 
-      if (prefs.collapsed.has(kind)) {
-        return;
+      if (!edited.delete(kind)) {
+        edited.add(kind);
       }
+
+      setFoldedInSearch(edited);
+
+      return;
     }
 
     if (!prefs.collapsed.delete(kind)) {
@@ -1006,14 +1008,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               type="button"
               class="fold"
               aria-controls={`group-${kind}`}
-              aria-expanded={!isFolded(kind)}
+              aria-expanded={!folds.has(kind)}
               onClick={() => toggleGroup(kind)}
             >
               {label}
               <span class="gcount">{buckets[kind].length}</span>
             </button>
           </h2>
-          <div key={`g-${kind}-${generation}`} id={`group-${kind}`} class="grid enter" hidden={isFolded(kind)}>
+          <div key={`g-${kind}-${generation}`} id={`group-${kind}`} class="grid enter" hidden={folds.has(kind)}>
             {buckets[kind].map(renderCard)}
           </div>
         </Fragment>
@@ -1405,7 +1407,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               // A search leaves the link behind, whether its event is showing, unlisted or one a load may yet bring.
               pending.current = null;
               setUnlisted(false);
-              setSearch(typed);
+              searchFor(typed);
               setLinked(null);
 
               // Written here rather than from an effect, which would put the name a link searches for over the link.
