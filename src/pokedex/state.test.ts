@@ -171,17 +171,37 @@ test('a name fragment matches anywhere in the name', () => {
   expect(names).toContain('Pecharunt');
 });
 
+/** The page lists a species' forms and regional variants in its entry, so any of their names finds the species. */
+test('the name of a form or a regional variant finds its species', () => {
+  const found = (q: string) => admitted({ q }).map((entry) => entry.name);
+  const inRegion = (region: string) =>
+    ENTRIES.filter(({ variants }) => variants.some((variant) => variant.region === region)).map(({ name }) => name);
+
+  expect(found('alolan vulpix')).toEqual(['Vulpix']);
+  expect(found('unown a')).toEqual(['Unown']);
+
+  for (const region of ['Alolan', 'Galarian', 'Hisuian', 'Paldean']) {
+    expect(found(region)).toEqual(inRegion(region));
+  }
+
+  // Vulpix and Alolan Vulpix are two names, and no one name holds the end of the first and the start of the second.
+  expect(found('vulpix alolan')).toEqual([]);
+});
+
 /**
  * Symbols alone fold to nothing, which every name holds, so they find the names that show them and no others. Beside
  * letters they fold away, so `Nidoran♀` finds both Nidoran.
  */
 test('a search made only of symbols finds the names that show them', () => {
   const found = (q: string) => admitted({ q }).map((entry) => entry.name);
+  const shows = ({ name, variants }: Entry, symbol: string) =>
+    [name, ...variants.map((variant) => variant.name)].some((one) => one.includes(symbol));
 
   expect(['!!!', '×', '#'].map(found)).toEqual([[], [], []]);
   expect(found('♀')).toEqual(['Nidoran♀']);
+  expect(found('!')).toEqual(['Unown']);
   expect(found('-')).toContain('Ho-Oh');
-  expect(found('-').every((name) => name.includes('-'))).toBe(true);
+  expect(admitted({ q: '-' }).every((entry) => shows(entry, '-'))).toBe(true);
   expect(found('Nidoran♀')).toEqual(['Nidoran♀', 'Nidoran♂']);
 });
 
