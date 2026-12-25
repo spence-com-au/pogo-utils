@@ -75,6 +75,19 @@ body[data-page='integrations'] {
     color: var(--text);
   }
 
+  /* What each tool is, before one is picked. The panel's own padding stands in for a list's indent. */
+
+  .backup .tools {
+    margin: 0;
+    list-style: none;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .backup .tools strong {
+    color: var(--text);
+  }
+
   .backup h2 {
     margin: 0;
     font-size: 15px;
