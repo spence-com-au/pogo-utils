@@ -33,7 +33,7 @@ import { FiltersSheet } from '../pokedex/filters-sheet.js';
 import { ownedForms, ownedSpecies, type OwnedForms } from '../pokedex/owned.js';
 import { readWalk } from '../pokedex/walk.js';
 import { WalkSheet, type Picked } from '../pokedex/walk-sheet.js';
-import { isComposingKey, stepByArrow } from '../dom.js';
+import { isComposingKey, showIn, stepByArrow } from '../dom.js';
 import { said } from '../errors.js';
 import { fetchOk } from '../core/fetch-ok.mts';
 import { showTabbedTo } from '../focus.js';
@@ -421,6 +421,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   const icons: Icons = useTable<Icons>(POKEMON_ICONS, 'some species will show no picture');
   const types: Types = useTable<Types>(POKEMON_TYPES, 'entries will show no types');
 
+  const modesRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLDialogElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
@@ -494,6 +495,9 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
   useLayoutEffect(() => {
     writeQuery('pokedex', mine, (query) => fromFragment(query).open !== null);
   }, [mine]);
+
+  // A count at the top of the page and a link change the mode too, and the strip can have its tab out of sight.
+  useEffect(() => showIn(modesRef.current, '[aria-pressed="true"]'), [state.mode]);
 
   /**
    * The dialog is opened and closed from the state rather than alongside it, so a link naming a species opens it on
@@ -696,7 +700,7 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
             </button>
           </div>
         )}
-        <div class="modes" role="group" aria-label="Mode" onKeyUp={showTabbedTo}>
+        <div ref={modesRef} class="modes" role="group" aria-label="Mode" onKeyUp={showTabbedTo}>
           {MODES.map(({ id, label }) => (
             <button
               key={id}
