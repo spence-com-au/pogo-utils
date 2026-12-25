@@ -110,4 +110,17 @@ describe('dex', () => {
       expect(linesIn(cwd)).toStrictEqual(record);
     },
   );
+
+  test('names the line of an earlier record it cannot read, and leaves the file alone', async (context) => {
+    const { cwd, inventory } = await harness(context, new Pokedex(), ['Bulbasaur'], KANTO_ICONS);
+    const earlier = '{"dex": 1}\n\n{"dex": 2\n';
+
+    writeFileSync(join(cwd, 'pokedex.jsonl'), earlier);
+
+    const { code, stderr } = await inventory('dex', '--from', '1', '--to', '10');
+
+    expect(code).toBe(1);
+    expect(stderr).toMatch(/^pokedex\.jsonl line 3: not JSON \(.+\)$/m);
+    expect(readFileSync(join(cwd, 'pokedex.jsonl'), 'utf8')).toBe(earlier);
+  });
 });

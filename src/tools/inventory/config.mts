@@ -83,21 +83,30 @@ const SETTINGS = {
   },
 };
 
+/** `value`, refused unless it is an object whose every key is one of `names`: the whole file, or the group `within`. */
+function settingsOf(value: unknown, names: readonly string[], within?: string): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error(
+      `refusing ${within ? `"${within}" ` : ''}${JSON.stringify(value)}: it is not an object of settings`,
+    );
+  }
+
+  const stray = Object.keys(value).find((key) => !names.includes(key));
+
+  if (stray !== undefined) {
+    throw new Error(`refusing "${within ? `${within}.` : ''}${stray}": it is not one of ${names.join(', ')}`);
+  }
+
+  return value as Record<string, unknown>;
+}
+
 /** The settings `overrides` gives in one group, each refused unless it is one of that group's and of its kind. */
 function group<K extends keyof typeof SETTINGS>(name: K, overrides: unknown): Partial<Config[K]> {
   if (overrides === undefined) {
     return {};
   }
 
-  if (typeof overrides !== 'object' || overrides === null || Array.isArray(overrides)) {
-    throw new Error(`refusing "${name}" ${JSON.stringify(overrides)}: it is not an object of settings`);
-  }
-
-  for (const [key, value] of Object.entries(overrides)) {
-    if (!Object.hasOwn(DEFAULTS[name], key)) {
-      throw new Error(`refusing "${name}.${key}": it is not one of ${Object.keys(DEFAULTS[name]).join(', ')}`);
-    }
-
+  for (const [key, value] of Object.entries(settingsOf(overrides, Object.keys(DEFAULTS[name]), name))) {
     if (!SETTINGS[name].test(value)) {
       throw new Error(`refusing "${name}.${key}" ${JSON.stringify(value)}: ${SETTINGS[name].is}`);
     }
@@ -106,11 +115,16 @@ function group<K extends keyof typeof SETTINGS>(name: K, overrides: unknown): Pa
   return overrides as Partial<Config[K]>;
 }
 
+/** Every setting a file can give, spelt out because `DEFAULTS` leaves `user` out. */
+const NAMES: readonly (keyof Config)[] = ['package', 'user', 'taps', 'swipes', 'waits'];
+
 /**
- * `DEFAULTS` with a JSON file laid over it one level deep, so a file can change one tap and restate nothing else. A
- * setting that is not of its kind is refused here, before the phone is driven, rather than partway in.
+ * `DEFAULTS` with what a JSON file holds laid over it one level deep, so a file can change one tap and restate nothing
+ * else. A setting that does not exist or is not of its kind is refused here, before the phone is driven, rather than
+ * ignored or found out partway in.
  */
-export function configWith(overrides: Partial<Record<keyof Config, object | string | number>>): Config {
+export function configWith(file: unknown): Config {
+  const overrides: Partial<Record<keyof Config, unknown>> = settingsOf(file, NAMES);
   const { package: name = DEFAULTS.package } = overrides;
 
   if (typeof name !== 'string' || !launchable(name)) {

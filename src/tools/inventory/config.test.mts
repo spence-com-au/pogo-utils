@@ -1,6 +1,6 @@
 /**
  * What `--config` does to `DEFAULTS`: a file that changes one tap changes that tap, and leaves every other setting as
- * it was rather than dropping the rest of its group.
+ * it was rather than dropping the rest of its group. And what it refuses, a setting that does not exist among it.
  */
 
 import { configWith, DEFAULTS } from './config.mts';
@@ -35,7 +35,10 @@ test.for([
   [{ waits: { launch: '30s' } }, 'a wait is a number of milliseconds'],
   [{ waits: { launch: -1 } }, 'a wait is a number of milliseconds'],
   [{ waits: { lanuch: 30000 } }, 'it is not one of launch, tap'],
-  [{ waits: 30000 }, 'it is not an object of settings'],
+  [{ waits: 30000 }, 'refusing "waits" 30000: it is not an object of settings'],
+  [{ tap: { mainMenu: [0.1, 0.1] } }, 'refusing "tap": it is not one of package, user, taps, swipes, waits'],
+  [[], 'refusing []: it is not an object of settings'],
+  [null, 'refusing null: it is not an object of settings'],
 ] as const)('%j is refused', ([overrides, reason]) => {
   expect(() => configWith(overrides)).toThrow(reason);
 });
