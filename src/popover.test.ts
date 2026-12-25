@@ -16,12 +16,14 @@ afterEach(() => {
 
 const button = { focus: () => Object.assign(document, { activeElement: button }) };
 const inPanel = {};
-const elsewhere = {};
+const elsewhere = { contains: () => false };
+const around = { contains: () => true };
 const body = {};
 
-/** A page with the dialog `over` in front of a menu, and what an element does as it hears an event. */
+/** A page with the dialog `over` in front of a menu, what an event is `on`, and what an element does as it hears it. */
 interface Page {
   over: object | null;
+  on?: object;
   heard?: () => void;
 }
 
@@ -52,6 +54,7 @@ function open(focused: object, page: Page, close = vi.fn()) {
     (options?.capture ? down : up).addEventListener(type, listener);
 
   const dispatchEvent = (event: Event) => {
+    Object.defineProperty(event, 'target', { value: page.on ?? elsewhere });
     down.dispatchEvent(event);
     page.heard?.();
     up.dispatchEvent(event);
@@ -137,6 +140,16 @@ test.each(['pointerdown', 'focusin'])('a `%s` outside a menu with no dialog open
   const menu = open(inPanel, { over: null });
 
   document.dispatchEvent(new Event(type));
+  expect(menu.closed()).toBe(true);
+});
+
+test('words pressed in a menu leave it open, though the focus goes to what is around it, where a press closes it', () => {
+  const menu = open(body, { over: null, on: around });
+
+  document.dispatchEvent(new Event('focusin'));
+  expect(menu.closed()).toBe(false);
+
+  document.dispatchEvent(new Event('pointerdown'));
   expect(menu.closed()).toBe(true);
 });
 
