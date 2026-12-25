@@ -569,29 +569,6 @@ body[data-page='pokedex'] {
   }
 
   /**
-   * A contrast theme drops the shadows and gives every fill the page's own colour, as see-through as it was, so nothing
-   * in the bar would stand apart from the grid behind it. It leaves the pressed tab's edge and shadow to this sheet, as
-   * `chrome.css` opts that out of its colours.
-   */
-  @media (forced-colors: active) {
-    .mode,
-    .round,
-    .round .tag,
-    .marking .ghost {
-      border: 1px solid ButtonBorder;
-      background: ButtonFace;
-    }
-
-    .marking p:not(:empty) {
-      border: 1px solid;
-    }
-
-    .mode[aria-pressed='true'] {
-      box-shadow: none;
-    }
-  }
-
-  /**
    * The search and the region list, which rise from the foot of the screen as the game's own panels do, on the same
    * sky as the page.
    */
@@ -1325,6 +1302,42 @@ body[data-page='pokedex'] {
   .detail .close:focus-visible {
     outline: 3px solid var(--go-deep);
     outline-offset: 3px;
+  }
+
+  /**
+   * A contrast theme drops the shadows and gives every fill the page's own colour, as see-through as it was, so no
+   * button or box would have an edge, nor would anything in the bar stand apart from the grid behind it. It leaves a
+   * pressed button's edge and shadow to this sheet, as `chrome.css` opts that out of its colours. It stands below their
+   * own rules, as a `border: 0` after it would win.
+   */
+  @media (forced-colors: active) {
+    .mode,
+    .round,
+    .round .tag,
+    .chip,
+    .ghost,
+    .controls .row input,
+    .controls select,
+    .hero button,
+    .detail .close {
+      border: 1px solid ButtonBorder;
+    }
+
+    .mode,
+    .round,
+    .round .tag,
+    .marking .ghost {
+      background: ButtonFace;
+    }
+
+    .marking p:not(:empty) {
+      border: 1px solid;
+    }
+
+    .mode[aria-pressed='true'],
+    .hero .shiny[aria-pressed='true']:not(:focus-visible) {
+      box-shadow: none;
+    }
   }
 
   @media (width <= 560px) {

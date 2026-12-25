@@ -776,6 +776,25 @@ test('every box centred by `left: 50%` is given a width', () => {
   expect([...sized].filter(([, width]) => !width)).toEqual([]);
 });
 
+test('every button and box on the Pokédex has an edge in a contrast theme', () => {
+  /*
+   * A fill and a shadow are all that mark most of them, and such a theme takes both away. So one with no border of its
+   * own is given one there, by a rule below its own, whose `border: 0` would otherwise win.
+   */
+  const bare = new Set<string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'pokedex.css'), 'utf8')).walkDecls('border', ({ parent, value }) => {
+    const { selectors } = (parent?.type === 'atrule' ? parent.parent : parent) as Rule;
+
+    for (const selector of selectors) {
+      bare[value === '0' ? 'add' : 'delete'](selector);
+    }
+  });
+
+  // The counts at the top have no fill or shadow to lose, and the entry is what the buttons are on.
+  expect([...bare]).toEqual(['.dexhead .stats button', '.detail']);
+});
+
 /**
  * The sheets under `src/` that `main.tsx` imports, resolved to paths. Only relative specifiers are this check's: a
  * package's sheet — `leaflet/dist/leaflet.css` — lives outside `src/` and is no file the walk would find.
