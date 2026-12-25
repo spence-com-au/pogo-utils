@@ -131,7 +131,7 @@ export function entryProblems(sources: readonly GpxSource[], { eventIds, countri
      * A `<trk>` that kept a single point is a route there is no line to draw between, and `gpxEntries` throws on it,
      * which rejects the whole file — so one such route takes every route beside it off the map. The schema cannot say
      * so — `trkpt` is `minOccurs="0"` — so without this the file passed every check, went into both generated indexes
-     * and broke the Routes page when someone opened it.
+     * and broke the Map page when someone opened it.
      */
     for (const trk of entries.filter((entry) => entry.localName === 'trk')) {
       const points = trk.getElementsByTagName('trkpt').length;

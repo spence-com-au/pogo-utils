@@ -12,8 +12,9 @@
  *
  * **Grouped, each card is a group.** The Group list gathers the matches into one card per group, with how many it holds
  * where a Pokémon's CP would be, and pressing one opens it: the grid then holds that group's Pokémon, with a way back
- * to the groups. Which group is open is the page's own and not the link's, so a reload or a shared link arrives on the
- * groups. A group card takes the same lines a Pokémon's does, so a grid of either is still one height of card.
+ * to the groups. Which group is open is kept with the history entry and not in the link, so Back returns to it, and a
+ * reload or a shared link arrives on the groups. A group card is as tall as a Pokémon's, whose moves make room for the
+ * group's longer name.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -23,7 +24,8 @@ import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
 import { said } from '../errors.js';
 import { copyText, copyWhenReady, stepByArrow } from '../dom.js';
-import { keepFocus } from '../focus.js';
+import { greyed, keepFocus } from '../focus.js';
+import { useKept } from '../kept.js';
 import { copyHint } from '../platform.js';
 import { POKEMON_ICONS } from '../generated.js';
 import { backgroundArt, type Icons } from '../pokedex/icons.js';
@@ -31,6 +33,7 @@ import { Sprite } from '../sprite.js';
 import { CLOUDS, OVERLAYS, STAR } from './search-icons.js';
 import { inventoryStore, useInventory } from '../inventory-store.js';
 import { usePhone } from '../phone-store.js';
+import { useCanConnect } from '../phone-turn.js';
 import { costumeTitle } from '../search/costumes.js';
 import { expanded, type Lookup } from '../search/filters.js';
 import { groupsOf, oneSpecies, sampleOf, type ResultsGroup, type Word } from '../search/groups.js';
@@ -478,13 +481,15 @@ const textOf = (label: readonly Word[]) => label.map(({ text }) => text).join(' 
 const spokenOf = (label: readonly Word[]) => label.map(({ spoken: word }) => word).join(', ');
 
 /** How many Pokémon a group holds, as its card and its heading count them. */
-const counted = (count: number) => `${count} Pokémon`;
+const counted = (count: number) => `${count.toLocaleString()} Pokémon`;
 
 /**
- * One group's card, the same lines as a Pokémon's: how many it holds in a badge where a favourite's star would be, the
- * CP left out, the picture of what the group has in common, the first word of its label as the name and the rest where
- * a costume and a background go. The moves line stays, empty, so the card is a Pokémon card's height. The whole card is
- * the button that opens the group, its label telling a screen reader the count the badge shows.
+ * One group's card, laid out as a Pokémon's: how many it holds in a badge where a favourite's star would be, the CP
+ * left out, the picture of what the group has in common, the first word of its label as the name and the rest under it
+ * where a costume and a background go. A group has no moves, so the two wrap into the room those would take: what tells
+ * one group from the next is often the end of a long name. That room is one height whatever is in it, as the grid needs
+ * its cards to be. The whole card is the button that opens the group, its label telling a screen reader the count the
+ * badge shows.
  */
 function GroupCard({
   group,
@@ -515,12 +520,13 @@ function GroupCard({
       >
         <span class="top">
           <Overlays marks={marks} corner="top-left" />
-          <span class="count">{group.rows.length}</span>
+          <span class="count">{group.rows.length.toLocaleString()}</span>
         </span>
         <Stage marks={marks} sprite={sprite} image={sample.backgroundImage} effect={sample.backgroundEffect} />
-        <span class="name">{first?.text ?? ''}</span>
-        <span class="extra">{textOf(rest)}</span>
-        <span class="moves none" />
+        <span class="words">
+          <span class="name">{first?.text ?? ''}</span>
+          {rest.length > 0 && <span class="extra">{textOf(rest)}</span>}
+        </span>
       </button>
     </li>
   );
@@ -934,6 +940,9 @@ function FactValue({ fact }: { fact: Fact }) {
 /**
  * What the detail dialog shows of one Pokémon: its card drawn large at the top, between the arrows that step through
  * the results, then everything else the export holds of it, section by section.
+ *
+ * The name and the CP are live, so a screen reader is told which Pokémon a step came to: the CP as well, since the next
+ * card is often another of the same species and its name no change.
  */
 function Detail({
   row,
@@ -976,7 +985,7 @@ function Detail({
       <div class={row.lucky ? 'mon head lucky' : 'mon head'}>
         <span class="top">
           <Overlays marks={marks} corner="top-left" />
-          <span class="cp">
+          <span class="cp" aria-live="polite" aria-atomic="true">
             <small>CP</small> {row.cp}
           </span>
           {row.favourite && STAR}
@@ -1010,7 +1019,9 @@ function Detail({
             ›
           </button>
         </div>
-        <h2 id="monName">{shownName(row)}</h2>
+        <h2 id="monName" aria-live="polite">
+          {shownName(row)}
+        </h2>
         {row.lucky && <p class="lucky-word">Lucky</p>}
       </div>
 
@@ -1076,20 +1087,23 @@ export function Results({
   folded: boolean;
   onFold: () => void;
 }) {
-  const { rows, status, unread } = useInventory();
+  const { rows, status, restoring, unread } = useInventory();
   const phone = usePhone();
+  const canConnect = useCanConnect();
   const [icons, setIcons] = useState<Icons>({});
   const { group, sort } = view;
   const grouped = group.length > 0;
   const held = rows !== null;
 
   /*
-   * The group open, by its key, and how far down the window its card sat when it was pressed, so going back lands on
-   * that card. A key rather than the group or its place, since every new search or order builds the groups afresh and
-   * can move the open one while it is open.
+   * The group open, by its key, and how far down the window its card sat when it was pressed, so going back to the
+   * groups lands on that card. A key rather than the group or its place, since every new search or order builds the
+   * groups afresh and can move the open one while it is open. `cameFrom` is the group being gone back from, until its
+   * card is found.
    */
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const cameFrom = useRef<{ key: string; top: number } | null>(null);
+  const [openGroup, setOpenGroup] = useKept<{ key: string; top: number } | null>('openGroup', null);
+  const openKey = openGroup?.key ?? null;
+  const cameFrom = useRef<typeof openGroup>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
@@ -1144,21 +1158,48 @@ export function Results({
   const shown = openMon === null || rows === null ? null : foundAgain(openMon, rows);
   const at = shown === null ? -1 : cards.indexOf(shown);
 
-  // A new grouping is a new set of groups, none of them the one open.
+  // A new grouping is a new set of groups, none of them the one open. The page opens with the one Back returns to.
   const fields = group.join(',');
+  const grouping = useRef(fields);
 
   useEffect(() => {
-    cameFrom.current = null;
-    setOpenKey(null);
+    if (fields !== grouping.current) {
+      grouping.current = fields;
+      setOpenGroup(null);
+    }
   }, [fields]);
 
   // A new search keeps the group open while it still finds some of it, and shuts it once it finds none.
   useEffect(() => {
     if (found !== null && openKey !== null && opened === null) {
-      cameFrom.current = null;
-      setOpenKey(null);
+      setOpenGroup(null);
     }
   }, [found, openKey, opened]);
+
+  /** Scrolls the top of the panel into view, where the reader is past it. */
+  function toStart() {
+    // Below the card that holds the search, which would otherwise cover the heading, and the gap the page leaves
+    // under it, read off the page rather than copied out of the stylesheet.
+    const section = sectionRef.current;
+    const top = section?.getBoundingClientRect().top ?? 0;
+    const gap = section?.parentElement ? parseFloat(getComputedStyle(section.parentElement).rowGap) || 0 : 0;
+    const covered = coveredBySearch() + gap;
+
+    if (top < covered) {
+      scrollBy({ top: top - covered });
+    }
+  }
+
+  // A new search opens at its first result. By the search and not what it finds, which the export being read again can
+  // change under a reader part-way down.
+  const lastAsked = useRef(asked);
+
+  useLayoutEffect(() => {
+    if (asked !== lastAsked.current) {
+      lastAsked.current = asked;
+      toStart();
+    }
+  }, [asked]);
 
   /*
    * Opening a group brings the top of the panel into view, the group's few cards sitting where the first groups did,
@@ -1173,17 +1214,7 @@ export function Results({
   useLayoutEffect(() => {
     if (openKey !== null) {
       backRef.current?.focus({ preventScroll: true });
-
-      // Below the card that holds the search, which would otherwise cover the heading, and the gap the page leaves
-      // under it, read off the page rather than copied out of the stylesheet.
-      const section = sectionRef.current;
-      const top = section?.getBoundingClientRect().top ?? 0;
-      const gap = section?.parentElement ? parseFloat(getComputedStyle(section.parentElement).rowGap) || 0 : 0;
-      const covered = coveredBySearch() + gap;
-
-      if (top < covered) {
-        scrollBy({ top: top - covered });
-      }
+      toStart();
 
       return;
     }
@@ -1322,12 +1353,12 @@ export function Results({
   }
 
   if (rows === null || found === null || spriteOf === null) {
-    const reading = status.state === 'reading' || held;
+    const landing = status.state === 'reading' || held;
 
     return (
       <section class="results" aria-label="Your Pokémon" tabIndex={-1}>
         <p class="empty">
-          {reading ? (
+          {landing || restoring ? (
             'Reading your Pokémon…'
           ) : unread === 'failed' ? (
             'Your Pokémon are kept, but could not be read just now.'
@@ -1337,13 +1368,14 @@ export function Results({
             'No export open yet. Press Refresh in 📱 in the top bar to read your Pokémon from the phone.'
           ) : (
             <>
-              No export open yet. Connect your phone or open your PGSharp export with 📱 in the top bar to see which of
-              your Pokémon match.
+              No export open yet. {canConnect ? 'Connect your phone or open' : 'Open'} your PGSharp export with 📱 in
+              the top bar to see which of your Pokémon match.
             </>
           )}
         </p>
-        {!reading && unread === 'failed' && (
-          <button ref={retryRef} type="button" class="back" onClick={() => void inventoryStore.retry()}>
+        {/* Greyed rather than gone while a try runs, or one that fails would have dropped the focus. */}
+        {!landing && unread === 'failed' && (
+          <button ref={retryRef} type="button" class="back" {...greyed(restoring, () => inventoryStore.retry())}>
             Try again
           </button>
         )}
@@ -1368,7 +1400,7 @@ export function Results({
     );
   }
 
-  const total = `${found.matches.length} of ${rows.length} match`;
+  const total = `${found.matches.length.toLocaleString()} of ${rows.length.toLocaleString()} match`;
 
   // A stand-in is offered for the Pokémon of an open group, which no search Copy writes finds alone, and for those of a
   // search Copy is off for. Not for none of them, nor for all, which the empty search already finds.
@@ -1378,7 +1410,7 @@ export function Results({
     opened !== null
       ? `${textOf(opened.label)} · ${counted(opened.rows.length)}`
       : groups !== null
-        ? `${total} · ${groups.length} ${groups.length === 1 ? 'group' : 'groups'}`
+        ? `${total} · ${groups.length.toLocaleString()} ${groups.length === 1 ? 'group' : 'groups'}`
         : total;
 
   return (
@@ -1434,7 +1466,15 @@ export function Results({
       <div id="resultsBody" hidden={folded}>
         {!folded && opened !== null && (
           <>
-            <button ref={backRef} type="button" class="back" onClick={() => setOpenKey(null)}>
+            <button
+              ref={backRef}
+              type="button"
+              class="back"
+              onClick={() => {
+                cameFrom.current = openGroup;
+                setOpenGroup(null);
+              }}
+            >
               ← All groups
             </button>
             {offered && judge !== null && <StandInCopy rows={rows} matches={wanted} judge={judge} />}
@@ -1465,10 +1505,7 @@ export function Results({
                   sprite={oneSpecies(one) ? spriteOf(sample) : undefined}
                   place={place}
                   of={of}
-                  onOpen={(card) => {
-                    cameFrom.current = { key: one.key, top: card.getBoundingClientRect().top };
-                    setOpenKey(one.key);
-                  }}
+                  onOpen={(card) => setOpenGroup({ key: one.key, top: card.getBoundingClientRect().top })}
                 />
               );
             }}

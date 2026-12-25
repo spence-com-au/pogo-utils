@@ -122,6 +122,20 @@ test('to-dat with --password seals a backup only that password reads back', asyn
   expect(back.stdout.toString()).toBe(INDENTED);
 });
 
+test('to-dat refuses an empty --password, which to-json still reads a backup with', async () => {
+  const dir = fixture();
+  const file = join(dir, 'payload.json');
+  writeFileSync(file, PAYLOAD);
+  const refused = pgsdata(['to-dat', file, '--password=']);
+
+  expect(refused.status).toBe(1);
+  expect(refused.stdout.toString()).toBe('');
+  expect(refused.stderr.toString()).toMatch(/\n--password is empty/);
+
+  const sealed = await encrypt(new TextEncoder().encode(PAYLOAD), '');
+  expect(pgsdata(['to-json', '-', '--password='], sealed).stdout.toString()).toBe(INDENTED);
+});
+
 test('to-dat recomputes each section count and sha256, so a hand-edited backup is one the app will import', async () => {
   // Pack a payload with a `points` section whose stored count and hash are plain wrong: the only way to tell `to-dat`
   // is fixing them is if what comes back out agrees with the items that were actually written.

@@ -247,6 +247,19 @@ test('a Pokémon is drawn in its own form, costume and colouring, else as its sp
   expect(spriteOf(scatterbug)).toBe(`${ICON_BASE}pm664.icon.png`);
   expect(spriteOf({ ...scatterbug, shiny: true })).toBe(`${ICON_BASE}pm664.s.icon.png`);
 
+  // A costume with no picture yet draws the Pokémon without it, where a form with none keeps to the pixel sprite, the
+  // plain species being the wrong Pokémon for it.
+  const undrawn = DATA.forms.map((form) =>
+    form.form === 'Gofest 2026 Cap Red' ? { ...form, icon: null, shiny: null } : form,
+  );
+  const capless = sprites({ ...DATA, forms: undrawn }, {});
+  const cap: Row = { ...pikachu, costume: ['Gofest 2026 Cap Red'] };
+
+  expect(undrawn).not.toEqual(DATA.forms);
+  expect(capless(cap)).toBe(`${ICON_BASE}pm25.icon.png`);
+  expect(capless({ ...cap, shiny: true })).toBe(`${ICON_BASE}pm25.s.icon.png`);
+  expect(spriteOf({ ...pikachu, dex: 800, species: 'Necrozma', form: 'Ultra' })).toMatch(/\/pokemon\/800\.png$/);
+
   // A Gigantamax Pokémon draws its Gigantamax render over its form's or costume's, and a Dynamax one draws its own.
   expect(spriteOf({ ...pikachu, max: 'gigantamax' })).toBe(`${ICON_BASE}pm25.fGIGANTAMAX.icon.png`);
   expect(spriteOf({ ...hat, max: 'gigantamax', shiny: true })).toBe(`${ICON_BASE}pm25.fGIGANTAMAX.s.icon.png`);
@@ -277,6 +290,25 @@ test('the clouds go only over a Gigantamax Pokémon whose picture has none of it
   // A Dynamax Pokémon has the same `X` and never the clouds.
   expect(clouded({ ...marowak, max: 'dynamax' })).toBe(false);
   expect(clouded(marowak)).toBe(false);
+});
+
+test('a costume drawn on each size of a species is drawn on the size wearing it', () => {
+  const costume = (form: string) => ({
+    dex: 710,
+    name: 'Fall 2022',
+    form,
+    icon: `pm710.f${form.toUpperCase()}.cFALL_2022.icon.png`,
+    shiny: null,
+    evolves: true,
+  });
+
+  const spriteOf = sprites({ ...DATA, costumeIcons: [costume('Average'), costume('Super')] }, {});
+  const [first] = ROWS;
+  const drawn = (form: string) =>
+    spriteOf({ ...first, dex: 710, form, costume: ['Fall 2022'], shiny: false, max: null, gender: null } as Row);
+
+  expect(drawn('Average')).toBe(`${ICON_BASE}pm710.fAVERAGE.cFALL_2022.icon.png`);
+  expect(drawn('Super')).toBe(`${ICON_BASE}pm710.fSUPER.cFALL_2022.icon.png`);
 });
 
 test('a female is drawn in her own picture where she has one, and in the shared one where she has not', () => {

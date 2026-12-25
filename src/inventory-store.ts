@@ -108,6 +108,9 @@ export class InventoryStore extends Store {
    */
   unread: 'failed' | 'corrupt' | null = null;
 
+  /** Whether the browser refused to keep the last read, which then lasts only until the page is closed. */
+  unkept = false;
+
   /**
    * Set while a read lands for a trainer other than the one the kept copy belongs to: the panel shows a prompt, and
    * `answerReplace` lets the reader say whether to replace the kept copy or keep it. Null outside a prompt.
@@ -140,6 +143,9 @@ export class InventoryStore extends Store {
 
   /** Which read is current, so one a newer read or a clear overtook cannot land over what replaced it. */
   #token = 0;
+
+  /** The restore under way, or null with none, so one a newer restore or a clear overtook does not say when it ends. */
+  #restoring: object | null = null;
 
   /** Whether the browser kept what the last read had to keep, once it has answered: true where that is nothing. */
   #written = Promise.resolve(true);
@@ -180,6 +186,14 @@ export class InventoryStore extends Store {
         this.#dropDemo();
       }
     });
+  }
+
+  /**
+   * Whether the export kept from an earlier visit is being read back, which takes seconds on a slow connection. Apart
+   * from `status`, since a reader may open a file or read a phone meanwhile, and that read wins.
+   */
+  get restoring(): boolean {
+    return this.#restoring !== null;
   }
 
   /**
@@ -270,6 +284,23 @@ export class InventoryStore extends Store {
    * what an earlier restore said, as after a site backup is restored over a kept export that failed on load.
    */
   async #restore(sayWhy: boolean): Promise<void> {
+    const mine = (this.#restoring = {});
+
+    this.emit();
+
+    try {
+      await this.#readBack(sayWhy);
+    } finally {
+      if (this.#restoring === mine) {
+        this.#restoring = null;
+      }
+
+      this.emit();
+    }
+  }
+
+  /** Parses the kept export for `#restore`, which tells the store's readers once this is done. */
+  async #readBack(sayWhy: boolean): Promise<void> {
     const token = this.#token;
     const kept = await this.#readKept();
 
@@ -278,10 +309,7 @@ export class InventoryStore extends Store {
     }
 
     if (kept === null) {
-      if (this.unread !== null) {
-        this.unread = null;
-        this.emit();
-      }
+      this.unread = null;
 
       return;
     }
@@ -298,6 +326,7 @@ export class InventoryStore extends Store {
       this.exportedOn = landed.exportedOn;
       this.readAt = kept.at;
       this.unread = null;
+      this.unkept = false;
 
       this.#own(landed.rows);
 
@@ -311,8 +340,6 @@ export class InventoryStore extends Store {
         this.status = this.#restoreFailure = { state: 'failed', reason: landed.reason };
       }
     }
-
-    this.emit();
   }
 
   /** Reads a copy of PGSharp's export the reader opened, superseding any read under way. Answers as `#land` does. */
@@ -554,6 +581,7 @@ export class InventoryStore extends Store {
       this.exportedOn = landed.exportedOn;
       this.readAt = kept.at;
       this.unread = null;
+      this.unkept = false;
       this.status = { state: 'idle' };
 
       // A file is no phone, so leave `#serial` at null — a kept file standing in for a phone must not be mistaken for
@@ -565,6 +593,13 @@ export class InventoryStore extends Store {
       if (willKeep) {
         this.#own(landed.rows);
         this.#written = this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
+
+        void this.#written.then((written) => {
+          if (!written && this.#token === token) {
+            this.unkept = true;
+            this.emit();
+          }
+        });
       }
     } else {
       if (source !== 'file' && this.#phones.phone !== source) {
@@ -659,12 +694,13 @@ export class InventoryStore extends Store {
     this.folder = null;
   }
 
-  /** Empties what is shown of a read: the rows, their trainer and when they were exported and read. */
+  /** Empties what is shown of a read: the rows, their trainer, when they were exported and read, and if not kept. */
   #blank(): void {
     this.rows = null;
     this.trainer = null;
     this.exportedOn = null;
     this.readAt = null;
+    this.unkept = false;
   }
 
   /** Back to before any read, the kept copy aside: drops a read under way and an open prompt, then emits. */
@@ -672,6 +708,7 @@ export class InventoryStore extends Store {
     this.#token++;
     this.#serial = null;
     this.#reading = null;
+    this.#restoring = null;
     this.#blank();
     this.unread = null;
     this.status = { state: 'idle' };
@@ -682,8 +719,8 @@ export class InventoryStore extends Store {
   /**
    * Changes the kept copy, and tells the site's other browser tabs `notice` once it has. IndexedDB commits writes to
    * one store in the order they were started, so a Forget straight after a read deletes what the read put. A change
-   * that fails is told on the console rather than the panel: the rows read are still shown, and only the next visit
-   * goes without them. Answers whether it was made.
+   * that fails is told on the console, and `unkept` has the panel say so of a read: the rows read are still shown, and
+   * only the next visit goes without them. Answers whether it was made.
    */
   #keep(act: (store: IDBObjectStore) => IDBRequest, notice: KeptNotice): Promise<boolean> {
     return inStore(DATABASE, STORE, 'readwrite', act).then(
@@ -692,7 +729,8 @@ export class InventoryStore extends Store {
         return true;
       },
       (error: unknown) => {
-        console.error(`${DATABASE}: ${said(error)} — the next visit will not have this read`);
+        // Named, as the `QuotaExceededError` of a full disk has no message.
+        console.error(`${DATABASE}: ${String(error)} — the next visit will not have this read`);
         return false;
       },
     );

@@ -74,10 +74,10 @@ it and nothing is served that the build does not publish: an extension with no e
 [`src/served-types.mts`](src/served-types.mts) is a 404 rather than a guessed type.
 
 That table is the point of serving it this way. Each entry was read off the deployment with `curl -sI` rather than
-chosen here, so a header is the same locally as in production — which is what lets the Events page's **Subscribe** link
-be followed here at all, `text/calendar` being what a calendar client takes and `text/plain` being what it ignores. It
-is also the list [`scripts/assemble.mts`](scripts/assemble.mts) holds `dist/` to, so a new kind of file is one entry
-rather than two that can drift apart.
+chosen here, so a header is the same locally as in production — which is what lets the address in the Events page's
+**Subscribe** dialog be opened here at all, `text/calendar` being what a calendar client takes and `text/plain` being
+what it ignores. It is also the list [`scripts/assemble.mts`](scripts/assemble.mts) holds `dist/` to, so a new kind of
+file is one entry rather than two that can drift apart.
 
 Nothing re-checks those values against the deployment, and the suite cannot: it reads the same table to assert the
 server honours it. So a header Pages changes is found by asking it — `curl -sI` against the published file — rather than
@@ -137,7 +137,7 @@ the [Prune workflow](.github/workflows/prune.yaml) removes the entry when the ev
 `<name>` and `<pgr:country>` are required; the viewer names any file missing either instead of guessing from the file
 name.
 
-The Routes page's Copy button hands over the one entry it sits beside, written back out as a GPX file of its own rather
+The Map page's Copy button hands over the one entry it sits beside, written back out as a GPX file of its own rather
 than the country file it was read from.
 
 Every file is real GPX 1.1 and is checked against the schema on each push, using the copy of it vendored at
@@ -166,9 +166,10 @@ can be subscribed to rather than read here. It holds every dated event other tha
 Mondays and seasons, the types [`src/recurring-types.ts`](src/recurring-types.ts) lists as coming round on a fixed
 cadence, so subscribing does not put a Spotlight Hour and a Raid Hour into every week of your calendar.
 
-In Google Calendar, that is **Other calendars → + → From URL**; iOS and Outlook take the same URL. Google re-fetches a
-subscribed URL on its own schedule, typically somewhere between a few hours and a day, so a newly announced event does
-not appear there as promptly as it does on the page.
+**Subscribe in your calendar** at the foot of the Events page gives the address and says where to paste it. In Google
+Calendar, that is **Other calendars → + → From URL**; iOS and Outlook take the same URL. Google re-fetches a subscribed
+URL on its own schedule, typically somewhere between a few hours and a day, so a newly announced event does not appear
+there as promptly as it does on the page.
 
 Both the page and the subscription read Leek Duck's events from [`data/events-feed.json`](data/events-feed.json), a copy
 of the [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck) mirror kept here rather than fetched from it on every

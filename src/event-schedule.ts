@@ -50,12 +50,22 @@ export type Status =
  */
 export type Span = readonly [number, number];
 
-/** One event placed on a Tracks row. `lane` is written by `packLanes` afterwards: it depends on the whole row. */
-export interface TrackItem {
+/** An event with a type the Tracks view has a row for, and when it runs. */
+interface Tracked {
   ev: ParsedEvent;
   startMs: number;
   endMs: number;
+}
+
+/** One event placed on a Tracks row. `lane` is written by `packLanes` afterwards: it depends on the whole row. */
+export interface TrackItem extends Tracked {
   lane: number;
+
+  /** What of its lane the bar takes, and its name too where that is drawn beside it. */
+  drawn: Span;
+
+  /** The side of its bar the name is drawn on where the bar is too short to hold it, or null where it is not. */
+  beside: 'left' | 'right' | null;
 }
 
 export const DAY_MS = 86_400_000;
@@ -302,6 +312,20 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
   return { allMonth, days: [...byDay.values()].sort((a, b) => a.day.getTime() - b.day.getTime()) };
 }
 
+/** The first month after `month` that has any of the events in it, or null where none has. */
+export function nextMonthOf(events: readonly ParsedEvent[], month: Date) {
+  const from = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime();
+  const later = events.map(windowOf).filter((win) => win !== null && win[1] > from) as Span[];
+
+  if (later.length === 0) {
+    return null;
+  }
+
+  const first = new Date(Math.max(from, Math.min(...later.map(([start]) => start))));
+
+  return new Date(first.getFullYear(), first.getMonth(), 1);
+}
+
 /**
  * The class marking an event's type, so CSS can give each its own colour (the `.type-*` rules in `events.css`). Takes
  * the stable `eventType` slug rather than the human `heading`, and is worn by the card, the calendar's row, the
@@ -312,22 +336,49 @@ export function typeClass(eventType: string) {
 }
 
 /**
- * Assign each item a `lane` — a sub-row within its track — by greedy interval partitioning: reuse the first lane whose
- * previous bar has ended, otherwise open a new one. Items must arrive sorted by start. Returns the lane count, which
- * sets the track's height so overlapping events stack instead of drawing over each other.
+ * Assign each item a `lane` — a sub-row within its track — by greedy interval partitioning: reuse the first lane that
+ * is clear by where the item is drawn from, otherwise open a new one. Returns the lane count, which sets the track's
+ * height so overlapping events stack instead of drawing over each other.
  */
 export function packLanes(items: readonly TrackItem[]) {
   const laneEnds: number[] = [];
 
-  for (const it of items) {
-    const free = laneEnds.findIndex((end) => end <= it.startMs);
+  for (const it of [...items].sort((a, b) => a.drawn[0] - b.drawn[0])) {
+    const [from, to] = it.drawn;
+    const free = laneEnds.findIndex((end) => end <= from);
     const lane = free === -1 ? laneEnds.length : free;
 
-    laneEnds[lane] = it.endMs;
+    laneEnds[lane] = to;
     it.lane = lane;
   }
 
   return laneEnds.length;
+}
+
+/**
+ * What of the timeline an event's bar is drawn over: clipped to the range, and never less than half a day, which is as
+ * narrow as a bar can be and still be pressed.
+ */
+function barSpan({ startMs, endMs }: Omit<Tracked, 'ev'>, range: Span): Span {
+  const from = Math.max(startMs, range[0]);
+
+  return [from, Math.max(from + DAY_MS / 2, Math.min(endMs, range[1]))];
+}
+
+/**
+ * An event as it is drawn. A bar of a day or less has no room for a name, so that goes beside it, `nameMs` of the
+ * timeline long: after it, or before it where it would run past the end of the range and widen the timeline.
+ */
+function placed(item: Tracked, range: Span, nameMs: number): TrackItem {
+  const [from, to] = barSpan(item, range);
+
+  if (to - from > DAY_MS) {
+    return { ...item, lane: 0, drawn: [from, to], beside: null };
+  }
+
+  return to + nameMs <= range[1]
+    ? { ...item, lane: 0, drawn: [from, to + nameMs], beside: 'right' }
+    : { ...item, lane: 0, drawn: [from - nameMs, to], beside: 'left' };
 }
 
 /**
@@ -367,16 +418,20 @@ export function layoutTracks<R extends { type: string }>(
     hidden,
     carried,
     isVisible,
+    nameMs,
   }: {
     now: Date;
     hidden: ReadonlySet<string>;
     carried: ReadonlySet<string>;
     isVisible: (ev: ParsedEvent) => boolean;
+
+    /** How much of the timeline an event's name takes up, written out. */
+    nameMs: (ev: ParsedEvent) => number;
   },
 ) {
   const rangeStart = addDays(startOfDay(now), -TRACK_LEAD_DAYS);
   const rangeStartMs = rangeStart.getTime();
-  const byType = new Map(tracks.map((track) => [track.type, { track, items: [] as TrackItem[] }]));
+  const byType = new Map(tracks.map((track) => [track.type, { track, items: [] as Tracked[] }]));
   const filteredTypes = new Set<string>();
   let latestEnd = rangeStartMs + TRACK_MIN_DAYS * DAY_MS;
 
@@ -402,7 +457,7 @@ export function layoutTracks<R extends { type: string }>(
     }
 
     latestEnd = Math.max(latestEnd, win[1]);
-    row.items.push({ ev, startMs: win[0], endMs: win[1], lane: 0 });
+    row.items.push({ ev, startMs: win[0], endMs: win[1] });
   }
 
   const span = Math.min(TRACK_MAX_DAYS, Math.max(TRACK_MIN_DAYS, Math.ceil((latestEnd - rangeStartMs) / DAY_MS)));
@@ -413,7 +468,10 @@ export function layoutTracks<R extends { type: string }>(
       return [];
     }
 
-    const inRange = items.filter((item) => item.startMs < rangeEndMs).sort((a, b) => a.startMs - b.startMs);
+    const inRange = items
+      .filter((item) => item.startMs < rangeEndMs)
+      .sort((a, b) => a.startMs - b.startMs)
+      .map((item) => placed(item, [rangeStartMs, rangeEndMs], nameMs(item.ev)));
 
     return [{ track, items: inRange, lanes: packLanes(inRange) }];
   });
@@ -425,14 +483,10 @@ export function layoutTracks<R extends { type: string }>(
 }
 
 /** A bar's left edge and width in pixels, clipped to the range and never narrower than half a day's column. */
-export function trackBar(item: TrackItem, rangeStartMs: number, rangeEndMs: number, dayPx: number) {
-  const left = Math.max(item.startMs, rangeStartMs);
-  const right = Math.min(item.endMs, rangeEndMs);
+export function trackBar(item: Omit<Tracked, 'ev'>, rangeStartMs: number, rangeEndMs: number, dayPx: number) {
+  const [from, to] = barSpan(item, [rangeStartMs, rangeEndMs]);
 
-  return {
-    left: ((left - rangeStartMs) / DAY_MS) * dayPx,
-    width: Math.max(dayPx / 2, ((right - left) / DAY_MS) * dayPx),
-  };
+  return { left: ((from - rangeStartMs) / DAY_MS) * dayPx, width: ((to - from) / DAY_MS) * dayPx };
 }
 
 function normalise(raw: readonly StampedEvent[]): ParsedEvent[] {

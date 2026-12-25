@@ -49,7 +49,9 @@
   `--demo` holds the demo phone, so there are Pokémon to show and no account to cover, `--search` types into the Search
   box and `--open filters` presses open the Filters panel a first visit draws folded. Files are named
   `NAME-before|after-desktop|phone.png`, so a pair never overwrites itself, and go to `--out`, a temporary directory by
-  default rather than the checkout. `--name`, `--dark` and `--full` cover the rest, and `--help` says it all.
+  default rather than the checkout. `--name`, `--dark` and `--full` cover the rest, and `--help` says it all. A Claude
+  Code cloud session has a Chromium but not the build Playwright looks for, so name it there:
+  `CHROMIUM=/opt/pw-browsers/chromium pnpm shot search`.
 - **Light alone is enough for a pull request's screenshots.** Take a dark set as well only when dark draws the change
   meaningfully differently: a change that only follows the theme's colours gains nothing from a second set.
 - **File an issue for what a change leaves behind.** A defect met on the way to something else, or a follow-up a change

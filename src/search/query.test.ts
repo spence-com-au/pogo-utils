@@ -16,6 +16,7 @@ import {
   copyable,
   emptyState,
   fromFragment,
+  isPartial,
   nameFragment,
   builtInTree,
   builtInView,
@@ -440,6 +441,22 @@ test('a token that names nothing is dropped, and the parts after it are not shif
   expect(shape(fromFragment('q=A2_Tsparkly_Tlucky').tree)).toEqual({ all: ['lucky'] });
   expect(shape(fromFragment('q=A2_Rnope.1.2_Tlucky').tree)).toEqual({ all: ['lucky'] });
   expect(shape(fromFragment('q=A2_Zwhat_Tlucky').tree)).toEqual({ all: ['lucky'] });
+});
+
+test.each([
+  ['a dropped token', 'q=A2_Tshiny_Tsparkly', true],
+  ['a token cut short', 'q=A3_Tshiny_T!legendary_T!favor', true],
+  ['a group with fewer parts than it declared', 'q=A3_Tshiny_T!legendary', true],
+  ['a nested group with fewer parts', 'q=A2_Tshiny_O2_Tlucky', true],
+  ['a nested group with a dropped token', 'q=A2_O2_Tlucky_Tsparkly_Tshiny', true],
+  ['a token past the end of the root', 'q=Tshiny_Tlucky', true],
+  ['no token it knows', 'q=garbage', true],
+  ['every token read', 'q=A2_Tshiny_O2_Tlucky_T!legendary', false],
+  ['a name', 'q=A1_Npikachu', false],
+  ['a span with one end open', 'q=A1_Rcp.1500.', false],
+  ['no search', 'g=species', false],
+])('a link with %s is read in part: %s is %s', (_, fragment, partial) => {
+  expect(isPartial(fragment)).toBe(partial);
 });
 
 test('a bound from a stranger is clamped to the pill that could have produced it', () => {

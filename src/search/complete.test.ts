@@ -340,13 +340,34 @@ test('a name typed whole leads the values of an atom, and the rest keep their or
   expect(labels('species("nidoran♂|')).toEqual(['Only "Nidoran♂"', 'Only "Nidoran♀"']);
   expect(labels('species("nidoran♂"|')).toEqual(['Only "Nidoran♂"', 'Only "Nidoran♀"']);
 
-  // `☂` folds to nothing, as an empty box does, and is no name typed whole for that.
+  // `☂` folds to nothing, which an empty box is, and is no name typed whole for that.
   const owned: Owned = { tag: ['Keepers', 'Keep', '☂', 'Best♀', 'Best♂'] };
 
   expect(labels('tag(|', owned).filter((label) => !label.startsWith('Only'))).toEqual(owned.tag);
   expect(labels('tag(keep|', owned)).toEqual(['Keep', 'Only "Keep"', 'Keepers']);
   expect(completions('#keep', owned.tag).map((row) => row.label)).toEqual(['Keep', 'Keepers']);
   expect(completions('#best♂', owned.tag).map((row) => row.label)).toEqual(['Best♂', 'Best♀']);
+});
+
+test('a sign typed alone is offered the names with that sign, not every name', () => {
+  const owned: Owned = { nickname: ['Bee', 'Zed ☂'], tag: ['Keep', '☂ Rain'] };
+  const labels = (text: string) =>
+    everyAt(text, owned)
+      .filter((row) => !isExact(row))
+      .map((row) => row.label);
+
+  expect(labels('nickname(☂|')).toEqual(['Zed ☂']);
+  expect(labels('tag(☂|')).toEqual(['☂ Rain']);
+  expect(labels('#☂|')).toEqual(['☂ Rain']);
+  expect(labels('species(♀|')).toEqual(['Nidoran♀']);
+  expect(everyAt('nickname("☂|', owned).map((row) => row.label)).toEqual(['Only "Zed ☂"']);
+
+  expect(labels('nickname(~|')).toEqual([]);
+  expect(labels('#~|')).toEqual([]);
+
+  // Beside a letter it is left out of the comparison, and with nothing typed every name is offered.
+  expect(labels('nickname(ze~|')).toEqual(['Zed ☂']);
+  expect(labels('nickname(|')).toEqual(owned.nickname);
 });
 
 test('a word behind a `#` is offered the export’s tags, and one behind any mark but `+` no species', () => {
@@ -373,12 +394,21 @@ test('a family row says what it adds to the species', () => {
   );
 });
 
-test('a term row carries its category’s help, and a range row says how to write a span', () => {
-  const status = CATEGORIES.find((category) => category.id === 'status');
+test('a term row carries its own help, else its category’s, and a range row says how to write a span', () => {
+  const help = (typed: string) => completions(typed).find((row) => row.writes === typed)?.help;
+  const appraisal = CATEGORIES.find((category) => category.id === 'appraisal');
 
-  expect(completions('shiny').find((row) => row.writes === 'shiny')?.help).toBe(status?.help);
-  expect(completions('cp').find((row) => row.writes === 'cp')?.help).toMatch(/span/);
-  expect(completions('attack').find((row) => row.writes === 'attack')?.help).toMatch(/bars/);
+  expect(appraisal?.help).toBeDefined();
+  expect(help('4*')).toBe(appraisal?.help);
+  expect(help('exraid')).toMatch(/finds nothing now/);
+  expect(help('candyxl')).toMatch(/Best Buddy/);
+
+  // The rows beside them, which a note on the category would have told of those instead.
+  expect(help('traded')).toBeUndefined();
+  expect(help('shiny')).toBeUndefined();
+
+  expect(help('cp')).toMatch(/span/);
+  expect(help('attack')).toMatch(/bars/);
 });
 
 test('every row that writes a whole search reads back as the pill it names', () => {
@@ -490,7 +520,6 @@ test('a typed word finds an atom’s row beside the term it shares letters with,
     label: 'Costume',
     kind: status?.label,
     note: status?.label,
-    help: status?.help,
   });
 });
 
@@ -849,6 +878,14 @@ test('with no export open, an atom is offered what the game master has of what t
   // Ruled out, a species takes away the costumes only it wears.
   expect(possibleAt('!species(pikachu) & costume(|')).toContain('Fall 2019');
   expect(possibleAt('!species(pikachu) & costume(|')).not.toContain('GO Fest 2026 Cap Red');
+
+  // A costume drawn on one form of a species is that form's alone.
+  const icon = 'pm77.fGALARIAN.cGOFEST_2021_NOEVOLVE.icon.png';
+  const worn = { dex: 77, name: 'Gofest 2021', form: 'Galarian', icon, shiny: null, evolves: false };
+  const dressed = (form: string) => possible({ ...DATA, costumeIcons: [worn] }, read(`ponyta & ${form}`).tree).costume;
+
+  expect(dressed('form(galarian)')).toEqual(['GO Fest 2021']);
+  expect(dressed('!form(galarian)')).toEqual([]);
 
   // What the game master cannot answer narrows nothing: a term, a name no species starts, a mark, and a comma.
   const every = possible(DATA).costume;
@@ -1522,6 +1559,15 @@ test('an exact row finds the name it is offered for, punctuation and all', () =>
 
   expect(asked('Bob&Al')).toBe('yes');
   expect(asked('Bob&Al 2')).toBe('no');
+});
+
+test.each(Object.keys(PUNCTUATION))('the row for a nickname with `%s` between two letters finds it', (character) => {
+  const nickname = `Hey${character}Yo`;
+  const [row] = everyAt('nickname(|', { nickname: [nickname] });
+  const { tree } = read(`nickname(${row?.writes}`);
+
+  expect(row?.label).toBe(nickname);
+  expect(tree !== null && ROWS[0] && JUDGE(tree, { ...ROWS[0], nickname })).toBe('yes');
 });
 
 test('two nicknames that differ only by a quote at their end are one name in an export', () => {

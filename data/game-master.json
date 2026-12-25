@@ -40273,6 +40273,14 @@
       "evolves": true
     },
     {
+      "dex": 77,
+      "name": "Gofest 2021",
+      "form": "Galarian",
+      "icon": "pm77.fGALARIAN.cGOFEST_2021_NOEVOLVE.icon.png",
+      "shiny": "pm77.fGALARIAN.cGOFEST_2021_NOEVOLVE.s.icon.png",
+      "evolves": false
+    },
+    {
       "dex": 78,
       "name": "Spring 2023 Valor",
       "icon": "pm78.cSPRING_2023_VALOR.icon.png",
@@ -40399,6 +40407,13 @@
       "icon": "pm133.cJAN_2020_NOEVOLVE.icon.png",
       "shiny": "pm133.cJAN_2020_NOEVOLVE.s.icon.png",
       "evolves": false
+    },
+    {
+      "dex": 133,
+      "name": "May 2023",
+      "icon": "pm133.cMay_2023.icon.png",
+      "shiny": "pm133.cMAY_2023.s.icon.png",
+      "evolves": true
     },
     {
       "dex": 133,
@@ -40830,6 +40845,14 @@
       "evolves": true
     },
     {
+      "dex": 263,
+      "name": "Gofest 2021",
+      "form": "Galarian",
+      "icon": "pm263.fGALARIAN.cGOFEST_2021_NOEVOLVE.icon.png",
+      "shiny": "pm263.fGALARIAN.cGOFEST_2021_NOEVOLVE.s.icon.png",
+      "evolves": false
+    },
+    {
       "dex": 265,
       "name": "Jan 2020",
       "icon": "pm265.cJAN_2020_NOEVOLVE.icon.png",
@@ -41198,6 +41221,70 @@
       "name": "Winter 2024",
       "icon": "pm702.cWINTER_2024.icon.png",
       "shiny": "pm702.cWINTER_2024.s.icon.png",
+      "evolves": true
+    },
+    {
+      "dex": 710,
+      "name": "Fall 2022",
+      "form": "Average",
+      "icon": "pm710.fAVERAGE.cFALL_2022.icon.png",
+      "shiny": "pm710.fAVERAGE.cFALL_2022.s.icon.png",
+      "evolves": true
+    },
+    {
+      "dex": 710,
+      "name": "Fall 2022",
+      "form": "Large",
+      "icon": "pm710.fLARGE.cFALL_2022.icon.png",
+      "shiny": "pm710.fLARGE.cFALL_2022.s.icon.png",
+      "evolves": true
+    },
+    {
+      "dex": 710,
+      "name": "Fall 2022",
+      "form": "Small",
+      "icon": "pm710.fSMALL.cFALL_2022.icon.png",
+      "shiny": "pm710.fSMALL.cFALL_2022.s.icon.png",
+      "evolves": true
+    },
+    {
+      "dex": 710,
+      "name": "Fall 2022",
+      "form": "Super",
+      "icon": "pm710.fSUPER.cFALL_2022.icon.png",
+      "shiny": "pm710.fSUPER.cFALL_2022.s.icon.png",
+      "evolves": true
+    },
+    {
+      "dex": 711,
+      "name": "Fall 2022",
+      "form": "Average",
+      "icon": "pm711.fAVERAGE.cFALL_2022.icon.png",
+      "shiny": "pm711.fAVERAGE.cFALL_2022.s.icon.png",
+      "evolves": true
+    },
+    {
+      "dex": 711,
+      "name": "Fall 2022",
+      "form": "Large",
+      "icon": "pm711.fLARGE.cFALL_2022.icon.png",
+      "shiny": "pm711.fLARGE.cFALL_2022.s.icon.png",
+      "evolves": true
+    },
+    {
+      "dex": 711,
+      "name": "Fall 2022",
+      "form": "Small",
+      "icon": "pm711.fSMALL.cFALL_2022.icon.png",
+      "shiny": "pm711.fSMALL.cFALL_2022.s.icon.png",
+      "evolves": true
+    },
+    {
+      "dex": 711,
+      "name": "Fall 2022",
+      "form": "Super",
+      "icon": "pm711.fSUPER.cFALL_2022.icon.png",
+      "shiny": "pm711.fSUPER.cFALL_2022.s.icon.png",
       "evolves": true
     },
     {

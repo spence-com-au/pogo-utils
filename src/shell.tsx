@@ -55,11 +55,25 @@ function useRoute(): Arrival {
   // A layout effect, so that it listens before the browser can change the address again. An ordinary one waits for the
   // first paint, and a Back pressed before then would be heard by nobody.
   useLayoutEffect(() => {
-    const reread = () => setRoute((last) => arrive(last, readFragment(), isOpened()));
+    const entries = 'navigation' in window ? navigation : null;
+    let returned = false;
 
+    // Sent before the `hashchange`, which does not say what made it. A page writing its address sends one of these too.
+    const moved = ({ navigationType }: NavigationCurrentEntryChangeEvent) => {
+      if (navigationType === 'traverse' || navigationType === 'push') {
+        returned = navigationType === 'traverse';
+      }
+    };
+
+    const reread = () => setRoute((last) => arrive(last, readFragment(), isOpened(), returned));
+
+    entries?.addEventListener('currententrychange', moved);
     addEventListener('hashchange', reread);
 
-    return () => removeEventListener('hashchange', reread);
+    return () => {
+      entries?.removeEventListener('currententrychange', moved);
+      removeEventListener('hashchange', reread);
+    };
   }, []);
 
   return route;
