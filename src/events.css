@@ -861,7 +861,7 @@ body[data-page='events'] {
   }
 
   .card .routes::before {
-    content: '🗺️ ';
+    content: '🌏 ';
   }
 
   .card .routes:hover,
