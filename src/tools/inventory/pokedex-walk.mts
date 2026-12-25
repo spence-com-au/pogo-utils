@@ -15,6 +15,7 @@
  */
 
 import { KEY, type Device } from '../../core/adb.mts';
+import { BOTTOM, down } from '../battle/layout.mts';
 import { tapOn, type Config, type Point, type Tap } from './config.mts';
 import { type Form, type GameData } from '../../core/game-master.mts';
 import { centre, fold, ocr, type Line } from '../../core/ocr.mts';
@@ -302,11 +303,16 @@ async function toList(w: Walker) {
 export const tabOf = (text: string) =>
   TABS.findIndex(({ label }) => fold(text) === fold(label) || (label === CATEGORIES.perfect && readsPerfect(text)));
 
-/** The labels of the tab strip along the foot of a screen `height` high, left to right. */
-export const stripOf = (lines: readonly Line[], height: number) =>
-  lines
-    .filter((l) => l.top > height * 0.8 && l.top < height * 0.9 && tabOf(l.text) >= 0)
-    .sort((a, b) => a.left - b.left);
+/**
+ * The labels of the tab strip along the foot of a screen, left to right. They start 0.315 to 0.365 widths above the
+ * foot on the fixtures.
+ */
+export const stripOf = (lines: readonly Line[], screen: Pick<Image, 'width' | 'height'>) => {
+  const top = down(-0.42, BOTTOM, screen) * screen.height;
+  const foot = down(-0.21, BOTTOM, screen) * screen.height;
+
+  return lines.filter((l) => l.top > top && l.top < foot && tabOf(l.text) >= 0).sort((a, b) => a.left - b.left);
+};
 
 /**
  * Which label of `strip` to tap for the tab `label`: its own where it is in sight, and otherwise the furthest one in
@@ -333,7 +339,7 @@ export function tabTap(strip: readonly Line[], label: string): { line: Line; arr
 async function toTab(w: Walker, label: string) {
   for (let attempt = 0; attempt < TABS.length; attempt++) {
     const image = await settled(w.device);
-    const chosen = tabTap(stripOf(await pokedexLines(image), image.height), label);
+    const chosen = tabTap(stripOf(await pokedexLines(image), image), label);
 
     if (!chosen) {
       break;

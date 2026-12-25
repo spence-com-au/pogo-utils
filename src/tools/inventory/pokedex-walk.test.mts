@@ -47,16 +47,19 @@ test('a tab is known by its label however it is cased or accented, and 100% by i
   expect(tabOf('CAUGHT')).toBe(-1);
 });
 
+/** By how far above the foot of a screen 1000 wide each is, which is what stays the same on a taller one. */
 test('the strip is the tab labels along the foot, left to right, and nothing above or below it', () => {
-  const lines = [
-    line('LUCKY', 500, 850),
-    line('SHINY', 200, 860),
-    line('SHINY', 200, 500),
-    line('Kanto', 100, 850),
-    line('XXL', 800, 950),
-  ];
+  for (const height of [1778, 2111, 2222]) {
+    const lines = [
+      line('LUCKY', 500, height - 320),
+      line('100%', 200, height - 365),
+      line('SHINY', 200, height - 1000),
+      line('Kanto', 100, height - 320),
+      line('XXL', 800, height - 100),
+    ];
 
-  expect(stripOf(lines, 1000).map((l) => l.text)).toEqual(['SHINY', 'LUCKY']);
+    expect(stripOf(lines, { width: 1000, height }).map((l) => l.text)).toEqual(['100%', 'LUCKY']);
+  }
 });
 
 test('the tab wanted is tapped where it is in sight, and otherwise the furthest one in sight towards it', () => {

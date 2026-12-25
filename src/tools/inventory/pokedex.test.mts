@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { tesseractCli } from '../../core/node/ocr-cli.mts';
 import { remembered } from '../../core/node/test-reads.mts';
 import { useEngine, type Line } from '../../core/ocr.mts';
-import { decodePng, type Image } from '../../core/png.mts';
+import { crop, decodePng, type Image } from '../../core/png.mts';
 import {
   alertOf,
   caughtFrame,
@@ -44,6 +44,7 @@ import {
   type Genders,
   type Look,
 } from './pokedex.mts';
+import { stripOf, tabTap } from './pokedex-walk.mts';
 import { DATA } from '../../testing/game-master.mts';
 
 beforeAll(() => useEngine(remembered(tesseractCli, 'cli')));
@@ -693,6 +694,22 @@ test('the grid is known by its REGIONS button on any tab, and nothing else is', 
 
   for (const other of ['map', 'menu', 'tab-pokemon-0', 'bulbasaur-0', 'bulbasaur-2']) {
     expect(regionsButtonOf((await read(other)).lines), other).toBeUndefined();
+  }
+});
+
+/**
+ * The 100% tab in the strip under the list, on the phone's own screen and on the foot of it, which is what a 16:9 phone
+ * would show where the strip keeps to the foot. On `tab-perfect-0` its star and number read as one line that starts
+ * well above the other labels.
+ */
+test('the 100% tab is found in the strip on a 16:9 screen as on the 19:9 one captured', async () => {
+  for (const name of ['tab-purified-0', 'tab-perfect-0', 'tab-perfect-2']) {
+    const { image, lines: whole } = await read(name);
+    const height = (image.width * 16) / 9;
+    const foot = crop(image, 0, image.height - height, image.width, height);
+
+    expect(tabTap(stripOf(whole, image), '100%')?.arrived, name).toBe(true);
+    expect(tabTap(stripOf(await pokedexLines(foot), foot), '100%')?.arrived, `${name} at 16:9`).toBe(true);
   }
 });
 
