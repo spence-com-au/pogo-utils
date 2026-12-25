@@ -896,29 +896,43 @@ test('every copy of a theme colour outside the stylesheets matches the token it 
   );
 });
 
-/** The colour `value` paints under `palette`, followed through each custom property it names. */
+/** The red, green and blue of `#rrggbb`. */
+const channels = (colour: string) => [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+
+/** `channels` back as `#rrggbb`, each held to what a screen can draw. */
+const joined = (parts: readonly number[]) =>
+  `#${parts.map((part) => Math.min(255, Math.round(part)).toString(16).padStart(2, '0')).join('')}`;
+
+/** The colour `value` paints under `palette`, followed through each custom property and each mix of two it names. */
 function colourOf(value: string, palette: Map<string, string>): string {
+  const [, one, share, other] = /^color-mix\(in srgb, (.+) ([\d.]+)%, (.+)\)$/.exec(value) ?? [];
+
+  if (one !== undefined && other !== undefined) {
+    const [from, to] = [channels(colourOf(other, palette)), channels(colourOf(one, palette))];
+
+    return joined(from.map((channel, at) => channel + (((to[at] ?? NaN) - channel) * Number(share)) / 100));
+  }
+
   const name = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
 
   return name === undefined ? hex(value) : colourOf(palette.get(name) ?? `missing ${name}`, palette);
 }
 
 /** `#rrggbb` as `filter: brightness()` draws it. */
-function brightened(colour: string, by: number) {
-  const parts = [1, 3, 5].map((at) => Math.min(255, Math.round(parseInt(colour.slice(at, at + 2), 16) * by)));
+const brightened = (colour: string, by: number) => joined(channels(colour).map((channel) => channel * by));
 
-  return `#${parts.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
-}
+/** The fills a button or a mark is drawn in with words on it. */
+const FILLS = ['var(--accent)', 'var(--track)'];
 
-test.each(['light', 'dark'] as const)('the accent and the text on it read at 4.5:1 in the %s theme', (theme) => {
+test.each(['light', 'dark'] as const)('the accent and the text on a fill read at 4.5:1 in the %s theme', (theme) => {
   /*
    * The accent is one red both to read, as words on the page, on a panel and on its own pale tint, and to read words
-   * on, as the fill of a button. A hover that brightens the button takes white closer to it, so a fill is weighed that
-   * way too.
+   * on, as the fill of a button. The blue of `--track` fills a button as well. A hover that brightens the button takes
+   * white closer to it, and one that mixes another colour in may too, so a fill is weighed that way as well.
    */
   const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const faint: string[] = [];
-  let hovered = 0;
+  const hovered = new Set<string>();
 
   const weigh = (what: string, text: string, ground: string) => {
     const ratio = contrast(text, ground);
@@ -934,38 +948,45 @@ test.each(['light', 'dark'] as const)('the accent and the text on it read at 4.5
 
   for (const sheet of sources('.css')) {
     const root = postcss.parse(readFileSync(sheet, 'utf8'));
-    const hovers = new Map<string, number>();
+    const hovers: { of: string; by: number; ground: string | undefined }[] = [];
 
-    root.walkDecls('filter', ({ parent, value }) => {
-      const by = Number(/^brightness\(([\d.]+)\)$/.exec(value)?.[1]);
+    const valueOf = ({ nodes }: Rule, prop: string) =>
+      nodes.find((node): node is Declaration => node.type === 'decl' && node.prop === prop)?.value;
 
-      for (const selector of (parent as Rule).selectors) {
-        if (by > 0 && selector.includes(':hover')) {
-          hovers.set(selector.replace(/:hover.*/, ''), by);
+    root.walkRules(/:hover/, (rule) => {
+      const by = Number(/^brightness\(([\d.]+)\)$/.exec(valueOf(rule, 'filter') ?? '')?.[1] ?? 1);
+
+      for (const selector of rule.selectors) {
+        // Of the element itself, not of one it is inside.
+        const of = /^(.+):hover(?::not\(.*\))?$/.exec(selector)?.[1];
+
+        if (of !== undefined) {
+          hovers.push({ of, by, ground: valueOf(rule, 'background') });
         }
       }
     });
 
-    root.walkDecls('background', ({ parent, value }) => {
-      const { nodes, selectors } = parent as Rule;
-      const text = nodes.find((node): node is Declaration => node.type === 'decl' && node.prop === 'color');
+    root.walkRules((rule) => {
+      const [text, ground] = [valueOf(rule, 'color'), valueOf(rule, 'background')];
 
       // A stripe or a line filled with it carries no text.
-      if (value !== 'var(--accent)' || text === undefined) {
+      if (ground === undefined || !FILLS.includes(ground) || text === undefined) {
         return;
       }
 
-      const [ink, fill] = [colourOf(text.value, palette), colourOf(value, palette)];
+      const ink = colourOf(text, palette);
 
-      for (const selector of selectors) {
+      for (const selector of rule.selectors) {
         const name = `${sheet.slice(ROOT.length + 1)} ${selector}`;
-        const by = hovers.get(selector);
 
-        weigh(name, ink, fill);
+        weigh(name, ink, colourOf(ground, palette));
 
-        if (by !== undefined) {
-          hovered += 1;
-          weigh(`${name}, hovered`, brightened(ink, by), brightened(fill, by));
+        // The hover may name the element more loosely than its fill does, as `.b:hover` does after `.a .b`.
+        for (const hover of hovers.filter(({ of }) => ` ${selector}`.endsWith(` ${of}`))) {
+          const under = colourOf(hover.ground ?? ground, palette);
+
+          hovered.add(ground);
+          weigh(`${name}, hovered`, brightened(ink, hover.by), brightened(under, hover.by));
         }
       }
     });
@@ -973,8 +994,8 @@ test.each(['light', 'dark'] as const)('the accent and the text on it read at 4.5
 
   expect(faint).toEqual([]);
 
-  // And that the fills were read, and the hovers with them.
-  expect(hovered).toBeGreaterThan(0);
+  // And that both fills were read, and a hover of each with them.
+  expect([...hovered].sort()).toEqual(FILLS);
 });
 
 test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 in the %s theme', (theme) => {

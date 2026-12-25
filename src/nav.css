@@ -491,8 +491,13 @@
   color: var(--track);
 }
 
+/**
+ * Towards the page's own ink, as a bar in the Tracks view goes, since a brighter blue would leave the light theme's
+ * white words too faint.
+ */
+
 .replace-accept:hover {
-  filter: brightness(1.05);
+  background: color-mix(in srgb, var(--track) 88%, var(--text));
 }
 
 /**
