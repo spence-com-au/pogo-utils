@@ -103,8 +103,8 @@ function covers({ through, ids }: Seen, ev: Known & Pick<ParsedEvent, 'added'>) 
 }
 
 /**
- * Whether an event survives the type-filter, dismissal and search-term filters — the ones meaning "I do not want to
- * see this", so every view honours them. "Hidden" reveals a dismissal the way "Ended" reveals a past event, and
+ * Whether an event survives the type-filter, dismissal and search-term filters — the ones meaning "I do not want to see
+ * this", so every view honours them. "Dismissed" reveals a dismissal the way "Ended" reveals a past event, and
  * `unhidden` lets types through the type filters the same way: a temporary reveal rather than a change to what was
  * saved. The status reveals are `isRevealed`'s.
  */
