@@ -1289,11 +1289,6 @@ test('a form takes the shiny the listing names beside its artwork, and none wher
   ]);
 });
 
-/**
- * The `isCostume` forms that have artwork, beside the costumes only the artwork knows (`pm25.cHOLIDAY_2016.icon.png`).
- * A test that reads costumes off a vended game master is reading this function's output from whenever that was vended,
- * so it passes whatever this does now.
- */
 test('a costume drawn on a form, or spelt in other capitals than its shiny, is found as its files are named', async () => {
   const listing = {
     tree: [
@@ -1327,6 +1322,11 @@ test('a costume drawn on a form, or spelt in other capitals than its shiny, is f
   ]);
 });
 
+/**
+ * The `isCostume` forms that have artwork, beside the costumes only the artwork knows (`pm25.cHOLIDAY_2016.icon.png`).
+ * A test that reads costumes off a vended game master is reading this function's output from whenever that was vended,
+ * so it passes whatever this does now.
+ */
 test('a costume is a marked form with artwork or artwork alone, sorted by dex and then icon', async () => {
   const pikachu = (name: string) =>
     species(`V0025_POKEMON_PIKACHU_${name}`, { pokemonId: 'PIKACHU', form: `PIKACHU_${name}` });
