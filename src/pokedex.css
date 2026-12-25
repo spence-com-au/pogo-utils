@@ -1338,6 +1338,23 @@ body[data-page='pokedex'] {
     .hero .shiny[aria-pressed='true']:not(:focus-visible) {
       box-shadow: none;
     }
+
+    /**
+     * The open region is told from the rest by the width of its edge, which it keeps, as the colour is the theme's: the
+     * browser gives the highlight to whichever card is focused or under the pointer.
+     */
+    .regioncard:not([aria-current='true']) {
+      border-width: 1px;
+    }
+
+    /* The theme takes the fills a progress bar is made of. */
+    .regioncard .bar {
+      border: 1px solid;
+    }
+
+    .regioncard .bar span {
+      background: ButtonText;
+    }
   }
 
   @media (width <= 560px) {
