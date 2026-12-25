@@ -58,6 +58,16 @@ test('a needle is among a row’s names by all of them, none of them or only som
   expect(among('clone', [['Clone', 'Copy 2019']], true)).toBe(true);
   expect(among('copy', [['Clone', 'Copy 2019']], true)).toBe(false);
 
+  // A hyphen in a name is typed as itself, as a space or not at all, where a space in one is always typed.
+  for (const typed of ['ho-oh', 'ho oh', 'hooh']) {
+    expect([typed, among(text(typed), ['Ho-Oh']), among(text(typed), ['Hoothoot'])]).toEqual([typed, true, false]);
+  }
+
+  expect([among(text('all stars'), ['Toyama All-Stars 2026']), among('stars2026', ['Toyama All-Stars 2026'])]).toEqual([
+    true,
+    false,
+  ]);
+
   // Signs alone are looked for as typed, where folded they would be part of every name.
   expect(among('☆', ['Ace ☆☆'])).toBe(true);
   expect(among('☆', ['Ace'])).toBe(false);

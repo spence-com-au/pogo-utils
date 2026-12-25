@@ -22,7 +22,7 @@
 
 import { ATOMS, inLine, quoted, type Answer } from './atoms.js';
 import { costumeSpellings, costumeTitle } from './costumes.js';
-import { among, atomValue, folded, inForm, sameValue, starts, text as textNeedle } from './kinds.js';
+import { among, atomValue, folded, inForm, readings, sameValue, starts, text as textNeedle } from './kinds.js';
 import { eventTitle } from './events.js';
 import { referredViews, type Views } from './filters.js';
 import { formWords, otherNamesOf } from '../pokemon/forms.js';
@@ -811,8 +811,9 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
 function findingAmong(atom: string, names: readonly string[]) {
   const byStart = BY_START.has(atom);
   const folds = byStart || atom === 'event' ? fold : folded;
+  const reads = folds === folded ? readings : (name: string) => [fold(name)];
   const spellings = (name: string) => (atom === 'form' ? [...spellingsOf(name), ...otherNamesOf(name)] : [name]);
-  const all = names.map((name) => ({ name, texts: spellings(name).map(folds) }));
+  const all = names.map((name) => ({ name, texts: spellings(name).flatMap(reads) }));
 
   // What two names or more fold to. Not nothing, as names of signs alone are compared as typed.
   const shared = new Set<string>();
