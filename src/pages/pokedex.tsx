@@ -659,80 +659,15 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
         </ul>
       </header>
 
-      <main class="dex">
-        <ul class="grid">
-          {ENTRIES.map((entry) => {
-            const filled = registered(entry, state.mode, marks);
-            const owned = ownedDex.has(entry.dex);
-            const slots = state.mode === 'pokemon' ? [] : entry.slots[state.mode];
-
-            // The one slot a press marks. With several, the shiny forms of one species, the entry opens on their
-            // switches instead: marking any one of them here would be a guess.
-            const [only] = marking && slots.length === 1 ? slots : [];
-            const missing = filled || only ? '' : ', not registered';
-            const yours = owned ? ', in your collection' : '';
-
-            return (
-              <li key={entry.dex} hidden={!shown.has(entry.dex)}>
-                <button
-                  type="button"
-                  class={filled ? 'tile' : 'tile empty'}
-                  aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${yours}`}
-                  aria-pressed={only && filled}
-                  disabled={marking && slots.length === 0}
-                  ref={(node) => {
-                    if (node === null) {
-                      tiles.current.delete(entry.dex);
-                    } else {
-                      tiles.current.set(entry.dex, node);
-                    }
-                  }}
-                  onClick={() => {
-                    if (only && state.mode !== 'pokemon') {
-                      markTile(entry, state.mode, only.key);
-                    } else {
-                      setState((was) => ({ ...was, open: entry.dex }));
-                    }
-                  }}
-                >
-                  {/*
-                   * The game draws a tile as the picture and the number, and an empty one as the number alone. The
-                   * label leads with that number, so a voice command can name the tile by what it shows, and adds the
-                   * species and whether the slot is filled, which the picture says to the eye. Marking draws the
-                   * picture on an empty one too, faintly, since a number alone does not say what is being marked.
-                   */}
-                  {(filled || (marking && slots.length > 0)) && (
-                    <Sprite src={spriteOf(entry.dex, state.mode === 'shiny', icons)} size={112} />
-                  )}
-                  {owned && (
-                    <span class="caught" aria-hidden="true">
-                      ✓
-                    </span>
-                  )}
-                  {marking && slots.length > 1 && (
-                    <span class="forms" aria-hidden="true">
-                      {slots.length - missingOf(entry, 'shiny', marks).length}/{slots.length}
-                    </span>
-                  )}
-                  <span class="num">{tileNumber(entry.dex)}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        <p class="nomatch" hidden={visible.length > 0}>
-          No species match those filters{generation === undefined ? '' : ` in ${region}`}.{' '}
-          {searchAllRegions(searchButtonRef)}
-        </p>
-      </main>
-
       {/*
        * The bar that floats over the foot of the game's Pokédex: the mode tabs, and under them the round buttons, the
        * game's search and regions among them. The clear button, the ✕, clears the search and filters — the name, the
        * availability control and the toggles, but not the region or the mode; with none of them set it is left out
        * rather than drawn doing nothing. The buttons with a tag under them stand apart, so on a phone no tag meets the
        * next.
+       *
+       * Ahead of the grid here, though it is drawn over the foot of it, so that Tab gets to it without going through
+       * every tile.
        */}
       <nav class="dexbar" aria-label="Pokédex">
         {state.mode !== 'pokemon' && (
@@ -832,6 +767,74 @@ export default function PokedexPage({ query: fragment }: { query: string }) {
           </button>
         </div>
       </nav>
+
+      <main class="dex">
+        <ul class="grid">
+          {ENTRIES.map((entry) => {
+            const filled = registered(entry, state.mode, marks);
+            const owned = ownedDex.has(entry.dex);
+            const slots = state.mode === 'pokemon' ? [] : entry.slots[state.mode];
+
+            // The one slot a press marks. With several, the shiny forms of one species, the entry opens on their
+            // switches instead: marking any one of them here would be a guess.
+            const [only] = marking && slots.length === 1 ? slots : [];
+            const missing = filled || only ? '' : ', not registered';
+            const yours = owned ? ', in your collection' : '';
+
+            return (
+              <li key={entry.dex} hidden={!shown.has(entry.dex)}>
+                <button
+                  type="button"
+                  class={filled ? 'tile' : 'tile empty'}
+                  aria-label={`${tileNumber(entry.dex)} ${entry.name}${missing}${yours}`}
+                  aria-pressed={only && filled}
+                  disabled={marking && slots.length === 0}
+                  ref={(node) => {
+                    if (node === null) {
+                      tiles.current.delete(entry.dex);
+                    } else {
+                      tiles.current.set(entry.dex, node);
+                    }
+                  }}
+                  onClick={() => {
+                    if (only && state.mode !== 'pokemon') {
+                      markTile(entry, state.mode, only.key);
+                    } else {
+                      setState((was) => ({ ...was, open: entry.dex }));
+                    }
+                  }}
+                >
+                  {/*
+                   * The game draws a tile as the picture and the number, and an empty one as the number alone. The
+                   * label leads with that number, so a voice command can name the tile by what it shows, and adds the
+                   * species and whether the slot is filled, which the picture says to the eye. Marking draws the
+                   * picture on an empty one too, faintly, since a number alone does not say what is being marked.
+                   */}
+                  {(filled || (marking && slots.length > 0)) && (
+                    <Sprite src={spriteOf(entry.dex, state.mode === 'shiny', icons)} size={112} />
+                  )}
+                  {owned && (
+                    <span class="caught" aria-hidden="true">
+                      ✓
+                    </span>
+                  )}
+                  {marking && slots.length > 1 && (
+                    <span class="forms" aria-hidden="true">
+                      {slots.length - missingOf(entry, 'shiny', marks).length}/{slots.length}
+                    </span>
+                  )}
+                  <span class="num">{tileNumber(entry.dex)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <p class="nomatch" hidden={visible.length > 0}>
+          No species match those filters{generation === undefined ? '' : ` in ${region}`}.{' '}
+          {searchAllRegions(searchButtonRef)}
+        </p>
+      </main>
 
       {/*
        * The search, as a sheet over the grid rather than a bar pinned above it: the game keeps its grid clear and puts
