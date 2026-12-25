@@ -576,7 +576,7 @@ body[data-page='events'] {
   }
 
   /**
-   * A dismissed card is only ever visible while "Hidden" is on. Dim it and keep its restore button on-screen (rather
+   * A dismissed card is only ever visible while "Dismissed" is on. Dim it and keep its restore button on-screen (rather
    * than hover-only) so the reader can tell it is hidden and bring it back.
    */
 

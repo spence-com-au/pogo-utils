@@ -138,7 +138,7 @@ const TRACKS = [
 const REVEALS = [
   { name: 'showPast', label: 'Ended', cardsOnly: true },
   { name: 'showUndated', label: 'Undated', cardsOnly: true },
-  { name: 'showHidden', label: 'Hidden', cardsOnly: false },
+  { name: 'showHidden', label: 'Dismissed', cardsOnly: false },
 ] as const satisfies readonly { name: keyof Reveals; label: string; cardsOnly: boolean }[];
 
 // Tracks view geometry. TRACK_DAY_PX is the single source for a day column's width: the bars are positioned in pixels
@@ -339,7 +339,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** What the cards view is drawing under beyond the saved filters, which the top bar's count reads too. */
   const filter = { reveals, search, now, unhidden };
 
-  /** The same with the dismissed events let through, whichever way the "Hidden" chip is set. */
+  /** The same with the dismissed events let through, whichever way the "Dismissed" chip is set. */
   const withDismissed = { ...filter, reveals: { ...reveals, showHidden: true } };
 
   /** Whether an event is the one a link landed on, or any while none is. */
@@ -774,9 +774,9 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   /**
    * Counted over the feed rather than the stored set, which keeps the ID of every event ever dismissed: one that has
-   * since left the feed is nothing "Hidden" could bring back. And only the ones the cards would draw once narrowed to
-   * them, for the reason `isRevealed` gives: a dismissed event that has since ended, or whose type is now hidden, would
-   * otherwise leave the count pressing through to "No events to show".
+   * since left the feed is nothing "Dismissed" could bring back. And only the ones the cards would draw once narrowed
+   * to them, for the reason `isRevealed` gives: a dismissed event that has since ended, or whose type is now hidden,
+   * would otherwise leave the count pressing through to "No events to show".
    */
   const dismissedCount = events.filter(
     (ev) =>
@@ -836,7 +836,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
         )}
 
         {/*
-         * A dismissed card only appears while "Hidden" is on; there the same corner button restores it rather than
+         * A dismissed card only appears while "Dismissed" is on; there the same corner button restores it rather than
          * dismissing it again.
          */}
         <button
