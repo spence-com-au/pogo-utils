@@ -5,7 +5,7 @@
  * its button offers the browser's chooser to connect one, so the press itself touches nothing. With none held, lent or
  * plugged in, a second button holds the demo phone, which answers with a made-up PGSharp export in place of a phone,
  * the browser's chooser listing USB devices alone. A browser that cannot reach a phone at all, as on iOS, gets the
- * reason in place of the Connect button, and the demo phone alone.
+ * reason in place of the Connect button, the demo phone alone and no red dot, which would ask for what it cannot do.
  *
  * A phone this site was allowed before, plugged in on its own, is held without the chooser or the panel — at the
  * document's load and as a phone is plugged in later. Pressing Disconnect blocks that for the rest of the tab, so a
@@ -705,12 +705,15 @@ export function Phone() {
         <span aria-hidden="true">📱</span>
         {/*
          * A dot rather than a count, there being one phone at most: green while one is held or lent, red while none is,
-         * and a green outline while another tab holds one.
+         * and a green outline while another tab holds one. No red one where this browser cannot connect a phone, since
+         * nothing there is waiting for the reader.
          */}
-        <span
-          class={(phone ?? lent) ? 'phone-dot phone-held' : elsewhere ? 'phone-dot phone-elsewhere' : 'phone-dot'}
-          aria-hidden="true"
-        />
+        {(unsupported === null || (phone ?? lent)) && (
+          <span
+            class={(phone ?? lent) ? 'phone-dot phone-held' : elsewhere ? 'phone-dot phone-elsewhere' : 'phone-dot'}
+            aria-hidden="true"
+          />
+        )}
       </button>
 
       {open && <div {...behindPanel(close)} />}
