@@ -57,9 +57,11 @@ export interface Status extends Tally {
 export interface Reporter {
   /**
    * Something done once: by one `side`, or by the run where none is given, as a battle's start or a menu's tap. `why`
-   * is the reasoning behind it, where there is any, which is told after it but drawn as less to read.
+   * is the reasoning behind it, where there is any, which is told after it but drawn as less to read. A line for
+   * `debugging` says how the run reads and taps the screen rather than how the battle goes: a terminal shows it and a
+   * page does not.
    */
-  event(line: string, side?: 'own' | 'opponent', why?: string): void;
+  event(line: string, side?: 'own' | 'opponent', why?: string, debugging?: boolean): void;
   status(status: Status): void;
 }
 
@@ -73,15 +75,16 @@ const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 
 /**
  * How the run stands, for the line above the table: once it is `over`, only what it finished, its last status naming a
- * screen no longer watched and a stop no longer coming.
+ * screen no longer watched and a stop no longer coming. The screen is told by the run's own name for it, such as
+ * `battle-tab`, unless `named` is false, as it is for a page.
  */
-export function summary(status: Status | undefined, over = false): string {
+export function summary(status: Status | undefined, over = false, named = true): string {
   const { battles, count, screen, lostIn, lostAfter } = status ?? {};
   const finished = `${battles ?? 0}${count === undefined || count === Infinity ? '' : ` of ${count}`} finished`;
   const quiet = lostIn !== undefined && lostAfter !== undefined && lostAfter - lostIn >= QUIET_MS;
   const lost = quiet ? `, stopping in ${Math.ceil(Math.max(0, lostIn) / 1000)}s` : '';
 
-  return over ? finished : `${finished}; ${screen ?? 'starting'}${lost}`;
+  return over ? finished : `${finished}${named ? `; ${screen ?? 'starting'}` : ''}${lost}`;
 }
 
 /** How many battles finished and how they went, `3 battles finished: 2 won and 1 lost`. */

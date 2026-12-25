@@ -557,7 +557,7 @@ body[data-page='events'] {
 
   .new-mark:hover,
   .new-mark:focus-visible {
-    filter: brightness(1.1);
+    filter: brightness(1.05);
   }
 
   /* A left accent stripe marks the event's state at a glance without a legend. */
@@ -1397,10 +1397,10 @@ body[data-page='events'] {
    * An event that has arrived since the reader last acknowledged the page. A ring rather than a badge or a leading dot
    * because it costs no label width, and these labels have none to spare.
    *
-   * Two rings, because one cannot work: the accent against the fifteen type colours falls to 1.03 contrast in light and
-   * 1.04 in dark, which is no ring at all. The page colour is the only value that clears every type colour (4.24 worst
-   * in light, 6.17 in dark), so it goes inside — and the accent then sits outside it, against the page, where it
-   * measures 4.13 and 5.94. The drop shadow is repeated because a `box-shadow` declaration replaces the list rather
+   * Two rings, because one cannot work: the accent against the seventeen type colours falls to 1.03 contrast in light
+   * and 1.04 in dark, which is no ring at all. The page colour is the only value that clears every type colour (4.24
+   * worst in light, 6.17 in dark), so it goes inside — and the accent then sits outside it, against the page, where it
+   * measures 4.90 and 5.94. The drop shadow is repeated because a `box-shadow` declaration replaces the list rather
    * than adds to it.
    *
    * One pixel of page colour and two of accent, because the whole ring has to fit the gap between the lanes: wider and
@@ -1415,9 +1415,10 @@ body[data-page='events'] {
       0 1px 2px rgb(0 0 0 / 20%);
   }
 
+  /* Towards the page's own ink, which is dark where the bar's text is white and pale where it is dark. */
   .bar:hover {
     z-index: 2;
-    filter: brightness(1.08);
+    background: color-mix(in srgb, var(--type-color, var(--track)) 88%, var(--text));
   }
 
   /**

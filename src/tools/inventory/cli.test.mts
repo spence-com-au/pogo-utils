@@ -13,10 +13,12 @@
  */
 
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 import { cliSource, offered } from '../../core/node/test-cli-source.mts';
 
 const run = promisify(execFile);
@@ -198,4 +200,31 @@ test.each([
 
   expect(failure).toMatchObject({ code: 1 });
   expect((failure as { stderr: string }).stderr).toContain(message);
+});
+
+/** The file is named, since the reader may not know that a file is at fault at all, and it is the one they typed. */
+test.each([
+  ['{bad', /: not JSON \(.+\)\n$/],
+  ['null', ': refusing null: it is not an object of settings\n'],
+  ['{"tap": {"mainMenu": [0.1, 0.1]}}', ': refusing "tap": it is not one of package, user, taps, swipes, waits\n'],
+])('a `--config` file holding %s is refused by its name', async (text, reason) => {
+  const dir = mkdtempSync(join(tmpdir(), 'config-'));
+  const file = join(dir, 'config.json');
+
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(file, text);
+
+  const failure = await run(process.execPath, [SCRIPT, 'dex', '--config', file]).catch((error: unknown) => error);
+
+  expect(failure).toMatchObject({ code: 1 });
+  expect((failure as { stderr: string }).stderr).toMatch(reason);
+  expect((failure as { stderr: string }).stderr.startsWith(`${file}: `)).toBe(true);
+});
+
+test('a `--config` file that is missing is named once', async () => {
+  const file = join(tmpdir(), 'no-such-config.json');
+  const failure = await run(process.execPath, [SCRIPT, 'dex', '--config', file]).catch((error: unknown) => error);
+
+  expect(failure).toMatchObject({ code: 1 });
+  expect((failure as { stderr: string }).stderr.split(file)).toHaveLength(2);
 });

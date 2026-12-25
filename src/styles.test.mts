@@ -903,35 +903,78 @@ function colourOf(value: string, palette: Map<string, string>): string {
   return name === undefined ? hex(value) : colourOf(palette.get(name) ?? `missing ${name}`, palette);
 }
 
-test('the text on a fill of the accent reads at 4.5:1 in the dark theme', () => {
+/** `#rrggbb` as `filter: brightness()` draws it. */
+function brightened(colour: string, by: number) {
+  const parts = [1, 3, 5].map((at) => Math.min(255, Math.round(parseInt(colour.slice(at, at + 2), 16) * by)));
+
+  return `#${parts.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+}
+
+test.each(['light', 'dark'] as const)('the accent and the text on it read at 4.5:1 in the %s theme', (theme) => {
   /*
-   * The dark accent is a brighter red, to be read as text on a dark panel, and white on it falls to 3.1:1. Dark alone,
-   * as white on the light accent is 4.39:1 and that red is the tab icon's and the page's red words' as well.
+   * The accent is one red both to read, as words on the page, on a panel and on its own pale tint, and to read words
+   * on, as the fill of a button. A hover that brightens the button takes white closer to it, so a fill is weighed that
+   * way too.
    */
-  const { dark } = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'));
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
   const faint: string[] = [];
-  let found = 0;
+  let hovered = 0;
+
+  const weigh = (what: string, text: string, ground: string) => {
+    const ratio = contrast(text, ground);
+
+    if (!(ratio >= 4.5)) {
+      faint.push(`${what}: ${ratio.toFixed(2)}`);
+    }
+  };
+
+  for (const ground of ['--panel', '--bg', '--accent-soft']) {
+    weigh(`--accent on ${ground}`, colourOf('var(--accent)', palette), colourOf(`var(${ground})`, palette));
+  }
 
   for (const sheet of sources('.css')) {
-    postcss.parse(readFileSync(sheet, 'utf8')).walkDecls('background', ({ parent, value }) => {
-      const { nodes, selector } = parent as Rule;
+    const root = postcss.parse(readFileSync(sheet, 'utf8'));
+    const hovers = new Map<string, number>();
+
+    root.walkDecls('filter', ({ parent, value }) => {
+      const by = Number(/^brightness\(([\d.]+)\)$/.exec(value)?.[1]);
+
+      for (const selector of (parent as Rule).selectors) {
+        if (by > 0 && selector.includes(':hover')) {
+          hovers.set(selector.replace(/:hover.*/, ''), by);
+        }
+      }
+    });
+
+    root.walkDecls('background', ({ parent, value }) => {
+      const { nodes, selectors } = parent as Rule;
       const text = nodes.find((node): node is Declaration => node.type === 'decl' && node.prop === 'color');
 
       // A stripe or a line filled with it carries no text.
-      if (value === 'var(--accent)' && text !== undefined) {
-        const ratio = contrast(colourOf(text.value, dark), colourOf(value, dark));
+      if (value !== 'var(--accent)' || text === undefined) {
+        return;
+      }
 
-        found += 1;
+      const [ink, fill] = [colourOf(text.value, palette), colourOf(value, palette)];
 
-        if (!(ratio >= 4.5)) {
-          faint.push(`${sheet.slice(ROOT.length + 1)} ${selector}: ${ratio.toFixed(2)}`);
+      for (const selector of selectors) {
+        const name = `${sheet.slice(ROOT.length + 1)} ${selector}`;
+        const by = hovers.get(selector);
+
+        weigh(name, ink, fill);
+
+        if (by !== undefined) {
+          hovered += 1;
+          weigh(`${name}, hovered`, brightened(ink, by), brightened(fill, by));
         }
       }
     });
   }
 
   expect(faint).toEqual([]);
-  expect(found).toBeGreaterThan(0);
+
+  // And that the fills were read, and the hovers with them.
+  expect(hovered).toBeGreaterThan(0);
 });
 
 test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 in the %s theme', (theme) => {

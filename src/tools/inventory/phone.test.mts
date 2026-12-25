@@ -190,12 +190,22 @@ describe.concurrent('scan', () => {
 
   /**
    * An export the phone has but that does not parse, which `scan` leaves to the parse rather than the read: it fails
-   * saying what is wrong with the file, not that there is none to read or that the export is off, and writes nothing.
+   * naming the file and what is wrong with it, not that there is none to read or that the export is off, and writes
+   * nothing.
    */
   test.for([
-    // V8's own `SyntaxError`, `Unexpected end of JSON input` on this Node, held loosely since its wording is V8's.
-    ['is cut short', '{"pokemons": [', /JSON/],
-    ['is not the shape the export has', '{"pokemons": "none"}', '$.pokemons: expected array, got string'],
+    // In the brackets is V8's own `SyntaxError`, `Unexpected end of JSON input` on this Node, held loosely since its
+    // wording is V8's.
+    [
+      'is cut short',
+      '{"pokemons": [',
+      /^PGSStats\.json: not JSON \(.+\); try again once PGSharp has finished writing it$/m,
+    ],
+    [
+      'is not the shape the export has',
+      '{"pokemons": "none"}',
+      'PGSStats.json: $.pokemons: expected array, got string',
+    ],
   ] as const)('fails on an export that %s, writing nothing', { timeout: SLOW }, async ([, text, said], context) => {
     const phone = new Phone();
     phone.export = new TextEncoder().encode(text);

@@ -88,6 +88,9 @@ export function placeOf(entry: Entry, form: string | null): string | null {
   return claimants.length === 1 ? (claimants[0]?.key ?? null) : null;
 }
 
+/** Whether `variant` is `other` or a form of it, whose key carries the regional variant's ahead of its own part. */
+const isWithin = (variant: Variant, other: Variant) => `${variant.key}/`.startsWith(`${other.key}/`);
+
 /**
  * The forms of `entry` the reader owns, from a read's rows. The export resolves a row's form to the game master's own
  * name — `Alola`, `Blue`, `Attack` — where the dex spells the variant `Alolan Marowak`, `Flabébé (Blue Flower)`,
@@ -96,6 +99,9 @@ export function placeOf(entry: Entry, form: string | null): string | null {
  * A form is `yours` only where exactly one variant claims it. One that no variant claims — Hippopotas's ordinary form,
  * where the dex has a male and a female — could be any of them, and one two variants claim could be either, so those
  * are `unsure` rather than drawn as owned or as not: a guess either way would read as fact.
+ *
+ * A form of a regional variant marks the variant as well, since a Galarian Darmanitan in its Standard Mode is still a
+ * Galarian Darmanitan.
  *
  * An ordinary-form row of a species whose own variants are all regional, as Marowak's are, is the species itself, which
  * the table has no row for, so it marks nothing here. One of a species declared as forms is one of those forms.
@@ -110,16 +116,16 @@ export const ownedForms = (rows: readonly Row[], entry: Entry): OwnedForms => {
 
   for (const form of forms) {
     const claimants = claimantsOf(entry.variants, form);
-    const [only] = claimants;
+    const mark = claimants.length === 1 ? 'yours' : 'unsure';
 
-    if (only && claimants.length === 1) {
-      owned.set(only.name, 'yours');
-      continue;
-    }
+    const marked =
+      claimants.length === 0
+        ? entry.variants
+        : entry.variants.filter((variant) => claimants.some((claimant) => isWithin(claimant, variant)));
 
-    for (const { name } of claimants.length === 0 ? entry.variants : claimants) {
-      if (!owned.has(name)) {
-        owned.set(name, 'unsure');
+    for (const { name } of marked) {
+      if (mark === 'yours' || !owned.has(name)) {
+        owned.set(name, mark);
       }
     }
   }

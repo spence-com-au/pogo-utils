@@ -273,7 +273,7 @@ function tellOff(battle: Battle, frameKind: FrameKind, clock: Clock, log: Report
         battle.off.length > 1 ? `${what} (${seconds((battle.off[i + 1]?.from ?? now) - from)})` : what,
       );
 
-      log(`off the battle for ${seconds(now - start.from)}`, undefined, parts.join(', then '));
+      log(`off the battle for ${seconds(now - start.from)}`, undefined, parts.join(', then '), true);
     }
 
     battle.off = [];
@@ -348,7 +348,7 @@ async function tap(
   // A charged move tapped again before its throw has played is that throw retried, told and counted once; another
   // tapped instead is a throw of its own.
   if (action.what === 'charged' && battle.pending?.x === action.at[0]) {
-    log(`tap ${battle.pending.move ?? 'a charged move'} again`, 'own', 'its button still lit');
+    log(`tap ${battle.pending.move ?? 'a charged move'} again`, 'own', 'its button still lit', true);
   } else if (action.what === 'charged') {
     const move = battle.seen.moves.get(action.at[0]);
 
@@ -378,7 +378,7 @@ async function tap(
     battle.forgetOwn();
     battle.readAt = clock.now() - READ_MS + SWITCHED_MS;
   } else {
-    log(`tap ${action.what}`, 'own');
+    log(`tap ${action.what}`, 'own', undefined, true);
   }
 
   await phone.tap(action.at);
@@ -422,7 +422,7 @@ export async function run(
   clock: Clock,
   report: Reporter = { event: () => {}, status: () => {} },
 ): Promise<Tally> {
-  const log = (line: string, side?: 'own' | 'opponent', why?: string) => report.event(line, side, why);
+  const log: Reporter['event'] = (...told) => report.event(...told);
 
   if (meta) {
     log(ranking(meta));
@@ -453,7 +453,7 @@ export async function run(
   }
 
   let panels = checkOverlay(views, first);
-  log(`PGSharp's overlay: ${named(panels)}, clear of what is read`);
+  log(`PGSharp's overlay: ${named(panels)}, clear of what is read`, undefined, undefined, true);
   let frames = 0;
 
   // A frame off the stream is good only until the next comes, its memory then decoded into again, so a frame kept past
