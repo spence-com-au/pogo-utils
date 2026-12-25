@@ -756,30 +756,60 @@ const offeredFor = (atom: string, owned: Owned) =>
 const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
 
 /**
- * A check of whether the atom's value written as one of `names` finds others among them, which is when the row it is
- * taken from wants an exact one beside it: `form(a)` finds every form with an `a` in it, where `form(halloween 2017)`
- * finds the one costume and so needs no `"Halloween 2017"` under it. Read as `atoms.ts` reads the value, which looks
- * for an event with the spaces and underscores folded out, here among the event titles offered for the keys.
+ * What a value written as one of `names` finds among them, plain and in quotes, by which `values` settles whether the
+ * name is offered in quotes too.
  *
- * Most species find no other, so the check walks all thousand of them for each row offered, on every key typed. The
+ * `findsMore` is whether the plain value finds others, which is when the row it is taken from wants an exact one beside
+ * it: `form(a)` finds every form with an `a` in it, where `form(halloween 2017)` finds the one costume and so needs no
+ * `"Halloween 2017"` under it. Read as `atoms.ts` reads the value, which looks for an event with the spaces and
+ * underscores folded out, here among the event titles offered for the keys.
+ *
+ * `findsAlone` is whether the value in quotes finds no other, without which an exact row would not find what it says.
+ * An exact value is compared as `same` compares one, its signs, spaces and accents folded away, so `"Ace%"` finds
+ * `~Ace%` as well.
+ *
+ * Most species find no other, so `findsMore` walks all thousand of them for each row offered, on every key typed. The
  * names are therefore folded once, ahead of the checks, and `sameValue`, which is slower still, is asked only of a name
  * the value finds.
  */
-function findingMore(atom: string, names: readonly string[]) {
+function findingAmong(atom: string, names: readonly string[]) {
   const byStart = BY_START.has(atom);
   const folds = byStart || atom === 'event' ? fold : folded;
   const all = names.map((name) => ({ name, texts: (atom === 'form' ? spellingsOf(name) : [name]).map(folds) }));
 
-  return (name: string) => {
-    const asked = folds(name);
-    const value = sameValue(name);
+  // A name as `same` folds it, without the spaces `folded` keeps.
+  const whole = (text: string) => text.replaceAll(' ', '');
 
-    const finds = (other: (typeof all)[number]) =>
-      byStart && asked === ''
-        ? starts(other.name, name)
-        : other.texts.some((text) => (byStart ? text.startsWith(asked) : text.includes(asked)));
+  // What two names or more fold to. Not nothing, as names of signs alone are compared as typed.
+  const shared = new Set<string>();
+  const met = new Map<string, string>();
 
-    return all.some((other) => finds(other) && sameValue(other.name) !== value);
+  for (const { name, texts } of all) {
+    for (const text of texts.map(whole)) {
+      const other = met.get(text);
+
+      if (other === undefined) {
+        met.set(text, name);
+      } else if (text !== '' && sameValue(other) !== sameValue(name)) {
+        shared.add(text);
+      }
+    }
+  }
+
+  return {
+    findsMore: (name: string) => {
+      const asked = folds(name);
+      const value = sameValue(name);
+
+      const finds = (other: (typeof all)[number]) =>
+        byStart && asked === ''
+          ? starts(other.name, name)
+          : other.texts.some((text) => (byStart ? text.startsWith(asked) : text.includes(asked)));
+
+      return all.some((other) => finds(other) && sameValue(other.name) !== value);
+    },
+
+    findsAlone: (name: string) => !shared.has(whole(folds(name))),
   };
 }
 
@@ -790,8 +820,9 @@ function findingMore(atom: string, names: readonly string[]) {
  * which costumes or tags they have.
  *
  * Under a name its value would also find others by, the same name in quotes, which finds it alone: `A`, then
- * `Only "A"`. A reader who has typed the opening quote is offered only those. `filter(…)` always wants the whole name,
- * so has none.
+ * `Only "A"`. A reader who has typed the opening quote is offered only those. A name whose value finds another even in
+ * quotes, as `Ace%` does `~Ace%`, is offered in none, and nor is any under `filter(…)`, which always wants the whole
+ * name.
  */
 function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const kind = ATOMS.get(word.atom)?.label ?? word.atom;
@@ -799,7 +830,7 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
   const quoting = /^["“”]/u.test(typed);
   const names = offeredFor(word.atom, owned);
   const wantsExact = ATOMS.get(word.atom)?.exact === true && word.atom !== 'filter';
-  const findsMore = findingMore(word.atom, names);
+  const { findsMore, findsAlone } = findingAmong(word.atom, names);
 
   const row = (value: string, label: string, help?: string): Completion => ({
     writes: word.closed ? value : `${value})`,
@@ -830,11 +861,14 @@ function values(word: Word & { atom: string }, owned: Owned): Completion[] {
         BY_START.has(word.atom) ? `Only ${name}, not names starting with it.` : `Only ${name}, not names holding it.`,
       );
 
+      // Ahead of `findsMore`, which walks every name.
+      const promised = wantsExact && findsAlone(name);
+
       if (quoting) {
-        return wantsExact ? [exact] : [];
+        return promised ? [exact] : [];
       }
 
-      return wantsExact && findsMore(name) ? [row(value, name), exact] : [row(value, name)];
+      return promised && findsMore(name) ? [row(value, name), exact] : [row(value, name)];
     });
 }
 

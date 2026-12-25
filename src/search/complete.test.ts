@@ -40,6 +40,7 @@ import { emptyView, GROUP_FIELDS } from './view.js';
 import { JUDGE, ROWS } from '../testing/export.js';
 import { DATA } from '../testing/game-master.mts';
 import { keys as linkSort } from '../testing/search.js';
+import { type Row } from '../tools/inventory/snapshot.mts';
 
 /** The rows a word is offered, as what each writes. */
 const writes = (typed: string) => completions(typed).map((row) => row.writes);
@@ -334,11 +335,13 @@ test('a name typed whole leads the values of an atom, and the rest keep their or
   expect(labels('species(pidgeot|')).toEqual(['Pidgeot', 'Only "Pidgeot"', 'Pidgeotto']);
   expect(labels('family(pidgeot|').slice(0, 1)).toEqual(['Pidgeot']);
 
-  // Told apart by the sign alone, inside quotes as well, whether or not the second quote is typed.
-  expect(labels('species(nidoran♂|').slice(0, 1)).toEqual(['Nidoran♂']);
-  expect(labels('family(nidoran♂|').slice(0, 1)).toEqual(['Nidoran♂']);
-  expect(labels('species("nidoran♂|')).toEqual(['Only "Nidoran♂"', 'Only "Nidoran♀"']);
-  expect(labels('species("nidoran♂"|')).toEqual(['Only "Nidoran♂"', 'Only "Nidoran♀"']);
+  // Inside quotes as well, whether or not the second quote is typed.
+  expect(labels('species("mew|')).toEqual(['Only "Mew"', 'Only "Mewtwo"']);
+  expect(labels('species("mew"|')).toEqual(['Only "Mew"', 'Only "Mewtwo"']);
+
+  // Told apart by the sign alone.
+  expect(labels('species(nidoran♂|')).toEqual(['Nidoran♂', 'Nidoran♀']);
+  expect(labels('family(nidoran♂|')).toEqual(['Nidoran♂', 'Nidoran♀']);
 
   // `☂` folds to nothing, which an empty box is, and is no name typed whole for that.
   const owned: Owned = { tag: ['Keepers', 'Keep', '☂', 'Best♀', 'Best♂'] };
@@ -1474,6 +1477,39 @@ test('a name an atom would find others by is offered again in quotes, which find
   expect(take('species(mew|)', '"Mew"')).toBe('species("Mew")|');
   expect(offeredAt('species(pikachu|)').map((row) => row.label)).toEqual(['Pikachu']);
   expect(everyAt('species(pikachu|)').some(isExact)).toBe(false);
+});
+
+test('a name is offered in quotes only where that finds no other name in the list', () => {
+  const [row] = ROWS;
+  const alike = ['Ace%', '~Ace%', 'José', 'Jose', 'Bob Al', 'BobAl', 'Keep', 'Keep~'];
+  const names = [...alike, 'Bee', 'Bee Two', 'Keepers'];
+  const owned: Owned = { nickname: names, tag: names };
+
+  // What each row in quotes finds among the names, by the name its label gives.
+  const found = (text: string, holding: (name: string) => Partial<Row>) =>
+    everyAt(text, owned)
+      .filter(isExact)
+      .map(({ label, writes: value }) => {
+        const { tree } = read(`${text.slice(0, text.indexOf('(') + 1)}${value}`);
+
+        return [
+          label,
+          names.filter((name) => tree !== null && row && JUDGE(tree, { ...row, ...holding(name) }) === 'yes'),
+        ];
+      });
+
+  const nicknamed = (nickname: string) => ({ nickname });
+  const tagged = (tag: string) => ({ tags: [tag] });
+  const alone = ['Bee', 'Bee Two', 'Keepers'].map((name) => [`Only "${name}"`, [name]]);
+
+  expect(found('nickname(|', nicknamed)).toEqual(alone.slice(0, 1));
+  expect(found('nickname("|', nicknamed)).toEqual(alone);
+  expect(found('tag(|', tagged)).toEqual(alone.slice(0, 1));
+  expect(found('tag("|', tagged)).toEqual(alone);
+
+  // Every name keeps its plain row, and a species' sign is no more part of its name in quotes than a nickname's.
+  expect(offeredAt('nickname(|', owned).map(({ label }) => label)).toEqual(names);
+  expect(everyAt('species("nidoran|')).toEqual([]);
 });
 
 test('a background whose name others hold is offered alone too, off the names the game master has', () => {
