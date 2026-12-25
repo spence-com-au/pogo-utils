@@ -88,7 +88,7 @@ test('ownedForms ticks a form the dex shows in figures by the words of its const
   );
 });
 
-test('ownedForms ticks a form of a regional variant by the region and the form together, and the variant with it', () => {
+test('ownedForms ticks a form of a regional variant by the region and the form together, and the variant too', () => {
   // Darmanitan 555: the game master's `Galarian Zen` is the Galarian one's, and its bare `Zen` the Unovan one's.
   expect(ownedForms([row(555, 'Galarian Zen')], entry(555))).toStrictEqual(
     new Map([
