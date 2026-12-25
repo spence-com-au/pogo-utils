@@ -236,7 +236,7 @@ export const CATEGORIES: readonly Category[] = [
       {
         id: 'candyxl',
         term: 'candyxl',
-        label: 'Powered Up Past Level 40',
+        label: 'Over Level 40',
         help: 'Misses a Best Buddy boosted past 40.',
       },
       {
@@ -971,7 +971,7 @@ export const BUILT_IN_FILTERS: readonly BuiltInFilter[] = [
    * **The only one of a species**, by Pokédex number as the game counts: `count1`. With two or more, it keeps none of
    * them, there being no search for the best of each.
    *
-   * `hypertraining` finds a Pokémon only while it is in training, and `candyxl` one powered up past 40.
+   * `hypertraining` finds a Pokémon only while it is in training, and `candyxl` any over level 40, powered up or not.
    *
    * `languagetag` is left to the game, the export carrying no language tag, so local search is unsure of every Pokémon
    * nothing else rules out and the Search page lists nothing for this filter. Those Pokémon cannot be caught again,
