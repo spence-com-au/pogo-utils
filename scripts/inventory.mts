@@ -56,7 +56,7 @@ import { useEngine } from '../src/core/ocr.mts';
 import { encodePng } from '../src/core/png.mts';
 import { LAST_DEX } from '../src/pokemon/generations.ts';
 import { pokedex, TABS, type Entry } from '../src/tools/inventory/pokedex-walk.mts';
-import { readExport, unreadExport } from '../src/tools/inventory/pgstats.mts';
+import { PGSTATS, readExport, unreadExport } from '../src/tools/inventory/pgstats.mts';
 import { parseSnapshot, rowsOf } from '../src/tools/inventory/snapshot.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
 import { refuse, refuseBlankSerial, usageOf } from '../src/core/node/usage.mts';
@@ -165,13 +165,29 @@ function count(option: string, value: string | undefined, fallback: number): num
 useEngine(tesseractCli);
 
 /**
+ * What `read` makes of the JSON in `file`, the file named in whatever is wrong with it. `hint` goes after a complaint
+ * that it is not JSON, for one that may be cut short.
+ */
+function inFile<T>(file: string, read: () => T, hint = ''): T {
+  try {
+    return read();
+  } catch (error) {
+    const reason = error instanceof SyntaxError ? `not JSON (${error.message})${hint}` : said(error);
+
+    throw new Error(`${file}: ${reason}`, { cause: error });
+  }
+}
+
+/**
  * The walk's taps, swipes and waits, read here rather than in `configWith`, `config.mts` being shared with the browser,
  * which has no file to read. `--user` goes over the file's `"user"`, as a flag typed for one run should over a file
  * kept for every run.
  */
 function dexConfig(): Config {
+  const file = options.config;
+
   return {
-    ...(options.config === undefined ? DEFAULTS : configWith(JSON.parse(readFileSync(options.config, 'utf8')))),
+    ...(file === undefined ? DEFAULTS : inFile(file, () => configWith(JSON.parse(readFileSync(file, 'utf8'))))),
     ...(options.user === undefined ? {} : { user: count('user', options.user, 0) }),
   };
 }
@@ -199,7 +215,7 @@ async function scan() {
     throw new Error(unreadExport(error), { cause: error });
   }
 
-  const snapshot = parseSnapshot(text);
+  const snapshot = inFile(PGSTATS, () => parseSnapshot(text), '; try again once PGSharp has finished writing it');
   const data = await loadGameData(CACHE, options.refresh);
   const rows = rowsOf(snapshot, data);
 
@@ -276,8 +292,7 @@ async function dex(held: Transport, { from, to }: ReturnType<typeof dexRange>, c
   const earlier: Entry[] = existsSync(out)
     ? readFileSync(out, 'utf8')
         .split('\n')
-        .filter(Boolean)
-        .map((line) => JSON.parse(line) as Entry)
+        .flatMap((line, i) => (line ? [inFile(`${out} line ${i + 1}`, () => JSON.parse(line) as Entry)] : []))
     : [];
   const read = new Map<number, Entry>();
 
