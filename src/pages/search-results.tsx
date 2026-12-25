@@ -18,7 +18,7 @@
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Fragment, type TargetedKeyboardEvent, type VNode } from 'preact';
+import { Fragment, type TargetedEvent, type TargetedKeyboardEvent, type VNode } from 'preact';
 
 import { fetchOk, once } from '../core/browser/fetch.js';
 import type { GameData, IVs } from '../core/game-master.mts';
@@ -602,8 +602,8 @@ function GroupCard({
 /**
  * The Group button and the list it opens: the fields to group by, ticked in any order and kept in the list's own, since
  * a group is one card whichever field was picked first. The button names what is picked, so the grouping is on screen
- * while the list is shut. A press outside, focus leaving or Escape shuts it, as the top bar's menus do. While any field
- * is ticked, **No groups** unticks them all.
+ * while the list is shut. A press outside, focus leaving or Escape shuts it, as the top bar's menus do. **(Nothing)**
+ * is ticked while no field is, and ticking it unticks them all.
  */
 function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (group: GroupField[]) => void }) {
   const [open, setOpen] = useState(false);
@@ -613,9 +613,9 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
 
   useDismiss(open, () => setOpen(false), rootRef);
 
-  /** The button pressed goes with the last tick, so the focus moves to the Group button. */
-  function ungroup() {
-    rootRef.current?.querySelector('button')?.focus();
+  /** Pressed while it is ticked already, **(Nothing)** stays so: only ticking a field takes its tick off. */
+  function ungroup(event: TargetedEvent<HTMLInputElement>) {
+    event.currentTarget.checked = true;
     onGroup([]);
   }
 
@@ -633,11 +633,10 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
       </button>
       <fieldset id="groupFields" class="group-fields" hidden={!open}>
         <legend>Group by</legend>
-        {group.length > 0 && (
-          <button type="button" class="ghost" onClick={ungroup}>
-            No groups
-          </button>
-        )}
+        <label>
+          <input type="checkbox" checked={group.length === 0} onChange={ungroup} />
+          (Nothing)
+        </label>
         {GROUP_FIELDS.map(({ id, label }) => (
           <label key={id}>
             <input
