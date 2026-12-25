@@ -1680,10 +1680,12 @@ body[data-page='search'] {
     max-width: calc(100vw - 48px);
   }
 
+  /* No wider than the sort it hangs from the end of, which a zoomed page can leave less room than the list takes. */
+
   .sort-orders {
     right: 0;
     left: auto;
-    min-width: 13em;
+    min-width: min(13em, 100%);
   }
 
   .group-fields[hidden],
@@ -2457,6 +2459,22 @@ body[data-page='search'] {
     .suggestions li[role='option'] {
       padding: 11px 12px;
       font-size: 15px;
+    }
+  }
+
+  /**
+   * A phone at 200% page zoom. A Pokémon's detail has no room there for a value beside its label, least of all for the
+   * IV bars, so the label goes above it.
+   */
+
+  @media (width <= 280px) {
+    .mon-detail dl {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+    }
+
+    .mon-detail dd + dt {
+      margin-top: 10px;
     }
   }
 
