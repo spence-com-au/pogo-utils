@@ -10,11 +10,13 @@
  */
 
 import { type Image } from '../../../core/png.mts';
+import { said } from '../../../errors.ts';
 import { type Size } from '../layout.mts';
 import { decodeArgs, RECORD_LIMIT_S, recordCommand } from '../record-command.mts';
 import { type Feed } from '../screen.mts';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { type Readable } from 'node:stream';
+import { promisify } from 'node:util';
 
 /** A process writing H.264 to its stdout, and why it stopped to its stderr. */
 export type Recording = ChildProcess & { stdout: Readable; stderr: Readable };
@@ -30,6 +32,15 @@ export function screenrecord(serial: string | undefined, size: Size, seconds = R
   return spawn('adb', adbArgs(serial, 'shell', ...recordCommand(size, seconds)), {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+}
+
+/** Refuses a computer `ffmpeg` cannot be run on, so that a run says so before it downloads or changes anything. */
+export async function ffmpegReady(): Promise<void> {
+  try {
+    await promisify(execFile)('ffmpeg', ['-version']);
+  } catch (error) {
+    throw new Error(`could not run ffmpeg (${said(error)}); install it and put ffmpeg on PATH`, { cause: error });
+  }
 }
 
 /** Each frame of an H.264 stream as `ffmpeg` decodes it with `decodeArgs`, ending with the stream. */

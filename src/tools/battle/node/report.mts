@@ -96,7 +96,18 @@ export function panel(fight: Fight | undefined, width: number): string {
 
   const name = ({ species, cp, hp, shields }: Side) => {
     const percent = hp === null ? '  ?' : `${Math.round(hp * 100)}`.padStart(3);
-    const strength = `${percent}% │ ${'●'.repeat(shields)}${'○'.repeat(2 - shields)} │ CP ${`${cp ?? '?'}`.padStart(4)}`;
+    const strengths = [
+      `${percent}%`,
+      '●'.repeat(shields) + '○'.repeat(2 - shields),
+      `CP ${`${cp ?? '?'}`.padStart(4)}`,
+    ];
+
+    // Left out whole from the last where the column is too narrow for them all: cut short, `97%` would read as `7%`.
+    while (strengths.length > 0 && strengths.join(' │ ').length > column) {
+      strengths.pop();
+    }
+
+    const strength = strengths.join(' │ ');
 
     return (fit(species ?? '?', column - strength.length - 1) + ' ' + strength).slice(-column);
   };
@@ -164,9 +175,9 @@ const faded = (line: string) => `\x1b[2m${line}\x1b[22m`;
 const HANGING = '  ';
 
 /**
- * `line`, and after it `why` drawn faint, as rows `width` wide, padded out to it where `pad`: wrapped at spaces, so a
- * reason too long for its column carries on below rather than losing its end, and a word longer than the row is cut.
- * Laid out before anything is drawn faint, so each row's width counts only what shows.
+ * `line`, and after it `why` drawn faint, as rows `width` wide, padded out to it where `pad`: wrapped at spaces, so
+ * what is too long for its row carries on below rather than losing its end, as does a word longer than a row, such as
+ * an address. Laid out before anything is drawn faint, so each row's width counts only what shows.
  */
 function told(line: string, why: string | undefined, width: number, pad = true): string[] {
   const lineLength = [...line].length;
@@ -192,16 +203,27 @@ function told(line: string, why: string | undefined, width: number, pad = true):
     }
   }
 
-  return rows.map((row, i) => {
-    const start = i === 0 ? '' : HANGING;
-    const room = Math.max(0, width - start.length);
+  // Each row's characters, each faint or not, a word too long for the row it has to itself broken over as many as it
+  // takes.
+  const laid: { char: string; faint: boolean }[][] = [];
 
-    // The row's characters, each faint or not, cut to the room, then drawn a run of either at a time.
-    const shown = row
-      .flatMap(({ text, faint }, j) => [...(j === 0 ? [] : [' ']), ...text].map((char) => ({ char, faint })))
-      .slice(0, room);
+  for (const row of rows) {
+    let chars = row.flatMap(({ text, faint }, j) =>
+      [...(j === 0 ? [] : [' ']), ...text].map((char) => ({ char, faint })),
+    );
+
+    do {
+      const room = Math.max(1, width - (laid.length > 0 ? HANGING.length : 0));
+      laid.push(chars.slice(0, room));
+      chars = chars.slice(room);
+    } while (chars.length > 0);
+  }
+
+  return laid.map((shown, i) => {
+    const start = i === 0 ? '' : HANGING;
     let drawn = start;
 
+    // Drawn a run of faint characters, or of the others, at a time.
     for (let from = 0; from < shown.length;) {
       const faint = shown[from]?.faint;
       let to = from;
@@ -219,7 +241,7 @@ function told(line: string, why: string | undefined, width: number, pad = true):
       from = to;
     }
 
-    return drawn + (pad ? ' '.repeat(room - shown.length) : '');
+    return drawn + (pad ? ' '.repeat(Math.max(0, width - start.length - shown.length)) : '');
   });
 }
 
@@ -235,9 +257,10 @@ function last(lines: readonly string[], rows: number, blank: string): string[] {
  * `frame` down the left edge, where the terminal draws `pictures` and is wide enough for it, then how the run
  * stands at the top, then a table of the two sides, ours at the left and theirs at the right, of the panel above and
  * what each side did below it, then the run's own events at the foot. What is outside the table is drawn faint, as
- * less to watch. Redrawn as anything changes, or the terminal is resized, but no more than every `DRAW_MS`; every line
- * is cut to the terminal's width, as one wrapped would push the rest down. `done` gives the terminal back and writes
- * the last screen into it, so a run that stopped can still be read once it has.
+ * less to watch. Redrawn as anything changes, or the terminal is resized, but no more than every `DRAW_MS`; no line is
+ * wider than the terminal, as one it wrapped itself would push the rest down, so an event is wrapped within its part
+ * and anything else is cut. `done` gives the terminal back and writes the last screen into it, so a run that stopped
+ * can still be read once it has.
  */
 export function live(
   stream: NodeJS.WriteStream,
@@ -266,8 +289,8 @@ export function live(
     return image && taken > 0 && columns - taken >= TABLE_MIN ? { image, taken } : undefined;
   };
 
-  // The screen's `rows` lines, `width` wide, each cut to the width and faint where it is outside the table, of a run
-  // still going on or `over`.
+  // The screen's `rows` lines, `width` wide at most, each faint where it is outside the table, of a run still going on
+  // or `over`.
   const screen = (rows: number, width: number, over = false) => {
     const cut = (line: string) => [...line].slice(0, width).join('');
 
@@ -296,6 +319,9 @@ export function live(
       );
     }
 
+    // Only the events that can show, each taking a row at least.
+    const foot = runs.slice(-RUN_ROWS).flatMap((line) => told(line, undefined, width, false).map(faded));
+
     return [
       faded(cut(summary(latest, over))),
       '',
@@ -305,7 +331,7 @@ export function live(
       ...last(done, logged, beside('', '', width)),
       rule(width, '┴'),
       '',
-      ...last(runs, RUN_ROWS, '').map((line) => (line ? faded(cut(line)) : line)),
+      ...last(foot, RUN_ROWS, ''),
     ].slice(0, rows);
   };
 

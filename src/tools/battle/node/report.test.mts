@@ -44,7 +44,20 @@ test('gives the name what a narrower terminal leaves, and the bar what it can', 
     'Cha  74% │ ●○ │ CP 2495 │ Mag  50% │ ●● │ CP 1826',
     '◓◓○ ██████████████░░░░░ │ ◓◓◓ ██████████░░░░░░░░░',
   ]);
-  expect(panel(FIGHT, 20).split('\n').slice(0, 2)).toEqual([' CP 2495 │  CP 1826', '◓◓○ ███░ │ ◓◓◓ ██░░']);
+  expect(panel(FIGHT, 38).split('\n').slice(0, 2)).toEqual([
+    'Chariza  74% │ ●○ │ Magmar   50% │ ●●',
+    '◓◓○ ██████████░░░ │ ◓◓◓ ███████░░░░░░',
+  ]);
+  expect(panel(FIGHT, 20).split('\n').slice(0, 2)).toEqual(['Cha  74% │ Mag  50%', '◓◓○ ███░ │ ◓◓◓ ██░░']);
+});
+
+// Whole or not at all, at every width.
+test('never cuts a side’s HP short, however narrow the terminal', () => {
+  for (let width = 0; width <= 80; width++) {
+    const [ours = ''] = (panel(FIGHT, width).split('\n')[0] ?? '').split(' │ ');
+
+    expect(ours, `${width} wide`).toMatch(width < 11 ? /^\D*$/ : / 74%$/);
+  }
 });
 
 test('marks what has not been read, each thing still in its place', () => {
@@ -298,14 +311,45 @@ test('keeps each line within the width of the terminal, wrapping what a side did
   const unfaded = (line: string) => line.replace('\x1b[2m', '').replace('\x1b[22m', '');
 
   expect(shown().every((line) => [...unfaded(line)].length <= 20)).toBe(true);
-  expect(shown()[3]).toBe(' CP 2495 │  CP 1826');
+  expect(shown()[3]).toBe('Cha  74% │ Mag  50%');
   expect(shown().slice(10, 14)).toEqual([
     '         │ Magmar',
     '         │   threw a',
     '         │   charged',
     '         │   move',
   ]);
-  expect(shown()[16]).toBe(faded('party: Charizard, Gy'));
+  expect(shown().slice(16, 19)).toEqual([faded('party: Charizard,'), faded('  Gyarados,'), faded('  Mamoswine')]);
+});
+
+test('wraps the run’s events at the foot, a word too long for a line among them, and in the last screen left', () => {
+  const { stream, written, shown } = terminal(60, 24);
+  const report = live(stream);
+  const off = 'our charged moves hidden (0.7s), then the minigame for our Dive (7.8s), then the shield prompt (1.2s)';
+
+  Array.from({ length: 7 }, (_, i) => report.event(`tap ${i}`));
+  report.event(`https://example.com/${'a'.repeat(50)}.json: 404 Not Found`);
+  report.event('off the battle for 9.7s', undefined, off);
+  vi.advanceTimersByTime(100);
+
+  const foot = [
+    faded('tap 5'),
+    faded('tap 6'),
+    faded(`https://example.com/${'a'.repeat(40)}`),
+    faded(`  ${'a'.repeat(10)}.json:`),
+    faded('  404 Not Found'),
+    faded('off the battle for 9.7s: our charged moves hidden (0.7s),'),
+    faded('  then the minigame for our Dive (7.8s), then the shield'),
+    faded('  prompt (1.2s)'),
+  ];
+
+  expect(shown()).toHaveLength(24);
+  expect(shown().slice(-8)).toEqual(foot);
+
+  report.done();
+
+  const left = written().split('\x1b[?25h\x1b[?1049l')[1]?.trimEnd().split('\n') ?? [];
+
+  expect(left.slice(-8)).toEqual(foot);
 });
 
 test('keeps the last character of a line that reaches the edge of the terminal, the opponent’s CP ending its line', () => {
@@ -322,15 +366,15 @@ test('keeps the last character of a line that reaches the edge of the terminal, 
 test('keeps the last character of the bottom row, the run’s newest event reaching the edge of the terminal', () => {
   const { stream, shown } = terminal(80, 24);
   const report = live(stream);
-  const party = `party: ${'Charizard, '.repeat(8)}Gyarados`;
+  const edge = 'tap'.padEnd(80, '.');
 
   report.status(STATUS);
   Array.from({ length: 7 }, (_, i) => report.event(`tap ${i}`));
-  report.event(party);
+  report.event(edge);
   vi.advanceTimersByTime(100);
 
   expect(shown()).toHaveLength(24);
-  expect(shown().at(-1)).toBe(faded(party.slice(0, 80)));
+  expect(shown().at(-1)).toBe(faded(edge));
 });
 
 test('draws why a side did something faint after it, carrying on below where it is too long', () => {

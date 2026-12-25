@@ -72,7 +72,7 @@ import { Lost, run, type Clock, type Tally } from '../src/tools/battle/run.mts';
 import { RECORD_LIMIT_S, streamSize } from '../src/tools/battle/record-command.mts';
 import { Screen } from '../src/tools/battle/screen.mts';
 import { putStayOn, readStayOn, stayOnUsb } from '../src/tools/battle/stay-on.mts';
-import { feed, screenrecord } from '../src/tools/battle/node/stream.mts';
+import { feed, ffmpegReady, screenrecord } from '../src/tools/battle/node/stream.mts';
 import { adbCli, adbHeld, usbOnly } from '../src/core/node/adb-cli.mts';
 import { Device } from '../src/core/adb.mts';
 import { touchscreen } from '../src/core/touchscreen.mts';
@@ -159,21 +159,25 @@ const cache: Download = (file, url, decode) => cachedAs(CACHE, file, url, false,
  * vend is read on its card from the day this game master names it. One that cannot be had leaves its form unmatched
  * rather than stopping the run.
  */
-async function silhouettes(data: GameData): Promise<Icon[]> {
+async function silhouettes(data: GameData, warn: (line: string) => void): Promise<Icon[]> {
   const wanted = formIcons(data).size;
   const read = await together({ dir: join(CACHE, 'icons'), what: 'form icons', total: wanted }, (download) =>
     silhouettesFor(data, download),
   );
 
   if (read.size < wanted) {
-    console.error(`${wanted - read.size} of ${wanted} form icons could not be had; those forms go unmatched`);
+    warn(`${wanted - read.size} of ${wanted} form icons could not be had; those forms go unmatched`);
   }
 
   // None at all is every party read against nothing. Where no form even names an icon, it is the listing of the artwork
   // that failed, which `loadGameData` reports and carries on from: `pnpm inventory` loses only its narrowing by
   // artwork.
   if (read.size === 0) {
-    throw new Error('no form icon could be had, so no party could be read');
+    throw new Error(
+      wanted === 0
+        ? "the listing of the game's artwork could not be had, so no party could be read"
+        : 'no form icon could be had, so no party could be read',
+    );
   }
 
   return [...read.values()];
@@ -210,6 +214,7 @@ if (command === 'run') {
 
   await ready(device.check());
   await ready(usbOnly(options.serial));
+  await ready(ffmpegReady());
 
   // OCR in long-lived tesseract.js workers rather than a `tesseract` started for each read, which spent most of its
   // 100ms of CPU loading the model: a worker reads a battle's band for about 30ms. Two, so the banner and the
@@ -231,12 +236,21 @@ if (command === 'run') {
   // Which move is worth the most per energy, out of the game master `pnpm inventory` downloads and caches for a week.
   const data = await ready(loadGameData(CACHE));
 
-  const icons = await ready(silhouettes(data));
+  // What is warned of from here on, told again in the panel: that takes the terminal over too soon after for it to be
+  // read here until the run is over.
+  const warned: string[] = [];
+
+  const warn = (line: string) => {
+    console.error(line);
+    warned.push(line.trim());
+  };
+
+  const icons = await ready(silhouettes(data, warn));
 
   // The type icons are 18 small files, cached beside the form icons.
   const types = await ready(
     together({ dir: join(CACHE, 'types'), what: 'type icons', total: data.types.length }, (download) =>
-      typeIcons(data, download, (line) => console.error(line)),
+      typeIcons(data, download, warn),
     ),
   );
 
@@ -244,8 +258,8 @@ if (command === 'run') {
   // Loaded for `--league` as a fallback that stands until the run taps a card, since `--league` names only the start of
   // the title: `master` taps `Master League: Mega Edition` while that is on, which PvPoke ranks apart from the open
   // league, and the run calls `metaOf` again on the tapped title to replace this.
-  const metaOf = (league: string, warn: (line: string) => void) => loadMeta(cache, data, league, warn);
-  const meta = mode.mode === 'gbl' ? await ready(metaOf(mode.league, (line) => console.error(line))) : null;
+  const metaOf = (league: string, unranked: (line: string) => void) => loadMeta(cache, data, league, unranked);
+  const meta = mode.mode === 'gbl' ? await ready(metaOf(mode.league, warn)) : null;
 
   // A write to a pipe whose reader has gone, as `| head` leaves it, fails as an `error` event. With no listener that is
   // an uncaught exception, which ends the run without putting the setting back. The run plays on unread instead.
@@ -385,6 +399,7 @@ if (command === 'run') {
 
     // Started once the phone has a frame to draw, so the panel's first draw already has the phone beside it.
     await recording.first();
+    warned.forEach((line) => panel?.event(line));
 
     const finished = await run(
       phone,

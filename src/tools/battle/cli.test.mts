@@ -343,6 +343,26 @@ test.each([[['run', '--leader', 'spark', '--league', 'great']], [['record', '--s
   },
 );
 
+test('run refuses a computer with no ffmpeg, before it downloads anything or changes the phone', async () => {
+  const bin = fakeAdb(
+    (dir) =>
+      `echo "$*" >> ${join(dir, 'calls')}\ncase "$*" in get-state) echo device ;; get-devpath) echo usb:1-1 ;; esac\n`,
+  );
+
+  const { code, stderr } = await promisify(execFile)(
+    'node',
+    [SCRIPT, 'run', '--leader', 'spark', '--league', 'great'],
+    { cwd: bin, env: { ...process.env, PATH: `${bin}:${dirname(process.execPath)}` }, timeout: 10_000 },
+  ).then(
+    () => ({ code: 0, stderr: '' }),
+    (error: { code: number; stderr: string }) => error,
+  );
+
+  expect(code).toBe(1);
+  expect(stderr).toBe('could not run ffmpeg (spawn ffmpeg ENOENT); install it and put ffmpeg on PATH\n');
+  expect(readFileSync(join(bin, 'calls'), 'utf8')).not.toMatch(/^shell ./m);
+});
+
 test('refuses a recording with nowhere to go', async () => {
   const { code, stderr } = await battle('record');
 
@@ -356,15 +376,16 @@ test('refuses a recording with nowhere to go', async () => {
  * changes the phone; its icon is a single pixel, which outlines as readily as any. The model is the installed
  * Tesseract's own, the one file that cannot be made up, since `run` holds it to the hash of `tessdata_fast` 4.1.0.
  * With `spoilt` a second form's icon is there and is no picture, which the run warns of before it changes the phone.
+ * With `unlisted` the artwork's listing names nothing, as `loadGameData` goes on where it could not be had.
  */
-function seeded(spoilt: boolean): string {
+function seeded(spoilt: boolean, unlisted: boolean): string {
   const form = (dex: number, pokemonId: string) => ({
     templateId: `V000${dex}_POKEMON_${pokemonId}`,
     data: { pokemonSettings: { pokemonId, stats: {} } },
   });
   const dir = spoilt
     ? reads([form(1, 'BULBASAUR'), form(2, 'IVYSAUR')], ['pm1.icon.png', 'pm2.icon.png'])
-    : reads([form(1, 'BULBASAUR')], ['pm1.icon.png']);
+    : reads([form(1, 'BULBASAUR')], unlisted ? [] : ['pm1.icon.png']);
   const cache = join(dir, '.cache', 'inventory');
   const model = join(cache, 'tessdata');
 
@@ -407,8 +428,8 @@ esac
  * that which changes the phone, taken once the run is over and its directory removed. `waited` is whether the run saw
  * the setting put back before it ended.
  */
-function drive(setting: string, args: string[] = [], { hang = false, spoilt = false } = {}) {
-  const dir = seeded(spoilt);
+function drive(setting: string, args: string[] = [], { hang = false, spoilt = false, unlisted = false } = {}) {
+  const dir = seeded(spoilt, unlisted);
   const bin = join(dir, 'bin');
   const log = join(dir, 'adb.log');
 
@@ -459,6 +480,14 @@ test.each([
   expect(stderr).toContain('screencap: no display');
   expect(stderr, 'the seeded cache was not read, so the run went to the network').not.toContain('Downloading');
   expect(changes).toEqual(['shell svc power stayon usb', `shell settings put global stay_on_while_plugged_in ${back}`]);
+});
+
+test('names the listing of the artwork where it could not be had, before the phone is changed', async () => {
+  const { code, stderr, changes } = await drive('2', [], { unlisted: true }).result;
+
+  expect(code).toBe(1);
+  expect(stderr).toBe("the listing of the game's artwork could not be had, so no party could be read\n");
+  expect(changes).toEqual([]);
 });
 
 test('puts the setting back once where a signal stops the run, and exits as the signal does', async () => {
