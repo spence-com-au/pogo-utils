@@ -4,7 +4,7 @@
 
 import { expect, test } from 'vitest';
 
-import { costumeSpellings, costumeTitle } from './costumes.js';
+import { costumeSpellings, costumeTitle, wornSpellings, wornTitles } from './costumes.js';
 
 test.each([
   // A name that says nothing of the costume.
@@ -37,4 +37,21 @@ test.each([
 ])('%s is shown as %s, and found by both', (name, title) => {
   expect(costumeTitle(name)).toBe(title);
   expect(costumeSpellings(name)).toEqual([title, name]);
+});
+
+test("Pikachu's two costumes called `Gofest 2022` are told apart by what is worn, and found by the name they share", () => {
+  // The flowers are given by a number, which says whether they evolve, and the scarf is a form, which does not.
+  const flowers = { species: 'Pikachu', costume: ['Gofest 2022'], costumeEvolves: false };
+  const scarf = { ...flowers, costumeEvolves: null };
+
+  expect(wornTitles(flowers)).toEqual(['GO Fest 2022 Flowers']);
+  expect(wornTitles(scarf)).toEqual(['GO Fest 2022 Scarf']);
+  expect(wornSpellings(flowers)).toEqual([['GO Fest 2022 Flowers', 'GO Fest 2022', 'Gofest 2022']]);
+
+  // Snorlax wears another by that name, and a Pikachu the export does not settle on one for may be wearing either.
+  expect(wornTitles({ ...flowers, species: 'Snorlax' })).toEqual(['GO Fest 2022']);
+  expect(wornTitles({ ...scarf, costume: ['Gofest 2022', 'Fall 2022'] })).toEqual(['GO Fest 2022', 'Fall 2022']);
+
+  expect(wornTitles({ ...scarf, costume: [] })).toEqual([]);
+  expect([wornTitles({ ...scarf, costume: null }), wornSpellings({ ...scarf, costume: null })]).toEqual([[], null]);
 });

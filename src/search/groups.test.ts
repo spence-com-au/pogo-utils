@@ -281,6 +281,23 @@ test('a costume is headed by its title, and two names with one title are one gro
   expect(named(['species', 'costume'], { species: 'Mewtwo', costume: ['A'] })).toBe('Mewtwo · Armored');
 });
 
+test("Pikachu's two costumes the game master calls one name are a group each, drawn in its own", () => {
+  const flowers: Row = { ...row(1), index: 100, costume: ['Gofest 2022'], costumeEvolves: false };
+  const scarf: Row = { ...flowers, index: 101, costumeEvolves: null };
+  const fields = ['species', 'costume'] as const;
+  const spriteOf = sprites(DATA, {});
+
+  expect(
+    groupsOf([flowers, scarf, { ...scarf, index: 102 }], fields, 'count').map((group) => [
+      card(group),
+      spriteOf(sampleOf(group, fields)),
+    ]),
+  ).toEqual([
+    ['Pikachu · GO Fest 2022 Scarf ×2', `${ICON_BASE}pm25.fGOFEST_2022.icon.png`],
+    ['Pikachu · GO Fest 2022 Flowers ×1', `${ICON_BASE}pm25.cGOFEST_2022_NOEVOLVE.icon.png`],
+  ]);
+});
+
 test('a group stands where its first Pokémon would, and keeps its Pokémon in that order', () => {
   expect(cards(['species'], 'number').slice(0, 4)).toEqual([
     'Venusaur ×1',

@@ -29,7 +29,7 @@ import { type Variant } from '../core/game-master.mts';
 import VENDED_LINES from '../pokemon/lines.json' with { type: 'json' };
 import { contains } from '../pokemon/names.js';
 import { regionOf } from '../pokemon/regions.js';
-import { costumeSpellings } from './costumes.js';
+import { wornSpellings } from './costumes.js';
 import { eventTitle } from './events.js';
 import { type Row } from '../tools/inventory/snapshot.mts';
 import {
@@ -341,8 +341,8 @@ const REGISTRY: readonly Atom[] = [
       example: 'costume(holiday)',
     },
     text,
-    (needle, row) => among(needle, row.costume?.map(costumeSpellings) ?? null),
-    { exact: (needle, row) => among(needle, row.costume?.map(costumeSpellings) ?? null, true) },
+    (needle, row) => among(needle, wornSpellings(row)),
+    { exact: (needle, row) => among(needle, wornSpellings(row), true) },
   ),
 
   /*

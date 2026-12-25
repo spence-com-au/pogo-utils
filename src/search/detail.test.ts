@@ -258,6 +258,12 @@ test('tells a screen reader what the card shows, the marks included', () => {
     'Sparky, Pikachu, GO Fest 2026 Cap Red, CP 764, Favourite',
   );
 
+  // Two of Pikachu's costumes share the game master's name, so the label and the dialog say which this is.
+  const scarf: Row = { ...row(1), costume: ['Gofest 2022'], costumeEvolves: null };
+
+  expect(cardLabel(scarf, [])).toBe('Pikachu, GO Fest 2022 Scarf, CP 764, Favourite');
+  expect(dialog(scarf)['Identity']).toContain('Costume: GO Fest 2022 Scarf');
+
   // Neither a species the game data does not know nor a costume it cannot settle on is guessed at.
   expect(cardLabel({ ...row(1), nickname: 'Sparky', species: null }, [])).toBe('Sparky, CP 764, Favourite');
   expect(cardLabel({ ...row(1), costume: ['Jan 2020', 'Party Hat'] }, [])).toBe('Pikachu, CP 764, Favourite');
