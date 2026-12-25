@@ -25,20 +25,33 @@ export type Download = <T>(file: string, url: string, decode: (bytes: Uint8Array
 /**
  * The game's own icon for each type, which the minigame's bubbles and the HUD's type icons are told by. A type whose
  * icon cannot be had is swiped at in rows, as before the bubbles were aimed at, and its icon in the HUD is read as no
- * type.
+ * type, which is said to `warn` once for them all: they come from one host and so mostly fail together, and the Battle
+ * tab shows only the latest few lines.
  */
-export async function typeIcons(data: GameData, download: Download): Promise<Record<string, Image>> {
+export async function typeIcons(
+  data: GameData,
+  download: Download,
+  warn: (line: string) => void,
+): Promise<Record<string, Image>> {
+  const missing: { type: string; why: string }[] = [];
+
   const read = await Promise.all(
     data.types.map(async (type) => {
       try {
         return [[type, await download(typeIconFile(type), typeIcon(type), decodePng)] as const];
       } catch (error) {
-        console.error(`  ${said(error)}; ${type} is read as no type`);
+        missing.push({ type, why: said(error) });
 
         return [];
       }
     }),
   );
+
+  if (missing[0]) {
+    const types = missing.length === data.types.length ? '' : ` for ${missing.map(({ type }) => type).join(', ')}`;
+
+    warn(`  Could not load the type icons${types}, so bubbles are swiped at in rows: ${missing[0].why}`);
+  }
 
   return Object.fromEntries(read.flat());
 }

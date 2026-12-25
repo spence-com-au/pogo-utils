@@ -52,7 +52,7 @@ test('a silhouette packed for another grid is refused rather than laid over the 
 });
 
 test('each type is read off its icon, and one whose icon cannot be had is left out and said why', async () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const warn = vi.fn();
 
   const download: Download = async (file, url, decode) => {
     if (file.includes('FAIRY')) {
@@ -62,11 +62,23 @@ test('each type is read off its icon, and one whose icon cannot be had is left o
     return decode(readFileSync(new URL(`fixtures/types/${file}`, import.meta.url)));
   };
 
-  const icons = await typeIcons(DATA, download);
+  const icons = await typeIcons(DATA, download, warn);
 
   expect(Object.keys(icons).sort()).toStrictEqual(DATA.types.filter((type) => type !== 'Fairy').sort());
   expect(icons.Water?.width).toBeGreaterThan(0);
-  expect(console.error).toHaveBeenCalledWith(expect.stringContaining('FAIRY.png: 404 Not Found'));
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    expect.stringMatching(/^ {2}Could not load the type icons for Fairy, .*FAIRY\.png: 404 Not Found$/),
+  );
+});
+
+test('type icons that cannot be had are said once for them all', async () => {
+  const warn = vi.fn();
+  const download: Download = (_file, url) => Promise.reject(new Error(`${url}: Failed to fetch`));
+
+  expect(await typeIcons(DATA, download, warn)).toStrictEqual({});
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    expect.stringMatching(/^ {2}Could not load the type icons, .*: Failed to fetch$/),
+  );
 });
 
 // Two batches and a part, each batch's downloads finishing in the reverse of their order, so that a result in
