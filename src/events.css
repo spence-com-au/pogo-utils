@@ -808,7 +808,7 @@ body[data-page='events'] {
     padding: 2px 8px;
   }
 
-  .card h2 {
+  .card h3 {
     margin: 0;
     font-size: 15px;
     line-height: 1.3;

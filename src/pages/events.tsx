@@ -885,7 +885,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
         <div class="body">
           <span class="badge">{ev.heading || ev.eventType}</span>
-          <h2>{ev.name}</h2>
+          <h3>{ev.name}</h3>
           <p class="when">{timeRange(ev, now)}</p>
 
           {/*
