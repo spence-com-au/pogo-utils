@@ -253,11 +253,13 @@ footer a {
  * A contrast theme, such as Windows has, replaces the page's colours and drops its shadows, which is all that marks a
  * pressed button or a chosen tab or row, so those take the theme's own highlight. `#root` is what outranks the pages'
  * own rules for them, scoped to their page as those are. What is inside one takes its colour, as opting out of the
- * theme's colours would otherwise leave each word in the site's.
+ * theme's colours would otherwise leave each word in the site's. Chrome's highlight is see-through, as
+ * `rgba(0, 230, 255, 0.8)`, so it goes over the page's own colour, without which the Pokédex's grid would show behind
+ * its open tab.
  */
 @media (forced-colors: active) {
   #root :is([aria-pressed='true'], [aria-selected='true']) {
-    background: Highlight;
+    background: linear-gradient(Highlight, Highlight) Canvas;
     color: HighlightText;
     forced-color-adjust: none;
   }
