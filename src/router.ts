@@ -125,8 +125,9 @@ export const isOpened = () => (history.state as { opened?: unknown } | null)?.op
 
 /**
  * Writes a page's own state into the address bar without navigating. `replaceState` rather than assigning
- * `location.hash`, so typing in a filter does not fill the Back button with every keystroke. It also fires no
- * `hashchange`, which stops the shell reading back a fragment it has just written and re-rendering the page.
+ * `location.hash`, so typing in a filter does not fill the Back button with every keystroke; `pushQuery` is for the one
+ * press that is worth an entry. It also fires no `hashchange`, which stops the shell reading back a fragment it has
+ * just written and re-rendering the page.
  *
  * Written only over the fragment the page goes by. Over one the reader has just gone to, it would take that entry out
  * of the history, and the shell would read this page's address in its place. A page takes in the query it is handed and
@@ -137,6 +138,20 @@ export const isOpened = () => (history.state as { opened?: unknown } | null)?.op
 export function replaceQuery(page: Page, query: string) {
   if (location.hash === known) {
     history.replaceState(history.state, '', toHash(page, query));
+    readFragment();
+  }
+}
+
+/**
+ * `replaceQuery` for one press that puts another query in place of one the reader built, over an entry of its own, so
+ * that Back returns to what was built.
+ *
+ * Added at its new address rather than at the old one for a write to go over, since an entry with the address of the
+ * last is one the shell takes for a new visit.
+ */
+export function pushQuery(page: Page, query: string) {
+  if (location.hash === known) {
+    history.pushState(null, '', toHash(page, query));
     readFragment();
   }
 }

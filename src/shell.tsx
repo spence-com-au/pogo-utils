@@ -46,9 +46,10 @@ const PAGES: Record<Page, () => Promise<{ default: PageComponent }>> = {
  * The route the address bar currently describes.
  *
  * `hashchange` is what moves it, or going to another history entry with the same address. The pages write their own
- * state back with `replaceState`, which fires no such event — deliberately, since a page re-reading a fragment it had
- * just written would be told to adopt the state it is already in, once per keystroke. What is left to this is arrival:
- * a link followed in, a tab clicked, and the Back button, which are the three ways a reader changes page.
+ * state back with `replaceState`, or `pushState` where one press throws a search away, and neither fires such an event
+ * — deliberately, since a page re-reading a fragment it had just written would be told to adopt the state it is already
+ * in, once per keystroke. What is left to this is arrival: a link followed in, a tab clicked, and the Back button,
+ * which are the three ways a reader changes page.
  */
 function useRoute(): Arrival {
   const [route, setRoute] = useState<Arrival>(() => ({ ...fromHash(readFragment()), visit: 0, opened: isOpened() }));
