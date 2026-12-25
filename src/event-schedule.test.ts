@@ -5,8 +5,8 @@ import {
   agendaOf,
   bySoonestEnd,
   DAY_MS,
-  inAgenda,
   layoutTracks,
+  listedIn,
   mergeEvents,
   nextMonthOf,
   overlaps,
@@ -27,6 +27,7 @@ import {
   type ParsedEvent,
   type TrackItem,
 } from './event-schedule.js';
+import { byCodeUnit } from './code-unit.js';
 import { testEveryZone } from './testing/zones.js';
 
 import type { FeedEvent } from './types.js';
@@ -340,35 +341,30 @@ describe('agendaOf', () => {
     expect(days.filter((day) => day !== today).every((day) => day.running.length === 0)).toBe(true);
   });
 
-  /** What the month's count goes by, so it has to agree with the list under it. */
-  test('an event is in the agenda of a month exactly where it is listed there', () => {
+  /** One that ends as a month begins finished the month before. */
+  test('a month lists each event that starts, ends or runs in it', () => {
     const now = at(2026, 9, 21, 12);
     const events = [
       parsed({ eventID: 'open', start: at(2026, 7, 10) }),
       parsed({ eventID: 'opens-later', start: at(2026, 11, 2) }),
       parsed({ eventID: 'closes', end: at(2026, 10, 7) }),
+      parsed({ eventID: 'closes-at-midnight', end: at(2026, 10, 1) }),
       parsed({ eventID: 'season', start: at(2026, 6, 1), end: at(2026, 12, 1) }),
       parsed({ eventID: 'day', start: at(2026, 9, 3, 10), end: at(2026, 9, 3, 11) }),
       parsed({ eventID: 'undated' }),
     ];
 
-    const counted = [7, 8, 9, 10, 11].map((monthOfYear) => {
-      const month = at(2026, monthOfYear, 1);
-      const { allMonth, days } = agendaOf(events, month, now);
-      const drawn = [...allMonth, ...days.flatMap((day) => [...day.entries.map(({ ev }) => ev), ...day.running])];
-      const inMonth = events.filter((ev) => inAgenda(ev, month, now));
+    const months = [7, 8, 9, 10, 11, 12].map((monthOfYear) =>
+      [...listedIn(events, at(2026, monthOfYear, 1), now)].map(({ eventID }) => eventID).sort(byCodeUnit),
+    );
 
-      expect(new Set(drawn)).toEqual(new Set(inMonth));
-
-      return inMonth.map(({ eventID }) => eventID);
-    });
-
-    expect(counted).toEqual([
+    expect(months).toEqual([
       ['open', 'season'],
       ['season'],
-      ['open', 'season', 'day'],
+      ['day', 'open', 'season'],
       ['closes', 'season'],
       ['opens-later', 'season'],
+      [],
     ]);
   });
 });

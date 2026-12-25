@@ -314,43 +314,30 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
   return { allMonth, days: [...byDay.values()].sort((a, b) => a.day.getTime() - b.day.getTime()) };
 }
 
-/**
- * When `agendaOf` lists an event: its window, and today as well where it is running with no end, which its window says
- * nothing of past the day it started.
- */
-function listedOver(ev: ParsedEvent, now: Date): Span[] {
-  const win = windowOf(ev);
+/** The events `agendaOf` lists in `month`, which its count and `nextMonthOf` go by, so neither can disagree with it. */
+export function listedIn(events: readonly ParsedEvent[], month: Date, now: Date) {
+  const { allMonth, days } = agendaOf(events, month, now);
 
-  if (win === null) {
-    return [];
-  }
-
-  const today = startOfDay(now);
-  const openEnded = ev.end === null && statusOf(ev, now).kind === 'active';
-
-  return openEnded ? [win, [today.getTime(), addDays(today, 1).getTime()]] : [win];
-}
-
-/** Whether `agendaOf` lists the event in `month`. */
-export function inAgenda(ev: ParsedEvent, month: Date, now: Date) {
-  const from = new Date(month.getFullYear(), month.getMonth(), 1).getTime();
-  const to = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime();
-
-  return listedOver(ev, now).some((win) => overlaps(win, from, to));
+  return new Set([
+    ...allMonth,
+    ...days.flatMap(({ entries, running }) => [...entries.map(({ ev }) => ev), ...running]),
+  ]);
 }
 
 /** The first month after `month` that `agendaOf` lists any of the events in, or null where there is none. */
 export function nextMonthOf(events: readonly ParsedEvent[], month: Date, now: Date) {
-  const from = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime();
-  const later = events.flatMap((ev) => listedOver(ev, now)).filter(([, end]) => end > from);
+  const after = (from: Date) => new Date(from.getFullYear(), from.getMonth() + 1, 1);
 
-  if (later.length === 0) {
-    return null;
+  // Nothing is listed past the last date of any event but one running with no end, which today lists.
+  const last = Math.max(Number(now), ...events.map(({ start, end }) => Number(end ?? start)));
+
+  for (let next = after(month); next.getTime() <= last; next = after(next)) {
+    if (listedIn(events, next, now).size > 0) {
+      return next;
+    }
   }
 
-  const first = new Date(Math.max(from, Math.min(...later.map(([start]) => start))));
-
-  return new Date(first.getFullYear(), first.getMonth(), 1);
+  return null;
 }
 
 /**
