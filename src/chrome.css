@@ -64,6 +64,25 @@ footer a {
 }
 
 /**
+ * What the shell says while a page's code is on its way, lined up with the banner that can be above it, and 22px in on
+ * the Map, which sets no content width. It waits a moment before it shows, so a page that is ready within one never
+ * flashes it. In the text's colour, since the muted grey is hard to read on the Pokédex's sky.
+ */
+
+.status.loading {
+  margin: 0;
+  padding: 20px max(22px, calc((100% - var(--content-w, 100%)) / 2 + 22px));
+  color: var(--text);
+  animation: appear 0s 300ms backwards;
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+/**
  * The banner over a page still being built, and what stands in for one whose code did not load. Here rather than in a
  * page's sheet because the shell draws them, on whichever page it is. The second brings a ground of its own to be read
  * on, since the page's can be any colour.
