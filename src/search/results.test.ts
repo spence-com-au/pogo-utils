@@ -249,6 +249,16 @@ test('a Pokémon is drawn in its own form, costume and colouring, else as its sp
   expect(spriteOf({ ...pikachu, dex: 104, species: 'Cubone', costume: ['Fall 2023'], shiny: true })).toBe(
     `${ICON_BASE}pm104.cFALL_2023.s.icon.png`,
   );
+
+  // Two of Pikachu's costumes have one name: the flowers, which the export gives by number, and the scarf, by its form.
+  const gofest: Row = { ...pikachu, costume: ['Gofest 2022'] };
+  const flowers: Row = { ...gofest, costumeEvolves: false };
+
+  expect(spriteOf(flowers)).toBe(`${ICON_BASE}pm25.cGOFEST_2022_NOEVOLVE.icon.png`);
+  expect(spriteOf({ ...flowers, shiny: true })).toBe(`${ICON_BASE}pm25.cGOFEST_2022_NOEVOLVE.s.icon.png`);
+  expect(spriteOf(gofest)).toBe(`${ICON_BASE}pm25.fGOFEST_2022.icon.png`);
+  expect(spriteOf({ ...gofest, shiny: true })).toBe(`${ICON_BASE}pm25.fGOFEST_2022.s.icon.png`);
+
   expect(spriteOf({ ...pikachu, form: 'Nowhere' })).toBe(`${ICON_BASE}pm25.icon.png`);
   expect(spriteOf(byName('Unknown'))).toBeNull();
 
