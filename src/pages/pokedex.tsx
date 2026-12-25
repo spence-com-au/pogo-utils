@@ -120,7 +120,8 @@ const YesNo = ({ value, yes, no }: { value: boolean; yes: string; no: string }) 
  * The forms table, which only a species that has forms gets. The `Yours` column is drawn only once a read off the
  * phone has landed — `owned` is null until then — so a reader who has not connected one sees the table the page has
  * always shown rather than a column of dashes reading as "you own none of these". A form an owned one could not be told
- * apart from is a `?` for the same reason.
+ * apart from is a `?` for the same reason. The column is beside the names, so it is in view on a phone, where the table
+ * scrolls sideways.
  */
 function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) {
   return (
@@ -130,7 +131,7 @@ function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) 
         <table>
           <thead>
             <tr>
-              {['Form', 'In GO', 'Shiny', 'Wild', ...(owned ? ['Yours'] : [])].map((title) => (
+              {['Form', ...(owned ? ['Yours'] : []), 'In GO', 'Shiny', 'Wild'].map((title) => (
                 <th key={title} scope="col">
                   {title}
                 </th>
@@ -141,15 +142,6 @@ function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) 
             {entry.variants.map(({ name, pokemon }) => (
               <tr key={name} class={pokemon.released ? undefined : 'unreleased'}>
                 <th scope="row">{name}</th>
-                <td>
-                  <YesNo value={pokemon.released} yes="released" no="not released" />
-                </td>
-                <td>
-                  <YesNo value={pokemon.released && pokemon.shinyEligible} yes="shiny available" no="no shiny" />
-                </td>
-                <td>
-                  <YesNo value={pokemon.released && pokemon.spawns} yes="spawns in the wild" no="does not spawn" />
-                </td>
                 {owned && (
                   <td>
                     {owned.get(name) === 'unsure' ? (
@@ -159,6 +151,15 @@ function Variants({ entry, owned }: { entry: Entry; owned: OwnedForms | null }) 
                     )}
                   </td>
                 )}
+                <td>
+                  <YesNo value={pokemon.released} yes="released" no="not released" />
+                </td>
+                <td>
+                  <YesNo value={pokemon.released && pokemon.shinyEligible} yes="shiny available" no="no shiny" />
+                </td>
+                <td>
+                  <YesNo value={pokemon.released && pokemon.spawns} yes="spawns in the wild" no="does not spawn" />
+                </td>
               </tr>
             ))}
           </tbody>
