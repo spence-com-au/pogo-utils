@@ -186,15 +186,19 @@ footer a {
  * The accent is spent on the buttons in the panes, which are the things on a page that *do* something. An accent fill
  * here put the loudest mark on the page on a control that only changes what is on show, and it read as an action beside
  * the ones that are.
+ *
+ * It wraps where its words do not fit, as on a phone at 200% page zoom, and the corners are half the height of one row,
+ * so a second does not turn the track into an oval.
  */
 
 .panes {
   display: flex;
+  flex-wrap: wrap;
   align-self: start;
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 21px;
 }
 
 .pane-tab {

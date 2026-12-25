@@ -24,6 +24,8 @@
 }
 
 .topnav {
+  /* What the tabs' names are laid out in once hidden, below, so that they scroll with it and do not widen the page. */
+  position: relative;
   display: flex;
   flex: 1;
   align-items: stretch;
