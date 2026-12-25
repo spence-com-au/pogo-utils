@@ -24,6 +24,7 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+import { useCopy } from '../copy.js';
 import { usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { replaceQuery } from '../router.js';
@@ -52,7 +53,7 @@ import { ticked } from '../ticked.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
 import { FiltersPanel, SavingDialog, useFilters } from './search-filters.js';
 import { SearchHelp } from './search-help.js';
-import { useCopy, useExport, useHeld } from './search-hooks.js';
+import { useExport, useHeld } from './search-hooks.js';
 import { Results } from './search-results.js';
 import { useTypeahead } from './search-typeahead.js';
 
@@ -582,7 +583,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               {!editing && rawError === null ? query : ''}
             </code>
             {/*
-             * The node *Copy*'s clipboard fallback selects from, hidden. Holds `query` whatever the box is showing.
+             * The node *Copy*'s clipboard fallback selects from, hidden. Holds `query` whatever the box is showing, so
+             * the reader copies the string the game reads rather than their own brackets.
              * `aria-hidden` stops the screen reader naming it a second time — the live region above says it already.
              */}
             <code ref={copying.ref} class="sr" aria-hidden="true">

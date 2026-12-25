@@ -50,11 +50,12 @@ import {
 } from '../event-store.js';
 import { fetchOrCached } from '../core/fetch-ok.mts';
 import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
-import { ENTRIES_BY_EVENT, CALENDAR_FEED } from '../generated.js';
+import { ENTRIES_BY_EVENT } from '../generated.js';
 import { useKept } from '../kept.js';
 import { replaceQuery, toHash } from '../router.js';
 
 import type { RouteIndex } from '../types.js';
+import { Subscribe } from './events-subscribe.js';
 
 /**
  * How often to recompute the relative labels against the wall clock, and — every `REFETCH_EVERY` ticks — pull the feed
@@ -325,6 +326,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
   const toolbarRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const subscribeRef = useRef<HTMLDialogElement>(null);
   const missedRef = useRef<HTMLParagraphElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
 
@@ -1532,9 +1534,15 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           <a href="https://github.com/bigfoott/ScrapedDuck" target="_blank" rel="noopener">
             ScrapedDuck
           </a>
-          , plus some of our own. Times are in your timezone. <a href={CALENDAR_FEED}>Subscribe in your calendar</a>.
+          , plus some of our own. Times are in your timezone.{' '}
+          <button type="button" aria-haspopup="dialog" onClick={() => subscribeRef.current?.showModal()}>
+            Subscribe in your calendar
+          </button>
+          .
         </p>
       </footer>
+
+      <Subscribe dialogRef={subscribeRef} />
     </>
   );
 }
