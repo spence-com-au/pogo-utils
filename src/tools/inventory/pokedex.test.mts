@@ -296,19 +296,10 @@ test('a light line across the margin leaves the form row whole', async () => {
 const STAR = { top: 818, width: 128, height: 110 };
 const TIMER = { top: 438, width: 305, height: 102 };
 
-/**
- * A row PGSharp covers one end of is still one row. A walk's scrolled capture of Furfrou had the star beside its second
- * row and the timer over the top of its first, and read 12 tiles for the 10 drawn. It is not kept, so what covers each
- * row here is drawn on: copied from `furfrou-0`, without the backdrop round it, to `to` down the capture.
- */
-test.each([
-  ["the star beside Furfrou's second row", STAR, 'furfrou-0', 1648, 10],
-  ["the timer over Unown's first", TIMER, 'unown-band-0', 480, 28],
-])('%s leaves the form rows as they were', async (_, { top, width, height }, name, to, count) => {
-  const { image, lines: found } = await read(name);
-  const { from, to: foot } = formBand(image, found);
+/** `image` with one of those drawn on it, copied from `furfrou-0` without the backdrop round it, to `to` down it. */
+function covered(image: Image, { top, width, height }: typeof STAR, to: number): Image {
   const drawn = crop(capture('furfrou-0'), 0, top, width, height);
-  const covered = { ...image, data: Uint8Array.from(image.data) };
+  const data = Uint8Array.from(image.data);
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -316,15 +307,49 @@ test.each([
 
       // The backdrop is the one thing here so much bluer than it is red.
       if (b - r <= 45) {
-        covered.data.set([r, g, b], ((to + y) * image.width + x) * 4);
+        data.set([r, g, b], ((to + y) * image.width + x) * 4);
       }
     }
   }
 
+  return { ...image, data };
+}
+
+/**
+ * A row PGSharp covers one end of is still one row. A walk's scrolled capture of Furfrou had the star beside its second
+ * row and the timer over the top of its first, and read 12 tiles for the 10 drawn. It is not kept, so what covers each
+ * row here is drawn on.
+ */
+test.each([
+  ["the star beside Furfrou's second row", STAR, 'furfrou-0', 1648, 10],
+  ["the timer over Unown's first", TIMER, 'unown-band-0', 480, 28],
+])('%s leaves the form rows as they were', async (_, panel, name, to, count) => {
+  const { image, lines: found } = await read(name);
+  const { from, to: foot } = formBand(image, found);
   const rows = (shot: Image) => formsOn(shot, from, foot).map(({ box, look }) => [look, box.top, box.height]);
 
   expect(rows(image)).toHaveLength(count);
-  expect(rows(covered)).toStrictEqual(rows(image));
+  expect(rows(covered(image, panel, to))).toStrictEqual(rows(image));
+});
+
+/**
+ * The tile showing is known with the star over the left of its frame, in the form row and in the CAUGHT tab alike. The
+ * walk taps a form and looks for the frame, so one missed there goes down as not registered. No capture kept has the
+ * star beside either, so it is drawn on here too.
+ */
+test('the star beside the tile showing leaves it the one showing', async () => {
+  const furfrou = await read('furfrou-0');
+  const { from, to } = formBand(furfrou.image, furfrou.lines);
+  const showing = formsOn(covered(furfrou.image, STAR, 1396), from, to).flatMap((t, i) => (t.selected ? [i] : []));
+
+  expect(showing).toStrictEqual([0]);
+
+  const bulbasaur = await read('bulbasaur-1');
+  const caught = caughtOn(bulbasaur.image, bulbasaur.lines, false);
+  const own = caught.find((c) => c.category === null) ?? expect.unreachable('bulbasaur-1 draws its own tile');
+  const starred = covered(bulbasaur.image, STAR, Math.round(own.box.top + own.box.height / 2) - 55);
+
+  expect(caught.filter(({ box }) => framed(starred, box)).map((c) => c.category)).toStrictEqual([null]);
 });
 
 /** The genders an entry draws, as the walk reads them, or with the `ALERT` label unread. */

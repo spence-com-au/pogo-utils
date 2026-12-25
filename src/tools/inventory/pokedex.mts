@@ -824,17 +824,25 @@ export function formsOn(image: Image, from: number, to: number): FormTile[] {
 
 /**
  * Whether a tile wears the white frame of what is showing, a form or a category of the CAUGHT tab, down the middle of
- * its left edge. Looked for a few pixels either side of the edge, since a CAUGHT tile is placed by its column rather
- * than found: the frame round SHINY on `ekans-shiny-0.png` runs from 4 pixels outside its box to 1 inside.
+ * its left edge or its right: PGSharp's star button covers the left one of a tile in the first column beside it.
+ *
+ * Looked for a few pixels either side of the edge, since a CAUGHT tile is placed by its column rather than found: the
+ * frame round SHINY on `ekans-shiny-0.png` runs from 4 pixels outside its box to 1 inside. On the right it is looked
+ * for twice as far in, since a form's box is found a step at a time and ends past its tile: the frame round Furfrou's
+ * first on `furfrou-0.png` is 6 to 11 pixels inside.
  */
 export const framed = (image: Image, box: Box) => {
   const reach = Math.round(image.width * 0.004);
+  const right = box.left + box.width;
 
-  return Array.from({ length: reach * 2 + 1 }, (_, i) => box.left - reach + i).some((x) =>
-    Array.from({ length: 8 }, (_, i) => rgb(image, x, box.top + box.height * (0.3 + i * 0.05))).every(
-      (p) => Math.min(...p) >= 215,
-    ),
-  );
+  const within = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => from + i).some((x) =>
+      Array.from({ length: 8 }, (_, i) => rgb(image, x, box.top + box.height * (0.3 + i * 0.05))).every(
+        (p) => Math.min(...p) >= 215,
+      ),
+    );
+
+  return within(box.left - reach, box.left + reach) || within(right - reach * 2, right + reach);
 };
 
 /**
