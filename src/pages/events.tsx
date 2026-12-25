@@ -22,6 +22,7 @@ import {
   bySoonestEnd,
   DAY_MS,
   layoutTracks,
+  nextMonthOf,
   overlaps,
   relative,
   startOfDay,
@@ -1019,6 +1020,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const draws = (ev: ParsedEvent) => overlaps(windowOf(ev), month.getTime(), next.getTime());
     const inMonth = visible.filter(draws).length;
 
+    // A search, or a filter for new events, can empty a month that has events, so an empty one says that nothing
+    // matches and leads to the next month where something does.
+    const narrowed = search.trim() !== '' || filteringNew;
+    const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month) : null;
+    const none = inMonth === 0 ? 'No match this month.' : 'No match today.';
+
     /**
      * How many of the days come before today, which are the first that many since the days run in order. Counted in the
      * month holding today alone: a month already over is nothing but earlier days, and folding the lot would leave only
@@ -1122,13 +1129,31 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                     {entries.map((entry) => renderRow(entry.ev, when(entry)))}
                     {running.length > 0 && <h3 class="agenda-sub">On now</h3>}
                     {running.map((ev) => renderRow(ev, until(ev)))}
-                    {entries.length + running.length === 0 && <p class="agenda-none">Nothing starts or ends today.</p>}
+                    {entries.length + running.length === 0 && (
+                      <p class="agenda-none">{narrowed ? none : 'Nothing starts or ends today.'}</p>
+                    )}
                   </div>
                 </section>
               );
             })}
 
-            {days.length + allMonth.length === 0 && <p class="agenda-none">No events this month.</p>}
+            {days.length + allMonth.length === 0 && (
+              <p class="agenda-none">{narrowed ? none : 'No events this month.'}</p>
+            )}
+
+            {nextMatch !== null && (
+              <button
+                type="button"
+                class="navbtn agenda-match"
+                onClick={() => {
+                  // The button goes with the month, so the focus goes to Today, which leads back.
+                  keepFocus('.calbar .navbtn');
+                  showMonth(nextMatch.getFullYear() * 12 + nextMatch.getMonth());
+                }}
+              >
+                Next match: {(nextMatch.getFullYear() === year ? monthNameFmt : monthFmt).format(nextMatch)}
+              </button>
+            )}
 
             <button
               type="button"
@@ -1493,7 +1518,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           )}
         </p>
 
-        {!unloaded && drawn.body}
+        {/* Nothing until a load has landed, as the calendar would say of today that nothing starts or ends. */}
+        {generation > 0 && drawn.body}
       </main>
 
       <footer>
