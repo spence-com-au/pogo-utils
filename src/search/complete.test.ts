@@ -879,6 +879,14 @@ test('with no export open, an atom is offered what the game master has of what t
   expect(possibleAt('!species(pikachu) & costume(|')).toContain('Fall 2019');
   expect(possibleAt('!species(pikachu) & costume(|')).not.toContain('GO Fest 2026 Cap Red');
 
+  // A costume drawn on one form of a species is that form's alone.
+  const icon = 'pm77.fGALARIAN.cGOFEST_2021_NOEVOLVE.icon.png';
+  const worn = { dex: 77, name: 'Gofest 2021', form: 'Galarian', icon, shiny: null, evolves: false };
+  const dressed = (form: string) => possible({ ...DATA, costumeIcons: [worn] }, read(`ponyta & ${form}`).tree).costume;
+
+  expect(dressed('form(galarian)')).toEqual(['GO Fest 2021']);
+  expect(dressed('!form(galarian)')).toEqual([]);
+
   // What the game master cannot answer narrows nothing: a term, a name no species starts, a mark, and a comma.
   const every = possible(DATA).costume;
 

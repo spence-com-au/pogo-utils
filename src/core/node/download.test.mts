@@ -1289,6 +1289,39 @@ test('a form takes the shiny the listing names beside its artwork, and none wher
   ]);
 });
 
+test('a costume drawn on a form, or spelt in other capitals than its shiny, is found as its files are named', async () => {
+  const listing = {
+    tree: [
+      'pm77.fGALARIAN.cGOFEST_2021_NOEVOLVE.icon.png',
+      'pm77.fGALARIAN.cGOFEST_2021_NOEVOLVE.s.icon.png',
+      'pm77.fGALARIAN.icon.png',
+      'pm133.cMAY_2023.g2.icon.png',
+      'pm133.cMAY_2023.s.icon.png',
+      'pm133.cMay_2023.icon.png',
+    ].map((path) => ({ path })),
+  };
+
+  const { costumeIcons } = await load([PLAYER_LEVEL], { listing });
+
+  expect(costumeIcons).toStrictEqual([
+    {
+      dex: 77,
+      name: 'Gofest 2021',
+      form: 'Galarian',
+      icon: 'pm77.fGALARIAN.cGOFEST_2021_NOEVOLVE.icon.png',
+      shiny: 'pm77.fGALARIAN.cGOFEST_2021_NOEVOLVE.s.icon.png',
+      evolves: false,
+    },
+    {
+      dex: 133,
+      name: 'May 2023',
+      icon: 'pm133.cMay_2023.icon.png',
+      shiny: 'pm133.cMAY_2023.s.icon.png',
+      evolves: true,
+    },
+  ]);
+});
+
 /**
  * The `isCostume` forms that have artwork, beside the costumes only the artwork knows (`pm25.cHOLIDAY_2016.icon.png`).
  * A test that reads costumes off a vended game master is reading this function's output from whenever that was vended,
@@ -1411,7 +1444,10 @@ test("a female's render is read off the listing under the ordinary icon's name, 
 
   // The form and the costume keep the ordinary icon, which the battle tool matches the screen against.
   expect(forms.map(({ icon, shiny }) => [icon, shiny])).toStrictEqual([['pm521.icon.png', 'pm521.s.icon.png']]);
-  expect(costumeIcons.map(({ icon }) => icon)).toStrictEqual(['pm25.cHOLIDAY_2016.icon.png']);
+  expect(costumeIcons.map(({ icon }) => icon)).toStrictEqual([
+    'pm25.cHOLIDAY_2016.icon.png',
+    'pm133.cMay_2023.icon.png',
+  ]);
 });
 
 test('the backgrounds listing names its blobs by path, leaving out the directories', () => {

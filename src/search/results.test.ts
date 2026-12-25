@@ -292,6 +292,25 @@ test('the clouds go only over a Gigantamax Pokémon whose picture has none of it
   expect(clouded(marowak)).toBe(false);
 });
 
+test('a costume drawn on each size of a species is drawn on the size wearing it', () => {
+  const costume = (form: string) => ({
+    dex: 710,
+    name: 'Fall 2022',
+    form,
+    icon: `pm710.f${form.toUpperCase()}.cFALL_2022.icon.png`,
+    shiny: null,
+    evolves: true,
+  });
+
+  const spriteOf = sprites({ ...DATA, costumeIcons: [costume('Average'), costume('Super')] }, {});
+  const [first] = ROWS;
+  const drawn = (form: string) =>
+    spriteOf({ ...first, dex: 710, form, costume: ['Fall 2022'], shiny: false, max: null, gender: null } as Row);
+
+  expect(drawn('Average')).toBe(`${ICON_BASE}pm710.fAVERAGE.cFALL_2022.icon.png`);
+  expect(drawn('Super')).toBe(`${ICON_BASE}pm710.fSUPER.cFALL_2022.icon.png`);
+});
+
 test('a female is drawn in her own picture where she has one, and in the shared one where she has not', () => {
   const spriteOf = sprites(DATA, {});
   const [first] = ROWS;
