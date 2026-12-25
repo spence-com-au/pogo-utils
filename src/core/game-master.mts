@@ -197,6 +197,12 @@ export interface CostumeIcon {
   /** `Gofest 2026 Cap Red` for a form, as `Form.form` spells it; `Holiday 2016` for one the game master lacks. */
   name: string;
 
+  /**
+   * The form wearing it, as `Form.form` spells it, where the icon is of one other than the ordinary: `Galarian` for
+   * Ponyta's `pm77.fGALARIAN.cGOFEST_2021_NOEVOLVE.icon.png`, and one of the four sizes for Pumpkaboo's.
+   */
+  form?: string;
+
   icon: string;
   shiny: string | null;
 

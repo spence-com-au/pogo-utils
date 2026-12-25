@@ -778,12 +778,18 @@ export function speciesIconsOf(forms: Form[], index: ReadonlySet<string>): Recor
 
 const shinyOf = (index: ReadonlySet<string>, icon: string) => (index.has(shinyIcon(icon)) ? shinyIcon(icon) : null);
 
+/** The listing's own spelling of each name by the name in lower case, since a few pictures of one look differ in it. */
+const spellings = (index: ReadonlySet<string>) => new Map([...index].map((icon) => [icon.toLowerCase(), icon]));
+
 /**
  * The game master's costumes and the ones only the artwork knows, as `CostumeIcon` describes. `_NOEVOLVE` is a second
  * icon for a costume the game also hands out unable to evolve, which the judge needs to tell `item`, `tradeevolve` and
  * `evolvequest` yes from no: a costume name with both icons has two entries here, one per icon. Form-costumes carry
  * their own `evolutions` on the Form, so their `evolves` is null — the judge reads the form's branches rather than the
  * base's.
+ *
+ * A name is matched and its shiny looked for whatever their capitals: Eevee's of May 2023 is `pm133.cMay_2023.icon.png`
+ * beside `pm133.cMAY_2023.s.icon.png`.
  */
 export function costumeIconsOf(forms: Form[], index: ReadonlySet<string>): CostumeIcon[] {
   const costumed: CostumeIcon[] = forms.flatMap((f) =>
@@ -792,16 +798,19 @@ export function costumeIconsOf(forms: Form[], index: ReadonlySet<string>): Costu
       : [],
   );
 
+  const spelt = spellings(index);
+
   for (const icon of index) {
-    const match = /^pm(\d+)\.c([A-Z0-9_]+?)(_NOEVOLVE)?\.icon\.png$/.exec(icon);
+    const match = /^pm(\d+)(?:\.f([A-Z0-9_]+))?\.c([A-Z0-9_]+?)(_NOEVOLVE)?\.icon\.png$/i.exec(icon);
 
     if (match) {
       costumed.push({
         dex: Number(match[1]),
-        name: titleise(match[2] ?? ''),
+        name: titleise(match[3] ?? ''),
+        ...(match[2] !== undefined && { form: titleise(match[2]) }),
         icon,
-        shiny: shinyOf(index, icon),
-        evolves: match[3] === undefined,
+        shiny: spelt.get(shinyIcon(icon).toLowerCase()) ?? null,
+        evolves: match[4] === undefined,
       });
     }
   }
@@ -831,7 +840,7 @@ export function gigantamaxIconsOf(index: ReadonlySet<string>): GameData['giganta
  */
 export function femaleIconsOf(index: ReadonlySet<string>): GameData['femaleIcons'] {
   const femaleIcons: GameData['femaleIcons'] = {};
-  const spelt = new Map([...index].map((icon) => [icon.toLowerCase(), icon]));
+  const spelt = spellings(index);
 
   for (const icon of index) {
     const ordinary = icon.endsWith('.g2.icon.png') ? spelt.get(icon.replace('.g2.', '.').toLowerCase()) : undefined;
