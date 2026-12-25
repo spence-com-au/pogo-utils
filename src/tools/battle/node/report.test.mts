@@ -97,22 +97,26 @@ test('keeps every line of the panel before a battle', () => {
   ]);
 });
 
-test('says how the run stands, counting down to its stopping once nothing has been recognised for a second', () => {
+test('says how the run stands, counting down to its giving up once nothing has been recognised for 12s', () => {
   expect(summary(STATUS)).toBe('1 of 3 finished; battle');
   expect(summary({ ...STATUS, count: Infinity, screen: 'party' })).toBe('1 finished; party');
   expect(summary(undefined)).toBe('0 finished; starting');
-  expect(summary({ ...STATUS, screen: 'other', lostIn: 19_500 })).toBe('1 of 3 finished; other');
-  expect(summary({ ...STATUS, screen: 'other', lostIn: 12_300 })).toBe('1 of 3 finished; other, stopping in 13s');
+  expect(summary({ ...STATUS, screen: 'other', lostIn: 12_300 })).toBe('1 of 3 finished; other');
+  expect(summary({ ...STATUS, screen: 'other', lostIn: 7_500 })).toBe(
+    '1 of 3 finished; other; nothing recognised, giving up in 8s',
+  );
 });
 
 test('leaves the run’s own name for the screen out where asked, as a page does', () => {
   expect(summary(STATUS, false, false)).toBe('1 of 3 finished');
-  expect(summary({ ...STATUS, lostIn: 12_300 }, false, false)).toBe('1 of 3 finished, stopping in 13s');
+  expect(summary({ ...STATUS, lostIn: 7_500 }, false, false)).toBe(
+    '1 of 3 finished; nothing recognised, giving up in 8s',
+  );
   expect(summary(undefined, false, false)).toBe('0 finished');
 });
 
 test('says only how many battles a run that is over finished, with no screen and nothing left to stop', () => {
-  expect(summary({ ...STATUS, screen: 'other', lostIn: 12_300 }, true)).toBe('1 of 3 finished');
+  expect(summary({ ...STATUS, screen: 'other', lostIn: 7_500 }, true)).toBe('1 of 3 finished');
   expect(summary({ ...STATUS, count: Infinity }, true)).toBe('1 finished');
   expect(summary(undefined, true)).toBe('0 finished');
 });
@@ -418,7 +422,7 @@ test('gives the terminal back when done, writing the last screen into it a line 
 
   report.status(STATUS);
   report.event('tap shield', 'own');
-  report.status({ ...STATUS, battles: 2, screen: 'other', lostIn: 12_300 });
+  report.status({ ...STATUS, battles: 2, screen: 'other', lostIn: 7_500 });
   report.done();
 
   const left = written().split('\x1b[?25h\x1b[?1049l');
