@@ -16,7 +16,7 @@ import {
   joined,
   joinerAt,
   joinerFor,
-  pastTail,
+  joinerPast,
   keptBy,
   kindHelp,
   offers,
@@ -1114,23 +1114,31 @@ test('an `&` put in goes by the spaces typed around it, and waits for what comes
   expect(joinerAt(null, 'shiny | group by family', 5)).toBe('');
 });
 
-test('a word typed past the view tail the box opened with starts a clause, and a `,` or a `|` goes on with the tail', () => {
+test('a word typed past the view tail starts a clause, and a `,` or a `|` goes on with the tail', () => {
   const text = 'shiny | group by family';
   const waiting = { joiner: ' & ', front: 'shiny', rest: ' | group by family' };
 
-  for (const added of ['p', ' p', '4', '!', '(', 'pikachu & lucky']) {
-    expect(pastTail(waiting, text, text.length, added), added).toBe(true);
-    expect(pastTail(waiting, `${text}  `, text.length + 1, added), added).toBe(true);
+  for (const added of ['p', '4', '!', '(', 'pikachu & lucky']) {
+    expect(joinerPast(waiting, text, text.length, added), added).toBe(' & ');
+    expect(joinerPast(waiting, `${text}  `, text.length + 1, added), added).toBe(' & ');
   }
 
   for (const added of [',', ', species', '|', ' | sort by cp', '&', ')', ' ']) {
-    expect(pastTail(waiting, text, text.length, added), added).toBe(false);
+    expect(joinerPast(waiting, text, text.length, added), added).toBe(null);
   }
 
+  // One space between the `&` and what is pasted with a space of its own.
+  expect(joinerPast(waiting, text, text.length, ' pikachu')).toBe(' &');
+
+  // Nothing in front of the first term.
+  const first = { joiner: '', front: '', rest: '| group by family' };
+
+  expect(joinerPast(first, first.rest, first.rest.length, 'p')).toBe('');
+
   // Nor inside the tail, with no tail there, or once the reader has typed in the box.
-  expect(pastTail(waiting, text, text.length - 1, 'p')).toBe(false);
-  expect(pastTail({ ...waiting, rest: '' }, 'shiny', 5, 'p')).toBe(false);
-  expect(pastTail(null, text, text.length, 'p')).toBe(false);
+  expect(joinerPast(waiting, text, text.length - 1, 'p')).toBe(null);
+  expect(joinerPast({ ...waiting, rest: '' }, 'shiny', 5, 'p')).toBe(null);
+  expect(joinerPast(null, text, text.length, 'p')).toBe(null);
 });
 
 test('an `&` goes on waiting past spaces and an undo, and past nothing else typed or taken out', () => {

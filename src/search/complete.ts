@@ -1453,20 +1453,25 @@ export function joinerAt(waiting: Waiting | null, text: string, caret: number) {
 }
 
 /**
- * Whether `added` starts another clause though the caret is past the view tail the box opened with, where a press after
- * the end of the text or End puts it. It then goes in at the end of the search instead, as `| group by family` can only
- * go on with another field or part. So a `,` or a `|` stays with the tail, as does any mark that starts no clause.
+ * What goes in front of `added` where it starts another clause though the caret is past the view tail the box opened
+ * with, where a press after the end of the text or End puts it. It then goes in at the end of the search instead, as
+ * `| group by family` can only go on with another field or part. Null where it stays at the caret: a `,` or a `|` goes
+ * on with the tail, as does any mark that starts no clause.
  */
-export function pastTail(waiting: Waiting | null, text: string, caret: number, added: string) {
+export function joinerPast(waiting: Waiting | null, text: string, caret: number, added: string) {
   const [first] = added.trimStart();
 
-  return (
-    waiting !== null &&
-    waiting.rest !== '' &&
-    caret >= text.trimEnd().length &&
-    first !== undefined &&
-    (first === '!' || first === '(' || !breaks(first))
-  );
+  if (
+    waiting === null ||
+    waiting.rest === '' ||
+    caret < text.trimEnd().length ||
+    first === undefined ||
+    (first !== '!' && first !== '(' && breaks(first))
+  ) {
+    return null;
+  }
+
+  return space(added[0]) ? waiting.joiner.trimEnd() : waiting.joiner;
 }
 
 /**
