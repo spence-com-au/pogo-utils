@@ -7,7 +7,8 @@
     "link": "https://pokemongo.com/en/news/ppk_launch",
     "image": "https://lh3.googleusercontent.com/gtNjb-12x5AlllxsdRVXZR6qmDDZwINudg19cXlqNVJ0JOC93C2QYDN-PwD2wSg4ZsrNxdCuNuiPWslpfC6ZtZvlfkeR2eoOfzo",
     "start": "2026-02-05T00:00:00.000",
-    "end": null
+    "end": null,
+    "added": "2026-12-25T12:23:02.193Z"
   },
   {
     "eventID": "pokemon-fossil-museum-chicago-2026",
@@ -28,7 +29,8 @@
     "link": "https://shop.pokemon.co.jp/ja/shop/common/events/202606/000336.html",
     "image": "https://lh3.googleusercontent.com/KnYzB05jOG1h4qCFKDlv6iKCjSu3yLbdTaq5fQdOz7vQg88GWIJGSTT8rj3E1qSBt5FQNQ9gsppZlkAbgmh1dsJxXevAxHZ71wBpJRKUKzg",
     "start": "2026-07-01T00:00:00.000",
-    "end": "2027-08-31T23:59:59.000"
+    "end": "2027-08-31T23:59:59.000",
+    "added": "2026-12-25T12:23:02.193Z"
   },
   {
     "eventID": "national-trust-2026",
@@ -104,7 +106,8 @@
     "link": "https://pokemongo.com/en/news/2026_ana_blue",
     "image": "https://lh3.googleusercontent.com/Jld2IxLcGvx_Pm6Zm5pz5zr6Td6kwfeN8-FrP8HKXUk1mlYRSbdAjNwvqq4VkYIuZ6c79alLPHTH0YrDF1AZX1USaSjfi1ZR1h1wUmMns40",
     "start": "2026-12-11T04:00:00.000Z",
-    "end": "2027-08-31T11:00:00.000Z"
+    "end": "2027-08-31T11:00:00.000Z",
+    "added": "2026-12-25T12:23:02.193Z"
   },
   {
     "eventID": "pokemon-fossil-museum-gwangju-2026",
@@ -114,7 +117,8 @@
     "link": "https://pokemongo.com/ko/news/ko-fossil-museum",
     "image": "https://lh3.googleusercontent.com/vk2n6dtwAsk6_cLGiir5uMGfnPfchHsPwt2z9rW-DvAWhCTloWB3CjZMCIQUFdrDlgjhIaWBb8OAn0LOLgD0x507aQiX0ExT0MYvKEgqsiHS",
     "start": "2026-12-18T00:00:00.000Z",
-    "end": "2027-08-31T09:00:00.000Z"
+    "end": "2027-08-31T09:00:00.000Z",
+    "added": "2026-12-25T12:23:02.193Z"
   },
   {
     "eventID": "pokemon-run-30-bangkok-2027",
