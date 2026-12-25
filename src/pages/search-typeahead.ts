@@ -602,6 +602,8 @@ export function useTypeahead({
    * A row taken in place of the word it was offered for, or the list a kind's row opens. An atom's row leaves the caret
    * between its brackets, where the list goes straight on to the values it could hold, or says what goes there, and a
    * range's or a move slot's leaves it where the number or the move goes, and says what that looks like.
+   *
+   * Written as an edit of the browser's own where it can be, which Ctrl+Z takes back, as text set from here is not.
    */
   function take(row: Completion, keyed = false) {
     if (row.opens !== undefined) {
@@ -620,6 +622,10 @@ export function useTypeahead({
     const next = wordAt(after.text, after.caret);
 
     waitingRef.current = null;
+    inputRef.current?.setSelectionRange(word.start, word.end);
+    document.execCommand('insertText', false, (word.joiner ?? '') + row.writes);
+
+    // After the edit, as `onInput` hears it and offers rows for the word just taken. What it wrote is what is set here.
     typeText(after.text);
     setCaretAt(after.caret);
 
@@ -732,7 +738,8 @@ export function useTypeahead({
       return;
     }
 
-    const { text, caret } = steppedOver(raw, input.value, input.selectionStart ?? input.value.length);
+    // The end of the selection, as undoing a row selects the word it puts back.
+    const { text, caret } = steppedOver(raw, input.value, input.selectionEnd ?? input.value.length);
     const undone = event?.inputType === 'historyUndo';
     const waiting = undone ? openedRef.current : waitingRef.current;
 
