@@ -70,19 +70,25 @@ interface Failure {
 class FetchError extends Error {}
 
 /**
+ * How long a file may take before it counts as one that could not be fetched, since nothing is drawn until every file
+ * has arrived or failed. All of them together took 8.5 seconds on an emulated slow 3G connection.
+ */
+const PATIENCE_MS = 15_000;
+
+/**
  * Read one file: fetch it, parse it, and let `gpxEntries` split it by element. The text is not kept — a file holds a
  * whole country, and each route carries its own GPX for the copy button (see `Route#gpx`).
  */
 async function loadGpxFile(file: string): Promise<{ routes: Route[]; waypoints: Waypoint[] }> {
-  let res;
+  let text;
 
   try {
-    res = await fetchOrCached(encodeURI(file));
+    text = await (await fetchOrCached(encodeURI(file), PATIENCE_MS)).text();
   } catch (e) {
     throw new FetchError(said(e));
   }
 
-  return gpxEntries(parseGpxDocument(await res.text()));
+  return gpxEntries(parseGpxDocument(text));
 }
 
 /**

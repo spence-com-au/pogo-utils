@@ -77,6 +77,23 @@ test('the browser’s own copy is asked for only where the network fails', async
   await expect(fetchOrCached('data/gpx-paths.json')).rejects.toThrow('Failed to fetch');
 });
 
+test('a file that never arrives gives way to the copy, or fails, once the patience for it runs out', async () => {
+  const fetch = vi.fn(
+    (_url: string, init: RequestInit = {}) =>
+      new Promise<Response>((_, reject) => {
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      }),
+  );
+
+  vi.stubGlobal('fetch', fetch);
+
+  const held = fetchOrCached('data/Kiribati.gpx', 10);
+
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+  expect(fetch.mock.calls[1]?.[1]).toMatchObject({ cache: 'force-cache' });
+  await expect(held).rejects.toThrow(/timeout/);
+});
+
 /**
  * The status as the Node scripts name it in messages of their own, which can go on past it, where a trailing space
  * would sit before the comma: `302, not a redirect` rather than `302 , not a redirect`.
