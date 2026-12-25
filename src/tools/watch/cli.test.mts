@@ -139,7 +139,7 @@ test('polls once per interval, logs in again when refused, writes nothing and no
     cwd: NO_ENV,
     env: {
       ...process.env,
-      LPM_BASE_URL: map.url,
+      LPM_BASE_URL: `${map.url}/`,
       LPM_USERNAME: 'watcher',
       LPM_PASSWORD: PASSWORD,
       NTFY_SERVER: ntfy.url,
@@ -1055,7 +1055,7 @@ test('a viewport that never finishes its answer times out as a failed poll', asy
   expect(lines.at(-1)).toMatch(/timeout; trying again in 30s$/);
 });
 
-test('the command refuses to start without its credentials, a query or an ntfy server it can parse', async () => {
+test('the command refuses to start without its credentials, a query or a server it can parse', async () => {
   const start = (args: string[], env: Record<string, string>) =>
     new Promise<[number | null, string]>((done) => {
       const child = run(process.execPath, [SCRIPT, ...args], {
@@ -1086,6 +1086,12 @@ test('the command refuses to start without its credentials, a query or an ntfy s
     NTFY_SERVER: 'localhost:8080',
   });
 
+  const [noHost, whyNot] = await start([fixturePath('shiny-hunt.json')], {
+    LPM_USERNAME: 'u',
+    LPM_PASSWORD: 'p',
+    LPM_BASE_URL: 'play.livepokemap.invalid',
+  });
+
   expect(noQuery).toBe(1);
   expect([noPassword, said]).toStrictEqual([1, expect.stringContaining('LPM_PASSWORD is not set')]);
   expect([notFilter, why]).toStrictEqual([
@@ -1095,6 +1101,10 @@ test('the command refuses to start without its credentials, a query or an ntfy s
   expect([noScheme, because]).toStrictEqual([
     1,
     expect.stringContaining('NTFY_SERVER is not an http:// or https:// URL: localhost:8080'),
+  ]);
+  expect([noHost, whyNot]).toStrictEqual([
+    1,
+    'LPM_BASE_URL is not an http:// or https:// URL: play.livepokemap.invalid\n',
   ]);
 });
 

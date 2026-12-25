@@ -30,8 +30,9 @@
  */
 
 import { LIVE_POKEMAP, LivePokeMap } from '../src/tools/watch/client.mts';
-import { CONNECT_ATTEMPT_TIMEOUT, publishUrl } from '../src/tools/watch/ntfy.mts';
+import { CONNECT_ATTEMPT_TIMEOUT } from '../src/tools/watch/ntfy.mts';
 import { blindSpots, parseQuery, type Query } from '../src/tools/watch/query.mts';
+import { rootOf } from '../src/tools/watch/root.mts';
 import { watch } from '../src/tools/watch/watcher.mts';
 import { usageOf } from '../src/core/node/usage.mts';
 import { messageOf } from '../src/errors.ts';
@@ -94,19 +95,28 @@ if (!username || !password) {
   fail(`${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set\n${USAGE}`);
 }
 
+/**
+ * The server the variable `name` gives, or `fallback` where it is unset. Checked here rather than left to the first
+ * request, which would fail the same way each time it was tried again.
+ */
+function serverIn(name: string, fallback: string): string {
+  const server = process.env[name] || fallback;
+
+  try {
+    rootOf(server);
+  } catch {
+    fail(`${name} is not an http:// or https:// URL: ${server}`);
+  }
+
+  return server;
+}
+
+const livePokeMap = serverIn('LPM_BASE_URL', LIVE_POKEMAP);
+
 // No topic is console only: each match is printed rather than sent.
 const ntfy = topic
-  ? { server: process.env.NTFY_SERVER || 'https://ntfy.sh', topic, token: process.env.NTFY_TOKEN || undefined }
+  ? { server: serverIn('NTFY_SERVER', 'https://ntfy.sh'), topic, token: process.env.NTFY_TOKEN || undefined }
   : undefined;
-
-// Checked here rather than left to the first publish, which would fail the same way for every match of every poll.
-if (ntfy) {
-  try {
-    publishUrl(ntfy.server);
-  } catch {
-    fail(`NTFY_SERVER is not an http:// or https:// URL: ${ntfy.server}`);
-  }
-}
 
 const queries: Query[] = positionals.map((path) => {
   try {
@@ -134,11 +144,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
-const client = new LivePokeMap(
-  process.env.LPM_BASE_URL || LIVE_POKEMAP,
-  { username, password },
-  options.verbose ? (line) => log(line) : undefined,
-);
+const client = new LivePokeMap(livePokeMap, { username, password }, options.verbose ? (line) => log(line) : undefined);
 
 try {
   await watch({
