@@ -634,7 +634,8 @@ body[data-page='search'] {
    */
 
   .output button.ghost,
-  .tools button.ghost {
+  .tools button.ghost,
+  .group-fields button.ghost {
     margin-inline-start: auto;
     padding: 3px 10px;
     border: 1px solid var(--border);
@@ -652,7 +653,8 @@ body[data-page='search'] {
   }
 
   .output button.ghost:hover,
-  .tools button.ghost:hover {
+  .tools button.ghost:hover,
+  .group-fields button.ghost:hover {
     border-color: var(--accent);
     color: var(--accent);
   }
@@ -1761,6 +1763,13 @@ body[data-page='search'] {
     border-radius: 4px;
   }
 
+  /* At the start of the list, over the ticks it takes off, where *Clear* is at the end of its row. */
+
+  .group-fields button.ghost {
+    justify-self: start;
+    margin-inline-start: 0;
+  }
+
   .group-fields input {
     flex: none;
     width: 18px;
@@ -2511,7 +2520,8 @@ body[data-page='search'] {
 
     .toggle,
     .output button.ghost,
-    .tools button.ghost {
+    .tools button.ghost,
+    .group-fields button.ghost {
       padding-block: 10px;
     }
 

@@ -546,7 +546,8 @@ function GroupCard({
 /**
  * The Group button and the list it opens: the fields to group by, ticked in any order and kept in the list's own, since
  * a group is one card whichever field was picked first. The button names what is picked, so the grouping is on screen
- * while the list is shut. A press outside, focus leaving or Escape shuts it, as the top bar's menus do.
+ * while the list is shut. A press outside, focus leaving or Escape shuts it, as the top bar's menus do. While any field
+ * is ticked, **No groups** unticks them all.
  */
 function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (group: GroupField[]) => void }) {
   const [open, setOpen] = useState(false);
@@ -555,6 +556,12 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
   const says = names.length === 0 ? 'Group' : `Group: ${names.join(', ')}`;
 
   useDismiss(open, () => setOpen(false), rootRef);
+
+  /** The button pressed goes with the last tick, so the focus moves to the Group button. */
+  function ungroup() {
+    rootRef.current?.querySelector('button')?.focus();
+    onGroup([]);
+  }
 
   return (
     <div class="grouping" ref={rootRef}>
@@ -570,6 +577,11 @@ function Grouping({ group, onGroup }: { group: readonly GroupField[]; onGroup: (
       </button>
       <fieldset id="groupFields" class="group-fields" hidden={!open}>
         <legend>Group by</legend>
+        {group.length > 0 && (
+          <button type="button" class="ghost" onClick={ungroup}>
+            No groups
+          </button>
+        )}
         {GROUP_FIELDS.map(({ id, label }) => (
           <label key={id}>
             <input
