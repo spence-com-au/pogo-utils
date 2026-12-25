@@ -2168,9 +2168,15 @@ body[data-page='search'] {
     text-transform: uppercase;
   }
 
+  /**
+   * The labels' column is as wide as the longest word in it, since its `em` stays small where the reader's browser
+   * enlarges the text. Each section widens its own, so the values line up from one to the next only at the usual size,
+   * but a long label in one takes no room from the IV bars in another.
+   */
+
   .mon-detail dl {
     display: grid;
-    grid-template-columns: 8em minmax(0, 1fr);
+    grid-template-columns: minmax(8em, min-content) minmax(0, 1fr);
     gap: 6px 12px;
     margin: 0;
     font-size: 13px;
