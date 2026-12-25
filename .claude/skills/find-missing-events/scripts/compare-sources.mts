@@ -4,7 +4,9 @@
  * in-person listings no source names, and still-running articles `data/events.json` links to but may hold only in part.
  *
  * Reads the whole news archive, the in-person index, the ScrapedDuck feed and `data/events.json`, matches articles to
- * events by slug, and dates each unmatched article by the furthest-future date its prose names (`latestDateNamed`).
+ * events by slug, and dates each unmatched article by the furthest-future date its prose names (`latestDateNamed`),
+ * unless it says there is no end (`saysNoEnd`).
+ *
  * The feed's URL and the local list's path are the ones `src/event-feed.ts` gives the rest of the repository.
  *
  * `SKILL.md` has the reasoning behind each list it prints and how to triage it.
@@ -23,19 +25,30 @@ import {
   parseInPerson,
   partitionByDate,
   revisitOf,
+  type Run,
   updatesAmong,
   walkNews,
 } from './audit.mts';
-import { articleHtml, articleText, fail, fetchText, IN_PERSON_URL, latestDateNamed, NEWS_URL } from './newsroom.mts';
+import {
+  articleHtml,
+  articleText,
+  fail,
+  fetchText,
+  IN_PERSON_URL,
+  latestDateNamed,
+  NEWS_URL,
+  saysNoEnd,
+} from './newsroom.mts';
 
 // How many articles are fetched at once when dating them.
 const CONCURRENCY = 8;
 
-/** The furthest-future date an article's prose names, or `undefined` if it names none. */
-async function runsUntil(slug: string) {
+/** When an article's prose has its event over, which is nothing at all for one that is no longer there. */
+async function readRun(slug: string): Promise<Run> {
   const html = await articleHtml(slug);
+  const text = html === undefined ? '' : articleText(html, `${NEWS_URL}/${slug}`);
 
-  return html === undefined ? undefined : latestDateNamed(articleText(html, `${NEWS_URL}/${slug}`));
+  return { to: latestDateNamed(text), endless: saysNoEnd(text) };
 }
 
 const print = (line = '') => console.log(line);
@@ -57,11 +70,12 @@ const candidates: Candidate[] = [
 
 const { known, unmatched, ours } = accountFor(news, feed, local);
 const toDate = [...unmatched, ...ours.map(({ article }) => article)];
-const dates = await mapPooled(toDate, CONCURRENCY, (article) => runsUntil(article.slug));
-const until = new Map(toDate.map((article, i) => [article.slug, dates[i]]));
-const runsTo = (article: Article) => until.get(article.slug);
+const read = await mapPooled(toDate, CONCURRENCY, (article) => readRun(article.slug));
+const runs = new Map(toDate.map((article, i) => [article.slug, read[i]]));
+const runOf = (article: Article) => runs.get(article.slug) ?? { to: undefined, endless: false };
+const runsTo = (article: Article) => runOf(article).to;
 
-const { undated, live, ended } = partitionByDate(unmatched, runsTo, today);
+const { undated, live, ended } = partitionByDate(unmatched, runOf, today);
 
 // An undated article naming an event a source already holds is one the date filter cannot see: see `SKILL.md`.
 const updates = updatesAmong(undated, candidates);
@@ -84,8 +98,11 @@ print(
 print(`## Announced, unaccounted for, and not yet over (${live.length}) — decide each one\n`);
 
 for (const article of live.toSorted((a, b) => byCodeUnit(runsTo(b) ?? '', runsTo(a) ?? ''))) {
+  const { to, endless } = runOf(article);
+
   print(
-    `  ${article.slug}  (published ${article.published}, prose runs to ${runsTo(article)})\n    ${article.headline}`,
+    `  ${article.slug}  (published ${article.published}, prose ${endless ? 'says it has no end' : `runs to ${to}`})\n` +
+      `    ${article.headline}`,
   );
 
   for (const { score, source, eventID, name } of candidatesFor(article.headline, candidates)) {
@@ -149,7 +166,8 @@ if (revisits.length === 0) {
 
 print(
   `Filtered out: ${ended} unmatched articles whose prose names only past dates, and ` +
-    `${undated.length - updates.length} naming neither a date nor an event we hold. An event announcement ` +
-    `always gives its dates, so the second group is features and mechanics — but a date this script failed to ` +
-    `parse would also land there, so look in it before concluding a suspected event is absent.`,
+    `${undated.length - updates.length} naming neither a date nor an event we hold. The first group is events that ` +
+    `are over, but also any still running whose article does not say it has no end. The second is features and ` +
+    `mechanics, but also any whose date this script failed to parse. So look in both before concluding a suspected ` +
+    `event is absent.`,
 );

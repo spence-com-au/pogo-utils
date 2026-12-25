@@ -12,6 +12,7 @@ import {
   articleText,
   jsonLd,
   latestDateNamed,
+  saysNoEnd,
   slugOf,
 } from '../.claude/skills/find-missing-events/scripts/newsroom.mts';
 import { describe, expect, test } from 'vitest';
@@ -60,6 +61,30 @@ describe('latestDateNamed', () => {
 
   test.each([[''], ['a feature note with no date in it'], ['Sept 28 with no year']])('%j names no date', (text) => {
     expect(latestDateNamed(text)).toBeUndefined();
+  });
+});
+
+describe('saysNoEnd', () => {
+  test.each([
+    // As `pokelidsr_kyushu_okinawa`, `forever-stamp-rally-go-wild-area-2026` and `ppk_launch` put it.
+    ['Starting November 7, 2025, at 9:00 a.m. JST *This stamp rally has no set end date.'],
+    ['This Stamp Rally will be available moving forward with no planned end date at this time.'],
+    ['PokéPark KANTO–exclusive content will be available in Pokémon GO during park hours daily.'],
+
+    ['No end date has been announced'],
+  ])('%j does', (text) => {
+    expect(saysNoEnd(text)).toBe(true);
+  });
+
+  test.each([
+    [''],
+    ['Tuesday, October 13, at 10:00 a.m. to Monday, October 19, 2026, at 8:00 p.m. local time'],
+    ['Moving forward, Trainers will be able to trade over a longer distance.'],
+
+    // From `choose-your-path-daydream-destinations-2026`, of Timed Research that has an end.
+    ['must be completed and their rewards must be claimed before the end date'],
+  ])('%j does not', (text) => {
+    expect(saysNoEnd(text)).toBe(false);
   });
 });
 
