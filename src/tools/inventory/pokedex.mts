@@ -456,15 +456,18 @@ const tiled = (image: Image, x: number, y: number) =>
  */
 const MARGIN = 0.02;
 
-/** The rows of tiles down the first column between `from` and `to`, as their tops. */
+/**
+ * The rows of tiles down the first column between `from` and `to`, as their tops. Looked for down both sides of the
+ * column, since PGSharp's star button floats over the left one, breaking the first row's on `pikachu-3.png`.
+ */
 function rowsBetween(image: Image, from: number, to: number): number[] {
-  const inside = image.width * (COLUMNS[0] - TILE.width / 2 + MARGIN);
+  const sides = [-1, 1].map((side) => image.width * (COLUMNS[0] + side * (TILE.width / 2 - MARGIN)));
   const tall = image.width * TILE.height;
   const tops: number[] = [];
   let run: number | null = null;
 
   for (let y = Math.max(0, from); y < Math.min(image.height, to); y += 2) {
-    const tile = tiled(image, inside, y);
+    const tile = sides.some((x) => tiled(image, x, y));
 
     if (tile && run === null) {
       run = y;
