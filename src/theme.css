@@ -15,12 +15,17 @@
   --border: #e2e5ea;
   --text: #1c1f26;
   --muted: #6b7280;
-  --accent: #e3350d; /* Poké-red */
   --accent-soft: #fdecea;
   --track: #2f6fed;
   --start: #16a34a;
-  --end: #e3350d;
+  --end: #ce2f0b;
   --city: #d97706;
+
+  /**
+   * Poké-red, deep enough to read at 4.5:1 as words on `--accent-soft`, the darkest ground it is on, and under white
+   * words on a button that brightens as the pointer is over it.
+   */
+  --accent: #ce2f0b;
 
   /**
    * An entry added for an event takes this instead of --track or --city, so which of the map's lines and dots came from
