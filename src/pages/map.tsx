@@ -124,6 +124,26 @@ function cityStyle(place: Waypoint): L.CircleMarkerOptions {
   };
 }
 
+/**
+ * Draw a dot whose name shows while the pointer is over it.
+ *
+ * Leaflet shows the name while the dot has the focus too, and a browser lets Tab stop at an SVG element that listens
+ * for that. Every dot would then come between the list and the popup, most of them out of view, so Tab passes over them
+ * and a keyboard reaches an entry by its row in the list. A dot can still take the focus, since Chrome moves a tap that
+ * lands just beside something to it only where it can.
+ */
+function drawDot(map: L.Map, at: [number, number], style: L.CircleMarkerOptions, name: string) {
+  // An element rather than the string: Leaflet assigns string content with innerHTML, and a waypoint's name is read out
+  // of a GPX file.
+  const dot = L.circleMarker(at, style)
+    .bindTooltip(el('span', null, name))
+    .addTo(map);
+
+  dot.getElement()?.setAttribute('tabindex', '-1');
+
+  return dot;
+}
+
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 
 /** The country a file holds, which it is named for. */
@@ -474,6 +494,18 @@ export default function MapPage({ query: fragment }: { query: string }) {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
 
+    // A popup takes the focus with it as it goes. One closed by a key gives it to the row of the entry selected.
+    map.on('popupclose', ({ popup }) => {
+      const focused = document.activeElement;
+
+      if (focused?.matches(':focus-visible') && popup.getElement()?.contains(focused)) {
+        rows.current
+          .get(latest.current[0] ?? '')
+          ?.querySelector<HTMLElement>('.name')
+          ?.focus();
+      }
+    });
+
     mapRef.current = map;
 
     // Leaflet keeps listeners on the window and a resize observer of its own, so leaving the page has to remove them.
@@ -576,12 +608,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
         }
 
         for (const place of gpx.waypoints) {
-          const marker = L.circleMarker(place.coords, cityStyle(place)).addTo(map);
+          const marker = drawDot(map, place.coords, cityStyle(place), place.name);
           const entry: CityEntry = { ...place, id: `w${cities.length}`, marker };
 
-          // An element rather than the string: Leaflet assigns string content with innerHTML, and the name is read out
-          // of a GPX file.
-          marker.bindTooltip(el('span', null, place.name));
           marker.bindPopup(() =>
             buildPopup(place.name, `${place.country} · ${place.coordStr}`, 'Copy coordinates', place.coordStr, (ok) =>
               sayCopied(ok, `${place.name} coordinates`),
@@ -677,14 +706,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
       }
 
       const dot = (at: [number, number], color: string, label: string) =>
-        L.circleMarker(at, { radius: 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).bindTooltip(
-          label,
-        );
+        drawDot(map, at, { radius: 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }, label);
 
-      markers.current.set(route.id, [
-        dot(a, 'var(--start)', 'Start').addTo(map),
-        dot(b, 'var(--end)', 'End').addTo(map),
-      ]);
+      markers.current.set(route.id, [dot(a, 'var(--start)', 'Start'), dot(b, 'var(--end)', 'End')]);
     }
 
     for (const city of loaded.cities) {
@@ -1064,7 +1088,16 @@ export default function MapPage({ query: fragment }: { query: string }) {
           : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
 
   return (
-    <div class="app">
+    <div
+      class="app"
+      onKeyDown={({ key, target }) => {
+        // Leaflet closes a popup on Escape only while the map itself has the focus. The filter keeps its Escape, which
+        // empties it.
+        if (key === 'Escape' && !(target instanceof HTMLInputElement)) {
+          mapRef.current?.closePopup();
+        }
+      }}
+    >
       <aside id="sidebar">
         <header>
           <h1 class="sr">Map</h1>
