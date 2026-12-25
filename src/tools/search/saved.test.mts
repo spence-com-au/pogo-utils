@@ -4,7 +4,7 @@
  */
 
 import { Device } from '../../core/adb.mts';
-import { decodePng, encodePng, type Image } from '../../core/png.mts';
+import { crop, decodePng, encodePng, type Image } from '../../core/png.mts';
 import { ocr } from '../../core/ocr.mts';
 import { useTestEngine } from '../../core/node/test-engine.mts';
 import { barOf, fitName, panelOf, phoneFavourites, pieces } from './saved.mts';
@@ -276,13 +276,45 @@ test.concurrent.each([
   },
 );
 
+/** Where `dialogDown` draws the dialog's Cancel, in pixels. Where the game draws it is not known. */
+const CANCEL = [504, 1420] as const;
+
+/**
+ * The Set Search Name dialog with the keyboard down, which no capture shows: `rename.png` with the keyboard painted
+ * over in the dialog's white and, unless `cancel` is false, the party selection's CANCEL copied onto it at `CANCEL`.
+ */
+function dialogDown(cancel: boolean): Uint8Array {
+  const { width, height, data } = decodePng(fixture('rename.png'));
+  const down = { width, height, data: Uint8Array.from(data) };
+  const word = crop(decodePng(fixture('../../battle/fixtures/menu-pixel8-selection.png')), 180, 2065, 200, 54);
+
+  down.data.fill(255, 1275 * width * 4);
+
+  for (let y = 0; cancel && y < word.height; y++) {
+    const start = ((CANCEL[1] - word.height / 2 + y) * width + CANCEL[0] - word.width / 2) * 4;
+
+    down.data.set(word.data.subarray(y * word.width * 4, (y + 1) * word.width * 4), start);
+  }
+
+  return encodePng(down);
+}
+
 /**
  * The search panel on a Pixel 8 Pro holding one favourite, which a send saves a second to and names, answering taps on
- * the controls its captures show. Its `views` and `write` stand in for `Views.dex`, and `typed` is what `input text`
- * was sent.
+ * the controls its captures show, and on the way back to the map. Its `views` and `write` stand in for `Views.dex`, and
+ * `typed` is what `input text` was sent. `cancel` is whether the dialog's Cancel can be read, and `sheet` whether the
+ * Manage sheet is open behind it, neither being known of the game.
  */
-function saving() {
-  const files = { compact: 'compact-1.png', expanded: 'expanded.png', manage: 'manage.png', rename: 'rename.png' };
+function saving({ cancel = true, sheet = false } = {}) {
+  const files = {
+    compact: 'compact-1.png',
+    expanded: 'expanded.png',
+    manage: 'manage.png',
+    rename: 'rename.png',
+    storage: '../../inventory/fixtures/storage/grid.png',
+    map: '../../battle/fixtures/menu-pixel8-map.png',
+  };
+  const down = dialogDown(cancel);
   const favourites: { query: string; name: string }[] = [];
   const typed: string[] = [];
   let screen: keyof typeof files = 'compact';
@@ -311,6 +343,16 @@ function saving() {
     } else if (screen === 'rename' && near(at, [504, 1205])) {
       (favourites.at(-1) as { name: string }).name = name;
       screen = 'compact';
+    } else if (screen === 'rename' && cancel && near(at, CANCEL)) {
+      screen = sheet ? 'manage' : 'compact';
+    } else if (screen === 'rename' && (near(at, [97, 350]) || near(at, [504, 2112]))) {
+      // The search row's `<` and storage's `×`, which the dialog is in front of.
+    } else if (screen === 'manage' && near(at, [504, 2112])) {
+      screen = 'compact';
+    } else if (screen === 'compact' && near(at, [97, 350])) {
+      screen = 'storage';
+    } else if (screen === 'storage' && near(at, [504, 2112])) {
+      screen = 'map';
     } else if (screen === 'manage' && near(at, [161, 1795])) {
       screen = 'rename';
     } else if (near(at, [924, 350])) {
@@ -357,7 +399,11 @@ function saving() {
       );
     },
     screencap: () =>
-      Promise.resolve(fixture(screen === 'compact' && favourites.length === 1 ? 'compact-2.png' : files[screen])),
+      Promise.resolve(
+        screen === 'rename' && bar === null
+          ? down
+          : fixture(screen === 'compact' && favourites.length === 1 ? 'compact-2.png' : files[screen]),
+      ),
   });
 
   const views = () =>
@@ -377,7 +423,7 @@ function saving() {
     return Promise.resolve();
   };
 
-  return { device, views, write, favourites, typed };
+  return { device, views, write, favourites, typed, showing: () => screen };
 }
 
 test.concurrent(
@@ -425,6 +471,27 @@ test.concurrent('a bar that keeps other text than was written stops the save', {
     'flabébé was not saved: the game\'s text box took "flabebe" for "flabébé"',
   );
   expect(favourites).toEqual([]);
+});
+
+/**
+ * A name the box takes otherwise than it was sent stops the send with the dialog up. Where its Cancel does not read,
+ * the walk back taps only what it always does, which leaves the dialog there to be closed by hand.
+ */
+test.concurrent.each([
+  ['closes the dialog on its way back to the map', { sheet: false }, 'map'],
+  ['closes the Manage sheet behind the dialog as well', { sheet: true }, 'map'],
+  ['taps nothing of the dialog where its Cancel does not read', { cancel: false }, 'rename'],
+] as const)('a send that cannot name a search %s', { timeout: 60_000 }, async (_, dialog, left) => {
+  const { device, views, write, favourites, showing } = saving(dialog);
+  const folded = (text: string) => write(text.normalize('NFD').replaceAll('\u0301', ''));
+  const walk = phoneFavourites(device, { views, write: folded });
+
+  await expect(walk.save('shiny', 'Fée')).rejects.toThrow('shiny was saved but not named Fée');
+  expect(showing()).toBe('rename');
+
+  await walk.close();
+  expect(showing()).toBe(left);
+  expect(favourites).toEqual([{ query: 'shiny', name: '' }]);
 });
 
 test('an unfolded phone, squatter than 16:9, is refused before a tap, even with storage already open', async () => {
