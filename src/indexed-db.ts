@@ -149,11 +149,56 @@ export async function readDatabase(name: string): Promise<Stores> {
 }
 
 /**
- * Replaces `name` with a database holding `stores` and nothing else, or deletes it where `stores` is null. Made at
- * version 1, the version `inStore` opens. `onBlocked` hears each time the delete or the open waits on another tab that
- * has the database open, the replacement carrying on once that tab lets it go.
+ * Clears every store of `opened`, which has those `stores` names and no other, and writes theirs, in one transaction: a
+ * browser that refuses it leaves what was there.
+ */
+async function rewrite(opened: IDBDatabase, stores: Stores): Promise<void> {
+  const names = Object.keys(stores);
+
+  // A transaction has to be over a store at least.
+  if (names.length === 0) {
+    return;
+  }
+
+  const transaction = opened.transaction(names, 'readwrite');
+
+  for (const [store, entries] of Object.entries(stores)) {
+    const objectStore = transaction.objectStore(store);
+
+    objectStore.clear();
+
+    for (const [key, value] of Object.entries(entries)) {
+      objectStore.put(value, key);
+    }
+  }
+
+  await committed(transaction);
+}
+
+/**
+ * Replaces `name` with a database holding `stores` and nothing else, or deletes it where `stores` is null. A database
+ * with just those stores already is written over where it is, so that a browser without the room for the new values
+ * keeps the old. Any other is deleted and made again at version 1, and `onBlocked` hears each time the delete or the
+ * open waits on another tab that has the database open, the replacement carrying on once that tab lets it go.
  */
 export async function replaceDatabase(name: string, stores: Stores | null, onBlocked?: () => void): Promise<void> {
+  // Looked for by name first, since opening a database that is not there makes an empty one.
+  if (stores !== null && (await databaseNames()).includes(name)) {
+    const present = await answered(indexedDB.open(name));
+
+    try {
+      const names = [...present.objectStoreNames];
+
+      if (names.length === Object.keys(stores).length && names.every((store) => Object.hasOwn(stores, store))) {
+        await rewrite(present, stores);
+
+        return;
+      }
+    } finally {
+      present.close();
+    }
+  }
+
   const deleting = indexedDB.deleteDatabase(name);
   deleting.onblocked = logBlocked(`deleteDatabase("${name}")`, onBlocked);
   await answered(deleting);
@@ -174,21 +219,7 @@ export async function replaceDatabase(name: string, stores: Stores | null, onBlo
   const opened = await answered(opening);
 
   try {
-    const names = Object.keys(stores);
-
-    if (names.length === 0) {
-      return;
-    }
-
-    const transaction = opened.transaction(names, 'readwrite');
-
-    for (const [store, entries] of Object.entries(stores)) {
-      for (const [key, value] of Object.entries(entries)) {
-        transaction.objectStore(store).put(value, key);
-      }
-    }
-
-    await committed(transaction);
+    await rewrite(opened, stores);
   } finally {
     opened.close();
   }
