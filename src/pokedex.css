@@ -612,6 +612,7 @@ body[data-page='pokedex'] {
 
   .controls .row input,
   .controls select {
+    max-width: 100%;
     padding: 11px 16px;
     border: 0;
     border-radius: 999px;
@@ -798,6 +799,7 @@ body[data-page='pokedex'] {
 
   .controls .meta {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     font-size: 13px;
@@ -1451,8 +1453,16 @@ body[data-page='pokedex'] {
     }
   }
 
-  /* The pill gives up some of its width on the narrowest phones, so "All regions" is drawn whole beside it. */
+  /**
+   * The pill gives up some of its width on the narrowest phones, so "All regions" is drawn whole beside it. Where the
+   * two still do not fit, as on a phone at 150% page zoom, the pill goes under the name.
+   */
   @media (width <= 340px) {
+    .dexhead .top {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+
     .dexhead .count {
       padding-inline: 8px;
       font-size: 18px;
@@ -1461,6 +1471,11 @@ body[data-page='pokedex'] {
 
   /* A phone at 200% page zoom, which lays the page out some 180 to 215px wide. */
   @media (width <= 280px) {
+    .dexhead h1 {
+      font-size: 18px;
+      white-space: normal;
+    }
+
     .dexhead .stats {
       grid-auto-flow: row;
       grid-template-columns: repeat(2, 1fr);
@@ -1509,6 +1524,15 @@ body[data-page='pokedex'] {
       padding: 2px 4px;
       font-size: 9px;
       letter-spacing: 0;
+    }
+
+    /* The count of what a search leaves goes over the sheet's buttons, which are as wide as the sheet on their own. */
+    .controls .matched {
+      flex-basis: 100%;
+    }
+
+    .controls .meta .ghost {
+      padding-inline: 14px;
     }
   }
 
