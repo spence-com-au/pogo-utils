@@ -100,7 +100,7 @@ test('ownedForms ticks a form of a regional variant by the region and the form t
 });
 
 test('ownedForms marks a regional variant unsure with its forms, until one of them is matched', () => {
-  // Tauros 128: a breed the dex does not list could be any of the four rows. The game master names no such breed today.
+  // Tauros 128: a breed the dex does not list could be any of the four rows. The game master names no such breed yet.
   const unsure = [
     ['Paldean Tauros', 'unsure'],
     ['Paldean Tauros (Combat Breed)', 'unsure'],
