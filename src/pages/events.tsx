@@ -926,16 +926,34 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * is rebuilt rather than diffed.
    *
    * The New mark is a label rather than the card's button, because the row is a link and a button cannot sit inside
-   * one; opening the row clears it, as the header's button does.
+   * one; opening the row clears it, as the header's button does. That an event is dismissed is a label for the same
+   * reason, and restoring it is left to the cards.
    */
   function renderRow(ev: ParsedEvent, when: string) {
+    const dismissed = isDismissed(prefs, ev);
+
     return eventBar(
       ev,
-      { class: `agenda-row ${statusOf(ev, now).kind}${typeClass(ev.eventType)}`, title: timeRange(ev, now) },
+      {
+        class: `agenda-row ${statusOf(ev, now).kind}${dismissed ? ' dismissed' : ''}${typeClass(ev.eventType)}`,
+        title: timeRange(ev, now),
+      },
       <>
         <span class="agenda-name">
+          {/* A label starts with a space, without which a screen reader runs it into the word before it. */}
           {ev.name}
-          {isNew(ev) && <span class="agenda-new">New</span>}
+          {isNew(ev) && (
+            <>
+              {' '}
+              <span class="agenda-new">New</span>
+            </>
+          )}
+          {dismissed && (
+            <>
+              {' '}
+              <span class="agenda-dismissed">Dismissed</span>
+            </>
+          )}
         </span>
         <span class="agenda-when">{when}</span>
       </>,
@@ -1226,15 +1244,17 @@ export default function EventsPage({ query: fragment }: { query: string }) {
           {items.map((item) => {
             const bar = trackBar(item, rangeStartMs, rangeEndMs, TRACK_DAY_PX);
             const status = statusOf(item.ev, now).kind;
+            const dismissed = isDismissed(prefs, item.ev);
 
             return eventBar(
               item.ev,
               {
                 class: [
                   `bar ${status}${isNew(item.ev) ? ' new' : ''}${typeClass(item.ev.eventType)}`,
+                  ...(dismissed ? ['dismissed'] : []),
                   ...(item.beside === null ? [] : ['short', item.beside]),
                 ].join(' '),
-                title: `${item.ev.name} — ${timeRange(item.ev, now)}`,
+                title: `${item.ev.name} — ${timeRange(item.ev, now)}${dismissed ? ' · dismissed' : ''}`,
                 style: {
                   left: `${bar.left}px`,
                   width: `${bar.width}px`,

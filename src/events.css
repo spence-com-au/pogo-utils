@@ -1241,19 +1241,34 @@ body[data-page='events'] {
     opacity: 0.55;
   }
 
-  /* The card's New mark, as a label: the row is a link, and a button cannot sit inside one. */
+  /* A dismissed one dims as its card does, and its label is what tells it from one that is over. */
 
-  .agenda-new {
-    margin-left: 8px;
+  .agenda-row.dismissed {
+    opacity: 0.6;
+  }
+
+  /* The card's New mark and dashed edge, as labels: the row is a link, and a button cannot sit inside one. */
+
+  .agenda-new,
+  .agenda-dismissed {
+    margin-left: 4px;
     padding: 1px 6px;
     border-radius: 999px;
-    background: var(--accent);
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     vertical-align: 2px;
+  }
+
+  .agenda-new {
+    background: var(--accent);
     color: var(--panel);
+  }
+
+  .agenda-dismissed {
+    outline: 1px dashed;
+    outline-offset: -1px;
   }
 
   .agenda-sub {
@@ -1420,6 +1435,21 @@ body[data-page='events'] {
 
   .bar.ended {
     opacity: 0.55;
+  }
+
+  /**
+   * A dismissed one takes its card's dashed edge too, since dimmed alone it would read as over. An outline inside the
+   * bar, which leaves the ring of a new event its place around it, and off while the keyboard is on the bar, as the
+   * browser's own focus ring is an outline as well.
+   */
+
+  .bar.dismissed {
+    opacity: 0.6;
+  }
+
+  .bar.dismissed:not(:focus-visible) {
+    outline: 2px dashed var(--text);
+    outline-offset: -2px;
   }
 
   /**
