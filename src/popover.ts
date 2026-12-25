@@ -1,7 +1,7 @@
 /**
- * What the top bar's menus share: a click anywhere outside one, focus moving out of it, or Escape closes it, the
- * way any menu closes. One hook rather than a copy in each, so the notifications list, the settings panel and the
- * phone panel cannot come to close differently.
+ * What the top bar's menus share: a click anywhere outside one, focus moving out of it, Escape or going to another page
+ * closes it, the way any menu closes. One hook rather than a copy in each, so the notifications list, the settings panel
+ * and the phone panel cannot come to close differently.
  *
  * Focus as well as the pointer, because the panels hang from the same corner of the bar. A pointer opening one
  * presses down outside the other first, which closes it; a keyboard press on a button fires its click with no
@@ -15,10 +15,13 @@
 import type { RefObject, TargetedMouseEvent } from 'preact';
 import { useEffect } from 'preact/hooks';
 
+import { arrive, fromHash, isOpened, type Arrival } from './router.js';
+
 /**
- * Close the menu under `root` on a pointer down or focus outside it, or on Escape, for as long as it is open. Escape
- * puts the focus on the menu's button, found by its `aria-expanded`, rather than lose it with the panel. A modal dialog
- * over the menu keeps all three to itself, so the menu is still there once it closes.
+ * Close the menu under `root` on a pointer down or focus outside it, on Escape or on a new arrival, which Back makes
+ * with no press on the page, for as long as it is open. Those last two put the focus on the menu's button, found by its
+ * `aria-expanded`, rather than lose it with the panel. A modal dialog over the menu keeps the first three to itself, so
+ * the menu is still there once it closes.
  */
 export function useDismiss(open: boolean, close: () => void, root: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -42,12 +45,8 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
       }
     };
 
-    const escape = (event: KeyboardEvent) => {
+    const shut = () => {
       const menu = root.current;
-
-      if (event.key !== 'Escape' || covered) {
-        return;
-      }
 
       close();
 
@@ -61,6 +60,26 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
       }
     };
 
+    const escape = ({ key }: KeyboardEvent) => {
+      if (key === 'Escape' && !covered) {
+        shut();
+      }
+    };
+
+    let last: Arrival = { ...fromHash(location.hash), visit: 0, opened: isOpened() };
+
+    // Going back from what a page opened over itself, as the Pokédex opens a species, is no new arrival, so a menu
+    // behind that stays open, as it does behind any dialog.
+    const moved = () => {
+      const next = arrive(last, location.hash, isOpened(), true);
+
+      if (next.page !== last.page || next.visit !== last.visit) {
+        shut();
+      }
+
+      last = next;
+    };
+
     // On the way down to what was pressed, which can close the dialog itself, as the Pokédex's search does on Escape.
     document.addEventListener('pointerdown', press, { capture: true });
     document.addEventListener('keydown', press, { capture: true });
@@ -68,6 +87,7 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
     document.addEventListener('pointerdown', away);
     document.addEventListener('focusin', away);
     document.addEventListener('keydown', escape);
+    window.addEventListener('hashchange', moved);
 
     return () => {
       document.removeEventListener('pointerdown', press, { capture: true });
@@ -75,6 +95,7 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
       document.removeEventListener('pointerdown', away);
       document.removeEventListener('focusin', away);
       document.removeEventListener('keydown', escape);
+      window.removeEventListener('hashchange', moved);
     };
   }, [open]);
 }
