@@ -179,15 +179,23 @@ function inFile<T>(file: string, read: () => T, hint = ''): T {
 }
 
 /**
+ * The settings in `file` over `DEFAULTS`. The file is read outside `inFile`, since Node's message for one that is
+ * missing names it already.
+ */
+function configIn(file: string): Config {
+  const text = readFileSync(file, 'utf8');
+
+  return inFile(file, () => configWith(JSON.parse(text)));
+}
+
+/**
  * The walk's taps, swipes and waits, read here rather than in `configWith`, `config.mts` being shared with the browser,
  * which has no file to read. `--user` goes over the file's `"user"`, as a flag typed for one run should over a file
  * kept for every run.
  */
 function dexConfig(): Config {
-  const file = options.config;
-
   return {
-    ...(file === undefined ? DEFAULTS : inFile(file, () => configWith(JSON.parse(readFileSync(file, 'utf8'))))),
+    ...(options.config === undefined ? DEFAULTS : configIn(options.config)),
     ...(options.user === undefined ? {} : { user: count('user', options.user, 0) }),
   };
 }

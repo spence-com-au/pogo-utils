@@ -220,3 +220,11 @@ test.each([
   expect((failure as { stderr: string }).stderr).toMatch(reason);
   expect((failure as { stderr: string }).stderr.startsWith(`${file}: `)).toBe(true);
 });
+
+test('a `--config` file that is missing is named once', async () => {
+  const file = join(tmpdir(), 'no-such-config.json');
+  const failure = await run(process.execPath, [SCRIPT, 'dex', '--config', file]).catch((error: unknown) => error);
+
+  expect(failure).toMatchObject({ code: 1 });
+  expect((failure as { stderr: string }).stderr.split(file)).toHaveLength(2);
+});
