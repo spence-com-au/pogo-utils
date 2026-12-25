@@ -701,10 +701,9 @@ export function useTypeahead({
       return;
     }
 
-    input.setSelectionRange(at, at);
-
     if (event.cancelable) {
       event.preventDefault();
+      input.setSelectionRange(at, at);
 
       // Deprecated, but nothing else makes an edit the browser can undo. WebKit fires this handler again for it, where
       // the joiner's own `&` asks for none. Firefox fires no `input` for one made inside a drop, so the box is read
