@@ -515,6 +515,27 @@ export default function MapPage({ query: fragment }: { query: string }) {
     };
   }, []);
 
+  /**
+   * Escape closes a popup wherever the focus is. Leaflet closes one only while the map itself has it, and pressing a
+   * dot leaves it on the body. The filter keeps its Escape, which empties it, and so do a dialog and an open menu of
+   * the top bar, which it closes. Heard on the way down, while such a menu is still open.
+   */
+  useEffect(() => {
+    const escape = ({ key, target }: KeyboardEvent) => {
+      const taken =
+        target instanceof HTMLInputElement ||
+        document.querySelector('dialog[open], .topbar [aria-expanded="true"]') !== null;
+
+      if (key === 'Escape' && !taken) {
+        mapRef.current?.closePopup();
+      }
+    };
+
+    document.addEventListener('keydown', escape, { capture: true });
+
+    return () => document.removeEventListener('keydown', escape, { capture: true });
+  }, []);
+
   /** Read every file, draw what each holds, and report the ones that could not be read. */
   useEffect(() => {
     const map = mapRef.current;
@@ -1088,16 +1109,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
           : `${routeCount} routes across ${new Set(loaded.routes.map((route) => route.country)).size} countries`;
 
   return (
-    <div
-      class="app"
-      onKeyDown={({ key, target }) => {
-        // Leaflet closes a popup on Escape only while the map itself has the focus. The filter keeps its Escape, which
-        // empties it.
-        if (key === 'Escape' && !(target instanceof HTMLInputElement)) {
-          mapRef.current?.closePopup();
-        }
-      }}
-    >
+    <div class="app">
       <aside id="sidebar">
         <header>
           <h1 class="sr">Map</h1>
