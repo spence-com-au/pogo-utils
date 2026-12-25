@@ -113,7 +113,7 @@ test('ownedForms marks every form unsure from an owned form no variant claims', 
 });
 
 test('ownedForms ticks a form the dex shows in figures by the words of its constant', () => {
-  // Zygarde 718: the game master's `Fifty Percent` begins `FIFTY_PERCENT_FORME`, which the dex shows as `50% Forme`.
+  // Zygarde 718: the game master's `Fifty Percent` is `FIFTY_PERCENT_FORME`, which the dex shows as `50% Forme`.
   expect(ownedForms([row(718, 'Fifty Percent')], entry(718))).toStrictEqual(
     new Map([['Zygarde (50% Forme)', 'yours']]),
   );

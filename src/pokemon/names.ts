@@ -19,15 +19,22 @@ export const capitalise = (text: string): string => text.charAt(0).toUpperCase()
 export const titleise = (constant: string): string => constant.toLowerCase().split('_').map(capitalise).join(' ');
 
 /**
- * The form names the constant-to-words rule gets wrong: the two Unown that are punctuation, a percentage the constant
- * had to spell out, three whose hyphen, accent or apostrophe was dropped, and three the games write with a lower-case
+ * The form names the constant-to-words rule gets wrong: the two Unown that are punctuation, percentages the constant
+ * had to spell out, five whose hyphen, accent or apostrophe was dropped, and three the games write with a lower-case
  * `of` where `titleise` capitalises every segment alike. Every other form reads the way `titleise` writes it.
+ *
+ * The two `COMPLETE_` ones are the game master's alone. The game calls them "10% Forme" and "50% Forme" as it does the
+ * two without, so what tells them apart is kept.
  */
 const FORM_SPELLINGS: Record<string, string> = {
   EXCLAMATION_MARK: '!',
   QUESTION_MARK: '?',
   TEN_PERCENT_FORME: '10% Forme',
   FIFTY_PERCENT_FORME: '50% Forme',
+  COMPLETE_TEN_PERCENT: 'Complete 10%',
+  COMPLETE_FIFTY_PERCENT: 'Complete 50%',
+  TWO_SEGMENT_FORM: 'Two-Segment Form',
+  THREE_SEGMENT_FORM: 'Three-Segment Form',
   POM_POM_STYLE: 'Pom-Pom Style',
   PAU_STYLE: "Pa'u Style",
   POKE_BALL: 'Poké Ball',

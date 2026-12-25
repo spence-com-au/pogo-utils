@@ -6,6 +6,8 @@
  * left out rather than marked against dex 0.
  */
 
+import { formConstant } from '../pokemon/forms.js';
+import { PALDEA } from '../pokemon/regions.js';
 import { squash, type Row } from '../tools/inventory/snapshot.mts';
 import { declaredAsForms, type Entry } from './entries.js';
 import { type Mode } from './state.js';
@@ -31,13 +33,6 @@ export const FITS: Readonly<Record<Mode, (row: Row) => boolean>> = {
 export const ownedSpecies = (rows: readonly Row[], mode: Mode): ReadonlySet<number> =>
   new Set(rows.flatMap((row) => (row.dex !== null && FITS[mode](row) ? [row.dex] : [])));
 
-/** The parts of a variant's key that the game master has another word for, and that word as it squashes. */
-const SPELLINGS: ReadonlyMap<string, string> = new Map([
-  ['Paldean', 'paldea'],
-  ['EXCLAMATION_MARK', 'exclamationpoint'],
-  ['SUNSHINE', 'sunny'],
-]);
-
 /** What the dex calls the ordinary form of a species declared as forms, which the game master gives no name. */
 const ORDINARY: ReadonlySet<string | null> = new Set([
   'NORMAL',
@@ -52,33 +47,30 @@ const ORDINARY: ReadonlySet<string | null> = new Set([
  * region it is of (`Alolan`), then the constant its form is filed under (`BLUE_FLOWER`). The constant rather than the
  * name the dex shows, which is spelt for a reader and not as the game master spells it: `TEN_PERCENT_FORME` shows as
  * `10% Forme` where the game master says `Ten Percent`. A form of a regional variant carries the region's before its
- * own, as the game master names Galarian Darmanitan's modes `Galarian Zen` where it names plain Darmanitan's `Zen`.
+ * own, as the game master names Galarian Darmanitan's modes `Galarian Zen` where it names plain Darmanitan's `Zen`. The
+ * one region it has another word for with more to come after it is Paldea, as in Tauros's `Paldea Aqua`.
  */
 const tokenOf = ({ key }: Variant) =>
   key
     .split('/')
     .slice(1)
-    .map((part) => SPELLINGS.get(part) ?? squash(part))
+    .map((part) => (part === PALDEA ? 'paldea' : squash(part)))
     .join('');
 
 /**
- * The variants that could be the form the game master names. A named form meets the dex's once both are squashed and
- * the game master's is the dex's token, or failing that a prefix of it, as the game master's shorter regional and
- * flower spellings are (`alola` of `alolan`, `blue` of `blueflower`). An exact match goes first because it is a prefix
- * as well: Unown's `E` begins `EXCLAMATION_MARK` too. A null form is the game master's ordinary form — `DEOXYS_NORMAL`
- * is its null, as `ORDINARY` in `core/node/templates.mts` reads it — which the dex names for a species declared as
- * forms.
- *
- * A form that is a bare number is one of Spinda's patterns, which the game master counts from `00` and the dex from
- * `PATTERN_1`.
+ * The variants that could be the form the game master names. A named form's constant, from `formConstant`, meets the
+ * dex's once both are squashed and it is the dex's token, or failing that a prefix of it, as the game master's shorter
+ * regional and flower spellings are (`alola` of `alolan`, `blue` of `blueflower`). An exact match goes first because it
+ * is a prefix as well: Unown's `E` begins `EXCLAMATION_MARK` too. A null form is the game master's ordinary form —
+ * `DEOXYS_NORMAL` is its null, as `ORDINARY` in `core/node/templates.mts` reads it — which the dex names for a species
+ * declared as forms.
  */
-function claimantsOf(variants: readonly Variant[], form: string | null) {
+function claimantsOf({ name, variants }: Entry, form: string | null) {
   if (form === null) {
     return variants.filter((variant) => ORDINARY.has(variant.form));
   }
 
-  const squashed = squash(form);
-  const spelt = /^\d+$/.test(squashed) ? `pattern${Number(squashed) + 1}` : squashed;
+  const spelt = squash(formConstant(name, form));
   const exact = variants.filter((variant) => tokenOf(variant) === spelt);
 
   return exact.length > 0 || spelt === '' ? exact : variants.filter((variant) => tokenOf(variant).startsWith(spelt));
@@ -93,7 +85,7 @@ export function placeOf(entry: Entry, form: string | null): string | null {
     return String(entry.dex);
   }
 
-  const claimants = claimantsOf(entry.variants, form);
+  const claimants = claimantsOf(entry, form);
 
   return claimants.length === 1 ? (claimants[0]?.key ?? null) : null;
 }
@@ -125,7 +117,7 @@ export const ownedForms = (rows: readonly Row[], entry: Entry): OwnedForms => {
   );
 
   for (const form of forms) {
-    const claimants = claimantsOf(entry.variants, form);
+    const claimants = claimantsOf(entry, form);
     const mark = claimants.length === 1 ? 'yours' : 'unsure';
 
     const marked =

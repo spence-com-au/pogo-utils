@@ -14,6 +14,7 @@
  */
 
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { formTitle, formWords } from '../pokemon/forms.js';
 import { costumeTitle } from './costumes.js';
 import { compare, sorted, withForm } from './results.js';
 import type { GroupField, SortKey } from './view.js';
@@ -59,13 +60,23 @@ const VALUES: Record<GroupField, (row: Row) => Value> = {
 
   species: (row) => (row.species === null ? unknown('species') : { key: row.species, word: said(row.species) }),
 
-  // A species the game data does not know has no form to read, as `atoms.ts`'s `form(…)` says.
+  /*
+   * A species the game data does not know has no form to read, as `atoms.ts`'s `form(…)` says. Grouped by title, as the
+   * game master's `S` is both an Unown's letter and the Apex form of Lugia, and by its words, as Unown's `?` is the key
+   * of a value the export cannot settle.
+   */
   form: (row) => {
     if (row.species === null) {
       return unknown('form');
     }
 
-    return row.form === null ? ordinary('Normal form') : { key: row.form, word: said(row.form) };
+    if (row.form === null) {
+      return ordinary('Normal form');
+    }
+
+    const words = formWords(row.species, row.form);
+
+    return { key: words, word: said(formTitle(row.species, row.form), words) };
   },
 
   /*
@@ -208,7 +219,9 @@ export function labelOf(row: Row, fields: readonly GroupField[]): Word[] {
     }
 
     if (field === 'species' && row.species !== null) {
-      words.push(said(withForm(row.species, fields.includes('form') ? row.form : null)));
+      const form = fields.includes('form') ? row.form : null;
+
+      words.push(said(withForm(row.species, form), withForm(row.species, form, formWords)));
     } else if (word !== null) {
       words.push(word);
     }
@@ -236,7 +249,9 @@ function compareGroups(key: SortKey, fields: readonly GroupField[]): (one: Resul
   }
 
   if (key.by === 'name') {
-    const names = (one: ResultsGroup, two: ResultsGroup) => nameOf(one, fields).localeCompare(nameOf(two, fields));
+    // A number in a name counts as one, so Spinda's `Pattern 2` is before its `Pattern 10`.
+    const names = (one: ResultsGroup, two: ResultsGroup) =>
+      nameOf(one, fields).localeCompare(nameOf(two, fields), undefined, { numeric: true });
 
     return key.reversed ? (one, two) => names(two, one) : names;
   }

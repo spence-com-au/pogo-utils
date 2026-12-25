@@ -857,6 +857,12 @@ test('with no export open, an atom is offered what the game master has of what t
     ...'RSTUVWXYZ',
   ]);
   expect(possibleAt('species(sinistea) & costume(|')).toEqual(['Halloween 2026']);
+
+  // A form by its title, and Spinda's patterns by their numbers.
+  expect(possibleAt('species(zacian) & form(|')).toEqual(['Crowned Sword', 'Hero of Many Battles']);
+  expect(possibleAt('species(spinda) & form(|').slice(0, 3)).toEqual(['Pattern 1', 'Pattern 2', 'Pattern 3']);
+  expect(possibleAt('form(two-segment) & species(|')).toEqual(['Dudunsparce']);
+  expect(possibleAt('form("hero") & species(|')).toEqual(['Zacian', 'Zamazenta', 'Palafin']);
   expect(possibleAt('costume(halloween 2026) & species(sinistea) & form(|')).toEqual(['Antique', 'Phony']);
   expect(possibleAt('costume(halloween 2026 01) & species(sinistea) & form(|')).toEqual(['Antique', 'Phony']);
   expect(possibleAt('costume(spring 2026) & species(corsola) & form(|')).toEqual(['Galarian']);
@@ -1582,6 +1588,13 @@ test('a name is offered in quotes only where that finds no other name in the lis
   expect(found('nickname("|', nicknamed)).toEqual(alone);
   expect(found('tag(|', tagged)).toEqual(alone.slice(0, 1));
   expect(found('tag("|', tagged)).toEqual(alone);
+
+  // In quotes the game master's name finds a form as well: `"S"` finds Lugia's Apex form, and `"Hero"` Zacian's.
+  const formed = (form: string[]) => everyAt('form("|', { form }).map(({ label }) => label);
+
+  expect(formed(['Apex', 'S', 'R'])).toEqual(['Only "Apex"', 'Only "R"']);
+  expect(formed(['Hero', 'Hero of Many Battles'])).toEqual(['Only "Hero of Many Battles"']);
+  expect(formed(['Hero', 'S'])).toEqual(['Only "Hero"', 'Only "S"']);
 
   // Every name keeps its plain row, and a species' sign is no more part of its name in quotes than a nickname's.
   expect(offeredAt('nickname(|', owned).map(({ label }) => label)).toEqual(names);

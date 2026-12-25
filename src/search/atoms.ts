@@ -312,8 +312,9 @@ const REGISTRY: readonly Atom[] = [
 
   /*
    * The form that is not a costume: Alola, Origin, an Unown's letter. A regional form is found by its region's noun or
-   * adjective, `form(alola)` or `form(alolan)`. An ordinary form has no name and so is no, while a species the game
-   * master could not resolve has no form to look at either way.
+   * adjective, `form(alola)` or `form(alolan)`, and one the game master has other words for by either, `form(hero)` or
+   * `form(hero of many battles)`. An ordinary form has no name and so is no, while a species the game master could not
+   * resolve has no form to look at either way.
    */
   atom(
     {
@@ -323,8 +324,8 @@ const REGISTRY: readonly Atom[] = [
       example: 'form(alola)',
     },
     text,
-    (needle, row) => (row.species === null ? null : inForm(needle, row.form)),
-    { exact: (needle, row) => (row.species === null ? null : inForm(needle, row.form, true)) },
+    (needle, row) => (row.species === null ? null : inForm(needle, row.species, row.form)),
+    { exact: (needle, row) => (row.species === null ? null : inForm(needle, row.species, row.form, true)) },
   ),
 
   /*

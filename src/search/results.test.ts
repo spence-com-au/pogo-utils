@@ -199,6 +199,25 @@ test("the card's name works in the form the game leaves to the sprite", () => {
   expect(shownName(stub({ nickname: null, species: 'Unown', form: 'R' }))).toBe('Unown (R)');
   expect(shownName(stub({ nickname: null, species: 'Deoxys', form: 'Attack' }))).toBe('Deoxys (Attack)');
 
+  // By its form title, where the game master's own name is a code, and only on the species it is a code for.
+  expect(
+    [
+      { species: 'Zacian', form: 'Hero' },
+      { species: 'Palafin', form: 'Hero' },
+      { species: 'Lugia', form: 'S' },
+      { species: 'Raikou', form: 'S' },
+      { species: 'Unown', form: 'Question Mark' },
+      { species: 'Spinda', form: '04' },
+    ].map((fields) => shownName(stub({ nickname: null, ...fields }))),
+  ).toEqual([
+    'Zacian (Hero of Many Battles)',
+    'Palafin (Hero)',
+    'Lugia (Apex)',
+    'Raikou (S)',
+    'Unown (?)',
+    'Spinda (Pattern 5)',
+  ]);
+
   // No form at all is the species alone.
   expect(shownName(stub({ nickname: null, species: 'Pikachu', form: null }))).toBe('Pikachu');
 });

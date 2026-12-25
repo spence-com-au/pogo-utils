@@ -21,6 +21,7 @@ import type { GameData } from '../core/game-master.mts';
 import { ICON_BASE, spriteOf, type Icons } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
+import { formTitle } from '../pokemon/forms.js';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
 import { unnamed, withoutHiddenPower, type Verdict } from './judge.js';
 import { isGroup, leafText, type Leaf, type Node } from './tree.js';
@@ -45,9 +46,10 @@ export function forgetStoredSort() {
  * The name with the form worked in: a regional variant takes its region's adjective (`Alolan Raichu`, `Galarian
  * Darmanitan`), keeping whatever sub-form word follows the region in parens (`Paldean Tauros (Aqua)`, `Galarian
  * Darmanitan (Zen)`) but for `Standard`, the game master's name for the everyday Galarian Darmanitan. Any other form
- * goes in parens, so a single-letter Unown reads `Unown (R)` and a Deoxys form `Deoxys (Attack)`.
+ * goes in parens by its form title, so a single-letter Unown reads `Unown (R)` and a Deoxys form `Deoxys (Attack)`, or
+ * by what `naming` calls it, as `formWords` does for a screen reader.
  */
-export const withForm = (species: string, form: string | null): string => {
+export const withForm = (species: string, form: string | null, naming = formTitle): string => {
   if (form === null) {
     return species;
   }
@@ -55,7 +57,7 @@ export const withForm = (species: string, form: string | null): string => {
   const region = regionOf(form);
 
   if (region === null) {
-    return `${species} (${form})`;
+    return `${species} (${naming(species, form)})`;
   }
 
   const sub = form.split(' ').slice(1).join(' ');
