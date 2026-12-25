@@ -288,8 +288,9 @@ export interface GameData {
 
   /**
    * The female's picture wherever hers is one of its own, by the name of the ordinary one: `pm521.g2.icon.png` and its
-   * shiny under Unfezant's `pm521.icon.png`. The Search page draws a female with it. Kept apart from the forms and
-   * costumes, whose `icon` stays the one both genders share, since the battle tool matches the screen against that.
+   * shiny under Unfezant's `pm521.icon.png`, or `pm592.fFEMALE.icon.png` under Frillish's, whose female is a form of
+   * her own. The Search page draws a female with it. Kept apart from the forms and costumes, whose `icon` stays the one
+   * both genders share, since the battle tool matches the screen against that.
    */
   femaleIcons: Record<string, { icon: string; shiny: string | null }>;
 

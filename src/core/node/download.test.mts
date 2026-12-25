@@ -1390,6 +1390,12 @@ test("a female's render is read off the listing under the ordinary icon's name, 
       'pm521.g2.s.icon.png',
       'pm521.icon.png',
       'pm521.s.icon.png',
+      'pm592.fFEMALE.icon.png',
+      'pm592.fFEMALE.s.icon.png',
+      'pm592.icon.png',
+      'pm592.s.icon.png',
+      'pm876.fFEMALE.icon.png',
+      'pm876.fMALE.icon.png',
     ].map((path) => ({ path })),
   };
 
@@ -1407,6 +1413,8 @@ test("a female's render is read off the listing under the ordinary icon's name, 
     },
     'pm133.cMay_2023.icon.png': { icon: 'pm133.cMAY_2023.g2.icon.png', shiny: 'pm133.cMAY_2023.g2.s.icon.png' },
     'pm521.icon.png': { icon: 'pm521.g2.icon.png', shiny: 'pm521.g2.s.icon.png' },
+    'pm592.icon.png': { icon: 'pm592.fFEMALE.icon.png', shiny: 'pm592.fFEMALE.s.icon.png' },
+    'pm876.fMALE.icon.png': { icon: 'pm876.fFEMALE.icon.png', shiny: null },
   });
 
   // The form and the costume keep the ordinary icon, which the battle tool matches the screen against.

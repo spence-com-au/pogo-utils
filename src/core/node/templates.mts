@@ -824,20 +824,29 @@ export function gigantamaxIconsOf(index: ReadonlySet<string>): GameData['giganta
   return gigantamaxIcons;
 }
 
+/** What marks a female's icon: `.g2`, or `.fFEMALE` where she is a form of her own, as Frillish's is. */
+const FEMALE_ICON = /\.(?:g2|fFEMALE)\.icon\.png$/;
+
 /**
- * The female's icon under the ordinary one's name, which is hers without the `.g2`. The ordinary one is looked for
- * whatever its capitals and named as the listing spells it, since Eevee's of May 2023 is `pm133.cMay_2023.icon.png`
- * beside the female's `pm133.cMAY_2023.g2.icon.png`.
+ * The female's icon under the name of the one drawn otherwise: the ordinary one, which is hers without the mark, or the
+ * male form's for Indeedee, which has no ordinary one. It is looked for whatever its capitals and named as the listing
+ * spells it, since Eevee's of May 2023 is `pm133.cMay_2023.icon.png` beside the female's `pm133.cMAY_2023.g2.icon.png`.
  */
 export function femaleIconsOf(index: ReadonlySet<string>): GameData['femaleIcons'] {
   const femaleIcons: GameData['femaleIcons'] = {};
   const spelt = new Map([...index].map((icon) => [icon.toLowerCase(), icon]));
 
   for (const icon of index) {
-    const ordinary = icon.endsWith('.g2.icon.png') ? spelt.get(icon.replace('.g2.', '.').toLowerCase()) : undefined;
+    if (FEMALE_ICON.test(icon)) {
+      const [ordinary, male] = ['.icon.png', '.fMALE.icon.png'].map((end) =>
+        spelt.get(icon.replace(FEMALE_ICON, end).toLowerCase()),
+      );
 
-    if (ordinary !== undefined) {
-      femaleIcons[ordinary] = { icon, shiny: shinyOf(index, icon) };
+      const other = ordinary ?? male;
+
+      if (other !== undefined) {
+        femaleIcons[other] = { icon, shiny: shinyOf(index, icon) };
+      }
     }
   }
 

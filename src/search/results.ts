@@ -18,7 +18,7 @@
  */
 
 import type { GameData } from '../core/game-master.mts';
-import { ICON_BASE, spriteOf, type Icons } from '../pokedex/icons.js';
+import { ICON_BASE, ordinaryIcon, spriteOf, type Icons } from '../pokedex/icons.js';
 import { KEY_PREFIX } from '../storage-namespace.js';
 import type { Row } from '../tools/inventory/snapshot.mts';
 import { regionOf, VARIANT_REGIONS } from '../pokemon/regions.js';
@@ -201,8 +201,8 @@ export function resultsOf(tree: Node, rows: readonly Row[], judge: Judge): Resul
  * A Gigantamax Pokémon is drawn Gigantamax where `gigantamaxIcons` holds its species, and as any other where it does
  * not: a game master vended before that table, or a species whose render `pogo_assets` does not have yet.
  *
- * A female is drawn as one where `femaleIcons` holds a picture of her own for the form or costume, and otherwise in the
- * one both genders share, as most species are.
+ * A female is drawn as one where `femaleIcons` holds a picture of her own for the form, the costume or the species'
+ * picture, and otherwise in the one both genders share, as most species are.
  */
 export function sprites(
   {
@@ -238,11 +238,14 @@ export function sprites(
       return null;
     }
 
+    const drawn = ({ icon, shiny }: { icon: string; shiny: string | null }) =>
+      ICON_BASE + (row.shiny && shiny !== null ? shiny : icon);
+
     // A Gigantamax Pokémon looks the same whatever its form, so its render wins over the form's.
     const gigantamax = row.max === 'gigantamax' ? gigantamaxIcons[row.dex] : undefined;
 
     if (gigantamax !== undefined) {
-      return ICON_BASE + (row.shiny && gigantamax.shiny !== null ? gigantamax.shiny : gigantamax.icon);
+      return drawn(gigantamax);
     }
 
     const costume = row.costume?.length === 1 ? row.costume[0] : undefined;
@@ -251,8 +254,12 @@ export function sprites(
     // A costume newer than `pogo_assets` is a form with no picture until its next update.
     const art = dressed?.icon ? dressed : byName.get(`${row.dex} ${row.form ?? ''}`);
 
+    const hers = (icon: string) => (row.gender === 'female' ? femaleIcons[icon] : undefined);
+
     if (art === undefined) {
-      return spriteOf(row.dex, row.shiny, icons);
+      const female = hers(icons[row.dex] ?? ordinaryIcon(row.dex));
+
+      return female === undefined ? spriteOf(row.dex, row.shiny, icons) : drawn(female);
     }
 
     // A form with no artwork of its own draws its species' only where the game has nothing finer: each of Scatterbug's
@@ -261,9 +268,7 @@ export function sprites(
       return spriteOf(row.dex, row.shiny, { [row.dex]: speciesIcons[row.dex] ?? null });
     }
 
-    const { icon, shiny } = (row.gender === 'female' ? femaleIcons[art.icon] : undefined) ?? art;
-
-    return ICON_BASE + (row.shiny && shiny !== null ? shiny : icon);
+    return drawn(hers(art.icon) ?? { icon: art.icon, shiny: art.shiny });
   };
 }
 
