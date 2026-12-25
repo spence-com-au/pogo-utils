@@ -377,6 +377,20 @@ test('what only the export knows is read off it', () => {
   });
 });
 
+test('a traded Pokémon keeps the trainer it came from, and one never traded or with no name there has none', () => {
+  const from = (tradedTimeMs: number, originalOwnerNickname?: string | null) => {
+    const pokemons = SNAPSHOT.pokemons.slice(0, 1).map((mon) => ({ ...mon, tradedTimeMs, originalOwnerNickname }));
+
+    return rowsOf({ ...SNAPSHOT, pokemons }, DATA)[0]?.tradedFrom;
+  };
+
+  expect(from(1650000000000, 'MadeUpFriend')).toBe('MadeUpFriend');
+  expect(from(1650000000000, '')).toBeNull();
+  expect(from(1650000000000, null)).toBeNull();
+  expect(from(1650000000000)).toBeNull();
+  expect(from(0, 'MadeUpFriend')).toBeNull();
+});
+
 test('the last Mega Evolution is kept with when it ends, whether or not it has ended, and none is null', () => {
   // The fixture's Venusaur was last a Mega Venusaur until 1 June 2026, which the export keeps naming after it ends.
   expect(byDex(3)?.tempEvolution).toEqual({ kind: 1, until: 1780300800000 });

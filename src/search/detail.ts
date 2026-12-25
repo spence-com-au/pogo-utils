@@ -145,6 +145,17 @@ export function movesOf({ dex, form, slots: [fast, ...charged] }: Row): { fast: 
 const moves = (label: string, held: Move[]): Fact[] =>
   held.length === 0 ? [] : [{ kind: 'moves', label, moves: held }];
 
+/** When it was traded and who it came from, or the day alone where the export does not name them. */
+function tradeOf({ tradedAt, tradedFrom }: Row, dating: Dating): string | null {
+  if (tradedAt === null) {
+    return null;
+  }
+
+  const day = dayOf(tradedAt, dating);
+
+  return tradedFrom === null ? day : `${day}, from ${tradedFrom}`;
+}
+
 /** The dialog's sections for `row`, in the order it draws them, each holding at least one row. */
 export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
   const { fast, charged } = movesOf(row);
@@ -180,8 +191,7 @@ export function sectionsOf(row: Row, dating: Dating = {}): Section[] {
         ...text('Origin', originOf(row)),
         ...text(row.events.length > 1 ? 'Events' : 'Event', row.events.map(eventTitle).join(', ')),
 
-        // The export says when it was traded but not who with.
-        ...text('Traded', row.tradedAt === null ? null : dayOf(row.tradedAt, dating)),
+        ...text('Traded', tradeOf(row, dating)),
 
         // An egg origin already says so, but a Pokémon hatched before the game recorded origins has only this.
         ...flag('Hatched', row.hatched && row.origin !== 'egg'),
