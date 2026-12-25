@@ -4,6 +4,7 @@
  * and what it has told so far. One run at a time, a phone being lent to one Worker at a time.
  */
 
+import { DEMO_SERIAL } from '../demo-serial.js';
 import { said } from '../errors.js';
 import { type PhoneStore } from '../phone-store.js';
 import { Store, useStore } from '../store.js';
@@ -31,6 +32,9 @@ export type Phase =
 /** Events kept, the oldest let go: far more than the tab shows, as `live` keeps more than a terminal is tall. */
 const KEPT = 1_000;
 
+/** Has the browser ask before a reload or a closed tab, which would end the run and leave the phone mid-battle. */
+const ask = (event: Event) => event.preventDefault();
+
 export class Session extends Store {
   phase: Phase = { kind: 'idle' };
 
@@ -43,6 +47,9 @@ export class Session extends Store {
   /** How the run stands as last told, and what it did, oldest first, kept once it is over until the next starts. */
   status: Status | undefined;
   told: Told[] = [];
+
+  /** Whether the latest run is on the demo phone, where a run cut short leaves nothing mid-battle. */
+  #demo = false;
 
   readonly #report: Reporter = {
     event: (line, side, why) => {
@@ -66,6 +73,7 @@ export class Session extends Store {
     }
 
     this.playing = { mode, count };
+    this.#demo = store.phone?.serial === DEMO_SERIAL;
     this.status = undefined;
     this.told = [];
     this.#set({ kind: 'connecting', message: 'Loading the game data…' });
@@ -124,6 +132,13 @@ export class Session extends Store {
   }
 
   #set(phase: Phase) {
+    // Taken off once the run is over, since a page listening for this can be kept out of the back/forward cache.
+    if (phase.kind === 'running' && !this.#demo) {
+      addEventListener('beforeunload', ask);
+    } else {
+      removeEventListener('beforeunload', ask);
+    }
+
     this.phase = phase;
     this.emit();
   }
