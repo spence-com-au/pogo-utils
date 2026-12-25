@@ -927,7 +927,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    *
    * The New mark is a label rather than the card's button, because the row is a link and a button cannot sit inside
    * one; opening the row clears it, as the header's button does. That an event is dismissed is a label for the same
-   * reason, and restoring it is left to the cards.
+   * reason, and restoring it is left to the cards. Each label starts with a space, without which a screen reader runs
+   * it into the word before it.
    */
   function renderRow(ev: ParsedEvent, when: string) {
     const dismissed = isDismissed(prefs, ev);
@@ -940,7 +941,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       },
       <>
         <span class="agenda-name">
-          {/* A label starts with a space, without which a screen reader runs it into the word before it. */}
           {ev.name}
           {isNew(ev) && (
             <>
