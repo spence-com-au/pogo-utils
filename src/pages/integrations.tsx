@@ -268,6 +268,8 @@ export default function IntegrationsPage({ query }: { query: string }) {
           <div class="body">
             <h2>PGSharp</h2>
 
+            <p>A modified Pokémon GO app, for Android only.</p>
+
             <a class="run" href={release?.url ?? DOWNLOAD_URL} target="_blank" rel="noopener">
               {release ? `Download PGSharp ${release.version}` : 'Download PGSharp'}
             </a>
