@@ -585,7 +585,7 @@ test('a name holding the page’s own punctuation is where the round trip stops,
   }
 
   expect(trip('Mr. Mime (shiny)').again).toContain('`&`');
-  expect(trip('!!!').again).toContain('where a term was expected');
+  expect(trip('!!!').again).toContain('missing at the end');
   expect(trip('a|b')).toEqual({ written: 'a|b', again: 'a&b' });
   expect(trip('a;b')).toEqual({ written: 'a;b', again: 'a,b' });
 });

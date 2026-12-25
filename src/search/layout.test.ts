@@ -103,7 +103,7 @@ test('a search that fits only by a bracket the box takes out is refused, and the
 
   expect(asLayout(tree)).toBeNull();
   expect(clausesOf(tree).error).toBeNull();
-  expect(clausesOf(laidOut(tree)).error).toMatch(/spreads past/);
+  expect(clausesOf(laidOut(tree)).error).toMatch(/too long/);
 });
 
 test('a filter is measured by the search it holds, so one spreading a search past the cap is refused', () => {
@@ -116,7 +116,7 @@ test('a filter is measured by the search it holds, so one spreading a search pas
 
   expect(asLayout(tree, two)).toBeNull();
   expect(shape(layoutOf(tree, two))).toEqual({ all: [] });
-  expect(clausesOf(laidOut(tree), two).error).toMatch(/spreads past/);
+  expect(clausesOf(laidOut(tree), two).error).toMatch(/too long/);
 
   expect(asLayout(tree, one)).not.toBeNull();
   expect(clausesOf(laidOut(tree), one).error).toBeNull();
@@ -130,7 +130,7 @@ test('a filter is measured as the one pill it is as well, the top input being wr
   const wide = new Map([['wide', all(...shared, named('a'))]]);
 
   expect(asLayout(tree, wide)).toBeNull();
-  expect(clausesOf(laidOut(tree), wide).error).toMatch(/spreads past/);
+  expect(clausesOf(laidOut(tree), wide).error).toMatch(/too long/);
 });
 
 test('filling in an empty span can spread a search past what a search box takes, which the page refuses', () => {
@@ -143,5 +143,5 @@ test('filling in an empty span can spread a search past what a search box takes,
   const filled = update(laid, [0, 0, side], (node) => (isGroup(node) ? node : { ...node, from: 1500 }));
 
   expect(asLayout(filled)).toBeNull();
-  expect(clausesOf(filled).error).toContain(String(CLAUSES));
+  expect(clausesOf(filled).error).toMatch(/too long/);
 });

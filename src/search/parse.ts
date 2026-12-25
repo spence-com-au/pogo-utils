@@ -333,7 +333,7 @@ function parse(all: readonly Token[]): Node {
     const token = next();
 
     if (!token) {
-      throw new Error('The query stops where a term was expected');
+      throw new Error('Something is missing at the end of this search');
     }
 
     // A guard for the stack rather than the limit itself, which `read` measures on the tree: `((shiny))` is two

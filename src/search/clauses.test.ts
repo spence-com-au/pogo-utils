@@ -429,7 +429,7 @@ test('writing by species never changes the answer, over every arrangement the sw
 
 test('an arrangement that spreads past the cap is refused rather than built', () => {
   // Derived from the cap rather than transcribed, so a cap moved either way moves both of these with it.
-  expect(clausesOf(pairs(UNDER + 1)).error).toContain(String(CLAUSES));
+  expect(clausesOf(pairs(UNDER + 1)).error).toMatch(/too long/);
   expect(clausesFor(pairs(UNDER))).toHaveLength(2 ** UNDER);
 });
 
@@ -438,7 +438,7 @@ test('a pill with nothing written in it does not wave a product past the cap', (
   // putting `Rcp..` beside twenty OR'd triples, is 3^20 clauses built to be thrown away.
   const pending: Leaf = { kind: 'range', id: 'cp', from: null, to: null, negated: false };
 
-  expect(clausesOf(any(pairs(UNDER + 1), pending)).error).toContain(String(CLAUSES));
+  expect(clausesOf(any(pairs(UNDER + 1), pending)).error).toMatch(/too long/);
   expect(clausesFor(any(pairs(UNDER), pending))).toEqual([]);
 });
 
@@ -453,7 +453,7 @@ test('the cap bounds the whole tree rather than the one node it is checked in', 
   for (const count of [2, 20]) {
     const { clauses, error } = clausesOf(groups(count));
 
-    expect({ count, clauses, says: error?.includes(String(CLAUSES)) }).toEqual({ count, clauses: [], says: true });
+    expect({ count, clauses, says: error?.includes('too long') }).toEqual({ count, clauses: [], says: true });
   }
 });
 
@@ -533,7 +533,7 @@ test('a negated mega level is named for answering with less than it was asked fo
 test('a negated buddy level is named, and the bare word is not', () => {
   for (const term of ['buddy1-', 'buddy3', 'buddy2-5', 'buddy-4', 'buddy0']) {
     expect(clausesOf(all(named(term, true), yes('shiny'))).mishandled).toEqual([
-      { term: `!${term}`, note: expect.stringContaining('the buddy you have out') },
+      { term: `!${term}`, note: expect.stringContaining('check before you transfer') },
     ]);
   }
 
@@ -549,7 +549,7 @@ test('a negated buddy level is named, and the bare word is not', () => {
 test('a caveat covers the ceiling its range gives', () => {
   for (const [id, said] of [
     ['megalevel', 'Mega Evolve'],
-    ['buddylevel', 'the buddy you have out'],
+    ['buddylevel', 'check before you transfer'],
     ['ivattack', 'ignores a negation'],
     ['ivdefense', 'ignores a negation'],
     ['ivhp', 'ignores a negation'],
