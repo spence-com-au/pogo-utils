@@ -148,7 +148,7 @@ const TRACK_BAR_H = 22;
 const TRACK_LANE_GAP = 4;
 const TRACK_LABEL_PX = 132;
 
-/** The size of the name on a bar, and the space either side of it, handed over as --bar-text and --bar-pad. */
+/** The size of the name on a bar, and the space either side of it, handed over as `--bar-text` and `--bar-pad`. */
 const TRACK_TEXT_PX = 11;
 const TRACK_PAD_PX = 7;
 
