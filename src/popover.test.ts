@@ -1,10 +1,10 @@
 /**
  * What closes an open menu, and what closes a modal dialog: a click that begins and ends on its backdrop. The menu is
- * what `useDismiss` asks of its root, on a bare `EventTarget` for a document. The dialog's handlers are called with
- * what a browser gives them: a click that begins on one thing and ends on another lands on the dialog.
+ * what `useDismiss` asks of its root, on bare `EventTarget`s for a document and a window. The dialog's handlers are
+ * called with what a browser gives them: a click that begins on one thing and ends on another lands on the dialog.
  */
 
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { closeOnBackdrop, useDismiss } from './popover.js';
 
@@ -25,6 +25,20 @@ interface Page {
   heard?: () => void;
 }
 
+/** Puts the address at a history entry, one the page `opened` over itself or not. */
+function enter(hash: string, opened = false) {
+  vi.stubGlobal('location', { hash });
+  vi.stubGlobal('history', { state: opened ? { opened } : null });
+}
+
+/** Goes to an entry by Back or Forward. */
+function go(hash: string, opened = false) {
+  enter(hash, opened);
+  window.dispatchEvent(new Event('hashchange'));
+}
+
+beforeEach(() => enter('#/search'));
+
 /** Opens a menu holding `button` and `inPanel`, the focus on `focused` and the dialog `page.over` in front of it. */
 function open(focused: object, page: Page, close = vi.fn()) {
   const menu = { contains: (node: object) => node === button || node === inPanel, querySelector: () => button };
@@ -44,6 +58,7 @@ function open(focused: object, page: Page, close = vi.fn()) {
   };
 
   vi.stubGlobal('Node', Object);
+  vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('document', { body, activeElement: focused, querySelector, addEventListener, dispatchEvent });
   useDismiss(true, close, { current: menu as never });
 
@@ -122,6 +137,29 @@ test.each(['pointerdown', 'focusin'])('a `%s` outside a menu with no dialog open
   const menu = open(inPanel, { over: null });
 
   document.dispatchEvent(new Event(type));
+  expect(menu.closed()).toBe(true);
+});
+
+test.each([
+  ['another page', '#/events'],
+  ['an earlier search', '#/search?q=shiny'],
+])('going back to %s closes a menu, and the focus in it goes to the button', (_name, hash) => {
+  const menu = open(inPanel, { over: null });
+
+  go(hash);
+  expect(menu.closed()).toBe(true);
+  expect(menu.focused()).toBe(button);
+});
+
+test('going back from a species leaves the menu behind it open, and going back again closes it', () => {
+  enter('#/pokedex?n=6', true);
+
+  const menu = open(elsewhere, { over: {} });
+
+  go('#/pokedex');
+  expect(menu.closed()).toBe(false);
+
+  go('#/events');
   expect(menu.closed()).toBe(true);
 });
 
