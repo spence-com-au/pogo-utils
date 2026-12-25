@@ -244,7 +244,8 @@ export interface AgendaDay {
  * The edges are the event's own `start` and `end` rather than its `windowOf`, which rounds a one-ended event out to
  * midnight and would lose the time the agenda prints. A one-ended event has the one edge to list and never covers a
  * month. Today is a day of the agenda whenever it falls in the month, with or without anything on it, and carries the
- * events running through it that are not already listed under `allMonth`, the soonest to end first.
+ * events running through it that are not already listed under `allMonth`, the soonest to end first. One that has
+ * started and has no end is among them, since `statusOf` has it running, and it comes last.
  */
 export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date) {
   const monthStart = new Date(month.getFullYear(), month.getMonth(), 1);
@@ -299,7 +300,7 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
     const tomorrow = addDays(today.day, 1);
 
     today.running = events
-      .filter(({ start, end }) => start !== null && end !== null && start < today.day && end >= tomorrow)
+      .filter(({ start, end }) => start !== null && start < today.day && (end === null || end >= tomorrow))
       .filter((ev) => !allMonth.includes(ev))
       .sort(bySoonestEnd);
   }
@@ -311,6 +312,20 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
   }
 
   return { allMonth, days: [...byDay.values()].sort((a, b) => a.day.getTime() - b.day.getTime()) };
+}
+
+/**
+ * Whether `agendaOf` lists the event in `month`: where its window overlaps it, and in the month holding today where it
+ * is running with no end, which its window says nothing of past the day it started.
+ */
+export function inAgenda(ev: ParsedEvent, month: Date, now: Date) {
+  const monthStart = new Date(month.getFullYear(), month.getMonth(), 1);
+  const monthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+
+  return (
+    overlaps(windowOf(ev), monthStart.getTime(), monthEnd.getTime()) ||
+    (now >= monthStart && now < monthEnd && ev.end === null && statusOf(ev, now).kind === 'active')
+  );
 }
 
 /** The first month after `month` that has any of the events in it, or null where none has. */

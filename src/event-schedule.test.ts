@@ -5,6 +5,7 @@ import {
   agendaOf,
   bySoonestEnd,
   DAY_MS,
+  inAgenda,
   layoutTracks,
   mergeEvents,
   nextMonthOf,
@@ -308,29 +309,67 @@ describe('agendaOf', () => {
   });
 
   /**
-   * What runs right through today rides on it, the soonest to end first, leaving out the events listed elsewhere: one
-   * starting or ending today is an entry of the day, and one covering the month is under `allMonth`.
+   * What runs right through today rides on it, the soonest to end first and one with no end last, leaving out the
+   * events listed elsewhere: one starting or ending today is an entry of the day, and one covering the month is under
+   * `allMonth`.
    */
   test('today carries the events running through it', () => {
     const { days } = agenda(
       [
+        parsed({ eventID: 'open', start: at(2026, 7, 10) }),
         parsed({ eventID: 'later', start: at(2026, 9, 10), end: at(2026, 9, 28) }),
         parsed({ eventID: 'sooner', start: at(2026, 9, 15), end: at(2026, 9, 23) }),
         parsed({ eventID: 'season', start: at(2026, 6, 1), end: at(2026, 12, 1) }),
         parsed({ eventID: 'ends-today', start: at(2026, 9, 15), end: at(2026, 9, 21, 20) }),
         parsed({ eventID: 'starts-today', start: at(2026, 9, 21, 9), end: at(2026, 9, 22, 9) }),
+        parsed({ eventID: 'opens-today', start: at(2026, 9, 21, 10) }),
+        parsed({ eventID: 'opens-tomorrow', start: at(2026, 9, 22) }),
+        parsed({ eventID: 'closes', end: at(2026, 9, 28) }),
       ],
       at(2026, 9, 21, 12),
     );
 
     const today = days.find((day) => day.day.getDate() === 21);
 
-    expect(today?.running.map((ev) => ev.eventID)).toEqual(['sooner', 'later']);
+    expect(today?.running.map((ev) => ev.eventID)).toEqual(['sooner', 'later', 'open']);
     expect(entries(today?.entries ?? [])).toEqual([
       ['starts-today', 'start'],
+      ['opens-today', 'start'],
       ['ends-today', 'end'],
     ]);
     expect(days.filter((day) => day !== today).every((day) => day.running.length === 0)).toBe(true);
+  });
+
+  /** What the month's count goes by, so it has to agree with the list under it. */
+  test('an event is in the agenda of a month exactly where it is listed there', () => {
+    const now = at(2026, 9, 21, 12);
+    const events = [
+      parsed({ eventID: 'open', start: at(2026, 7, 10) }),
+      parsed({ eventID: 'opens-later', start: at(2026, 11, 2) }),
+      parsed({ eventID: 'closes', end: at(2026, 10, 7) }),
+      parsed({ eventID: 'season', start: at(2026, 6, 1), end: at(2026, 12, 1) }),
+      parsed({ eventID: 'day', start: at(2026, 9, 3, 10), end: at(2026, 9, 3, 11) }),
+      parsed({ eventID: 'undated' }),
+    ];
+
+    const counted = [7, 8, 9, 10, 11].map((monthOfYear) => {
+      const month = at(2026, monthOfYear, 1);
+      const { allMonth, days } = agendaOf(events, month, now);
+      const drawn = [...allMonth, ...days.flatMap((day) => [...day.entries.map(({ ev }) => ev), ...day.running])];
+      const inMonth = events.filter((ev) => inAgenda(ev, month, now));
+
+      expect(new Set(drawn)).toEqual(new Set(inMonth));
+
+      return inMonth.map(({ eventID }) => eventID);
+    });
+
+    expect(counted).toEqual([
+      ['open', 'season'],
+      ['season'],
+      ['open', 'season', 'day'],
+      ['closes', 'season'],
+      ['opens-later', 'season'],
+    ]);
   });
 });
 
