@@ -7,7 +7,7 @@
 
 import { declaredAsForms, ENTRY_BY_DEX, HUNTS, type Entry, type HuntId } from './entries.js';
 import { changeMarks, loadMarks, MARK_KEYS, type MarkChanges } from './marks.js';
-import { placeOf } from './owned.js';
+import { FITS, placeOf } from './owned.js';
 import { announceSave } from '../saved-elsewhere.js';
 import { squash, type Row } from '../tools/inventory/snapshot.mts';
 
@@ -43,19 +43,15 @@ export function heldIn(rows: readonly Row[]): MarkChanges {
       continue;
     }
 
-    const { attack, defense, stamina } = row.iv;
-    const whole = String(entry.dex);
-
-    const keys: Record<HuntId, string | null> = {
-      shiny: row.shiny ? formOf(entry, row) : null,
-      xxl: row.size === 'XXL' ? whole : null,
-      xxs: row.size === 'XXS' ? whole : null,
-      perfect: attack + defense + stamina === 45 ? whole : null,
-    };
-
     for (const { id } of HUNTS) {
+      if (!FITS[id](row)) {
+        continue;
+      }
+
+      const slot = id === 'shiny' ? formOf(entry, row) : String(entry.dex);
+
       for (const { key } of entry.slots[id]) {
-        if (key === keys[id]) {
+        if (key === slot) {
           held[id].add(key);
         }
       }

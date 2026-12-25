@@ -19,7 +19,7 @@ type Variant = Entry['variants'][number];
 export type OwnedForms = ReadonlyMap<string, 'yours' | 'unsure'>;
 
 /** Which Pokémon each mode of the Pokédex is about. */
-const FITS: Readonly<Record<Mode, (row: Row) => boolean>> = {
+export const FITS: Readonly<Record<Mode, (row: Row) => boolean>> = {
   pokemon: () => true,
   shiny: ({ shiny }) => shiny,
   xxl: ({ size }) => size === 'XXL',
