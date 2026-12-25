@@ -221,8 +221,10 @@ test.each([
   expect((failure as { stderr: string }).stderr.startsWith(`${file}: `)).toBe(true);
 });
 
-test('a `--config` file that is missing is named once', async () => {
-  const file = join(tmpdir(), 'no-such-config.json');
+test.each([
+  ['missing', join(tmpdir(), 'no-such-config.json')],
+  ['a directory', fileURLToPath(new URL('.', import.meta.url))],
+])('a `--config` file that is %s is named once', async (_what, file) => {
   const failure = await run(process.execPath, [SCRIPT, 'dex', '--config', file]).catch((error: unknown) => error);
 
   expect(failure).toMatchObject({ code: 1 });

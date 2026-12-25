@@ -33,9 +33,10 @@ import { LIVE_POKEMAP, LivePokeMap } from '../src/tools/watch/client.mts';
 import { CONNECT_ATTEMPT_TIMEOUT, publishUrl } from '../src/tools/watch/ntfy.mts';
 import { blindSpots, parseQuery, type Query } from '../src/tools/watch/query.mts';
 import { watch } from '../src/tools/watch/watcher.mts';
+import { contentsOf } from '../src/core/node/files.mts';
 import { usageOf } from '../src/core/node/usage.mts';
 import { messageOf } from '../src/errors.ts';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { parseArgs } from 'node:util';
 
@@ -111,7 +112,7 @@ if (ntfy) {
 const queries: Query[] = positionals.map((path) => {
   try {
     // Named by the path as typed rather than its base name, so that `a/shiny.json` and `b/shiny.json` stay two.
-    return parseQuery(path, readFileSync(path, 'utf8'));
+    return parseQuery(path, contentsOf(path).toString());
   } catch (error) {
     return fail((error as Error).message);
   }

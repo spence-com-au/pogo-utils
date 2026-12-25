@@ -21,6 +21,7 @@
 import { encrypt, read, sectionHash, WrongPassword } from '../src/core/hlxbkup.mts';
 import { said } from '../src/errors.ts';
 import { DEFAULT_BACKUP_PASSWORD } from '../src/pgsharp/password.ts';
+import { contentsOf } from '../src/core/node/files.mts';
 import { refuse, usageOf } from '../src/core/node/usage.mts';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -74,7 +75,7 @@ async function run() {
     throw new Error('a backup is binary, so send it to a file: pnpm pgsdata to-dat FILE > PGSBackup.dat');
   }
 
-  const input = readFileSync(file === '-' ? 0 : file);
+  const input = file === '-' ? readFileSync(0) : contentsOf(file);
 
   try {
     process.stdout.write(await (command === 'to-json' ? unpack : pack)(input, options.password));
