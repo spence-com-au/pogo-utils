@@ -52,6 +52,7 @@ body[data-page='pokedex'] {
   --glass: rgb(255 255 255 / 55%);
   --tile: rgb(255 255 255 / 22%);
   --tile-edge: rgb(255 255 255 / 60%);
+  --tile-light: rgb(255 255 255 / 60%);
   --pill: rgb(255 255 255 / 88%);
   --pill-ink: #5b5f63;
   --art-from: #1fa3dc;
@@ -71,6 +72,7 @@ body[data-page='pokedex'] {
     --glass: rgb(255 255 255 / 9%);
     --tile: rgb(255 255 255 / 5%);
     --tile-edge: rgb(255 255 255 / 16%);
+    --tile-light: rgb(255 255 255 / 18%);
     --pill: rgb(255 255 255 / 14%);
     --pill-ink: #d7e4e8;
     --art-from: #135d78;
@@ -278,6 +280,15 @@ body[data-page='pokedex'] {
 
   .tile:hover {
     background: color-mix(in srgb, var(--tile) 70%, rgb(255 255 255 / 40%));
+  }
+
+  /**
+   * A light where the picture goes, so a registered tile does not look like an empty one while its picture loads. It
+   * fades out above the number, which is held to 4.5:1 on the bare glass, and follows `.tile:hover`, whose `background`
+   * would take it off.
+   */
+  .tile:not(.empty) {
+    background-image: radial-gradient(circle closest-side at 50% 41%, var(--tile-light), transparent);
   }
 
   /* In the page's ink, since the ring is drawn on the bare sky, where the blue and the gold are both under 3:1. */
