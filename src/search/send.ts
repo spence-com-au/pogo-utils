@@ -10,7 +10,7 @@
  * answers from memory, so nothing here loads the walk.
  */
 
-import { typeable } from '../core/adb.mts';
+import { typeable, untypeable } from '../core/adb.mts';
 import type { Favourites } from '../tools/search/saved.mts';
 import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import { allFilters, filterKey, lookup, type OwnFilter } from './filters.js';
@@ -24,14 +24,17 @@ export interface Outgoing {
   name: string | null;
 }
 
-/** Why a filter cannot be sent: it searches for nothing, the game cannot run it, or the phone cannot type it. */
-export type Unsendable = 'everything' | 'local' | 'untypeable';
+/**
+ * Why a filter cannot be sent: it searches for nothing, the game cannot run it, or the phone cannot type it, with the
+ * `characters` of its search that it cannot.
+ */
+export type Unsendable = { why: 'everything' | 'local' } | { why: 'untypeable'; characters: readonly string[] };
 
 /**
  * One filter Send to phone offers: its `filterKey`, which the pick is stored by, its name as the panel shows it, and
  * its search, or why the game cannot take it.
  */
-export type Offer = { key: string; label: string } & ({ search: Outgoing } | { search: null; why: Unsendable });
+export type Offer = { key: string; label: string } & ({ search: Outgoing } | ({ search: null } & Unsendable));
 
 /**
  * Where one search of a send stands: not reached yet, held by the game already, being saved, saved, or its save threw,
@@ -73,8 +76,10 @@ export function offers(own: readonly OwnFilter[], hidden: readonly string[], ord
       return { ...offer, search: null, why: 'local' };
     }
 
-    if (!typeable(composed.query)) {
-      return { ...offer, search: null, why: 'untypeable' };
+    const characters = untypeable(composed.query);
+
+    if (characters.length > 0) {
+      return { ...offer, search: null, why: 'untypeable', characters };
     }
 
     return { ...offer, search: { query: composed.query, name: typeable(filter.label) ? filter.label : null } };
