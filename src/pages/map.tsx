@@ -367,7 +367,12 @@ export default function MapPage({ query: fragment }: { query: string }) {
   /** Which groups are open. Everything starts closed, and the filter reopens whatever still has rows in it. */
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
 
-  const [toast, setToast] = useState<string | null>(null);
+  /** The message at the foot of the map, and whether it says that something went wrong. */
+  const [toast, setToast] = useState<{ text: string; problem: boolean } | null>(null);
+
+  const say = (text: string) => setToast({ text, problem: false });
+  const warn = (text: string) => setToast({ text, problem: true });
+  const sayCopied = (ok: boolean, what: string) => (ok ? say(`Copied ${what} to clipboard`) : warn('Copy failed'));
 
   /**
    * What the reader has hidden from the PGSharp backup, as storage has it. Only the rows say so: the map draws every
@@ -426,7 +431,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
       return;
     }
 
-    const clear = setTimeout(() => setToast(null), 1800);
+    // Longer for a problem, which nothing else on the page explains.
+    const clear = setTimeout(() => setToast(null), toast.problem ? 5000 : 1800);
 
     return () => clearTimeout(clear);
   }, [toast]);
@@ -530,9 +536,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
             const detail = `${route.country} · ${route.latlngs.length} points · ${fmtDist(entry.distance)}`;
             const title = shownName(route);
 
-            return buildPopup(title, detail, 'Copy GPX', route.gpx, (ok) =>
-              setToast(ok ? `Copied “${title}” GPX to clipboard` : 'Copy failed'),
-            );
+            return buildPopup(title, detail, 'Copy GPX', route.gpx, (ok) => sayCopied(ok, `“${title}” GPX`));
           });
           line.on('click', ({ latlng }) => press(entry, 'routes', line, latlng));
           routes.push(entry);
@@ -547,7 +551,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
           marker.bindTooltip(el('span', null, place.name));
           marker.bindPopup(() =>
             buildPopup(place.name, `${place.country} · ${place.coordStr}`, 'Copy coordinates', place.coordStr, (ok) =>
-              setToast(ok ? `Copied ${place.name} coordinates to clipboard` : 'Copy failed'),
+              sayCopied(ok, `${place.name} coordinates`),
             ),
           );
           marker.on('click', ({ latlng }) => press(entry, 'waypoints', marker, latlng));
@@ -753,7 +757,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     const next = toggleHidden(row.kind, row.fullName);
 
     if (next === null) {
-      setToast('This browser could not save that');
+      warn('This browser could not save that');
 
       return;
     }
@@ -801,7 +805,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
       pending.current = null;
 
       if (entry === undefined) {
-        setToast(`No route or waypoint called “${asked.fullName}”`);
+        warn(`No route or waypoint called “${asked.fullName}”`);
 
         return false;
       }
@@ -827,7 +831,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
 
     // Said out loud rather than silently ignored: the link came from somewhere, so landing nowhere needs explaining.
     if (none) {
-      setToast(`No routes or waypoints for “${eventFor(id)?.name ?? id}”`);
+      const name = eventFor(id)?.name;
+
+      warn(`No routes or waypoints for ${name === undefined ? 'that event' : `“${name}”`}`);
 
       return false;
     }
@@ -852,7 +858,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     // once the event's name is known, unless something else has been selected by then.
     void eventStore.ensureLoaded().then(() => {
       if (latest.current === ids) {
-        setToast(`Selected all ${layers.length} entries for “${eventFor(id)?.name ?? id}”`);
+        say(`Selected all ${layers.length} entries for “${eventFor(id)?.name ?? id}”`);
       }
     });
 
@@ -1149,13 +1155,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
                                     text={row.coordStr ?? row.gpx ?? ''}
                                     title={place ? 'Copy coordinates to clipboard' : 'Copy this route as a GPX file'}
                                     onCopied={(ok) =>
-                                      setToast(
-                                        ok
-                                          ? place
-                                            ? `Copied ${row.title} coordinates to clipboard`
-                                            : `Copied “${row.title}” GPX to clipboard`
-                                          : 'Copy failed',
-                                      )
+                                      sayCopied(ok, place ? `${row.title} coordinates` : `“${row.title}” GPX`)
                                     }
                                   />
 
@@ -1275,7 +1275,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
         </div>
 
         <div id="toast" role="status" class={toast === null ? undefined : 'show'}>
-          {toast}
+          {toast?.text}
         </div>
         <div id="map" ref={mapNode} />
       </div>
