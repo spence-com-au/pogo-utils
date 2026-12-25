@@ -22,6 +22,7 @@ import {
   bySoonestEnd,
   DAY_MS,
   layoutTracks,
+  listedIn,
   nextMonthOf,
   overlaps,
   relative,
@@ -1144,12 +1145,13 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const today = startOfDay(now).getTime();
     const visible = events.filter(isVisible);
     const { allMonth, days } = agendaOf(visible, month, now);
-    const draws = (ev: ParsedEvent) => overlaps(windowOf(ev), month.getTime(), next.getTime());
+    const listed = listedIn(events, month, now);
+    const draws = (ev: ParsedEvent) => listed.has(ev);
     const inMonth = visible.filter(draws).length;
 
     // Narrowing can empty a month that has events, so an empty one says that nothing matches and leads to the next
     // month where something does.
-    const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month) : null;
+    const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month, now) : null;
     const none = inMonth === 0 ? 'No match this month.' : 'No match today.';
 
     /**
