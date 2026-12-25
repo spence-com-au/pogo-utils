@@ -433,12 +433,14 @@
 }
 
 /**
- * The phone panel's prompt over replacing the kept export with one for another trainer. A modal <dialog> over the
- * document so the choice interrupts whatever else is open, and a backdrop click closes it as a decline. The box comes
- * from `.modal` in `chrome.css`; this adds the width.
+ * The phone panel's prompts over losing the kept export: to one for another trainer, and to Forget. Each is a modal
+ * <dialog> over the document so the choice interrupts whatever else is open, and a backdrop click closes it as a
+ * decline. The box comes from `.modal` in `chrome.css`; this adds the width, which a long trainer name can fill on its
+ * own on a narrow phone, so it breaks there.
  */
 .replace {
   width: min(400px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
 }
 
 .replace h2 {
