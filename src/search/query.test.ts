@@ -9,11 +9,12 @@
 
 import { expect, test } from 'vitest';
 
-import { all, any, keys, named, no, shape, yes } from '../testing/search.js';
+import { all, any, keys, named, no, shape, treeOf, yes } from '../testing/search.js';
 import {
   compose,
   copiesAs,
   copyable,
+  dexFragment,
   emptyState,
   fromFragment,
   isPartial,
@@ -270,12 +271,12 @@ test('a built-in filter composes its query, or the clauses its brackets come to,
   }
 });
 
-test("the Pokédex's link into this page arrives as the one name it asked for", () => {
+test("the Pokédex's links into this page arrive as the one name or dex number they asked for", () => {
   /*
-   * `pokedex.tsx` offers *Search for it* and *Search its family*, and builds each link through `nameFragment` rather
-   * than spelling the fragment at the call site. A fragment spelled there goes on saying so after the page it points at
-   * has stopped reading it, and the only sign would be a link that opens with an empty layout. This is that link
-   * followed.
+   * `pokedex.tsx` offers *Search for it* and *Search its family*, and builds each link through `dexFragment` or
+   * `nameFragment` rather than spelling the fragment at the call site. A fragment spelled there goes on saying so after
+   * the page it points at has stopped reading it, and the only sign would be a link that opens with an empty layout.
+   * This is that link followed.
    */
   for (const text of ['charmander', '+charmander', "farfetch'd", 'mr. mime']) {
     const arrived = fromFragment(nameFragment(text));
@@ -286,6 +287,12 @@ test("the Pokédex's link into this page arrives as the one name it asked for", 
       query: text,
     });
   }
+
+  // The pill the Search box reads out of a typed `151`, which finds Mew alone, where `mew` finds Mewtwo too.
+  const numbered = fromFragment(dexFragment(151));
+
+  expect(numbered).toEqual(state(treeOf('151')));
+  expect(compose(numbered).query).toBe('151');
 });
 
 /*

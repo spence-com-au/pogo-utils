@@ -13,7 +13,7 @@ import { clausesOf } from './clauses.js';
 import { lookup, type Lookup } from './filters.js';
 import { read as readTyped } from './parse.js';
 import { writeable } from './species.js';
-import { emptyTree, group, isGroup, NESTING, type AtomLeaf, type Node } from './tree.js';
+import { emptyTree, group, isGroup, NESTING, type AtomLeaf, type Leaf, type Node } from './tree.js';
 import { bounded, RANGES_BY_ID, TERMS_BY_ID, type BuiltInFilter } from './terms.js';
 import { DEFAULT_SORT, emptyView, groupFields, sortKeys, viewOf, type SortKey, type View } from './view.js';
 
@@ -90,14 +90,23 @@ export function copiesAs(typed: string): string | null {
 }
 
 /**
- * A link into the Search page asking for one name, which is what the Pokédex offers for a species and for its family.
+ * A link into the Search page asking for one pill.
  *
  * Built by writing a state out rather than by spelling the fragment, so the one place that knows the encoding is the
  * writer below: the Pokédex's link was `t=` while the name box was a box, and a fragment hand-made at the call site is
  * a fragment that goes on saying so after the page it points at has stopped reading it.
  */
-export const nameFragment = (text: string) =>
-  toFragment({ ...emptyState(), tree: group('all', [{ kind: 'name', text, negated: false }]) });
+const pillFragment = (pill: Leaf) => toFragment({ ...emptyState(), tree: group('all', [pill]) });
+
+/** A link asking for one name, which is what the Pokédex offers for a species' family, as `+charmander`. */
+export const nameFragment = (text: string) => pillFragment({ kind: 'name', text, negated: false });
+
+/**
+ * A link asking for one dex number, which is what the Pokédex offers for a species. Not its name, which also finds
+ * every species and nickname starting with it: `mew` finds Mewtwo too.
+ */
+export const dexFragment = (dex: number) =>
+  pillFragment({ kind: 'range', id: 'dex', from: dex, to: dex, negated: false });
 
 /**
  * The tree a built-in filter describes: its query read as the page's box reads a typed one. An empty query is the
