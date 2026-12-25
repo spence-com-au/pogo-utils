@@ -6,6 +6,10 @@
 .cache/
 *.tsbuildinfo
 
+# What Stylelint compiles its config into, for the moment it takes to load it. ESLint and Prettier skip what is ignored
+# here, and `pnpm lint` runs all three at once.
+/stylelint.config.ts.*.mjs
+
 # Claude
 /.claude/worktrees/
 

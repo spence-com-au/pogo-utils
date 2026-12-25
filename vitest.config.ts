@@ -1,14 +1,14 @@
 import { relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import { BaseSequencer } from 'vitest/node';
+import { BaseSequencer, type TestSpecification } from 'vitest/node';
 
 /**
  * Seconds each of the slowest files took in a run of the whole suite, which is what `Balanced` shares the files out by.
  * The rest took 0.3s each on average, and count as that: a file missing here, or one that has slowed since, costs only
  * how evenly the shards end, not whether they run.
  */
-const SECONDS = {
+const SECONDS: Record<string, number> = {
   'src/tools/inventory/phone-dex-menu.test.mts': 97,
   'src/tools/inventory/phone-dex-entries.test.mts': 89,
   'src/tools/inventory/phone-dex-walk.test.mts': 83,
@@ -50,9 +50,9 @@ const SECONDS = {
  * shard runs its slowest first, so none is started last behind the others.
  */
 class Balanced extends BaseSequencer {
-  async shard(files) {
-    const { index, count } = this.ctx.config.shard;
-    const shards = Array.from({ length: count }, () => ({ seconds: 0, files: [] }));
+  async shard(files: TestSpecification[]): Promise<TestSpecification[]> {
+    const { index, count } = this.ctx.config.shard ?? { index: 1, count: 1 };
+    const shards = Array.from({ length: count }, () => ({ seconds: 0, files: [] as TestSpecification[] }));
 
     // In the same order whatever order the files were found in, so that every shard deals them out alike.
     const dealt = [...files].sort((a, b) => {
@@ -68,10 +68,10 @@ class Balanced extends BaseSequencer {
       least.seconds += this.#seconds(file);
     }
 
-    return shards[index - 1].files;
+    return shards[index - 1]?.files ?? [];
   }
 
-  async sort(files) {
+  async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
     const sorted = await super.sort(files);
 
     // Unsharded, vitest's own order is left be: it puts first whatever was slowest the last time, where there was a
@@ -79,11 +79,11 @@ class Balanced extends BaseSequencer {
     return this.ctx.config.shard ? sorted.sort((a, b) => this.#seconds(b) - this.#seconds(a)) : sorted;
   }
 
-  #seconds(file) {
+  #seconds(file: TestSpecification): number {
     return SECONDS[this.#path(file)] ?? 0.3;
   }
 
-  #path(file) {
+  #path(file: TestSpecification): string {
     return relative(this.ctx.config.root, file.moduleId).split(sep).join('/');
   }
 }

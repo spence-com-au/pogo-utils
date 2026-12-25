@@ -71,7 +71,7 @@ export const PICTURES = 'data/backgrounds/';
 /**
  * The artifact each step of `pnpm build` writes its part of the site into, and the one tree `pnpm serve` serves.
  * `package.json`'s scripts, `.github/workflows/pages.yaml` and the ignore lists in `.gitignore`, `.htmlvalidateignore`
- * and `stylelint.config.mjs` spell it as well, being configuration rather than modules. `eslint.config.mjs` and
- * Prettier read it from `.gitignore`.
+ * and `stylelint.config.ts` spell it as well, being configuration rather than modules. `eslint.config.ts` and Prettier
+ * read it from `.gitignore`.
  */
 export const DIST = 'dist';

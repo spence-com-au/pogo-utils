@@ -47,9 +47,9 @@
   // share — whose `node/` modules reach `node:child_process` for `adb` and the Tesseract CLI, so need Node's lib and
   // must not have the DOM's — the logic the build scripts import so that it can be tested, and the tests that read a
   // repository file off disk rather than importing one. Then the scripts the skills under `.claude/skills/` run, which
-  // import the shared files as this project's entry points do, and would otherwise be the one TypeScript nothing
-  // checks.
-  "include": ["*.mts", "../src/**/*.mts", "../.claude/skills/*/scripts/*.mts"],
+  // import the shared files as this project's entry points do, and the tools' own configs at the root, which Node loads
+  // too: neither is in a directory another project checks.
+  "include": ["*.mts", "../*.config.ts", "../src/**/*.mts", "../.claude/skills/*/scripts/*.mts"],
 
   // These scripts import files the shared project owns, and `tsconfig.shared.json`'s `include` is the one place that
   // lists them. Build mode wants every file a project reads listed by the project that reads it, so a reference does

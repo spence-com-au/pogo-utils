@@ -5,7 +5,7 @@
  * it again spends the run's time on an answer already had. Over the five `phone-dex-*.test.mts`, 226 reads were of 86
  * images.
  *
- * `vitest.config.mjs` runs this as a global setup, which makes the run a directory for the answers and names it in
+ * `vitest.config.ts` runs this as a global setup, which makes the run a directory for the answers and names it in
  * `TESSERACT_READS` to every test file and to every process a test starts, so that a file is answered what another
  * file, or a `pnpm inventory` a test ran, has read already. A test reading through Tesseract to see what Tesseract
  * does, as `ocr.test.mts` and `ocr-wasm.test.mts` do, reads through an engine `remembered` has not wrapped.
