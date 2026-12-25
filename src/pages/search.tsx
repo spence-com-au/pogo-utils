@@ -30,7 +30,7 @@ import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { replaceQuery } from '../router.js';
 import { unquoted } from '../search/atoms.js';
 import { clausesOf, readsAsSpecies } from '../search/clauses.js';
-import { inKind, kindHelp, tints } from '../search/complete.js';
+import { helpAt, inKind, kindHelp, tints } from '../search/complete.js';
 import {
   allFilters,
   isReference,
@@ -512,8 +512,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                  * A row is keyed by its kind and label rather than by what it writes, two ranges both writing `hp`;
                  * `complete.test.ts` holds the pair unique. A kind's rows are headed by the kind and what is worth
                  * knowing about all of them, under the row back to the kinds; every other list says each row's kind
-                 * beside it, if anything. A row's own help is its description, so a screen reader still names the row
-                 * by its label.
+                 * beside it, if anything, and that on the first row of the kind. A row's help is its description, so a
+                 * screen reader still names the row by its label.
                  */}
                 <div
                   class="popup"
@@ -529,41 +529,45 @@ export default function SearchPage({ query: fragment }: { query: string }) {
                     aria-label="Completions"
                     hidden={offered.length === 0}
                   >
-                    {offered.map((row, index) => (
-                      <Fragment key={`${row.kind}:${row.label}`}>
-                        {index === 1 && inKind(offered) && (
-                          <>
-                            <li class="kind" role="presentation">
-                              {row.kind}
-                            </li>
-                            {shared !== undefined && (
-                              <li class="shared" role="presentation">
-                                {ticked(shared)}
+                    {offered.map((row, index) => {
+                      const about = helpAt(offered, index);
+
+                      return (
+                        <Fragment key={`${row.kind}:${row.label}`}>
+                          {index === 1 && inKind(offered) && (
+                            <>
+                              <li class="kind" role="presentation">
+                                {row.kind}
                               </li>
-                            )}
-                          </>
-                        )}
-                        <li
-                          id={`suggestion-${index}`}
-                          role="option"
-                          class={row.opens === '' ? 'back' : row.opens === undefined ? undefined : 'opens'}
-                          aria-selected={index === active}
-                          {...(row.helpOn === 'row' && {
-                            'aria-label': [row.label, row.note].filter(Boolean).join(' '),
-                            'aria-describedby': `suggestion-${index}-about`,
-                          })}
-                          onMouseDown={() => typing.take(row)}
-                        >
-                          <span class="called">{row.label}</span>
-                          {row.note !== undefined && <span class="note">{row.note}</span>}
-                          {row.helpOn === 'row' && (
-                            <span class="about" id={`suggestion-${index}-about`}>
-                              {ticked(row.help ?? '')}
-                            </span>
+                              {shared !== undefined && (
+                                <li class="shared" role="presentation">
+                                  {ticked(shared)}
+                                </li>
+                              )}
+                            </>
                           )}
-                        </li>
-                      </Fragment>
-                    ))}
+                          <li
+                            id={`suggestion-${index}`}
+                            role="option"
+                            class={row.opens === '' ? 'back' : row.opens === undefined ? undefined : 'opens'}
+                            aria-selected={index === active}
+                            {...(about !== -1 && {
+                              'aria-label': [row.label, row.note].filter(Boolean).join(' '),
+                              'aria-describedby': `suggestion-${about}-about`,
+                            })}
+                            onMouseDown={() => typing.take(row)}
+                          >
+                            <span class="called">{row.label}</span>
+                            {row.note !== undefined && <span class="note">{row.note}</span>}
+                            {about === index && (
+                              <span class="about" id={`suggestion-${index}-about`}>
+                                {ticked(row.help ?? '')}
+                              </span>
+                            )}
+                          </li>
+                        </Fragment>
+                      );
+                    })}
                   </ul>
                   <p class="help" hidden={footer === undefined}>
                     {ticked(footer ?? '')}
