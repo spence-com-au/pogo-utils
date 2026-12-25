@@ -1,7 +1,8 @@
 /**
  * The Battle tab's run as the page renders from it, with `lend` and `loadBattle` stood in for: that a second start
  * while one is under way is ignored, that a failure to load the game data leaves the phone unlent, that what the run
- * tells is kept to the latest `KEPT` and that stopping goes once, and how each way a run can end reads.
+ * tells is kept to the latest `KEPT` and that stopping goes once, before the run has begun as well as after, and how
+ * each way a run can end reads.
  */
 
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -159,6 +160,84 @@ test('stopping goes to the run once, and only while it runs', async () => {
   session.stop();
 
   expect(run.stop).toHaveBeenCalledTimes(1);
+  expect(session.phase).toStrictEqual({ kind: 'running', run, stopping: true });
+
+  resolve(undefined);
+  await started;
+});
+
+test('a stop while the game data loads never lends the phone, and reads as one while it runs does', async () => {
+  let loaded: (value: never) => void = () => undefined;
+  vi.mocked(loadBattle).mockReturnValue(new Promise((resolve) => (loaded = resolve)));
+
+  const session = new Session();
+  const started = session.start(STORE, PLAY);
+  session.stop();
+  expect(session.phase).toStrictEqual({ kind: 'connecting', message: 'Stopping…', stopping: true });
+
+  loaded(LOADED as never);
+  await started;
+
+  expect(lend).not.toHaveBeenCalled();
+  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['Stopped.'], failed: false });
+
+  // And it can be started again.
+  vi.mocked(loadBattle).mockResolvedValue(LOADED as never);
+  vi.mocked(lend).mockResolvedValue({ ...aRun().run, ended: Promise.resolve(undefined) });
+  await session.start(STORE, PLAY);
+  expect(lend).toHaveBeenCalledTimes(1);
+});
+
+test('a load that fails once it was called off reads as stopped, not as failed', async () => {
+  let failed: (reason: Error) => void = () => undefined;
+  vi.mocked(loadBattle).mockReturnValue(new Promise((_, reject) => (failed = reject)));
+
+  const session = new Session();
+  const started = session.start(STORE, PLAY);
+  session.stop();
+  failed(new Error('Failed to fetch'));
+  await started;
+
+  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['Stopped.'], failed: false });
+});
+
+/** A lend that waits until it is called off, and then does what `then` does with the reason. */
+const lendUntilCalledOff = (then: (reason: unknown) => Promise<Run>) =>
+  vi
+    .mocked(lend)
+    .mockImplementation(
+      (_store, _play, _report, _start, _reconnect, signal) =>
+        new Promise((resolve) => signal?.addEventListener('abort', () => resolve(then(signal.reason)))),
+    );
+
+test('a stop before the phone’s first frame calls the lend off, and tells a phone that could not be taken back', async () => {
+  lendUntilCalledOff((reason) => Promise.reject(reason));
+
+  const session = new Session();
+  const started = session.start(STORE, PLAY);
+  await settle();
+  session.stop();
+  await started;
+  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['Stopped.'], failed: false });
+
+  lendUntilCalledOff(() => Promise.reject(new Error('the phone is unplugged')));
+
+  const again = session.start(STORE, PLAY);
+  await settle();
+  session.stop();
+  await again;
+  expect(session.phase).toMatchObject({ failed: true, lines: [expect.any(String), 'the phone is unplugged'] });
+});
+
+test('a run that begins just as it is called off is already stopping', async () => {
+  const { run, resolve } = aRun();
+  lendUntilCalledOff(() => Promise.resolve(run));
+
+  const session = new Session();
+  const started = session.start(STORE, PLAY);
+  await settle();
+  session.stop();
+  await settle();
   expect(session.phase).toStrictEqual({ kind: 'running', run, stopping: true });
 
   resolve(undefined);

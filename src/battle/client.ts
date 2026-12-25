@@ -45,6 +45,9 @@ export interface Run {
  * Hands the phone `store` holds to the Worker `start` starts, for a run of `play`, answering once the phone's screen
  * has sent its first frame, and telling `report` what the run does as it goes. Where it never does, it fails once the
  * phone has been taken back, with why, or with why the phone could not be. The Worker is ended with the run.
+ *
+ * `signal` calls it off before that first frame, which fails it with the signal's reason once the phone has been taken
+ * back, or with why the phone could not be.
  */
 export async function lend(
   store: PhoneStore,
@@ -58,6 +61,7 @@ export async function lend(
     wanted === DEMO_SERIAL
       ? (await loadChunk(() => import('../demo-phone.js'))).demoPhone()
       : (await loadChunk(() => import('../core/browser/webusb.js'))).reconnect(wanted),
+  signal?: AbortSignal,
 ): Promise<Run> {
   // Out of the store before anything is awaited, so that a second `lend` meanwhile finds none to lend.
   const phone = store.lend();
@@ -123,6 +127,11 @@ export async function lend(
     throw error;
   }
 
+  if (signal?.aborted) {
+    await takeBack();
+    throw signal.reason;
+  }
+
   let worker: Endpoint;
 
   try {
@@ -174,15 +183,21 @@ export async function lend(
     // The device goes with its context, which may not have happened by the time the page reconnects: that fails
     // `ended` with why, rather than leaving the page waiting on a device that may never come free.
     worker.addEventListener('error', (event) => end(event.message || 'the battle Worker failed'));
+
+    // The demo phone's Worker holds no device, so it is ended without waiting for the recording it may be fetching. A
+    // real phone's has to put the phone back as it was and let its device go first.
+    signal?.addEventListener('abort', () =>
+      serial === DEMO_SERIAL ? end(undefined) : worker.postMessage({ type: 'stop' }),
+    );
   });
 
   worker.postMessage({ type: 'start', serial, ...play });
   await Promise.race([first, ended]);
 
-  // Stopped cleanly before the phone sent a frame, which the Worker does not do today: every stop of its own before
-  // then carries why, and the page cannot ask for one before `lend` returns. Kept so that a `Run` is never one already
-  // over.
+  // Stopped cleanly before the phone sent a frame, which `signal` alone asks for: every stop of the Worker's own before
+  // then carries why. The other error is kept so that a `Run` is never one already over.
   if (!started) {
+    signal?.throwIfAborted();
     throw new Error('the run stopped before the phone sent a frame');
   }
 
