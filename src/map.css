@@ -490,6 +490,8 @@ body[data-page='map'] {
   }
 
   footer {
+    /* Rather than the auto margins every other page's footer has, which in this column would shrink it to its text. */
+    margin: 0;
     padding: 10px 18px;
     border-top: 1px solid var(--border);
     font-size: 11px;
@@ -604,8 +606,7 @@ body[data-page='map'] {
     }
 
     /**
-     * Scroll the whole sidebar as one column so the footer after the list stays
-     * reachable instead of being clipped below the fold.
+     * Scroll the whole sidebar as one column, since what is above the list would leave a box of its own little room.
      */
     #sidebar {
       border-right: none;
@@ -616,6 +617,11 @@ body[data-page='map'] {
     #list {
       flex: none;
       overflow: visible;
+    }
+
+    /* The map's corner has the same credit, so the room here goes to the list. */
+    footer {
+      display: none;
     }
 
     /* The +/- buttons crowd the small map; pinch-to-zoom covers it here. */

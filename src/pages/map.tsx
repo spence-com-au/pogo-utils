@@ -1104,6 +1104,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
           <div class="sub" aria-live="polite">
             {count}
           </div>
+          <div class="sub">Click a route or waypoint to zoom.</div>
         </header>
 
         <div class="search">
@@ -1305,7 +1306,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
             OpenStreetMap
           </a>{' '}
-          contributors. Click a route or waypoint to zoom.
+          contributors
         </footer>
       </aside>
 
