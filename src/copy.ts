@@ -1,10 +1,28 @@
 /**
- * What the pages' *Copy* buttons share, so the Search page's and the calendar dialog's say how it went the same way.
+ * What the pages' *Copy* buttons share, so the Search page's and the calendar dialog's say how it went the same way,
+ * and the Search page's *Save* with them.
  */
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { copyHint } from './platform.js';
+
+/** A button's label, which goes back to `rest` a moment after it is set to say how a press went. */
+export function useBrieflySaid(rest: string) {
+  const [label, setLabel] = useState(rest);
+
+  useEffect(() => {
+    if (label === rest) {
+      return;
+    }
+
+    const restore = setTimeout(() => setLabel(rest), 1400);
+
+    return () => clearTimeout(restore);
+  }, [label]);
+
+  return [label, setLabel] as const;
+}
 
 /**
  * The *Copy* button: its label, which says how the copy went for a moment, and the copy itself.
@@ -13,18 +31,8 @@ import { copyHint } from './platform.js';
  * `text` itself.
  */
 export function useCopy(text: string) {
-  const [label, setLabel] = useState('Copy');
+  const [label, setLabel] = useBrieflySaid('Copy');
   const ref = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (label === 'Copy') {
-      return;
-    }
-
-    const restore = setTimeout(() => setLabel('Copy'), 1400);
-
-    return () => clearTimeout(restore);
-  }, [label]);
 
   async function copy() {
     try {

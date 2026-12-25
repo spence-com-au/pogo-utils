@@ -24,7 +24,7 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-import { useCopy } from '../copy.js';
+import { useBrieflySaid, useCopy } from '../copy.js';
 import { usePinned } from '../focus.js';
 import { COPY_ICON, DONE_ICON, icon } from '../icons.js';
 import { replaceQuery } from '../router.js';
@@ -186,6 +186,8 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   const canCopy = copyable(read) && !refused;
 
   const copying = useCopy(query);
+  const [saveLabel, setSaveLabel] = useBrieflySaid('Save');
+  const saved = saveLabel === 'Saved';
 
   /**
    * What the notes under the box say, kept as it was until a press that leaves the box has clicked: the text is read as
@@ -613,6 +615,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
             <code ref={copying.ref} class="sr" aria-hidden="true">
               {query}
             </code>
+            {/* A label that changes is not read out by itself. Filled once the dialog is shut, which would hide it. */}
+            <span class="sr" role="status">
+              {saved && 'Saved'}
+            </span>
             <span class="buttons">
               {/*
                * Icons rather than words, the label going to `aria-label` and `title` instead. The clipboard fallback
@@ -635,13 +641,13 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
               <button
                 type="button"
-                class="save"
-                aria-label="Save"
-                title="Save this search as a filter"
+                class={saved ? 'save done' : 'save'}
+                aria-label={saveLabel}
+                title={saved ? 'Saved' : 'Save this search as a filter'}
                 disabled={!keepable || read.error !== null || refused}
                 onClick={openNaming}
               >
-                {icon(SAVE_ICON)}
+                {icon(saved ? DONE_ICON : SAVE_ICON)}
               </button>
 
               <button
@@ -782,7 +788,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
       </main>
 
       <SearchHelp dialogRef={helpRef} open={helping} onClose={() => setHelping(false)} />
-      <SavingDialog dialogRef={namingRef} filters={filters} fragment={keeping} />
+      <SavingDialog dialogRef={namingRef} filters={filters} fragment={keeping} onSaved={() => setSaveLabel('Saved')} />
     </>
   );
 }
