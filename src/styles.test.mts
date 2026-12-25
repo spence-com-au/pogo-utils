@@ -1053,6 +1053,27 @@ test.each(['light', 'dark'] as const)('the text on an event type reads at 4.5:1 
   expect(fills.size).toBeGreaterThan(1);
 });
 
+test.each(['light', 'dark'] as const)('the number beside an Events heading reads at 4.5:1 in the %s theme', (theme) => {
+  // It is drawn in its heading's colour, and Upcoming's is only just over 4.5:1 on the page before any `opacity`.
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+  const declared = new Map<string, string>();
+
+  postcss.parse(readFileSync(join(STYLES, 'events.css'), 'utf8')).walkDecls(({ parent, prop, value }) => {
+    declared.set(`${(parent as Rule).selector} ${prop}`, value);
+  });
+
+  // That there is a rule for the number, so a new name for it does not leave this weighing the heading alone.
+  expect(declared.has('h2.group .gcount font-size')).toBe(true);
+
+  const strength = 100 * Number(declared.get('h2.group .gcount opacity') ?? 1);
+
+  for (const heading of ['h2.group', 'h2.group.group-active']) {
+    const drawn = `color-mix(in srgb, ${declared.get(`${heading} color`)} ${strength}%, var(--bg))`;
+
+    expect(contrast(colourOf(drawn, palette), colourOf('var(--bg)', palette)), heading).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test('the row names in the Tracks view stay pinned, and off a bar the keyboard reaches', () => {
   /*
    * A sticky element cannot leave the box that holds it, so the names stay at the left edge only in a grid as wide as

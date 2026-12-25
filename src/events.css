@@ -417,16 +417,16 @@ body[data-page='events'] {
 
   /**
    * The bucket's size, so "Upcoming" says how much is in it without the reader counting cards. Letter-spacing is reset
-   * because the digits inherit the heading's tracking, which spaces a number oddly.
+   * because the digits inherit the heading's tracking, which spaces a number oddly. The ring is faded and the number
+   * not, since the heading's grey has no contrast to spare.
    */
 
   h2.group .gcount {
     padding: 1px 7px;
-    border: 1px solid currentcolor;
+    border: 1px solid color-mix(in srgb, currentcolor 75%, transparent);
     border-radius: 999px;
     font-size: 10px;
     letter-spacing: 0;
-    opacity: 0.75;
   }
 
   .grid {
