@@ -139,11 +139,11 @@ export function isRevealed(ev: ParsedEvent, { reveals, now }: Pick<CardsFilter, 
 }
 
 /**
- * The status buckets folded under their headings: the saved ones, or the ones in `duringSearch` while a search is on,
- * since a saved fold would hide what the search finds.
+ * The status buckets folded under their headings: the saved ones, or the ones in `since` while the page is `narrowed`,
+ * by a search or by a count of events, since a saved fold would hide what it is narrowed to.
  */
-export function foldsFor(prefs: Prefs, search: string, duringSearch: ReadonlySet<StatusKind>): ReadonlySet<string> {
-  return search.trim() === '' ? prefs.collapsed : duringSearch;
+export function foldsFor(prefs: Prefs, narrowed: boolean, since: ReadonlySet<StatusKind>): ReadonlySet<string> {
+  return narrowed ? since : prefs.collapsed;
 }
 
 /**
