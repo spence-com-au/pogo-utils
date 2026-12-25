@@ -308,10 +308,11 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   const [onlyDismissed, setOnlyDismissed] = useState(false);
 
   /**
-   * The ID of the event last dismissed, whose card gives its place to a row offering to undo that until the reader
-   * dismisses another or changes what the page shows. Not saved, so a reload brings the cards alone.
+   * The IDs of the events dismissed since the reader last changed what the page shows, whose cards give their places to
+   * rows offering to undo that. All of them rather than the last alone, as a row that went at the next dismissal would
+   * move the cards after it up under the finger. Not saved, so a reload brings the cards alone.
    */
-  const [undoable, setUndoable] = useState<string | null>(null);
+  const [undoable, setUndoable] = useState<ReadonlySet<string>>(new Set());
 
   /**
    * The month the calendar view is showing, or the current one until the reader steps off it. `showMonth` keeps it with
@@ -372,7 +373,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * it all the same, for the dismissed events being shown or for having been restored since from somewhere else.
    */
   const isUndoable = (ev: ParsedEvent) =>
-    ev.eventID === undoable &&
+    undoable.has(ev.eventID) &&
     !isVisible(ev) &&
     admits(ev, prefs, hiddenFor(prefs, view), withDismissed) &&
     isNarrowedTo(ev);
@@ -585,7 +586,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   useLayoutEffect(() => {
     if (asked !== lastAsked.current) {
       lastAsked.current = asked;
-      setUndoable(null);
+      setUndoable(new Set());
       toStart();
     }
   }, [asked]);
@@ -875,7 +876,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               store.undismiss(ev);
             } else {
               keepFocus(slotOf(ev), '.undo');
-              setUndoable(ev.eventID);
+              setUndoable(new Set([...undoable, ev.eventID]));
               store.dismiss(ev);
             }
           }}
@@ -1012,7 +1013,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   function cards() {
     const buckets: Record<StatusKind, ParsedEvent[]> = { active: [], upcoming: [], tbd: [], ended: [] };
 
-    // Less the row standing in for a card just dismissed, which is no longer one of the events.
+    // Less the rows standing in for cards just dismissed, which are no longer among the events.
     const counts: Record<StatusKind, number> = { active: 0, upcoming: 0, tbd: 0, ended: 0 };
     let shown = 0;
 
@@ -1061,7 +1062,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                 onClick={() => {
                   setOnlyDismissed(!filteringDismissed);
                   setFoldedSince(new Set());
-                  setUndoable(null);
+                  setUndoable(new Set());
                 }}
               >
                 {dismissedCount} dismissed
@@ -1448,7 +1449,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             onClick={() => {
               setOnlyNew(!filteringNew);
               setFoldedSince(new Set());
-              setUndoable(null);
+              setUndoable(new Set());
             }}
           >
             {newly} new event{newly === 1 ? '' : 's'}
