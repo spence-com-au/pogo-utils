@@ -806,7 +806,7 @@ body[data-page='events'] {
   /**
    * Lifted above the overlay link that makes the whole card open the event's source page (`.card-link`, z-index 1), the
    * same way the dismiss button is — without it the overlay swallows the click and this link can never be followed. It
-   * is sized to its own text so the rest of the line still opens the source page, and wears the chip the Routes sidebar
+   * is sized to its own text so the rest of the line still opens the source page, and wears the chip the Map sidebar
    * gives the other end of this pair, so the two directions of the same link look alike. Its --event hue is the colour
    * those routes are actually drawn in over there, which is the point of using it here rather than the accent.
    */
@@ -850,6 +850,93 @@ body[data-page='events'] {
 
   footer p {
     margin: 0 0 4px;
+  }
+
+  /** The way into the calendar dialog, drawn as the links it shares the line with. */
+
+  footer button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--track);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /** The calendar dialog: `chrome.css`'s modal box, the address as a line to copy and where to paste it under that. */
+
+  .subscribe {
+    width: min(440px, calc(100vw - 32px));
+    font-size: 13px;
+  }
+
+  .subscribe h2 {
+    margin: 0 0 6px;
+  }
+
+  .subscribe p {
+    margin: 0;
+  }
+
+  .subscribe dl {
+    margin: 14px 0;
+  }
+
+  .subscribe dt {
+    font-weight: 600;
+  }
+
+  .subscribe dd {
+    margin: 0;
+  }
+
+  .subscribe dd + dt {
+    margin-top: 8px;
+  }
+
+  .address {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .address code {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--bg);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .subscribe .buttons {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+  }
+
+  .subscribe button {
+    padding: 8px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--panel);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .subscribe button:hover {
+    filter: brightness(1.05);
+  }
+
+  .subscribe button.done {
+    background: transparent;
+    color: var(--accent);
   }
 
   /**

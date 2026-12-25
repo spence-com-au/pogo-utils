@@ -1063,7 +1063,7 @@ test('an export whose Worker never answers is parsed on the page after a while',
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
 });
 
-test('a browser that refuses storage keeps nothing, and tells only the console', async () => {
+test('a browser that refuses storage keeps nothing, and the panel says so', async () => {
   vi.stubGlobal('indexedDB', undefined);
   const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
 
@@ -1073,7 +1073,31 @@ test('a browser that refuses storage keeps nothing, and tells only the console',
 
   expect(store.rows).toStrictEqual([{ dex: 25 }]);
   expect(store.status).toStrictEqual({ state: 'idle' });
-  await vi.waitFor(() => expect(errors).toHaveBeenCalledOnce());
+  await vi.waitFor(() => expect(store.unkept).toBe(true));
+  expect(errors).toHaveBeenCalledOnce();
+});
+
+test('a read the browser did not keep is said to be so until one after it is kept, or it is forgotten', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+
+  const store = new InventoryStore(phones);
+  const storage = indexedDB;
+
+  const open = async (keeps: boolean) => {
+    vi.stubGlobal('indexedDB', keeps ? storage : undefined);
+    await store.open(new Blob(['the export']));
+    await vi.waitFor(() => expect(store.unkept).toBe(!keeps));
+  };
+
+  await open(false);
+  await open(true);
+  await kept([{ dex: 25 }]);
+  expect(store.unkept).toBe(false);
+
+  // The delete fails as well, which says nothing of a read.
+  await open(false);
+  await store.clear();
+  expect(store.unkept).toBe(false);
 });
 
 test('a kept export that no longer parses can still be forgotten', async () => {

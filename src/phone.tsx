@@ -140,7 +140,7 @@ const folderNote = ({ asks }: KeptFolder) =>
  * or the kept folder again, open the export or choose its folder, and forget what was read.
  */
 function Yours({ held, lent }: { held: Held | null; lent: Held | null }) {
-  const { rows: owned, trainer, exportedOn, readAt, status, restoring, folder } = useInventory();
+  const { rows: owned, trainer, exportedOn, readAt, unkept, status, restoring, folder } = useInventory();
   const reading = status.state === 'reading';
   const phone = held ?? lent;
   const canConnect = useCanConnect();
@@ -175,6 +175,7 @@ function Yours({ held, lent }: { held: Held | null; lent: Held | null }) {
         ) : landed !== null ? (
           <>
             {landed}
+            {unkept && ' This browser could not save them, so they last until you close the page.'}
             {phone?.serial !== DEMO_SERIAL && ' Shiny, XXL, XXS and 100% ones are marked on the Pokédex.'}
             {phone === null &&
               (folder !== null

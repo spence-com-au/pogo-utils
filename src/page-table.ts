@@ -13,7 +13,7 @@
  */
 export const PAGES = [
   { name: 'events', label: 'Events', icon: '📅', title: 'Events' },
-  { name: 'map', label: 'Map', icon: '🗺️', title: 'Routes' },
+  { name: 'map', label: 'Map', icon: '🗺️', title: 'Map' },
   { name: 'search', label: 'Search', icon: '🔎', title: 'Search Strings' },
   { name: 'pokedex', label: 'Pokédex', icon: '📖', title: 'Pokédex' },
   { name: 'battle', label: 'Battle', icon: '⚔️', title: 'Battle' },
