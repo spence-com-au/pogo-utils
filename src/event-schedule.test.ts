@@ -390,7 +390,16 @@ test.for([
     parsed({ start: at(year, month, 20), end: at(year, month + 1, 10) }),
   );
 
-  expect(nextMonthOf([...events, parsed({ eventID: 'undated' })], at(2026, 12, 1))).toEqual(next);
+  expect(nextMonthOf([...events, parsed({ eventID: 'undated' })], at(2026, 12, 1), at(2026, 12, 15))).toEqual(next);
+});
+
+/** The two months the calendar lists it in: the one it started in, then the one holding today. */
+test('the next month of an event running with no end is the one it started in, then this one', () => {
+  const next = [9, 10, 11, 12].map((month) =>
+    nextMonthOf([parsed({ start: at(2026, 10, 20) })], at(2026, month, 1), at(2026, 12, 15)),
+  );
+
+  expect(next).toEqual([at(2026, 10, 1), at(2026, 12, 1), at(2026, 12, 1), null]);
 });
 
 /** An item whose bar holds its name, or whose name reaches on to `to`. */

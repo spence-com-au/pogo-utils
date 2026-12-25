@@ -315,23 +315,34 @@ export function agendaOf(events: readonly ParsedEvent[], month: Date, now: Date)
 }
 
 /**
- * Whether `agendaOf` lists the event in `month`: where its window overlaps it, and in the month holding today where it
- * is running with no end, which its window says nothing of past the day it started.
+ * When `agendaOf` lists an event: its window, and today as well where it is running with no end, which its window says
+ * nothing of past the day it started.
  */
-export function inAgenda(ev: ParsedEvent, month: Date, now: Date) {
-  const monthStart = new Date(month.getFullYear(), month.getMonth(), 1);
-  const monthEnd = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+function listedOver(ev: ParsedEvent, now: Date): Span[] {
+  const win = windowOf(ev);
 
-  return (
-    overlaps(windowOf(ev), monthStart.getTime(), monthEnd.getTime()) ||
-    (now >= monthStart && now < monthEnd && ev.end === null && statusOf(ev, now).kind === 'active')
-  );
+  if (win === null) {
+    return [];
+  }
+
+  const today = startOfDay(now);
+  const openEnded = ev.end === null && statusOf(ev, now).kind === 'active';
+
+  return openEnded ? [win, [today.getTime(), addDays(today, 1).getTime()]] : [win];
 }
 
-/** The first month after `month` that has any of the events in it, or null where none has. */
-export function nextMonthOf(events: readonly ParsedEvent[], month: Date) {
+/** Whether `agendaOf` lists the event in `month`. */
+export function inAgenda(ev: ParsedEvent, month: Date, now: Date) {
+  const from = new Date(month.getFullYear(), month.getMonth(), 1).getTime();
+  const to = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime();
+
+  return listedOver(ev, now).some((win) => overlaps(win, from, to));
+}
+
+/** The first month after `month` that `agendaOf` lists any of the events in, or null where there is none. */
+export function nextMonthOf(events: readonly ParsedEvent[], month: Date, now: Date) {
   const from = new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime();
-  const later = events.map(windowOf).filter((win) => win !== null && win[1] > from) as Span[];
+  const later = events.flatMap((ev) => listedOver(ev, now)).filter(([, end]) => end > from);
 
   if (later.length === 0) {
     return null;

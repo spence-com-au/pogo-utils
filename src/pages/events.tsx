@@ -1068,7 +1068,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
 
     // Narrowing can empty a month that has events, so an empty one says that nothing matches and leads to the next
     // month where something does.
-    const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month) : null;
+    const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month, now) : null;
     const none = inMonth === 0 ? 'No match this month.' : 'No match today.';
 
     /**
