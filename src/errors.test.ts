@@ -6,7 +6,7 @@
 
 import { expect, test } from 'vitest';
 
-import { messageOf, said } from './errors.js';
+import { messageOf, said, storageRefusal } from './errors.js';
 
 test('a caught value says what it is, whether or not it was ever an Error', () => {
   // The ordinary case, and the only one that reaching straight for `.message` would have got right.
@@ -23,6 +23,21 @@ test('a caught value says what it is, whether or not it was ever an Error', () =
   // The check is `instanceof` rather than a `message` field, so something shaped like an error is not taken for one.
   // Worth pinning because the looser check reads as more generous and is how a plain object's message gets trusted.
   expect(said({ message: 'not an Error' })).toBe('[object Object]');
+});
+
+test('full and blocked storage are told from any other failure, and in plain words', () => {
+  const setItem = "Failed to execute 'setItem' on 'Storage': Setting the value of 'pogo-utils:x' exceeded the quota.";
+
+  expect(storageRefusal(new DOMException(setItem, 'QuotaExceededError'))).toBe(
+    'This browser has no room to save that.',
+  );
+  expect(storageRefusal(new DOMException('Access is denied for this document.', 'SecurityError'))).toBe(
+    'This browser is not letting the site save anything.',
+  );
+
+  expect(
+    [new DOMException('', 'AbortError'), new Error('it is not a backup file'), 'a string'].map(storageRefusal),
+  ).toEqual([null, null, null]);
 });
 
 /**

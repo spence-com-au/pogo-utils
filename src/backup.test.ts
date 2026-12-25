@@ -680,6 +680,18 @@ test('a key write that fails puts the databases back as they were', async () => 
   expect(await readDatabase('pogo-utils:inventory')).toEqual(INVENTORY);
 });
 
+/** Chrome's IndexedDB refuses a site it has blocked with an `UnknownError`, which says nothing of why. */
+test('blocked storage is what a restore fails on, rather than what IndexedDB throws where it is blocked too', async () => {
+  const denied = new DOMException('The user denied permission to access the database.', 'UnknownError');
+
+  storage.throws = true;
+  vi.spyOn(indexedDB, 'databases').mockRejectedValue(denied);
+
+  await expect(
+    restoreBackup(backup4Of({}, { inventory: { kept: { current: 'text' } } }), () => {}),
+  ).rejects.toMatchObject({ name: 'SecurityError' });
+});
+
 /** A database that fails partway through several leaves those already replaced as they were, and none added. */
 test('a database that fails to replace puts the ones already replaced back as they were', async () => {
   await replaceDatabase('pogo-utils:inventory', INVENTORY);

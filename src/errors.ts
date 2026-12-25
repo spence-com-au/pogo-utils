@@ -5,6 +5,23 @@
 export const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
+ * What to tell the reader of storage that is full or blocked, or null for any other failure. By the exception's name,
+ * since its message is the browser's own and names the call that failed.
+ */
+export function storageRefusal(e: unknown): string | null {
+  switch (e instanceof Error ? e.name : null) {
+    case 'QuotaExceededError':
+      return 'This browser has no room to save that.';
+
+    case 'SecurityError':
+      return 'This browser is not letting the site save anything.';
+
+    default:
+      return null;
+  }
+}
+
+/**
  * A failure as one line, cause and all, for what may be a `fetch` that failed under Node, where `said` is not enough.
  * `fetch` says only `fetch failed` for everything that goes wrong below HTTP and hangs the real reason off `cause` —
  * where a connect failure puts an `AggregateError` whose own message is empty and whose `errors` hold one entry per
