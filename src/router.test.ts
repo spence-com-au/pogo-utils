@@ -21,6 +21,7 @@ import {
   howToWrite,
   isPage,
   pageOf,
+  pushQuery,
   readFragment,
   replaceQuery,
   toHash,
@@ -209,6 +210,11 @@ function browse(hash: string, state: unknown = null) {
       return entries[at]?.state;
     },
 
+    pushState(next: unknown, _title: string, url = location.hash) {
+      entries.splice(at + 1, Infinity, { hash: url, state: next });
+      at += 1;
+    },
+
     replaceState: (next: unknown, _title: string, url = location.hash) => (entries[at] = { hash: url, state: next }),
     back: () => (at -= 1),
   };
@@ -239,6 +245,21 @@ test('a page writes its state over its own fragment, and never over one the shel
   readFragment();
   replaceQuery('pokedex', 'q=char&g=1');
   expect(location.hash).toBe('#/pokedex?q=char&g=1');
+});
+
+test('a query pushed over another leaves that one for Back, and what the page writes next goes over the new one', () => {
+  const { location, history, entries } = browse(toHash('search', 'q=A1_Npikachu'));
+
+  pushQuery('search', '');
+  replaceQuery('search', '');
+  replaceQuery('search', 'q=A1_Tshiny');
+  expect(entries.map(({ hash }) => hash)).toEqual(['#/search?q=A1_Npikachu', '#/search?q=A1_Tshiny']);
+
+  // Never over an address the reader has gone to and the shell has yet to read.
+  history.back();
+  pushQuery('search', '');
+  expect(location.hash).toBe('#/search?q=A1_Npikachu');
+  expect(entries).toHaveLength(2);
 });
 
 test('a page writing its query leaves what its history entry holds alone', () => {
