@@ -1,7 +1,7 @@
 /**
  * The Integrations page: handing this collection's own data to the third-party tools that will take it, a tab each.
  * The open tab is in the link, as `?tab=coin-bag`, so a link can hand a reader one tool rather than the page. The bare
- * link opens the tab last picked and names it, or none before the first pick.
+ * link opens the tab last picked and names it. Before the first pick it opens none, and says what each tool is instead.
  *
  * The PGSharp panel builds a PGSharp backup from the repository's GPX files and the nearby-feed filters in
  * `pgsharp/filters.ts`, which the reader switches on and off, and adds to, on the Pokédex page. The file is PGSharp's
@@ -259,6 +259,16 @@ export default function IntegrationsPage({ query }: { query: string }) {
 
       <main class="backup">
         <Tabs tabs={TOOLS} open={tool} onOpen={open} label="Tools" />
+
+        {tool === null && (
+          <ul class="body tools">
+            {TOOLS.map(({ id, label, about }) => (
+              <li key={id}>
+                <strong>{label}</strong>: {about}
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div {...pane('pgsharp')}>
           {/*

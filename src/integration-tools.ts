@@ -7,12 +7,23 @@ import { KEY_PREFIX } from './storage-namespace.js';
 import { loadChoice, storeChoice } from './stored-choice.js';
 import type { Tab } from './tabs.js';
 
-/** The tools, in tab order, which is alphabetical by label. */
+/**
+ * The tools, in tab order, which is alphabetical by label. `about` is what each one is and what the page has for it,
+ * for a reader who has yet to pick one and has only the names to go by.
+ */
 export const TOOLS = [
-  { id: 'coin-bag', label: 'Coin Bag' },
-  { id: 'livepokemap', label: 'Live PokeMap' },
-  { id: 'pgsharp', label: 'PGSharp' },
-] as const satisfies readonly Tab<string>[];
+  { id: 'coin-bag', label: 'Coin Bag', about: 'Send postcards to a pretend Nintendo Switch.' },
+  {
+    id: 'livepokemap',
+    label: 'Live PokeMap',
+    about: 'A live map of wild Pokémon. Copy a display filter for it.',
+  },
+  {
+    id: 'pgsharp',
+    label: 'PGSharp',
+    about: 'A modified Pokémon GO app for Android. Download it, and a backup with this site’s routes and waypoints.',
+  },
+] as const satisfies readonly (Tab<string> & { about: string })[];
 
 export type Tool = (typeof TOOLS)[number]['id'];
 
