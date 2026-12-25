@@ -54,3 +54,21 @@
     and the check still needs the [GitHub App](https://github.com/apps/uploads-sh) installed on it. A repository linked
     to another workspace stays with it: `repo_link_status` answers `other`, and only `uploads report` asks for it to be
     reassigned.
+- **Show a change to a terminal's output in a transcript.** A pull request that changes what a command prints — a CLI's
+  output, a message or error, a TUI's screen — carries the command and what it printed in its body, so a reviewer sees
+  the change without running it. "It printed a trace before and that line now" asks the reviewer to take it on trust;
+  the two outputs side by side do not. One that changes no output, such as a refactor, carries none.
+  - **Where they come from.** Run the same command, in the same environment, on a build of `master` and of the branch,
+    and paste what each printed rather than describing it.
+  - **What to show.** Put each in a `console` block headed by the command after a `$` prompt, and label them before and
+    after, the before left out where the output is wholly new:
+
+    ```console
+    $ path/to/cmd foo bar baz
+    ERROR: Something failed
+    ```
+
+    Cut long output to the lines that changed and enough around them to place them, marking the cut with `...`, and
+    replace a token, a hostname or a home directory with a placeholder, since the body is published. A TUI's screen
+    comes as text from `tmux capture-pane -p` against the pane it runs in. Where colour or styling carries the change,
+    which that text drops, screenshot the terminal instead and upload it as for a user interface above.
