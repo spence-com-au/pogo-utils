@@ -461,19 +461,18 @@ test('a type a link unhid is counted while the Events page is open, and a chip k
 });
 
 /**
- * A fold hides a bucket's cards as a type filter does, so the saved folds are ignored while a search is on, which would
- * otherwise count matches over an empty page. An `?event=` link fills the search box, so its event is covered too.
+ * A fold hides a bucket's cards as a type filter does, so the saved folds are ignored while a search or a count narrows
+ * the page, which would otherwise count matches over an empty one. An `?event=` link fills the search box, so its event
+ * is covered too.
  */
-test('a search opens every bucket the reader had folded, and folds of its own stand in for the saved ones', () => {
+test('narrowing the page opens every bucket the reader had folded, and folds made since stand in for the saved', () => {
   const prefs = loadPrefs();
 
   prefs.collapsed = new Set(['active', 'ended']);
 
-  expect(foldsFor(prefs, 'raid', new Set())).toEqual(new Set());
-  expect(foldsFor(prefs, 'raid', new Set(['upcoming']))).toEqual(new Set(['upcoming']));
-
-  // Nothing but spaces is no search.
-  expect(foldsFor(prefs, ' ', new Set(['upcoming']))).toEqual(new Set(['active', 'ended']));
+  expect(foldsFor(prefs, true, new Set())).toEqual(new Set());
+  expect(foldsFor(prefs, true, new Set(['upcoming']))).toEqual(new Set(['upcoming']));
+  expect(foldsFor(prefs, false, new Set(['upcoming']))).toEqual(new Set(['active', 'ended']));
 });
 
 /**

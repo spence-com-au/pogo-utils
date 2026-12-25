@@ -274,8 +274,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** What is typed in the search box, which the address carries too, or the name of the event a link landed on. */
   const [search, setSearch] = useState(() => searchIn(fragment));
 
-  /** The status buckets folded since the search last changed, which stand in for the saved ones while one is on. */
-  const [foldedInSearch, setFoldedInSearch] = useState<ReadonlySet<StatusKind>>(new Set());
+  /** The status buckets folded since the page was last narrowed, which stand in for the saved ones while it is. */
+  const [foldedSince, setFoldedSince] = useState<ReadonlySet<StatusKind>>(new Set());
 
   // A session's choices rather than saved preferences; `prefs` is what survives a reload.
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -360,9 +360,6 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** Whether the reader has revealed the status bucket this event falls in. */
   const isRevealed = (ev: ParsedEvent) => isRevealedIn(ev, filter);
 
-  /** The status buckets folded under their headings. */
-  const folds = foldsFor(prefs, search, foldedInSearch);
-
   /** Whether the event has turned up since the reader last acknowledged what was on the page. */
   const isNew = (ev: ParsedEvent) => isNewIn(prefs, ev);
 
@@ -405,7 +402,7 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   /** Change the search, which opens every status bucket again, so that none hides what it finds. */
   function searchFor(text: string) {
     setSearch(text);
-    setFoldedInSearch(new Set());
+    setFoldedSince(new Set());
   }
 
   /**
@@ -695,15 +692,15 @@ export default function EventsPage({ query: fragment }: { query: string }) {
   }
 
   function toggleGroup(kind: StatusKind) {
-    // Not saved, since this folds what the search found and lasts only until the search changes.
-    if (search.trim() !== '') {
-      const edited = new Set(foldedInSearch);
+    // Not saved, since this folds what the page is narrowed to and lasts only until that changes.
+    if (narrowed) {
+      const edited = new Set(foldedSince);
 
       if (!edited.delete(kind)) {
         edited.add(kind);
       }
 
-      setFoldedInSearch(edited);
+      setFoldedSince(edited);
 
       return;
     }
@@ -797,6 +794,12 @@ export default function EventsPage({ query: fragment }: { query: string }) {
       setOnlyDismissed(false);
     }
   }, [dismissedCount]);
+
+  /** Whether the page is narrowed by a search or by one of those counts, any of which can leave a view with nothing. */
+  const narrowed = search.trim() !== '' || filteringNew || filteringDismissed;
+
+  /** The status buckets folded under their headings. */
+  const folds = foldsFor(prefs, narrowed, foldedSince);
 
   /**
    * One card. The overlay link covers it, so every other control has to be a sibling of that link.
@@ -982,7 +985,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                 type="button"
                 aria-pressed={filteringDismissed}
                 title={filteringDismissed ? 'Show every event' : 'Show only these events'}
-                onClick={() => setOnlyDismissed(!filteringDismissed)}
+                onClick={() => {
+                  setOnlyDismissed(!filteringDismissed);
+                  setFoldedSince(new Set());
+                }}
               >
                 {dismissedCount} dismissed
               </button>
@@ -1040,9 +1046,8 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const draws = (ev: ParsedEvent) => overlaps(windowOf(ev), month.getTime(), next.getTime());
     const inMonth = visible.filter(draws).length;
 
-    // A search, or a filter for new events, can empty a month that has events, so an empty one says that nothing
-    // matches and leads to the next month where something does.
-    const narrowed = search.trim() !== '' || filteringNew;
+    // Narrowing can empty a month that has events, so an empty one says that nothing matches and leads to the next
+    // month where something does.
     const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month) : null;
     const none = inMonth === 0 ? 'No match this month.' : 'No match today.';
 
@@ -1364,7 +1369,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             class="new-count"
             aria-pressed={filteringNew}
             title={filteringNew ? 'Show every event' : 'Show only these events'}
-            onClick={() => setOnlyNew(!filteringNew)}
+            onClick={() => {
+              setOnlyNew(!filteringNew);
+              setFoldedSince(new Set());
+            }}
           >
             {newly} new event{newly === 1 ? '' : 's'}
           </button>
