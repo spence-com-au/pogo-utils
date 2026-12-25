@@ -25,8 +25,8 @@
  * the browser makes wait for a press says so under the bar as well, with a button that reads it: `ReadBar`.
  */
 
-import { Fragment } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { Fragment, type RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { AUTO_HOLD_KEY, AutoHold, loadAutoHold, storeAutoHold } from './auto-hold.js';
 import { putBack } from './battle/awake.js';
@@ -38,7 +38,7 @@ import { said } from './errors.js';
 import { relative, relativeDay } from './event-schedule.js';
 import { canKeep } from './export-file.js';
 import { greyed, keepFocus } from './focus.js';
-import { inventoryStore, useInventory, type KeptFolder } from './inventory-store.js';
+import { inventoryStore, useInventory, type InventoryStore, type KeptFolder } from './inventory-store.js';
 import { JsonFileButton } from './json-file-button.js';
 import { LOCALE } from './locale.js';
 import { DEMO_SERIAL, phoneStore } from './phone-store.js';
@@ -137,10 +137,17 @@ const folderNote = ({ asks }: KeptFolder) =>
   asks ? `Press Refresh to read ${PGSTATS} again.` : `Updates from ${PGSTATS} each time you come back to this page.`;
 
 /**
- * What was read of the reader's Pokémon and how long ago it was exported and read, with buttons to read the held phone
- * or the kept folder again, open the export or choose its folder, and forget what was read.
+ * Whether there are Pokémon for Forget to delete: those on show, or a kept export that could not be read back, which
+ * leaves no rows to show.
  */
-function Yours({ held, lent }: { held: Held | null; lent: Held | null }) {
+const hasPokemon = ({ rows: owned, unread }: InventoryStore) => owned !== null || unread !== null;
+
+/**
+ * What was read of the reader's Pokémon and how long ago it was exported and read, with buttons to read the held phone
+ * or the kept folder again, open the export or choose its folder, and forget what was read. `onForget` is null with
+ * nothing to forget.
+ */
+function Yours({ held, lent, onForget }: { held: Held | null; lent: Held | null; onForget: (() => void) | null }) {
   const { rows: owned, trainer, exportedOn, readAt, unkept, status, restoring, folder } = useInventory();
   const reading = status.state === 'reading';
   const phone = held ?? lent;
@@ -220,17 +227,60 @@ function Yours({ held, lent }: { held: Held | null; lent: Held | null }) {
             Open {PGSTATS}
           </JsonFileButton>
         )}
-        {/*
-         * On a failure too: a kept export that no longer parses fails as the page loads, with no rows to show. Not with
-         * the demo phone, whose Pokémon are kept nowhere: the export Forget would delete is the reader's own.
-         */}
-        {phone?.serial !== DEMO_SERIAL && (owned !== null || status.state === 'failed' || folder !== null) && (
-          <button type="button" onClick={() => void inventoryStore.clear()}>
+        {onForget && (
+          <button type="button" onClick={onForget}>
             Forget
           </button>
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * The question Forget asks before it deletes anything, in the words that fit what is kept: the Pokémon, the kept
+ * folder or both. Keep comes first, so it is the button with the focus as the dialog opens.
+ */
+function ForgetDialog({ dialogRef }: { dialogRef: RefObject<HTMLDialogElement | null> }) {
+  const inventory = useInventory();
+  const { rows: owned, trainer, folder } = inventory;
+
+  const count = owned?.length.toLocaleString(LOCALE);
+  const pokemon =
+    count === undefined
+      ? 'the Pokémon kept in this browser'
+      : trainer === null
+        ? `these ${count} Pokémon`
+        : `${trainer.name}’s ${count} Pokémon`;
+
+  function forget() {
+    // Closed first, which puts the focus back on the panel's Forget button for `keepFocus` to move on as that goes.
+    dialogRef.current?.close();
+    void inventoryStore.clear();
+  }
+
+  return (
+    <dialog ref={dialogRef} class="modal replace" aria-labelledby="forgetLabel" {...closeOnBackdrop}>
+      <form method="dialog">
+        <h2 id="forgetLabel">Forget {hasPokemon(inventory) ? pokemon : 'the folder PGSharp saves in'}?</h2>
+        <p>
+          {!hasPokemon(inventory)
+            ? `This site stops reading ${PGSTATS} from it, in every tab. You can choose the folder again.`
+            : folder === null
+              ? 'They go from this browser, in every tab. You can open the export again to bring them back.'
+              : 'They go from this browser, in every tab, and so does the folder PGSharp saves in. You can choose the ' +
+                'folder again to bring them back.'}
+        </p>
+        <div class="replace-buttons">
+          <button type="submit" class="replace-cancel">
+            Keep
+          </button>
+          <button type="button" class="replace-accept" onClick={forget}>
+            Forget
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 
@@ -362,7 +412,8 @@ export function Phone() {
   // The replace prompt lives in the root rather than inside `{open && …}`'s `Yours`: a read that fires while the panel
   // is closed — an autohold on load, a plug-in, or a battle handing the phone back — still shows and still decides,
   // and the dialog stays mounted so Escape's native `close` always reaches `answerReplace`.
-  const { pendingReplace } = useInventory();
+  const inventory = useInventory();
+  const { pendingReplace } = inventory;
   const replaceRef = useRef<HTMLDialogElement>(null);
 
   // The <dialog> follows `pendingReplace`: opened as modal while a prompt is open, closed once the store has an
@@ -380,6 +431,18 @@ export function Phone() {
       dialog.close();
     }
   }, [pendingReplace]);
+
+  const forgetRef = useRef<HTMLDialogElement>(null);
+
+  // Not with the demo phone, whose Pokémon are kept nowhere: the export Forget would delete is the reader's own.
+  const canForget = (phone ?? lent)?.serial !== DEMO_SERIAL && (hasPokemon(inventory) || inventory.folder !== null);
+
+  // Forget can go from the panel while its question is open, as when another tab forgets, and takes the question along.
+  useLayoutEffect(() => {
+    if (!canForget) {
+      forgetRef.current?.close();
+    }
+  }, [canForget]);
 
   const [open, setOpen] = useState(false);
 
@@ -803,7 +866,7 @@ export function Phone() {
             )}
           </section>
 
-          <Yours held={phone} lent={lent} />
+          <Yours held={phone} lent={lent} onForget={canForget ? () => forgetRef.current?.showModal() : null} />
         </div>
       )}
 
@@ -843,6 +906,9 @@ export function Phone() {
           </div>
         </form>
       </dialog>
+
+      {/* In the root too, since going to another page closes the panel and leaves the question up. */}
+      <ForgetDialog dialogRef={forgetRef} />
     </div>
   );
 }

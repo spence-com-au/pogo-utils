@@ -156,6 +156,9 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /** The fragment of the last filter pressed, which the box still holds until the reader changes the search. */
   const pressedRef = useRef<string | null>(null);
 
+  /** What brings the start of the results back, while the reader has scrolled past it. */
+  const [backToResults, setBackToResults] = useState<(() => void) | null>(null);
+
   usePinned(outputRef);
 
   const read = current(state, known);
@@ -682,6 +685,17 @@ export default function SearchPage({ query: fragment }: { query: string }) {
               />
               Compact
             </label>
+            {backToResults !== null && (
+              <button
+                type="button"
+                class="ghost"
+                aria-label="Back to the start of the results"
+                title="Back to the start of the results"
+                onClick={backToResults}
+              >
+                ↑ Results
+              </button>
+            )}
             <button type="button" class="ghost" onClick={clear}>
               Clear
             </button>
@@ -788,6 +802,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           onSort={(sort) => setState((was) => settled({ ...was, sort }))}
           folded={collapsed.includes('results')}
           onFold={() => toggleCollapsed('results')}
+          onPast={(back) => setBackToResults(() => back)}
           local={read.localOnly.length > 0 && read.unknown.length === 0 && read.error === null}
           canCopy={canCopy}
           data={data}

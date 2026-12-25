@@ -573,8 +573,9 @@ body[data-page='search'] {
   }
 
   /**
-   * The row of settings beneath the string: *Compact* and *Clear*. Flowed and gapped rather than justified, since there
-   * is only one group of things on it and nothing to hold on the opposite side.
+   * The row beneath the string: *Compact* and *Clear*, and between them the way back to the start of the results while
+   * that is out of sight. Flowed and gapped rather than justified, since there is only one group of things on it and
+   * nothing to hold on the opposite side.
    */
 
   .output .meta {
@@ -639,6 +640,12 @@ body[data-page='search'] {
     color: var(--muted);
     font-size: 11px;
     cursor: pointer;
+  }
+
+  /* The way back to the start of the results goes ahead of *Clear*, which stays at the end as it comes and goes. */
+
+  .output button.ghost + button.ghost {
+    margin-inline-start: 0;
   }
 
   .output button.ghost:hover,
