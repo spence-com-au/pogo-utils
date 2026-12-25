@@ -429,29 +429,32 @@ export default function SearchPage({ query: fragment }: { query: string }) {
           <span class="name">{leafLabel(leaf)}</span>
         </button>
 
-        {range && leaf.kind === 'range' && bounds.renderBounds(edit, path, range, leaf.from, leaf.to)}
+        {/* Together, so that where the pill is too narrow for one line they go under the label as one. */}
+        <span class="tail">
+          {range && leaf.kind === 'range' && bounds.renderBounds(edit, path, range, leaf.from, leaf.to)}
 
-        {/* A `filter(…)` it can find opens up into what the filter holds, for the reader to change it. */}
-        {opens && (
+          {/* A `filter(…)` it can find opens up into what the filter holds, for the reader to change it. */}
+          {opens && (
+            <button
+              type="button"
+              class="open"
+              aria-label={`Show what ${reference} holds`}
+              title="Show what this filter holds"
+              onClick={() => edit((tree) => update(tree, path, (node) => opened(node, known) ?? node))}
+            >
+              …
+            </button>
+          )}
+
           <button
             type="button"
-            class="open"
-            aria-label={`Show what ${reference} holds`}
-            title="Show what this filter holds"
-            onClick={() => edit((tree) => update(tree, path, (node) => opened(node, known) ?? node))}
+            class="drop"
+            aria-label={`Remove ${leafLabel(leaf)}`}
+            onClick={() => edit((tree) => update(tree, path, () => null))}
           >
-            …
+            ✕
           </button>
-        )}
-
-        <button
-          type="button"
-          class="drop"
-          aria-label={`Remove ${leafLabel(leaf)}`}
-          onClick={() => edit((tree) => update(tree, path, () => null))}
-        >
-          ✕
-        </button>
+        </span>
       </span>
     );
   }
