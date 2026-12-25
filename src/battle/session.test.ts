@@ -61,23 +61,37 @@ test('a start while one is connecting or running is ignored', async () => {
   await first;
 });
 
-test('a failure to load the game data leaves the phone unlent', async () => {
-  vi.mocked(loadBattle).mockRejectedValue(new Error('offline'));
+// A run that never began ends with no `run` in its phase, so the page draws no phone and no panel.
+test('a failure to load the game data leaves the phone unlent, and says what to do with the reason in the console', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.mocked(loadBattle).mockRejectedValue(new Error('data/silhouettes.json: Failed to fetch'));
 
   const session = new Session();
   await session.start(STORE, PLAY);
 
   expect(lend).not.toHaveBeenCalled();
-  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['offline'], failed: true });
+  expect(logged.mock.calls).toStrictEqual([['data/silhouettes.json: Failed to fetch']]);
+  expect(session.phase).toStrictEqual({
+    kind: 'over',
+    lines: ['Could not start the battle. Check your connection and press Start again.'],
+    failed: true,
+  });
 });
 
-test('a failure to lend the phone ends the run as failed', async () => {
+test('a failure to lend the phone ends the run as failed, saying what to do and then the reason', async () => {
   vi.mocked(lend).mockRejectedValue(new Error('no phone is connected'));
 
   const session = new Session();
   await session.start(STORE, PLAY);
 
-  expect(session.phase).toStrictEqual({ kind: 'over', lines: ['no phone is connected'], failed: true });
+  expect(session.phase).toStrictEqual({
+    kind: 'over',
+    lines: [
+      'Could not start the battle. Check the phone and your connection, then press Start again.',
+      'no phone is connected',
+    ],
+    failed: true,
+  });
 });
 
 test('the load is for the league of a GO Battle League run and for none of Training', async () => {

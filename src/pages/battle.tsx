@@ -497,7 +497,7 @@ export default function BattlePage({ query: fragment }: { query: string }) {
           </p>
         )}
 
-        {phase.kind !== 'idle' && phase.kind !== 'connecting' && (
+        {'run' in phase && (
           <div class="arena">
             <Phone />
             <Panel />

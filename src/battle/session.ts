@@ -25,7 +25,7 @@ export type Phase =
   | { kind: 'running'; run: Run; stopping: boolean }
 
   // How it ended, in lines: how the battles went, `Stopped.`, or why it failed where `failed`. With the run, where one
-  // began, for the phone's last frame.
+  // began, for the phone's last frame: without one there is neither phone nor battle to show.
   | { kind: 'over'; lines: string[]; failed: boolean; run?: Run };
 
 /** Events kept, the oldest let go: far more than the tab shows, as `live` keeps more than a terminal is tall. */
@@ -70,21 +70,35 @@ export class Session extends Store {
     this.told = [];
     this.#set({ kind: 'connecting', message: 'Loading the game data…' });
 
-    let run: Run;
+    let loaded: Awaited<ReturnType<typeof loadBattle>>;
 
     try {
       const league = mode.mode === 'gbl' ? mode.league : null;
-      const { data, icons, typeIcons, meta, pvpoke } = await loadBattle(league, (line) => this.#report.event(line));
+      loaded = await loadBattle(league, (line) => this.#report.event(line));
+    } catch (error) {
+      // The reason is the browser's own words, and names a file of the site's.
+      console.error(said(error));
+      this.#neverBegan('Could not start the battle. Check your connection and press Start again.');
+      return;
+    }
 
-      this.#set({ kind: 'connecting', message: 'Starting the battle and waiting for the phone’s screen…' });
+    const { data, icons, typeIcons, meta, pvpoke } = loaded;
+    let run: Run;
 
+    this.#set({ kind: 'connecting', message: 'Starting the battle and waiting for the phone’s screen…' });
+
+    try {
       run = await lend(
         store,
         { battle: { mode, data, icons, typeIcons, meta, count }, base: location.href, pvpoke },
         this.#report,
       );
     } catch (error) {
-      this.#set({ kind: 'over', lines: [said(error)], failed: true });
+      // The reason is told as well, since it says which of the two to check: that the phone is unplugged, say.
+      this.#neverBegan(
+        'Could not start the battle. Check the phone and your connection, then press Start again.',
+        said(error),
+      );
       return;
     }
 
@@ -103,6 +117,10 @@ export class Session extends Store {
       this.phase.run.stop();
       this.#set({ ...this.phase, stopping: true });
     }
+  }
+
+  #neverBegan(...lines: string[]) {
+    this.#set({ kind: 'over', lines, failed: true });
   }
 
   #set(phase: Phase) {

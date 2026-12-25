@@ -10,15 +10,24 @@ import { wasmEngine } from '../core/browser/ocr.js';
 import { reconnect } from '../core/browser/webusb.js';
 import { DEMO_BATTLE } from '../generated.js';
 import { DEMO_SERIAL } from '../demo-serial.js';
+import { said } from '../errors.js';
 import { demoConnection } from './demo.js';
 import { decodeFrames } from './feed.js';
 import { host } from './host.js';
 
+/**
+ * The recording the demo phone plays. Why it did not load goes to the console, as it does for what a page loads: it is
+ * the browser's own words, and names a file of the site's.
+ */
+const recording = (base: string) =>
+  fetchBytes(new URL(DEMO_BATTLE.clip, base).href).catch((error: unknown) => {
+    console.error(said(error));
+    throw new Error('the demo phone’s recorded battle did not load', { cause: error });
+  });
+
 host(
   self,
   async (serial, base) =>
-    serial === DEMO_SERIAL
-      ? demoConnection(await fetchBytes(new URL(DEMO_BATTLE.clip, base).href), DEMO_BATTLE.fps, decodeFrames)
-      : reconnect(serial),
+    serial === DEMO_SERIAL ? demoConnection(await recording(base), DEMO_BATTLE.fps, decodeFrames) : reconnect(serial),
   (base) => wasmEngine(base),
 );
