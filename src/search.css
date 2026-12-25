@@ -552,6 +552,12 @@ body[data-page='search'] {
     gap: 10px;
   }
 
+  /* An icon keeps its size however narrow the page leaves its button. */
+
+  .output .buttons svg {
+    flex-shrink: 0;
+  }
+
   /* A square for an icon, where the hold above is for a word. The clipboard fallback's words still widen Copy. */
 
   .output button.copy,
@@ -2421,6 +2427,22 @@ body[data-page='search'] {
     .suggestions li[role='option'] {
       padding: 11px 12px;
       font-size: 15px;
+    }
+  }
+
+  /* A small phone at 200% page zoom, where a card is just wide enough for its CP between the marks and the star. */
+
+  @media (width <= 200px) {
+    .output .buttons {
+      gap: 4px;
+    }
+
+    .mon {
+      padding-inline: 2px;
+    }
+
+    .mon .top {
+      font-size: 14px;
     }
   }
 
