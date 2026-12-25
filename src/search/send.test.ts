@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { howLong, offers, picked, same, sendSearches } from './send.js';
+import { howLong, offers, picked, same, sendSearches, tooMany } from './send.js';
 import type { Favourites } from '../tools/search/saved.mts';
 import { toFragment, emptyState } from './query.js';
 import { read } from './parse.js';
@@ -241,4 +241,13 @@ test('a send says how long it takes at most, longer the more it sends', () => {
   expect(howLong(0)).toBe('about 2 minutes');
   expect(howLong(10)).toMatch(/^about \d+ minutes$/);
   expect(minutes(20)).toBeGreaterThan(minutes(10));
+});
+
+test('more searches than the game keeps are too many, two written alike counting once', () => {
+  const searches = Array.from({ length: 13 }, (_, at) => ({ query: `cp${1000 + at}- & shiny`, name: `${at}` }));
+
+  expect(tooMany([])).toBe(0);
+  expect(tooMany(searches.slice(1))).toBe(0);
+  expect(tooMany(searches)).toBe(1);
+  expect(tooMany([...searches.slice(1), { query: 'cp1001-&shiny', name: 'Again' }])).toBe(0);
 });

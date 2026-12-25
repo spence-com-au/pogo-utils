@@ -9,6 +9,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { greyed } from '../focus.js';
+import { MOST_FAVOURITES } from '../tools/search/most-favourites.mts';
 import type { Favourites } from '../tools/search/saved.mts';
 import { loadPicked, storePicked, type OwnFilter } from '../search/filters.js';
 import {
@@ -16,6 +17,7 @@ import {
   offers,
   picked,
   sendSearches,
+  tooMany,
   type Offer,
   type Outgoing,
   type SendState,
@@ -220,8 +222,8 @@ type View = 'shut' | 'picking' | 'progress';
 
 /**
  * The filters to pick, one row apiece in the order the panel draws them, with All above them where there are two or
- * more to tick, and how long the ones ticked will take. One the game cannot take is dimmed, cannot be ticked and says
- * why. `picking` is every key ticked.
+ * more to tick, and how long the ones ticked will take, or how many to untick where the game can never keep them all.
+ * One the game cannot take is dimmed, cannot be ticked and says why. `picking` is every key ticked.
  */
 function Picking({
   offered,
@@ -241,6 +243,7 @@ function Picking({
   const { keys } = chosen;
   const all = takeable.length > 0 && keys.length === takeable.length;
   const count = keys.length;
+  const over = tooMany(chosen.searches);
 
   return (
     <form
@@ -282,13 +285,15 @@ function Picking({
       <p class="help">
         {count === 0
           ? 'Pick at least one to send.'
-          : `Sends ${plural(count, 'filter', 'filters')}, which takes ${howLong(count)}. Leave the phone alone until it is done.`}
+          : over > 0
+            ? `The game keeps at most ${MOST_FAVOURITES} favourite searches. Untick ${over} to send.`
+            : `Sends ${plural(count, 'filter', 'filters')}, which takes ${howLong(count)}. Leave the phone alone until it is done.`}
       </p>
       <div class="buttons">
         <button type="button" class="use" onClick={onShut}>
           Cancel
         </button>
-        <button type="submit" class="confirm" disabled={count === 0}>
+        <button type="submit" class="confirm" disabled={count === 0 || over > 0}>
           Send
         </button>
       </div>
