@@ -2351,6 +2351,8 @@ body[data-page='search'] {
       padding: 9px 8px;
     }
 
+    /* Compact, Clear and the two controls over the filters are in no pill, so they take more than one has room for. */
+
     .toggle,
     .output button.ghost,
     .tools button.ghost {
