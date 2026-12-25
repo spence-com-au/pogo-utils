@@ -55,7 +55,10 @@ test('ownedForms marks nothing from an ordinary-form row of a species whose vari
 test('ownedForms ticks a form the game master has another word for', () => {
   // Paldean Tauros 128, Unown 201 and Cherrim 421, whose `Sunny` is `SUNSHINE` in the dex. Castform 351's is `SUNNY`.
   expect(ownedForms([row(128, 'Paldea Aqua')], entry(128))).toStrictEqual(
-    new Map([['Paldean Tauros (Aqua Breed)', 'yours']]),
+    new Map([
+      ['Paldean Tauros', 'yours'],
+      ['Paldean Tauros (Aqua Breed)', 'yours'],
+    ]),
   );
   expect(ownedForms([row(201, 'Exclamation Point')], entry(201))).toStrictEqual(new Map([['Unown (!)', 'yours']]));
   expect(ownedForms([row(421, 'Sunny')], entry(421))).toStrictEqual(new Map([['Cherrim (Sunshine)', 'yours']]));
@@ -85,12 +88,31 @@ test('ownedForms ticks a form the dex shows in figures by the words of its const
   );
 });
 
-test('ownedForms ticks a form of a regional variant by the region and the form together', () => {
+test('ownedForms ticks a form of a regional variant by the region and the form together, and the variant with it', () => {
   // Darmanitan 555: the game master's `Galarian Zen` is the Galarian one's, and its bare `Zen` the Unovan one's.
   expect(ownedForms([row(555, 'Galarian Zen')], entry(555))).toStrictEqual(
-    new Map([['Galarian Darmanitan (Zen Mode)', 'yours']]),
+    new Map([
+      ['Galarian Darmanitan', 'yours'],
+      ['Galarian Darmanitan (Zen Mode)', 'yours'],
+    ]),
   );
   expect(ownedForms([row(555, 'Zen')], entry(555))).toStrictEqual(new Map([['Darmanitan (Zen Mode)', 'yours']]));
+});
+
+test('ownedForms marks a regional variant unsure with its forms, until one of them is matched', () => {
+  // Tauros 128: a breed the dex does not list could be any of the four rows. The game master names no such breed today.
+  const unsure = [
+    ['Paldean Tauros', 'unsure'],
+    ['Paldean Tauros (Combat Breed)', 'unsure'],
+    ['Paldean Tauros (Blaze Breed)', 'unsure'],
+    ['Paldean Tauros (Aqua Breed)', 'unsure'],
+  ] as const;
+
+  const matched = new Map([...unsure, ['Paldean Tauros', 'yours'], ['Paldean Tauros (Aqua Breed)', 'yours']] as const);
+
+  expect(ownedForms([row(128, 'Paldea New')], entry(128))).toStrictEqual(new Map(unsure));
+  expect(ownedForms([row(128, 'Paldea New'), row(128, 'Paldea Aqua')], entry(128))).toStrictEqual(matched);
+  expect(ownedForms([row(128, 'Paldea Aqua'), row(128, 'Paldea New')], entry(128))).toStrictEqual(matched);
 });
 
 test('ownedForms ticks a Spinda pattern the game master counts from nought', () => {
