@@ -19,13 +19,32 @@ const inPanel = {};
 const elsewhere = {};
 const body = {};
 
+/** A page with the dialog `over` in front of a menu, and what an element does as it hears an event. */
+interface Page {
+  over: object | null;
+  heard?: () => void;
+}
+
 /** Opens a menu holding `button` and `inPanel`, the focus on `focused` and the dialog `page.over` in front of it. */
-function open(focused: object, page: { over: object | null }, close = vi.fn()) {
+function open(focused: object, page: Page, close = vi.fn()) {
   const menu = { contains: (node: object) => node === button || node === inPanel, querySelector: () => button };
   const querySelector = () => page.over;
 
+  // An event passes the document on its way down to an element and again on its way back up.
+  const down = new EventTarget();
+  const up = new EventTarget();
+
+  const addEventListener = (type: string, listener: () => void, options?: { capture: boolean }) =>
+    (options?.capture ? down : up).addEventListener(type, listener);
+
+  const dispatchEvent = (event: Event) => {
+    down.dispatchEvent(event);
+    page.heard?.();
+    up.dispatchEvent(event);
+  };
+
   vi.stubGlobal('Node', Object);
-  vi.stubGlobal('document', Object.assign(new EventTarget(), { body, activeElement: focused, querySelector }));
+  vi.stubGlobal('document', { body, activeElement: focused, querySelector, addEventListener, dispatchEvent });
   useDismiss(true, close, { current: menu as never });
 
   return { closed: () => close.mock.calls.length > 0, focused: () => document.activeElement as object };
@@ -70,7 +89,7 @@ test.each([
   ['Escape', () => press('Escape')],
   ['a press on ✕', () => document.dispatchEvent(new Event('pointerdown'))],
 ])('a menu opened behind a dialog is still open once %s has closed the dialog', (_name, shut) => {
-  const page = { over: {} as object | null };
+  const page: Page = { over: {} };
   const menu = open(elsewhere, page);
 
   shut();
@@ -82,6 +101,21 @@ test.each([
   press('Tab');
   document.dispatchEvent(new Event('focusin'));
   expect(menu.closed()).toBe(true);
+});
+
+test.each(['Escape', 'Enter'])('a dialog that closes itself on %s leaves the menu behind it open', (key) => {
+  const page: Page = {
+    over: {},
+    heard() {
+      page.over = null;
+    },
+  };
+
+  const menu = open(elsewhere, page);
+
+  press(key);
+  document.dispatchEvent(new Event('focusin'));
+  expect(menu.closed()).toBe(false);
 });
 
 test.each(['pointerdown', 'focusin'])('a `%s` outside a menu with no dialog open closes it', (type) => {

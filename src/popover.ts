@@ -30,11 +30,11 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
     // dialog's, and so is the focus going back to the page as that press closes it, by when the dialog is not open.
     let covered = inDialog();
 
-    const away = (event: Event) => {
-      if (event.type === 'pointerdown') {
-        covered = inDialog();
-      }
+    const press = () => {
+      covered = inDialog();
+    };
 
+    const away = (event: Event) => {
       if (!covered && !(event.target instanceof Node && root.current?.contains(event.target))) {
         close();
       }
@@ -42,8 +42,6 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
 
     const escape = (event: KeyboardEvent) => {
       const menu = root.current;
-
-      covered = inDialog();
 
       if (event.key !== 'Escape' || covered) {
         return;
@@ -61,11 +59,17 @@ export function useDismiss(open: boolean, close: () => void, root: RefObject<HTM
       }
     };
 
+    // On the way down to what was pressed, which can close the dialog itself, as the Pokédex's search does on Escape.
+    document.addEventListener('pointerdown', press, { capture: true });
+    document.addEventListener('keydown', press, { capture: true });
+
     document.addEventListener('pointerdown', away);
     document.addEventListener('focusin', away);
     document.addEventListener('keydown', escape);
 
     return () => {
+      document.removeEventListener('pointerdown', press, { capture: true });
+      document.removeEventListener('keydown', press, { capture: true });
       document.removeEventListener('pointerdown', away);
       document.removeEventListener('focusin', away);
       document.removeEventListener('keydown', escape);
