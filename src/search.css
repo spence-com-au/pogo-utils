@@ -2016,13 +2016,13 @@ body[data-page='search'] {
 
   /**
    * Two lines held whatever the set, and a longer set cut short (whole in the title), so every card is the same
-   * height.
+   * height. That height is counted in lines, since an `em` stays small where the reader's browser enlarges the text.
    */
 
   .mon .moves {
     display: flex;
     max-width: 100%;
-    height: calc(2.6em + 6px);
+    height: calc(2lh + 6px);
     padding: 3px 8px;
     align-items: center;
     border-radius: 6px;
@@ -2169,18 +2169,20 @@ body[data-page='search'] {
     font-style: normal;
   }
 
-  /* The game's appraisal: a bar out of 15 for each stat, orange, and red where it is full. */
+  /**
+   * The game's appraisal: a bar out of 15 for each stat, orange, and red where it is full. The three rows share their
+   * columns, so the bars line up beside the longest label at whatever size the reader's browser makes the text.
+   */
 
   .mon-detail .bars {
     display: grid;
-    gap: 4px;
+    grid-template-columns: minmax(4.5em, max-content) minmax(0, 1fr) minmax(2.5ch, max-content);
+    gap: 4px 8px;
+    align-items: center;
   }
 
   .mon-detail .bar {
-    display: grid;
-    grid-template-columns: 4.5em minmax(0, 1fr) 2.5ch;
-    gap: 8px;
-    align-items: center;
+    display: contents;
   }
 
   .mon-detail .stat {
