@@ -1350,6 +1350,19 @@ body[data-page='pokedex'] {
       border-radius: 0;
     }
 
+    /**
+     * A short entry fills the screen too, which puts the close button at the foot of it on every species. Only while
+     * open, since any `display` here beats the one a browser hides a closed dialog with.
+     */
+    .detail[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail .body {
+      flex: 1 0 auto;
+    }
+
     .detail .picture .sprite {
       width: 200px;
       height: 200px;
