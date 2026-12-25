@@ -17,6 +17,7 @@ import { type Options } from './run.mts';
 import { DATA } from '../../testing/game-master.mts';
 import { fixture } from './node/test-fixture.mts';
 import { ICONS } from './node/test-fixtures.mts';
+import { painted } from './node/test-run.mts';
 
 afterAll(useWasmEngine());
 
@@ -200,6 +201,39 @@ test("tries a party's cards on the selection screen once, and taps USE THIS PART
   expect(await reader.act(menu)).toBe('acted');
   expect(told.taps).toEqual([cardAt(0, party), [0.5, 0.87]]);
   expect(reader.party.map(({ cp }) => cp)).toEqual([2490, 2470, 2450]);
+});
+
+// A party whose third card goes unread twice and is then read twice, a battle, and the same party for the next one.
+test('tells the party once until it reads otherwise, and again for the next battle', async () => {
+  const party = fixture('menu-party');
+  const unread = painted(party, [255, 255, 255], [0.67, 1.455, 0.86, 1.65]);
+  const { reader, told } = readerOf(party);
+  const read = (screen: Image) =>
+    reader.act(reading(screen, { screen: 'party', tap: [0.5, 0.87], cps: [2458, 2336, 2392] }));
+
+  await read(unread);
+  await read(unread);
+  await read(party);
+  await read(party);
+  reader.leave();
+  await read(party);
+
+  expect(told.events.filter((line) => /^party: (?!tap)/.test(line))).toEqual([
+    'party: Latias, Mamoswine, ?',
+    'party: Latias, Mamoswine, Giratina',
+    'party: Latias, Mamoswine, Giratina',
+  ]);
+});
+
+test('tells which party is in front of the carousel once while it stays there', async () => {
+  const party = fixture('menu-pixel8-party-gbl');
+  const { reader, told } = readerOf(party, { ...GBL, party: 'GBL' });
+  const menu = reading(party, { screen: 'party', tap: [0.5, 0.87], cps: [2500, 2493, 2492], title: 'gbl' });
+
+  await reader.act(menu);
+  await reader.act(menu);
+
+  expect(told.events.filter((line) => line.includes('in front'))).toEqual(['party: gbl in front, looking for GBL']);
 });
 
 // The cap is the meta's until GO Battle League's party screen states its own. The same card tapped again is not loaded

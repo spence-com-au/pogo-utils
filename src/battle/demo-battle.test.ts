@@ -333,6 +333,10 @@ test('plays a Training battle through to a win', { timeout: 300_000 }, async () 
     expect(shown.filter((line) => /overlay|off the battle|unread|not read|: (tap|scroll)$|^tap /.test(line))).toEqual(
       [],
     );
+
+    // The party screen is read again and again until the recording moves on, and its party told once, unread here with
+    // no icons to know a card by.
+    expect(shown.filter((line) => line.startsWith('party:'))).toEqual(['party: ?, ?, ?']);
   } finally {
     held.close();
     await connection.close();

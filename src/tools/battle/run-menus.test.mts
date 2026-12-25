@@ -255,6 +255,30 @@ test('names nobody a card its CP alone found where its panel names nobody', asyn
   ]);
 });
 
+// Xerneas's panel with its charged moves painted out, its fast move left to read.
+test('says of a card whose charged moves went unread that they did', async () => {
+  const scenes = masterParty();
+  const uncharged = painted(fixture('menu-pixel8-held-xerneas'), [255, 255, 255], [0.025, 0.405, 0.99, 0.675]);
+  const { phone, clock } = scripted(
+    {
+      ...scenes,
+      found2: {
+        ...scenes.found2,
+        frame: fixture('menu-pixel8-search-xerneas'),
+        hold: { at: SELECTION.first, shows: uncharged },
+      },
+    },
+    'party',
+  );
+  const report = recorder();
+
+  await play(phone, { mode: ULTRA, icons: MISREAD, count: 1 }, clock, report);
+
+  expect(report.events.filter((line) => /^run: .* CP 4275/.test(line))).toEqual([
+    'run: Xerneas CP 4275: Geomancy / charged moves not read',
+  ]);
+});
+
 /**
  * Xerneas's CP unread the first time round, so its card is passed over untried, and read the second time, its CP read:
  * Palkia, read, and Metagross, tried and not read, are not tried again.
