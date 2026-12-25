@@ -338,6 +338,9 @@ type Named = { event: string } | { kind: Kind; fullName: string };
 /** What an entry of each kind is named by in the fragment. */
 const PARAMS: Readonly<Record<Kind, string>> = { routes: 'route', waypoints: 'waypoint' };
 
+/** Take whatever the fragment names out of it, leaving the filter. */
+const unname = (params: URLSearchParams) => ['event', ...Object.values(PARAMS)].forEach((name) => params.delete(name));
+
 /** What a fragment names. Nothing for an empty `event=`, which every entry added for no event would match. */
 function namedIn(fragment: string): Named | null {
   const params = new URLSearchParams(fragment);
@@ -492,6 +495,14 @@ export default function MapPage({ query: fragment }: { query: string }) {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
+
+    // Not heard for a drag, nor for a press on an entry, which its popup stops short of the map. With nothing selected
+    // it is left alone, as a link can still be waiting for its entries to load.
+    map.on('click', () => {
+      if (latest.current.length > 0) {
+        deselect();
+      }
+    });
 
     // A popup takes the focus with it as it goes. One closed by a key gives it to the row of the entry selected.
     map.on('popupclose', ({ popup }) => {
@@ -658,16 +669,9 @@ export default function MapPage({ query: fragment }: { query: string }) {
       setRejected(bad);
       setLoaded(read);
 
-      // Every file that arrived was rejected; the banner names each one, and there is no layer to fit the map to.
-      if (routes.length === 0 && cities.length === 0) {
-        return;
-      }
-
       // One fit or the other: with both, the map would zoom to every entry and only then to those named.
       if (!focusNamed(read)) {
-        const world = L.featureGroup([...routes.map((r) => r.line), ...cities.map((c) => c.marker)]);
-
-        map.fitBounds(world.getBounds(), { padding: [16, 16] });
+        fitAll(map);
       }
     })();
 
@@ -725,8 +729,14 @@ export default function MapPage({ query: fragment }: { query: string }) {
         throw new Error(`“${route.name}” has no points to mark`);
       }
 
+      // Neither has a popup to stop a press on it reaching the map, which would deselect the route it is on.
       const dot = (at: [number, number], color: string, label: string) =>
-        drawDot(map, at, { radius: 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }, label);
+        drawDot(
+          map,
+          at,
+          { radius: 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1, bubblingMouseEvents: false },
+          label,
+        );
 
       markers.current.set(route.id, [dot(a, 'var(--start)', 'Start'), dot(b, 'var(--end)', 'End')]);
     }
@@ -770,6 +780,32 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
   }
 
+  /** Leave nothing selected, here or in the address, and the map where it is. */
+  function deselect() {
+    select([]);
+    write(unname);
+  }
+
+  /** Fit the map to every entry. There is none to fit it to where every file was rejected, which the banner says. */
+  function fitAll(map: L.Map) {
+    const { routes = [], cities = [] } = loadedRef.current ?? {};
+    const bounds = L.featureGroup([
+      ...routes.map(({ line }) => line),
+      ...cities.map(({ marker }) => marker),
+    ]).getBounds();
+
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [16, 16] });
+    }
+  }
+
+  /** Put the map back to how it opens, with every entry in view and none selected. */
+  function showAll() {
+    deselect();
+    mapRef.current?.closePopup();
+    moveTo(latest.current, fitAll);
+  }
+
   /** Move the map to a selection once it can move, unless something else is selected or the page is left by then. */
   function moveTo(ids: readonly string[], move: (map: L.Map) => void) {
     const map = mapRef.current;
@@ -811,7 +847,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
    */
   function record(kind: Kind, fullName: string) {
     write((params) => {
-      ['event', ...Object.values(PARAMS)].forEach((name) => params.delete(name));
+      unname(params);
       params.set(PARAMS[kind], fullName);
     });
   }
@@ -882,8 +918,8 @@ export default function MapPage({ query: fragment }: { query: string }) {
    * that event, not one of them: all highlighted, their rows marked, the groups opened and the map fitted to the set.
    *
    * Nothing is hidden. Filtering the sidebar down would read as the search box having been used, leaving the reader to
-   * work out how to get the other rows back, where selecting answers "which ones are they" and leaves the page in a
-   * state they already know how to leave.
+   * work out how to get the other rows back, where selecting answers "which ones are they" and is undone by a press on
+   * the map or on Show all.
    *
    * One the reader selected here themselves is named by `?route=` or `?waypoint=` instead, and lands on that alone.
    *
@@ -977,8 +1013,7 @@ export default function MapPage({ query: fragment }: { query: string }) {
     }
 
     if (pending.current === null) {
-      select([]);
-      mapRef.current?.closePopup();
+      showAll();
     } else {
       focusNamed(held);
     }
@@ -1372,6 +1407,13 @@ export default function MapPage({ query: fragment }: { query: string }) {
         <div id="toast" role="status" class={toast === null ? undefined : 'show'}>
           {toast?.text}
         </div>
+
+        {all.length > 0 && (
+          <button type="button" class="show-all" onClick={showAll}>
+            Show all
+          </button>
+        )}
+
         <div id="map" ref={mapNode} />
       </div>
     </div>
