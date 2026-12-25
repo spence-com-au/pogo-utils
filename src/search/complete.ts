@@ -769,8 +769,8 @@ const BY_START: ReadonlySet<string> = new Set(['family', 'tag']);
  * `~Ace%` as well.
  *
  * Most species find no other, so `findsMore` walks all thousand of them for each row offered, on every key typed. The
- * names are therefore folded once, ahead of the checks, and `sameValue`, which is slower still, is asked only of a name
- * the value finds.
+ * names are therefore folded ahead of the checks, and `sameValue`, which is slower still, is asked only of a name the
+ * value finds.
  */
 function findingAmong(atom: string, names: readonly string[]) {
   const byStart = BY_START.has(atom);
