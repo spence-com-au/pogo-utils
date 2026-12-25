@@ -347,6 +347,10 @@ export function phoneFavourites(
   // How far down storage's search row is, in pixels, from the last screen to show EGGS: undefined until storage is up.
   let row: number | undefined;
 
+  // Whether a favourite is being named, its Manage sheet or its dialog in front of the panel, as a rename that fails
+  // leaves them.
+  let naming = false;
+
   // Back to `uiautomator dump` for the rest of the walk once `views` fails, as it would on a phone whose Android the
   // dex's reflection does not fit: slower, but the send goes on.
   let reader = views;
@@ -523,6 +527,7 @@ export function phoneFavourites(
 
   /** Names the favourite whose tile is at `tile`, through its Manage sheet's Rename. */
   const rename = async (tile: Point, name: string) => {
+    naming = true;
     await hold(tile);
 
     const offered = findLine((await look()).lines, /^rename$/);
@@ -542,6 +547,33 @@ export function phoneFavourites(
     await tap(below(title, BELOW.nameBox));
     await enter(name);
     await tap(below(title, BELOW.nameOk));
+    naming = false;
+  };
+
+  /** Taps the `×` at the foot of the screen, which closes storage, or the Manage sheet where that is open over it. */
+  const shut = async () => {
+    const [x, y] = place(CLOSE, BOTTOM, screen);
+
+    await tap([x * screen.width, y * screen.height]);
+  };
+
+  /**
+   * Shuts what a rename that failed left in front of the panel, the keyboard being down: the dialog by its Cancel, and
+   * the Manage sheet where that is open once the dialog has gone. No capture shows the dialog with the keyboard down,
+   * so its Cancel is found by its word alone, and nothing is tapped for it where that does not read.
+   */
+  const giveUpNaming = async () => {
+    let { lines } = await look();
+    const cancel = findLine(lines, /^cancel$/);
+
+    if (cancel !== undefined) {
+      await tap(centre(cancel));
+      ({ lines } = await look());
+    }
+
+    if (findLine(lines, /^manage favorite search$/) !== undefined) {
+      await shut();
+    }
   };
 
   /** Gets to storage with its search box focused, from the map or from storage itself. */
@@ -754,11 +786,14 @@ export function phoneFavourites(
 
       await device.key(ESCAPE);
       await sleep(STEP_MS);
+
+      if (naming) {
+        // The way back is tapped all the same where the screen cannot be read.
+        await giveUpNaming().catch(() => undefined);
+      }
+
       await tap(inRow(SEARCH_ROW.back));
-
-      const [x, y] = place(CLOSE, BOTTOM, screen);
-
-      await tap([x * screen.width, y * screen.height]);
+      await shut();
     },
   };
 }
