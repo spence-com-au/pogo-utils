@@ -68,8 +68,12 @@ export interface Reporter {
 /** Either side's energy as counted, `40 by Counter`. */
 export const energyOf = ({ energy, fast }: NonNullable<Fight['energy']>) => `${energy} by ${fast}`;
 
-/** How long nothing must go unrecognised before the panel counts down to the run's stopping, in milliseconds. */
-const QUIET_MS = 1_000;
+/**
+ * How long nothing must have been recognised before the panel counts down to the run's giving up, in milliseconds. A
+ * run with nothing wrong goes 10s at a battle's end, as `LOST_MS` in `run.mts` tells, and has gone 11s between the demo
+ * phone's menus, so any sooner would have it look lost where it is not.
+ */
+const QUIET_MS = 12_000;
 
 const LIST = new Intl.ListFormat('en-AU', { type: 'conjunction' });
 
@@ -82,7 +86,7 @@ export function summary(status: Status | undefined, over = false, named = true):
   const { battles, count, screen, lostIn, lostAfter } = status ?? {};
   const finished = `${battles ?? 0}${count === undefined || count === Infinity ? '' : ` of ${count}`} finished`;
   const quiet = lostIn !== undefined && lostAfter !== undefined && lostAfter - lostIn >= QUIET_MS;
-  const lost = quiet ? `, stopping in ${Math.ceil(Math.max(0, lostIn) / 1000)}s` : '';
+  const lost = quiet ? `; nothing recognised, giving up in ${Math.ceil(Math.max(0, lostIn) / 1000)}s` : '';
 
   return over ? finished : `${finished}${named ? `; ${screen ?? 'starting'}` : ''}${lost}`;
 }
