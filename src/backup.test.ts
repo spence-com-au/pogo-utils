@@ -487,6 +487,21 @@ test('a write that fails partway puts back what it found', async () => {
   expect(storage.snapshot()).toEqual(before);
 });
 
+/** The shiny marks go back over fewer of the file's, whose XXL marks still take the room they had. */
+test('a write that fails in a full store puts back a value longer than the one written over it', () => {
+  storage.setItem('pogo-utils:pokedex:marks:shiny', JSON.stringify('s'.repeat(800)));
+  storage.setItem('pogo-utils:pokedex:marks:xxl', JSON.stringify('x'.repeat(10)));
+
+  const before = storage.snapshot();
+
+  storage.room = Object.entries(before).flat().join('').length + 100;
+
+  const marks = { shiny: 's'.repeat(300), xxl: 'x'.repeat(500), xxs: 'x'.repeat(200) };
+
+  expect(() => restore(backupOf({ pokedex: { marks } }))).toThrow(/quota/);
+  expect(storage.snapshot()).toEqual(before);
+});
+
 /** The corrections a restore runs, recorded as they happen. */
 async function runRestore(text: string) {
   const calls: string[] = [];
