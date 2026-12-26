@@ -20,7 +20,7 @@
  * export's tags where the word starts with a `#`.
  */
 
-import { ATOMS, inLine, quoted, type Answer } from './atoms.js';
+import { ATOMS, inLine, isAtomName, quoted, type Answer } from './atoms.js';
 import { costumeSpellings, costumeTitle } from './costumes.js';
 import { among, atomValue, folded, inForm, readings, sameValue, starts, text as textNeedle } from './kinds.js';
 import { eventTitle } from './events.js';
@@ -1542,23 +1542,31 @@ function endsFinished(text: string) {
   return !MARKED.test(leaf.text) && SPECIES_NAMES.some((name) => fold(name) === fold(leaf.text));
 }
 
+/** Whether a character typed after a clause goes on with it: any punctuation but `!` and `(`, which start another. */
+const goesOn = (character: string) => breaks(character) && !['!', '('].includes(character);
+
 /**
  * What goes in front of `added` where it is typed or pasted at the end of the search `front`: an `&` where it starts
  * another clause, making up the spaces around it that are not there already, and nothing where it goes on with the last
- * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`, but not where
- * the last clause is `done`, as one from a row taken is.
+ * one. A digit right after a number or a `-` goes on with it, `cp1500-` being half way to `cp1500-2000`, and so does a
+ * `(` right after an atom's name, as in `costume(holiday)`, but not where the last clause is `done`, as one from a row
+ * taken is.
  *
- * Punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could have either
- * after them, so they say nothing yet (`stillWaits`).
+ * Any other punctuation is the reader's own way to go on, so ` & pikachu` is left as they type it. Spaces alone could
+ * have either after them, so they say nothing yet (`stillWaits`).
  */
 export function joinerFor(front: string, added: string, done = false) {
   const first = added.trimStart()[0];
 
-  if (first === undefined || first === '-' || breaks(first)) {
+  if (first === undefined || first === '-' || goesOn(first)) {
     return '';
   }
 
-  if (!done && (!endsFinished(front.trimEnd()) || (/[\d-]$/.test(front) && /^\d/.test(added)))) {
+  const sameWord =
+    (/[\d-]$/.test(front) && /^\d/.test(added)) ||
+    (added.startsWith('(') && isAtomName(front.slice(words(front).at(-1)?.start)));
+
+  if (!done && (!endsFinished(front.trimEnd()) || sameWord)) {
     return '';
   }
 
@@ -1592,7 +1600,7 @@ export function joinerPast(waiting: Waiting | null, text: string, caret: number,
     waiting.rest === '' ||
     caret < text.trimEnd().length ||
     first === undefined ||
-    (!['&', '!', '('].includes(first) && breaks(first))
+    (first !== '&' && goesOn(first))
   ) {
     return null;
   }
