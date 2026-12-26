@@ -906,5 +906,11 @@ export function useTypeahead({
       closeList();
       settle();
     },
+
+    /** Text the box could not read on an earlier visit put back in it, and read again to say what is wrong with it. */
+    restore(text: string) {
+      setRaw(text);
+      importTyped(text);
+    },
   };
 }

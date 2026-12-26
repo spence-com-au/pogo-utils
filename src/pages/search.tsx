@@ -49,6 +49,7 @@ import { copyable, emptyState, fromFragment, isPartial, toFragment, type State }
 import { forgetStoredSort } from '../search/results.js';
 import { BUILT_IN_FILTERS, RANGES_BY_ID } from '../search/terms.js';
 import { isGroup, leafLabel, leafText, update, type Group, type Leaf, type Node, type Path } from '../search/tree.js';
+import { keepUnread, keptUnread } from '../search/unread.js';
 import { settled, withGroup, type View } from '../search/view.js';
 import { ticked } from '../ticked.js';
 import { pathAttribute, useSpanBounds } from './search-bounds.js';
@@ -248,6 +249,7 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   /**
    * A link pasted into the address bar of a page already open changes the fragment without reloading, and the shell
    * hands the new query down as a prop. Reading it again here is what stops the pills describing the previous visit.
+   * Text left unread at this search comes back with it.
    */
   useLayoutEffect(() => {
     const next = arrived(fragment);
@@ -255,6 +257,12 @@ export default function SearchPage({ query: fragment }: { query: string }) {
     setState(next);
     setReadInPart(isPartial(fragment) ? next.tree : undefined);
     resetBoxes();
+
+    const kept = keptUnread(toFragment(next));
+
+    if (kept !== null) {
+      typing.restore(kept);
+    }
   }, [fragment]);
 
   /**
@@ -267,6 +275,17 @@ export default function SearchPage({ query: fragment }: { query: string }) {
   useLayoutEffect(() => {
     replaceQuery('search', mine);
   }, [mine]);
+
+  const left = refused ? typing.raw : null;
+
+  /**
+   * Text the box could not read, kept with the search the pills hold for as long as the box has it there. After Clear
+   * it is still kept with the search cleared, for Back to return to. A layout effect for the same reason, and after the
+   * one that puts the text back, or this would have dropped it by then.
+   */
+  useLayoutEffect(() => {
+    keepUnread(mine, left);
+  }, [mine, left]);
 
   // The sort an earlier visit kept in storage, which the link carries now.
   useEffect(forgetStoredSort, []);
