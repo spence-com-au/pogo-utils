@@ -287,8 +287,10 @@ export default function SearchPage({ query: fragment }: { query: string }) {
 
   /**
    * Text the box could not read, kept with the search the pills hold for as long as the box has it there. After Clear
-   * it is still kept with the search cleared, for Back to return to. A layout effect for the same reason, and after the
-   * one that puts the text back, or this would have dropped it by then.
+   * it is still kept with the search cleared, for Back to return to. A layout effect for the same reason.
+   *
+   * It has to come after the one that puts the text back. As the page opens there is no text in the box yet, so this
+   * drops what was kept, which that one has read by then, and keeps it again once the box has it.
    */
   useLayoutEffect(() => {
     keepUnread(mine, left);
