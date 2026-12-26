@@ -5,6 +5,7 @@ import {
   agendaOf,
   bySoonestEnd,
   DAY_MS,
+  earlierMonthOf,
   layoutTracks,
   listedIn,
   mergeEvents,
@@ -398,6 +399,27 @@ test('the next month of an event running with no end is the one it started in, t
   );
 
   expect(next).toEqual([at(2026, 10, 1), at(2026, 12, 1), at(2026, 12, 1), null]);
+});
+
+test.for([
+  {
+    which: 'the last of those before it',
+    starts: [
+      [2026, 12],
+      [2027, 1],
+      [2027, 6],
+    ],
+    earlier: at(2027, 1, 1),
+  },
+  { which: 'the one holding today', starts: [[2026, 12]], earlier: at(2026, 12, 1) },
+  { which: 'none where they were over before this month', starts: [[2026, 11]], earlier: null },
+  { which: 'none where they are all later', starts: [[2027, 6]], earlier: null },
+])('the earlier month of the events is $which', ({ starts, earlier }) => {
+  const events = starts.map(([year = 0, month = 1]) =>
+    parsed({ start: at(year, month, 20), end: at(year, month, 22) }),
+  );
+
+  expect(earlierMonthOf(events, at(2027, 4, 1), at(2026, 12, 15))).toEqual(earlier);
 });
 
 /** An item whose bar holds its name, or whose name reaches on to `to`. */

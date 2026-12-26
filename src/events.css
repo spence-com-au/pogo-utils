@@ -1211,10 +1211,13 @@ body[data-page='events'] {
     text-transform: none;
   }
 
-  /* A day gone by keeps its events at full strength, since some run on; only its date dims. */
+  /**
+   * A day gone by keeps its events at full strength, since some run on. Only its number dims, to the weekday's grey, as
+   * the weekday is too small to be fainter and still be read.
+   */
 
-  .agenda-day.past .agenda-date {
-    opacity: 0.6;
+  .agenda-day.past .agenda-date .dn {
+    color: var(--muted);
   }
 
   .agenda-list {
@@ -1258,6 +1261,7 @@ body[data-page='events'] {
     font-size: 14px;
     font-weight: 600;
     line-height: 1.4;
+    overflow-wrap: anywhere;
   }
 
   a.agenda-row:hover .agenda-name {
@@ -1328,6 +1332,25 @@ body[data-page='events'] {
       grid-template-columns: 44px minmax(0, 1fr);
       gap: 12px;
       padding: 12px;
+    }
+  }
+
+  /* A phone at 200% page zoom, where the names want the room the date takes beside them, so it goes above them. */
+
+  @media (width <= 280px) {
+    .agenda-day {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .agenda-all {
+      padding-inline: 12px;
+    }
+
+    .agenda-date {
+      flex-flow: wrap;
+      align-items: baseline;
+      gap: 6px;
     }
   }
 

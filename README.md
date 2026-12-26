@@ -54,10 +54,10 @@ key built from [`src/storage-namespace.ts`](src/storage-namespace.ts) is backed 
 [`src/backup.ts`](src/backup.ts) holds the format, which is versioned: it writes version 4 and still reads 1 to 3, since
 a backup exists to be read back long after it was taken. A new key leaves the version alone; a change to how a file is
 laid out bumps it and keeps a reader for the old one. [`src/saved-elsewhere.ts`](src/saved-elsewhere.ts) tells a page
-already open when an import or another browser tab has written a key it reads. The backup is one of three files the site
-reads, beside PGSharp's export and a Pokédex walk's record, each at a button of its own.
-[`src/site-files.ts`](src/site-files.ts) tells them apart by what is in them, so a button given one of the others says
-which button takes it.
+already open when an import or another browser tab has written a key it reads, or may have while the browser had the
+page put away. The backup is one of three files the site reads, beside PGSharp's export and a Pokédex walk's record,
+each at a button of its own. [`src/site-files.ts`](src/site-files.ts) tells them apart by what is in them, so a button
+given one of the others says which button takes it.
 
 Routes (`<trk>`) and waypoints (`<wpt>`) are stored under [`data/`](data) as one `*.gpx` file per country,
 [`data/Australia.gpx`](data/Australia.gpx) and so on — the files themselves are the source of truth. The map page reads
@@ -251,9 +251,9 @@ would expect.
 Floating time is where calendar apps differ, and it is worth knowing which one you are using. Apple Calendar and
 Thunderbird implement it, and show a local event at the hour it says. Google Calendar does not: with no calendar-level
 timezone in the file to anchor them to, it reads those times as UTC, so a 2pm Community Day arrives at 2pm UTC rather
-than 2pm where you are. Pinning them with `X-WR-TIMEZONE` would fix that for one timezone and break it for every
-subscriber outside that zone, so the calendar feed leaves them floating — correct by the spec, and correct in a reader
-that follows it.
+than 2pm where you are. The steps for it on the page warn of that. Pinning them with `X-WR-TIMEZONE` would fix that for
+one timezone and break it for every subscriber outside that zone, so the calendar feed leaves them floating — correct by
+the spec, and correct in a reader that follows it.
 
 ## Search strings
 
@@ -371,8 +371,9 @@ Dropping those clauses afterwards cannot help, the cap being reached while they 
 Three costs are worth knowing. An `any` **multiplies** where an `all` adds, so a few groups with nothing in common buy a
 great many characters; the converter refuses past a thousand clauses rather than build a string no search box could
 hold. A clause that asks nothing is dropped — a pill with no bounds filled in yet, or a group with nothing in it, asks
-nothing and is read that way rather than guessed at. And the conversion only means what it says if a comma binds tighter
-than an ampersand, which is the one thing everything here rests on — and which the
+nothing and is read that way rather than guessed at. A term typed without the number it needs, as in `shiny & buddy`, is
+left out too, and a line under the box says so. And the conversion only means what it says if a comma binds tighter than
+an ampersand, which is the one thing everything here rests on — and which the
 [community phrase list](https://leidwesen.github.io/SearchPhrases/) states outright for this search box: "`&` and `,`
 can be used multiple times in one search. Ambiguity is resolved by always considering `,`s nested inside `&`s", with
 `meowth,alola&vulpix,galar` as the example. Niantic's own list never combines the two operators, so that is the source
@@ -429,7 +430,8 @@ and the one composer takes it from there, so the pills it leaves can be pressed 
 catalogue knows arrives as its own pill, so `shiny` arrives as the Status term and `cp1500-3000` as a span pill with its
 two ends set — boxes where the range counts, named dropdowns where it names, so `buddy2-5` arrives reading _Good Buddy_
 to _Best Buddy_; `1-151` arrives as _Gen 1_, that being the term which already spells it. Anything else is a name, which
-is what the game does with a word it does not know.
+is what the game does with a word it does not know. A species typed without its signs, accents or spaces arrives as the
+game spells it, `mrmime` as `mr. mime`, unless a nickname or a tag in the open export is spelt the way it was typed.
 
 Both of the game's spellings of each operator are read: `&` and `|` are _and_, `,` and `;` and `:` are _or_, and `!`
 rules out what follows — a bracket included, which arrives as the other junction with its pills turned, De Morgan being
@@ -584,7 +586,7 @@ file of a walk run with `--from` and `--to` changes only what it covered. [`src/
 reads it. A form the walk could not name, or one that could be either of two on the page, as the game's one Hippopotas
 could be the male or the female, changes no shiny mark, and the page names the species to check by hand. A file with a
 line that is not a species is refused whole, by the line's number, and where that is its first the page says which file
-Import takes.
+Import takes and what makes it.
 
 PGSharp's export makes them by itself: each time one is read, off a phone, from a file or as the next visit starts,
 [`src/pokedex/held.ts`](src/pokedex/held.ts) marks every shiny, XXL, XXS and 100% in it. It takes no mark off, since a

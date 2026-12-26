@@ -48,11 +48,22 @@ const isKept = (value: unknown): value is Kept =>
   typeof (value as Kept).text === 'string' &&
   typeof (value as Kept).at === 'number';
 
-/** `inventory-read.ts`, fetched once a read starts, and what a failure to fetch it says in place of a read's result. */
+/**
+ * `inventory-read.ts`, fetched once a read starts. Where it or the game master does not load, the export is not at
+ * fault, so what the reader can do stands in place of a read's result and the reason goes to the console.
+ */
 const reader = (read: (module: typeof import('./inventory-read.js')) => Promise<Result>): Promise<Result> =>
   loadChunk(() => import('./inventory-read.js'))
     .then(read)
-    .catch((error: unknown) => ({ reason: `could not read the inventory: ${said(error)}` }));
+    .catch((error: unknown) => {
+      console.error(`could not load what reads the inventory: ${said(error)}`);
+
+      return {
+        reason:
+          'The site could not load what it needs to read your Pokémon. Check your connection and try again, or load ' +
+          'the page again.',
+      };
+    });
 
 /**
  * The folder kept to read the export in again, by its name, and whether the browser asks before reading it, which only
@@ -174,14 +185,17 @@ export class InventoryStore extends Store {
   /** Where a change to the kept copy is told to the site's other browser tabs, once `share` has given one. */
   #channel: KeptChannel | null = null;
 
-  readonly #own: (rows: readonly Row[]) => void;
+  /** The rows whose Pokémon are marked on the Pokédex, as `#own` answered of them. */
+  readonly #marked = new WeakSet<readonly Row[]>();
+
+  readonly #own: (rows: readonly Row[]) => Promise<boolean>;
 
   /**
    * Reads each phone `phones` comes to hold, unless it is the one `#serial` names or one left unread. `own` is told the
    * rows of each read that lands, and of the kept copy as it is restored, but never the demo phone's, which are
-   * nobody's.
+   * nobody's. It answers whether it marked them on the Pokédex.
    */
-  constructor(phones: PhoneStore, own: (rows: readonly Row[]) => void = () => {}) {
+  constructor(phones: PhoneStore, own: (rows: readonly Row[]) => Promise<boolean> = () => Promise.resolve(false)) {
     super();
     this.#phones = phones;
     this.#own = own;
@@ -205,6 +219,22 @@ export class InventoryStore extends Store {
    */
   get restoring(): boolean {
     return this.#restoring !== null;
+  }
+
+  /**
+   * Whether the rows on show are marked on the Pokédex. False until they are, as a moment after they land, where the
+   * browser would not save the marks and for the demo phone's.
+   */
+  get marked(): boolean {
+    return this.rows !== null && this.#marked.has(this.rows);
+  }
+
+  /** Has `rows` marked on the Pokédex, and tells the store's readers once they are. */
+  async #mark(rows: readonly Row[]): Promise<void> {
+    if (await this.#own(rows)) {
+      this.#marked.add(rows);
+      this.emit();
+    }
   }
 
   /**
@@ -355,7 +385,7 @@ export class InventoryStore extends Store {
       this.#madeUp = false;
       this.#behind = false;
 
-      this.#own(landed.rows);
+      void this.#mark(landed.rows);
 
       if (this.status === this.#restoreFailure) {
         this.status = { state: 'idle' };
@@ -463,7 +493,9 @@ export class InventoryStore extends Store {
       file = granted ? await exportIn(folder) : null;
 
       if (granted && file === null) {
-        reason = `found no ${PGSTATS} in ${folder.name}`;
+        reason =
+          `The folder ${folder.name} has no ${PGSTATS}. Turn on PGSharp’s inventory export, or choose the folder it ` +
+          'saves in.';
       }
     } catch (error) {
       reason = `could not read ${PGSTATS}: ${said(error)}`;
@@ -481,7 +513,9 @@ export class InventoryStore extends Store {
     this.folder = { name: folder.name, asks: !granted };
 
     if (reason === null && !granted && pressed) {
-      reason = `the browser did not allow reading ${folder.name}`;
+      reason =
+        `This site was not allowed to read the folder ${folder.name}. Try again, and allow it when the browser ` +
+        'asks.';
     }
 
     // A read under way off a phone keeps its status: it says what is happening now, and its own outcome follows.
@@ -616,14 +650,16 @@ export class InventoryStore extends Store {
       this.#behind = false;
       this.status = { state: 'idle' };
 
-      // A file is no phone, so leave `#serial` at null — a kept file standing in for a phone must not be mistaken for
-      // the demo when the demo is let go, and must not block the next phone handed back from being read.
+      // A file is no phone, so `#serial` is left at null: letting the demo phone go must not take a file's rows with
+      // it. A phone here meanwhile is left unread, or a send, or a battle handing it back, would have it read over the
+      // file.
       if (source === 'file') {
         this.#serial = null;
+        this.#phones.leaveUnread();
       }
 
       if (willKeep) {
-        this.#own(landed.rows);
+        void this.#mark(landed.rows);
         this.#written = this.#keep((store) => store.put(kept, LATEST), { type: 'kept' });
 
         void this.#written.then((written) => {
@@ -814,22 +850,24 @@ async function trainerOfKept(kept: Kept): Promise<Trainer | null> {
   return 'rows' in landed ? landed.trainer : null;
 }
 
-/** Marks what the reader holds on the Pokédex, in a chunk of its own since it brings the whole dex with it. */
-async function markOwn(rows: readonly Row[]): Promise<void> {
+/**
+ * Marks what the reader holds on the Pokédex, in a chunk of its own since it brings the whole dex with it. Answers
+ * whether it is marked.
+ */
+async function markOwn(rows: readonly Row[]): Promise<boolean> {
   try {
     const { markHeld } = await loadChunk(() => import('./pokedex/held.js'));
 
     // Not where they were forgotten as the chunk came in, in any tab, which may have taken their marks off.
-    if (inventoryStore.rows === rows) {
-      markHeld(rows);
-    }
+    return inventoryStore.rows === rows && markHeld(rows);
   } catch (error) {
     console.error(`the Pokédex was not marked from the export: ${said(error)}`);
+    return false;
   }
 }
 
 /** The document's store, which outlives any one tab. */
-export const inventoryStore = new InventoryStore(phoneStore, (rows) => void markOwn(rows));
+export const inventoryStore = new InventoryStore(phoneStore, markOwn);
 
 void inventoryStore.restore();
 

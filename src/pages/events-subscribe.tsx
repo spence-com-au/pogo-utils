@@ -33,6 +33,7 @@ export function Subscribe({ dialogRef }: { dialogRef: RefObject<HTMLDialogElemen
         <dl>
           <dt>Google Calendar</dt>
           <dd>On a computer, press + beside Other calendars, then From URL.</dd>
+          <dd>Most events can show there at the wrong hour, so check the time on this page.</dd>
           <dt>iPhone</dt>
           <dd>In the Calendar app, press Calendars, Add Calendar, then Add Subscription Calendar.</dd>
         </dl>

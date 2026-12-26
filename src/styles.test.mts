@@ -909,6 +909,21 @@ test("every box the Search page draws a filter's own words in breaks a word too 
   expect(drawn.filter((selector) => !breaking.has(selector))).toEqual([]);
 });
 
+test("an event's name in the Calendar view has the date's room on a phone at 200% zoom, and breaks if it must", () => {
+  // Beside the date it had 34px of the 180 such a phone lays the page out in, and most words are wider than that.
+  const sheet = readFileSync(join(STYLES, 'events.css'), 'utf8');
+  const columns: string[] = [];
+
+  postcss.parse(sheet).walkDecls('grid-template-columns', ({ parent, value }) => {
+    if ((parent as Rule).selector === '.agenda-day' && (parent?.parent as AtRule).params === '(width <= 280px)') {
+      columns.push(value);
+    }
+  });
+
+  expect(columns).toEqual(['minmax(0, 1fr)']);
+  expect(breakingSelectors(sheet)).toContain('.agenda-name');
+});
+
 test('the breaking check reads the one value that narrows a box', () => {
   expect(
     breakingSelectors(
@@ -1359,6 +1374,18 @@ test.each(['light', 'dark'] as const)('the number beside a group reads at 4.5:1 
 
     expect(contrast(colourOf(drawn, palette), colourOf(`var(${ground})`, palette)), on).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+test.each(['light', 'dark'] as const)('the weekday over a day gone by reads at 4.5:1 in the %s theme', (theme) => {
+  const palette = palettes(readFileSync(join(STYLES, 'theme.css'), 'utf8'))[theme];
+  const declared = declaredIn('events');
+  const strength = 100 * Number(declared.get('.agenda-day.past .agenda-date opacity') ?? 1);
+  const drawn = `color-mix(in srgb, ${declared.get('.agenda-date color')} ${strength}%, var(--panel))`;
+
+  expect(contrast(colourOf(drawn, palette), colourOf('var(--panel)', palette))).toBeGreaterThanOrEqual(4.5);
+
+  // Dimmed by the large number under it, which so says that the day is past.
+  expect(declared.get('.agenda-day.past .agenda-date .dn color')).toBe(declared.get('.agenda-date color'));
 });
 
 test('the row names in the Tracks view stay pinned, and off a bar the keyboard reaches', () => {

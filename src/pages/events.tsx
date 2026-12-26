@@ -21,6 +21,7 @@ import {
   agendaOf,
   bySoonestEnd,
   DAY_MS,
+  earlierMonthOf,
   layoutTracks,
   listedIn,
   nextMonthOf,
@@ -54,6 +55,7 @@ import { keepFocus, showTabbedTo, usePinned } from '../focus.js';
 import { ENTRIES_BY_EVENT } from '../generated.js';
 import { useKept } from '../kept.js';
 import { LOCALE } from '../locale.js';
+import { contains } from '../pokemon/names.js';
 import { isRepeated } from '../popover.js';
 import { replaceQuery, toHash } from '../router.js';
 
@@ -323,10 +325,10 @@ export default function EventsPage({ query: fragment }: { query: string }) {
    * Whether the reader has narrowed the page to the events the header reports as new, by pressing that count. Read
    * live rather than as a snapshot of the IDs, so a card opened or marked as seen drops out as its mark does.
    */
-  const [onlyNew, setOnlyNew] = useState(false);
+  const [onlyNew, setOnlyNew] = useKept('onlyNew', false);
 
   /** Whether the reader has narrowed the cards to the dismissed events, by pressing the summary's count of them. */
-  const [onlyDismissed, setOnlyDismissed] = useState(false);
+  const [onlyDismissed, setOnlyDismissed] = useKept('onlyDismissed', false);
 
   /**
    * The IDs of the events dismissed since the reader last changed what the page shows, whose cards give their places to
@@ -1174,10 +1176,14 @@ export default function EventsPage({ query: fragment }: { query: string }) {
     const draws = (ev: ParsedEvent) => listed.has(ev);
     const inMonth = visible.filter(draws).length;
 
-    // Narrowing can empty a month that has events, so an empty one says that nothing matches and leads to the next
-    // month where something does.
-    const nextMatch = narrowed && inMonth === 0 ? nextMonthOf(visible, month, now) : null;
-    const none = inMonth === 0 ? 'No match this month.' : 'No match today.';
+    // Narrowing can empty a month that has events, so an empty one leads to the next month where something matches, or
+    // back to the nearest where nothing later does.
+    const matchMonth =
+      narrowed && inMonth === 0 ? (nextMonthOf(visible, month, now) ?? earlierMonthOf(visible, month, now)) : null;
+
+    // Held against every event, so that one in a past month, or that the filters hide, is not said to be nowhere.
+    const found = events.some(({ name }) => contains(name, search));
+    const none = !found ? 'No event matches.' : inMonth === 0 ? 'No match this month.' : 'No match today.';
 
     /**
      * How many of the days come before today, which are the first that many since the days run in order. Counted in the
@@ -1294,17 +1300,18 @@ export default function EventsPage({ query: fragment }: { query: string }) {
               <p class="agenda-none">{narrowed ? none : 'No events this month.'}</p>
             )}
 
-            {nextMatch !== null && (
+            {matchMonth !== null && (
               <button
                 type="button"
                 class="navbtn agenda-match"
                 onClick={() => {
                   // The button goes with the month, so the focus goes to Today, which leads back.
                   keepFocus('.calbar .navbtn');
-                  showMonth(nextMatch.getFullYear() * 12 + nextMatch.getMonth());
+                  showMonth(matchMonth.getFullYear() * 12 + matchMonth.getMonth());
                 }}
               >
-                Next match: {(nextMatch.getFullYear() === year ? monthNameFmt : monthFmt).format(nextMatch)}
+                {matchMonth < month ? 'Earlier' : 'Next'} match:{' '}
+                {(matchMonth.getFullYear() === year ? monthNameFmt : monthFmt).format(matchMonth)}
               </button>
             )}
 
@@ -1355,16 +1362,18 @@ export default function EventsPage({ query: fragment }: { query: string }) {
             const bar = trackBar(item, rangeStartMs, rangeEndMs, TRACK_DAY_PX);
             const status = statusOf(item.ev, now).kind;
             const dismissed = isDismissed(prefs, item.ev);
+            const fresh = isNew(item.ev);
+            const marks = `${fresh ? ' · new' : ''}${dismissed ? ' · dismissed' : ''}`;
 
             return eventBar(
               item.ev,
               {
                 class: [
-                  `bar ${status}${isNew(item.ev) ? ' new' : ''}${typeClass(item.ev.eventType)}`,
+                  `bar ${status}${fresh ? ' new' : ''}${typeClass(item.ev.eventType)}`,
                   ...(dismissed ? ['dismissed'] : []),
                   ...(item.beside === null ? [] : ['short', item.beside]),
                 ].join(' '),
-                title: `${item.ev.name} — ${timeRange(item.ev, now)}${dismissed ? ' · dismissed' : ''}`,
+                title: `${item.ev.name} — ${timeRange(item.ev, now)}${marks}`,
                 style: {
                   left: `${bar.left}px`,
                   width: `${bar.width}px`,
@@ -1372,7 +1381,16 @@ export default function EventsPage({ query: fragment }: { query: string }) {
                   height: `${TRACK_BAR_H}px`,
                 },
               },
-              item.beside === null ? item.ev.name : <span class="beside">{item.ev.name}</span>,
+              <>
+                {item.beside === null ? item.ev.name : <span class="beside">{item.ev.name}</span>}
+                {/* The ring is for the eye, and not every screen reader reads a title. */}
+                {fresh && (
+                  <>
+                    {' '}
+                    <span class="sr">New</span>
+                  </>
+                )}
+              </>,
               opening(item.ev),
             );
           })}

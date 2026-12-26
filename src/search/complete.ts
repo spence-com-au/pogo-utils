@@ -30,7 +30,7 @@ import { capitalise, fold, nearestFirst } from '../pokemon/names.js';
 import { spellingsOf } from '../pokemon/regions.js';
 import { PUNCTUATION, read, words, type Read } from './parse.js';
 import { SPECIES_NAMES, suggestions, written as speciesTerm } from './species.js';
-import { CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
+import { bounded, CATEGORIES, IDS_BY_TERM, RANGES, RANGES_BY_ID, SLOTS, wanted, type Category } from './terms.js';
 import { isGroup, leafText, spanned, whole, type Leaf, type Node } from './tree.js';
 import {
   GROUP_FIELDS,
@@ -1344,7 +1344,7 @@ function joinerFrom(text: string, from: number, step: 1 | -1) {
  */
 export function finished(text: string) {
   const { start } = tailOf(text);
-  const done = finishedSearch(text.slice(0, start));
+  const { kept: done } = finishedSearch(text.slice(0, start));
   const search = tailOf(done).parts.length === 0 ? done : text.slice(0, start).trim();
 
   return [search, text.slice(start).trim()].filter((part) => part !== '').join(' ');
@@ -1355,17 +1355,70 @@ export function finished(text: string) {
  * searches are, and the view, each part from the tail where it says one and otherwise from the filters the search names
  * (`referredViews`). So `filter(All Pokémon) | sort by cp` is grouped as All Pokémon is, in CP order. The tail is found
  * on the text as typed, since finishing can turn a part it refused into one, as `| group by species & |` would be
- * without its `&`. A text holding only a tail reads as no tree and no error, as an empty one does.
+ * without its `&`. A text holding only a tail reads as no tree and no error, as an empty one does. `leftOut` is each
+ * phrase and move slot that finishing took out, once each.
  */
-export function readBox(text: string, filters: Views = new Map()): Read & { view: View } {
+export function readBox(text: string, filters: Views = new Map()): Read & { view: View; leftOut: string[] } {
   const { start, said } = tailOf(text);
-  const search = read(finishedSearch(text.slice(0, start)));
+  const { kept, leftOut } = finishedSearch(text.slice(0, start));
+  const search = read(kept);
 
-  return { ...search, view: viewOf(said, ...(search.tree === null ? [] : referredViews(search.tree, filters))) };
+  return {
+    ...search,
+    view: viewOf(said, ...(search.tree === null ? [] : referredViews(search.tree, filters))),
+    leftOut,
+  };
 }
 
-/** `finished` for the search alone, the text in front of any view tail. */
+/** Each species' name as a row writes it, by its fold, and null where two fold alike, as both Nidoran do. */
+const SPELLINGS = new Map<string, string | null>();
+
+for (const name of SPECIES_NAMES) {
+  SPELLINGS.set(fold(name), SPELLINGS.has(fold(name)) ? null : name.toLowerCase());
+}
+
+/** A species' name as the game spells it, or the text as it is where it is spelt so already or is no whole name. */
+function asSpelt(text: string) {
+  const name = SPELLINGS.get(fold(text)) ?? text;
+
+  return name === text.toLowerCase() ? text : name;
+}
+
+/**
+ * A typed search with each species' name spelt as the game spells it: `mrmime`, `flabebe` and `+hooh` find the species
+ * on the page, which folds the names it compares, and Copy would write a name the game does not know. A word stays as
+ * typed where a nickname in the export starts with it or a tag is it, as the game finds those by it.
+ */
+export function speltOut(node: Node, rows: readonly Row[]): Node {
+  if (isGroup(node)) {
+    return { ...node, parts: node.parts.map((part) => speltOut(part, rows)) };
+  }
+
+  // `family(…)` is copied as a `+` and its value.
+  if (node.kind === 'atom' && node.name === 'family' && quoted(node.value) === null) {
+    return { ...node, value: asSpelt(node.value) };
+  }
+
+  if (node.kind !== 'name' || MARKED.test(node.text)) {
+    return node;
+  }
+
+  if (node.text.startsWith('+')) {
+    return { ...node, text: `+${asSpelt(node.text.slice(1))}` };
+  }
+
+  const word = node.text.toLowerCase();
+  const own = rows.some(
+    ({ nickname, tags }) =>
+      nickname?.toLowerCase().startsWith(word) === true || tags.some((tag) => tag.toLowerCase() === word),
+  );
+
+  return own ? node : { ...node, text: asSpelt(node.text) };
+}
+
+/** `finished` for the search alone, the text in front of any view tail, and what it took out. */
 function finishedSearch(text: string) {
+  const leftOut = new Set<string>();
   let kept = text;
 
   for (const { start, end } of words(text).reverse()) {
@@ -1378,6 +1431,8 @@ function finishedSearch(text: string) {
     if (kept[beside(kept, end, 1)] === '(') {
       continue;
     }
+
+    leftOut.add(kept.slice(start, end).toLowerCase());
 
     let from = kept[start - 1] === '!' ? start - 1 : start;
     let to = end;
@@ -1418,7 +1473,16 @@ function finishedSearch(text: string) {
     last -= 1;
   }
 
-  return kept.slice(0, last);
+  return { kept: kept.slice(0, last), leftOut: [...leftOut].reverse() };
+}
+
+/** Why `readBox` left out a range's phrase or a move slot, for the line under the box that says so. */
+export function whyLeftOut(phrase: string) {
+  const range = RANGES.find((one) => spanned(one, '') === phrase);
+  const needs =
+    range === undefined ? 'a move after it' : `a number, as in \`${spanned(range, `${bounded(100, range)}`)}\``;
+
+  return `\`${phrase}\` needs ${needs}, so it was left out.`;
 }
 
 /**
@@ -1581,7 +1645,7 @@ export function restOf(text: string, word: Word): Node | null {
   const start = word.start - word.atom.length - 1;
   const end = word.closed ? word.end + 1 : word.end;
   const standing = `${text.slice(0, start)}${HERE}${text.slice(end)}`;
-  const rest = finishedSearch(standing.slice(0, tailOf(standing).start));
+  const { kept: rest } = finishedSearch(standing.slice(0, tailOf(standing).start));
   const { tree } = read(rest + ')'.repeat(unclosed(rest)));
   const parts = tree === null ? null : around(tree);
 
